@@ -65,7 +65,7 @@ The native executable targets the architecture of the container builder. CI buil
 
 ## Where code belongs
 
-Find the bounded context first in the [domain model](ARCHITECTURE.md#domain-model), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
+Find the bounded context first in the [domain model proposal](docs/design/domain-model.md) and [ADR-002](docs/adr/adr-002-contexts-as-packages.md), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
 
 | You are adding | Put it in | Rules |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Find the bounded context first in the [domain model](ARCHITECTURE.md#domain-mode
 
 ## Domain changes
 
-- Cite the PRD requirement (`E1.x`…`E5.x`) or section in the pull request for every new aggregate, invariant, command, query, or event, and update the tables in [ARCHITECTURE.md](ARCHITECTURE.md#domain-model).
+- Cite the PRD requirement (`E1.x`…`E5.x`) or section in the pull request for every new aggregate, invariant, command, query, or event, and update the tables in [docs/design/domain-model.md](docs/design/domain-model.md).
 - Test domain rules without mocks. Test application handlers with in-memory port implementations. Simulate external systems (GitHub, Azure DevOps, LLM) with Microcks (PRD §11).
 - Generation code must stay reproducible: the same `GenerationManifest` produces the same bytes. Add a reference-output test for any new algorithm.
 - When adding an architecture rule, add a counter-example test proving it fails on a violation.
