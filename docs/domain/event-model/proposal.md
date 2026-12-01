@@ -3,7 +3,7 @@
 Context: Proposal and decision (`proposal`, Supporting). Tactical design: [docs/architecture/proposal.md](../../architecture/proposal.md).
 Every output of Foundry goes through a `Proposal`; nothing leaves before a person approves it (E1.5).
 
-## Story #23 — accept, approve, read a proposal
+## Story #23 — accept, approve, read, download a proposal
 
 ```mermaid
 timeline
@@ -13,25 +13,29 @@ timeline
     AcceptItem : a person accepts one example
     ApproveProposal : a person approves the whole proposal
     RetrieveProposal : Query, raises no event
-    FindApprovedSnapshot : Query from Delivery, raises no event
+    DownloadExamplesArchive : Query, raises no event
   section Event
     ProposalSubmitted
     ProposalItemAccepted
     ProposalApproved
   section Read Model
     ProposalReview : files, items, decisions, pending count, approval
-    ApprovedSnapshotView : what Delivery may deliver
+    ExamplesArchive : the ZIP of the approved files
 ```
+
+Absent proposal: `AcceptItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
 
 ### Slice P1 — Submit a proposal (E1.5, E1.10)
 
-Trigger: another context, Test design, through the open host service `application.proposal.api`.
+Trigger: another context, Test design, through the open host service `application.proposal.api`. Its fields are the Published Language: plain fields, shared-kernel types and the published records `SubmittedFile` and `ReviewItemDraft`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `SubmitProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of ReviewItemDraft` |
+| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text)` |
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | see P4 |
+
+Refusal: drafts that repeat an item key return the error result `DuplicateReviewItem`; no proposal is created and no event is raised.
 
 Observed: `ProposalSubmitted`; `ProposalReview.Items` all with `Decision` = `Pending`.
 
@@ -44,6 +48,8 @@ Trigger: a person reviewing the proposal.
 | Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey` |
 | State change | Domain Event | `ProposalItemAccepted` | `ProposalId: ProposalId`, `Item: ReviewItemKey` |
 | Outcome | Read Model | `ProposalReview` | see P4 |
+
+Refusal: an item the proposal does not hold returns the error result `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`.
 
 Observed: `ProposalReview.Items[].Decision` = `Accepted`, `ProposalReview.PendingCount`.
 
@@ -70,17 +76,20 @@ Trigger: a person opening the proposal.
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Decision: one of Pending \| Accepted)`, `PendingCount: count`, `Approved: yes/no` |
 
+Refusal: an absent proposal returns `ProposalNotFound`.
+
 Observed: `ProposalReview.Items`, `ProposalReview.Files`, `ProposalReview.PendingCount`, `ProposalReview.Approved` (no download is offered while it is `no`).
 
-### Slice P5 — Find the approved snapshot (AC-02)
+### Slice P5 — Download the examples archive (AC-02; E1.5)
 
-Trigger: another context, Delivery, through the open host service `application.proposal.api`.
+Trigger: a person downloading the archive of an approved proposal. A pure read of the `ApprovedSnapshot` the aggregate froze at approval: nothing is stored, no event is raised.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `FindApprovedSnapshot` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ApprovedSnapshotView` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile` |
+| Prior state | Domain Event | `ProposalApproved` | see P3 |
+| Trigger | Query | `DownloadExamplesArchive` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ExamplesArchive` | `ArchiveName: ArchiveName`, `Entries: list of text`, `Content: binary content` |
 
-A proposal that is not approved, or that belongs to another team space, has no approved snapshot: the result is empty. `ApprovedSnapshotView` shows the `ApprovedSnapshot` value object the aggregate froze at approval.
+Refusal: an absent proposal returns `ProposalNotFound`; a found proposal with no approved snapshot returns the error result `ArchiveUnavailable`. Neither changes state nor raises an event.
 
-Observed: `ApprovedSnapshotView.Files` (through Delivery's `ExamplesArchive`).
+Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamples file valid against `v1alpha1`), the `ArchiveUnavailable` error result before approval.

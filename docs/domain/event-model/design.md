@@ -33,14 +33,14 @@ Observed: `ContractOverview.Operations`; the `ContractNotSupported` error result
 
 ### Slice D2 — Generate nominal examples (AC-01)
 
-Trigger: a person asks for the examples of the loaded contract. The caller creates the `ProposalId`.
+Trigger: a person asks for the examples of the loaded contract. The caller creates the proposal identifier.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `GenerateExamples` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4 |
 
-`GenerateExamples` designs one nominal example per operation, writes them into one APIExamples `v1alpha1` file and submits that file and one review item per example through `SubmitProposal` (Proposal and decision, slice P1). `ProposalSubmitted` is raised by the `Proposal` aggregate. A contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
+`GenerateExamples` designs one nominal example per operation, writes them into one APIExamples `v1alpha1` file and submits that file as a `SubmittedFile` and one `ReviewItemDraft` per example through `SubmitProposal` (Proposal and decision, slice P1), passing the `ProposalId` identifier it received. `ProposalSubmitted` is raised by the `Proposal` aggregate. A contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
 
 Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).
