@@ -10,6 +10,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# Never leave a previous report for a reader to mistake for this run.
+rm -rf target/pit-reports
+
 core_sources=(foundry-domain/src/main/java foundry-application/src/main/java)
 
 since=
