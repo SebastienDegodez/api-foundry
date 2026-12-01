@@ -1,10 +1,13 @@
 package io.github.qa.foundry.application.design.query;
 
+import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.application.design.port.ContractReader;
+import io.github.qa.foundry.domain.design.ContractOperation;
+import io.github.qa.foundry.domain.design.RestContract;
 
 /**
- * Handles {@link InspectContract}. Skeleton: behaviour comes with the story's
- * delivery.
+ * Handles {@link InspectContract}: the overview of a REST contract, or
+ * {@link ContractNotSupported} from the reader for any other contract (E1.11).
  */
 public final class InspectContractHandler {
    private final ContractReader contractReader;
@@ -14,6 +17,8 @@ public final class InspectContractHandler {
    }
 
    public ContractOverview handle(InspectContract query) {
-      return null;
+      RestContract contract = contractReader.read(query.contract());
+      return new ContractOverview(contract.apiName(), contract.apiVersion(),
+            contract.operations().stream().map(ContractOperation::operation).toList());
    }
 }

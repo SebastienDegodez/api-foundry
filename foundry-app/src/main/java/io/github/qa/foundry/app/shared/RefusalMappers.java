@@ -7,7 +7,6 @@ import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.RestResponse;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -40,7 +39,7 @@ public class RefusalMappers {
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {
-      return RestResponse.ResponseBuilder.create(Response.Status.fromStatusCode(status), refusal)
-            .type(MediaType.APPLICATION_JSON_TYPE).build();
+      return RestResponse.ResponseBuilder.<Refusal>create(status).entity(refusal).type(MediaType.APPLICATION_JSON_TYPE)
+            .build();
    }
 }
