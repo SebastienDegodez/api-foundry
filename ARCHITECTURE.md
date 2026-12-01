@@ -72,7 +72,7 @@ features. Replace them with real behavior and its tests before removing the prob
 ## Build baseline
 
 - JDK and Java release: 21, configured by `maven.compiler.release` in the root `pom.xml` and matched by CI.
-- Quarkus: `3.20.3`, configured once as `quarkus.platform.version` and used for both the platform BOM and Maven plugin.
+- Quarkus: configured once as `quarkus.platform.version` and used for both the platform BOM and Maven plugin.
 - CI runner: `ubuntu-latest` Linux x86_64; the native job produces an executable for that runner architecture.
 - Local native builds use the architecture of the container builder. Other operating systems and CPU architectures are not yet CI-supported.
 
