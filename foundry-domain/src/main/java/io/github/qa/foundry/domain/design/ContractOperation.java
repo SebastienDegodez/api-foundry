@@ -11,4 +11,11 @@ import java.util.Optional;
  */
 public record ContractOperation(OperationKey operation, Map<String, SchemaSpec> parameters,
       Optional<SchemaSpec> requestBody, List<ResponseSpec> responses) {
+
+   /**
+    * The first declared success response (2xx), the one a nominal example takes.
+    */
+   public Optional<ResponseSpec> nominalResponse() {
+      return responses.stream().filter(ResponseSpec::isSuccess).findFirst();
+   }
 }

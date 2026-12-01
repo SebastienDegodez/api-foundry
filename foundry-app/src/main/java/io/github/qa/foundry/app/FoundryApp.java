@@ -1,7 +1,94 @@
 package io.github.qa.foundry.app;
 
-import jakarta.enterprise.context.ApplicationScoped;
+import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
+import io.github.qa.foundry.application.design.port.ContractReader;
+import io.github.qa.foundry.application.design.query.InspectContractHandler;
+import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
+import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
+import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
+import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
+import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
 
-@ApplicationScoped
+/**
+ * Composition root of the Quarkus application: wires the use cases to the
+ * adapters of foundry-infrastructure.
+ */
+@Singleton
 public class FoundryApp {
+
+   @Produces
+   @Singleton
+   ContractReader contractReader() {
+      return new SwaggerContractReader();
+   }
+
+   @Produces
+   @Singleton
+   ApiExamplesWriter apiExamplesWriter() {
+      return new YamlApiExamplesWriter();
+   }
+
+   @Produces
+   @Singleton
+   ArchiveWriter archiveWriter() {
+      return new ZipArchiveWriter();
+   }
+
+   @Produces
+   @Singleton
+   ProposalRepository proposalRepository() {
+      return new InMemoryProposalStore();
+   }
+
+   @Produces
+   @Singleton
+   InspectContractHandler inspectContract(ContractReader contractReader) {
+      return new InspectContractHandler(contractReader);
+   }
+
+   @Produces
+   @Singleton
+   SubmitProposalHandler submitProposal(ProposalRepository proposals) {
+      return new SubmitProposalHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   GenerateExamplesHandler generateExamples(ContractReader contractReader, ApiExamplesWriter apiExamplesWriter,
+         SubmitProposalHandler submitProposal) {
+      return new GenerateExamplesHandler(contractReader, apiExamplesWriter, submitProposal);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveProposalHandler retrieveProposal(ProposalRepository proposals) {
+      return new RetrieveProposalHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   AcceptItemHandler acceptItem(ProposalRepository proposals) {
+      return new AcceptItemHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   ApproveProposalHandler approveProposal(ProposalRepository proposals) {
+      return new ApproveProposalHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   DownloadExamplesArchiveHandler downloadExamplesArchive(ProposalRepository proposals, ArchiveWriter archiveWriter) {
+      return new DownloadExamplesArchiveHandler(proposals, archiveWriter);
+   }
 }

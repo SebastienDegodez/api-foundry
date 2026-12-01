@@ -13,6 +13,11 @@
 
   <artifactId>foundry-infrastructure</artifactId>
   <name>Foundry Infrastructure</name>
+
+  <properties>
+    <swagger-parser.version>2.1.49</swagger-parser.version>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>io.github.qa</groupId>
@@ -23,6 +28,17 @@
       <groupId>io.github.qa</groupId>
       <artifactId>foundry-domain</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <!-- Contract reader: the Anti-Corruption Layer over OpenAPI 3.x documents. -->
+      <groupId>io.swagger.parser.v3</groupId>
+      <artifactId>swagger-parser-v3</artifactId>
+      <version>${swagger-parser.version}</version>
+    </dependency>
+    <dependency>
+      <!-- APIExamples v1alpha1 writer and root-field check of a contract. -->
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
     </dependency>
   </dependencies>
 </project>
