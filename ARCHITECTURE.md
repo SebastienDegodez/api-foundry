@@ -6,7 +6,7 @@ This document describes the **current state only**: what exists in the code and 
 
 | Need | Read |
 | --- | --- |
-| Accepted and proposed decisions | [docs/adr/decisions-index.md](docs/adr/decisions-index.md) |
+| Decisions (ADRs), once the first one exists | `docs/adr/decisions-index.md` |
 | Target domain model (proposal, not built) | [docs/design/domain-model.md](docs/design/domain-model.md) |
 | Product requirements | [docs/PRD.md](docs/PRD.md) |
 
@@ -36,7 +36,7 @@ flowchart LR
 
 The `foundry-app` and `foundry-cli` modules are composition roots. The CLI module is scaffolding until its command-line behavior is implemented.
 
-No bounded context exists in the code yet. How contexts will map to packages is proposed in [ADR-002](docs/adr/adr-002-contexts-as-packages.md).
+Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. No bounded context exists in the code yet; the strategic and tactical design will live in `docs/architecture/` once a story decides them.
 
 ## Enforced boundaries
 

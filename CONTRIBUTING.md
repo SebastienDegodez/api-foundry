@@ -65,7 +65,7 @@ The native executable targets the architecture of the container builder. CI buil
 
 ## Where code belongs
 
-Find the bounded context first in the [domain model proposal](docs/design/domain-model.md) and [ADR-002](docs/adr/adr-002-contexts-as-packages.md), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
+Find the bounded context first in the [domain model proposal](docs/design/domain-model.md), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
 
 | You are adding | Put it in | Rules |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ Two algorithms with the same identifier and version stop Foundry at startup. A p
 
 ## Skraft
 
-`skraft-config.json` defines the shared reactor component, its gates, executable Gherkin paths and publication consent.
+`skraft-config.json` (Skraft V2 format) defines the shared reactor component, its gate commands and publication consent.
 Agent models use the plugin's standard tiers, except review lenses: the `reviewer` role runs on the `standard`
 tier because economy-tier lenses repeatedly produced unreadable verdicts. The ignored `skraft-config.local.json` records local configuration
 confirmation; each new working copy settles its own confirmation.

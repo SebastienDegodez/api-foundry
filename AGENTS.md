@@ -2,11 +2,11 @@
 
 ## Read first
 
-- Current modules, boundaries and build baseline: **`ARCHITECTURE.md`**.
-- Decisions: **`docs/adr/decisions-index.md`**. Only `Accepted` ADRs bind; treat `Proposed` ones as open.
-- Target domain model: **`docs/design/domain-model.md`**. It is a proposal: never treat it as built or decided.
-- Product requirements: **`docs/PRD.md`**. It prevails over the domain model proposal.
+- Current modules, boundaries, package convention and build baseline: **`ARCHITECTURE.md`**.
 - Setup, validation and placement of new code: **`CONTRIBUTING.md`**.
+- Product requirements: **`docs/PRD.md`**. It is locked (CODEOWNERS); never edit it without an explicit request.
+- Target domain model: **`docs/design/domain-model.md`**. It is a proposal: never treat it as built or decided, never cite it as a baseline.
+- When present: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<bounded-context>.md`, `docs/adr/decisions-index.md`. None exists yet.
 
 ## Repository structure
 
@@ -16,10 +16,10 @@ foundry-application/     ← use cases and ports; executable Gherkin lives in it
 foundry-infrastructure/  ← adapters (Microcks, forges, parsers, persistence)
 foundry-app/             ← Quarkus composition root + ArchitectureTest
 foundry-cli/             ← CLI composition root (scaffolding)
-docs/adr/                ← architecture decisions
+docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
 scripts/mutation.sh      ← incremental core mutation gate
-skraft-config.json       ← Skraft component, gates and BDD paths
+skraft-config.json       ← Skraft V2 component and gate commands
 ```
 
 ## Commands
@@ -44,11 +44,11 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 ## Architecture rules
 
-- Follow every `Accepted` ADR; changing one requires a new ADR that supersedes it.
+- Never write an ADR for what `ARCHITECTURE.md`, `CONTRIBUTING.md`, this file or `ArchitectureTest` already decides; state a new convention in one of these files instead.
 - Never add a Quarkus, adapter or parser dependency to `foundry-domain` or `foundry-application`.
 - Put adapters only in `foundry-infrastructure`; wire them only in `foundry-app` or `foundry-cli`.
 - Add a planned architecture rule to `ArchitectureTest` together with a counter-example test that fails when the rule is violated.
-- When code makes part of the domain model proposal real, update `ARCHITECTURE.md` in the same pull request.
+- When a story makes part of the domain model proposal real, write it to `docs/architecture/` or `docs/domain/event-model/` and remove it from `docs/design/domain-model.md` in the same pull request.
 
 ## Test placement rules
 

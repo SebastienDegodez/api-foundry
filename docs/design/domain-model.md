@@ -1,8 +1,8 @@
 # Domain model (proposal)
 
 > **Status: proposal, not a decision.** Nothing here is built or enforced yet.
-> A part of this model becomes binding only when an `Accepted` ADR in [docs/adr/](../adr/decisions-index.md) adopts it
-> or when [ARCHITECTURE.md](../../ARCHITECTURE.md) describes it as current state.
+> A part of this model becomes binding only once a story moves it into `docs/architecture/` (context map, tactical design),
+> `docs/domain/event-model/`, an `Accepted` ADR, or [ARCHITECTURE.md](../../ARCHITECTURE.md).
 
 Subdomains, bounded contexts, aggregates, commands, queries, events, and extension points derived from [PRD.md](../PRD.md).
 Every element cites the PRD requirement (`E1.x`…`E5.x`) or section (`§`) it serves; the PRD prevails if they disagree.
