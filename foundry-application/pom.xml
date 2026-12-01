@@ -53,6 +53,8 @@
         <configuration>
           <skip>false</skip>
           <crossModule>true</crossModule>
+          <!-- At the reactor root, where Skraft V2 reads target/pit-reports/mutations.xml. -->
+          <reportsDirectory>${project.basedir}/../target/pit-reports</reportsDirectory>
           <!-- targetClasses comes from the property of the same name. -->
           <targetTests>
             <param>io.github.qa.foundry.domain.*</param>
