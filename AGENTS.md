@@ -58,7 +58,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - End-to-end journeys through the web page: `*IT` in `foundry-app`, driving a browser with Playwright through its Quarkus extension.
 - Reference datasets (an input contract and its expected output files): `src/test/resources/reference/<dataset>/` of the module whose test reads them.
 - Never add Cucumber or JUnit outside test scope.
-- Replace the `diagnostic` probes with real behavior and its tests before deleting them; an empty mutation run must fail.
+- Keep the Gherkin runner and the mutation configuration; an empty mutation run must fail.
 
 ## Commit rules
 

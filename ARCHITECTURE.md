@@ -68,8 +68,8 @@ It reuses unchanged results through a local history file. The mutation script in
 resources or core Maven configuration change, since PIT does not hash Gherkin resources itself.
 Adapter and API mutations are not part of this core mutation gate.
 
-The `diagnostic` classes, tests and Gherkin are temporary probes for the initial test and mutation setup, not product
-features. Replace them with real behavior and its tests before removing the probes; an empty mutation run must fail.
+The first product behaviour (story #23, nominal examples) replaced the initial `diagnostic` probes; an empty mutation
+run must fail.
 
 ## Build baseline
 

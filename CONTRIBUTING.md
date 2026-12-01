@@ -55,8 +55,7 @@ change. A failed mutation run also discards history to avoid reusing partial res
 The report is `target/pit-reports/mutations.xml` at the repository root; history and its input fingerprint also live under
 that module's ignored `target` directory.
 
-The temporary `diagnostic` probe verifies this setup. It is not acceptance evidence for a product story.
-Keep the Gherkin runner and mutation configuration when replacing that probe with real behavior.
+Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.
 
 Build the native Quarkus executable locally:
 
