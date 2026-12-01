@@ -6,6 +6,7 @@ This document describes the **current state only**: what exists in the code and 
 
 | Need | Read |
 | --- | --- |
+| Bounded contexts, their relationships and tactical design | [docs/architecture/context-map.md](docs/architecture/context-map.md) |
 | Decisions (ADRs), once the first one exists | `docs/adr/decisions-index.md` |
 | Target domain model (proposal, not built) | [docs/design/domain-model.md](docs/design/domain-model.md) |
 | Product requirements | [docs/PRD.md](docs/PRD.md) |
@@ -36,7 +37,7 @@ flowchart LR
 
 The `foundry-app` and `foundry-cli` modules are composition roots. The CLI module is scaffolding until its command-line behavior is implemented.
 
-Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. No bounded context exists in the code yet; the strategic and tactical design will live in `docs/architecture/` once a story decides them.
+Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 
 ## Enforced boundaries
 

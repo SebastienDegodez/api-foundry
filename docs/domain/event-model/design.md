@@ -1,0 +1,46 @@
+# Event model — Test design
+
+Context: Test design (`design`, Core). Tactical design: [docs/architecture/design.md](../../architecture/design.md).
+Test design holds no aggregate: it reads a contract, designs examples and submits them to Proposal and decision through its open host service.
+
+## Story #23 — nominal examples from an OpenAPI 3.x contract
+
+```mermaid
+timeline
+  title Test design — story #23
+  section Command
+    InspectContract : Query, raises no event
+    GenerateExamples : submits the examples for review
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ContractOverview : what the loaded contract holds
+    ProposalReview : read in Proposal and decision
+```
+
+### Slice D1 — Inspect a contract (AC-04, load step of AC-05)
+
+Trigger: a person loads a contract file. A pure read: nothing is stored, no event is raised.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `InspectContract` | `Contract: ContractDocument` |
+| Outcome | Read Model | `ContractOverview` | `ApiName: text`, `ApiVersion: text`, `Operations: list of OperationKey` |
+
+Refusal: a contract that is not OpenAPI 3.x (AsyncAPI, Swagger 2.0, anything else) returns the error result `ContractNotSupported`, whose message names the supported contracts: REST, OpenAPI 3.x (E1.11). It changes no state and raises no event.
+
+Observed: `ContractOverview.Operations`; the `ContractNotSupported` error result and its message.
+
+### Slice D2 — Generate nominal examples (AC-01)
+
+Trigger: a person asks for the examples of the loaded contract. The caller creates the `ProposalId`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4 |
+
+`GenerateExamples` designs one nominal example per operation, writes them into one APIExamples `v1alpha1` file and submits that file and one review item per example through `SubmitProposal` (Proposal and decision, slice P1). `ProposalSubmitted` is raised by the `Proposal` aggregate. A contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
+
+Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).
