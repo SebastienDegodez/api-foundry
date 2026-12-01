@@ -14,6 +14,11 @@
   <artifactId>foundry-app</artifactId>
   <name>Foundry Quarkus Application</name>
 
+  <properties>
+    <networknt.version>3.0.6</networknt.version>
+    <quarkus-playwright.version>4.0.0</quarkus-playwright.version>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>io.github.qa</groupId>
@@ -37,6 +42,39 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-junit</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- HTTP server of the @QuarkusTest app until DELIVER adds the REST extension, which brings it at compile scope. -->
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-vertx-http</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>rest-assured</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${networknt.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkiverse.playwright</groupId>
+      <artifactId>quarkus-playwright</artifactId>
+      <version>${quarkus-playwright.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

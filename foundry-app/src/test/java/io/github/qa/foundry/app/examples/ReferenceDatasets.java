@@ -1,0 +1,39 @@
+package io.github.qa.foundry.app.examples;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * The versioned reference datasets of story #23, under
+ * {@code src/test/resources/reference/}.
+ */
+final class ReferenceDatasets {
+   static final String PASTRY_CONTRACT = "reference/api-pastry-2.0/api-pastry-2.0.yaml";
+   static final String PASTRY_EXPECTED_EXAMPLES = "reference/api-pastry-2.0/expected/examples/api-pastry-2.0.examples.yaml";
+   static final String ASYNCAPI_ORDER_EVENTS = "reference/non-rest/order-events.yaml";
+   static final String SWAGGER_PASTRY = "reference/non-rest/pastry-swagger-2.0.yaml";
+   static final String API_EXAMPLES_SCHEMA = "schema/APIExamples-v1alpha1-schema.json";
+
+   private ReferenceDatasets() {
+   }
+
+   static Path path(String resource) {
+      try {
+         return Path.of(ReferenceDatasets.class.getClassLoader().getResource(resource).toURI());
+      } catch (URISyntaxException e) {
+         throw new IllegalStateException(resource, e);
+      }
+   }
+
+   static String text(String resource) {
+      try {
+         return Files.readString(path(resource), StandardCharsets.UTF_8);
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      }
+   }
+}
