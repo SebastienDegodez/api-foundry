@@ -20,6 +20,11 @@ final class ReviewItems {
       this.items = List.copyOf(items);
    }
 
+   void accept(ReviewItemKey key) {
+      items.stream().filter(item -> item.key().equals(key)).findFirst().orElseThrow(() -> new ReviewItemNotFound(key))
+            .accept();
+   }
+
    int pendingCount() {
       return (int) items.stream().filter(ReviewItem::isPending).count();
    }

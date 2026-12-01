@@ -13,6 +13,7 @@ public final class Proposal {
    private final TeamSpaceId teamSpaceId;
    private final ProposedContent content;
    private final ReviewItems items;
+   private ApprovedSnapshot snapshot;
 
    private Proposal(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content, ReviewItems items) {
       this.id = id;
@@ -51,7 +52,32 @@ public final class Proposal {
       return items.pendingCount();
    }
 
+   /** A person accepts one item (E1.5, E1.13). */
+   public void accept(ReviewItemKey item) {
+      items.accept(item);
+   }
+
+   /**
+    * A person approves the whole proposal: refused while an item awaits a decision
+    * (P-I1); freezes the approved snapshot (P-I2).
+    */
+   public void approve() {
+      int pending = items.pendingCount();
+      if (pending > 0) {
+         throw new ApprovalRefused(pending);
+      }
+      snapshot = new ApprovedSnapshot(content);
+   }
+
    public boolean isApproved() {
-      return false;
+      return snapshot != null;
+   }
+
+   /** The approved snapshot, the only source of a download (P-I2). */
+   public ApprovedSnapshot approvedSnapshot() {
+      if (snapshot == null) {
+         throw new ArchiveUnavailable();
+      }
+      return snapshot;
    }
 }

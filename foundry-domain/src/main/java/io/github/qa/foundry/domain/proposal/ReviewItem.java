@@ -27,6 +27,10 @@ public final class ReviewItem {
       return provenance;
    }
 
+   void accept() {
+      decision = Decision.ACCEPTED;
+   }
+
    boolean isPending() {
       return decision == Decision.PENDING;
    }

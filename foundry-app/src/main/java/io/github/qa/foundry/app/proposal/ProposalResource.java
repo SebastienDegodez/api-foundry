@@ -4,9 +4,18 @@ import io.github.qa.foundry.app.shared.ContractUpload;
 import io.github.qa.foundry.app.shared.TeamSpaces;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.proposal.command.AcceptItem;
+import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.proposal.command.ApproveProposal;
+import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
+import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.shared.OperationKey;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -29,10 +38,18 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 public class ProposalResource {
    private final GenerateExamplesHandler generateExamples;
    private final RetrieveProposalHandler retrieveProposal;
+   private final AcceptItemHandler acceptItem;
+   private final ApproveProposalHandler approveProposal;
+   private final DownloadExamplesArchiveHandler downloadArchive;
 
-   public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal) {
+   public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
+         AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
+         DownloadExamplesArchiveHandler downloadArchive) {
       this.generateExamples = generateExamples;
       this.retrieveProposal = retrieveProposal;
+      this.acceptItem = acceptItem;
+      this.approveProposal = approveProposal;
+      this.downloadArchive = downloadArchive;
    }
 
    @POST
@@ -48,6 +65,34 @@ public class ProposalResource {
    @Path("{id}")
    public ProposalView retrieve(@PathParam("id") String id) {
       return review(new ProposalId(id));
+   }
+
+   @POST
+   @Path("{id}/items/accept")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public ProposalView accept(@PathParam("id") String id, ItemDecision decision) {
+      ProposalId proposalId = new ProposalId(id);
+      acceptItem.handle(new AcceptItem(proposalId, TeamSpaces.DEFAULT,
+            new ReviewItemKey(new OperationKey(decision.operation()), decision.itemName())));
+      return review(proposalId);
+   }
+
+   @POST
+   @Path("{id}/approval")
+   public ProposalView approve(@PathParam("id") String id) {
+      ProposalId proposalId = new ProposalId(id);
+      approveProposal.handle(new ApproveProposal(proposalId, TeamSpaces.DEFAULT));
+      return review(proposalId);
+   }
+
+   @GET
+   @Path("{id}/archive")
+   @Produces("application/zip")
+   public RestResponse<byte[]> download(@PathParam("id") String id) {
+      ExamplesArchive archive = downloadArchive
+            .handle(new DownloadExamplesArchive(new ProposalId(id), TeamSpaces.DEFAULT));
+      return RestResponse.ResponseBuilder.ok(archive.content(), "application/zip")
+            .header("Content-Disposition", "attachment; filename=\"" + archive.archiveName().value() + "\"").build();
    }
 
    private ProposalView review(ProposalId id) {
