@@ -5,8 +5,8 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.microcks</groupId>
-    <artifactId>microcks-foundry</artifactId>
+    <groupId>io.github.qa</groupId>
+    <artifactId>foundry</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
@@ -16,12 +16,12 @@
 
   <dependencies>
     <dependency>
-      <groupId>io.microcks</groupId>
+      <groupId>io.github.qa</groupId>
       <artifactId>foundry-application</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>io.microcks</groupId>
+      <groupId>io.github.qa</groupId>
       <artifactId>foundry-infrastructure</artifactId>
       <version>${project.version}</version>
     </dependency>

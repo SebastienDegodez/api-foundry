@@ -13,7 +13,7 @@
   },
   "components": [
     {
-      "name": "microcks-foundry",
+      "name": "foundry",
       "root": ".",
       "stack": "java",
       "paths": {
@@ -43,7 +43,7 @@
         {
           "runner": "foundry-application/pom.xml",
           "features": "foundry-application/src/test/resources/feature",
-          "steps": "foundry-application/src/test/java/io/microcks/foundry/application/feature"
+          "steps": "foundry-application/src/test/java/io/github/qa/foundry/application/feature"
         }
       ]
     }

@@ -36,7 +36,7 @@ Unit tests use `*Test` names and run with `mvn test`. Integration tests use `*IT
 `mvn verify`. Tests and resources stay in their modules' `src/test/java` and `src/test/resources` directories.
 
 Gherkin scenarios run in `foundry-application`, grouped by behavior under `src/test/resources/feature/<name>/`.
-Bindings use the matching group under `src/test/java/io/microcks/foundry/application/feature/<name>/`.
+Bindings use the matching group under `src/test/java/io/github/qa/foundry/application/feature/<name>/`.
 
 Run the incremental core mutation gate:
 
@@ -65,7 +65,7 @@ The native executable targets the architecture of the container builder. CI buil
 
 ## Where code belongs
 
-Find the bounded context first in the [domain model](ARCHITECTURE.md#domain-model), then the layer. Packages follow `io.microcks.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.microcks.foundry.domain.proposal` and its commands in `io.microcks.foundry.application.proposal.command`.
+Find the bounded context first in the [domain model](ARCHITECTURE.md#domain-model), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
 
 | You are adding | Put it in | Rules |
 | --- | --- | --- |

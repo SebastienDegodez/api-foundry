@@ -57,7 +57,7 @@ Unit tests cover domain and application behavior. Integration tests exercise ada
 including the domain and application they compose.
 
 Executable Gherkin belongs to `foundry-application/src/test/resources/feature/<name>/`.
-Its Java bindings belong to `foundry-application/src/test/java/io/microcks/foundry/application/feature/<name>/`.
+Its Java bindings belong to `foundry-application/src/test/java/io/github/qa/foundry/application/feature/<name>/`.
 The Cucumber runner reads the whole `feature` resource folder and binding package. Cucumber and JUnit are test-scoped
 dependencies, not dependencies of the Java-only production core.
 
@@ -418,7 +418,7 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 
 | Extension | Kind | Location | Mechanism | PRD |
 | --- | --- | --- | --- | --- |
-| Enterprise algorithms | Plugin (SPI) | `foundry-plugin-api`, package `io.microcks.foundry.plugin.api` | `java.util.ServiceLoader`, discovered in the infrastructure and validated by the domain | §8, §14 |
+| Enterprise algorithms | Plugin (SPI) | `foundry-plugin-api`, package `io.github.qa.foundry.plugin.api` | `java.util.ServiceLoader`, discovered in the infrastructure and validated by the domain | §8, §14 |
 | AI engines (Copilot CLI, OpenAI-compatible, local) | Application port | `application.design.port.ValueSuggestionPort` | Infrastructure adapters, chosen in administration | E4.5 |
 | Contract and repository sources (Microcks, GitHub, Azure DevOps) | Application ports | `application.contract.port`, `application.teamcontext.port`, `application.delivery.port` | Infrastructure adapters (ACL) | E1.1, E1.5 |
 | Protocols (GraphQL, AsyncAPI, gRPC) | None yet | — | A parser adapter and a design strategy when a protocol reaches REST level | E1.11 |
@@ -445,11 +445,11 @@ Discovery is verified with a witness plugin in both modes.
 
 ### Code organization
 
-Packages are **layer first, then context**: `io.microcks.foundry.<layer>.<context>`. The package prefix matches the Maven module, so the current ArchUnit rules stay valid. Extracting a context into a module later does not require inverting packages.
+Packages are **layer first, then context**: `io.github.qa.foundry.<layer>.<context>`. The package prefix matches the Maven module, so the current ArchUnit rules stay valid. Extracting a context into a module later does not require inverting packages.
 
 ```text
-foundry-plugin-api/     io.microcks.foundry.plugin.api          ValueGenerator, FieldSpec, DeterministicRandom, AlgorithmDescriptor
-foundry-domain/         io.microcks.foundry.domain
+foundry-plugin-api/     io.github.qa.foundry.plugin.api         ValueGenerator, FieldSpec, DeterministicRandom, AlgorithmDescriptor
+foundry-domain/         io.github.qa.foundry.domain
                           .shared        TeamSpaceId, ManagedApiId, OperationKey, AlgorithmRef, ValueOrigin, Seed, DomainEvent
                           .contract      .model (published language: ContractRevision, Operation, Schema, Constraint)
                                          ManagedApi, ContractAuditor, CompatibilityClassifier, ContractEditPlanner
@@ -460,16 +460,16 @@ foundry-domain/         io.microcks.foundry.domain
                           .space         TeamSpace, AiProviderCatalog
                           .traffic       Exchange, PathTemplateSet, ObservedCase                 (T2)
                           .divergence    Divergence, DivergenceDetector                         (T2)
-foundry-application/    io.microcks.foundry.application.<context>
+foundry-application/    io.github.qa.foundry.application.<context>
                           .command       commands and their handlers
                           .query         queries, handlers, read models
                           .port          ports implemented by the infrastructure
                           .api           open host service and integration events used by other contexts
-foundry-infrastructure/ io.microcks.foundry.infrastructure
+foundry-infrastructure/ io.github.qa.foundry.infrastructure
                           .microcks .github .azuredevops .openapi .gherkin .yaml .validation .sarif
                           .ai.<engine> .otlp .har .persistence.<context> .plugin
-foundry-app/            io.microcks.foundry.app                 REST, UI, OTLP endpoint, processing queue
-foundry-cli/            io.microcks.foundry.cli
+foundry-app/            io.github.qa.foundry.app                REST, UI, OTLP endpoint, processing queue
+foundry-cli/            io.github.qa.foundry.cli
 ```
 
 ### Planned architecture rules
@@ -485,7 +485,7 @@ These rules are planned, not yet enforced. Each one is added to `ArchitectureTes
 | R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected |
 | R6 | `ServiceLoader` is used only in `infrastructure.plugin` | Discovery is a technical detail |
 | R7 | Domain events are records with immutable components | Immutable events |
-| R8 | `domain` and `application` depend only on `java..`, `io.microcks.foundry..`, and `plugin.api` (allow-list) | Java-only core; parsers (swagger-parser, Gherkin, OpenAI, OpenTelemetry, YAML) stay in adapters |
+| R8 | `domain` and `application` depend only on `java..`, `io.github.qa.foundry..`, and `plugin.api` (allow-list) | Java-only core; parsers (swagger-parser, Gherkin, OpenAI, OpenTelemetry, YAML) stay in adapters |
 | R9 | `infrastructure.persistence.X` does not depend on `domain.Y` other than `shared` | Data isolation by context |
 
 CLI classes are covered once a dedicated architecture-test setup can see both entry points.

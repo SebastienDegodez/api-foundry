@@ -5,8 +5,8 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>io.microcks</groupId>
-    <artifactId>microcks-foundry</artifactId>
+    <groupId>io.github.qa</groupId>
+    <artifactId>foundry</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
@@ -16,11 +16,11 @@
 
   <properties>
     <!-- Core classes mutated by PIT; overridden by the differential run of scripts/mutation.sh. -->
-    <targetClasses>io.microcks.foundry.domain.*,io.microcks.foundry.application.*</targetClasses>
+    <targetClasses>io.github.qa.foundry.domain.*,io.github.qa.foundry.application.*</targetClasses>
   </properties>
   <dependencies>
     <dependency>
-      <groupId>io.microcks</groupId>
+      <groupId>io.github.qa</groupId>
       <artifactId>foundry-domain</artifactId>
       <version>${project.version}</version>
     </dependency>
@@ -55,8 +55,8 @@
           <crossModule>true</crossModule>
           <!-- targetClasses comes from the property of the same name. -->
           <targetTests>
-            <param>io.microcks.foundry.domain.*</param>
-            <param>io.microcks.foundry.application.*</param>
+            <param>io.github.qa.foundry.domain.*</param>
+            <param>io.github.qa.foundry.application.*</param>
           </targetTests>
           <additionalClasspathElements>
             <param>${project.basedir}/../foundry-domain/target/test-classes</param>
