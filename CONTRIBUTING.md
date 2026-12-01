@@ -119,5 +119,5 @@ Agent models use the plugin's standard tiers, except review lenses: the `reviewe
 tier because economy-tier lenses repeatedly produced unreadable verdicts. The ignored `skraft-config.local.json` records local configuration
 confirmation; each new working copy settles its own confirmation.
 
-There is no frontend component or E2E gate yet. Skraft currently warns that its `mocking-microcks-java` skill is absent;
-stories requiring external Microcks mocks need the applicable Java recipe before delivery.
+There is no frontend component or E2E gate yet. Skraft V2 ships the `mocking-microcks-java` skill; external dependencies
+are mocked with Microcks by default.
