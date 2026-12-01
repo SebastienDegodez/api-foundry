@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         language:
-          - java-kotlin
+          - java # CodeQL alias of its java-kotlin extractor; the project has no Kotlin.
           - actions
     steps:
       - name: Checkout
