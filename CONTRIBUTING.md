@@ -49,7 +49,7 @@ and tests. PIT is pinned to `1.22.1`, which includes its built-in incremental hi
 Dependabot does not upgrade PIT to `1.23+` until a separate history plugin is configured and verified.
 The script invalidates history when test resources (including `.feature` files) or the root/domain/application POMs
 change. A failed mutation run also discards history to avoid reusing partial results. `mvn clean` clears the cache.
-The report is `foundry-application/target/pit-reports/mutations.xml`; history and its input fingerprint also live under
+The report is `target/pit-reports/mutations.xml` at the repository root; history and its input fingerprint also live under
 that module's ignored `target` directory.
 
 The temporary `diagnostic` probe verifies this setup. It is not acceptance evidence for a product story.
