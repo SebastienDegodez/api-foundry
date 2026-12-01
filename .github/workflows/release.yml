@@ -1,0 +1,139 @@
+name: Release
+
+# Started by hand (Actions > Release > Run workflow), from main only.
+# The version comes from the Conventional Commits since the last v* tag
+# (see cliff.toml): feat or breaking change -> minor, anything else -> patch.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only compute the version and the release notes, publish nothing
+        type: boolean
+        default: true
+      publish-image:
+        description: Also push the container image to GHCR
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Container image name, without registry nor owner. Neutral on purpose: the
+  # Microcks name belongs to the Microcks project. Can be changed through the
+  # IMAGE_NAME repository variable (Settings > Secrets and variables > Actions).
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || 'foundry' }}
+  GIT_CLIFF_VERSION: 2.14.2
+
+jobs:
+  release:
+    name: Release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Compute the next version
+        id: version
+        run: |
+          pipx install "git-cliff==${GIT_CLIFF_VERSION}"
+          next=$(git cliff --bumped-version)
+          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)
+          if [[ "$next" == "$last" ]]; then
+            echo "::error::No Conventional Commit since ${last}: nothing to release."
+            exit 1
+          fi
+          git cliff --unreleased --tag "$next" --strip all > "$RUNNER_TEMP/release-notes.md"
+          echo "tag=${next}" >> "$GITHUB_OUTPUT"
+          echo "version=${next#v}" >> "$GITHUB_OUTPUT"
+          {
+            echo "# ${next}"
+            echo
+            cat "$RUNNER_TEMP/release-notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set the release version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: mvn --batch-mode --no-transfer-progress versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false -DprocessAllModules
+
+      - name: Build and test all modules
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      - name: Build native executable
+        run: mvn --batch-mode --no-transfer-progress -pl foundry-app -am package -DskipTests -Dnative -Dquarkus.native.container-build=true
+
+      - name: Prepare release assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets"
+          binary="$RUNNER_TEMP/assets/foundry-app-${VERSION}-linux-amd64"
+          cp foundry-app/target/*-runner "$binary"
+          (cd "$RUNNER_TEMP/assets" && sha256sum "$(basename "$binary")" > "$(basename "$binary").sha256")
+
+      - name: Build container image
+        id: image
+        if: ${{ inputs.publish-image }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
+          docker build \
+            --file foundry-app/src/main/docker/Dockerfile.native-micro \
+            --build-arg VERSION="$VERSION" \
+            --tag "${image}:${VERSION}" \
+            --tag "${image}:latest" \
+            foundry-app
+          echo "name=${image}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish container image
+        if: ${{ inputs.publish-image && !inputs.dry-run }}
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "${IMAGE}:${VERSION}"
+          docker push "${IMAGE}:latest"
+
+      - name: Create tag and GitHub release
+        if: ${{ !inputs.dry-run }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "$RUNNER_TEMP"/assets/*
+
+      - name: Dry run summary
+        if: ${{ inputs.dry-run }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          {
+            echo
+            echo "---"
+            echo "Dry run: neither the tag ${TAG}, the release nor any image were published."
+          } >> "$GITHUB_STEP_SUMMARY"

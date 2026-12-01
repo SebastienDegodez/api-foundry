@@ -13,6 +13,11 @@
 
   <artifactId>foundry-application</artifactId>
   <name>Foundry Application</name>
+
+  <properties>
+    <!-- Core classes mutated by PIT; overridden by the differential run of scripts/mutation.sh. -->
+    <targetClasses>io.microcks.foundry.domain.*,io.microcks.foundry.application.*</targetClasses>
+  </properties>
   <dependencies>
     <dependency>
       <groupId>io.microcks</groupId>
@@ -48,10 +53,7 @@
         <configuration>
           <skip>false</skip>
           <crossModule>true</crossModule>
-          <targetClasses>
-            <param>io.microcks.foundry.domain.*</param>
-            <param>io.microcks.foundry.application.*</param>
-          </targetClasses>
+          <!-- targetClasses comes from the property of the same name. -->
           <targetTests>
             <param>io.microcks.foundry.domain.*</param>
             <param>io.microcks.foundry.application.*</param>

@@ -1,0 +1,19 @@
+# Native Foundry application on a minimal Quarkus base image.
+# Build context: foundry-app/ (after a native build, see .github/workflows/release.yml).
+FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
+
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="Foundry" \
+      org.opencontainers.image.description="Builds API examples, contracts and workflows" \
+      org.opencontainers.image.source="https://github.com/SebastienDegodez/microcks-foundry" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+WORKDIR /work/
+RUN chown 1001 /work && chmod "g+rwX" /work && chown 1001:root /work
+COPY --chown=1001:root --chmod=0755 target/*-runner /work/application
+
+EXPOSE 8080
+USER 1001
+
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

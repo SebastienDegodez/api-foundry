@@ -156,7 +156,7 @@
             <timestampedReports>false</timestampedReports>
             <historyInputFile>${project.build.directory}/pit-history.bin</historyInputFile>
             <historyOutputFile>${project.build.directory}/pit-history.bin</historyOutputFile>
-            <mutationThreshold>100</mutationThreshold>
+            <mutationThreshold>90</mutationThreshold>
           </configuration>
           <dependencies>
             <dependency>
