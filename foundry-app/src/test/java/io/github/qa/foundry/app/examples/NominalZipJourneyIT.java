@@ -8,6 +8,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
 import com.microsoft.playwright.options.AriaRole;
 import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
@@ -28,9 +29,13 @@ import org.junit.jupiter.api.Test;
  * Contract », a button « Generate examples », one button « Accept » per pending
  * example (gone once accepted), a button « Approve » and a link « Download ZIP
  * » shown only once the proposal is approved.
+ *
+ * <p>
+ * The browser is Playwright's own unless {@link ConfigurableBrowserAdapter}
+ * names an installed one.
  */
 @QuarkusTest
-@WithPlaywright
+@WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
 class NominalZipJourneyIT {
    private static final String EXAMPLES_FILE = "examples/api-pastry-2.0.examples.yaml";
 
@@ -45,7 +50,9 @@ class NominalZipJourneyIT {
    @Test
    void S5_loadGenerateApproveDownloadPassesInABrowser() throws IOException {
       Page page = context.newPage();
-      page.navigate(index.toString());
+      Response response = page.navigate(index.toString());
+      assertEquals(200, response.status(), "the web page is served at " + index);
+      assertThat(page.getByLabel("Contract")).isVisible();
 
       page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
