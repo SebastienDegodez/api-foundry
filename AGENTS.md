@@ -1,28 +1,71 @@
 # Agent instructions
 
-Before changing the project, review:
+## Read first
 
-- @ARCHITECTURE.md — module responsibilities, dependency direction, and supported build targets.
-- @CONTRIBUTING.md — local setup, validation commands, and pull request expectations.
+- Current modules, boundaries, package convention and build baseline: **`ARCHITECTURE.md`**.
+- Setup, validation and placement of new code: **`CONTRIBUTING.md`**.
+- Product requirements: **`docs/PRD.md`**. It is locked (CODEOWNERS); never edit it without an explicit request.
+- Target domain model: **`docs/design/domain-model.md`**. It is a proposal: never treat it as built or decided, never cite it as a baseline.
+- When present: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<bounded-context>.md`, `docs/adr/decisions-index.md`. None exists yet.
 
-## Toolchain
+## Repository structure
 
-- Use JDK 21. Keep the GitHub Actions Java setup and Maven compiler release aligned with `maven.compiler.release` in the root `pom.xml`.
-- Keep the Quarkus BOM and Maven plugin aligned through the root `quarkus.platform.version` property. Its current value is `3.20.3`.
+```text
+foundry-domain/          ← Java-only core: model, rules, algorithms
+foundry-application/     ← use cases and ports; executable Gherkin lives in its src/test
+foundry-infrastructure/  ← adapters (Microcks, forges, parsers, persistence)
+foundry-app/             ← Quarkus composition root + ArchitectureTest
+foundry-cli/             ← CLI composition root (scaffolding)
+docs/PRD.md              ← product requirements (locked)
+docs/design/             ← proposals not yet decided
+scripts/mutation.sh      ← incremental core mutation gate
+skraft-config.json       ← Skraft V2 component and gate commands
+```
+
+## Commands
+
+| Goal | Command |
+| --- | --- |
+| Format Java | `mvn spotless:apply` |
+| Build and run all tests | `mvn --batch-mode --no-transfer-progress verify` |
+| Architecture rules only | `mvn -B -q -pl foundry-app -am -Dtest=ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false test` |
+| Core mutation gate | `bash scripts/mutation.sh` |
+| Native executable | `mvn -pl foundry-app -am package -Dnative -Dquarkus.native.container-build=true` |
+
+Keep this table and the `commands` block of `skraft-config.json` identical in meaning.
+
+## Toolchain rules
+
+- Use JDK 21. Keep GitHub Actions `setup-java` aligned with `maven.compiler.release` in the root `pom.xml`.
+- Change the Quarkus version only through `quarkus.platform.version` in the root `pom.xml`; never write the version number in documentation.
 - Use Maven 3.9 or later.
-- Format Java with Spotless using the repository's Eclipse JDT profile: 3-space indentation and a 120-character line limit.
-- Run `mvn spotless:apply` before committing Java changes. `mvn spotless:check` and `mvn verify` must pass.
-- The repository-local pre-push hook runs `mvn spotless:check`; do not bypass it to push unformatted Java.
+- Run `mvn spotless:apply` before every commit that touches Java; `mvn spotless:check` and `mvn verify` must pass.
+- Never bypass the `.githooks/pre-push` hook.
 
-## Architecture
+## Architecture rules
 
-- Preserve the dependency direction documented in `ARCHITECTURE.md` and enforced by the ArchUnit tests.
-- Keep `foundry-domain` and `foundry-application` free of Quarkus and adapter dependencies.
-- Keep adapters in `foundry-infrastructure`; compose them in `foundry-app` or `foundry-cli`.
-- The current GitHub Actions jobs target Linux x86_64. The native executable is built for the runner's architecture; other operating systems and CPU architectures are not currently validated in CI.
+- Never write an ADR for what `ARCHITECTURE.md`, `CONTRIBUTING.md`, this file or `ArchitectureTest` already decides; state a new convention in one of these files instead.
+- Never add a Quarkus, adapter or parser dependency to `foundry-domain` or `foundry-application`.
+- Put adapters only in `foundry-infrastructure`; wire them only in `foundry-app` or `foundry-cli`.
+- Add a planned architecture rule to `ArchitectureTest` together with a counter-example test that fails when the rule is violated.
+- When a story makes part of the domain model proposal real, write it to `docs/architecture/` or `docs/domain/event-model/` and remove it from `docs/design/domain-model.md` in the same pull request.
 
-## GitHub Actions
+## Test placement rules
 
-- Pin every action to a full commit SHA. Keep the upstream release tag in a trailing comment so Dependabot can track it.
-- Do not use action releases older than `actions/checkout` v7, `actions/setup-java` v6, or `actions/upload-artifact` v7; these baselines use Node.js 24.
-- Keep Dependabot enabled for Maven and GitHub Actions updates.
+- Unit tests: `*Test`, run by Surefire. Integration tests: `*IT`, run by Failsafe during `mvn verify`.
+- Gherkin features: `foundry-application/src/test/resources/feature/<name>/`.
+- Gherkin bindings: `foundry-application/src/test/java/io/github/qa/foundry/application/feature/<name>/`.
+- Never add Cucumber or JUnit outside test scope.
+- Replace the `diagnostic` probes with real behavior and its tests before deleting them; an empty mutation run must fail.
+
+## Commit rules
+
+- Write commit messages and pull request titles as Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `deps:`…); git-cliff builds releases from them (`cliff.toml`).
+- Cite the PRD requirement (`E1.x`…`E5.x`) or section for every new aggregate, invariant, command, query or event.
+
+## GitHub Actions rules
+
+- CI targets Linux x86_64 only; never claim another OS or CPU architecture is validated.
+- Pin every action to a full commit SHA with the release tag in a trailing comment.
+- Never use releases older than `actions/checkout` v7, `actions/setup-java` v6 or `actions/upload-artifact` v7.
+- Keep Dependabot enabled for Maven and GitHub Actions.
