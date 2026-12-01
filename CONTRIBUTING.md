@@ -65,7 +65,7 @@ The native executable targets the architecture of the container builder. CI buil
 
 ## Where code belongs
 
-Find the bounded context first in the [domain model](ARCHITECTURE.md#domain-model), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
+Find the bounded context first in the [domain model proposal](docs/design/domain-model.md), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
 
 | You are adding | Put it in | Rules |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Find the bounded context first in the [domain model](ARCHITECTURE.md#domain-mode
 
 ## Domain changes
 
-- Cite the PRD requirement (`E1.x`…`E5.x`) or section in the pull request for every new aggregate, invariant, command, query, or event, and update the tables in [ARCHITECTURE.md](ARCHITECTURE.md#domain-model).
+- Cite the PRD requirement (`E1.x`…`E5.x`) or section in the pull request for every new aggregate, invariant, command, query, or event, and update the tables in [docs/design/domain-model.md](docs/design/domain-model.md).
 - Test domain rules without mocks. Test application handlers with in-memory port implementations. Simulate external systems (GitHub, Azure DevOps, LLM) with Microcks (PRD §11).
 - Generation code must stay reproducible: the same `GenerationManifest` produces the same bytes. Add a reference-output test for any new algorithm.
 - When adding an architecture rule, add a counter-example test proving it fails on a violation.
@@ -114,10 +114,10 @@ Two algorithms with the same identifier and version stop Foundry at startup. A p
 
 ## Skraft
 
-`skraft-config.json` defines the shared reactor component, its gates, executable Gherkin paths and publication consent.
+`skraft-config.json` (Skraft V2 format) defines the shared reactor component, its gate commands and publication consent.
 Agent models use the plugin's standard tiers, except review lenses: the `reviewer` role runs on the `standard`
 tier because economy-tier lenses repeatedly produced unreadable verdicts. The ignored `skraft-config.local.json` records local configuration
 confirmation; each new working copy settles its own confirmation.
 
-There is no frontend component or E2E gate yet. Skraft currently warns that its `mocking-microcks-java` skill is absent;
-stories requiring external Microcks mocks need the applicable Java recipe before delivery.
+There is no frontend component or E2E gate yet. Skraft V2 ships the `mocking-microcks-java` skill; external dependencies
+are mocked with Microcks by default.

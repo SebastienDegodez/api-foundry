@@ -37,15 +37,7 @@
         "test": "mvn -B -q verify",
         "architecture": "mvn -B -q -pl foundry-app -am -Dtest=ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false test",
         "mutation": "bash scripts/mutation.sh"
-      },
-      "mutationReport": "foundry-application/target/pit-reports/mutations.xml",
-      "bdd": [
-        {
-          "runner": "foundry-application/pom.xml",
-          "features": "foundry-application/src/test/resources/feature",
-          "steps": "foundry-application/src/test/java/io/github/qa/foundry/application/feature"
-        }
-      ]
+      }
     }
   ]
 }
