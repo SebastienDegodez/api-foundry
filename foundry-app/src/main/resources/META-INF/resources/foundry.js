@@ -12,7 +12,7 @@ const downloadLink = document.getElementById('download');
 const refusal = document.getElementById('refusal');
 let proposalId = null;
 
-async function call(url, options) {
+async function askFoundry(url, options) {
   const response = await fetch(url, Object.assign({ headers: { Accept: 'application/json' } }, options));
   const body = await response.json();
   if (!response.ok) {
@@ -61,7 +61,7 @@ function report(error) {
 
 async function decide(item) {
   try {
-    show(await call(`/api/proposals/${encodeURIComponent(proposalId)}/items/accept`, {
+    show(await askFoundry(`/api/proposals/${encodeURIComponent(proposalId)}/items/accept`, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({ operation: item.operation, itemName: item.itemName })
@@ -75,7 +75,7 @@ contractInput.addEventListener('change', async () => {
   generateButton.disabled = true;
   review.hidden = true;
   try {
-    const contract = await call('/api/contracts', { method: 'POST', body: contractForm() });
+    const contract = await askFoundry('/api/contracts', { method: 'POST', body: contractForm() });
     overview.textContent = `${contract.apiName} ${contract.apiVersion}: ${contract.operations.length} operations`;
     generateButton.disabled = false;
   } catch (error) {
@@ -86,7 +86,7 @@ contractInput.addEventListener('change', async () => {
 
 generateButton.addEventListener('click', async () => {
   try {
-    show(await call('/api/proposals', { method: 'POST', body: contractForm() }));
+    show(await askFoundry('/api/proposals', { method: 'POST', body: contractForm() }));
   } catch (error) {
     report(error);
   }
@@ -94,7 +94,7 @@ generateButton.addEventListener('click', async () => {
 
 approveButton.addEventListener('click', async () => {
   try {
-    show(await call(`/api/proposals/${encodeURIComponent(proposalId)}/approval`, { method: 'POST' }));
+    show(await askFoundry(`/api/proposals/${encodeURIComponent(proposalId)}/approval`, { method: 'POST' }));
   } catch (error) {
     report(error);
   }

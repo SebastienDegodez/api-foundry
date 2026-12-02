@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * One convention for an absent proposal (P-I4): every use case that names a
  * proposal refuses with ProposalNotFound. No scenario of story #23 names an
- * absent proposal (branch_unreachable_via_AC).
+ * absent proposal.
  */
 class AbsentProposalTest {
    private static final ProposalId ABSENT = new ProposalId("absent-proposal");
@@ -49,14 +49,16 @@ class AbsentProposalTest {
       ReviewItemKey item = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
       return Stream.of(
             Arguments.of("AcceptItem",
-                  run(() -> new AcceptItemHandler(NO_PROPOSAL).handle(new AcceptItem(ABSENT, TEAM_SPACE, item)))),
+                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL).handle(new AcceptItem(ABSENT, TEAM_SPACE, item)))),
             Arguments.of("ApproveProposal",
-                  run(() -> new ApproveProposalHandler(NO_PROPOSAL).handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
-            Arguments.of("RetrieveProposal",
-                  run(() -> new RetrieveProposalHandler(NO_PROPOSAL).handle(new RetrieveProposal(ABSENT, TEAM_SPACE)))),
-            Arguments.of("DownloadExamplesArchive", run(() -> new DownloadExamplesArchiveHandler(NO_PROPOSAL, files -> {
-               throw new AssertionError("nothing is packed for an absent proposal");
-            }).handle(new DownloadExamplesArchive(ABSENT, TEAM_SPACE)))));
+                  attempt(
+                        () -> new ApproveProposalHandler(NO_PROPOSAL).handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
+            Arguments.of("RetrieveProposal", attempt(
+                  () -> new RetrieveProposalHandler(NO_PROPOSAL).handle(new RetrieveProposal(ABSENT, TEAM_SPACE)))),
+            Arguments.of("DownloadExamplesArchive",
+                  attempt(() -> new DownloadExamplesArchiveHandler(NO_PROPOSAL, files -> {
+                     throw new AssertionError("nothing is packed for an absent proposal");
+                  }).handle(new DownloadExamplesArchive(ABSENT, TEAM_SPACE)))));
    }
 
    @ParameterizedTest(name = "{0}")
@@ -67,7 +69,7 @@ class AbsentProposalTest {
       assertEquals(ABSENT, refusal.proposalId());
    }
 
-   private static Executable run(Executable call) {
+   private static Executable attempt(Executable call) {
       return call;
    }
 }

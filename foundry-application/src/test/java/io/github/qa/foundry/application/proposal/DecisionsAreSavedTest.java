@@ -28,7 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * A decision is saved through the repository: the in-memory store of the
  * scenarios holds the same instance, so they cannot tell a saved decision from
- * a lost one (branch_unreachable_via_AC).
+ * a lost one.
  */
 class DecisionsAreSavedTest {
    private static final ProposalId PROPOSAL = new ProposalId("proposal-1");

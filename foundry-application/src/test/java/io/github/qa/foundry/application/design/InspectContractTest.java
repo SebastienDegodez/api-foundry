@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The overview of a loaded REST contract. AC-04 only refuses a contract; the
  * overview of an accepted one is shown on the web page of S5, outside the
- * use-case scenarios (branch_unreachable_via_AC).
+ * use-case scenarios.
  */
 class InspectContractTest {
 

@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * Value resolution order of the nominal example (PRD §9, rank 1) and choice of
  * its response: branches no scenario of story #23 reaches, since its contracts
- * declare an example for every response (branch_unreachable_via_AC).
+ * declare an example for every response.
  */
 class NominalExampleDesignerTest {
    private static final OperationKey READ_PASTRY = new OperationKey("GET /pastry/{name}");

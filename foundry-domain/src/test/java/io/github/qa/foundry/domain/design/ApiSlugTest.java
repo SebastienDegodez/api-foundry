@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * File-name stem of an API: the rule's separators and casing beyond the « API
- * Pastry 2.0 » example of the scenarios (branch_unreachable_via_AC).
+ * Pastry 2.0 » example of the scenarios.
  */
 class ApiSlugTest {
 

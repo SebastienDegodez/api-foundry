@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /**
  * P-I3, unique item keys and decisions on items of the proposal: technical
  * guards no scenario of story #23 reaches, since its proposals come from
- * GenerateExamples (branch_unreachable_via_AC).
+ * GenerateExamples.
  */
 class ProposalTest {
    private static final ReviewItemKey READ_PASTRY = new ReviewItemKey(new OperationKey("GET /pastry/{name}"),
