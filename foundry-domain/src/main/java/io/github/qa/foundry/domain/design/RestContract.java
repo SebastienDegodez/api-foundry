@@ -16,6 +16,11 @@ public record RestContract(ApiIdentity api, ContractPaths paths) {
       return paths.operationKeys();
    }
 
+   /** The operation of this key, if the contract declares it. */
+   Optional<ContractOperation> operation(OperationKey key) {
+      return paths.operation(key);
+   }
+
    /** The examples a technique designs for its operations, in contract order. */
    public ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
       return paths.exampleSet(technique);

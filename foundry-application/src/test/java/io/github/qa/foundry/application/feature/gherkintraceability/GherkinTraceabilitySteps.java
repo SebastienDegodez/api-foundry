@@ -40,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedMap;
 import java.util.Set;
 
 /**
@@ -174,7 +175,7 @@ public class GherkinTraceabilitySteps {
    @Given("^le fichier « ([^»]+) » avec le Scenario Outline « ([^»]+) » et ses lignes :$")
    public void theFeatureWithTheOutline(String feature, String name, DataTable rows) {
       scenario(feature, name, List.of(), List.of("Claire commande un <name> taille <size>"),
-            new ScenarioRows(rows.asMaps().stream().map(LinkedHashMap::new).toList()));
+            new ScenarioRows(rows.asMaps().stream().<SequencedMap<String, String>>map(LinkedHashMap::new).toList()));
    }
 
    @Then("^(\\d+) exemples d'origine « gherkin » sont valides, pour « ([^»]+) » et « ([^»]+) »$")

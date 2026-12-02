@@ -24,10 +24,10 @@ public record ScenarioReference(String feature, String name) {
 
    /** A reference as a mapping writes it: {@code path#name}. */
    public static ScenarioReference parse(String text) {
-      int separator = text.lastIndexOf(SEPARATOR);
-      if (separator < 0) {
+      if (text.indexOf(SEPARATOR) == -1) {
          throw new IllegalArgumentException("A scenario reference is written feature#scenario: " + text);
       }
+      int separator = text.lastIndexOf(SEPARATOR);
       return new ScenarioReference(text.substring(0, separator), normalized(text.substring(separator + 1)));
    }
 

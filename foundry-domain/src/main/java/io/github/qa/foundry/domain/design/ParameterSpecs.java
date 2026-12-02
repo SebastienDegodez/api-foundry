@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.SequencedMap;
 
 /** The parameters of an operation by name, in contract order. */
@@ -14,6 +15,10 @@ public final class ParameterSpecs {
 
    public static ParameterSpecs none() {
       return new ParameterSpecs(new LinkedHashMap<>());
+   }
+
+   Optional<SchemaSpec> schema(String name) {
+      return Optional.ofNullable(parameters.get(name));
    }
 
    /** The parameters whose schema resolves to a value, with that value. */

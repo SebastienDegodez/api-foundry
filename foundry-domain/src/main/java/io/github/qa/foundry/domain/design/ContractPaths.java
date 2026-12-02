@@ -10,6 +10,10 @@ import java.util.function.Function;
  * reader could not resolve in them.
  */
 public record ContractPaths(ContractOperations operations, UnresolvedReferences unresolvedReferences) {
+   Optional<ContractOperation> operation(OperationKey key) {
+      return operations.find(key);
+   }
+
    List<OperationKey> operationKeys() {
       return operations.keys();
    }

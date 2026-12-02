@@ -15,6 +15,11 @@ public final class EnumeratedValues {
       return new EnumeratedValues(List.of());
    }
 
+   /** Whether the value is one of them; any value when none is enumerated. */
+   boolean accepts(ExampleValue value) {
+      return values.isEmpty() || values.contains(value);
+   }
+
    Optional<ExampleValue> first() {
       return values.stream().findFirst();
    }

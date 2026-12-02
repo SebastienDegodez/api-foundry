@@ -21,7 +21,8 @@ import java.util.stream.StreamSupport;
  * {@code scenarios} (each a {@code ref} and an {@code operation}) and
  * {@code steps} (each a {@code pattern} and an {@code operation}).
  * Anti-Corruption Layer: no YAML or file-system type leaves it. No file, no
- * section or no list reads as no mapping.
+ * section or no list reads as no mapping; an entry without source or operation
+ * links nothing, so its scenarios are reported uncovered.
  */
 public final class FileSystemTeamMappings implements TeamMappings {
    private static final String MAPPINGS_FILE = ".foundry/mappings.yaml";
@@ -46,8 +47,10 @@ public final class FileSystemTeamMappings implements TeamMappings {
    }
 
    private static List<GherkinMapping> mappings(JsonNode entries, String source) {
-      return StreamSupport.stream(entries.spliterator(), false).map(
-            entry -> new GherkinMapping(entry.path(source).asText(), new OperationKey(entry.path(OPERATION).asText())))
+      return StreamSupport.stream(entries.spliterator(), false)
+            .filter(entry -> !entry.path(source).asText().isBlank() && !entry.path(OPERATION).asText().isBlank())
+            .map(entry -> new GherkinMapping(entry.path(source).asText(),
+                  new OperationKey(entry.path(OPERATION).asText())))
             .toList();
    }
 

@@ -82,16 +82,18 @@ public class ProposalResource {
    /**
     * Generates the examples the uploaded {@code .feature} files produce, linked by
     * the team's {@code .foundry/mappings.yaml} or their tags (E1.3), and answers
-    * the proposal with the coverage of the scenarios.
+    * the proposal with the coverage of the scenarios. Each feature is named by its
+    * repository path: the {@code featurePaths} field of the same rank, else its
+    * file name.
     */
    @POST
    @Path("scenarios")
    @Consumes(MediaType.MULTIPART_FORM_DATA)
    public RestResponse<ScenarioProposalView> generateFromScenarios(@RestForm("contract") FileUpload contract,
-         @RestForm("features") List<FileUpload> features) {
+         @RestForm("features") List<FileUpload> features, @RestForm("featurePaths") List<String> featurePaths) {
       String proposalId = UUID.randomUUID().toString();
       ContractDocument document = ContractUpload.document(contract);
-      List<FeatureDocument> featureDocuments = features.stream().map(FeatureUpload::document).toList();
+      List<FeatureDocument> featureDocuments = FeatureUpload.documents(features, featurePaths);
       generateFromScenarios
             .handle(new GenerateExamplesFromScenarios(proposalId, caller.teamSpaceId(), document, featureDocuments));
       ScenarioCoverage coverage = traceScenarios

@@ -25,6 +25,10 @@ public final class ContractOperations {
       this.operations = List.copyOf(operations);
    }
 
+   Optional<ContractOperation> find(OperationKey key) {
+      return operations.stream().filter(operation -> operation.operation().equals(key)).findFirst();
+   }
+
    List<OperationKey> keys() {
       return operations.stream().map(ContractOperation::operation).toList();
    }

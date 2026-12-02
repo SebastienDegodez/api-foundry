@@ -28,13 +28,14 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * {@code order-flow.feature}, the {@code .foundry/mappings.yaml} of the qa-team
  * space and the YAML writer of the examples file. Their Gherkin scenarios run
  * at the use-case level in foundry-application.
- * {@code POST /api/proposals/scenarios}, multipart {@code contract} and
- * {@code features} (each named by its repository path):
- * GenerateExamplesFromScenarios then RetrieveProposal and TraceScenarios; 201
- * with {@code proposal} (the proposal review, each item with its
- * {@code scenario.reference} and {@code scenario.link}) and {@code coverage}
- * ({@code links[].scenario}, {@code links[].operation}, {@code links[].origin},
- * {@code orphanReferences}, {@code uncoveredScenarios}).
+ * {@code POST /api/proposals/scenarios}, multipart {@code contract},
+ * {@code features} and {@code featurePaths} (the repository path of each
+ * feature, at the same rank): GenerateExamplesFromScenarios then
+ * RetrieveProposal and TraceScenarios; 201 with {@code proposal} (the proposal
+ * review, each item with its {@code scenario.reference} and
+ * {@code scenario.link}) and {@code coverage} ({@code links[].scenario},
+ * {@code links[].operation}, {@code links[].origin}, {@code orphanReferences},
+ * {@code uncoveredScenarios}).
  */
 @QuarkusTest
 class GherkinTraceabilityApiIT {
@@ -126,7 +127,7 @@ class GherkinTraceabilityApiIT {
    private static JsonPath generate(String feature) {
       RequestSpecification request = given().header("Accept-Language", "fr").accept(ContentType.JSON)
             .multiPart("contract", resource(DATASET + "pastry-orders-1.0.yaml").toFile(), "application/yaml")
-            .multiPart("features", feature, bytes(DATASET + feature), "text/plain");
+            .multiPart("features", feature, bytes(DATASET + feature), "text/plain").multiPart("featurePaths", feature);
       return request.when().post("/api/proposals/scenarios").then().statusCode(201).extract().jsonPath();
    }
 
