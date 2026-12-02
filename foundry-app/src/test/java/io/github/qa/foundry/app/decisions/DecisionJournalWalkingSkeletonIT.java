@@ -29,7 +29,7 @@ class DecisionJournalWalkingSkeletonIT {
 
       given().accept(ContentType.JSON).queryParam("proposal", proposalId).when().get("/api/decisions").then()
             .statusCode(200).contentType(ContentType.JSON).body("entries", hasSize(1))
-            .body("entries[0].reviewer", equalTo("karim")).body("entries[0].decision", equalTo("REJECTED"))
+            .body("entries[0].reviewer", equalTo("karim")).body("entries[0].decision", equalTo("rejected"))
             .body("entries[0].reason", equalTo("doublon"));
    }
 }

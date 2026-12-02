@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.proposal;
 import io.github.qa.foundry.application.proposal.query.DecisionEntry;
 import io.github.qa.foundry.application.proposal.query.DecisionHistory;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The decision journal as JSON (E1.13): each decision with its proposal, item,
@@ -19,8 +20,9 @@ public record DecisionHistoryView(List<EntryView> entries) {
          String reviewer, String decidedAt, DeliveryView delivery) {
       static EntryView of(DecisionEntry entry) {
          return new EntryView(entry.proposalId().value(), entry.item().operation().value(),
-               entry.item().itemName().value(), entry.decision().name(), entry.reason().text(), entry.reviewer().name(),
-               entry.decidedAt().toString(), entry.delivery().map(archive -> new DeliveryView(archive.value(),
+               entry.item().itemName().value(), entry.decision().name().toLowerCase(Locale.ROOT), entry.reason().text(),
+               entry.reviewer().name(), entry.decidedAt().toString(),
+               entry.delivery().map(archive -> new DeliveryView(archive.value(),
                      "/api/proposals/" + entry.proposalId().value() + "/archive")).orElse(null));
       }
    }

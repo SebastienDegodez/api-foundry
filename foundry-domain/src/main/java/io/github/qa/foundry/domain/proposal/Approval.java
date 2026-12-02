@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.Optional;
+
 /**
  * The approval of a proposal: the content to approve and, once approved, its
  * frozen snapshot (P-I2).
@@ -14,6 +16,11 @@ final class Approval {
 
    void approve() {
       snapshot = new ApprovedSnapshot(content);
+   }
+
+   /** The examples archive once approved, the delivery of the proposal. */
+   Optional<ArchiveName> delivery() {
+      return Optional.ofNullable(snapshot).map(ApprovedSnapshot::archiveName);
    }
 
    /** The approved snapshot, the only source of a download (P-I2). */

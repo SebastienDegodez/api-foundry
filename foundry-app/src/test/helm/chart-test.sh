@@ -20,6 +20,7 @@ oidc=(--set oidc.authServerUrl=https://sso.example/realms/foundry)
   "${oidc[@]}" --set oidc.existingSecret=foundry-oidc \
   --set githubApp.existingSecret=foundry-github-app \
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
+  --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \
   --set microcks.url=http://microcks.microcks:8080 >"$out/install.yaml"
 

@@ -78,6 +78,13 @@ teamSpaces:
   # Empty: an empty directory, so team spaces have no settings nor dictionaries.
   volume: {}
 
+# Decision journal: one file per team space, appended by Foundry, mounted writable.
+decisions:
+  # Volume source of that directory, for instance
+  #   persistentVolumeClaim: {claimName: foundry-decisions}
+  # Empty: an empty directory, so the journal lasts only as long as the pod.
+  volume: {}
+
 microcks:
   # Microcks base URL, for instance http://microcks.microcks:8080. Only the
   # wellness check (/q/health/well) uses it: probes never depend on Microcks.

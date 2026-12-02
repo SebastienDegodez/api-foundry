@@ -29,8 +29,8 @@ public final class ReviewItem {
       return new DuplicateReviewItem(proposed.key());
    }
 
-   void accept() {
-      decision = Decision.ACCEPTED;
+   void decide(Decision verdict) {
+      decision = verdict;
    }
 
    boolean isPending() {

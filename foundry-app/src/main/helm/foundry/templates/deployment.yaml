@@ -63,6 +63,8 @@ spec:
             {{- end }}
             - name: FOUNDRY_TEAM_SPACES_DIRECTORY
               value: {{ include "foundry.teamSpacesDir" . | quote }}
+            - name: FOUNDRY_DECISIONS_DIRECTORY
+              value: {{ include "foundry.decisionsDir" . | quote }}
             {{- if .Values.ingress.enabled }}
             # Behind the ingress: the sign-in redirect keeps the scheme the browser used.
             - name: QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING
@@ -105,6 +107,8 @@ spec:
             - name: team-spaces
               mountPath: {{ include "foundry.teamSpacesDir" . }}
               readOnly: true
+            - name: decisions
+              mountPath: {{ include "foundry.decisionsDir" . }}
             {{- if .Values.oidc.existingSecret }}
             - name: oidc
               mountPath: {{ include "foundry.oidcSecretDir" . }}
@@ -121,6 +125,12 @@ spec:
         - name: team-spaces
           {{- if .Values.teamSpaces.volume }}
           {{- toYaml .Values.teamSpaces.volume | nindent 10 }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: decisions
+          {{- if .Values.decisions.volume }}
+          {{- toYaml .Values.decisions.volume | nindent 10 }}
           {{- else }}
           emptyDir: {}
           {{- end }}

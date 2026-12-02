@@ -14,8 +14,8 @@ final class ReviewMaterial {
       this.reports = reports;
    }
 
-   void accept(ReviewItemKey key) {
-      items.accept(key);
+   void decide(ReviewItemKey key, Decision decision) {
+      items.decide(key, decision);
    }
 
    int pendingCount() {

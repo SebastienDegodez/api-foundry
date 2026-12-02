@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.proposal;
 
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Aggregate root of Proposal and decision (E1.5): the files a person decides
@@ -62,9 +63,16 @@ public final class Proposal {
       return reviewed.pendingCount();
    }
 
-   /** A person accepts one item (E1.5, E1.13). */
-   public void accept(ReviewItemKey key) {
-      reviewed.accept(key);
+   /**
+    * A person decides on one item: accepts or rejects it, with who decided, why
+    * and when (E1.5, E1.13). Refused for an item the proposal does not hold
+    * (P-I3).
+    *
+    * @return the decision, as the journal keeps it (PRD §11 Audit)
+    */
+   public ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
+      reviewed.decide(key, ruling.verdict().decision());
+      return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
    }
 
    /**
@@ -78,6 +86,14 @@ public final class Proposal {
    /** The approved snapshot, the only source of a download (P-I2). */
    public ApprovedSnapshot approvedSnapshot() {
       return reviewed.approvedSnapshot();
+   }
+
+   /**
+    * The delivery that followed the decisions: the examples archive, once the
+    * proposal is approved (E1.13).
+    */
+   public Optional<ArchiveName> delivery() {
+      return reviewed.delivery();
    }
 
    /** Tells the proposal's identifier, content, notes, items and decisions. */

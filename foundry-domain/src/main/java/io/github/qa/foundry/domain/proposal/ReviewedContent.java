@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.Optional;
+
 /**
  * The content of a proposal under review: what a person reviews, its items, the
  * notes and notices of its producer, and its approval once every item is
@@ -18,8 +20,8 @@ final class ReviewedContent {
       return material.pendingCount();
    }
 
-   void accept(ReviewItemKey key) {
-      material.accept(key);
+   void decide(ReviewItemKey key, Decision decision) {
+      material.decide(key, decision);
    }
 
    void approve() {
@@ -28,6 +30,10 @@ final class ReviewedContent {
          throw new ApprovalRefused(pending);
       }
       approval.approve();
+   }
+
+   Optional<ArchiveName> delivery() {
+      return approval.delivery();
    }
 
    ApprovedSnapshot approvedSnapshot() {
