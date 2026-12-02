@@ -101,8 +101,8 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   (PRD N09) will have its own chart.
 - **Secrets.** The chart never creates a `Secret` and its values hold no secret value: they name an existing `Secret`
   and its key. The pod mounts that key as a read-only file and Foundry receives only the file path
-  (`foundry.github-app.private-key-path`, `foundry.oidc.client-secret-path`); the values schema refuses any other key
-  under `githubApp` and `oidc`. `foundry-app` turns the OIDC client secret file into `quarkus.oidc.credentials.secret`
+  (`foundry.github-app.private-key-path`, `foundry.oidc.client-secret-path`, `foundry.microcks.client-secret-path`); the
+  values schema refuses any other key under `githubApp`, `oidc` and `microcks`. `foundry-app` turns the OIDC client secret file into `quarkus.oidc.credentials.secret`
   (`app.security.OidcClientSecretFile`, a SmallRye `ConfigSourceFactory`).
 - **Authentication (story #32).** `oidc.authServerUrl` is required: Foundry does not start without its OIDC provider,
   so the chart refuses to render without it. Every path but the probes needs an identity: an anonymous browser is sent
@@ -121,6 +121,13 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   reachability (`foundry.microcks.url`, `GET /api/health`, short timeout) is a wellness check (`/q/health/well`): it
   reports Microcks unreachable without ever taking Foundry out of service (PRD §11 Innocuité, NFR-003). Foundry never
   registers anything in Microcks, so Microcks starts without Foundry.
+- **Microcks contracts (E1.1).** Foundry reads the APIs Microcks already imported through its REST API, with `GET`
+  requests only, as a read-only service account: `microcks.clientId` (`foundry-reader` by default), whose secret is the
+  key `microcks.clientSecretKey` of the existing Secret `microcks.existingSecret`. When Keycloak protects Microcks,
+  Foundry takes a client-credentials token at `microcks.tokenUrl`, set explicitly and never learned from Microcks
+  (HTTPS whenever a secret is set). A
+  Microcks that does not answer is reported as « Microcks indisponible » on the page; every other contract source stays
+  usable.
 - Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
   is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
 

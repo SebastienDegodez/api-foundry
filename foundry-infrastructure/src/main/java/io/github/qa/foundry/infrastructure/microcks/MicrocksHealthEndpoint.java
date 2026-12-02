@@ -18,7 +18,8 @@ public final class MicrocksHealthEndpoint {
 
    public MicrocksHealthEndpoint(URI microcks, Duration timeout) {
       this.client = HttpClient.newBuilder().connectTimeout(timeout).build();
-      this.request = HttpRequest.newBuilder(microcks.resolve("/api/health")).timeout(timeout).GET().build();
+      this.request = HttpRequest.newBuilder(new MicrocksAddress(microcks).of("/api/health")).timeout(timeout).GET()
+            .build();
    }
 
    /**
