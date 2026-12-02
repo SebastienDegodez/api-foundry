@@ -1,9 +1,9 @@
 package io.github.qa.foundry.infrastructure.azuredevops;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.MissingNode;
-import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -24,8 +24,10 @@ import java.util.concurrent.TimeoutException;
  * token. The token only travels over HTTPS; plain HTTP is accepted on the
  * loopback interface only (a simulated Azure DevOps in a test container). Each
  * exchange, body included, is bounded by the timeout and no lock is held while
- * waiting; no answer in time is {@link AzureDevOpsUnreachable}. The token never
- * appears in a message.
+ * waiting; no answer in time is {@link AzureDevOpsUnreachable}. Each exchange
+ * asks Azure DevOps not to redirect a refused token to its sign-in page
+ * ({@code X-TFS-FedAuthRedirect: Suppress}); a body that is not JSON is read as
+ * none. The token never appears in a message.
  */
 final class AzureDevOpsApi {
    static final ObjectMapper JSON = new ObjectMapper();
@@ -64,7 +66,8 @@ final class AzureDevOpsApi {
    private HttpRequest.Builder request(String path) {
       String separator = path.contains("?") ? "&" : "?";
       return HttpRequest.newBuilder(URI.create(base + path + separator + VERSION)).timeout(timeout)
-            .header("Accept", "application/json").header("Authorization", token.authorization());
+            .header("Accept", "application/json").header("Authorization", token.authorization())
+            .header("X-TFS-FedAuthRedirect", "Suppress");
    }
 
    private AzureDevOpsAnswer send(HttpRequest request) {
@@ -72,7 +75,7 @@ final class AzureDevOpsApi {
       try {
          HttpResponse<String> response = exchange.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
          return new AzureDevOpsAnswer(response.statusCode(), body(response.body()));
-      } catch (TimeoutException | ExecutionException | IOException unreachable) {
+      } catch (TimeoutException | ExecutionException unreachable) {
          exchange.cancel(true);
          throw new AzureDevOpsUnreachable(unreachable);
       } catch (InterruptedException interrupted) {
@@ -82,8 +85,13 @@ final class AzureDevOpsApi {
       }
    }
 
-   private static JsonNode body(String text) throws IOException {
-      return text == null || text.isBlank() ? MissingNode.getInstance() : JSON.readTree(text);
+   /** The JSON body; none when there is no body or it is not JSON (a page). */
+   private static JsonNode body(String text) {
+      try {
+         return text == null || text.isBlank() ? MissingNode.getInstance() : JSON.readTree(text);
+      } catch (JsonProcessingException notJson) {
+         return MissingNode.getInstance();
+      }
    }
 
    private static boolean secure(URI api) {

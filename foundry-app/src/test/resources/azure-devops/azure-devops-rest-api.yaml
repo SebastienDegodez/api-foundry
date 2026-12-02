@@ -8,14 +8,20 @@ info:
     identity may create branches and contribute to pull requests there. On order-api-read-only (7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e) it may not
     create a branch. unknown-api does not exist. Three tokens are known: the personal access token foundry-azure-devops-pat
     (Code (Read & Write)), the bearer token foundry-azure-devops-bearer (a service principal, same rights) and the personal
-    access token foundry-azure-devops-read-pat (Code (Read) only: reads and evaluations, every write refused with 401).
+    access token foundry-azure-devops-read-pat (Code (Read) only: reads, every write and every evaluation refused with 401).
+    The personal access token foundry-azure-devops-code-pat has Code (Read & Write) without the scope of security
+    evaluations (401 there); foundry-azure-devops-expired-pat is no longer accepted: every request gets the 203 sign-in page.
+    Every request carries X-TFS-FedAuthRedirect: Suppress.
     Every request is checked by a JS dispatcher: the rights evaluated are exactly Create branch (16) and Contribute to pull
-    requests (16384) on repoV2/<project id>/<repository id>; the push only creates a branch foundry/order-api-1.3-<proposal>
-    from 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e, with one commit titled "foundry: examples for Order API 1.3" that adds the examples file of Order API 1.3 (and edits openapi.yaml when
-    it is delivered); foundry/order-api-1.3-taken exists already, the branch policy refuses foundry/order-api-1.3-guarded,
-    foundry/order-api-1.3-raced is created by someone else between the check and the push; the pull request only from such
-    a branch onto main, titled "foundry: examples for Order API 1.3" with the description "Exemples relus par Karim." (never from foundry/order-api-1.3-unopened, whose
-    branch is then deleted from the pushed commit 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b). Anything else is refused.'
+    requests (16384) on repoV2/<project id>/<repository id>; the branch foundry/order-api-1.3-<proposal> is only created at
+    5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e (refused for -raced, created meanwhile, and -guarded, by a branch policy), then the push moves it from
+    5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e, with one commit titled "foundry: examples for Order API 1.3" that adds the examples file of Order API 1.3 (and edits openapi.yaml when
+    it is delivered); foundry/order-api-1.3-taken exists already, a branch policy refuses the push onto foundry/order-api-1.3-blocked
+    (deleted then from 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e), foundry/order-api-1.3-moved is moved by someone else before the push; the pull request
+    only from such a branch onto main, titled "foundry: examples for Order API 1.3" with the description "Exemples relus par Karim." (from
+    foundry/order-api-1.3-unopened an active pull request exists already, the branch is then deleted from the pushed commit
+    8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b; from foundry/order-api-1.3-vanished the branch is gone, and its deletion is refused). Anything else is
+    refused.'
 servers:
 - url: https://dev.azure.com
 paths:
@@ -40,6 +46,8 @@ paths:
             value: contoso
           unexpected-item:
             value: contoso
+          signin:
+            value: contoso
       - name: project
         in: path
         required: true
@@ -56,6 +64,8 @@ paths:
             value: Payments
           unexpected-item:
             value: Payments
+          signin:
+            value: Payments
       - name: repositoryId
         in: path
         required: true
@@ -71,6 +81,8 @@ paths:
           unauthorized:
             value: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
           unexpected-item:
+            value: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          signin:
             value: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
       - name: path
         in: query
@@ -123,11 +135,23 @@ paths:
               examples:
                 unexpected-item:
                   value: {"message": "unexpected item request"}
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
@@ -136,6 +160,8 @@ paths:
           const query = mockRequest.getRequest().parameters || {};
           const one = (name) => (query[name] || [])[0];
           const repository = mockRequest.getURIParameter("repositoryId");
+          if (!suppressed) { return "unexpected-item"; }
+          if (expired) { return "signin"; }
           if (!reader) { return "unauthorized"; }
           if (!onPayments) { return "unexpected-item"; }
           const onMain = one("versionDescriptor.versionType") === "branch" && one("versionDescriptor.version") === "main"
@@ -167,6 +193,10 @@ paths:
             value: contoso
           unauthorized:
             value: contoso
+          unexpected-repository:
+            value: contoso
+          signin:
+            value: contoso
       - name: project
         in: path
         required: true
@@ -180,6 +210,10 @@ paths:
           unknown-repository:
             value: Payments
           unauthorized:
+            value: Payments
+          unexpected-repository:
+            value: Payments
+          signin:
             value: Payments
       - name: repositoryId
         in: path
@@ -195,6 +229,10 @@ paths:
             value: unknown-api
           unauthorized:
             value: order-api
+          unexpected-repository:
+            value: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          signin:
+            value: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
       responses:
         '200':
           description: The repository, its id, project and web address
@@ -225,17 +263,40 @@ paths:
               examples:
                 unauthorized:
                   value: {"message": "Unauthorized"}
+        '400':
+          description: A request this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+              examples:
+                unexpected-repository:
+                  value: {"message": "unexpected repository request"}
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
                   || mockRequest.getURIParameter("project") === "Payments");
 
           const repository = mockRequest.getURIParameter("repositoryId");
+          if (!suppressed) { return "unexpected-repository"; }
+          if (expired) { return "signin"; }
           if (!reader) { return "unauthorized"; }
           if (onPayments && repository === "order-api") { return "order-api"; }
           if (onPayments && repository === "order-api-read-only") { return "order-api-read-only"; }
@@ -257,7 +318,11 @@ paths:
             value: contoso
           unauthorized:
             value: contoso
+          out-of-scope:
+            value: contoso
           unexpected-evaluation:
+            value: contoso
+          signin:
             value: contoso
       requestBody:
         content:
@@ -277,7 +342,7 @@ paths:
                 read-only-rights:
                   value: {"alwaysAllowAdministrators": false, "evaluations": [{"securityNamespaceId": "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87", "token": "repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e", "permissions": 16, "value": false}, {"securityNamespaceId": "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87", "token": "repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e", "permissions": 16384, "value": true}]}
         '401':
-          description: A token Azure DevOps does not know
+          description: A token Azure DevOps does not know, or one without the scope of security evaluations
           content:
             application/json:
               schema:
@@ -285,6 +350,8 @@ paths:
               examples:
                 unauthorized:
                   value: {"message": "Unauthorized"}
+                out-of-scope:
+                  value: {"message": "TF400813: The user is not authorized to access this resource: the token lacks the scope vso.security_manage."}
         '400':
           description: An evaluation this simulation does not expect
           content:
@@ -294,17 +361,32 @@ paths:
               examples:
                 unexpected-evaluation:
                   value: {"message": "unexpected evaluation"}
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
                   || mockRequest.getURIParameter("project") === "Payments");
 
+          if (!suppressed) { return "unexpected-evaluation"; }
+          if (expired) { return "signin"; }
           if (!reader) { return "unauthorized"; }
+          if (!evaluator) { return "out-of-scope"; }
           const request = JSON.parse(mockRequest.getRequestContent());
           const evaluations = request.evaluations || [];
           const namespace = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87";
@@ -338,6 +420,8 @@ paths:
             value: contoso
           unexpected-refs:
             value: contoso
+          signin:
+            value: contoso
       - name: project
         in: path
         required: true
@@ -355,6 +439,8 @@ paths:
           unauthorized:
             value: Payments
           unexpected-refs:
+            value: Payments
+          signin:
             value: Payments
       - name: filter
         in: query
@@ -404,11 +490,23 @@ paths:
               examples:
                 unexpected-refs:
                   value: {"message": "unexpected refs request"}
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
@@ -416,6 +514,8 @@ paths:
 
           const query = mockRequest.getRequest().parameters || {};
           const filter = (query.filter || [])[0] || "";
+          if (!suppressed) { return "unexpected-refs"; }
+          if (expired) { return "signin"; }
           if (!reader) { return "unauthorized"; }
           if (!onPayments || mockRequest.getURIParameter("repositoryId") !== "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b") { return "unexpected-refs"; }
           if (filter === "heads/main") { return "main"; }
@@ -425,7 +525,7 @@ paths:
           return "unexpected-refs";
     post:
       operationId: updateRefs
-      summary: Refs - Update Refs, here only to delete the branch of a pull request not opened
+      summary: Refs - Update Refs, here only to create the branch of a proposal at the base commit, or to delete the branch Foundry created
       parameters:
       - name: organization
         in: path
@@ -433,11 +533,23 @@ paths:
         schema:
           type: string
         examples:
-          deleted:
+          created:
+            value: contoso
+          create-raced:
+            value: contoso
+          create-guarded:
+            value: contoso
+          deleted-unopened:
+            value: contoso
+          deleted-blocked:
+            value: contoso
+          delete-stale:
             value: contoso
           unauthorized:
             value: contoso
           unexpected-update:
+            value: contoso
+          signin:
             value: contoso
       - name: project
         in: path
@@ -445,11 +557,23 @@ paths:
         schema:
           type: string
         examples:
-          deleted:
+          created:
+            value: Payments
+          create-raced:
+            value: Payments
+          create-guarded:
+            value: Payments
+          deleted-unopened:
+            value: Payments
+          deleted-blocked:
+            value: Payments
+          delete-stale:
             value: Payments
           unauthorized:
             value: Payments
           unexpected-update:
+            value: Payments
+          signin:
             value: Payments
       requestBody:
         content:
@@ -458,14 +582,24 @@ paths:
               $ref: '#/components/schemas/Object'
       responses:
         '200':
-          description: The references updated
+          description: Each reference update, with whether it succeeded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Object'
               examples:
-                deleted:
+                created:
+                  value: {"count": 1, "value": [{"name": "refs/heads/foundry/order-api-1.3-7f3a9c2e", "oldObjectId": "0000000000000000000000000000000000000000", "newObjectId": "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e", "success": true, "updateStatus": "succeeded"}]}
+                create-raced:
+                  value: {"count": 1, "value": [{"name": "refs/heads/foundry/order-api-1.3-raced", "oldObjectId": "0000000000000000000000000000000000000000", "newObjectId": "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e", "success": false, "updateStatus": "staleOldObjectId"}]}
+                create-guarded:
+                  value: {"count": 1, "value": [{"name": "refs/heads/foundry/order-api-1.3-guarded", "oldObjectId": "0000000000000000000000000000000000000000", "newObjectId": "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e", "success": false, "updateStatus": "rejectedByPolicy"}]}
+                deleted-unopened:
                   value: {"count": 1, "value": [{"name": "refs/heads/foundry/order-api-1.3-unopened", "oldObjectId": "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b", "newObjectId": "0000000000000000000000000000000000000000", "success": true, "updateStatus": "succeeded"}]}
+                deleted-blocked:
+                  value: {"count": 1, "value": [{"name": "refs/heads/foundry/order-api-1.3-blocked", "oldObjectId": "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e", "newObjectId": "0000000000000000000000000000000000000000", "success": true, "updateStatus": "succeeded"}]}
+                delete-stale:
+                  value: {"count": 1, "value": [{"name": "refs/heads/foundry/order-api-1.3-vanished", "oldObjectId": "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b", "newObjectId": "0000000000000000000000000000000000000000", "success": false, "updateStatus": "staleOldObjectId"}]}
         '401':
           description: A token without Code (Read & Write)
           content:
@@ -484,21 +618,46 @@ paths:
               examples:
                 unexpected-update:
                   value: {"message": "unexpected ref update"}
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
                   || mockRequest.getURIParameter("project") === "Payments");
 
+          if (!suppressed) { return "unexpected-update"; }
+          if (expired) { return "signin"; }
           if (!writer) { return "unauthorized"; }
           const updates = JSON.parse(mockRequest.getRequestContent());
-          if (onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && Array.isArray(updates) && updates.length === 1
-              && updates[0].name === "refs/heads/foundry/order-api-1.3-unopened" && updates[0].oldObjectId === "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b"
-              && updates[0].newObjectId === "0000000000000000000000000000000000000000") { return "deleted"; }
+          const prefix = "refs/heads/foundry/order-api-1.3-";
+          const one = onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && Array.isArray(updates)
+              && updates.length === 1 && Object.keys(updates[0]).sort().join(",") === "name,newObjectId,oldObjectId"
+              && (updates[0].name || "").indexOf(prefix) === 0 ? updates[0] : null;
+          if (one === null) { return "unexpected-update"; }
+          const branch = one.name.substring(prefix.length);
+          if (one.oldObjectId === "0000000000000000000000000000000000000000" && one.newObjectId === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") {
+            if (branch === "raced") { return "create-raced"; }
+            if (branch === "guarded") { return "create-guarded"; }
+            return "created";
+          }
+          if (one.newObjectId === "0000000000000000000000000000000000000000" && one.oldObjectId === "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" && branch === "unopened") { return "deleted-unopened"; }
+          if (one.newObjectId === "0000000000000000000000000000000000000000" && one.oldObjectId === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e" && branch === "blocked") { return "deleted-blocked"; }
+          if (one.newObjectId === "0000000000000000000000000000000000000000" && one.oldObjectId === "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" && branch === "vanished") { return "delete-stale"; }
           return "unexpected-update";
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/pushes:
     post:
@@ -513,13 +672,15 @@ paths:
         examples:
           order-api-push:
             value: contoso
-          branch-exists:
+          branch-moved:
             value: contoso
           policy-refused:
             value: contoso
           unauthorized:
             value: contoso
           unexpected-push:
+            value: contoso
+          signin:
             value: contoso
       - name: project
         in: path
@@ -529,13 +690,15 @@ paths:
         examples:
           order-api-push:
             value: Payments
-          branch-exists:
+          branch-moved:
             value: Payments
           policy-refused:
             value: Payments
           unauthorized:
             value: Payments
           unexpected-push:
+            value: Payments
+          signin:
             value: Payments
       requestBody:
         content:
@@ -544,14 +707,14 @@ paths:
               $ref: '#/components/schemas/Object'
       responses:
         '201':
-          description: The push, the new branch at its one commit
+          description: The push, the branch Foundry created moved to its one commit
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Object'
               examples:
                 order-api-push:
-                  value: {"pushId": 85, "commits": [{"commitId": "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b", "comment": "foundry: examples for Order API 1.3", "parents": ["5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e"]}], "refUpdates": [{"repositoryId": "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b", "name": "refs/heads/foundry/order-api-1.3-7f3a9c2e", "oldObjectId": "0000000000000000000000000000000000000000", "newObjectId": "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b"}]}
+                  value: {"pushId": 85, "commits": [{"commitId": "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b", "comment": "foundry: examples for Order API 1.3", "parents": ["5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e"]}], "refUpdates": [{"repositoryId": "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b", "name": "refs/heads/foundry/order-api-1.3-7f3a9c2e", "oldObjectId": "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e", "newObjectId": "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b"}]}
         '409':
           description: The push is refused
           content:
@@ -559,8 +722,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Object'
               examples:
-                branch-exists:
-                  value: {"$id": "1", "innerException": null, "message": "TF401028: The reference refs/heads/foundry/order-api-1.3-raced has already been updated by another client, so you cannot update it. Please try again.", "typeName": "Microsoft.TeamFoundation.Git.Server.GitException", "typeKey": "GitException", "errorCode": 0, "eventId": 3000, "code": "TF401028"}
+                branch-moved:
+                  value: {"$id": "1", "innerException": null, "message": "TF401028: The reference refs/heads/foundry/order-api-1.3-moved has already been updated by another client, so you cannot update it. Please try again.", "typeName": "Microsoft.TeamFoundation.Git.Server.GitException", "typeKey": "GitException", "errorCode": 0, "eventId": 3000, "code": "TF401028"}
                 policy-refused:
                   value: {"$id": "1", "innerException": null, "message": "TF402455: Pushes to this branch are not permitted; you must use a pull request to update this branch.", "typeName": "Microsoft.TeamFoundation.Git.Server.GitException", "typeKey": "GitException", "errorCode": 0, "eventId": 3000, "code": "TF402455"}
         '401':
@@ -581,16 +744,30 @@ paths:
               examples:
                 unexpected-push:
                   value: {"message": "unexpected push"}
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
                   || mockRequest.getURIParameter("project") === "Payments");
 
+          if (!suppressed) { return "unexpected-push"; }
+          if (expired) { return "signin"; }
           if (!writer) { return "unauthorized"; }
           const request = JSON.parse(mockRequest.getRequestContent());
           const updates = request.refUpdates || [];
@@ -609,8 +786,8 @@ paths:
               && commits[0].comment === "foundry: examples for Order API 1.3" && changes.filter(examples).length === 1
               && changes.every((change) => examples(change) || contract(change));
           if (!wellFormed) { return "unexpected-push"; }
-          if (name === prefix + "raced") { return "branch-exists"; }
-          if (name === prefix + "guarded") { return "policy-refused"; }
+          if (name === prefix + "moved") { return "branch-moved"; }
+          if (name === prefix + "blocked") { return "policy-refused"; }
           return "order-api-push";
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
     post:
@@ -625,9 +802,15 @@ paths:
         examples:
           order-api-pull-request:
             value: contoso
+          active-pull-request:
+            value: contoso
+          branch-vanished:
+            value: contoso
           unauthorized:
             value: contoso
           unexpected-pull-request:
+            value: contoso
+          signin:
             value: contoso
       - name: project
         in: path
@@ -637,9 +820,15 @@ paths:
         examples:
           order-api-pull-request:
             value: Payments
+          active-pull-request:
+            value: Payments
+          branch-vanished:
+            value: Payments
           unauthorized:
             value: Payments
           unexpected-pull-request:
+            value: Payments
+          signin:
             value: Payments
       requestBody:
         content:
@@ -656,6 +845,26 @@ paths:
               examples:
                 order-api-pull-request:
                   value: {"pullRequestId": 42, "status": "active", "title": "foundry: examples for Order API 1.3", "description": "Exemples relus par Karim.", "sourceRefName": "refs/heads/foundry/order-api-1.3-7f3a9c2e", "targetRefName": "refs/heads/main", "repository": {"id": "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b", "name": "order-api", "webUrl": "https://dev.azure.com/contoso/Payments/_git/order-api"}}
+        '409':
+          description: An active pull request already exists for this source and target
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+              examples:
+                active-pull-request:
+                  value: {"$id": "1", "innerException": null, "message": "TF401179: An active pull request for the source and target branch already exists.", "typeName": "Microsoft.TeamFoundation.Git.Server.GitException", "typeKey": "GitException", "errorCode": 0, "eventId": 3000, "code": "TF401179"}
+        '400':
+          description: A pull request this simulation does not open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+              examples:
+                branch-vanished:
+                  value: {"$id": "1", "innerException": null, "message": "TF401398: The pull request cannot be activated because the source and/or the target branch no longer exists, or the requested refs are not branches", "typeName": "Microsoft.TeamFoundation.Git.Server.GitException", "typeKey": "GitException", "errorCode": 0, "eventId": 3000, "code": "TF401398"}
+                unexpected-pull-request:
+                  value: {"message": "unexpected pull request"}
         '401':
           description: A token without Code (Read & Write)
           content:
@@ -665,34 +874,42 @@ paths:
               examples:
                 unauthorized:
                   value: {"message": "Unauthorized"}
-        '400':
-          description: A pull request this simulation does not open
+        '203':
+          description: A token Azure DevOps no longer accepts (expired or revoked), answered with its sign-in page
           content:
-            application/json:
+            text/html:
               schema:
-                $ref: '#/components/schemas/Object'
+                type: string
               examples:
-                unexpected-pull-request:
-                  value: {"$id": "1", "innerException": null, "message": "TF401398: The pull request cannot be activated because the source and/or the target branch no longer exists, or the requested refs are not branches", "typeName": "Microsoft.TeamFoundation.Git.Server.GitException", "typeKey": "GitException", "errorCode": 0, "eventId": 3000, "code": "TF401398"}
+                signin:
+                  value: "<!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>"
       x-microcks-operation:
         dispatcher: JS
         dispatcherRules: |-
           const auth = String(mockRequest.getRequestHeader("Authorization"));
-          const writer = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+          const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+          const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+          const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
           const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
           const onPayments = mockRequest.getURIParameter("organization") === "contoso"
               && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
                   || mockRequest.getURIParameter("project") === "Payments");
 
+          if (!suppressed) { return "unexpected-pull-request"; }
+          if (expired) { return "signin"; }
           if (!writer) { return "unauthorized"; }
           const request = JSON.parse(mockRequest.getRequestContent());
           const source = request.sourceRefName || "";
-          if (onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && request.title === "foundry: examples for Order API 1.3"
+          const prefix = "refs/heads/foundry/order-api-1.3-";
+          if (!(onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && request.title === "foundry: examples for Order API 1.3"
               && request.description === "Exemples relus par Karim." && request.targetRefName === "refs/heads/main"
-              && source.indexOf("refs/heads/foundry/order-api-1.3-") === 0 && source !== "refs/heads/foundry/order-api-1.3-unopened") {
-            return "order-api-pull-request";
+              && source.indexOf(prefix) === 0)) {
+            return "unexpected-pull-request";
           }
-          return "unexpected-pull-request";
+          if (source === prefix + "unopened") { return "active-pull-request"; }
+          if (source === prefix + "vanished") { return "branch-vanished"; }
+          return "order-api-pull-request";
 components:
   schemas:
     Object:

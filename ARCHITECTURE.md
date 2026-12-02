@@ -156,9 +156,12 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   `.foundry/config.yaml` allows (`repositories: {azure-devops: [organization/project/repository]}`), deny by default,
   checked before Azure DevOps is asked. The token needs « Code (Read) » to read a contract and « Code (Read & Write) »
   to open a pull request; before any write Foundry has Azure DevOps evaluate its rights « Create branch » and
-  « Contribute to pull requests » on the repository and refuses, naming « Code (Read & Write) », when one is missing.
-  The branch `foundry/<file-name stem>-<proposal>` and its one commit come in one push from the base commit (never a
-  forced reference), then the pull request; the branch is deleted when Azure DevOps does not open the pull request. A
+  « Contribute to pull requests » on the repository and refuses, naming « Code (Read & Write) », when one is missing
+  (a token that may not ask leaves it to the writes, refused alike), and a token refused or expired (401, 403, the
+  sign-in page 203) is named the same way. The branch `foundry/<file-name stem>-<proposal>` is created at the base
+  commit only where none exists (never a forced reference), one push moves it to its one commit, then the pull request;
+  the branch Foundry created is deleted when the push or the pull request is refused, and a deletion Azure DevOps refuses
+  is logged without the token. A
   description over Azure DevOps' 4,000 characters is refused before anything is written. A missing or empty token file,
   an unknown token kind or a plain HTTP URL stops the start; an Azure DevOps that does not answer is reported as
   « Azure DevOps indisponible ». The composition root routes each repository to the adapter of its forge

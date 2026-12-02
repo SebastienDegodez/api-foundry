@@ -27,6 +27,11 @@ record AzureDevOpsRepository(String organization, String project, String name) {
       return path(name);
    }
 
+   /** {@code organization/project/repository}, as a person names it. */
+   String named() {
+      return organization + "/" + project + "/" + name;
+   }
+
    /** {@code /{organization}/_apis/security/permissionevaluationbatch}. */
    String permissionEvaluation() {
       return "/" + organization + "/_apis/security/permissionevaluationbatch";

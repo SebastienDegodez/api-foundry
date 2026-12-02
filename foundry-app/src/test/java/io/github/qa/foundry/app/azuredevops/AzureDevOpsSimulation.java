@@ -28,10 +28,24 @@ public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycle
    public static final String VERSION = "7.1";
    /** A personal access token with « Code (Read &amp; Write) ». */
    public static final String WRITE_TOKEN = "foundry-azure-devops-pat";
-   /** A personal access token with « Code (Read) » only: every write is 401. */
+   /**
+    * A personal access token with « Code (Read) » only: every write and every
+    * evaluation of rights is 401.
+    */
    public static final String READ_TOKEN = "foundry-azure-devops-read-pat";
    /** A service principal's bearer token, same rights as {@link #WRITE_TOKEN}. */
    public static final String BEARER_TOKEN = "foundry-azure-devops-bearer";
+   /**
+    * A personal access token with « Code (Read &amp; Write) » but without the
+    * scope of security evaluations: the evaluation of rights is 401, the writes
+    * pass.
+    */
+   public static final String CODE_TOKEN = "foundry-azure-devops-code-pat";
+   /**
+    * A personal access token Azure DevOps no longer accepts: every request gets
+    * its sign-in page, 203 in HTML.
+    */
+   public static final String EXPIRED_TOKEN = "foundry-azure-devops-expired-pat";
    private static final MicrocksContainer MICROCKS = new MicrocksContainer(DockerImageName
          .parse("microcks/microcks-uber:1.16.0").asCompatibleSubstituteFor("quay.io/microcks/microcks-uber"));
    private static boolean imported;

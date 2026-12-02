@@ -15,6 +15,7 @@ import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.ApprovedSnapshot;
@@ -40,7 +41,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -152,30 +158,79 @@ class AzureDevOpsConnectorIT {
    }
 
    @Test
-   void refusesABranchCreatedByAnotherClientMeanwhile() {
+   void refusesABranchCreatedByAnotherClientMeanwhileWithoutTouchingIt() {
+      long before = AzureDevOpsSimulation.settledCalls();
+
       PullRequestBranchExists refusal = assertThrows(PullRequestBranchExists.class,
             () -> pullRequests().open(delivery(MAIN, "raced", REVIEWED)));
 
       assertEquals(new BranchName("foundry/order-api-1.3-raced"), refusal.branch());
+      // repository, rights, base head, branch absent, file absent at base, the
+      // creation refused: no push, no deletion
+      assertEquals(before + 6, AzureDevOpsSimulation.settledCalls(), "a branch Foundry did not create is left");
    }
 
    @Test
    void tellsABranchTheRepositoryPoliciesRefuseApartFromOneThatExists() {
+      long before = AzureDevOpsSimulation.settledCalls();
+
       ForgeRulesRefused refusal = assertThrows(ForgeRulesRefused.class,
             () -> pullRequests().open(delivery(MAIN, "guarded", REVIEWED)));
 
       assertEquals(new BranchName("foundry/order-api-1.3-guarded"), refusal.branch());
+      assertEquals(before + 6, AzureDevOpsSimulation.settledCalls(), "the branch is not created: nothing is pushed");
+   }
+
+   @Test
+   void deletesTheBranchItCreatedWhenThePushIsRefused() {
+      long before = AzureDevOpsSimulation.settledCalls();
+
+      List<LogRecord> logged = logged(() -> assertThrows(ForgeRulesRefused.class,
+            () -> pullRequests().open(delivery(MAIN, "blocked", REVIEWED))));
+
+      // repository, rights, base head, branch absent, file absent at base, branch
+      // created, push refused, then the branch deleted from the base commit
+      assertEquals(before + 8, AzureDevOpsSimulation.settledCalls(), "the branch Foundry created is deleted");
+      assertEquals(List.of(), logged, "Azure DevOps accepted the deletion");
+   }
+
+   @Test
+   void leavesABranchMovedByAnotherClientAndSaysSo() {
+      List<LogRecord> logged = logged(() -> assertEquals(new BranchName("foundry/order-api-1.3-moved"),
+            assertThrows(PullRequestBranchExists.class, () -> pullRequests().open(delivery(MAIN, "moved", REVIEWED)))
+                  .branch()));
+
+      assertEquals(1, logged.size(), "the branch left behind is told");
+      assertTrue(logged.get(0).getMessage().contains("foundry/order-api-1.3-moved"), logged.get(0).getMessage());
    }
 
    @Test
    void deletesTheBranchOfAPullRequestAzureDevOpsDoesNotOpen() {
       long before = AzureDevOpsSimulation.settledCalls();
 
-      assertThrows(ForgeUnavailable.class, () -> pullRequests().open(delivery(MAIN, "unopened", REVIEWED)));
+      List<LogRecord> logged = logged(() -> assertEquals(new BranchName("foundry/order-api-1.3-unopened"),
+            assertThrows(PullRequestRefused.class, () -> pullRequests().open(delivery(MAIN, "unopened", REVIEWED)))
+                  .branch()));
 
-      // repository, rights, base head, branch absent, file absent at base, push,
-      // pull request, then the branch deleted from the pushed commit
-      assertEquals(before + 8, AzureDevOpsSimulation.settledCalls(), "the branch left behind is deleted");
+      // repository, rights, base head, branch absent, file absent at base, branch
+      // created, push, pull request refused, then the branch deleted from the
+      // pushed commit
+      assertEquals(before + 9, AzureDevOpsSimulation.settledCalls(), "the branch left behind is deleted");
+      assertEquals(List.of(), logged, "Azure DevOps accepted the deletion");
+   }
+
+   @Test
+   void tellsABranchItCouldNotDeleteWithoutItsToken() {
+      List<LogRecord> logged = logged(() -> assertEquals(Forge.AZURE_DEVOPS,
+            assertThrows(PullRequestRefused.class, () -> pullRequests().open(delivery(MAIN, "vanished", REVIEWED)))
+                  .forge()));
+
+      assertEquals(1, logged.size(), "the failed deletion is told");
+      LogRecord record = logged.get(0);
+      assertEquals(Level.WARNING, record.getLevel());
+      assertTrue(record.getMessage().contains("foundry/order-api-1.3-vanished"), record.getMessage());
+      assertTrue(record.getMessage().contains("staleOldObjectId"), record.getMessage());
+      assertFalse(record.getMessage().contains(AzureDevOpsSimulation.WRITE_TOKEN), record.getMessage());
    }
 
    @Test
@@ -202,7 +257,7 @@ class AzureDevOpsConnectorIT {
    }
 
    @Test
-   void namesTheMissingRightOfATokenThatMayOnlyReadCodeWithoutLeavingABranch() {
+   void namesTheMissingRightOfATokenThatMayNeitherEvaluateNorWriteWithoutLeavingABranch() {
       long before = AzureDevOpsSimulation.settledCalls();
 
       ForgePermissionMissing refusal = assertThrows(ForgePermissionMissing.class,
@@ -210,9 +265,32 @@ class AzureDevOpsConnectorIT {
                   .open(delivery(MAIN, "9e8f7a6b", REVIEWED)));
 
       assertEquals(CODE_WRITE, refusal.permission());
-      // repository, rights, base head, branch absent, file absent at base, the
-      // refused push: no pull request, no deletion
-      assertEquals(before + 6, AzureDevOpsSimulation.settledCalls(), "the refused push leaves no branch");
+      // repository, rights not evaluated (401), base head, branch absent, file
+      // absent at base, the creation of the branch refused: no push, no
+      // pull request, no deletion
+      assertEquals(before + 6, AzureDevOpsSimulation.settledCalls(), "the refused creation leaves no branch");
+   }
+
+   @Test
+   void opensThePullRequestWithATokenThatMayNotEvaluateItsRights() {
+      OpenedPullRequest opened = access(AzureDevOpsSimulation.CODE_TOKEN, "pat").pullRequests()
+            .open(delivery(MAIN, "6c7d8e9f", REVIEWED));
+
+      assertEquals(new BranchName("foundry/order-api-1.3-6c7d8e9f"), opened.branch());
+   }
+
+   @Test
+   void namesTheMissingRightOfAnExpiredTokenAzureDevOpsAnswersWithItsSignInPage() {
+      long before = AzureDevOpsSimulation.settledCalls();
+      AzureDevOpsAccess expired = access(AzureDevOpsSimulation.EXPIRED_TOKEN, "pat");
+
+      ForgePermissionMissing refusal = assertThrows(ForgePermissionMissing.class,
+            () -> expired.pullRequests().open(delivery(MAIN, "2b3c4d5e", REVIEWED)));
+
+      assertEquals(CODE_WRITE, refusal.permission());
+      assertEquals(before + 1, AzureDevOpsSimulation.settledCalls(), "only the repository is asked");
+      assertThrows(RepositoryUnavailable.class, () -> expired.contracts()
+            .contractAt(ContractLocation.of(Forge.AZURE_DEVOPS, ORDER_API, "main", "openapi.yaml")));
    }
 
    @Test
@@ -258,7 +336,7 @@ class AzureDevOpsConnectorIT {
    }
 
    @Test
-   void anUnknownTokenIsUnavailableAndNeverShown() {
+   void anUnknownTokenIsUnavailableToReadNamesTheMissingRightToWriteAndIsNeverShown() {
       AzureDevOpsToken unknown = token("not-a-known-token", "pat");
 
       RepositoryUnavailable refusal = assertThrows(RepositoryUnavailable.class,
@@ -267,6 +345,11 @@ class AzureDevOpsConnectorIT {
 
       assertFalse(String.valueOf(refusal.getCause().getMessage()).contains("not-a-known-token"));
       assertFalse(unknown.toString().contains("not-a-known-token"), unknown.toString());
+      assertEquals(CODE_WRITE,
+            assertThrows(ForgePermissionMissing.class,
+                  () -> AzureDevOpsAccess.of(AzureDevOpsSimulation.url(), TIMEOUT, unknown).pullRequests()
+                        .open(delivery(MAIN, "7f3a9c2e", REVIEWED)))
+                  .permission());
    }
 
    @Test
@@ -281,6 +364,35 @@ class AzureDevOpsConnectorIT {
       assertEquals(Forge.AZURE_DEVOPS,
             assertThrows(ForgeUnavailable.class, () -> none.pullRequests().open(delivery(MAIN, "7f3a9c2e", REVIEWED)))
                   .forge());
+   }
+
+   /** What the pull request gateway logs while this runs. */
+   private static List<LogRecord> logged(Runnable run) {
+      Logger logger = Logger.getLogger("io.github.qa.foundry.infrastructure.azuredevops.AzureDevOpsPullRequests");
+      List<LogRecord> records = new ArrayList<>();
+      Handler handler = new Handler() {
+         @Override
+         public void publish(LogRecord record) {
+            records.add(record);
+         }
+
+         @Override
+         public void flush() {
+            // Kept in memory.
+         }
+
+         @Override
+         public void close() {
+            // Nothing held.
+         }
+      };
+      logger.addHandler(handler);
+      try {
+         run.run();
+      } finally {
+         logger.removeHandler(handler);
+      }
+      return records;
    }
 
    private static RepositoryContracts contracts() {

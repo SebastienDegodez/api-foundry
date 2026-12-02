@@ -10,6 +10,7 @@ import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
@@ -18,6 +19,7 @@ import io.github.qa.foundry.domain.shared.Forge;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.StreamSupport;
 
 /**
@@ -26,18 +28,22 @@ import java.util.stream.StreamSupport;
  * DevOps REST API. A repository of another forge is not reached. A description
  * longer than Azure DevOps keeps (4,000 characters) is refused before anything
  * is sent ({@link PullRequestBodyTooLong}): the reviewed text is never cut.
- * Then the repository is found (its id, its project's id and its web address),
- * and Azure DevOps evaluates, for Foundry's identity on it, the rights « Create
- * branch » and « Contribute to pull requests »: one missing, or a token refused
- * for that question, is the missing right « Code (Read &amp; Write) » and
- * nothing is written ({@link ForgePermissionMissing}). Then the head of the
- * base branch is read and the proposal's branch must not exist; one push
- * creates that branch from the base commit with one commit of every file
- * (added, or edited when the base holds it) whose message is the pull request
- * title; then the pull request with the frozen title and description. A
- * reference is only ever created from the base commit, or deleted from the
- * pushed commit: never forced. A pull request Azure DevOps does not open has
- * its branch deleted, so nothing is left behind.
+ * Then the repository is found (its id, its project's id and its web address);
+ * a token Azure DevOps refuses there (401, 403, or its sign-in page, 203) is
+ * the missing right « Code (Read &amp; Write) ». Azure DevOps then evaluates,
+ * for Foundry's identity on it, the rights « Create branch » and « Contribute
+ * to pull requests »: one missing is that right too, and nothing is written
+ * ({@link ForgePermissionMissing}); a token that may not ask (outside its
+ * scopes) leaves the question to the writes themselves, each refused for the
+ * same right. Then the head of the base branch is read and the proposal's
+ * branch must not exist. The branch is created at the base commit, only if no
+ * one holds that name (create only, never forced); one push then moves it from
+ * the base commit to one commit of every file (added, or edited when the base
+ * holds it) whose message is the pull request title; then the pull request with
+ * the frozen title and description. A push or a pull request Azure DevOps
+ * refuses has the branch Foundry created deleted, from the commit Foundry left
+ * it at only: a branch moved by someone else is left, and a deletion Azure
+ * DevOps refuses is logged, without the token.
  */
 final class AzureDevOpsPullRequests implements PullRequestForge {
    /** The longest description Azure DevOps keeps. */
@@ -53,6 +59,18 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
    private static final List<Integer> WRITE_RIGHTS = List.of(16, 16384);
    private static final String NO_COMMIT = "0000000000000000000000000000000000000000";
    private static final String HEADS = "refs/heads/";
+   /** A branch someone holds already: the creation found it there. */
+   private static final Set<String> HELD = Set.of("staleOldObjectId", "refNameConflict");
+   /** A branch Foundry's identity may not create. */
+   private static final Set<String> NOT_ALLOWED = Set.of("createBranchPermissionRequired", "writePermissionRequired");
+   /** A branch the repository's policies refuse. */
+   private static final Set<String> RULED_OUT = Set.of("rejectedByPolicy", "rejectedByPlugin", "locked");
+   /**
+    * A pull request Azure DevOps does not open for a reason of its own: an active
+    * one exists from that branch already, or the branch is gone.
+    */
+   private static final List<String> PULL_REQUEST_REFUSALS = List.of("TF401179", "TF401398");
+   private static final System.Logger LOG = System.getLogger(AzureDevOpsPullRequests.class.getName());
 
    private final AzureDevOpsApi api;
 
@@ -81,7 +99,7 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
       if (found.is(404)) {
          throw new ForgeRepositoryNotFound(delivery.base());
       }
-      JsonNode body = found.succeededBody();
+      JsonNode body = refusedWrite(found);
       return new Target(repository, body.path("id").asText(), body.path("project").path("id").asText(),
             body.path("webUrl").asText());
    }
@@ -94,7 +112,8 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
 
       /**
        * Refuses, before any write, when Foundry's identity may not create the branch
-       * or contribute to the pull request.
+       * or contribute to the pull request. A token that may not ask (401, 403) leaves
+       * the question to the writes.
        */
       void checkRights(AzureDevOpsApi api) {
          ObjectNode request = AzureDevOpsApi.JSON.createObjectNode().put("alwaysAllowAdministrators", false);
@@ -102,7 +121,10 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
          WRITE_RIGHTS.forEach(right -> evaluations.addObject().put("securityNamespaceId", GIT_REPOSITORIES)
                .put("token", "repoV2/" + project + "/" + id).put("permissions", right));
          AzureDevOpsAnswer evaluated = api.post(repository.permissionEvaluation(), request);
-         JsonNode values = refusedWrite(evaluated).path("evaluations");
+         if (evaluated.forbidden()) {
+            return;
+         }
+         JsonNode values = evaluated.succeededBody().path("evaluations");
          boolean granted = values.size() == WRITE_RIGHTS.size()
                && StreamSupport.stream(values.spliterator(), false).allMatch(value -> value.path("value").asBoolean());
          if (!granted) {
@@ -118,11 +140,16 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
          if (head(delivery.branch()).isPresent()) {
             throw new PullRequestBranchExists(delivery.branch());
          }
-         String commit = push(base);
+         ObjectNode push = push(base);
+         createBranch(base);
+         String commit = pushed(push, base);
          try {
-            JsonNode pullRequest = refusedWrite(api.post(target.path() + "/pullrequests", pullRequest()));
+            AzureDevOpsAnswer opened = api.post(target.path() + "/pullrequests", pullRequest());
+            if (PULL_REQUEST_REFUSALS.stream().anyMatch(opened::refusedWith)) {
+               throw new PullRequestRefused(Forge.AZURE_DEVOPS, delivery.branch());
+            }
             return new OpenedPullRequest(
-                  URI.create(target.web() + "/pullrequest/" + pullRequest.path("pullRequestId").asText()),
+                  URI.create(target.web() + "/pullrequest/" + refusedWrite(opened).path("pullRequestId").asText()),
                   delivery.branch());
          } catch (RuntimeException notOpened) {
             deleteBranch(commit);
@@ -137,18 +164,44 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
        */
       private Optional<String> head(BranchName branch) {
          String name = HEADS + branch.value();
-         JsonNode refs = api.get(target.path() + "/refs?filter=" + AzureDevOpsApi.encoded("heads/" + branch.value()))
-               .succeededBody().path("value");
+         JsonNode refs = refusedWrite(
+               api.get(target.path() + "/refs?filter=" + AzureDevOpsApi.encoded("heads/" + branch.value())))
+               .path("value");
          return StreamSupport.stream(refs.spliterator(), false).filter(ref -> name.equals(ref.path("name").asText()))
                .map(ref -> ref.path("objectId").asText()).findFirst();
       }
 
       /**
-       * Creates the branch from the base commit, with one commit of every file. Azure
-       * DevOps refuses a branch that exists already (TF401028) and a branch its
-       * policies forbid (TF402455).
+       * Creates the branch at the base commit, only where no branch of that name
+       * exists (from no commit): a branch someone holds is never moved.
        */
-      private String push(String base) {
+      private void createBranch(String base) {
+         AzureDevOpsAnswer created = api.post(target.path() + "/refs", update(NO_COMMIT, base));
+         if (created.forbidden()) {
+            throw new ForgePermissionMissing(CODE_WRITE);
+         }
+         JsonNode result = created.body().path("value").path(0);
+         if (created.succeeded() && result.path("success").asBoolean()) {
+            return;
+         }
+         String status = result.path("updateStatus").asText(String.valueOf(created.status()));
+         if (HELD.contains(status)) {
+            throw new PullRequestBranchExists(delivery.branch());
+         }
+         if (NOT_ALLOWED.contains(status)) {
+            throw new ForgePermissionMissing(CODE_WRITE);
+         }
+         if (RULED_OUT.contains(status)) {
+            throw new ForgeRulesRefused(delivery.branch());
+         }
+         throw new AzureDevOpsUnreachable("Azure DevOps did not create the branch: " + status);
+      }
+
+      /**
+       * The push of one commit of every file onto the created branch, from the base
+       * commit. Which files the base holds is read before the branch is created.
+       */
+      private ObjectNode push(String base) {
          ObjectNode push = AzureDevOpsApi.JSON.createObjectNode();
          push.putArray("refUpdates").addObject().put("name", HEADS + delivery.branch().value()).put("oldObjectId",
                base);
@@ -156,14 +209,28 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
                delivery.description().title().value());
          ArrayNode changes = commit.putArray("changes");
          delivery.files().stream().forEach(file -> change(changes.addObject(), file, base));
-         AzureDevOpsAnswer pushed = api.post(target.path() + "/pushes", push);
-         if (pushed.refusedWith("TF401028")) {
-            throw new PullRequestBranchExists(delivery.branch());
+         return push;
+      }
+
+      /**
+       * The commit the push left the branch at. Azure DevOps refuses a branch moved
+       * meanwhile (TF401028) and a push its policies forbid (TF402455); the branch is
+       * then deleted, from the base commit.
+       */
+      private String pushed(ObjectNode push, String base) {
+         try {
+            AzureDevOpsAnswer pushed = api.post(target.path() + "/pushes", push);
+            if (pushed.refusedWith("TF401028")) {
+               throw new PullRequestBranchExists(delivery.branch());
+            }
+            if (pushed.refusedWith("TF402455")) {
+               throw new ForgeRulesRefused(delivery.branch());
+            }
+            return refusedWrite(pushed).path("commits").path(0).path("commitId").asText();
+         } catch (RuntimeException notPushed) {
+            deleteBranch(base);
+            throw notPushed;
          }
-         if (pushed.refusedWith("TF402455")) {
-            throw new ForgeRulesRefused(delivery.branch());
-         }
-         return refusedWrite(pushed).path("commits").path(0).path("commitId").asText();
       }
 
       private void change(ObjectNode change, ProposedFile file, String base) {
@@ -180,23 +247,38 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
          if (item.is(404)) {
             return false;
          }
-         item.succeededBody();
+         refusedWrite(item);
          return true;
       }
 
       /**
-       * Best effort, from the pushed commit only: the refusal of the pull request is
-       * what the person is told.
+       * Best effort, from the commit Foundry left the branch at only: the refusal of
+       * the push or of the pull request is what the person is told. A deletion Azure
+       * DevOps refuses is logged with its status, never with the token.
        */
       private void deleteBranch(String commit) {
-         ArrayNode update = AzureDevOpsApi.JSON.createArrayNode();
-         update.addObject().put("name", HEADS + delivery.branch().value()).put("oldObjectId", commit).put("newObjectId",
-               NO_COMMIT);
+         String name = HEADS + delivery.branch().value();
+         String status;
          try {
-            api.post(target.path() + "/refs", update);
-         } catch (AzureDevOpsUnreachable ignored) {
-            // The branch stays; the refusal of the pull request is still told.
+            AzureDevOpsAnswer deleted = api.post(target.path() + "/refs", update(commit, NO_COMMIT));
+            JsonNode result = deleted.body().path("value").path(0);
+            if (deleted.succeeded() && result.path("success").asBoolean()) {
+               return;
+            }
+            status = result.path("updateStatus").asText(String.valueOf(deleted.status()));
+         } catch (AzureDevOpsUnreachable unreachable) {
+            status = "unreachable";
          }
+         LOG.log(System.Logger.Level.WARNING, "The branch " + name + " was left in " + target.repository().named()
+               + ": Azure DevOps did not delete it (" + status + ")");
+      }
+
+      /** The update of the proposal's branch from one commit to another. */
+      private ArrayNode update(String from, String to) {
+         ArrayNode update = AzureDevOpsApi.JSON.createArrayNode();
+         update.addObject().put("name", HEADS + delivery.branch().value()).put("oldObjectId", from).put("newObjectId",
+               to);
+         return update;
       }
 
       private ObjectNode pullRequest() {
@@ -208,8 +290,8 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
    }
 
    /**
-    * The body of an accepted exchange; one Azure DevOps refuses the token or its
-    * identity (401, 403) names the right it needs.
+    * The body of an accepted exchange; one where Azure DevOps refuses the token or
+    * its identity (401, 403, or its sign-in page) names the right it needs.
     */
    private static JsonNode refusedWrite(AzureDevOpsAnswer answer) {
       if (answer.forbidden()) {
