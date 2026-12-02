@@ -148,8 +148,10 @@ class ArchitectureTest {
    void atMostTwoInstanceFieldsFailsOnAClassWithThreeFields() {
       JavaClasses counterExample = new ClassFileImporter().importClasses(ThreeComponents.class);
 
-      assertThrows(AssertionError.class,
+      AssertionError failure = assertThrows(AssertionError.class,
             () -> atMostTwoInstanceFields("io.github.qa.foundry.architecture..").check(counterExample));
+
+      assertTrue(failure.getMessage().contains(ThreeComponents.class.getSimpleName()), failure.getMessage());
    }
 
    @Test
@@ -161,8 +163,10 @@ class ArchitectureTest {
    void noAbbreviatedNamesFailsOnAnAbbreviatedComponent() {
       JavaClasses counterExample = new ClassFileImporter().importClasses(AbbreviatedComponent.class);
 
-      assertThrows(AssertionError.class,
+      AssertionError failure = assertThrows(AssertionError.class,
             () -> noAbbreviatedNames("io.github.qa.foundry.architecture..").check(counterExample));
+
+      assertTrue(failure.getMessage().contains(AbbreviatedComponent.class.getSimpleName()), failure.getMessage());
    }
 
    /**
