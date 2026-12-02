@@ -21,5 +21,6 @@ The detailed behaviour lives in one folder per feature:
 | [Contracts read in git repositories](repository-contracts/README.md) | `RetrieveRepositoryContract` (Query) | E1.1, §11 Tests |
 | [Pipeline generation](pipeline-generation/README.md) | `InspectContract` (Query), `GenerateExamples`, `RetrieveImportedContract` (Query), chained by the CLI | E1.6 |
 | [First launch](first-launch/README.md) | `FindRepositoryContracts` (Query) | E5.6, §11 Isolation |
+| [Coverage by operation and technique](coverage/README.md) | `GenerateExamplesFromScenarios` submits a note `UncoveredScenario` per scenario nothing links; `InspectContract` (Query) gives the coverage its operations | E5.2, E1.3 |
 
 Refusals shared by every generation: `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation` ([contract inspection](contract-inspection/README.md)), `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable` (passed on from Team context). None submits a proposal.

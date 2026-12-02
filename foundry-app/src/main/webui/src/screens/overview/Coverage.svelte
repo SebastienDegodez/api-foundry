@@ -1,0 +1,107 @@
+<script>
+  // Zone 7 of the Overview (PRD §19, Vue d'ensemble): coverage by technique,
+  // operations covered on the contract's, and the Gherkin scenarios traced
+  // (E5.2). Artefact coverage, never the tests of an implementation.
+  import { techniqueLabel } from '../../lib/labels.js';
+  import { share, techniqueRows } from '../../lib/coverage.js';
+
+  let { label, labels, coverage } = $props();
+
+  let rows = $derived(coverage ? techniqueRows(coverage) : []);
+</script>
+
+<section class="zone coverage" aria-labelledby="coverage-title">
+  <h3 id="coverage-title">{label('ui.coverage.byTechnique')}</h3>
+  {#if coverage}
+    <ul class="bars">
+      {#each rows as row (row.technique)}
+        <li>
+          <span class="technique-name">{techniqueLabel(labels, row.technique)}</span>
+          <span class="figure">{label('ui.coverage.figure', row.covered, row.total)}</span>
+          <span class="bar" aria-hidden="true"><span class="fill" style:width={`${row.share * 100}%`}></span></span>
+        </li>
+      {/each}
+      <li class="later">
+        <span class="technique-name">{label('ui.coverage.stateTransitions')}</span>
+        <span class="figure coming">{label('ui.comingNext')}</span>
+        <span class="bar" aria-hidden="true"></span>
+      </li>
+      <li>
+        <span class="technique-name">{label('ui.coverage.gherkin')}</span>
+        <span class="figure">{label('ui.coverage.scenarioFigure', coverage.scenarios.traced, coverage.scenarios.total)}</span>
+        <span class="bar" aria-hidden="true">
+          <span class="fill" style:width={`${share(coverage.scenarios.traced, coverage.scenarios.total) * 100}%`}></span>
+        </span>
+      </li>
+    </ul>
+    <p class="hint">{label('ui.coverage.artefacts')}</p>
+  {:else}
+    <p class="hint">{label('ui.coverage.empty')}</p>
+  {/if}
+</section>
+
+<style>
+  .coverage {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1.25rem 1.25rem 1rem;
+  }
+  h3 {
+    margin: 0 0 1rem;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+  .bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.05rem;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 0.35rem;
+    align-items: baseline;
+  }
+  .technique-name {
+    font-size: 0.95rem;
+  }
+  .figure {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--ink);
+    white-space: pre;
+    word-spacing: 0.15em;
+  }
+  .figure.coming {
+    font-family: inherit;
+    font-size: 0.75rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0 0.5rem;
+  }
+  .bar {
+    grid-column: 1 / -1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--soft);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--primary);
+  }
+  .later .technique-name {
+    color: var(--muted);
+  }
+  .hint {
+    margin: 1rem 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+</style>
