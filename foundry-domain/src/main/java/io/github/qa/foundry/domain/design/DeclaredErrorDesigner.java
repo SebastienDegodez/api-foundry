@@ -1,6 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
  * The technique of declared error responses (E1.2) and of the negative examples
@@ -9,11 +9,13 @@ import java.util.stream.Stream;
  * the request body ({@code constraint-negative}), any other error response one
  * {@code declared-error} example whose path parameters take a value absent from
  * the contract. No example is designed for a status the operation does not
- * declare. Pure and deterministic.
+ * declare: an operation without error response is reported by a notice. Pure
+ * and deterministic.
  */
-public final class DeclaredErrorDesigner implements ExampleTechnique {
+public record DeclaredErrorDesigner() implements ExampleTechnique {
    @Override
-   public Stream<Example> examplesOf(ContractOperation operation) {
-      return operation.errorExamples();
+   public ExampleDesign design(ContractOperation operation) {
+      return new ExampleDesign(new ExampleSet(operation.errorExamples().toList()), List.of(),
+            operation.notice().stream().toList());
    }
 }

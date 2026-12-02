@@ -15,7 +15,8 @@ import java.util.Map;
  * InspectContract; 200 with the contract overview, 422 with {@code reason} and
  * {@code message} when the contract is not supported;</li>
  * <li>{@code POST /api/proposals}, multipart field {@code contract}:
- * GenerateExamples then RetrieveProposal; 201 with the proposal review
+ * GenerateExamples then RetrieveProposal, with the optional multipart field
+ * {@code technique} (story #12); 201 with the proposal review
  * ({@code proposalId}, {@code files[].path}, {@code files[].content},
  * {@code items[].operation}, {@code items[].itemName},
  * {@code items[].technique}, {@code items[].decision}, {@code pendingCount},
@@ -44,6 +45,12 @@ final class FoundryApi {
    static Response generateExamples(Path contract) {
       return given().header("Accept-Language", "fr").accept(ContentType.JSON)
             .multiPart("contract", contract.toFile(), "application/yaml").when().post("/api/proposals");
+   }
+
+   static Response generateExamples(Path contract, String technique) {
+      return given().header("Accept-Language", "fr").accept(ContentType.JSON)
+            .multiPart("contract", contract.toFile(), "application/yaml").multiPart("technique", technique).when()
+            .post("/api/proposals");
    }
 
    static Response acceptItem(String proposalId, String operation, String itemName) {

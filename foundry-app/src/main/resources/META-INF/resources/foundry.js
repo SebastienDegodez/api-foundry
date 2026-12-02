@@ -1,15 +1,16 @@
-// Web page of stories #23, #32 and #10: show the caller's team space, load a
-// contract, generate its examples, show the notices of the design (an operation
-// without declared error), accept them, approve the proposal and download the
-// ZIP. No business rule here: every decision is the HTTP resources'. Story #30:
-// the page speaks the language its user chose in the top bar (remembered by the
-// browser), reads its labels from the message files through /api/messages and
-// asks every answer in it.
+// Web page of stories #23, #32, #10 and #12: show the caller's team space, load
+// a contract, pick the techniques, generate the examples, read what is not
+// covered and the notices of the design (an operation without declared error),
+// accept them, approve the proposal and download the ZIP. No business rule here:
+// every decision is the HTTP resources'. Story #30: the page speaks the language
+// its user chose in the top bar (remembered by the browser), reads its labels
+// from the message files through /api/messages and asks every answer in it.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
 const review = document.getElementById('review');
 const items = document.getElementById('items');
+const uncovered = document.getElementById('uncovered');
 const notices = document.getElementById('notices');
 const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
@@ -82,6 +83,17 @@ function contractForm() {
   return form;
 }
 
+function generationForm() {
+  const form = contractForm();
+  document.querySelectorAll('input[name="technique"]:checked')
+    .forEach(technique => form.append('technique', technique.value));
+  return form;
+}
+
+function citation(entry) {
+  return entry.algorithm ? `${entry.technique}, ${entry.algorithm}` : entry.technique;
+}
+
 function show(proposal) {
   lastProposal = proposal;
   proposalId = proposal.proposalId;
@@ -89,7 +101,7 @@ function show(proposal) {
   items.replaceChildren(...proposal.items.map(item => {
     const line = document.createElement('li');
     const name = document.createElement('span');
-    name.textContent = `${item.operation} · ${item.itemName} (${item.technique})`;
+    name.textContent = `${item.operation} · ${item.itemName} (${citation(item)})`;
     line.append(name);
     if (item.decision === 'pending') {
       const accept = document.createElement('button');
@@ -103,6 +115,11 @@ function show(proposal) {
       decision.textContent = label(`ui.decision.${item.decision}`);
       line.append(decision);
     }
+    return line;
+  }));
+  uncovered.replaceChildren(...proposal.uncovered.map(gap => {
+    const line = document.createElement('li');
+    line.textContent = label('ui.gap', gap.operation, gap.field || label('ui.gap.operation'), citation(gap), gap.message);
     return line;
   }));
   notices.replaceChildren(...proposal.notices.map(notice => {
@@ -146,7 +163,7 @@ contractInput.addEventListener('change', async () => {
 
 generateButton.addEventListener('click', async () => {
   try {
-    show(await askFoundry('/api/proposals', { method: 'POST', body: contractForm() }));
+    show(await askFoundry('/api/proposals', { method: 'POST', body: generationForm() }));
   } catch (error) {
     report(error);
   }

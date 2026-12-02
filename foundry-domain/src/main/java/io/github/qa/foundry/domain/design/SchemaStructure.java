@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -15,11 +16,23 @@ public record SchemaStructure(SchemaType type, SchemaMembers members) {
       return Optional.empty();
    }
 
+   ExampleValue objectWith(FieldPath path, ExampleValue value) {
+      return members.objectWith(path, value);
+   }
+
+   List<RequestField> bodyFields(FieldPath path) {
+      return type.isObject() ? members.bodyFields(path) : List.of();
+   }
+
+   boolean isScalar() {
+      return !type.isObject() && !type.isArray();
+   }
+
    boolean isNumeric() {
       return type.isNumeric();
    }
 
-   /** The violations of the field's own constraints. */
+   /** The violations of its type and format. */
    Stream<ConstraintViolation> ownViolations(FieldPath field) {
       return type.violations(field);
    }

@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -19,8 +20,9 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * and its first declared success response; none without a success response.
     */
    public Optional<Example> nominalExample() {
-      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL.text());
-      return spec.nominalExchange().map(exchange -> new Example(key, Technique.NOMINAL, exchange));
+      ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
+      return spec.nominalExchange().map(exchange -> new Example(key, label, exchange));
    }
 
    /**
@@ -36,6 +38,27 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       return spec.declaresError()
             ? Optional.empty()
             : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
+   }
+
+   /**
+    * The example of a designed value of one field, labelled and named after it;
+    * none when the operation declares no response for it.
+    */
+   Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value) {
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
+      return spec.exchangeWith(field, value).map(exchange -> new Example(key, label, exchange));
+   }
+
+   CoverageGap gap(ExampleLabel label, RequestField field, GapReason reason) {
+      return new CoverageGap(operation, field.path().text(), label, reason);
+   }
+
+   boolean declaresValidationError() {
+      return spec.declaresValidationError();
+   }
+
+   List<RequestField> fields() {
+      return spec.fields();
    }
 
    /**

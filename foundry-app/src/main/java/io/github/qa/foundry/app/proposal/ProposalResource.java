@@ -15,6 +15,7 @@ import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescrip
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
@@ -29,6 +30,8 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import java.net.URI;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -66,10 +69,11 @@ public class ProposalResource {
 
    @POST
    @Consumes(MediaType.MULTIPART_FORM_DATA)
-   public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract) {
+   public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract,
+         @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
-      generateExamples
-            .handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract)));
+      generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract),
+            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(review(new ProposalId(proposalId))).build();
    }

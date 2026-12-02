@@ -28,7 +28,8 @@ public final class ResponseSpecs {
 
    /**
     * The validation error response: the first declared {@code 400}, else the first
-    * declared {@code 422}; it receives the negatives (E1.17).
+    * declared {@code 422}; it receives the negatives (E1.17) and the invalid
+    * values of the catalogue techniques (E1.2). None is invented.
     */
    Optional<ResponseSpec> validation() {
       return Stream.of(BAD_REQUEST, UNPROCESSABLE)

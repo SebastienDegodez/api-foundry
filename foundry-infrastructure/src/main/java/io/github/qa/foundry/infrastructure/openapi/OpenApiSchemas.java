@@ -7,11 +7,15 @@ import io.github.qa.foundry.domain.design.DeclaredExamples;
 import io.github.qa.foundry.domain.design.DeclaredValues;
 import io.github.qa.foundry.domain.design.EnumeratedValues;
 import io.github.qa.foundry.domain.design.ExampleValue;
+import io.github.qa.foundry.domain.design.LengthRange;
+import io.github.qa.foundry.domain.design.NumericBound;
+import io.github.qa.foundry.domain.design.NumericRange;
 import io.github.qa.foundry.domain.design.ParameterSpecs;
 import io.github.qa.foundry.domain.design.Properties;
 import io.github.qa.foundry.domain.design.RequestSpec;
 import io.github.qa.foundry.domain.design.ResponseSpec;
 import io.github.qa.foundry.domain.design.ResponseSpecs;
+import io.github.qa.foundry.domain.design.SchemaConstraints;
 import io.github.qa.foundry.domain.design.SchemaMembers;
 import io.github.qa.foundry.domain.design.SchemaSpec;
 import io.github.qa.foundry.domain.design.SchemaStructure;
@@ -25,6 +29,7 @@ import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -101,8 +106,27 @@ final class OpenApiSchemas {
 
    private static Optional<SchemaSpec> schema(Schema<?> schema, Optional<ExampleValue> declaredExample) {
       return Optional.ofNullable(schema)
-            .map(declared -> new SchemaSpec(declaredValues(declared, declaredExample), new SchemaStructure(
-                  new SchemaType(declared.getType(), declared.getFormat(), declared.getPattern()), members(declared))));
+            .map(declared -> new SchemaSpec(declaredValues(declared, declaredExample),
+                  new SchemaStructure(new SchemaType(declared.getType(), declared.getFormat()), members(declared)),
+                  constraints(declared)));
+   }
+
+   /**
+    * Minimum, maximum (OpenAPI 3.0 exclusive flags, 3.1 exclusive values),
+    * minLength, maxLength and pattern.
+    */
+   private static SchemaConstraints constraints(Schema<?> schema) {
+      return new SchemaConstraints(
+            new NumericRange(
+                  bound(schema.getMinimum(), schema.getExclusiveMinimum(), schema.getExclusiveMinimumValue()),
+                  bound(schema.getMaximum(), schema.getExclusiveMaximum(), schema.getExclusiveMaximumValue())),
+            new LengthRange(Optional.ofNullable(schema.getMinLength()), Optional.ofNullable(schema.getMaxLength())),
+            Optional.ofNullable(schema.getPattern()));
+   }
+
+   private static Optional<NumericBound> bound(BigDecimal value, Boolean exclusive, BigDecimal exclusiveValue) {
+      return Optional.ofNullable(exclusiveValue).map(bound -> new NumericBound(bound, true))
+            .or(() -> Optional.ofNullable(value).map(bound -> new NumericBound(bound, Boolean.TRUE.equals(exclusive))));
    }
 
    private static DeclaredValues declaredValues(Schema<?> schema, Optional<ExampleValue> declaredExample) {

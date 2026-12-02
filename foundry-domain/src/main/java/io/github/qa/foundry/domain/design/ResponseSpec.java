@@ -23,7 +23,10 @@ public record ResponseSpec(String status, Optional<DeclaredContent> content) {
       return status.equals(other);
    }
 
-   /** The response of a nominal example: same status, nominal payload. */
+   /**
+    * The response of an example taking this response: same status, nominal
+    * payload.
+    */
    ExampleResponse nominal() {
       return new ExampleResponse(status, content.map(DeclaredContent::nominalPayload));
    }
