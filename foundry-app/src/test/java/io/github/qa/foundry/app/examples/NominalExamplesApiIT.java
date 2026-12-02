@@ -63,6 +63,8 @@ class NominalExamplesApiIT {
       String proposalId = review.getString("proposalId");
       FoundryApi.acceptItem(proposalId, "GET /pastry", "nominal").then().statusCode(200);
       FoundryApi.acceptItem(proposalId, "GET /pastry/{name}", "nominal").then().statusCode(200);
+      // Story #10: the declared 404 of reading a pastry has its own example.
+      FoundryApi.acceptItem(proposalId, "GET /pastry/{name}", "declared-error-404").then().statusCode(200);
 
       FoundryApi.approve(proposalId).then().statusCode(409)
             .body("reason", org.hamcrest.Matchers.equalTo("ApprovalRefused"))

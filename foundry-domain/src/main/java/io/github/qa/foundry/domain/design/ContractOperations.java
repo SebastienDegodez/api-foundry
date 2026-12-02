@@ -3,9 +3,9 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The operations of a contract, in contract order: at least one, and no
@@ -29,7 +29,11 @@ public final class ContractOperations {
       return operations.stream().map(ContractOperation::operation).toList();
    }
 
-   ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
-      return new ExampleSet(operations.stream().flatMap(operation -> technique.apply(operation).stream()).toList());
+   ExampleSet exampleSet(Function<ContractOperation, Stream<Example>> techniques) {
+      return new ExampleSet(operations.stream().flatMap(techniques).toList());
+   }
+
+   List<DesignNotice> notices() {
+      return operations.stream().flatMap(operation -> operation.notice().stream()).toList();
    }
 }

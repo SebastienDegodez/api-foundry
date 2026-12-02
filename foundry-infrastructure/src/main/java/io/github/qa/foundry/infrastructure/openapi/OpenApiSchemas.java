@@ -100,8 +100,9 @@ final class OpenApiSchemas {
    }
 
    private static Optional<SchemaSpec> schema(Schema<?> schema, Optional<ExampleValue> declaredExample) {
-      return Optional.ofNullable(schema).map(declared -> new SchemaSpec(declaredValues(declared, declaredExample),
-            new SchemaStructure(new SchemaType(declared.getType(), declared.getFormat()), members(declared))));
+      return Optional.ofNullable(schema)
+            .map(declared -> new SchemaSpec(declaredValues(declared, declaredExample), new SchemaStructure(
+                  new SchemaType(declared.getType(), declared.getFormat(), declared.getPattern()), members(declared))));
    }
 
    private static DeclaredValues declaredValues(Schema<?> schema, Optional<ExampleValue> declaredExample) {
