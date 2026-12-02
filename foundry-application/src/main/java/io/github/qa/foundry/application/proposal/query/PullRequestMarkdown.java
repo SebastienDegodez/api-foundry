@@ -2,7 +2,9 @@ package io.github.qa.foundry.application.proposal.query;
 
 import io.github.qa.foundry.application.proposal.port.PullRequestWording;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.PullRequestBody;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
+import io.github.qa.foundry.domain.proposal.PullRequestTitle;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.Severity;
 import io.github.qa.foundry.domain.shared.Language;
@@ -15,12 +17,14 @@ import java.util.stream.Collectors;
  * Writes the pull request text of a description in Markdown (E1.10, E1.20): the
  * summary, the files, then the changes grouped by severity, each breaking
  * change linked to its review. What a producer named (paths, operations, item
- * names) is escaped and kept on one line, so it can neither open a link nor a
- * heading.
+ * names) is escaped, a mention ({@code @team}) included, and kept on one line,
+ * so it can neither open a link nor a heading. Foundry's text keeps to GitHub's
+ * limits: a title or body too long for them is cut, and the body says so.
  */
 final class PullRequestMarkdown {
-   private static final Pattern MARKDOWN = Pattern.compile("[\\\\`*_\\[\\]#<>!|~]");
+   private static final Pattern MARKDOWN = Pattern.compile("[\\\\`*_\\[\\]#<>!|~@]");
    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
+   private static final String ELLIPSIS = "…";
 
    private final PullRequestWording wording;
    private final ReviewPage reviewPage;
@@ -37,7 +41,36 @@ final class PullRequestMarkdown {
             .collect(Collectors.joining());
       String body = escaped(wording.summary(language, content.itemCount(), api)) + "\n\n## "
             + escaped(wording.filesHeading(language)) + "\n\n" + files + "\n" + groups;
-      return new PullRequestText(oneLine(wording.title(language, api)), body);
+      return new PullRequestText(fittedTitle(oneLine(wording.title(language, api))), fittedBody(body, language));
+   }
+
+   /** A title cut to GitHub's limit, its cut marked with an ellipsis. */
+   private static String fittedTitle(String title) {
+      if (title.length() <= PullRequestTitle.LIMIT) {
+         return title;
+      }
+      return whole(title, PullRequestTitle.LIMIT - ELLIPSIS.length()) + ELLIPSIS;
+   }
+
+   /**
+    * A body cut after its last whole line that fits GitHub's limit, then a note
+    * that the review page shows every change.
+    */
+   private String fittedBody(String body, Language language) {
+      if (body.length() <= PullRequestBody.LIMIT) {
+         return body;
+      }
+      String note = "\n\n" + escaped(wording.truncated(language)) + "\n";
+      String kept = body.substring(0, PullRequestBody.LIMIT - note.length());
+      return kept.substring(0, kept.lastIndexOf('\n')) + note;
+   }
+
+   /** The first characters of a text, never splitting a character in two. */
+   private static String whole(String text, int length) {
+      if (Character.isHighSurrogate(text.charAt(length - 1))) {
+         return text.substring(0, length - 1);
+      }
+      return text.substring(0, length);
    }
 
    private String group(ProposalId proposal, PullRequestDescription.SeverityGroup group, Language language) {

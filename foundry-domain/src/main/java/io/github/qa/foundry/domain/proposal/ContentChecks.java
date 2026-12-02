@@ -20,20 +20,35 @@ final class ContentChecks {
    }
 
    static List<CheckResult> of(DeliveryContent content) {
-      return List.of(
-            new CheckResult(DeliveryCheck.NO_SECRET, scanned(content).flatMap(ContentChecks::secretsIn).toList()),
+      return List.of(new CheckResult(DeliveryCheck.NO_SECRET, secretsIn(content)),
             new CheckResult(DeliveryCheck.AI_FILE_FLAGGED,
                   content.files().stream().filter(ContentChecks::isAiFile).map(ContentChecks::aiFinding).toList()));
    }
 
-   private static Stream<ScannedText> scanned(DeliveryContent content) {
-      Stream<ScannedText> files = content.files().stream().map(file -> new ScannedText(file.path(), file.content()));
-      return Stream.concat(files, Stream.of(new ScannedText(PULL_REQUEST_TITLE, content.description().title().value()),
-            new ScannedText(PULL_REQUEST_BODY, content.description().body().value())));
+   /**
+    * The secrets of the files, where a credential an example may show is only
+    * flagged, then those of the pull request text, which all fail.
+    */
+   private static List<CheckFinding> secretsIn(DeliveryContent content) {
+      Stream<CheckFinding> files = content.files().stream().map(file -> new ScannedText(file.path(), file.content()))
+            .flatMap(ContentChecks::secretsInExample);
+      Stream<CheckFinding> description = Stream
+            .of(new ScannedText(PULL_REQUEST_TITLE, content.description().title().value()),
+                  new ScannedText(PULL_REQUEST_BODY, content.description().body().value()))
+            .flatMap(ContentChecks::secretsInDescription);
+      return Stream.concat(files, description).toList();
    }
 
-   private static Stream<CheckFinding> secretsIn(ScannedText text) {
-      return Arrays.stream(SecretKind.values()).filter(kind -> kind.isIn(text)).map(kind -> kind.foundIn(text));
+   private static Stream<CheckFinding> secretsInExample(ScannedText text) {
+      return kindsIn(text).map(kind -> kind.foundInExample(text));
+   }
+
+   private static Stream<CheckFinding> secretsInDescription(ScannedText text) {
+      return kindsIn(text).map(kind -> kind.foundIn(text));
+   }
+
+   private static Stream<SecretKind> kindsIn(ScannedText text) {
+      return Arrays.stream(SecretKind.values()).filter(kind -> kind.isIn(text));
    }
 
    private static boolean isAiFile(ProposedFile file) {

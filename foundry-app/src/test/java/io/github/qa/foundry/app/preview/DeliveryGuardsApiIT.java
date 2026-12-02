@@ -94,14 +94,16 @@ class DeliveryGuardsApiIT {
    void itemNamesCannotForgeLinksOrGroupsAndTheReviewLinkUsesTheConfiguredAddress() {
       String proposalId = submit(PAYMENTS,
             List.of(draft("DELETE /pastry/{name}", "nominal](https://evil.example) [x", "breaking"),
-                  draft("GET /pastry", "x\n## Compatible (99)", "compatible")));
+                  draft("GET /pastry", "x\n## Compatible (99)", "compatible"),
+                  draft("GET /pastry/{name}", "ping @octocat", "compatible")));
 
       given().header("Host", "attacker.example").accept(ContentType.JSON).when()
             .get("/api/proposals/{id}/pull-request-description", proposalId).then().statusCode(200)
             .body("body", not(containsString("· nominal](https://evil.example)")))
             .body("body", containsString("nominal\\](https://evil.example) \\[x"))
             .body("body", not(containsString("\n## Compatible (99)")))
-            .body("body", not(containsString("attacker.example")))
+            .body("body", not(containsString("attacker.example"))).body("body", containsString("ping \\@octocat"))
+            .body("body", not(containsString(" @octocat")))
             .body("body", containsString("](https://foundry.test/review?proposal=" + proposalId + "#"));
    }
 

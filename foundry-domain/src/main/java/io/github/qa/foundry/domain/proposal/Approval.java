@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.function.Supplier;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,7 +21,7 @@ final class Approval {
     * Runs the checks on the candidate and freezes that very candidate; refused
     * while a check failed (P-I5).
     */
-   void approve(RejectionFilter filter, List<ReviewItemKey> rejected, PullRequestText generated,
+   void approve(RejectionFilter filter, List<ReviewItemKey> rejected, Supplier<PullRequestText> generated,
          DeliveryChecks checks) {
       DeliveryCandidate candidate = draft.candidate(filter, rejected, generated);
       checks.check(candidate).requireDeliverable(candidate);
@@ -28,7 +29,8 @@ final class Approval {
    }
 
    /** What would leave now: what the preview shows and the checks read. */
-   DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected, PullRequestText generated) {
+   DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected,
+         Supplier<PullRequestText> generated) {
       return draft.candidate(filter, rejected, generated);
    }
 

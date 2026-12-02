@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.function.Supplier;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Optional;
@@ -89,12 +90,12 @@ public final class Proposal {
    /**
     * A person approves the whole proposal: refused while an item awaits a decision
     * (P-I1); then the checks run on what would leave (the files without the
-    * examples of the rejected items, E1.13, and the pull request text, edited or
-    * written now) and the approval freezes exactly that, refused while a check
-    * failed (P-I5).
+    * examples of the rejected items, E1.13, and the pull request text: the edited
+    * one, or Foundry's, written only when nobody edited it) and the approval
+    * freezes exactly that, refused while a check failed (P-I5).
     */
    public synchronized void approve(RejectionFilter filter, PullRequestWriter writer, DeliveryChecks checks) {
-      reviewed.approve(filter, writer.write(this), checks);
+      reviewed.approve(filter, () -> writer.write(this), checks);
    }
 
    /**
@@ -102,7 +103,7 @@ public final class Proposal {
     * shows.
     */
    public synchronized DeliveryCandidate deliveryCandidate(RejectionFilter filter, PullRequestWriter writer) {
-      return reviewed.deliveryCandidate(filter, writer.write(this));
+      return reviewed.deliveryCandidate(filter, () -> writer.write(this));
    }
 
    /**
