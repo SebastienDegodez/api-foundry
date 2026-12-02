@@ -66,7 +66,7 @@ public final class Proposal {
    /**
     * A person decides on one item: accepts or rejects it, with who decided, why
     * and when (E1.5, E1.13). Refused for an item the proposal does not hold
-    * (P-I3).
+    * (P-I3), and once the proposal is approved (P-I2).
     *
     * @return the decision, as the journal keeps it (PRD §11 Audit)
     */
@@ -77,10 +77,11 @@ public final class Proposal {
 
    /**
     * A person approves the whole proposal: refused while an item awaits a decision
-    * (P-I1); freezes the approved snapshot (P-I2).
+    * (P-I1); freezes the approved snapshot (P-I2) without the examples of the
+    * rejected items, which never leave Foundry (E1.13).
     */
-   public void approve() {
-      reviewed.approve();
+   public void approve(RejectionFilter filter) {
+      reviewed.approve(filter);
    }
 
    /** The approved snapshot, the only source of a download (P-I2). */

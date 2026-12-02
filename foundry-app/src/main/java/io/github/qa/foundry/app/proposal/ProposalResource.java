@@ -18,7 +18,6 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItem;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
-import io.github.qa.foundry.domain.proposal.DecisionReason;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
@@ -27,10 +26,7 @@ import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescrip
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.design.Technique;
-import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
-import io.github.qa.foundry.domain.proposal.ReviewItemKey;
-import io.github.qa.foundry.domain.shared.OperationKey;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -135,7 +131,8 @@ public class ProposalResource {
    @Consumes(MediaType.APPLICATION_JSON)
    public ProposalView accept(@PathParam("id") String id, ItemDecision decision) {
       ProposalId proposalId = new ProposalId(id);
-      acceptItem.handle(new AcceptItem(proposalId, caller.teamSpaceId(), key(decision), reviewer.reviewer()));
+      acceptItem.handle(
+            new AcceptItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision), reviewer.reviewer()));
       return review(proposalId);
    }
 
@@ -148,13 +145,9 @@ public class ProposalResource {
    @Consumes(MediaType.APPLICATION_JSON)
    public ProposalView reject(@PathParam("id") String id, ItemDecision decision) {
       ProposalId proposalId = new ProposalId(id);
-      rejectItem.handle(new RejectItem(proposalId, caller.teamSpaceId(), key(decision), reviewer.reviewer(),
-            new DecisionReason(Optional.ofNullable(decision.reason()).orElse(""))));
+      rejectItem.handle(new RejectItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision),
+            reviewer.reviewer(), decision.decisionReason()));
       return review(proposalId);
-   }
-
-   private static ReviewItemKey key(ItemDecision decision) {
-      return new ReviewItemKey(new OperationKey(decision.operation()), new ItemName(decision.itemName()));
    }
 
    @POST

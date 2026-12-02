@@ -31,6 +31,7 @@ class ProposalTest {
          new CoverageReport(List.of()));
    private static final DecisionStamp CLAIRE_AT_10_42 = new DecisionStamp(new Reviewer("Claire"),
          Instant.parse("2026-11-16T10:42:00Z"));
+   private static final RejectionFilter KEEP_FILES = (files, rejected) -> files;
    private static final Ruling BY_CLAIRE = new Ruling(Verdict.accepted(), CLAIRE_AT_10_42);
 
    @Test
@@ -94,7 +95,7 @@ class ProposalTest {
       proposal.describeTo(before);
 
       proposal.decide(READ_PASTRY, BY_CLAIRE);
-      proposal.approve();
+      proposal.approve(KEEP_FILES);
       Description after = new Description();
       proposal.describeTo(after);
 
@@ -107,7 +108,7 @@ class ProposalTest {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.decide(READ_PASTRY, BY_CLAIRE);
 
-      proposal.approve();
+      proposal.approve(KEEP_FILES);
 
       ApprovedSnapshot snapshot = proposal.approvedSnapshot();
       assertEquals(new ArchiveName("api-pastry-2.0-examples.zip"), snapshot.archiveName());
@@ -133,7 +134,7 @@ class ProposalTest {
       proposal.decide(READ_PASTRY, BY_CLAIRE);
       Optional<ArchiveName> before = proposal.delivery();
 
-      proposal.approve();
+      proposal.approve(KEEP_FILES);
 
       assertEquals(Optional.empty(), before);
       assertEquals(Optional.of(new ArchiveName("api-pastry-2.0-examples.zip")), proposal.delivery());
@@ -154,6 +155,49 @@ class ProposalTest {
       assertThrows(IllegalArgumentException.class, () -> new Reviewer(" "));
       assertThrows(IllegalArgumentException.class, () -> new Reviewer(null));
       assertThrows(NullPointerException.class, () -> new DecisionReason(null));
+   }
+
+   @Test
+   void deliversNoExampleOfARejectedItem() {
+      Proposal proposal = submit(pending(READ_PASTRY), pending(LIST_PASTRIES));
+      proposal.decide(READ_PASTRY, new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42));
+      proposal.decide(LIST_PASTRIES, BY_CLAIRE);
+      List<List<ReviewItemKey>> asked = new ArrayList<>();
+      ProposedFiles filtered = new ProposedFiles(
+            List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples, filtered")));
+
+      proposal.approve((files, rejected) -> {
+         asked.add(rejected);
+         return filtered;
+      });
+
+      assertEquals(List.of(List.of(READ_PASTRY)), asked);
+      assertEquals(filtered, proposal.approvedSnapshot().files());
+      assertEquals(Optional.of(new ArchiveName("api-pastry-2.0-examples.zip")), proposal.delivery());
+   }
+
+   @Test
+   void refusesADecisionOnceApproved() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      proposal.approve(KEEP_FILES);
+      Ruling rejection = new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42);
+
+      assertThrows(ProposalAlreadyApproved.class, () -> proposal.decide(READ_PASTRY, rejection));
+      assertEquals(List.of(), rejectedOf(proposal));
+   }
+
+   private static List<String> rejectedOf(Proposal proposal) {
+      List<String> rejected = new ArrayList<>();
+      proposal.describeTo(new ProposalDescription() {
+         @Override
+         public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
+            if (decision == Decision.REJECTED) {
+               rejected.add(key.operation().value());
+            }
+         }
+      });
+      return rejected;
    }
 
    @Test

@@ -30,3 +30,11 @@ Feature: Consulter le journal des décisions
     And une autre proposition « API Order 1.3 » dont Karim a rejeté l'exemple « commande vide »
     When Claire consulte le journal
     Then aucune entrée n'apparaît pour la proposition « API Pastry 2.0 »
+
+  @reject-delivery @edge-case
+  Scenario: S4_Un exemple rejeté ne part pas dans l'archive livrée
+    Given une proposition « API Pastry 2.0 » dont les exemples « prix au maximum » et « prix au minimum » sont en attente
+    When Karim rejette l'exemple « prix au maximum » avec le motif « doublon »
+    And Claire accepte l'exemple « prix au minimum » de « API Pastry 2.0 »
+    And Claire approuve la proposition « API Pastry 2.0 »
+    Then l'archive livrée de « API Pastry 2.0 » contient l'exemple « prix au minimum » et pas l'exemple « prix au maximum »

@@ -25,6 +25,11 @@ final class ReviewItems {
             .decide(decision);
    }
 
+   /** The keys of the rejected items, in submission order. */
+   List<ReviewItemKey> rejected() {
+      return items.stream().filter(ReviewItem::isRejected).map(ReviewItem::key).toList();
+   }
+
    int pendingCount() {
       return (int) items.stream().filter(ReviewItem::isPending).count();
    }

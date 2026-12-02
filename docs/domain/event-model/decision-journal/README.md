@@ -21,7 +21,8 @@ timeline
 
 - **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13).
 - **When.** The time of a decision comes from the `DecisionClock` gateway, read by the handler: the domain reads no clock.
-- **What is journaled.** One entry per decision taken through `AcceptItem` or `RejectItem`, appended after the proposal is committed. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`) changes nothing and appends nothing.
+- **What is journaled.** One entry per decision taken through `AcceptItem` or `RejectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`) changes nothing and appends nothing.
+- **A shared journal.** Every replica of Foundry appends to the same journal of a team space, under a file lock; a line the journal cannot read is skipped, never fatal.
 - **The journal outlives its proposal.** `ListDecisions` reads the journal, not the proposal: a proposal with no decision, or one Foundry no longer holds, has no entry; nothing is invented (§11 Audit). It never answers `ProposalNotFound`.
 - **Isolation.** A team space reads only its own journal (§11 Isolation).
 

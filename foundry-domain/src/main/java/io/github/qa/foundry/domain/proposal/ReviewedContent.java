@@ -21,15 +21,18 @@ final class ReviewedContent {
    }
 
    void decide(ReviewItemKey key, Decision decision) {
+      if (approval.isApproved()) {
+         throw new ProposalAlreadyApproved();
+      }
       material.decide(key, decision);
    }
 
-   void approve() {
+   void approve(RejectionFilter filter) {
       int pending = material.pendingCount();
       if (pending > 0) {
          throw new ApprovalRefused(pending);
       }
-      approval.approve();
+      approval.approve(filter, material.rejected());
    }
 
    Optional<ArchiveName> delivery() {

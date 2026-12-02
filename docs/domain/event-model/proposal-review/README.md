@@ -54,7 +54,7 @@ Trigger: a person reviewing the proposal (E1.13).
 | State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Accepted` |
 | Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
 
-Refusals: an item the proposal does not hold returns the error result `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`. Neither changes state nor raises an event.
+Refusals: an item the proposal does not hold returns the error result `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`; an approved proposal returns `ProposalAlreadyApproved` (P-I2). None changes state, raises an event or journals a decision.
 
 Observed: `ProposalReview.Items[].Decision` = `Accepted`, `ProposalReview.PendingCount`.
 
@@ -68,7 +68,7 @@ Trigger: a person reviewing the proposal rejects one item, with a reason (E1.13)
 | State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Rejected` |
 | Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
 
-A rejected item is decided: it no longer counts as pending (P-I1). Its example stays in the proposed files; removing it from what is delivered comes with the review screen. Refusals: those of [Accept an item](#accept-an-item).
+A rejected item is decided: it no longer counts as pending (P-I1), and its example never leaves Foundry: approval takes it out of the approved snapshot, so the examples archive does not hold it (P-I2). Refusals: those of [Accept an item](#accept-an-item).
 
 Observed: `ProposalReview.Items[].Decision` = `Rejected`, `ProposalReview.PendingCount`.
 
@@ -84,7 +84,9 @@ Trigger: a person reviewing the proposal.
 
 Refusal: while an item awaits a decision, approval returns the error result `ApprovalRefused` with `PendingCount: count`; its message reads « 1 exemple en attente » for one pending item. It changes no state and raises no event.
 
-Observed: `ProposalApproved`; `ProposalReview.Approved`; the `ApprovalRefused` error result, its `PendingCount` and its message.
+Approval freezes the proposed files without the examples of the rejected items (P-I2).
+
+Observed: `ProposalApproved`; `ProposalReview.Approved`; the `ApprovalRefused` error result, its `PendingCount` and its message; `ExamplesArchive` without the rejected examples.
 
 ## Read a proposal for review
 
@@ -121,7 +123,7 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 | --- | --- |
 | Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #55 |
 | Accept an item | #23 (E1.5, E1.13); reviewer added by #59 |
-| Reject an item | #59 AC-01 (E1.13) |
+| Reject an item | #59 AC-01 (E1.13); rejected examples left out of the archive by #59 |
 | Approve a proposal | #23 AC-02, AC-03 (E1.5) |
 | Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
 | Download the examples archive | #23 AC-02 (E1.5) |

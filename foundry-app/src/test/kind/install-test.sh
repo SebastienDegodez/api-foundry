@@ -156,6 +156,22 @@ kubectl -n "$namespace" create secret generic foundry-oidc \
 kubectl -n "$namespace" create secret generic foundry-github-app \
   --from-file=private-key.pem="$work/private-key.pem" --dry-run=client -o yaml | kubectl apply -f -
 
+echo "== Decision journal claim, shared by both replicas (E1.13)"
+# The chart refuses several replicas without a shared decisions volume. On a real
+# cluster that claim is ReadWriteMany; kind has a single node, so its local-path
+# ReadWriteOnce claim is mounted by both pods of that node.
+kubectl -n "$namespace" apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: foundry-decisions
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 64Mi
+YAML
+
 echo "== AC-01: helm install foundry in ${namespace}"
 helm upgrade --install foundry "$chart" --namespace "$namespace" \
   --set image.repository="${image%:*}" --set image.tag="${image##*:}" --set image.pullPolicy=Never \
@@ -163,6 +179,7 @@ helm upgrade --install foundry "$chart" --namespace "$namespace" \
   --set-string 'service.annotations.traefik\.ingress\.kubernetes\.io/service\.sticky\.cookie=true' \
   --set oidc.authServerUrl="$issuer" --set oidc.existingSecret=foundry-oidc \
   --set githubApp.existingSecret=foundry-github-app \
+  --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set microcks.url=http://microcks.microcks.svc.cluster.local:8080 \
   --wait --timeout 5m
 

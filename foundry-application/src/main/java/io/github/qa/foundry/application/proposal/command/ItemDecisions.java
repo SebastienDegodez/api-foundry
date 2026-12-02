@@ -18,8 +18,9 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 /**
  * A person's decision on one item, the way every decision command takes it
  * (E1.13): the proposal decides the item, stamped with its reviewer and the
- * time of the clock, is committed, then the decision is appended to the team
- * space's journal (PRD §11 Audit). A refused decision appends nothing.
+ * time of the clock, is appended to the team space's journal, then the proposal
+ * is committed: a decision the journal could not keep is never committed (PRD
+ * §11 Audit). A refused decision appends nothing.
  */
 final class ItemDecisions {
    private final ProposalRepository proposals;
@@ -37,7 +38,7 @@ final class ItemDecisions {
    void decide(ProposalId proposalId, TeamSpaceId teamSpaceId, ReviewItemKey key, Verdict verdict, Reviewer reviewer) {
       Proposal proposal = proposals.find(proposalId, teamSpaceId).orElseThrow(() -> new ProposalNotFound(proposalId));
       ProposalItemDecided decided = proposal.decide(key, new Ruling(verdict, new DecisionStamp(reviewer, clock.now())));
-      unitOfWork.commit(proposal);
       journal.record(teamSpaceId, decided);
+      unitOfWork.commit(proposal);
    }
 }

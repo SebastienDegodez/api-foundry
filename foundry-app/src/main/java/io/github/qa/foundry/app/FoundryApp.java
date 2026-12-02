@@ -49,6 +49,7 @@ import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOf
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
+import io.github.qa.foundry.infrastructure.yaml.YamlRejectionFilter;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -243,7 +244,7 @@ public class FoundryApp {
    @Produces
    @Singleton
    ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork) {
-      return new ApproveProposalHandler(proposals, unitOfWork);
+      return new ApproveProposalHandler(proposals, unitOfWork, new YamlRejectionFilter());
    }
 
    @Produces

@@ -85,7 +85,7 @@ class AbsentProposalTest {
                         .handle(new RejectItem(ABSENT, TEAM_SPACE, key, new Reviewer("Karim"),
                               new DecisionReason("doublon"))))),
             Arguments.of("ApproveProposal",
-                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED)
+                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED, (files, rejected) -> files)
                         .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
             Arguments.of("RetrieveProposal", attempt(
                   () -> new RetrieveProposalHandler(NO_PROPOSAL).handle(new RetrieveProposal(ABSENT, TEAM_SPACE)))),

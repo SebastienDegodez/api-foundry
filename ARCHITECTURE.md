@@ -112,8 +112,10 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   (for instance a `PersistentVolumeClaim`); empty, an `emptyDir` leaves every team space without settings nor
   dictionaries.
 - **Decision journal (story #59).** Each team space's decisions are appended to `<team space>/decisions.jsonl` under
-  `foundry.decisions.directory`, the only directory Foundry writes. The chart mounts `decisions.volume` there, writable
-  (for instance a `PersistentVolumeClaim`); empty, an `emptyDir` keeps the journal only for the life of the pod.
+  `foundry.decisions.directory`, the only directory Foundry writes, under a file lock. The chart mounts
+  `decisions.volume` there, writable and shared by every replica (a ReadWriteMany `PersistentVolumeClaim` whose file
+  system honours locks); with more than one replica the chart refuses to render without it. With one replica and no
+  volume, an `emptyDir` keeps the journal only for the life of the pod.
 - **Probes.** `foundry-app` exposes SmallRye Health. Liveness (`/q/health/live`) and readiness (`/q/health/ready`)
   depend on Foundry alone: readiness checks only that a configured GitHub App key file is readable. Microcks
   reachability (`foundry.microcks.url`, `GET /api/health`, short timeout) is a wellness check (`/q/health/well`): it
@@ -123,7 +125,7 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
 
 Until a persistence story replaces `InMemoryProposalStore`, each replica keeps its own proposals (the decision journal
-is on disk, but one file per team space is written by one replica at a time): the chart pins a
+is shared on the decisions volume, but the delivery an entry points to is known only to the replica holding its proposal): the chart pins a
 client to one replica (`Service` session affinity, plus the ingress controller's own affinity, set through
 `ingress.annotations` or `service.annotations` depending on the controller).
 

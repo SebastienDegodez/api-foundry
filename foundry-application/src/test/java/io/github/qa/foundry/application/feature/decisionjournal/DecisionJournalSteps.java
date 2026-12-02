@@ -31,7 +31,12 @@ import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
+import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.domain.proposal.ProposedFile;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.stream.Collectors;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -53,8 +58,12 @@ public class DecisionJournalSteps {
    private final SubmitProposalHandler submitProposal = new SubmitProposalHandler(proposals::save);
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save, journal, clock);
    private final RejectItemHandler rejectItem = new RejectItemHandler(proposals, proposals::save, journal, clock);
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
+         new LineRejectionFilter());
    private final ListDecisionsHandler listDecisions = new ListDecisionsHandler(journal, proposals);
+   private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
+         files -> files.stream().map(ProposedFile::content).collect(Collectors.joining("\n"))
+               .getBytes(StandardCharsets.UTF_8));
 
    private DecisionHistory history;
 
@@ -154,12 +163,34 @@ public class DecisionJournalSteps {
       assertEquals(List.of(), listDecisions.handle(ListDecisions.on(PAYMENTS, proposalOf(proposal))).entries());
    }
 
+   // S4_Un exemple rejeté ne part pas dans l'archive livrée
+   @Given("^une proposition « ([^»]+) » dont les exemples « ([^»]+) » et « ([^»]+) » sont en attente$")
+   public void aProposalWithTwoPendingExamples(String proposal, String first, String second) {
+      submit(proposal, List.of(first, second));
+   }
+
+   @When("^Claire accepte l'exemple « ([^»]+) » de « ([^»]+) »$")
+   public void claireAcceptsTheExample(String example, String proposal) {
+      acceptItem.handle(new AcceptItem(proposalOf(proposal), PAYMENTS, key(example), new Reviewer("Claire")));
+   }
+
+   @Then("^l'archive livrée de « ([^»]+) » contient l'exemple « ([^»]+) » et pas l'exemple « ([^»]+) »$")
+   public void theDeliveredArchiveHoldsOnly(String proposal, String kept, String rejected) {
+      List<String> delivered = new String(
+            downloadArchive.handle(new DownloadExamplesArchive(proposalOf(proposal), PAYMENTS)).content(),
+            StandardCharsets.UTF_8).lines().toList();
+      assertEquals(List.of(LineRejectionFilter.line(key(kept))), delivered);
+      assertTrue(delivered.stream().noneMatch(LineRejectionFilter.line(key(rejected))::equals));
+   }
+
    private void submit(String proposal, List<String> examples) {
       String version = proposal.substring(proposal.lastIndexOf(' ') + 1);
       String api = proposal.substring(0, proposal.lastIndexOf(' '));
       String stem = proposalOf(proposal).value();
       submitProposal.handle(new SubmitProposal(stem, PAYMENTS, api, version, stem,
-            List.of(new SubmittedFile("examples/" + stem + ".examples.yaml", "")),
+            List.of(new SubmittedFile("examples/" + stem + ".examples.yaml",
+                  examples.stream().map(example -> LineRejectionFilter.line(key(example)))
+                        .collect(Collectors.joining("\n")))),
             examples.stream().map(example -> new ReviewItemDraft(OPERATION, example, "boundary-values")).toList()));
    }
 

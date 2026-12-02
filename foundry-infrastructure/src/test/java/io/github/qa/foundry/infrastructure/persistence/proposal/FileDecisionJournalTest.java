@@ -14,7 +14,11 @@ import io.github.qa.foundry.domain.proposal.Ruling;
 import io.github.qa.foundry.domain.proposal.Verdict;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -52,6 +56,46 @@ class FileDecisionJournalTest {
 
       assertEquals(List.of(), journal.decisions(PAYMENTS));
       assertEquals(1, journal.decisions(ORDERS).size());
+   }
+
+   @Test
+   void ignoresAFieldItDoesNotKnow() throws IOException {
+      append("{\"proposalId\":\"api-pastry-2.0\",\"operation\":\"GET /pastry/{name}\",\"itemName\":\"prix au maximum\","
+            + "\"decision\":\"REJECTED\",\"reason\":\"doublon\",\"reviewer\":\"Karim\","
+            + "\"decidedAt\":\"2026-11-16T10:30:00Z\",\"score\":0.92}");
+
+      assertEquals(List.of(decided("prix au maximum", Verdict.rejected(new DecisionReason("doublon")), "Karim",
+            "2026-11-16T10:30:00Z")), new FileDecisionJournal(directory).decisions(PAYMENTS));
+   }
+
+   @Test
+   void skipsALineWhoseDecisionItDoesNotKnow() throws IOException {
+      append("{\"proposalId\":\"api-pastry-2.0\",\"operation\":\"GET /pastry/{name}\",\"itemName\":\"prix au maximum\","
+            + "\"decision\":\"CORRECTED\",\"reason\":\"\",\"reviewer\":\"Karim\",\"decidedAt\":\"2026-11-16T10:30:00Z\"}");
+      ProposalItemDecided accepted = recordAcceptance();
+
+      assertEquals(List.of(accepted), new FileDecisionJournal(directory).decisions(PAYMENTS));
+   }
+
+   @Test
+   void skipsATornLine() throws IOException {
+      append("{\"proposalId\":\"api-pastry-2.0\",\"operat");
+      ProposalItemDecided accepted = recordAcceptance();
+
+      assertEquals(List.of(accepted), new FileDecisionJournal(directory).decisions(PAYMENTS));
+   }
+
+   private ProposalItemDecided recordAcceptance() {
+      ProposalItemDecided accepted = decided("prix au minimum", Verdict.accepted(), "Claire", "2026-11-16T10:42:00Z");
+      new FileDecisionJournal(directory).record(PAYMENTS, accepted);
+      return accepted;
+   }
+
+   private void append(String line) throws IOException {
+      Path file = directory.resolve(PAYMENTS.value()).resolve("decisions.jsonl");
+      Files.createDirectories(file.getParent());
+      Files.writeString(file, line + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND);
    }
 
    private static ProposalItemDecided decided(String example, Verdict verdict, String reviewer, String time) {

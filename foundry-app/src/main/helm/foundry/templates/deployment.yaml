@@ -6,6 +6,9 @@ metadata:
   labels:
     {{- include "foundry.labels" . | nindent 4 }}
 spec:
+  {{- if and (gt (int .Values.replicaCount) 1) (not .Values.decisions.volume) }}
+  {{- fail "decisions.volume is required when replicaCount > 1: every replica appends to the same decision journal, so name a volume they all share (a ReadWriteMany persistentVolumeClaim)" }}
+  {{- end }}
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:

@@ -64,7 +64,8 @@ public class LanguagesSteps {
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save,
          new InMemoryDecisionJournal(), new FixedDecisionClock());
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
+         (files, rejected) -> files);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription = new PreparePullRequestDescriptionHandler(
          proposals, pullRequestLanguages);

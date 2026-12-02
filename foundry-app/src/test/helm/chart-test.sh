@@ -13,7 +13,8 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
 oidc=(--set oidc.authServerUrl=https://sso.example/realms/foundry)
-"${helm[@]}" lint --strict "$chart" "${oidc[@]}" --set githubApp.existingSecret=foundry-github-app
+decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions)
+"${helm[@]}" lint --strict "$chart" "${oidc[@]}" "${decisions[@]}" --set githubApp.existingSecret=foundry-github-app
 
 # AC-01 and AC-02: the install of the story, in foundry-preprod.
 "${helm[@]}" template foundry "$chart" --namespace foundry-preprod \
@@ -25,7 +26,20 @@ oidc=(--set oidc.authServerUrl=https://sso.example/realms/foundry)
   --set microcks.url=http://microcks.microcks:8080 >"$out/install.yaml"
 
 # Without any Secret: Foundry runs without a GitHub App key, as a public OIDC client.
-"${helm[@]}" template foundry "$chart" --namespace foundry-preprod "${oidc[@]}" >"$out/no-secret.yaml"
+# One replica: its decision journal may stay in an emptyDir.
+"${helm[@]}" template foundry "$chart" --namespace foundry-preprod "${oidc[@]}" --set replicaCount=1 \
+  >"$out/no-secret.yaml"
+
+# Story #59: several replicas share one decision journal, so the chart refuses to
+# render them without a decisions volume, naming it.
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart rendered 2 replicas without decisions.volume" >&2
+  exit 1
+fi
+grep -q "decisions.volume is required when replicaCount > 1" "$out/refused.yaml" || {
+  echo "FAIL: the refusal does not name decisions.volume: $(cat "$out/refused.yaml")" >&2
+  exit 1
+}
 
 # Story #32: Foundry does not start without its OIDC provider, so the chart refuses to render.
 if "${helm[@]}" template foundry "$chart" >"$out/refused.yaml" 2>&1; then
@@ -35,7 +49,7 @@ fi
 
 # AC-02: a secret value in the values is refused by the chart's schema.
 for inline in githubApp.privateKey oidc.clientSecret; do
-  if "${helm[@]}" template foundry "$chart" "${oidc[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
+  if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
     echo "FAIL: the chart accepted a secret value under $inline" >&2
     exit 1
   fi

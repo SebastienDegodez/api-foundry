@@ -67,7 +67,8 @@ class DecisionsAreCommittedTest {
          new AcceptItemHandler(proposals, decided -> {
          }, new InMemoryDecisionJournal(), new FixedDecisionClock())
                .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Claire")));
-         new ApproveProposalHandler(proposals, unitOfWork).handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
+         new ApproveProposalHandler(proposals, unitOfWork, (files, rejected) -> files)
+               .handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
       return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("RejectItem", reject),
             Arguments.of("ApproveProposal", approve));

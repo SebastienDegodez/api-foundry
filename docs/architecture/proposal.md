@@ -18,7 +18,7 @@ A proposal changes state across successive commands (submit, accept each item, a
 | # | Invariant | Refusal | PRD |
 | --- | --- | --- | --- |
 | P-I1 | Approval requires a decision on every review item. | `ApprovalRefused` with the count of pending items (« 1 exemple en attente ») | E1.5 |
-| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files; the examples archive is built only from that snapshot, so nothing can be downloaded before approval. | `ArchiveUnavailable` on download of a proposal without snapshot | E1.5 |
+| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files without the examples of rejected items; the examples archive is built only from that snapshot, so nothing can be downloaded before approval and no rejected example leaves Foundry. Once approved, no item can be decided any more. | `ArchiveUnavailable` on download of a proposal without snapshot; `ProposalAlreadyApproved` on a decision after approval | E1.5, E1.13 |
 | P-I3 | Review item keys are unique within a proposal, and a decision names an item of the proposal. | `DuplicateReviewItem` on submission, `ReviewItemNotFound` on a decision | E1.5 |
 | P-I4 | A proposal is read and changed only within its own team space. | `ProposalNotFound` | §11 Isolation |
 
@@ -50,7 +50,8 @@ Every command and query that names an existing proposal (`AcceptItem`, `RejectIt
 | `Ruling` | Value Object | a `Verdict` and its `DecisionStamp`: what a person decides on one item |
 | `DecidedItem` | Value Object | the object of a decision: the `ProposalId` and the `ReviewItemKey` |
 | `ProposedContent` | Value Object | the subject, the proposed files and the `CoverageReport` shown to the person who decides |
-| `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
+| `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval, without the examples of rejected items |
+| `RejectionFilter` | Gateway, a domain interface given to `approve` | « Take the examples of these rejected items out of these files. » The domain sees files as text; `infrastructure.yaml.YamlRejectionFilter` removes `operations.<operation>.<item name>` from APIExamples files, and an operation left empty, and returns any other file as it is |
 | `Notice` | Value Object | `OperationKey`, reason as text (`NoDeclaredErrorResponse`, `StreamingNotDescribed` since #83): what the producer of the proposal reports instead of inventing an item (E1.2, E1.4). It awaits no decision and is not delivered. |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
 
@@ -76,7 +77,7 @@ Raised by the root after the state change; immutable records carrying identities
 | `AcceptItem` | Command | `application.proposal.command` | `ProposalRepository`, `DecisionClock`, `DecisionJournal` | E1.5, E1.13 |
 | `RejectItem` | Command | `application.proposal.command` | `ProposalRepository`, `DecisionClock`, `DecisionJournal` | E1.13 |
 | `ListDecisions` | Query, Read Model `DecisionHistory` | `application.proposal.query` | `DecisionJournal`, `ProposalRepository` | E1.13, §11 Audit |
-| `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository` | E1.5 |
+| `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository`, `RejectionFilter` | E1.5, E1.13 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
 | `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `application.proposal.query` | `ProposalRepository`, `PullRequestLanguages` | E1.10, E1.21 |
@@ -110,7 +111,7 @@ Later stories that submit or read proposals (pre-delivery checks #21, team space
 
 ## Decision journal
 
-Story #59 (E1.13, §11 Audit). `AcceptItem` and `RejectItem` take the `Reviewer` from the entry point and read the time from `DecisionClock`; the aggregate decides the item (P-I3) and returns its `ProposalItemDecided`; the handler commits the proposal through `UnitOfWork`, then appends the event to the team space's `DecisionJournal`. A refused decision appends nothing.
+Story #59 (E1.13, §11 Audit). `AcceptItem` and `RejectItem` take the `Reviewer` from the entry point and read the time from `DecisionClock`; the aggregate decides the item (P-I3) and returns its `ProposalItemDecided`; the handler appends the event to the team space's `DecisionJournal`, then commits the proposal through `UnitOfWork`: a decision the journal could not keep is never committed (§11 Audit). A refused decision appends nothing; an approved proposal refuses every decision (`ProposalAlreadyApproved`, P-I2).
 
 The journal is an append-only log, not an aggregate: it guards no invariant across changes, it only keeps what was decided. It is not rebuilt from the proposal and outlives it: proposals live in memory, the journal on disk.
 
@@ -129,7 +130,7 @@ One handler changes one proposal and persists it through the `UnitOfWork` port i
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
-| `DecisionJournal` | Application, `application.proposal.port` (a read-oriented append-only log, no aggregate) | « Keep this decision in the team space's journal » and « Which decisions does the journal of this team space hold, for this proposal or all? » | `infrastructure.persistence.proposal.FileDecisionJournal` (story #59): one JSON-lines file per team space, `<team space>/decisions.jsonl`, under the directory set by `foundry.decisions.directory`, appended under a lock, so it survives a restart. **Evolution rule:** additions only. |
+| `DecisionJournal` | Application, `application.proposal.port` (a read-oriented append-only log, no aggregate) | « Keep this decision in the team space's journal » and « Which decisions does the journal of this team space hold, for this proposal or all? » | `infrastructure.persistence.proposal.FileDecisionJournal` (story #59): one JSON-lines file per team space, `<team space>/decisions.jsonl`, under the directory set by `foundry.decisions.directory`, appended under an exclusive file lock and read under a shared one, so replicas sharing the directory never interleave lines; it survives a restart. A line it cannot read (torn, or a decision it does not know) is skipped with a warning, unknown fields are ignored. **Evolution rule:** additions only. |
 | `DecisionClock` | Application, `application.proposal.port` | « What time is it? » Returns an instant | `infrastructure.clock.SystemDecisionClock`: the system clock in UTC. Tests give a fixed time. |
 | `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | `infrastructure.teamspace.TeamFolderPullRequestLanguages` (story #32, replacing story #30's single `foundry.pull-request.language` property): the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10), read through Team context's `TeamFolder` gateway and translated into `Language`; English when the key is absent. **Evolution rule:** additions only; the question and its answer keep their meaning. |
 
@@ -160,6 +161,7 @@ flowchart LR
   Verdict --> DecisionReason[DecisionReason: Value Object]
   DecisionStamp --> Reviewer[Reviewer: Value Object]
   ApproveProposal[ApproveProposal: Command] --> Proposal
+  ApproveProposal --> RejectionFilter[RejectionFilter: Gateway]
   RetrieveProposal[RetrieveProposal: Query] --> ProposalRepository[ProposalRepository: Repository]
   DownloadExamplesArchive[DownloadExamplesArchive: Query] --> ProposalRepository
   DownloadExamplesArchive --> ArchiveWriter[ArchiveWriter: Gateway]

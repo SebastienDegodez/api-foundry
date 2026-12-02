@@ -20,7 +20,7 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 | `oidc.clientId` | `microcks-foundry` | Client id of Foundry at the provider. |
 | `oidc.existingSecret` | `""` | Secret holding the client secret; empty: a public client. |
 | `oidc.clientSecretKey` | `client-secret` | Key of that Secret. |
-| `decisions.volume` | `{}` | Volume source of the decision journal directory (one `<team space>/decisions.jsonl` file each), mounted writable, for instance `persistentVolumeClaim: {claimName: foundry-decisions}`; empty: an `emptyDir`, lost with the pod. |
+| `decisions.volume` | `{}` | Volume source of the decision journal directory (one `<team space>/decisions.jsonl` file each), mounted writable and shared by every replica, for instance a ReadWriteMany `persistentVolumeClaim: {claimName: foundry-decisions}`. Required when `replicaCount` > 1 (the chart refuses to render otherwise); empty with one replica: an `emptyDir`, lost with the pod. |
 | `teamSpaces.volume` | `{}` | Volume source of the team spaces directory (one `<team space>/.foundry/` folder each), mounted read-only, for instance `persistentVolumeClaim: {claimName: foundry-team-spaces}`; empty: an `emptyDir`. |
 | `githubApp.existingSecret` | `""` | Secret holding the GitHub App private key; empty: no key. |
 | `githubApp.privateKeyKey` | `private-key.pem` | Key of that Secret. |
