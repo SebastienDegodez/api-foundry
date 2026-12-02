@@ -58,6 +58,7 @@ import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.proposal.query.SummarizeOpenProposalsHandler;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.app.proposal.MessagesPullRequestWording;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
@@ -350,6 +351,12 @@ public class FoundryApp {
    @Singleton
    RetrieveProposalHandler retrieveProposal(ProposalRepository proposals) {
       return new RetrieveProposalHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   SummarizeOpenProposalsHandler summarizeOpenProposals(ProposalRepository proposals) {
+      return new SummarizeOpenProposalsHandler(proposals);
    }
 
    @Produces
