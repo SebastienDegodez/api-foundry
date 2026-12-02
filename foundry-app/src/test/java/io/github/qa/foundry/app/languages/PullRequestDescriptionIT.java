@@ -38,7 +38,8 @@ class PullRequestDescriptionIT {
 
       karim.pullRequestDescription(review.getString("proposalId")).then().statusCode(200)
             .body("title", equalTo("Exemples pour API Pastry 2.0"))
-            .body("body", containsString("3 exemples pour API Pastry 2.0"))
+            // three nominal examples and, since story #10, the declared 404
+            .body("body", containsString("4 exemples pour API Pastry 2.0"))
             .body("body", containsString("`examples/api-pastry-2.0.examples.yaml`"));
    }
 

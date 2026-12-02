@@ -15,6 +15,10 @@ public final class EnumeratedValues {
       return new EnumeratedValues(List.of());
    }
 
+   boolean contains(ExampleValue value) {
+      return values.contains(value);
+   }
+
    Optional<ExampleValue> first() {
       return values.stream().findFirst();
    }

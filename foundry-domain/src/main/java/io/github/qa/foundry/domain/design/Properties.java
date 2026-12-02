@@ -2,23 +2,32 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * The properties of an object schema by name, in contract order.
+ * The properties of an object schema by name, in contract order, each knowing
+ * whether the object requires it.
  */
 public final class Properties {
-   private final SequencedMap<String, SchemaSpec> byName;
+   private final SequencedMap<String, PropertySpec> byName;
 
-   public Properties(SequencedMap<String, SchemaSpec> byName) {
-      this.byName = Collections.unmodifiableSequencedMap(new LinkedHashMap<>(byName));
+   /**
+    * The properties by name; a required name the object does not declare is
+    * ignored.
+    */
+   public Properties(SequencedMap<String, SchemaSpec> schemas, List<String> required) {
+      SequencedMap<String, PropertySpec> properties = new LinkedHashMap<>();
+      schemas.forEach((name, schema) -> properties.put(name, new PropertySpec(schema, required.contains(name))));
+      this.byName = Collections.unmodifiableSequencedMap(properties);
    }
 
    public static Properties none() {
-      return new Properties(new LinkedHashMap<>());
+      return new Properties(new LinkedHashMap<>(), List.of());
    }
 
    /** An object made of the properties whose schema resolves to a value. */
@@ -28,8 +37,24 @@ public final class Properties {
       return new ExampleValue("{" + members + "}");
    }
 
-   private static Optional<String> member(Map.Entry<String, SchemaSpec> property) {
-      String name = property.getKey().replace("\\", "\\\\").replace("\"", "\\\"");
-      return property.getValue().nominalValue().map(value -> "\"" + name + "\":" + value.json());
+   private static Optional<String> member(Map.Entry<String, PropertySpec> property) {
+      return property.getValue().schema().nominalValue()
+            .map(value -> JsonMembers.quoted(property.getKey()) + ":" + value.json());
+   }
+
+   /**
+    * For each property in contract order: the violations of its own constraints,
+    * its omission when required, then the violations of its own properties.
+    */
+   Stream<ConstraintViolation> violations(FieldPath object) {
+      return byName.entrySet().stream().flatMap(property -> {
+         FieldPath field = object.then(property.getKey());
+         SchemaSpec schema = property.getValue().schema();
+         Stream<ConstraintViolation> omission = property.getValue().required()
+               ? Stream.of(ConstraintViolation.omitting(field))
+               : Stream.empty();
+         return Stream.of(schema.ownViolations(field), omission, schema.memberViolations(field))
+               .flatMap(violations -> violations);
+      });
    }
 }

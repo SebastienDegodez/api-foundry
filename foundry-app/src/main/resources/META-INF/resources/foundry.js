@@ -1,4 +1,5 @@
-// Web page of story #23: load a contract, generate its nominal examples, accept
+// Web page of stories #23 and #10: load a contract, generate its examples, show
+// the notices of the design (an operation without declared error), accept
 // them, approve the proposal and download the ZIP. No business rule here: every
 // decision is the HTTP resources'. Story #30: the page speaks the language its
 // user chose in the top bar (remembered by the browser), reads its labels from
@@ -8,6 +9,7 @@ const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
 const review = document.getElementById('review');
 const items = document.getElementById('items');
+const notices = document.getElementById('notices');
 const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
@@ -91,6 +93,11 @@ function show(proposal) {
       decision.textContent = label(`ui.decision.${item.decision}`);
       line.append(decision);
     }
+    return line;
+  }));
+  notices.replaceChildren(...proposal.notices.map(notice => {
+    const line = document.createElement('li');
+    line.textContent = `${notice.operation}: ${notice.message}`;
     return line;
   }));
   pending.textContent = label('ui.pending', proposal.pendingCount);
