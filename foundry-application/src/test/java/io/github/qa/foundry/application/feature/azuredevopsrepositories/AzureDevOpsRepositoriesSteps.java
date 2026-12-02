@@ -195,14 +195,14 @@ public class AzureDevOpsRepositoriesSteps {
       assertEquals(Forge.AZURE_DEVOPS, delivery.base().repository().forge());
       assertEquals(new BranchName(branch), delivery.branch());
       assertEquals(new BranchName(base), delivery.base().branch());
-      assertEquals(List.of(file), delivery.snapshot().files().stream().map(ProposedFile::path).toList());
+      assertEquals(List.of(file), delivery.files().stream().map(ProposedFile::path).toList());
    }
 
    @Then("^la PR Azure DevOps « ([^»]+) » est ouverte avec la description « ([^»]+) »$")
    public void thePullRequestCarriesTheReviewedText(String title, String body) {
       PullRequestDelivery delivery = onlyDelivery();
-      assertEquals(title, delivery.snapshot().description().title().value());
-      assertEquals(body, delivery.snapshot().description().body().value());
+      assertEquals(title, delivery.description().title().value());
+      assertEquals(body, delivery.description().body().value());
    }
 
    // S3_Karim ne peut pas ouvrir la PR Azure DevOps quand le fichier APIExamples

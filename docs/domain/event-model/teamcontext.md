@@ -12,5 +12,6 @@ The detailed behaviour lives in one folder per feature:
 | [Team dictionaries](team-dictionaries/README.md) | `ListDictionaries`, `RetrieveGenerationSettings` (with the dictionaries) | `DictionaryList`, `GenerationSettings.Dictionaries` | E1.1, §11 Isolation |
 | [Gherkin scenarios](gherkin-scenarios/README.md) | `RetrieveGherkinMappings` (from Test design) | `MappedScenarios` | E1.3, §14 |
 | [Contracts read in git repositories](repository-contracts/README.md), [Pull request delivery](pull-request-delivery/README.md) | `RepositoryAccess` (from Test design and Proposal and decision) | whether the team space allows the repository | E1.1, E1.5, §11 Isolation |
+| [Team folder editing](team-folder-editing/README.md) | `RetrieveTeamFolder`, `ReviseTeamFolder` (from Proposal and decision) | `TeamFolderOverview`, `TeamFolderRevision` | E5.3, §10, §11 Isolation |
 
-Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`; none changes state or raises an event.
+Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`, `DictionaryNotFound`, `DictionaryLineEmpty`, `ConfidenceThresholdInvalid`; none changes state or raises an event.
