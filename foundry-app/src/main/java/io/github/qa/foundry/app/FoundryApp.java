@@ -1,9 +1,12 @@
 package io.github.qa.foundry.app;
 
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.design.port.AlgorithmDeclarations;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
+import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
+import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
@@ -11,11 +14,13 @@ import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
+import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -72,8 +77,20 @@ public class FoundryApp {
    @Produces
    @Singleton
    GenerateExamplesHandler generateExamples(ContractReader contractReader, ApiExamplesWriter apiExamplesWriter,
-         SubmitProposalHandler submitProposal) {
-      return new GenerateExamplesHandler(contractReader, apiExamplesWriter, submitProposal);
+         SubmitProposalHandler submitProposal, AlgorithmCatalog catalog) {
+      return new GenerateExamplesHandler(contractReader, apiExamplesWriter, submitProposal, catalog);
+   }
+
+   @Produces
+   @Singleton
+   AlgorithmDeclarations algorithmDeclarations() {
+      return new ServiceLoaderAlgorithmDeclarations();
+   }
+
+   @Produces
+   @Singleton
+   AlgorithmCatalog algorithmCatalog(AlgorithmDeclarations declarations) {
+      return new LoadAlgorithmCatalogHandler(declarations).handle(new LoadAlgorithmCatalog());
    }
 
    @Produces

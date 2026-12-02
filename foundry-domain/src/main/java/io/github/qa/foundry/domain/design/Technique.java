@@ -1,11 +1,11 @@
 package io.github.qa.foundry.domain.design;
 
 /**
- * The technique that produced an example (E1.2). Later techniques (declared
- * errors, boundaries, partitions) add values.
+ * The technique that produced an example (E1.2): nominal, boundary values,
+ * equivalence partitions. Later techniques (declared errors) add values.
  */
 public enum Technique {
-   NOMINAL("nominal");
+   NOMINAL("nominal"), BOUNDARY_VALUES("boundary-values"), EQUIVALENCE_PARTITIONS("equivalence-partitions");
 
    private final String text;
 

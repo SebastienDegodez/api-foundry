@@ -8,6 +8,7 @@ import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Listens to what a proposal tells about itself and builds its review. */
 final class ProposalReviewBuilder implements ProposalDescription {
@@ -29,7 +30,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      items.add(new ProposalReview.Item(key, provenance.technique(), decision));
+      items.add(new ProposalReview.Item(key, provenance.technique(), Optional.empty(), decision));
    }
 
    @Override
@@ -43,7 +44,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    }
 
    ProposalReview build() {
-      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, pendingCount,
-            approved);
+      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, List.of(),
+            pendingCount, approved);
    }
 }

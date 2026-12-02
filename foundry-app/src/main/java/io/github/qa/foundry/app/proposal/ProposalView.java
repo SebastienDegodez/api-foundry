@@ -12,8 +12,11 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    public record FileView(String path, String content) {
    }
 
-   /** A review item: its operation, its name, its technique and its decision. */
-   public record ItemView(String operation, String itemName, String technique, String decision) {
+   /**
+    * A review item: its operation, its name, its technique, its versioned
+    * algorithm and its decision.
+    */
+   public record ItemView(String operation, String itemName, String technique, String algorithm, String decision) {
    }
 
    static ProposalView of(ProposalReview review) {
@@ -23,7 +26,7 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    }
 
    private static ItemView item(ProposalReview.Item item) {
-      return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
+      return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(), null,
             item.decision().name().toLowerCase(Locale.ROOT));
    }
 }

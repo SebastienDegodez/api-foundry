@@ -25,6 +25,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -55,7 +56,8 @@ public class ProposalResource {
 
    @POST
    @Consumes(MediaType.MULTIPART_FORM_DATA)
-   public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract) {
+   public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract,
+         @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
       generateExamples.handle(new GenerateExamples(proposalId, TeamSpaces.DEFAULT, ContractUpload.document(contract)));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
