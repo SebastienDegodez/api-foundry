@@ -59,7 +59,9 @@ class NominalExampleDesignerTest {
                   DeclaredExamples.none(), Optional.of("[]")),
             Arguments.of("no body when nothing resolves", Optional.of(unknown), DeclaredExamples.none(),
                   Optional.empty()),
-            Arguments.of("no body without schema", Optional.empty(), DeclaredExamples.none(), Optional.empty()));
+            Arguments.of("no body without schema", Optional.empty(), DeclaredExamples.none(), Optional.empty()),
+            Arguments.of("declared example alone without schema", Optional.empty(), declared("{\"name\":\"Eclair\"}"),
+                  Optional.of("{\"name\":\"Eclair\"}")));
    }
 
    @ParameterizedTest(name = "{0}")
@@ -73,6 +75,15 @@ class NominalExampleDesignerTest {
 
       assertEquals(Optional.of(JSON), payload.map(Payload::mediaType));
       assertEquals(expectedBody.map(ExampleValue::new), payload.flatMap(Payload::body));
+   }
+
+   @Test
+   void aDeclaredExampleWithoutSchemaIsTracedToTheContract() {
+      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200",
+            Optional.of(new DeclaredContent(JSON, new BodySpec(Optional.empty(), declared("{\"name\":\"Eclair\"}"))))));
+
+      assertEquals(List.of(new ValueTrace(new ValuePath("response.body"), new ExampleValue("{\"name\":\"Eclair\"}"),
+            ValueOrigin.contract())), onlyExample(operation).values().values());
    }
 
    @Test

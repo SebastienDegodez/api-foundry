@@ -10,8 +10,10 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -52,9 +54,9 @@ class FormatGeneratorsTest {
 
       assertTrue(siren.matches("\\d{3} \\d{3} \\d{3}"), siren);
       assertTrue(siret.matches("\\d{3} \\d{3} \\d{3} \\d{5}"), siret);
-      assertEquals(0, CheckDigits.luhnSum(siren.replace(" ", "")) % 10, siren);
-      assertEquals(0, CheckDigits.luhnSum(siret.replace(" ", "")) % 10, siret);
-      assertEquals(0, CheckDigits.luhnSum(siret.replace(" ", "").substring(0, 9)) % 10, siret);
+      assertTrue(luhnValid(siren.replace(" ", "")), siren);
+      assertTrue(luhnValid(siret.replace(" ", "")), siret);
+      assertTrue(luhnValid(siret.replace(" ", "").substring(0, 9)), siret);
    }
 
    @ParameterizedTest
@@ -91,8 +93,8 @@ class FormatGeneratorsTest {
    @ParameterizedTest
    @MethodSource("seeds")
    void namesCountryAndCurrencyFollowTheLanguage(Seed seed) {
-      assertTrue(ValueLanguage.FR.firstNames().contains(text(seed, ValueLanguage.FR, "firstName", text())));
-      assertTrue(ValueLanguage.EN.lastNames().contains(text(seed, ValueLanguage.EN, "last_name", text())));
+      assertTrue(ValueLanguage.FR.names().first().contains(text(seed, ValueLanguage.FR, "firstName", text())));
+      assertTrue(ValueLanguage.EN.names().last().contains(text(seed, ValueLanguage.EN, "last_name", text())));
       assertEquals("FR", text(seed, ValueLanguage.FR, "country", text()));
       assertEquals("USD", text(seed, ValueLanguage.EN, "currency", text()));
    }
@@ -112,7 +114,7 @@ class FormatGeneratorsTest {
 
    static Stream<Arguments> patterns() {
       List<String> patterns = List.of("^ORD-[0-9]{6}$", "[A-Z]{2}\\d{3,5}", "(abc|de)+x?", "^[^0-9]{4}$",
-            "\\w+@\\w{2,}\\.com", "a.b*c{2,}", "(?:FR|BE)-[a-f\\d]{1,3}", "x\\.y\\-z\\s\\t");
+            "\\w+@\\w{2,}\\.com", "a.b*c{2,}", "(?:FR|BE)-[a-f\\d]{1,3}", "x\\.y\\-z\\s\\t", "^a+?b{2,}+[a-]{3}$");
       return seeds().limit(25).flatMap(seed -> patterns.stream().map(pattern -> Arguments.of(seed, pattern)));
    }
 
@@ -122,6 +124,19 @@ class FormatGeneratorsTest {
       String value = text(seed, ValueLanguage.FR, "reference", withPattern(pattern));
 
       assertTrue(Pattern.compile(pattern).matcher(value).find(), pattern + " " + value);
+   }
+
+   @Test
+   void aRepetitionDrawsItsCountWithinItsBounds() {
+      Set<String> codes = seeds().map(seed -> text(seed, ValueLanguage.FR, "code", withPattern("^a?b*c+$")))
+            .collect(Collectors.toSet());
+
+      codes.forEach(code -> assertTrue(code.matches("a?b{0,3}c{1,4}"), code));
+      assertTrue(codes.stream().anyMatch(code -> code.startsWith("a")), "a? writes a sometimes");
+      assertTrue(codes.stream().anyMatch(code -> !code.startsWith("a")), "a? leaves a out sometimes");
+      assertTrue(codes.stream().anyMatch(code -> !code.contains("b")), "b* writes no b sometimes");
+      assertTrue(codes.stream().anyMatch(code -> code.contains("bbb")), "b* writes up to three b");
+      assertTrue(codes.stream().anyMatch(code -> code.contains("cccc")), "c+ writes up to four c");
    }
 
    @Test
@@ -199,6 +214,26 @@ class FormatGeneratorsTest {
    }
 
    @Test
+   void aNameOrFormatGivesTextOnlyToAStringOrAnUntypedField() {
+      Seed seed = new Seed("4211");
+      SchemaSpec untyped = new SchemaSpec(DeclaredValues.none(),
+            new SchemaStructure(new SchemaType(null, null), SchemaMembers.none()));
+
+      assertTrue(text(seed, ValueLanguage.FR, "email", untyped).endsWith("@example.com"));
+      assertTrue(generate(seed, ValueLanguage.FR, "phone", number("integer", NumericRange.none())).orElseThrow().value()
+            .json().matches("\\d+"));
+      assertEquals(Optional.empty(), generate(seed, ValueLanguage.FR, "email", number("boolean", NumericRange.none())));
+   }
+
+   @Test
+   void aTeamLanguageOfFrIsFrenchAndAnyOtherEnglish() {
+      assertEquals(ValueLanguage.FR, ValueLanguage.of("fr"));
+      assertEquals(ValueLanguage.EN, ValueLanguage.of("en"));
+      assertEquals("EUR", ValueLanguage.FR.currency());
+      assertEquals("US", ValueLanguage.EN.country());
+   }
+
+   @Test
    void aFieldItDoesNotRecogniseGetsNoValue() {
       assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "label", text()));
       assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "label", text("binary")));
@@ -238,6 +273,21 @@ class FormatGeneratorsTest {
 
       assertNotEquals(generators.valueOf(order), generators.valueOf(refund));
       assertNotEquals(generators.valueOf(order), generators.valueOf(nested));
+   }
+
+   /** The Luhn check written from its definition, apart from the generator's. */
+   private static boolean luhnValid(String digits) {
+      int sum = 0;
+      boolean doubled = false;
+      for (int index = digits.length() - 1; index >= 0; index--) {
+         int digit = Character.getNumericValue(digits.charAt(index));
+         if (doubled) {
+            digit = digit * 2 > 9 ? digit * 2 - 9 : digit * 2;
+         }
+         sum += digit;
+         doubled = !doubled;
+      }
+      return sum % 10 == 0;
    }
 
    private static String text(Seed seed, ValueLanguage language, String name, SchemaSpec schema) {

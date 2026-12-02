@@ -24,7 +24,9 @@ final class NumberValues {
    /**
     * A value within the range as JSON; none for another type or an empty range.
     */
-   static Optional<String> within(SchemaType type, NumericRange range, Random random) {
+   static Optional<String> within(SchemaSpec schema, Random random) {
+      SchemaType type = schema.type();
+      NumericRange range = schema.range();
       boolean integer = INTEGER.equals(type.name());
       if (!integer && !NUMBER.equals(type.name())) {
          return Optional.empty();

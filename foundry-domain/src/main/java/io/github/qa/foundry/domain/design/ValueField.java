@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -11,4 +12,21 @@ import java.util.Optional;
  */
 public record ValueField(OperationKey operation, ValuePath path, String name, SchemaSpec schema,
       Optional<ExampleValue> enclosing) {
+   /**
+    * The field name in lower case, letters and digits only: {@code postal_code} is
+    * {@code postalcode}.
+    */
+   String normalizedName() {
+      return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+   }
+
+   /** A property of this object field. */
+   ValueField property(String property, SchemaSpec propertySchema, Optional<ExampleValue> declared) {
+      return new ValueField(operation, path.property(property), property, propertySchema, declared);
+   }
+
+   /** An element of this array field, named like the array. */
+   ValueField element(int index, SchemaSpec itemSchema, Optional<ExampleValue> declared) {
+      return new ValueField(operation, path.element(index), name, itemSchema, declared);
+   }
 }

@@ -2,6 +2,8 @@ package io.github.qa.foundry.domain.design;
 
 import java.math.BigInteger;
 import java.util.Random;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Identifiers whose check digits are valid: a French IBAN (mod 97, RIB key
@@ -60,13 +62,8 @@ final class CheckDigits {
    }
 
    private static String grouped(String text, int size) {
-      StringBuilder grouped = new StringBuilder();
-      for (int index = 0; index < text.length(); index += size) {
-         if (index > 0) {
-            grouped.append(' ');
-         }
-         grouped.append(text, index, Math.min(index + size, text.length()));
-      }
-      return grouped.toString();
+      return IntStream.iterate(0, index -> index < text.length(), index -> index + size)
+            .mapToObj(index -> text.substring(index, Math.min(index + size, text.length())))
+            .collect(Collectors.joining(" "));
    }
 }
