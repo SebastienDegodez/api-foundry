@@ -18,6 +18,9 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
+import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
@@ -59,8 +62,10 @@ public class LanguagesSteps {
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
-   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
+   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save,
+         new InMemoryDecisionJournal(), new FixedDecisionClock());
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
+         (files, rejected) -> files);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription = new PreparePullRequestDescriptionHandler(
          proposals, pullRequestLanguages);
@@ -128,7 +133,7 @@ public class LanguagesSteps {
       List<OperationKey> operations = PASTRY_OPERATIONS.stream().map(ContractMother::operation).toList();
       operations.subList(0, operations.size() - pendingCount)
             .forEach(operation -> acceptItem.handle(new AcceptItem(new ProposalId("proposal-2"), teamSpace,
-                  new ReviewItemKey(operation, new ItemName("nominal")))));
+                  new ReviewItemKey(operation, new ItemName("nominal")), new Reviewer("Claire"))));
       try {
          approveProposal.handle(new ApproveProposal(new ProposalId("proposal-2"), teamSpace));
       } catch (ApprovalRefused refused) {

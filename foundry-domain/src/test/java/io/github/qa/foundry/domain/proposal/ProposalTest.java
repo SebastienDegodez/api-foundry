@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Optional;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +29,10 @@ class ProposalTest {
          new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
          new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))),
          new CoverageReport(List.of()));
+   private static final DecisionStamp CLAIRE_AT_10_42 = new DecisionStamp(new Reviewer("Claire"),
+         Instant.parse("2026-11-16T10:42:00Z"));
+   private static final RejectionFilter KEEP_FILES = (files, rejected) -> files;
+   private static final Ruling BY_CLAIRE = new Ruling(Verdict.accepted(), CLAIRE_AT_10_42);
 
    @Test
    void tellsTheNotesItsProducerReportsAboutTheWholeProposal() {
@@ -59,7 +65,8 @@ class ProposalTest {
    void refusesADecisionOnAnItemTheProposalDoesNotHold() {
       Proposal proposal = submit(pending(READ_PASTRY));
 
-      ReviewItemNotFound refusal = assertThrows(ReviewItemNotFound.class, () -> proposal.accept(LIST_PASTRIES));
+      ReviewItemNotFound refusal = assertThrows(ReviewItemNotFound.class,
+            () -> proposal.decide(LIST_PASTRIES, BY_CLAIRE));
 
       assertEquals(LIST_PASTRIES, refusal.key());
       assertEquals(1, proposal.pendingCount());
@@ -69,7 +76,7 @@ class ProposalTest {
    void recordsTheAcceptanceOfAnItem() {
       Proposal proposal = submit(pending(READ_PASTRY), pending(LIST_PASTRIES));
 
-      proposal.accept(READ_PASTRY);
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
 
       List<String> decisions = new ArrayList<>();
       proposal.describeTo(new ProposalDescription() {
@@ -87,8 +94,8 @@ class ProposalTest {
       Description before = new Description();
       proposal.describeTo(before);
 
-      proposal.accept(READ_PASTRY);
-      proposal.approve();
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      proposal.approve(KEEP_FILES);
       Description after = new Description();
       proposal.describeTo(after);
 
@@ -99,15 +106,98 @@ class ProposalTest {
    @Test
    void freezesItsContentAsTheApprovedSnapshot() {
       Proposal proposal = submit(pending(READ_PASTRY));
-      proposal.accept(READ_PASTRY);
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
 
-      proposal.approve();
+      proposal.approve(KEEP_FILES);
 
       ApprovedSnapshot snapshot = proposal.approvedSnapshot();
       assertEquals(new ArchiveName("api-pastry-2.0-examples.zip"), snapshot.archiveName());
       assertEquals(List.of("examples/api-pastry-2.0.examples.yaml"), snapshot.files().paths());
       assertEquals(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")),
             snapshot.files().stream().toList());
+   }
+
+   @Test
+   void tellsTheDecisionItTookWithItsAuthorReasonAndTime() {
+      Proposal proposal = submit(pending(READ_PASTRY), pending(LIST_PASTRIES));
+      Ruling rejection = new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42);
+
+      ProposalItemDecided decided = proposal.decide(READ_PASTRY, rejection);
+
+      assertEquals(new ProposalItemDecided(new DecidedItem(PROPOSAL, READ_PASTRY), rejection), decided);
+      assertEquals(1, proposal.pendingCount());
+   }
+
+   @Test
+   void deliversTheExamplesArchiveOnceApproved() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      Optional<ArchiveName> before = proposal.delivery();
+
+      proposal.approve(KEEP_FILES);
+
+      assertEquals(Optional.empty(), before);
+      assertEquals(Optional.of(new ArchiveName("api-pastry-2.0-examples.zip")), proposal.delivery());
+   }
+
+   @Test
+   void aVerdictDecides() {
+      DecisionReason none = DecisionReason.none();
+
+      assertThrows(IllegalArgumentException.class, () -> new Verdict(Decision.PENDING, none));
+      assertEquals(new Verdict(Decision.REJECTED, new DecisionReason("doublon")),
+            Verdict.rejected(new DecisionReason("doublon")));
+      assertEquals(new Verdict(Decision.ACCEPTED, new DecisionReason("")), Verdict.accepted());
+   }
+
+   @Test
+   void aReviewerHasANameAndAReasonHasAText() {
+      assertThrows(IllegalArgumentException.class, () -> new Reviewer(" "));
+      assertThrows(IllegalArgumentException.class, () -> new Reviewer(null));
+      assertThrows(NullPointerException.class, () -> new DecisionReason(null));
+   }
+
+   @Test
+   void deliversNoExampleOfARejectedItem() {
+      Proposal proposal = submit(pending(READ_PASTRY), pending(LIST_PASTRIES));
+      proposal.decide(READ_PASTRY, new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42));
+      proposal.decide(LIST_PASTRIES, BY_CLAIRE);
+      List<List<ReviewItemKey>> asked = new ArrayList<>();
+      ProposedFiles filtered = new ProposedFiles(
+            List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples, filtered")));
+
+      proposal.approve((files, rejected) -> {
+         asked.add(rejected);
+         return filtered;
+      });
+
+      assertEquals(List.of(List.of(READ_PASTRY)), asked);
+      assertEquals(filtered, proposal.approvedSnapshot().files());
+      assertEquals(Optional.of(new ArchiveName("api-pastry-2.0-examples.zip")), proposal.delivery());
+   }
+
+   @Test
+   void refusesADecisionOnceApproved() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      proposal.approve(KEEP_FILES);
+      Ruling rejection = new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42);
+
+      assertThrows(ProposalAlreadyApproved.class, () -> proposal.decide(READ_PASTRY, rejection));
+      assertEquals(List.of(), rejectedOf(proposal));
+   }
+
+   private static List<String> rejectedOf(Proposal proposal) {
+      List<String> rejected = new ArrayList<>();
+      proposal.describeTo(new ProposalDescription() {
+         @Override
+         public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
+            if (decision == Decision.REJECTED) {
+               rejected.add(key.operation().value());
+            }
+         }
+      });
+      return rejected;
    }
 
    @Test

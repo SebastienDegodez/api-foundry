@@ -18,6 +18,12 @@ import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
+import io.github.qa.foundry.application.proposal.port.DecisionClock;
+import io.github.qa.foundry.application.proposal.port.DecisionJournal;
+import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
+import io.github.qa.foundry.infrastructure.clock.SystemDecisionClock;
+import io.github.qa.foundry.infrastructure.persistence.proposal.FileDecisionJournal;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
@@ -43,6 +49,7 @@ import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOf
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
+import io.github.qa.foundry.infrastructure.yaml.YamlRejectionFilter;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -200,14 +207,44 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   AcceptItemHandler acceptItem(ProposalRepository proposals, UnitOfWork unitOfWork) {
-      return new AcceptItemHandler(proposals, unitOfWork);
+   AcceptItemHandler acceptItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
+         DecisionClock clock) {
+      return new AcceptItemHandler(proposals, unitOfWork, journal, clock);
+   }
+
+   @Produces
+   @Singleton
+   RejectItemHandler rejectItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
+         DecisionClock clock) {
+      return new RejectItemHandler(proposals, unitOfWork, journal, clock);
+   }
+
+   /**
+    * The decision journal of every team space, one file each under the directory
+    * set by {@code foundry.decisions.directory} (E1.13, PRD §11 Audit).
+    */
+   @Produces
+   @Singleton
+   DecisionJournal decisionJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileDecisionJournal(directory);
+   }
+
+   @Produces
+   @Singleton
+   DecisionClock decisionClock() {
+      return new SystemDecisionClock();
+   }
+
+   @Produces
+   @Singleton
+   ListDecisionsHandler listDecisions(DecisionJournal journal, ProposalRepository proposals) {
+      return new ListDecisionsHandler(journal, proposals);
    }
 
    @Produces
    @Singleton
    ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork) {
-      return new ApproveProposalHandler(proposals, unitOfWork);
+      return new ApproveProposalHandler(proposals, unitOfWork, new YamlRejectionFilter());
    }
 
    @Produces

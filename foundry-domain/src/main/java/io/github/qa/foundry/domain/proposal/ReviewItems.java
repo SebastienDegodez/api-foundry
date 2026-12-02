@@ -20,9 +20,14 @@ final class ReviewItems {
       return items.stream().filter(other -> other.sharesKeyWith(item)).count();
    }
 
-   void accept(ReviewItemKey key) {
+   void decide(ReviewItemKey key, Decision decision) {
       items.stream().filter(item -> item.isIdentifiedBy(key)).findFirst().orElseThrow(() -> new ReviewItemNotFound(key))
-            .accept();
+            .decide(decision);
+   }
+
+   /** The keys of the rejected items, in submission order. */
+   List<ReviewItemKey> rejected() {
+      return items.stream().filter(ReviewItem::isRejected).map(ReviewItem::key).toList();
    }
 
    int pendingCount() {

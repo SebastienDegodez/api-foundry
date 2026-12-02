@@ -50,6 +50,7 @@ export FOUNDRY_OIDC_AUTH_SERVER_URL=https://idp.example.com/realms/foundry
 export FOUNDRY_OIDC_CLIENT_ID=microcks-foundry
 export FOUNDRY_OIDC_CLIENT_SECRET=...   # or FOUNDRY_OIDC_CLIENT_SECRET_PATH, a file holding it (the Helm chart's way)
 export FOUNDRY_TEAM_SPACES_DIRECTORY=/srv/foundry/team-spaces
+export FOUNDRY_DECISIONS_DIRECTORY=/var/lib/foundry/decisions   # the decision journal, writable
 mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
 ```
 
