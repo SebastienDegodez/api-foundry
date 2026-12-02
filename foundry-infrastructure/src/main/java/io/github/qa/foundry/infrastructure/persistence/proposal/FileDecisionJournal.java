@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.qa.foundry.application.proposal.port.DecisionJournal;
 import io.github.qa.foundry.domain.proposal.DecidedItem;
-import io.github.qa.foundry.domain.proposal.Decision;
+import io.github.qa.foundry.domain.proposal.VerdictKind;
 import io.github.qa.foundry.domain.proposal.DecisionReason;
 import io.github.qa.foundry.domain.proposal.DecisionStamp;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -115,7 +115,7 @@ public final class FileDecisionJournal implements DecisionJournal {
          return new ProposalItemDecided(
                new DecidedItem(new ProposalId(proposalId),
                      new ReviewItemKey(new OperationKey(operation), new ItemName(itemName))),
-               new Ruling(new Verdict(Decision.valueOf(decision), new DecisionReason(reason)),
+               new Ruling(new Verdict(VerdictKind.valueOf(decision), new DecisionReason(reason)),
                      new DecisionStamp(new Reviewer(reviewer), Instant.parse(decidedAt))));
       }
    }

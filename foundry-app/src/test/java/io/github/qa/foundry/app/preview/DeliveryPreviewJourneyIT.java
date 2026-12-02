@@ -53,7 +53,7 @@ class DeliveryPreviewJourneyIT {
       assertThat(preview.getByText("+53 −0")).isVisible();
       assertThat(preview.locator("#preview-diff .added")).hasCount(53);
       assertThat(preview.locator("#preview-changes li")).hasCount(4);
-      Locator checks = preview.locator("#preview-checks tr");
+      Locator checks = preview.locator("#preview-checks tbody tr");
       assertThat(checks).hasCount(5);
       assertThat(checks.filter(new Locator.FilterOptions().setHasText("Passed"))).hasCount(5);
 

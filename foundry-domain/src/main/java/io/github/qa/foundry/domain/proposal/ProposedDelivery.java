@@ -11,6 +11,11 @@ public record ProposedDelivery(ProposedContent proposed, Optional<SourceContract
       return proposed.files();
    }
 
+   /** The same delivery with these files in place of its own (P-I8). */
+   ProposedDelivery delivering(ProposedFiles files) {
+      return new ProposedDelivery(proposed.delivering(files), contract);
+   }
+
    /**
     * What would leave: these files, with this pull request text, and the contract
     * to check them against.

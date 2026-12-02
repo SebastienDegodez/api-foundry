@@ -38,7 +38,11 @@ Unit tests use `*Test` names and run with `mvn test`. Integration tests use `*IT
 Gherkin scenarios run in `foundry-application`, grouped by behavior under `src/test/resources/feature/<name>/`.
 Bindings use the matching group under `src/test/java/io/github/qa/foundry/application/feature/<name>/`.
 End-to-end journeys through the web page are `*IT` tests in `foundry-app` that drive a browser with Playwright through its
-Quarkus extension; CI installs the browser before `mvn verify`. Reference datasets (an input contract and its expected
+Quarkus extension; CI installs the browser before `mvn verify`. The web component `<microcks-foundry>` lives in
+`foundry-app/src/main/webui` (Svelte, built by Vite): Maven installs its own Node under `foundry-app/target/` with
+frontend-maven-plugin, builds it in `generate-resources` and runs its Vitest unit tests (`src/lib/*.test.js`) in the
+`test` phase, so `mvn verify` needs no Node installed. To work on it alone, with Node 22: `npm ci`, `npm test`,
+`npm run build` in that folder. Reference datasets (an input contract and its expected
 output files) live in `src/test/resources/reference/<dataset>/` of the module whose test reads them; a mismatch shows the diff.
 
 Run the application (stand-alone mode) against an OIDC provider whose tokens carry a `groups` claim listing the caller's
@@ -136,8 +140,8 @@ Find the bounded context first in the [context map](docs/architecture/context-ma
 | Health check | `foundry-app`, package `app.health` | Liveness and readiness depend on Foundry alone; a dependency such as Microcks is a wellness check. The probe it calls outside the process lives in `foundry-infrastructure`. |
 | Container image, Helm chart | `foundry-app/src/main/docker/`, `foundry-app/src/main/helm/foundry/` | Values name existing Secrets, never hold a secret value; resources are always bounded. |
 | Chart and install tests | `foundry-app/src/test/helm/`, `foundry-app/src/test/kind/` | Shell scripts run by CI; the kind install runs only in CI. |
-| Web page (until the `<microcks-foundry>` web component) | `foundry-app/src/main/resources/META-INF/resources` | Static HTML and JavaScript calling the HTTP resources; no business rule. |
-| User-facing text | message files of `foundry-app` and `foundry-cli`, one per language: `i18n/messages.properties` (English) and `i18n/messages_fr.properties` (French) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). Both files hold the same keys, checked by a test. Web page labels are keys `ui.*`, served by `GET /api/messages`. A person's language is the one they chose, sent as `Accept-Language` (first supported, English otherwise); a pull request's language is its team space's. Artefacts are never translated (§11 Langues). |
+| Web component `<microcks-foundry>` | `foundry-app/src/main/webui` (Svelte; `index.html` in `src/main/resources/META-INF/resources` only hosts it) | Calls the HTTP resources; no business rule. One screen per mock-up of PRD §19, its zones in the mock-up's order. Every action it offers has its `foundry` command (E5.4). Pure display logic in `src/lib/*.js`, unit-tested with Vitest; each screen journey in a Playwright `*IT`. |
+| User-facing text | message files, one per language: in `foundry-app` `i18n/messages.properties` (English) and `i18n/messages_fr.properties` (French), in `foundry-cli` `i18n/cli-messages.properties` and `i18n/cli-messages_fr.properties` (named apart, since foundry-app's tests run the CLI on the same class path) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). Both files hold the same keys, checked by a test. Web page labels are keys `ui.*`, served by `GET /api/messages`. A person's language is the one they chose, sent as `Accept-Language` (first supported, English otherwise); a pull request's language is its team space's. Artefacts are never translated (§11 Langues). |
 | Plugin contract | `foundry-plugin-api` | Java platform only; no domain type; semantic versioning. |
 
 ## Design documents

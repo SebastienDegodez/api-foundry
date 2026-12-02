@@ -12,6 +12,14 @@ public record ItemValues(List<ValueProvenance> values, List<ItemNote> notes) {
       notes = List.copyOf(notes);
    }
 
+   /**
+    * The same values, the one at the correction's path replaced by its value from
+    * the reviewer (E5.1).
+    */
+   ItemValues corrected(Correction correction) {
+      return new ItemValues(values.stream().map(correction::applyTo).toList(), notes);
+   }
+
    public static ItemValues none() {
       return new ItemValues(List.of(), List.of());
    }

@@ -101,6 +101,46 @@ class ProposalTest {
    }
 
    @Test
+   void aCorrectionTheExampleCannotTakeChangesNeitherTheItemNorItsFiles() {
+      ReviewItem accepted = ReviewItem.pending(READ_PASTRY, new Provenance("nominal", Optional.empty(),
+            new ItemValues(List.of(new ValueProvenance("request.body.price", "0.01", "contract")), List.of())));
+      Proposal proposal = submit(accepted);
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      Correction correction = new Correction("request.body.price", "0.10");
+      ExampleCorrector refusing = (files, key, corrected) -> {
+         throw new CorrectedPathNotWritable(corrected.path().text());
+      };
+
+      assertThrows(CorrectedPathNotWritable.class,
+            () -> proposal.correct(READ_PASTRY, correction, CLAIRE_AT_10_42, refusing));
+      List<String> told = new ArrayList<>();
+      proposal.describeTo(new ProposalDescription() {
+         @Override
+         public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
+            told.add(decision + " " + provenance.traced().values());
+         }
+      });
+      assertEquals(List.of("ACCEPTED " + List.of(new ValueProvenance("request.body.price", "0.01", "contract"))), told);
+      assertEquals(0, proposal.pendingCount());
+   }
+
+   @Test
+   void aCorrectionRewritesTheExampleAndSendsTheItemBackToPending() {
+      ReviewItem accepted = ReviewItem.pending(READ_PASTRY, new Provenance("nominal", Optional.empty(),
+            new ItemValues(List.of(new ValueProvenance("request.body.price", "0.01", "contract")), List.of())));
+      Proposal proposal = submit(accepted);
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+
+      ProposalItemDecided decided = proposal.correct(READ_PASTRY, new Correction("request.body.price", "0.10"),
+            CLAIRE_AT_10_42, (files, key, corrected) -> new ProposedFiles(
+                  List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10"))));
+
+      assertEquals(Verdict.corrected(new DecisionReason("request.body.price: 0.01 → 0.10")),
+            decided.ruling().verdict());
+      assertEquals(1, proposal.pendingCount());
+   }
+
+   @Test
    void tellsItsIdentifierContentPendingCountAndApproval() {
       Proposal proposal = submit(pending(READ_PASTRY));
       Description before = new Description();
@@ -153,13 +193,13 @@ class ProposalTest {
    }
 
    @Test
-   void aVerdictDecides() {
-      DecisionReason none = DecisionReason.none();
-
-      assertThrows(IllegalArgumentException.class, () -> new Verdict(Decision.PENDING, none));
-      assertEquals(new Verdict(Decision.REJECTED, new DecisionReason("doublon")),
+   void aVerdictDecidesExceptACorrectionWhichSendsTheItemBackToPending() {
+      assertEquals(new Verdict(VerdictKind.REJECTED, new DecisionReason("doublon")),
             Verdict.rejected(new DecisionReason("doublon")));
-      assertEquals(new Verdict(Decision.ACCEPTED, new DecisionReason("")), Verdict.accepted());
+      assertEquals(new Verdict(VerdictKind.ACCEPTED, new DecisionReason("")), Verdict.accepted());
+      assertEquals(Decision.ACCEPTED, Verdict.accepted().decision().itemDecision());
+      assertEquals(Decision.REJECTED, Verdict.rejected(DecisionReason.none()).decision().itemDecision());
+      assertEquals(Decision.PENDING, Verdict.corrected(DecisionReason.none()).decision().itemDecision());
    }
 
    @Test

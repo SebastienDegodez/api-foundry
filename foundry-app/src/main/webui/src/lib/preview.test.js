@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { checkLines, fileStatus, noAi, operationCount } from './preview.js';
+
+describe('the checks before delivery', () => {
+  it('keep what fails a check apart from what only flags it', () => {
+    const [check] = checkLines([{
+      name: 'No secret', outcome: 'failed', findings: [
+        { message: 'a.yaml: secret found (token)', fails: true },
+        { message: 'a.yaml: looks like a credential (iban)', fails: false }
+      ]
+    }]);
+    expect(check.failing).toEqual(['a.yaml: secret found (token)']);
+    expect(check.flagging).toEqual(['a.yaml: looks like a credential (iban)']);
+  });
+});
+
+describe('the files and checks of the preview', () => {
+  it('tells an added file from a modified one', () => {
+    expect(fileStatus({ removedLines: 0, diff: [{ kind: 'added' }] })).toBe('added');
+    expect(fileStatus({ removedLines: 0, diff: [{ kind: 'unchanged' }, { kind: 'added' }] })).toBe('modified');
+    expect(fileStatus({ removedLines: 2, diff: [{ kind: 'removed' }] })).toBe('modified');
+  });
+
+  it('counts each operation of the changes once', () => {
+    expect(operationCount([{ operation: 'GET /a' }, { operation: 'GET /a' }, { operation: 'POST /a' }])).toBe(2);
+  });
+
+  it('says no AI only when the AI-file check flagged nothing', () => {
+    expect(noAi([{ check: 'ai-file-flagged', findings: [] }])).toBe(true);
+    expect(noAi([{ check: 'ai-file-flagged', findings: [{ message: 'x' }] }])).toBe(false);
+    expect(noAi([])).toBe(false);
+  });
+});

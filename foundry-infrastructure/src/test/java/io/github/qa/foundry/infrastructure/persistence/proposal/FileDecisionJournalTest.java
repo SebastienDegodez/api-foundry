@@ -39,14 +39,17 @@ class FileDecisionJournalTest {
    void readsBackEveryDecisionInOrderAfterARestart() {
       ProposalItemDecided rejected = decided("prix au maximum", Verdict.rejected(new DecisionReason("doublon")),
             "Karim", "2026-11-16T10:30:00Z");
+      ProposalItemDecided corrected = decided("prix au minimum",
+            Verdict.corrected(new DecisionReason("request.body.price: 0.01 → 0.10")), "Claire", "2026-11-16T10:40:00Z");
       ProposalItemDecided accepted = decided("prix au minimum", Verdict.accepted(), "Claire", "2026-11-16T10:42:00Z");
       FileDecisionJournal journal = new FileDecisionJournal(directory);
       journal.record(PAYMENTS, rejected);
+      journal.record(PAYMENTS, corrected);
       journal.record(PAYMENTS, accepted);
 
       List<ProposalItemDecided> read = new FileDecisionJournal(directory).decisions(PAYMENTS);
 
-      assertEquals(List.of(rejected, accepted), read);
+      assertEquals(List.of(rejected, corrected, accepted), read);
    }
 
    @Test
@@ -71,7 +74,7 @@ class FileDecisionJournalTest {
    @Test
    void skipsALineWhoseDecisionItDoesNotKnow() throws IOException {
       append("{\"proposalId\":\"api-pastry-2.0\",\"operation\":\"GET /pastry/{name}\",\"itemName\":\"prix au maximum\","
-            + "\"decision\":\"CORRECTED\",\"reason\":\"\",\"reviewer\":\"Karim\",\"decidedAt\":\"2026-11-16T10:30:00Z\"}");
+            + "\"decision\":\"DEFERRED\",\"reason\":\"\",\"reviewer\":\"Karim\",\"decidedAt\":\"2026-11-16T10:30:00Z\"}");
       ProposalItemDecided accepted = recordAcceptance();
 
       assertEquals(List.of(accepted), new FileDecisionJournal(directory).decisions(PAYMENTS));

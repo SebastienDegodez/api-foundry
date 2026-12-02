@@ -9,6 +9,7 @@ import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.SelectOption;
 import io.github.qa.foundry.app.examples.ConfigurableBrowserAdapter;
 import io.github.qa.foundry.app.shared.MicrocksHolder;
+import io.github.qa.foundry.app.review.ReviewScreen;
 import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -48,7 +49,6 @@ class MicrocksContractsJourneyIT {
 
       assertThat(page.locator("#overview")).hasText("Order API 1.3: 6 operations");
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
-      assertThat(page.locator("#items > li")
-            .filter(new Locator.FilterOptions().setHasText("POST /orders/{id}/cancel · nominal"))).hasCount(1);
+      assertThat(ReviewScreen.row(page, "POST /orders/{id}/cancel", "nominal")).hasCount(1);
    }
 }

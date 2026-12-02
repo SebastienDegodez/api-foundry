@@ -83,8 +83,22 @@ public final class Proposal {
     * @return the decision, as the journal keeps it (PRD §11 Audit)
     */
    public synchronized ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
-      reviewed.decide(key, ruling.verdict().decision());
+      reviewed.decide(key, ruling.verdict().decision().itemDecision());
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
+   }
+
+   /**
+    * A person corrects one value of an item (E5.1): the value changes in the
+    * item's example, through the corrector, and in its provenance, and the item
+    * awaits a decision again (P-I8). Refused for an item the proposal does not
+    * hold (P-I3), a value the item does not trace, and once approved (P-I2).
+    *
+    * @return the correction, as the journal keeps it (PRD §11 Audit)
+    */
+   public synchronized ProposalItemDecided correct(ReviewItemKey key, Correction correction, DecisionStamp stamp,
+         ExampleCorrector corrector) {
+      Verdict corrected = reviewed.correct(key, correction, files -> corrector.corrected(files, key, correction));
+      return new ProposalItemDecided(new DecidedItem(identity.id(), key), new Ruling(corrected, stamp));
    }
 
    /**

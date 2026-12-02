@@ -12,6 +12,8 @@ import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
+import io.github.qa.foundry.infrastructure.foundry.FoundryRefused;
+import io.github.qa.foundry.infrastructure.foundry.FoundryUnreachable;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 
@@ -45,6 +47,9 @@ record Refusals(Messages messages, PrintStream errors) {
          case DuplicateAlgorithm duplicate -> messages.text("DuplicateAlgorithm", duplicate.algorithm().text(),
                duplicate.firstSource().name(), duplicate.secondSource().name());
          case UncheckedIOException file -> messages.text("FileError", file.getMessage());
+         case FoundryRefused refused ->
+            refused.getMessage().isBlank() ? messages.text("FoundryRefused", refused.status()) : refused.getMessage();
+         case FoundryUnreachable unreachable -> messages.text("FoundryUnreachable", unreachable.address());
          default -> messages.text("GenerationImpossible", String.valueOf(refusal));
       };
    }

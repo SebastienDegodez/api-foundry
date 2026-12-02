@@ -8,6 +8,10 @@ import java.util.Optional;
  * the notes on them (E1.8), and the scenario it comes from, if any (E1.3).
  */
 public record ItemTrace(ItemValues traced, Optional<ScenarioProvenance> scenario) {
+   ItemTrace corrected(Correction correction) {
+      return new ItemTrace(traced.corrected(correction), scenario);
+   }
+
    List<ValueProvenance> values() {
       return traced.values();
    }

@@ -21,8 +21,20 @@ final class ReviewItems {
    }
 
    void decide(ReviewItemKey key, Decision decision) {
-      items.stream().filter(item -> item.isIdentifiedBy(key)).findFirst().orElseThrow(() -> new ReviewItemNotFound(key))
-            .decide(decision);
+      item(key).decide(decision);
+   }
+
+   DecisionReason reasonFor(ReviewItemKey key, Correction correction) {
+      return item(key).reasonFor(correction);
+   }
+
+   void correct(ReviewItemKey key, Correction correction) {
+      item(key).correct(correction);
+   }
+
+   private ReviewItem item(ReviewItemKey key) {
+      return items.stream().filter(item -> item.isIdentifiedBy(key)).findFirst()
+            .orElseThrow(() -> new ReviewItemNotFound(key));
    }
 
    /** The keys of the rejected items, in submission order. */

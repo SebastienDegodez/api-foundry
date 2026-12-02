@@ -31,6 +31,11 @@ public record Provenance(Producer producer, ItemTrace trace) {
       this(technique, algorithm, ItemValues.none());
    }
 
+   /** The same provenance, one of its values corrected by the reviewer (E5.1). */
+   Provenance corrected(Correction correction) {
+      return new Provenance(producer, trace.corrected(correction));
+   }
+
    /** The technique, as text ({@code nominal}). */
    public String technique() {
       return producer.technique();

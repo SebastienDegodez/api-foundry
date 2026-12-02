@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.proposal;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.domain.shared.Language;
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * The origin of a value (E1.8) as the review shows it, in the request's
@@ -14,7 +15,8 @@ import java.util.Arrays;
  */
 enum OriginText {
    CONTRACT("contract", "origin.contract"), DISPATCH("dispatch key", "origin.dispatch"), DICTIONARY("dictionary ",
-         "origin.dictionary"), GHERKIN("gherkin ", "origin.gherkin"), TECHNIQUE("technique ", "origin.technique");
+         "origin.dictionary"), GHERKIN("gherkin ",
+               "origin.gherkin"), TECHNIQUE("technique ", "origin.technique"), REVIEWER("reviewer", "origin.reviewer");
 
    private final String prefix;
    private final String key;
@@ -22,6 +24,17 @@ enum OriginText {
    OriginText(String prefix, String key) {
       this.prefix = prefix;
       this.key = key;
+   }
+
+   /**
+    * The kind of an origin, as the review's chips name it: {@code contract},
+    * {@code dispatch}, {@code dictionary}, {@code gherkin}, {@code technique},
+    * {@code reviewer} (a person corrected the value, E5.1), else
+    * {@code generator}.
+    */
+   static String kind(String origin) {
+      return Arrays.stream(values()).filter(kind -> origin.startsWith(kind.prefix)).findFirst()
+            .map(kind -> kind.name().toLowerCase(Locale.ROOT)).orElse("generator");
    }
 
    /** The origin in that language; a generator's when no other kind writes it. */

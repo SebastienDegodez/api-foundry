@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,6 +10,11 @@ import java.util.Optional;
  * text a person wrote, if any (E1.10).
  */
 record DeliveryDraft(ProposedDelivery proposed, Optional<PullRequestText> edited) {
+   /** The same draft, its files rewritten (P-I8). */
+   DeliveryDraft corrected(UnaryOperator<ProposedFiles> rewrite) {
+      return new DeliveryDraft(proposed.delivering(rewrite.apply(proposed.files())), edited);
+   }
+
    DeliveryDraft describedAs(PullRequestText text) {
       return new DeliveryDraft(proposed, Optional.of(text));
    }

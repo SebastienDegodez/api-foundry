@@ -11,11 +11,13 @@ import java.util.Optional;
 import java.util.Locale;
 
 /**
- * A proposal under review as JSON: what it could not cover, its notices in the
- * request's language and the notes on the proposal as a whole.
+ * A proposal under review as JSON: the API it is about, its files and items,
+ * what it could not cover, its notices in the request's language and the notes
+ * on the proposal as a whole.
  */
-public record ProposalView(String proposalId, List<FileView> files, List<ItemView> items, List<GapView> uncovered,
-      int pendingCount, boolean approved, List<NoticeView> notices, List<NoteOnProposalView> notes) {
+public record ProposalView(String proposalId, String apiName, String apiVersion, List<FileView> files,
+      List<ItemView> items, List<GapView> uncovered, int pendingCount, boolean approved, List<NoticeView> notices,
+      List<NoteOnProposalView> notes) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -39,10 +41,12 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    }
 
    /**
-    * A value of an item: its path, its JSON text, its origin and that origin in
-    * the request's language.
+    * A value of an item: its path, its JSON text, its origin, that origin in the
+    * request's language and its kind ({@code contract}, {@code dictionary},
+    * {@code gherkin}, {@code technique}, {@code dispatch}, {@code reviewer} or
+    * {@code generator}).
     */
-   public record ValueView(String path, String value, String origin, String originText) {
+   public record ValueView(String path, String value, String origin, String originText, String kind) {
    }
 
    /** A note on a value of an item: its path and its reason. */
@@ -70,7 +74,8 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    }
 
    static ProposalView of(ProposalReview review, HttpHeaders headers) {
-      return new ProposalView(review.proposalId().value(),
+      return new ProposalView(review.proposalId().value(), review.subject().api().name().value(),
+            review.subject().api().version().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
             review.items().stream().map(item -> item(item, Messages.of(headers))).toList(),
             review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
@@ -88,7 +93,7 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
             text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT),
             item.values().stream()
                   .map(value -> new ValueView(value.path(), value.value(), value.origin(),
-                        OriginText.of(value.origin(), language)))
+                        OriginText.of(value.origin(), language), OriginText.kind(value.origin())))
                   .toList(),
             item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList(),
             item.scenario().map(scenario -> new ScenarioView(scenario.reference(), scenario.link())).orElse(null));

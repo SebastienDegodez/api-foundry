@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class MessageFilesTest {
    @Test
    void bothLanguagesHoldTheSameKeys() throws IOException {
-      assertEquals(keys("/i18n/messages.properties"), keys("/i18n/messages_fr.properties"));
+      assertEquals(keys("/i18n/cli-messages.properties"), keys("/i18n/cli-messages_fr.properties"));
    }
 
    /**
@@ -36,7 +36,7 @@ class MessageFilesTest {
       Arrays.stream(CheckOutcome.values()).map(outcome -> "outcome." + outcome.name().toLowerCase(Locale.ROOT))
             .forEach(needed::add);
 
-      for (String bundle : List.of("/i18n/messages.properties", "/i18n/messages_fr.properties")) {
+      for (String bundle : List.of("/i18n/cli-messages.properties", "/i18n/cli-messages_fr.properties")) {
          Set<String> missing = new TreeSet<>(needed);
          missing.removeAll(keys(bundle));
          assertEquals(Set.of(), missing, bundle);

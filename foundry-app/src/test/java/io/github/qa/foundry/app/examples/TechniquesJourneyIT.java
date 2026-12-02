@@ -6,6 +6,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import io.github.qa.foundry.app.review.ReviewScreen;
 import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
 import io.quarkus.test.common.http.TestHTTPResource;
@@ -38,11 +39,10 @@ class TechniquesJourneyIT {
       page.getByLabel("Boundary values").check();
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
 
-      assertThat(
-            page.locator("#items li")
-                  .filter(new Locator.FilterOptions()
-                        .setHasText("boundary.values price 1000.00 (Boundary values, boundary.values v1)")))
-            .hasCount(1);
+      Locator boundary = ReviewScreen.row(page, "POST /orders", "boundary.values price 1000.00");
+      assertThat(boundary).hasCount(1);
+      assertThat(boundary.locator(".technique")).hasText("Boundary values");
+      assertThat(boundary.locator(".algorithm")).hasText("boundary.values v1");
       assertThat(page.locator("#uncovered li").filter(new Locator.FilterOptions().setHasText("quantity"))).hasText(
             "POST /orders · quantity: not covered by Boundary values, boundary.values v1 (no constraint to vary)");
    }

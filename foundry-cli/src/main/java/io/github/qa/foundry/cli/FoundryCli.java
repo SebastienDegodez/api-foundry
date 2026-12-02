@@ -41,7 +41,8 @@ public final class FoundryCli {
    public int run(String[] arguments, PrintStream output, PrintStream errors, Map<String, String> variables) {
       Environment environment = new Environment(variables);
       GenerateCommand generate = new GenerateCommand(apiExamplesWriter, output, errors, environment);
-      CommandLine foundry = new CommandLine(new FoundryCommand()).addSubcommand(generate)
+      ReviewCommand review = new ReviewCommand(output, environment);
+      CommandLine foundry = new CommandLine(new FoundryCommand()).addSubcommand(generate).addSubcommand(review)
             .setCaseInsensitiveEnumValuesAllowed(true)
             .setOut(new PrintWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8), true))
             .setErr(new PrintWriter(new OutputStreamWriter(errors, StandardCharsets.UTF_8), true));
@@ -50,8 +51,10 @@ public final class FoundryCli {
          refusal.getCommandLine().usage(errors);
          return ExitCode.USAGE;
       });
-      foundry.setExecutionExceptionHandler(
-            (refusal, commandLine, parsed) -> new Refusals(generate.messages(), errors).exitCode(refusal));
+      foundry.setExecutionExceptionHandler((refusal, commandLine,
+            parsed) -> new Refusals(parsed.hasSubcommand() && "review".equals(parsed.subcommand().commandSpec().name())
+                  ? review.messages()
+                  : generate.messages(), errors).exitCode(refusal));
       return foundry.execute(arguments);
    }
 }
