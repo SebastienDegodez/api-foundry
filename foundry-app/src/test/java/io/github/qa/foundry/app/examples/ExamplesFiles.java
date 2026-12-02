@@ -64,10 +64,10 @@ final class ExamplesFiles {
             if (!response.has("mediaType")) {
                continue;
             }
-            JsonNode schemaNode = contract.path("paths").path(verbAndPath[1])
-                  .path(verbAndPath[0].toLowerCase(Locale.ROOT)).path("responses")
-                  .path(response.path("status").asString()).path("content").path(response.path("mediaType").asString())
-                  .path("schema");
+            JsonNode declared = resolved(contract,
+                  contract.path("paths").path(verbAndPath[1]).path(verbAndPath[0].toLowerCase(Locale.ROOT))
+                        .path("responses").path(response.path("status").asString()));
+            JsonNode schemaNode = declared.path("content").path(response.path("mediaType").asString()).path("schema");
             String key = operation.getKey() + " " + example.getKey();
             if (schemaNode.isMissingNode()) {
                throw new AssertionError(
@@ -81,6 +81,15 @@ final class ExamplesFiles {
          }
       }
       return errors;
+   }
+
+   /**
+    * The node a local {@code $ref} ({@code #/components/responses/QuotaExceeded})
+    * points to, or the node itself when it is no reference.
+    */
+   private static JsonNode resolved(JsonNode contract, JsonNode node) {
+      String reference = node.path("$ref").asString("");
+      return reference.startsWith("#/") ? contract.at(reference.substring(1)) : node;
    }
 
    /** Entries of a ZIP archive and their content as text, in archive order. */
