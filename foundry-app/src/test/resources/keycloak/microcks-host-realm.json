@@ -1,0 +1,62 @@
+{
+  "realm": "microcks",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "client": {
+      "microcks-app": [
+        { "name": "user" },
+        { "name": "manager" },
+        { "name": "admin" }
+      ]
+    }
+  },
+  "groups": [
+    { "name": "payments-team" }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-app",
+      "enabled": true,
+      "bearerOnly": true
+    },
+    {
+      "clientId": "microcks-app-js",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["*"],
+      "webOrigins": ["*"],
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "team spaces",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "claire",
+      "enabled": true,
+      "email": "claire@payments.test",
+      "emailVerified": true,
+      "firstName": "Claire",
+      "lastName": "QA",
+      "credentials": [{ "type": "password", "value": "claire", "temporary": false }],
+      "groups": ["/payments-team"],
+      "clientRoles": { "microcks-app": ["user"] }
+    }
+  ]
+}
