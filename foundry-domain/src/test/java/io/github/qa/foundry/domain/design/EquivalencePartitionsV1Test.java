@@ -26,8 +26,8 @@ class EquivalencePartitionsV1Test {
       return Stream.of(
             Arguments.of("size S, M, L (PRD §8)", enumerated("string", "\"S\"", "\"M\"", "\"L\""),
                   List.of("M=\"M\":valid", "XL=\"XL\":invalid")),
-            Arguments.of("outside value already enumerated", enumerated("string", "\"L\"", "\"XL\""),
-                  List.of("XL=\"XL\":valid", "XXL=\"XXL\":invalid")),
+            Arguments.of("outside value already enumerated", enumerated("string", "\"XL\"", "\"L\""),
+                  List.of("L=\"L\":valid", "XXL=\"XXL\":invalid")),
             Arguments.of("numbers: the largest plus one", enumerated("integer", "1", "5", "3"),
                   List.of("5=5:valid", "6=6:invalid")),
             Arguments.of("decimals", enumerated("number", "0.5", "-1.25"),

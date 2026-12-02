@@ -25,7 +25,8 @@ class ProposalTest {
    private static final ReviewItemKey LIST_PASTRIES = key("GET /pastry");
    private static final ProposedContent CONTENT = new ProposedContent(
          new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
-         new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))));
+         new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))),
+         new CoverageReport(List.of()));
 
    @Test
    void refusesASubmissionWhoseItemsRepeatAKey() {

@@ -10,8 +10,4 @@ public record CoverageReport(List<CoverageGap> gaps) {
    public CoverageReport {
       gaps = List.copyOf(gaps);
    }
-
-   public static CoverageReport none() {
-      return new CoverageReport(List.of());
-   }
 }

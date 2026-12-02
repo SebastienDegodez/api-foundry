@@ -75,6 +75,19 @@ class ConstraintExampleDesignerTest {
    }
 
    @Test
+   void reportsNothingWhenEveryValueIsValidWithoutErrorResponse() {
+      ConstraintExampleDesigner partitions = new ConstraintExampleDesigner(
+            ExampleLabel.of(Technique.EQUIVALENCE_PARTITIONS), new EquivalencePartitionsV1());
+      RequestSpec request = new RequestSpec(ParameterSpecs.none(),
+            Optional.of(object("gift", Schemas.enumerated("boolean", "true", "false"))));
+
+      ExampleDesign design = partitions.design(contract(new ContractOperation(ORDER, spec(request, "201"))));
+
+      assertEquals(List.of("equivalence.partitions gift false | - | {\"gift\":false} | 201"), lines(design));
+      assertEquals(List.of(), gaps(design));
+   }
+
+   @Test
    void takesTheDeclared422WhenNo400IsDeclared() {
       RequestSpec request = new RequestSpec(ParameterSpecs.none(), Optional.of(object("limit", LIMIT)));
 

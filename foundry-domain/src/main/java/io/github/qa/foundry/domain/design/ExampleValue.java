@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -8,6 +9,7 @@ import java.util.regex.Pattern;
  */
 public record ExampleValue(String json) {
    private static final String QUOTE = "\"";
+   private static final Pattern TEXT = Pattern.compile("\"(.*)\"", Pattern.DOTALL);
    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?");
 
    /** A JSON string holding that text. */
@@ -20,11 +22,12 @@ public record ExampleValue(String json) {
    }
 
    boolean isText() {
-      return json.length() > 1 && json.startsWith(QUOTE) && json.endsWith(QUOTE);
+      return TEXT.matcher(json).matches();
    }
 
    /** The text of a JSON string, as written between its quotes; else the JSON. */
    String text() {
-      return isText() ? json.substring(1, json.length() - 1) : json;
+      Matcher text = TEXT.matcher(json);
+      return text.matches() ? text.group(1) : json;
    }
 }
