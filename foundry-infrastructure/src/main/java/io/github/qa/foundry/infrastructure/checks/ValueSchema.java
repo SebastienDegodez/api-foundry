@@ -1,6 +1,5 @@
 package io.github.qa.foundry.infrastructure.checks;
 
-import io.github.qa.foundry.domain.proposal.ConformanceFindings;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -12,64 +11,32 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * The schema the contract gives a value of an example (E5.5), found by the
- * value's path in the item's operation: {@code request.body.<…>} in its request
- * body, {@code response.body.<…>} in the response of the example's status (the
- * first success, else the first response, when the example tells none),
- * {@code request.parameters.<name>} in that parameter; then member by member
- * ({@code customer.email}) and item by item ({@code [0]}). Whether its field is
- * required comes with it.
+ * The schema the contract gives the root of an edited value (E5.5), in the
+ * item's operation: its request body, the response of the example's status
+ * (that status, else its range {@code 4XX}, else {@code default}; the first
+ * success when the example tells no status), or one parameter; and whether that
+ * root is required. The edited value is checked inside this root, so that
+ * {@code oneOf}, {@code anyOf} and {@code allOf} hold it as they hold the whole
+ * example.
  */
 record ValueSchema(Schema<?> schema, boolean required) {
-   private static final Pattern SEGMENT = Pattern.compile("([^.\\[\\]]+)|\\[(\\d+)]");
    private static final String JSON = "application/json";
+   private static final String DEFAULT = "default";
 
-   /**
-    * The schema at that path of an example of that operation, if the contract
-    * gives one.
-    */
-   static Optional<ValueSchema> at(OpenAPI api, String operation, String path, Optional<String> status) {
-      List<String> segments = segments(path);
-      if (segments.size() < 3) {
-         return Optional.empty();
-      }
-      Optional<ValueSchema> root = operation(api, operation)
-            .flatMap(found -> root(found, segments.get(0) + "." + segments.get(1), segments.get(2), status));
-      int first = segments.get(1).equals("parameters") ? 3 : 2;
-      for (String segment : segments.subList(first, segments.size())) {
-         root = root.flatMap(parent -> parent.member(segment));
-      }
-      return root;
-   }
-
-   /** The constraints of the contract the value breaks. */
-   ConformanceFindings findings(String value) {
-      return new SchemaViolations(schema).of(value);
-   }
-
-   private Optional<ValueSchema> member(String segment) {
-      if (segment.startsWith("[")) {
-         return Optional.ofNullable(schema.getItems()).map(items -> new ValueSchema(items, false));
-      }
-      return Optional.ofNullable(schema.getProperties()).map(properties -> properties.get(segment))
-            .map(member -> new ValueSchema(member,
-                  Optional.ofNullable(schema.getRequired()).orElse(List.of()).contains(segment)));
-   }
-
-   private static Optional<ValueSchema> root(Operation operation, String place, String name, Optional<String> status) {
-      return switch (place) {
-         case "request.body" -> Optional.ofNullable(operation.getRequestBody())
+   /** The schema of the place's root, if the contract gives one. */
+   static Optional<ValueSchema> root(OpenAPI api, String operation, ValuePlace place, Optional<String> status) {
+      return operation(api, operation).flatMap(found -> switch (place.kind()) {
+         case "request.body" -> Optional.ofNullable(found.getRequestBody())
                .flatMap(body -> body(body.getContent(), Boolean.TRUE.equals(body.getRequired())));
-         case "response.body" -> response(operation, status).flatMap(response -> body(response.getContent(), true));
-         case "request.parameters" -> Optional.ofNullable(operation.getParameters()).orElse(List.of()).stream()
-               .filter(parameter -> name.equals(parameter.getName())).findFirst().flatMap(ValueSchema::parameter);
+         case "response.body" -> response(found, status).flatMap(response -> body(response.getContent(), true));
+         case "request.parameters" -> Stream.ofNullable(found.getParameters()).flatMap(List::stream)
+               .filter(parameter -> place.parameter().equals(parameter.getName())).findFirst()
+               .flatMap(ValueSchema::parameter);
          default -> Optional.empty();
-      };
+      });
    }
 
    private static Optional<ValueSchema> parameter(Parameter parameter) {
@@ -84,12 +51,20 @@ record ValueSchema(Schema<?> schema, boolean required) {
             .map(type -> new ValueSchema(type.getSchema(), required));
    }
 
-   private static Optional<ApiResponse> response(Operation operation, Optional<String> status) {
+   /**
+    * The response of that status, of its range, or the default one; without
+    * status, the first success, else the first response.
+    */
+   static Optional<ApiResponse> response(Operation operation, Optional<String> status) {
       Map<String, ApiResponse> responses = Optional.<Map<String, ApiResponse>>ofNullable(operation.getResponses())
             .orElse(Map.of());
-      return status.map(responses::get).or(() -> responses.entrySet().stream()
-            .filter(entry -> entry.getKey().startsWith("2")).map(Map.Entry::getValue).findFirst())
-            .or(() -> responses.values().stream().findFirst());
+      if (status.isPresent()) {
+         String code = status.get();
+         return Stream.of(code, code.charAt(0) + "XX", code.charAt(0) + "xx", DEFAULT).map(responses::get)
+               .filter(found -> found != null).findFirst();
+      }
+      return responses.entrySet().stream().filter(entry -> entry.getKey().startsWith("2")).map(Map.Entry::getValue)
+            .findFirst().or(() -> responses.values().stream().findFirst());
    }
 
    /**
@@ -115,11 +90,5 @@ record ValueSchema(Schema<?> schema, boolean required) {
             Stream.ofNullable(item.getParameters()).flatMap(List::stream)).toList();
       return new Operation().parameters(parameters).requestBody(operation.getRequestBody())
             .responses(operation.getResponses());
-   }
-
-   private static List<String> segments(String path) {
-      Matcher matcher = SEGMENT.matcher(path);
-      return matcher.results().map(segment -> segment.group(1) != null ? segment.group(1) : "[" + segment.group(2))
-            .toList();
    }
 }

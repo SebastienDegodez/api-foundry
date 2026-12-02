@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blocked, changes, CHECKING, latestOnly, verdictOf } from './editor.js';
+import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from './editor.js';
 
 const item = {
   values: [
@@ -35,6 +35,20 @@ describe('the example editor', () => {
     const second = turns.ask('request.body.size');
     expect(first()).toBe(false);
     expect(second()).toBe(true);
+    expect(other()).toBe(true);
+  });
+
+  it('shows the item with the values typed in place', () => {
+    expect(asEdited(item, { 'request.body.price': '0.10' }).values.map(value => value.value))
+      .toEqual(['0.10', '"S"', '"Eclair"']);
+    expect(item.values[0].value).toBe('0.01');
+  });
+
+  it('keeps the turns of the same path on two examples apart', () => {
+    const turns = latestOnly();
+    const first = turns.ask('PATCH /pastry/{name} price 0.01 request.body.size');
+    const other = turns.ask('PATCH /pastry/{name} price 999.99 request.body.size');
+    expect(first()).toBe(true);
     expect(other()).toBe(true);
   });
 });

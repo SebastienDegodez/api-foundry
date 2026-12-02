@@ -12,7 +12,7 @@
   import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, originKinds, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
-  import { blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
+  import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
     onApprove, onPreview } = $props();
@@ -23,6 +23,8 @@
   let corrections = $state({});
   let verdicts = $state({});
   const turns = latestOnly();
+  const WAIT = 200;
+  let timers = {};
   let rejecting = $state(null);
   let reason = $state('');
 
@@ -61,24 +63,38 @@
     editing = itemKey(item);
     selectedKey = itemKey(item);
     corrections = Object.fromEntries(item.values.map(value => [value.path, value.value]));
+    Object.values(timers).forEach(clearTimeout);
+    timers = {};
     verdicts = {};
   }
 
-  // Each keystroke asks Foundry what the contract says of the value typed;
-  // only the answer to the latest keystroke of the field counts.
-  async function check(item, path) {
-    const latest = turns.ask(path);
+  // Each keystroke asks Foundry what the contract says of the value typed,
+  // once typing pauses; only the answer to the latest keystroke of this field
+  // of this example counts. Accept waits for it.
+  function check(item, path) {
     verdicts[path] = CHECKING;
+    clearTimeout(timers[path]);
+    timers[path] = setTimeout(() => ask(item, path), WAIT);
+  }
+
+  async function ask(item, path) {
+    const latest = turns.ask(`${itemKey(item)} ${path}`);
     try {
       const answer = await onValidate(item, path, corrections[path]);
-      if (latest()) {
+      if (latest() && editing === itemKey(item)) {
         verdicts[path] = verdictOf(answer);
       }
     } catch (error) {
-      if (latest()) {
+      if (latest() && editing === itemKey(item)) {
         verdicts[path] = { state: 'refused', messages: [error.message] };
       }
     }
+  }
+
+  // The class of zone 3, following the editor while the item is edited.
+  function subtitleOf(item) {
+    return techniqueSubtitle(editing === itemKey(item) ? asEdited(item, corrections) : item,
+      summaries.get(itemKey(item))?.status);
   }
 
   function verdictText(verdict) {
@@ -163,8 +179,8 @@
               </div>
               <div class="technique-cell">
                 <span class="technique">{techniqueLabel(labels, item.technique)}</span>
-                {#if techniqueSubtitle(item, summaries.get(itemKey(item))?.status)}
-                  <span class="class-subtitle">{techniqueSubtitle(item, summaries.get(itemKey(item))?.status)}</span>
+                {#if subtitleOf(item)}
+                  <span class="class-subtitle">{subtitleOf(item)}</span>
                 {/if}
                 {#if item.algorithm}<code class="algorithm">{item.algorithm}</code>{/if}
               </div>
@@ -593,9 +609,10 @@
   .field label {
     overflow-wrap: anywhere;
   }
-  .field.refused input {
+  .field.refused input, .field.refused input:focus, .field.refused input:focus-visible {
     border-color: var(--rejected);
     box-shadow: 0 0 0 1px var(--rejected);
+    outline-color: var(--rejected);
   }
   .conformance {
     grid-column: 2;

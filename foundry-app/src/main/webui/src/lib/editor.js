@@ -9,6 +9,12 @@ export function changes(item, edits) {
     .map(value => [value.path, edits[value.path]]));
 }
 
+// The item as the person is editing it: its values with the text typed in
+// place, so that the class of zone 3 (price = 0.10) follows the editor.
+export function asEdited(item, edits) {
+  return { ...item, values: item.values.map(value => ({ ...value, value: edits[value.path] ?? value.value })) };
+}
+
 // The verdict of one field, as Foundry answered it: conforms, or refused
 // with the message of each broken constraint; checking while the answer to
 // the last keystroke is on its way.

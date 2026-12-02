@@ -50,14 +50,22 @@ class ContractValueConformanceTest {
                    content:
                      application/json:
                        schema: {$ref: "#/components/schemas/Order"}
-                 "404":
-                   description: unknown
+                 "4XX":
+                   description: refused
                    content:
                      application/json:
                        schema:
                          type: object
                          properties:
                            code: {type: integer}
+                 default:
+                   description: failed
+                   content:
+                     application/json:
+                       schema:
+                         type: object
+                         properties:
+                           reason: {type: string, enum: [timeout]}
          components:
            schemas:
              Order:
@@ -79,6 +87,48 @@ class ContractValueConformanceTest {
                    properties:
                      email: {type: string, format: email}
                      phone: {type: string}
+                 label: {type: string, enum: [example, title, description]}
+                 pet:
+                   oneOf:
+                     - type: object
+                       properties:
+                         name: {type: string, maxLength: 3}
+                 box:
+                   anyOf:
+                     - type: object
+                       required: [width]
+                       properties:
+                         width: {type: integer, minimum: 1}
+         """;
+   private static final String CONTRACT_31 = """
+         openapi: 3.1.0
+         info: {title: API Pastry, version: "2.0"}
+         paths:
+           /pastry/{name}:
+             patch:
+               requestBody:
+                 required: true
+                 content:
+                   application/json:
+                     schema: {$ref: "#/components/schemas/Order"}
+               responses:
+                 "200": {description: changed}
+         components:
+           schemas:
+             Named:
+               type: object
+               required: [name]
+               properties:
+                 name: {type: string}
+             Order:
+               allOf:
+                 - $ref: "#/components/schemas/Named"
+                 - type: object
+                   properties:
+                     price: {type: number, exclusiveMinimum: 0}
+                     size: {type: string, enum: [S, M, L]}
+                     note: {type: [string, "null"]}
+                     code: {type: string, minLength: 2}
          """;
    private static final String EXAMPLES = """
          apiVersion: mocks.microcks.io/v1alpha1
@@ -88,6 +138,9 @@ class ContractValueConformanceTest {
              not found:
                response:
                  status: "404"
+             server error:
+               response:
+                 status: "500"
          """;
    private static final ReviewItemKey PRICE_AT_MINIMUM = key("Price at minimum");
 
@@ -115,20 +168,42 @@ class ContractValueConformanceTest {
          "request.body.customer.email | not-an-email  | FORMAT_MISMATCH | email",
          "request.body.note           | null          | NONE            |",
          "request.body.flavour        | vanilla       | NONE            |",
-         "response.body.size          | XL            | OUT_OF_ENUM     | S, M, L"})
+         "response.body.size          | XL            | OUT_OF_ENUM     | S, M, L",
+         "request.body.label          | title         | NONE            |",
+         "request.body.label          | name          | OUT_OF_ENUM     | example, title, description",
+         "request.body.pet.name       | abcdef        | TOO_LONG        | 3",
+         "request.body.pet.name       | abc           | NONE            |",
+         "request.body.box.width      | 0             | BELOW_MINIMUM   | 1",
+         "request.body.box.width      | ''            | REQUIRED_FIELD  |",
+         "request.body.customer       | '{\"email\": 5}' | WRONG_TYPE | string (at email)",
+         "request.body.customer       | '{}'          | REQUIRED_FIELD  | (at email)"})
    void holdsTheValueAgainstTheSchemaAtItsPath(String path, String value, ConformanceReason reason, String detail) {
       assertEquals(expected(reason, detail),
             conformance.judge(delivery(Optional.of(CONTRACT)), PRICE_AT_MINIMUM, new ValueEdit(path, value)));
    }
 
-   @ParameterizedTest(name = "{0} = [{1}] → {2}")
-   @CsvSource(delimiter = '|', nullValues = "NONE", value = {"response.body.code | 12   | NONE",
-         "response.body.code | many | WRONG_TYPE"})
-   void readsTheResponseOfTheStatusTheExampleAnswersWith(String path, String value, ConformanceReason reason) {
-      ConformanceFindings found = conformance.judge(delivery(Optional.of(CONTRACT)), key("not found"),
+   @ParameterizedTest(name = "{0}: {1} = [{2}] → {3}")
+   @CsvSource(delimiter = '|', nullValues = "NONE", value = {
+         "not found    | response.body.code   | 12      | NONE       |",
+         "not found    | response.body.code   | many    | WRONG_TYPE | integer",
+         "server error | response.body.reason | timeout | NONE       |",
+         "server error | response.body.reason | crash   | OUT_OF_ENUM | timeout"})
+   void readsTheResponseOfTheStatusOfTheExampleThenItsRangeThenTheDefault(String item, String path, String value,
+         ConformanceReason reason, String detail) {
+      ConformanceFindings found = conformance.judge(delivery(Optional.of(CONTRACT)), key(item),
             new ValueEdit(path, value));
 
-      assertEquals(expected(reason, "integer"), found);
+      assertEquals(expected(reason, detail), found);
+   }
+
+   @ParameterizedTest(name = "OpenAPI 3.1: {0} = [{1}] → {2} {3}")
+   @CsvSource(delimiter = '|', nullValues = "NONE", value = {"request.body.price | 0.10  | NONE            |",
+         "request.body.price | cheap | WRONG_TYPE      | number", "request.body.price | 0     | BELOW_MINIMUM   | 0",
+         "request.body.size  | XL    | OUT_OF_ENUM     | S, M, L", "request.body.note  | null  | NONE            |",
+         "request.body.code  | A     | TOO_SHORT       | 2", "request.body.name  | ''    | REQUIRED_FIELD  |"})
+   void holdsTheValueAgainstAnOpenApi31Schema(String path, String value, ConformanceReason reason, String detail) {
+      assertEquals(expected(reason, detail),
+            conformance.judge(delivery(Optional.of(CONTRACT_31)), PRICE_AT_MINIMUM, new ValueEdit(path, value)));
    }
 
    @ParameterizedTest(name = "without contract [{0}] → {1}")
