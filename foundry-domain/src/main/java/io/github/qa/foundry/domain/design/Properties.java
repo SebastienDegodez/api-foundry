@@ -10,16 +10,20 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The properties of an object schema by name, in contract order, and the names
- * of those it requires.
+ * The properties of an object schema by name, in contract order, each knowing
+ * whether the object requires it.
  */
 public final class Properties {
-   private final SequencedMap<String, SchemaSpec> byName;
-   private final List<String> required;
+   private final SequencedMap<String, PropertySpec> byName;
 
-   public Properties(SequencedMap<String, SchemaSpec> byName, List<String> required) {
-      this.byName = Collections.unmodifiableSequencedMap(new LinkedHashMap<>(byName));
-      this.required = List.copyOf(required);
+   /**
+    * The properties by name; a required name the object does not declare is
+    * ignored.
+    */
+   public Properties(SequencedMap<String, SchemaSpec> schemas, List<String> required) {
+      SequencedMap<String, PropertySpec> properties = new LinkedHashMap<>();
+      schemas.forEach((name, schema) -> properties.put(name, new PropertySpec(schema, required.contains(name))));
+      this.byName = Collections.unmodifiableSequencedMap(properties);
    }
 
    public static Properties none() {
@@ -33,8 +37,8 @@ public final class Properties {
       return new ExampleValue("{" + members + "}");
    }
 
-   private static Optional<String> member(Map.Entry<String, SchemaSpec> property) {
-      return property.getValue().nominalValue()
+   private static Optional<String> member(Map.Entry<String, PropertySpec> property) {
+      return property.getValue().schema().nominalValue()
             .map(value -> JsonMembers.quoted(property.getKey()) + ":" + value.json());
    }
 
@@ -45,8 +49,8 @@ public final class Properties {
    Stream<ConstraintViolation> violations(FieldPath object) {
       return byName.entrySet().stream().flatMap(property -> {
          FieldPath field = object.then(property.getKey());
-         SchemaSpec schema = property.getValue();
-         Stream<ConstraintViolation> omission = required.contains(property.getKey())
+         SchemaSpec schema = property.getValue().schema();
+         Stream<ConstraintViolation> omission = property.getValue().required()
                ? Stream.of(ConstraintViolation.omitting(field))
                : Stream.empty();
          return Stream.of(schema.ownViolations(field), omission, schema.memberViolations(field))

@@ -32,7 +32,7 @@ public final class Proposal {
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
          List<ReviewItem> items, List<Notice> notices) {
       return new Proposal(new ProposalIdentity(id, teamSpaceId),
-            new ReviewedContent(new ReviewItems(items), new Delivery(content), notices));
+            new ReviewedContent(new ReviewItems(items), new Approval(content), notices));
    }
 
    /**

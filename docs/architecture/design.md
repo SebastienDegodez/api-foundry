@@ -20,10 +20,10 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | Value object | Holds | Rule it guards |
 | --- | --- | --- |
 | `ContractDocument` | document name, content as text | Neither is empty. Source-neutral: an uploaded file today, a contract read from Microcks later (#29). |
-| `RestContract` | API name, API version, operations, unresolved references | A first-class collection: at least one operation, operation keys unique. Built only by `ContractReader`. |
-| `ContractOperation` | `OperationKey`, parameters, optional request body, declared responses (every one the contract declares, in contract order) | Its nominal response is the first declared success response (2xx). |
-| `ResponseSpec` | status, media type, schema, declared examples | Status is kept as text, as APIExamples `v1alpha1` requires. |
-| `SchemaSpec` | type, format, pattern, enumeration, example, properties, required properties, items | What the designer reads to resolve a value and to violate a constraint; no parser type. The pattern is kept as written in the contract (#10). |
+| `RestContract` | `ApiIdentity` (API name, API version), `ContractPaths` (the `ContractOperations` and the `UnresolvedReferences`) | Built only by `ContractReader`. `ContractOperations` is a first-class collection: at least one operation, else `ContractWithoutOperation`; operation keys unique, else `DuplicateOperation`. |
+| `ContractOperation` | `OperationKey`, `OperationSpec`: a `RequestSpec` (`ParameterSpecs`, optional body `SchemaSpec`) and the `ResponseSpecs` (every response the contract declares, in contract order) | Its nominal response is the first declared success response (2xx). |
+| `ResponseSpec` | status, optional `DeclaredContent`: `MediaType` and `BodySpec` (optional schema, `DeclaredExamples`) | Status is kept as text, as APIExamples `v1alpha1` requires. |
+| `SchemaSpec` | `DeclaredValues` (example, `EnumeratedValues`), `SchemaStructure`: `SchemaType` (type, format, pattern) and `SchemaMembers` (`Properties` by name in contract order, each with its schema and whether it is required; optional items `SchemaSpec`) | What the designer reads to resolve a value and to violate a constraint; no parser type. The pattern is kept as written in the contract (#10). |
 | `UnresolvedReference` | the reference as written (`#/components/schemas/Adress`), the `OperationKey` where it appears | A reference the reader could not resolve; the contract is still read. No scenario of story #23 reads it. |
 | `Technique` | one of `nominal`, `declared-error`, `constraint-negative` | The technique that produced an example (E1.2, E1.17). Later techniques (boundaries, partitions, #12) add values. |
 | `ValueOrigin` | one of `contract`, `generators.format` v1 | The origin kept for every resolved value (E1.8). |
@@ -73,7 +73,7 @@ Interfaces the application calls, implemented in `foundry-infrastructure`, wired
 
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
-| `ContractReader` | Application, `application.design.port` | « Read this contract document as a REST contract. » Takes a `ContractDocument`; returns a `RestContract`, or refuses with `ContractNotSupported` | `infrastructure.openapi`: the Anti-Corruption Layer over swagger-parser. It checks the root field first: only `openapi: 3.x` passes; `asyncapi`, `swagger: 2.0` and any other document are refused with the message naming the supported contracts, REST (OpenAPI 3.x) (E1.11, PRD scope). |
+| `ContractReader` | Application, `application.design.port` | « Read this contract document as a REST contract. » Takes a `ContractDocument`; returns a `RestContract`, or refuses with `ContractNotSupported`, `ContractWithoutOperation` or `DuplicateOperation` | `infrastructure.openapi`: the Anti-Corruption Layer over swagger-parser. It checks the root field first: only `openapi: 3.x` passes; `asyncapi`, `swagger: 2.0` and any other document are refused with the message naming the supported contracts, REST (OpenAPI 3.x) (E1.11, PRD scope). |
 | `ApiExamplesWriter` | Application, `application.design.port` | « Write these examples as the APIExamples `v1alpha1` file of this API. » Returns the file content as text | `infrastructure.yaml`: `apiVersion: mocks.microcks.io/v1alpha1`, `kind: APIExamples`, `metadata.name` and `metadata.version` from the contract's API name and version, operations keyed by `OperationKey`, `response.status` written as a string, stable key order so the bytes are reproducible. |
 
 ### Contract loading: inputs and outputs for its named consumers
@@ -95,6 +95,8 @@ The research names two later consumers of contract loading. `ContractReader` car
 | Refusal | Raised by | Message |
 | --- | --- | --- |
 | `ContractNotSupported` | `ContractReader` | Names the supported contracts, REST (OpenAPI 3.x); French text « seuls les contrats REST (OpenAPI 3.x) sont pris en charge » (AC-04). The core returns the reason; the text lives in the message files (CONTRIBUTING.md § Naming). |
+| `ContractWithoutOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422. « the contract declares no operation »; French text « le contrat ne déclare aucune opération ». |
+| `DuplicateOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422, with the `OperationKey` declared twice. « the contract declares the operation {0} twice »; French text « le contrat déclare deux fois l'opération {0} ». |
 
 ## Components
 
