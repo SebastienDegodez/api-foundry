@@ -50,6 +50,17 @@ if "${helm[@]}" template foundry "$chart" >"$out/refused.yaml" 2>&1; then
 fi
 
 # AC-02: a secret value in the values is refused by the chart's schema.
+# Story #29: a Microcks client secret needs the token endpoint it is sent to.
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
+  --set microcks.existingSecret=foundry-microcks-reader >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart rendered microcks.existingSecret without microcks.tokenUrl" >&2
+  exit 1
+fi
+grep -q "microcks.tokenUrl is required when microcks.existingSecret is set" "$out/refused.yaml" || {
+  echo "FAIL: the refusal does not name microcks.tokenUrl: $(cat "$out/refused.yaml")" >&2
+  exit 1
+}
+
 for inline in githubApp.privateKey oidc.clientSecret microcks.clientSecret; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
     echo "FAIL: the chart accepted a secret value under $inline" >&2

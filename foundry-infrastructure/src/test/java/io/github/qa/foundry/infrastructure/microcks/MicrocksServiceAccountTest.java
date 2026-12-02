@@ -1,7 +1,9 @@
 package io.github.qa.foundry.infrastructure.microcks;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
 import java.util.Optional;
@@ -22,6 +24,16 @@ class MicrocksServiceAccountTest {
             .of(URI.create("http://sso.example.com/realms/microcks/protocol/openid-connect/token"));
 
       assertThrows(IllegalArgumentException.class, () -> new MicrocksServiceAccount(plain, "foundry-reader", SECRET));
+   }
+
+   @Test
+   void itsTextNeverShowsTheSecret() {
+      MicrocksServiceAccount account = new MicrocksServiceAccount(
+            Optional.of(URI.create("https://sso.example.com/realms/microcks/protocol/openid-connect/token")),
+            "foundry-reader", SECRET);
+
+      assertFalse(account.toString().contains(SECRET), account.toString());
+      assertTrue(account.toString().contains("foundry-reader"), account.toString());
    }
 
    @ParameterizedTest

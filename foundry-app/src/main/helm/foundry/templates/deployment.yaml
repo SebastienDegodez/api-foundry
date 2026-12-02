@@ -91,6 +91,9 @@ spec:
             - name: FOUNDRY_MICROCKS_CLIENT_ID
               value: {{ .Values.microcks.clientId | quote }}
             {{- if .Values.microcks.existingSecret }}
+            {{- if not .Values.microcks.tokenUrl }}
+            {{- fail "microcks.tokenUrl is required when microcks.existingSecret is set: Foundry sends the client secret only to the configured Keycloak token endpoint" }}
+            {{- end }}
             - name: FOUNDRY_MICROCKS_CLIENT_SECRET_PATH
               value: {{ printf "%s/client-secret" (include "foundry.microcksSecretDir" .) | quote }}
             {{- end }}

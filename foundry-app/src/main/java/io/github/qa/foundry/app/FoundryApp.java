@@ -142,6 +142,7 @@ public class FoundryApp {
     */
    @Produces
    @Singleton
+   @Startup
    MicrocksContracts microcksContracts(@ConfigProperty(name = "foundry.microcks.url") Optional<String> url,
          @ConfigProperty(name = "foundry.microcks.timeout", defaultValue = "2s") Duration timeout,
          @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,

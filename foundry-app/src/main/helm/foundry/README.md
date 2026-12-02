@@ -30,7 +30,7 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 | `microcks.url` | `""` | Microcks base URL: reported by the wellness check, and its imported APIs offered as input contracts; empty: no Microcks source. |
 | `microcks.tokenUrl` | `""` | Token endpoint of Microcks' Keycloak realm, reachable from the pods; never taken from Microcks; https whenever a secret is set. Empty: Microcks is read anonymously (no Keycloak). |
 | `microcks.clientId` | `foundry-reader` | Read-only service account of Microcks: a client of its Keycloak realm, used with the client-credentials grant at `microcks.tokenUrl`. Foundry never writes to Microcks. |
-| `microcks.existingSecret` | `""` | Secret holding that client's secret; empty: no secret (a Microcks without Keycloak). |
+| `microcks.existingSecret` | `""` | Secret holding that client's secret; empty: no secret (a Microcks without Keycloak). Requires `microcks.tokenUrl`. |
 | `microcks.clientSecretKey` | `client-secret` | Key of that Secret. |
 | `replicaCount`, `resources`, `service.*`, `ingress.*` | see `values.yaml` | Replicas, bounded CPU and memory, ports (HTTP, OTLP 4317 and 4318), ingress host and affinity. |
 

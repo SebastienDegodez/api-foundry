@@ -45,6 +45,13 @@ public record MicrocksServiceAccount(Optional<URI> tokenEndpoint, String clientI
             secretFile.map(MicrocksServiceAccount::read).orElse(""));
    }
 
+   /** Never the secret: only whether there is one. */
+   @Override
+   public String toString() {
+      return "MicrocksServiceAccount[tokenEndpoint=" + tokenEndpoint + ", clientId=" + clientId + ", clientSecret="
+            + (clientSecret.isEmpty() ? "" : "****") + "]";
+   }
+
    private static boolean secure(URI endpoint) {
       return "https".equalsIgnoreCase(endpoint.getScheme())
             || "http".equalsIgnoreCase(endpoint.getScheme()) && LOOPBACK.contains(endpoint.getHost());
