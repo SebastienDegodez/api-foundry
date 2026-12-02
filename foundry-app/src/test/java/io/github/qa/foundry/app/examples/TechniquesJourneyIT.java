@@ -41,9 +41,9 @@ class TechniquesJourneyIT {
       assertThat(
             page.locator("#items li")
                   .filter(new Locator.FilterOptions()
-                        .setHasText("boundary.values price 1000.00 (boundary-values, boundary.values v1)")))
+                        .setHasText("boundary.values price 1000.00 (Boundary values, boundary.values v1)")))
             .hasCount(1);
       assertThat(page.locator("#uncovered li").filter(new Locator.FilterOptions().setHasText("quantity"))).hasText(
-            "POST /orders · quantity: not covered by boundary-values, boundary.values v1 (no constraint to vary)");
+            "POST /orders · quantity: not covered by Boundary values, boundary.values v1 (no constraint to vary)");
    }
 }

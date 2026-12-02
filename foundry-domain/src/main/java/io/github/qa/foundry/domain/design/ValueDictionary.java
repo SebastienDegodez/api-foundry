@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * One dictionary of the team (E1.1): its file name, and its entries, the field
@@ -38,5 +39,10 @@ public record ValueDictionary(String file, DictionaryEntries entries) {
     */
    Optional<ResolvedValue> valueFor(ValueField valueField, Draws draws) {
       return entries.valueFor(valueField, draws).map(value -> new ResolvedValue(value, ValueOrigin.dictionary(file)));
+   }
+
+   /** Every value of the field's type, in the order these draws give. */
+   Stream<ResolvedValue> valuesFor(ValueField valueField, Draws draws) {
+      return entries.valuesFor(valueField, draws).map(value -> new ResolvedValue(value, ValueOrigin.dictionary(file)));
    }
 }

@@ -21,6 +21,11 @@ public record LengthRange(Optional<Integer> minimum, Optional<Integer> maximum) 
             .toList();
    }
 
+   /** Whether a text of that length is within the range. */
+   boolean admits(int length) {
+      return minimum.map(least -> length >= least).orElse(true) && maximum.map(most -> length <= most).orElse(true);
+   }
+
    private static Stream<DesignedValue> aroundMinimum(int length) {
       Stream<DesignedValue> shortest = Stream.of(ofLength(length, true));
       return length > 0 ? Stream.concat(shortest, Stream.of(ofLength(length - 1, false))) : shortest;

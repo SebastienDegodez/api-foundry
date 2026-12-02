@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * What the techniques read to resolve a value, to vary it and to violate a
@@ -53,6 +54,19 @@ public record SchemaSpec(DeclaredValues declared, SchemaDefinition definition) {
       return structure().isScalar();
    }
 
+   /**
+    * Whether the schema accepts the value: its type, its enumeration, and for a
+    * number its range, for a text its known format, pattern and length.
+    */
+   boolean accepts(ExampleValue value) {
+      return type().admits(value) && enumeration().accepts(value) && SchemaAcceptance.constraintsAdmit(this, value);
+   }
+
+   /** An integer or a number. */
+   boolean isNumeric() {
+      return structure().isNumeric();
+   }
+
    /** A string, or a schema that declares no type. */
    boolean isText() {
       return structure().type().isText();
@@ -72,6 +86,14 @@ public record SchemaSpec(DeclaredValues declared, SchemaDefinition definition) {
 
    Optional<String> pattern() {
       return constraints().pattern();
+   }
+
+   Optional<Pattern> compiledPattern() {
+      return constraints().compiledPattern();
+   }
+
+   LengthRange length() {
+      return constraints().length();
    }
 
    NumericRange range() {

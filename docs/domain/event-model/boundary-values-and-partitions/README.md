@@ -45,6 +45,9 @@ Rules:
 - `Techniques` absent or empty means the standard techniques, `nominal` then `declared-error` ([nominal examples](../nominal-examples/README.md), [declared errors](../declared-errors/README.md)). `declared-error` and `constraint-negative` select the same technique. Each selected technique runs once, in selection order, for each operation in contract order.
 - With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value takes the nominal response, an invalid value the declared validation error response.
 - A field without bound gives no example and a `CoverageGap` `no-constraint`.
+- A field is reported not covered only when its technique gives no example for it: an invalid value without declared validation error response gives no example, and the field gets a `CoverageGap` `no-error-response` only when none of its values gave one.
+- Each `CoverageGap` is reported once: a path parameter and a body field of the same name (`name` of `PATCH /pastry/{name}`) make one line.
+- The value the technique sets is traced with `Origin` = `technique boundary.values v1` ([value resolution](../value-resolution/README.md#generate-examples-whose-values-are-traced)).
 
 Refusals: an unknown technique code returns `TechniqueNotSupported`; a contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in [Inspect a contract](../contract-inspection/README.md#inspect-a-contract).
 
@@ -74,4 +77,4 @@ Observed: `ProposalReview.Items[].Technique` and `.Algorithm` (`boundary.values 
 | Load the algorithm catalogue at start-up | #12 AC-04 |
 | Generate boundary values | #12 AC-01, AC-03 |
 | Generate equivalence partitions | #12 AC-02 |
-| Show the algorithm and the coverage report in the review | #12 AC-01, AC-02, AC-03 |
+| Show the algorithm and the coverage report in the review | #12 AC-01, AC-02, AC-03; #9 review fixes: no gap beside an example, each gap once (E1.2) |

@@ -23,6 +23,24 @@ final class ExampleValues {
       return composer.resolve(new ValueField(operation, ValuePath.parameter(name), name, schema, Optional.empty()));
    }
 
+   /**
+    * The value a technique sets on the field it varies, traced to that technique
+    * in place of the value resolved there (E1.2, E1.8).
+    */
+   ExampleValue designed(ValuePath path, ResolvedValue designed) {
+      return composer.designed(path, designed);
+   }
+
+   /**
+    * The value a technique sets on the parameter it varies, traced to that
+    * technique; a path parameter's value is taken from the other examples of the
+    * operation (PRD §5).
+    */
+   ExampleValue designedParameter(String name, SchemaSpec schema, ResolvedValue designed) {
+      return composer.designed(new ValueField(operation, ValuePath.parameter(name), name, schema, Optional.empty()),
+            designed);
+   }
+
    Optional<ExampleValue> requestBody(SchemaSpec schema) {
       return composer.resolve(new ValueField(operation, ValuePath.requestBody(), BODY, schema, Optional.empty()));
    }

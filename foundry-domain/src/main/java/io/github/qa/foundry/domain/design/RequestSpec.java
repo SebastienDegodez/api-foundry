@@ -46,15 +46,18 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
    }
 
    /**
-    * The nominal request, that one field set to the value; a body field the
-    * nominal body leaves out (required-only mode) is added.
+    * The nominal request, that one field set to the designed value and traced to
+    * its technique; a body field the nominal body leaves out (required-only mode)
+    * is added.
     */
-   ExampleRequest requestWith(RequestField field, ExampleValue value, ExampleValues values) {
+   ExampleRequest requestWith(RequestField field, ResolvedValue designed, ExampleValues values) {
       if (field.isInBody()) {
-         return new ExampleRequest(parameters.nominalValues(values), Optional
-               .of(nominalBody(values).orElse(ExampleValue.EMPTY_OBJECT).replaced(field.path(), Optional.of(value))));
+         ExampleParameters nominalParameters = parameters.nominalValues(values);
+         ExampleValue body = nominalBody(values).orElse(ExampleValue.EMPTY_OBJECT);
+         return new ExampleRequest(nominalParameters,
+               Optional.of(body.replaced(field.path(), Optional.of(values.designed(field.valuePath(), designed)))));
       }
-      return new ExampleRequest(parameters.nominalValuesWith(field.path(), value, values), nominalBody(values));
+      return new ExampleRequest(parameters.nominalValuesWith(field.path(), designed, values), nominalBody(values));
    }
 
    /** Its scalar parameters, then the scalar fields of its body. */

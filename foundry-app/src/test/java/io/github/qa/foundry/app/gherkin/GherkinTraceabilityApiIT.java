@@ -111,6 +111,18 @@ class GherkinTraceabilityApiIT {
       assertFalse(orders.has("nominal"));
    }
 
+   // A required path parameter no source gives a value is filled all the same:
+   // Microcks dispatches GET /pastry/{name} on it (PRD §5)
+   @Test
+   @TestSecurity(user = "claire", roles = "qa-team")
+   void theRequiredPathParameterOfAScenarioExampleIsFilled() {
+      JsonPath answer = generate(PASTRY_FEATURE);
+
+      JsonNode reading = YAML.readTree(answer.getString("proposal.files[0].content")).path("operations")
+            .path("GET /pastry/{name}").path("commander-un-millefeuille").path("request");
+      assertFalse(reading.path("parameters").path("name").asString("").isBlank(), reading.toString());
+   }
+
    // S5_Références orphelines et scénarios non couverts — AC-05
    @Test
    @TestSecurity(user = "claire", roles = "qa-team")
