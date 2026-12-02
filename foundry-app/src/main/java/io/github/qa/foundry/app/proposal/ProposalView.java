@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /** A proposal under review as JSON. */
 public record ProposalView(String proposalId, List<FileView> files, List<ItemView> items, int pendingCount,
-      boolean approved) {
+      boolean approved, List<NoticeView> notices) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -16,10 +16,18 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    public record ItemView(String operation, String itemName, String technique, String decision) {
    }
 
+   /**
+    * A notice on one operation: its reason and the message of the request's
+    * language.
+    */
+   public record NoticeView(String operation, String reason, String message) {
+   }
+
    static ProposalView of(ProposalReview review) {
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
-            review.items().stream().map(ProposalView::item).toList(), review.pendingCount(), review.approved());
+            review.items().stream().map(ProposalView::item).toList(), review.pendingCount(), review.approved(),
+            List.of());
    }
 
    private static ItemView item(ProposalReview.Item item) {

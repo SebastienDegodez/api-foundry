@@ -8,12 +8,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * The versioned reference datasets of story #23, under
+ * The versioned reference datasets of stories #23 and #10, under
  * {@code src/test/resources/reference/}.
  */
 final class ReferenceDatasets {
    static final String PASTRY_CONTRACT = "reference/api-pastry-2.0/api-pastry-2.0.yaml";
    static final String PASTRY_EXPECTED_EXAMPLES = "reference/api-pastry-2.0/expected/examples/api-pastry-2.0.examples.yaml";
+   static final String ORDER_CONTRACT = "reference/order-api-1.3/order-api-1.3.yaml";
+   static final String PAYMENT_CONTRACT = "reference/payment-api-2.1/payment-api-2.1.yaml";
    static final String ASYNCAPI_ORDER_EVENTS = "reference/non-rest/order-events.yaml";
    static final String SWAGGER_PASTRY = "reference/non-rest/pastry-swagger-2.0.yaml";
    static final String API_EXAMPLES_SCHEMA = "schema/APIExamples-v1alpha1-schema.json";

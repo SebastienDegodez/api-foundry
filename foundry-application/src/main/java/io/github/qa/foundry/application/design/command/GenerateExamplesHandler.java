@@ -39,9 +39,9 @@ public final class GenerateExamplesHandler {
       ExampleSet examples = designer.design(contract);
       ApiSlug slug = ApiSlug.of(api);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(), apiExamplesWriter.write(api, examples));
-      submitProposal.handle(
-            new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(), api.version().value(),
-                  slug.value(), List.of(file), examples.stream().map(GenerateExamplesHandler::draft).toList()));
+      submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
+            api.version().value(), slug.value(), List.of(file),
+            examples.stream().map(GenerateExamplesHandler::draft).toList(), List.of()));
    }
 
    private static ReviewItemDraft draft(Example example) {

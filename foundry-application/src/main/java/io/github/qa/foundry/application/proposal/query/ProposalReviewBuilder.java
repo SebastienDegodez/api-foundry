@@ -44,6 +44,6 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    ProposalReview build() {
       return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, pendingCount,
-            approved);
+            approved, List.of());
    }
 }

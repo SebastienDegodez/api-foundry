@@ -15,11 +15,11 @@ import java.util.Set;
  * non-REST. The real swagger-parser reader is proven by the foundry-app
  * integration tests.
  */
-final class InMemoryContractReader implements ContractReader {
+public final class InMemoryContractReader implements ContractReader {
    private final Map<String, RestContract> contracts = new HashMap<>();
    private final Set<String> nonRestDocuments = new HashSet<>();
 
-   void prepare(String documentName, RestContract contract) {
+   public void prepare(String documentName, RestContract contract) {
       contracts.put(documentName, contract);
    }
 
