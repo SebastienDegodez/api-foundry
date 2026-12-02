@@ -35,8 +35,9 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    static ProposalView of(ProposalReview review) {
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
-            review.items().stream().map(ProposalView::item).toList(), List.of(), review.pendingCount(),
-            review.approved());
+            review.items().stream().map(ProposalView::item).toList(),
+            review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList(),
+            review.pendingCount(), review.approved());
    }
 
    private static ItemView item(ProposalReview.Item item) {

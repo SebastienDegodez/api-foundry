@@ -6,6 +6,7 @@ import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ItemNote;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
@@ -34,7 +35,8 @@ public final class SubmitProposalHandler {
             new ProposedFiles(
                   command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList()));
       unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(), content,
-            command.items().stream().map(SubmitProposalHandler::pending).toList()));
+            command.items().stream().map(SubmitProposalHandler::pending).toList(),
+            command.notes().stream().map(note -> new ProposalNote(note.reason(), note.parameters())).toList()));
    }
 
    private static ReviewItem pending(ReviewItemDraft draft) {

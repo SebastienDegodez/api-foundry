@@ -7,4 +7,7 @@ import java.util.List;
  * reason ({@code UnusedDictionary}) and its parameters.
  */
 public record ProposalNoteDraft(String reason, List<String> parameters) {
+   public ProposalNoteDraft {
+      parameters = List.copyOf(parameters);
+   }
 }

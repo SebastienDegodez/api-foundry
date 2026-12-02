@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import java.util.Optional;
 
 /**
@@ -10,6 +11,12 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
    /** A schema that declares no constraint on its values. */
    public SchemaSpec(DeclaredValues declared, SchemaStructure structure) {
       this(declared, structure, SchemaConstraints.none());
+   }
+
+   /** The names of its properties and of its items' properties, at any depth. */
+   Stream<String> fieldNames() {
+      SchemaMembers members = structure.members();
+      return Stream.concat(members.properties().fieldNames(), members.items().stream().flatMap(SchemaSpec::fieldNames));
    }
 
    /** A string, or a schema that declares no type. */

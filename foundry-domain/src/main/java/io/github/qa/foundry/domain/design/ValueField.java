@@ -17,7 +17,12 @@ public record ValueField(OperationKey operation, ValuePath path, String name, Sc
     * {@code postalcode}.
     */
    String normalizedName() {
-      return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+      return normalized(name);
+   }
+
+   /** A field name in lower case, letters and digits only. */
+   static String normalized(String fieldName) {
+      return fieldName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
    }
 
    /** A property of this object field. */

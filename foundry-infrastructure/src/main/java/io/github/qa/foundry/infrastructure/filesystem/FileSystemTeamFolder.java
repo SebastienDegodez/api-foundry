@@ -13,6 +13,7 @@ import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -25,7 +26,8 @@ import java.util.stream.Stream;
  * {@code <directory>/<team space>/.foundry/} (PRD §10). Anti-Corruption Layer:
  * no YAML or file-system type leaves it. A missing folder or file reads as a
  * configuration without seed, in the default PR language and examples mode,
- * with no dictionary.
+ * with no dictionary. Dictionaries are read from disk on every call: a file
+ * changed in the repository is read again (story #55).
  */
 public final class FileSystemTeamFolder implements TeamFolder {
    private static final String FOUNDRY_FOLDER = ".foundry";
@@ -33,7 +35,9 @@ public final class FileSystemTeamFolder implements TeamFolder {
    private static final String DICTIONARIES_FOLDER = "dictionaries";
    private static final Set<String> DICTIONARY_EXTENSIONS = Set.of("csv", "yaml", "yml");
 
-   private final ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
+   private static final YAMLFactory YAML_FILES = new YAMLFactory();
+
+   private final ObjectMapper yaml = new ObjectMapper(YAML_FILES);
    private final Path directory;
 
    public FileSystemTeamFolder(Path directory) {
@@ -68,7 +72,23 @@ public final class FileSystemTeamFolder implements TeamFolder {
 
    @Override
    public List<TeamDictionary> readDictionaries(TeamSpaceId teamSpaceId) {
-      return List.of();
+      Path folder = foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER);
+      return dictionaries(teamSpaceId).stream().map(name -> dictionary(name, folder.resolve(name.value()))).toList();
+   }
+
+   private TeamDictionary dictionary(DictionaryName name, Path file) {
+      String content = readText(file);
+      return name.value().endsWith(".csv")
+            ? DictionaryFiles.csv(name, content)
+            : DictionaryFiles.yaml(name, YAML_FILES, content);
+   }
+
+   private static String readText(Path file) {
+      try {
+         return Files.readString(file, StandardCharsets.UTF_8);
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
    }
 
    private Path foundryFolder(TeamSpaceId teamSpaceId) {

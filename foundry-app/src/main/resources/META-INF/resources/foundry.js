@@ -1,4 +1,4 @@
-// Web page of stories #23, #32 and #16: show the caller's team space, load a contract,
+// Web page of stories #23, #32, #16 and #55: show the caller's team space, load a contract,
 // generate its nominal examples, show each value with its origin, accept them, approve
 // the proposal and download the ZIP. No business rule here: every decision is the
 // HTTP resources'.
@@ -13,6 +13,10 @@ const downloadLink = document.getElementById('download');
 const refusal = document.getElementById('refusal');
 const teamSpace = document.getElementById('team-space');
 const noteTexts = { NoRequiredField: 'no required field, written {}' };
+const proposalNotes = document.getElementById('proposal-notes');
+const proposalNoteTexts = {
+  UnusedDictionary: ([dictionary, field]) => `dictionary ${dictionary} unused: no field ${field} in the contract`
+};
 let proposalId = null;
 
 async function askFoundry(url, options) {
@@ -52,6 +56,13 @@ function show(proposal) {
       decision.textContent = item.decision;
       line.append(decision);
     }
+    return line;
+  }));
+  proposalNotes.replaceChildren(...proposal.notes.map(note => {
+    const line = document.createElement('li');
+    line.className = 'note';
+    const text = proposalNoteTexts[note.reason];
+    line.textContent = text ? text(note.parameters) : `${note.reason}: ${note.parameters.join(', ')}`;
     return line;
   }));
   pending.textContent = `${proposal.pendingCount} pending`;

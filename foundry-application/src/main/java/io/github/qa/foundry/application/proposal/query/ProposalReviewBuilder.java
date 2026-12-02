@@ -3,6 +3,7 @@ package io.github.qa.foundry.application.proposal.query;
 import io.github.qa.foundry.domain.proposal.Decision;
 import io.github.qa.foundry.domain.proposal.ProposalDescription;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
@@ -12,6 +13,7 @@ import java.util.List;
 /** Listens to what a proposal tells about itself and builds its review. */
 final class ProposalReviewBuilder implements ProposalDescription {
    private final List<ProposalReview.Item> items = new ArrayList<>();
+   private List<ProposalNote> notes = List.of();
    private ProposalId proposalId;
    private ProposedContent content;
    private int pendingCount;
@@ -34,6 +36,11 @@ final class ProposalReviewBuilder implements ProposalDescription {
    }
 
    @Override
+   public void notes(List<ProposalNote> proposalNotes) {
+      notes = proposalNotes;
+   }
+
+   @Override
    public void pending(int count) {
       pendingCount = count;
    }
@@ -44,7 +51,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    }
 
    ProposalReview build() {
-      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, List.of(),
+      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, notes,
             pendingCount, approved);
    }
 }

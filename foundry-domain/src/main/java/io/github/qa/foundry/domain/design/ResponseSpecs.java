@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,6 +10,11 @@ public final class ResponseSpecs {
 
    public ResponseSpecs(List<ResponseSpec> responses) {
       this.responses = List.copyOf(responses);
+   }
+
+   Stream<String> fieldNames() {
+      return responses.stream().flatMap(response -> response.content().stream())
+            .flatMap(content -> content.body().schema().stream()).flatMap(SchemaSpec::fieldNames);
    }
 
    /**

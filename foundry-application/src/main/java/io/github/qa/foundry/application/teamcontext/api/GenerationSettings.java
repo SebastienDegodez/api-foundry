@@ -11,6 +11,10 @@ import java.util.List;
  */
 public record GenerationSettings(Seed seed, ExamplesMode examples, String language,
       List<DictionaryValues> dictionaries) {
+   public GenerationSettings {
+      dictionaries = List.copyOf(dictionaries);
+   }
+
    /** The settings of a team space without dictionary. */
    public GenerationSettings(Seed seed, ExamplesMode examples, String language) {
       this(seed, examples, language, List.of());

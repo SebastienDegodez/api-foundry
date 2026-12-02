@@ -10,10 +10,12 @@ import java.util.List;
 public final class Proposal {
    private final ProposalIdentity identity;
    private final ReviewedContent reviewed;
+   private final List<ProposalNote> notes;
 
-   private Proposal(ProposalIdentity identity, ReviewedContent reviewed) {
+   private Proposal(ProposalIdentity identity, ReviewedContent reviewed, List<ProposalNote> notes) {
       this.identity = identity;
       this.reviewed = reviewed;
+      this.notes = List.copyOf(notes);
    }
 
    /**
@@ -22,8 +24,17 @@ public final class Proposal {
     */
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
          List<ReviewItem> items) {
+      return submit(id, teamSpaceId, content, items, List.of());
+   }
+
+   /**
+    * Creates a proposal from a submission whose producer also reports these notes
+    * about the proposal as a whole (story #55).
+    */
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+         List<ReviewItem> items, List<ProposalNote> notes) {
       return new Proposal(new ProposalIdentity(id, teamSpaceId),
-            new ReviewedContent(new ReviewItems(items), new Approval(content)));
+            new ReviewedContent(new ReviewItems(items), new Approval(content)), notes);
    }
 
    /**
@@ -64,6 +75,7 @@ public final class Proposal {
    /** Tells the proposal's identifier, content, items and decisions. */
    public void describeTo(ProposalDescription description) {
       description.identifiedBy(identity.id());
+      description.notes(notes);
       reviewed.describeTo(description);
    }
 }

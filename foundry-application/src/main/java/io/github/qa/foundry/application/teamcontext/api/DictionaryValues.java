@@ -7,4 +7,7 @@ import java.util.List;
  * it targets and its values as text, in file order (E1.1).
  */
 public record DictionaryValues(String name, String field, List<String> values) {
+   public DictionaryValues {
+      values = List.copyOf(values);
+   }
 }

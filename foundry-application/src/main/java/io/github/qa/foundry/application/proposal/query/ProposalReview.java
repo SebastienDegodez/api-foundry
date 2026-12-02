@@ -10,7 +10,10 @@ import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import java.util.List;
 
-/** Read model of a proposal under review (event model, slice P4). */
+/**
+ * Read model of a proposal under review (event model, slice P4): its files, its
+ * items and the notes on the proposal as a whole.
+ */
 public record ProposalReview(ProposalId proposalId, ProposalSubject subject, List<ProposedFile> files, List<Item> items,
       List<ProposalNote> notes, int pendingCount, boolean approved) {
 

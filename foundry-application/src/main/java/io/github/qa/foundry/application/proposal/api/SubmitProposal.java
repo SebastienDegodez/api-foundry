@@ -9,6 +9,10 @@ import java.util.List;
  */
 public record SubmitProposal(String proposalId, TeamSpaceId teamSpaceId, String apiName, String apiVersion,
       String fileStem, List<SubmittedFile> files, List<ReviewItemDraft> items, List<ProposalNoteDraft> notes) {
+   public SubmitProposal {
+      notes = List.copyOf(notes);
+   }
+
    /** A submission whose producer reports nothing about the whole proposal. */
    public SubmitProposal(String proposalId, TeamSpaceId teamSpaceId, String apiName, String apiVersion, String fileStem,
          List<SubmittedFile> files, List<ReviewItemDraft> items) {

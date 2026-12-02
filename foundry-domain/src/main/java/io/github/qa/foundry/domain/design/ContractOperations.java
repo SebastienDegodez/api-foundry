@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +28,10 @@ public final class ContractOperations {
 
    List<OperationKey> keys() {
       return operations.stream().map(ContractOperation::operation).toList();
+   }
+
+   Stream<String> fieldNames() {
+      return operations.stream().flatMap(operation -> operation.spec().fieldNames());
    }
 
    ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {

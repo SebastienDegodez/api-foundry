@@ -8,4 +8,7 @@ import java.util.List;
  * {@code vatNumber}); the entry point picks the text.
  */
 public record ProposalNote(String reason, List<String> parameters) {
+   public ProposalNote {
+      parameters = List.copyOf(parameters);
+   }
 }
