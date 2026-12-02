@@ -18,6 +18,11 @@ public record ProposedContent(ProposalSubject subject, Deliverables deliverables
       return deliverables.report();
    }
 
+   /** The same subject and report, delivering these files instead. */
+   ProposedContent delivering(ProposedFiles files) {
+      return new ProposedContent(subject, new Deliverables(files, report()));
+   }
+
    ArchiveName archiveName() {
       return subject.archiveName();
    }

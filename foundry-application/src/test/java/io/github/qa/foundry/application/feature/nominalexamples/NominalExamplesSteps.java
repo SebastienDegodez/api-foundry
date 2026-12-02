@@ -22,6 +22,9 @@ import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
+import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
@@ -62,8 +65,10 @@ public class NominalExamplesSteps {
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
-   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
+   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save,
+         new InMemoryDecisionJournal(), new FixedDecisionClock());
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
+         (files, rejected) -> files);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          new FixedArchiveWriter());
@@ -118,8 +123,9 @@ public class NominalExamplesSteps {
       prepareContract(contractName, rows.stream().map(row -> row.get("opération")).toList());
       generateExamples.handle(new GenerateExamples(PROPOSAL, TEAM_SPACE, contract));
       rows.stream().filter(row -> "acceptée".equals(row.get("décision")))
-            .map(row -> ContractMother.operation(row.get("opération"))).forEach(operation -> acceptItem.handle(
-                  new AcceptItem(proposalId(), TEAM_SPACE, new ReviewItemKey(operation, new ItemName(NOMINAL_ITEM)))));
+            .map(row -> ContractMother.operation(row.get("opération")))
+            .forEach(operation -> acceptItem.handle(new AcceptItem(proposalId(), TEAM_SPACE,
+                  new ReviewItemKey(operation, new ItemName(NOMINAL_ITEM)), new Reviewer("Claire"))));
    }
 
    @When("Karim approuve puis télécharge les exemples")

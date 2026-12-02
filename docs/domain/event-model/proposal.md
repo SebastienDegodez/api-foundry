@@ -7,9 +7,10 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Events | PRD |
 | --- | --- | --- | --- |
-| [Proposal review](proposal-review/README.md) | `SubmitProposal` (from Test design), `AcceptItem`, `ApproveProposal`, `RetrieveProposal` (Query), `DownloadExamplesArchive` (Query) | `ProposalSubmitted`, `ProposalItemAccepted`, `ProposalApproved` | E1.5, E1.10, E1.13 |
+| [Proposal review](proposal-review/README.md) | `SubmitProposal` (from Test design), `AcceptItem`, `RejectItem`, `ApproveProposal`, `RetrieveProposal` (Query), `DownloadExamplesArchive` (Query) | `ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved` | E1.5, E1.10, E1.13 |
+| [Decision journal](decision-journal/README.md) | `AcceptItem`, `RejectItem` (journaled), `ListDecisions` (Query) | `ProposalItemDecided` | E1.13, §11 Audit |
 | [Pull request description](pull-request-description/README.md) | `PreparePullRequestDescription` (Query) | none | E1.10, E1.21, §11 Langues |
 
 Features that add fields to `SubmitProposal` and `ProposalReview` (additions only, no new command or event): [declared errors](declared-errors/README.md) (notices), [boundary values and partitions](boundary-values-and-partitions/README.md) (algorithm, coverage report), [value resolution](value-resolution/README.md) (values and notes), [Gherkin scenarios](gherkin-scenarios/README.md) (scenario), [team dictionaries](team-dictionaries/README.md) (proposal notes).
 
-Absent proposal: every command and query on a proposal returns `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`.
+Absent proposal: every command and query on a proposal returns `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; `ListDecisions` reads the journal, not the proposal, and answers no entry instead.
