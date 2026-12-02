@@ -17,5 +17,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Team dictionaries](team-dictionaries/README.md) | Team context, Test design, Proposal and decision |
 | [LLM simulation](llm-simulation/README.md) | Test design |
 | [Gherkin scenarios](gherkin-scenarios/README.md) | Test design, Team context, Proposal and decision |
+| [Delivery preview and checks](delivery-preview/README.md) | Proposal and decision, Test design |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.
