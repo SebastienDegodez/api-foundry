@@ -65,6 +65,7 @@ public class LanguagesSteps {
    private Language claire;
    private PullRequestDescription description;
    private ApprovalRefused refusal;
+   private int shownPendingCount;
    private ProposalReview generatedInEnglish;
    private ProposalReview generatedInFrench;
 
@@ -115,6 +116,7 @@ public class LanguagesSteps {
 
    @When("^le même message, « (\\d+) exemples? en attente » à l'approbation, est affiché à chacun$")
    public void theSameMessageIsShownToEach(int pendingCount) {
+      shownPendingCount = pendingCount;
       prepareContract("API Pastry 2.0");
       generateExamples.handle(new GenerateExamples("proposal-2", teamSpace, contract));
       List<OperationKey> operations = PASTRY_OPERATIONS.stream().map(ContractMother::operation).toList();
@@ -133,7 +135,7 @@ public class LanguagesSteps {
       // The core gives one reason and its parameters to everyone; the entry point
       // writes it in each person's language (LanguagesApiIT asserts both texts).
       assertNotNull(refusal, "l'approbation est refusée");
-      assertEquals(1, refusal.pendingCount());
+      assertEquals(shownPendingCount, refusal.pendingCount());
       assertEquals(LANGUAGES.get(language), claire);
    }
 
