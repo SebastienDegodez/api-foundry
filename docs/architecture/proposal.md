@@ -118,6 +118,8 @@ Raised by the root after the state change; immutable records carrying identities
 | `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `application.proposal.api` | `ProposalRepository`, `DeliveryGate` | E1.10 |
 | `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `application.proposal.command` | `ProposalRepository`, `UnitOfWork`, `DeliveryGate`, `PullRequestForge` | E1.5, E1.10 |
 | `ReportOperationCoverage` | Query, Read Model `OperationCoverageReport` | `application.proposal.query` | `ProposalRepository` | E1.6, E5.2 |
+| `RetrieveSourceContract` | Query, Read Model `SourceContract` (optional) | `application.proposal.query` | `ProposalRepository` | E5.2 |
+| `ReportScenarioTraces` | Query, Read Model `ScenarioTraceReport` | `application.proposal.query` | `ProposalRepository` | E1.3, E5.2 |
 | `ExportDelivery` | Query, Read Model `DeliveryExport` | `application.proposal.query` | `ProposalRepository`, `DeliveryGate`, `ArchiveWriter` | E1.6, E1.10 |
 
 `DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
@@ -129,6 +131,8 @@ Raised by the root after the state change; immutable records carrying identities
 `OpenPullRequest` (E1.5) is the pull request way out. It first asks Team context whether the team space allows the base repository (`RepositoryAccess`, §11 Isolation); any other is refused with `ForgeRepositoryNotFound`, the answer of a repository the forge does not reach, before anything is approved. Then it asks `DeliveryGate` for the proposal's approved snapshot: the gate approves the proposal first when nobody has (the same approval as `ApproveProposal`, P-I1, P-I5, P-I6) and the handler commits it; then it gives `PullRequestForge` a `PullRequestDelivery` onto the base `RepositoryBranch` the person chose, and answers the forge's `OpenedPullRequest` (the pull request's address and branch). A failed check refuses the opening with `DeliveryBlocked` before the forge is called (P-I7). A refusal of the forge (`ForgePermissionMissing`, `ForgeRepositoryNotFound`, `PullRequestBranchExists`, `ForgeRulesRefused`, `ForgeUnavailable`) leaves the proposal approved: the decision stands and the archive stays downloadable. Foundry stores nothing about the pull request: the forge refuses a branch that already exists, so a second opening of the same proposal is refused, not duplicated.
 
 `ReportOperationCoverage` and `ExportDelivery` (story #31) serve a pipeline generation, run by the CLI with no person deciding items ([pipeline generation](../domain/event-model/pipeline-generation/README.md)). `OperationCoverageReport` lists, for each operation the caller gives (the contract's, in its order), the technique codes of the items that would leave (not rejected), once each in item order; it counts the operations with a `nominal` item and those with an error item (`declared-error` or `constraint-negative`, the codes Test design publishes in `ReviewItemDraft`). `ExportDelivery` asks `DeliveryGate` for the content of the proposal's `DeliveryCandidate` once the checks found no failure in it (`DeliveryCandidate.checkedWith`, refused with `DeliveryBlocked`, P-I5) and answers its `ArchiveName`, its files and their ZIP, packed by `ArchiveWriter`. It freezes nothing and raises no event: the proposal stays unapproved, so `DownloadExamplesArchive` still answers `ArchiveUnavailable` (P-I2). What a pipeline writes stays in its own workspace; it reaches a repository or Microcks only through a step a person controls (E1.5).
+
+The coverage a person sees before delivering ([coverage](../domain/event-model/coverage/README.md), E5.2) reads the same `OperationCoverageReport`: the entry point asks `RetrieveSourceContract` for the contract the proposal is designed from (the proposal tells it through `ProposalDescription.contract`), Test design's `InspectContract` for its operations, then `ReportOperationCoverage`, exactly as the CLI does, so both show the same figures. `OperationCoverageReport.coveredBy(TechniqueCode)` counts the operations a technique covers. `ReportScenarioTraces` answers `ScenarioTraceReport`: the scenarios traced to an item that would leave, on the scenarios read, the distinct references of the scenario items and the notes `UncoveredScenario` Test design submits for the scenarios nothing links. Nothing is stored and no event is raised.
 
 ### Published contract `application.proposal.api`
 
@@ -236,6 +240,9 @@ flowchart LR
   CheckDelivery --> DeliveryGate
   ReportOperationCoverage[ReportOperationCoverage: Query] --> ProposalRepository
   ReportOperationCoverage --> OperationCoverageReport[OperationCoverageReport: Read Model]
+  RetrieveSourceContract[RetrieveSourceContract: Query] --> ProposalRepository
+  ReportScenarioTraces[ReportScenarioTraces: Query] --> ProposalRepository
+  ReportScenarioTraces --> ScenarioTraceReport[ScenarioTraceReport: Read Model]
   ExportDelivery[ExportDelivery: Query] --> DeliveryGate
   ExportDelivery --> ArchiveWriter
   ExportDelivery --> DeliveryExport[DeliveryExport: Read Model]

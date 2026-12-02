@@ -61,7 +61,10 @@ import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.query.ReportOperationCoverageHandler;
+import io.github.qa.foundry.application.proposal.query.ReportScenarioTracesHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.proposal.query.RetrieveSourceContractHandler;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.app.proposal.MessagesPullRequestWording;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
@@ -354,6 +357,24 @@ public class FoundryApp {
    @Singleton
    RetrieveProposalHandler retrieveProposal(ProposalRepository proposals) {
       return new RetrieveProposalHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveSourceContractHandler retrieveSourceContract(ProposalRepository proposals) {
+      return new RetrieveSourceContractHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   ReportOperationCoverageHandler reportOperationCoverage(ProposalRepository proposals) {
+      return new ReportOperationCoverageHandler(proposals);
+   }
+
+   @Produces
+   @Singleton
+   ReportScenarioTracesHandler reportScenarioTraces(ProposalRepository proposals) {
+      return new ReportScenarioTracesHandler(proposals);
    }
 
    @Produces

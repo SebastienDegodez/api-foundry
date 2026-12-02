@@ -33,6 +33,7 @@ import io.github.qa.foundry.domain.design.ScenarioReference;
 import io.github.qa.foundry.domain.design.ScenarioRows;
 import io.github.qa.foundry.domain.proposal.ItemNote;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ScenarioProvenance;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
@@ -232,6 +233,13 @@ public class GherkinTraceabilitySteps {
    public void theReportListsTheUncoveredScenarios(String first, String second) {
       assertEquals(List.of(ScenarioReference.parse(first), ScenarioReference.parse(second)),
             coverage.uncoveredScenarios());
+   }
+
+   // The coverage of the proposal counts them among the scenarios read (E5.2)
+   @Then("^la proposition signale les scénarios non couverts « ([^»]+) » et « ([^»]+) »$")
+   public void theProposalReportsTheUncoveredScenarios(String first, String second) {
+      assertEquals(List.of(new ProposalNote("UncoveredScenario", List.of(first)),
+            new ProposalNote("UncoveredScenario", List.of(second))), review.notes());
    }
 
    private void scenario(String feature, String name, List<String> tags, List<String> steps, ScenarioRows rows) {

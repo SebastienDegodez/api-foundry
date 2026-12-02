@@ -48,6 +48,18 @@ class ProposalTest {
    private static final Ruling BY_CLAIRE = new Ruling(Verdict.accepted(), CLAIRE_AT_10_42);
 
    @Test
+   void tellsTheContractItIsDesignedFromOnlyWhenItsProducerGaveIt() {
+      SourceContract contract = new SourceContract("payment-api-2.1.yaml", "openapi: 3.0.3");
+      Proposal withContract = Proposal.submit(PROPOSAL, TEAM_SPACE,
+            new ProposedDelivery(CONTENT, Optional.of(contract)), List.of(pending(READ_PASTRY)), List.of(), List.of());
+      Proposal withoutContract = Proposal.submit(PROPOSAL, TEAM_SPACE, CONTENT, List.of(pending(READ_PASTRY)),
+            List.of(), List.of());
+
+      assertEquals(List.of(contract), contractsOf(withContract));
+      assertEquals(List.of(), contractsOf(withoutContract));
+   }
+
+   @Test
    void tellsTheNotesItsProducerReportsAboutTheWholeProposal() {
       List<String> parameters = new ArrayList<>(List.of("vat-numbers.yaml", "vatNumber"));
       ProposalNote unused = new ProposalNote("UnusedDictionary", parameters);
@@ -585,5 +597,16 @@ class ProposalTest {
       public void approved(boolean approved) {
          told.add(approved);
       }
+   }
+
+   private static List<SourceContract> contractsOf(Proposal proposal) {
+      List<SourceContract> told = new ArrayList<>();
+      proposal.describeTo(new ProposalDescription() {
+         @Override
+         public void contract(SourceContract contract) {
+            told.add(contract);
+         }
+      });
+      return told;
    }
 }
