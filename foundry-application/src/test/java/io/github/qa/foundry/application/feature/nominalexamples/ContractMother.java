@@ -32,7 +32,7 @@ import java.util.Optional;
  * declares one success response with an object schema; no value of it decides
  * an outcome the scenarios assert.
  */
-final class ContractMother {
+public final class ContractMother {
    private static final Map<String, OperationKey> OPERATIONS = Map.of("lister les pâtisseries",
          new OperationKey("GET /pastry"), "lire une pâtisserie", new OperationKey("GET /pastry/{name}"),
          "modifier une pâtisserie", new OperationKey("PATCH /pastry/{name}"), "créer une commande",
@@ -44,7 +44,7 @@ final class ContractMother {
    private ContractMother() {
    }
 
-   static OperationKey operation(String businessName) {
+   public static OperationKey operation(String businessName) {
       OperationKey key = OPERATIONS.get(businessName);
       if (key == null) {
          throw new IllegalArgumentException("Opération inconnue des scénarios : " + businessName);
@@ -52,11 +52,11 @@ final class ContractMother {
       return key;
    }
 
-   static ContractDocument document(String contractName) {
+   public static ContractDocument document(String contractName) {
       return new ContractDocument(contractName + ".yaml", "contrat " + contractName);
    }
 
-   static RestContract restContract(String contractName, List<OperationKey> operations) {
+   public static RestContract restContract(String contractName, List<OperationKey> operations) {
       int lastSpace = contractName.lastIndexOf(' ');
       String apiName = contractName.substring(0, lastSpace);
       String apiVersion = contractName.substring(lastSpace + 1);

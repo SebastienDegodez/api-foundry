@@ -9,7 +9,7 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
  * and the v1alpha1 validity of its file are proven by the foundry-app
  * integration tests.
  */
-final class FixedApiExamplesWriter implements ApiExamplesWriter {
+public final class FixedApiExamplesWriter implements ApiExamplesWriter {
    @Override
    public String write(ApiIdentity api, ExampleSet examples) {
       return "APIExamples of " + api.displayName();

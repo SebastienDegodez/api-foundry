@@ -33,7 +33,8 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    }
 
    private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {
-      return new NoticeView(notice.operation().value(), notice.reason(), Messages.text(headers, notice.reason()));
+      return new NoticeView(notice.operation().value(), notice.reason(),
+            Messages.text(Messages.of(headers), notice.reason()));
    }
 
    private static ItemView item(ProposalReview.Item item) {

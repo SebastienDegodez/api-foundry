@@ -18,6 +18,7 @@ Shared kernel `domain.shared`, owned jointly by every context:
 | --- | --- | --- |
 | `TeamSpaceId` | The team space a proposal belongs to (§11 Isolation) | Carried by every aggregate (CONTRIBUTING.md § Where code belongs). Until the team-space story (#32), the composition root supplies one default team space. |
 | `OperationKey` | A REST operation written `VERB /path`, as APIExamples `v1alpha1` indexes it (PRD §5) | Upper-case verb, one space, the contract's path template. |
+| `Language` | A language Foundry speaks: French or English (E1.21, §11 Langues) | Exactly the two supported languages; a person's preferred languages resolve to the first supported one, English otherwise. A person reads the UI, CLI and explanations in their own language; a team space writes its pull requests in its own. Never an input of generation: artefacts are never translated. |
 
 The web page and the HTTP resources of `foundry-app` are entry points, not contexts: they translate input into a command or query of one context and hold no business rule.
 
@@ -27,7 +28,7 @@ The web page and the HTTP resources of `foundry-app` are entry points, not conte
 graph LR
   OAS["OpenAPI document<br/>(external, read by a parser)"] -->|"Anti-Corruption Layer: ContractReader"| TD["Test design<br/>Core"]
   PR["Proposal and decision<br/>Supporting"] -->|"Open Host Service / Published Language: SubmitProposal"| TD
-  SK["Shared Kernel<br/>TeamSpaceId, OperationKey"] -.- TD
+  SK["Shared Kernel<br/>TeamSpaceId, OperationKey, Language"] -.- TD
   SK -.- PR
 ```
 
@@ -37,7 +38,7 @@ Arrows point from upstream to downstream.
 | --- | --- | --- |
 | OpenAPI document → Test design | Anti-Corruption Layer | Test design is Core: no parser type enters it. The `ContractReader` gateway translates an OpenAPI 3.x document into the design's own contract model and refuses any other contract kind (E1.11). |
 | Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile`, `ReviewItemDraft` and `SubmittedNotice`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
-| All contexts | Shared Kernel `domain.shared` | Isolation by team space and the REST operation key are the same concept everywhere. Changing either changes every context. |
+| All contexts | Shared Kernel `domain.shared` | Isolation by team space, the REST operation key and the language are the same concept everywhere. Changing any of them changes every context. |
 
 ## Context of each story
 
@@ -45,3 +46,4 @@ Arrows point from upstream to downstream.
 | --- | --- | --- |
 | #23 EP-001-S01 — nominal examples ZIP from an OpenAPI | Test design, Proposal and decision | Contract inspection and nominal generation (Test design), the `Proposal` aggregate with acceptance and approval and the examples archive of an approved proposal (Proposal and decision). |
 | #10 EP-001-S05 — declared errors and one negative per constraint | Test design, Proposal and decision | The technique extension point, the `declared-error` and `constraint-negative` techniques and the design notices (Test design); the notices a proposal carries to its review, added to the published language of `SubmitProposal` (Proposal and decision). |
+| #30 EP-001-S10 — Foundry in French or English | Proposal and decision, shared kernel | `Language` in the shared kernel; the pull request description of a proposal in the team space's language (`PreparePullRequestDescription`, gateway `PullRequestLanguages`). The entry points read the user's choice (`Accept-Language`), resolve it with `Language` and pick the message files (CONTRIBUTING.md § Where code belongs, row « User-facing text »). |
