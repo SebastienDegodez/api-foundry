@@ -25,4 +25,9 @@ final class InMemoryProposals implements ProposalRepository {
       proposals.removeIf(stored -> stored.sharesIdentityWith(proposal));
       proposals.add(proposal);
    }
+
+   @Override
+   public List<Proposal> allIn(TeamSpaceId teamSpaceId) {
+      return proposals.stream().filter(proposal -> proposal.belongsTo(teamSpaceId)).toList();
+   }
 }

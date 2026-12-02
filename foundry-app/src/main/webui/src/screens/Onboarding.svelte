@@ -189,26 +189,26 @@
   .heading {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 1em;
     align-items: flex-start;
     justify-content: space-between;
-    margin-bottom: 1rem;
+    margin-bottom: 1em;
   }
   .intro h2 {
-    font-size: 1.25rem;
+    font-size: 1.25em;
   }
   .intro p {
-    margin: 0.3rem 0 0;
+    margin: 0.3em 0 0;
   }
   .actions {
     display: flex;
-    gap: 0.6rem;
+    gap: 0.6em;
   }
   button, .button {
     font: inherit;
     font-weight: 600;
-    font-size: 0.9rem;
-    padding: 0.5rem 1rem;
+    font-size: 0.9em;
+    padding: 0.5em 1em;
     border-radius: 4px;
     cursor: pointer;
     text-decoration: none;
@@ -227,14 +227,14 @@
   .steps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 1em;
     align-items: start;
   }
   .step {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 1rem 1.25rem 1.25rem;
+    padding: 1em 1.25em 1.25em;
   }
   .step.wide {
     grid-column: 1 / -1;
@@ -242,29 +242,29 @@
   .step header {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
+    gap: 0.75em;
+    margin-bottom: 0.75em;
   }
   .step h3 {
-    font-size: 1.15rem;
+    font-size: 1.15em;
     margin-right: auto;
   }
   .number {
     display: inline-grid;
     place-items: center;
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 1.7em;
+    height: 1.7em;
     border-radius: 50%;
     background: var(--soft);
-    font-size: 0.85rem;
+    font-size: 0.85em;
     font-weight: 600;
   }
   .chip {
-    font-size: 0.75rem;
+    font-size: 0.75em;
     color: var(--muted);
     border: 1px solid var(--muted);
     border-radius: 999px;
-    padding: 0.15rem 0.6rem;
+    padding: 0.15em 0.6em;
   }
   .chip.optional {
     border-style: dashed;
@@ -277,24 +277,24 @@
     content: '✓ ';
   }
   .recorded {
-    margin: 0.6rem 0 0;
-    font-size: 0.9rem;
+    margin: 0.6em 0 0;
+    font-size: 0.9em;
     color: var(--ink);
   }
   .field {
     display: block;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    margin: 0.6rem 0 0.35rem;
+    margin: 0.6em 0 0.35em;
   }
   input:not([type='radio']) {
     font: inherit;
     width: 100%;
     box-sizing: border-box;
-    padding: 0.55rem 0.75rem;
+    padding: 0.55em 0.75em;
     border: 1px solid var(--muted);
     border-radius: 4px;
     background: var(--soft);
@@ -304,63 +304,63 @@
     font-family: var(--mono);
   }
   .hint {
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--muted);
-    margin: 0.6rem 0 0;
+    margin: 0.6em 0 0;
   }
   .text {
-    margin: 0.2rem 0 0.5rem;
+    margin: 0.2em 0 0.5em;
   }
   .muted {
     color: var(--muted);
   }
   #contracts-found {
-    margin: 0.6rem 0 0;
-    font-size: 0.9rem;
+    margin: 0.6em 0 0;
+    font-size: 0.9em;
   }
   .choice {
     display: flex;
-    gap: 0.75rem;
+    gap: 0.75em;
     align-items: flex-start;
-    margin: 0.5rem 0 0.75rem;
+    margin: 0.5em 0 0.75em;
     cursor: pointer;
   }
   .choice small {
     display: block;
     color: var(--muted);
-    font-size: 0.82rem;
+    font-size: 0.82em;
   }
   .row {
     display: flex;
-    gap: 0.5rem;
-    margin-top: 0.9rem;
+    gap: 0.5em;
+    margin-top: 0.9em;
   }
   .collector {
     background: var(--soft);
     border: 1px solid var(--line);
     border-radius: 4px;
-    padding: 0.75rem 1rem;
-    font-size: 0.85rem;
-    margin: 0 0 0.75rem;
+    padding: 0.75em 1em;
+    font-size: 0.85em;
+    margin: 0 0 0.75em;
     white-space: pre-wrap;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 0.75rem;
-    font-size: 0.9rem;
+    margin-top: 0.75em;
+    font-size: 0.9em;
   }
   th {
     text-align: left;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 0.75rem;
+    padding: 0.75em;
     border-bottom: 1px solid var(--line);
   }
   td {
-    padding: 0.75rem;
+    padding: 0.75em;
     border-bottom: 1px solid var(--line);
   }
   @media (max-width: 760px) {
