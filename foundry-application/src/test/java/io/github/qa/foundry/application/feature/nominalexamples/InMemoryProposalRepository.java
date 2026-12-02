@@ -12,7 +12,7 @@ import java.util.Optional;
  * In-memory proposal store of the acceptance tests (internal gateway, in-memory
  * by policy).
  */
-final class InMemoryProposalRepository implements ProposalRepository {
+public final class InMemoryProposalRepository implements ProposalRepository {
    private final List<Proposal> proposals = new ArrayList<>();
 
    @Override

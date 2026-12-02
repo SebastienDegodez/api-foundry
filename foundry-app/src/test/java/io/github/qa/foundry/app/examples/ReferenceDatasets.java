@@ -11,8 +11,8 @@ import java.nio.file.Path;
  * The versioned reference datasets of story #23, under
  * {@code src/test/resources/reference/}.
  */
-final class ReferenceDatasets {
-   static final String PASTRY_CONTRACT = "reference/api-pastry-2.0/api-pastry-2.0.yaml";
+public final class ReferenceDatasets {
+   public static final String PASTRY_CONTRACT = "reference/api-pastry-2.0/api-pastry-2.0.yaml";
    static final String PASTRY_EXPECTED_EXAMPLES = "reference/api-pastry-2.0/expected/examples/api-pastry-2.0.examples.yaml";
    static final String ASYNCAPI_ORDER_EVENTS = "reference/non-rest/order-events.yaml";
    static final String SWAGGER_PASTRY = "reference/non-rest/pastry-swagger-2.0.yaml";
@@ -21,7 +21,7 @@ final class ReferenceDatasets {
    private ReferenceDatasets() {
    }
 
-   static Path path(String resource) {
+   public static Path path(String resource) {
       try {
          return Path.of(ReferenceDatasets.class.getClassLoader().getResource(resource).toURI());
       } catch (URISyntaxException e) {

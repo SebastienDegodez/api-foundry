@@ -40,6 +40,9 @@ The `foundry-app` and `foundry-cli` modules are composition roots. The CLI modul
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
 cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23.
+User-facing text lives in one message file per language (French, English) of `foundry-app`; the web page reads its
+labels from them in the language its user chose, and a pull request description is written in its team space's
+language (story #30).
 
 Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 
@@ -49,7 +52,8 @@ ArchUnit tests in `foundry-app` verify that:
 
 - the domain does not depend on application, infrastructure, either entry point, or Quarkus;
 - application code does not depend on infrastructure, either entry point, or Quarkus;
-- infrastructure does not depend on either entry point.
+- infrastructure does not depend on either entry point;
+- the domain and application do not format user-facing text (no `ResourceBundle` or `MessageFormat`): they return a reason and its parameters.
 
 The test imports the domain, application, and infrastructure packages only; `foundry-app` has no dependency on `foundry-cli`, so CLI classes are not checked yet.
 
