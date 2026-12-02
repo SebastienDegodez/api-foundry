@@ -91,6 +91,16 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Fetch the mutation plugin
+        # Maven Central sometimes answers 429 to runners; the cache restored from the
+        # verify job does not hold PIT, so fetch it with retries before mutating.
+        # The plugin is configured with skip=true, so this only resolves it.
+        run: |
+          for attempt in 1 2 3 4; do
+            mvn -B -ntp -q -U -pl foundry-domain org.pitest:pitest-maven:mutationCoverage && exit 0
+            sleep $((attempt * 30))
+          done
+          exit 1
       - name: Mutate core classes changed since the base branch
         env:
           BASE_REF: ${{ github.base_ref }}
