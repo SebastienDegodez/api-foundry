@@ -9,9 +9,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
- * The order of PRD §9 against a rank no story of EP-001-S04 supplies (the
- * dictionary, story #55): branch_unreachable_via_AC of the test plan. The
- * dictionary value 9.90 is the one AC-01 names.
+ * The order of PRD §9 with a stand-in rank-3 source, written by story #16
+ * before the dictionaries existed: branch_unreachable_via_AC of its test plan.
+ * The dictionary value 9.90 is the one its AC-01 names; since story #55 the
+ * real rank 3 ({@link TeamDictionaries}) is proven by value-resolution.feature
+ * S1 and dictionaries.feature.
  */
 class ValueResolutionTest {
    private static final ValueResolution CONTRACT_AND_GENERATORS = ValueResolution.of(new Seed("4211"),

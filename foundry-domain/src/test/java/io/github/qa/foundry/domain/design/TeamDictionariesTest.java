@@ -89,6 +89,15 @@ class TeamDictionariesTest {
    }
 
    @Test
+   void twoDictionariesWithTheSameValuesDrawApart() {
+      List<String> names = IntStream.range(0, 50).mapToObj(index -> "name-" + index).toList();
+      ValueField name = field("name", scalar("string"));
+
+      assertNotEquals(dictionaries(new ValueDictionary("a.csv", "name", names)).valueOf(name).orElseThrow().value(),
+            dictionaries(new ValueDictionary("b.csv", "name", names)).valueOf(name).orElseThrow().value());
+   }
+
+   @Test
    void aDictionaryOfRankThreeAnswersAfterTheContract() {
       assertEquals(ValueRank.DICTIONARY, dictionaries().rank());
    }
