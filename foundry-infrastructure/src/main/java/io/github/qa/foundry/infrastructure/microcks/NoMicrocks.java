@@ -5,6 +5,7 @@ import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * No Microcks configured ({@code foundry.microcks.url} unset): its APIs cannot
@@ -18,7 +19,7 @@ public final class NoMicrocks implements MicrocksContracts {
    }
 
    @Override
-   public ContractDocument contractOf(ApiIdentity api) {
+   public Optional<ContractDocument> contractOf(ApiIdentity api) {
       throw new MicrocksUnavailable();
    }
 }

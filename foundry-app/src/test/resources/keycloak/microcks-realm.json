@@ -1,0 +1,42 @@
+{
+  "realm": "microcks",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 5,
+  "eventsEnabled": true,
+  "eventsExpiration": 3600,
+  "enabledEventTypes": ["CLIENT_LOGIN", "CLIENT_LOGIN_ERROR"],
+  "roles": {
+    "client": {
+      "microcks-app": [
+        { "name": "user" },
+        { "name": "manager" },
+        { "name": "admin" }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "microcks-app",
+      "enabled": true,
+      "bearerOnly": true
+    },
+    {
+      "clientId": "foundry-reader",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "foundry-reader-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-foundry-reader",
+      "enabled": true,
+      "serviceAccountClientId": "foundry-reader",
+      "clientRoles": { "microcks-app": ["user"] }
+    }
+  ]
+}

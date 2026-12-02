@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 class MicrocksContractsConnectorIT {
    private static final ApiIdentity PASTRY = ApiIdentity.of("API Pastry", "2.0");
    private static final Duration TIMEOUT = Duration.ofSeconds(2);
-   private static final MicrocksServiceAccount READER = new MicrocksServiceAccount("foundry-reader", "");
+   private static final MicrocksServiceAccount READER = MicrocksServiceAccount.anonymous();
 
    // AC-03 — Le connecteur est prouvé contre un vrai Microcks
    @Test
@@ -43,7 +43,7 @@ class MicrocksContractsConnectorIT {
       MicrocksRestContracts connector = new MicrocksRestContracts(url, TIMEOUT, READER);
 
       assertTrue(connector.importedApis().contains(PASTRY), "Microcks offers API Pastry 2.0");
-      ContractDocument contract = connector.contractOf(PASTRY);
+      ContractDocument contract = connector.contractOf(PASTRY).orElseThrow();
 
       assertEquals(Files.readString(ReferenceDatasets.path(ImportedContracts.PASTRY_CONTRACT), StandardCharsets.UTF_8),
             contract.content());

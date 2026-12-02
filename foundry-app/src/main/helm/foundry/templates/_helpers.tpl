@@ -24,11 +24,12 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 /var/run/secrets/foundry/github-app
 {{- end -}}
 
-{{/* Directory where the OIDC client secret of the existing Secret is mounted. */}}
+{{/* Directory where the Microcks service account's client secret of the existing Secret is mounted. */}}
 {{- define "foundry.microcksSecretDir" -}}
 /var/run/secrets/foundry/microcks
 {{- end -}}
 
+{{/* Directory where the OIDC client secret of the existing Secret is mounted. */}}
 {{- define "foundry.oidcSecretDir" -}}
 /var/run/secrets/foundry/oidc
 {{- end -}}

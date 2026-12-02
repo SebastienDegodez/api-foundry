@@ -79,6 +79,10 @@ spec:
               value: {{ . | quote }}
             {{- end }}
             # Read-only service account of Microcks (E1.1): Foundry only reads its imported APIs.
+            {{- with .Values.microcks.tokenUrl }}
+            - name: FOUNDRY_MICROCKS_TOKEN_URL
+              value: {{ . | quote }}
+            {{- end }}
             - name: FOUNDRY_MICROCKS_CLIENT_ID
               value: {{ .Values.microcks.clientId | quote }}
             {{- if .Values.microcks.existingSecret }}

@@ -2,7 +2,6 @@ package io.github.qa.foundry.infrastructure.microcks;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
-import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -13,6 +12,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.StreamSupport;
 
 /**
@@ -39,9 +39,12 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    }
 
    @Override
-   public ContractDocument contractOf(ApiIdentity api) {
-      JsonNode service = restServices().stream().filter(candidate -> identity(candidate).equals(api)).findFirst()
-            .orElseThrow(() -> new ImportedApiNotFound(api));
+   public Optional<ContractDocument> contractOf(ApiIdentity api) {
+      return restServices().stream().filter(candidate -> identity(candidate).equals(api)).findFirst()
+            .map(service -> contract(service, api));
+   }
+
+   private ContractDocument contract(JsonNode service, ApiIdentity api) {
       JsonNode resources = reads
             .get("/api/resources/service/" + URLEncoder.encode(service.path("id").asText(), StandardCharsets.UTF_8));
       JsonNode contract = elements(resources).stream()

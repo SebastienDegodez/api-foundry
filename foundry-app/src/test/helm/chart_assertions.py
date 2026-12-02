@@ -92,6 +92,8 @@ check(env.get("FOUNDRY_OIDC_CLIENT_ID") == "microcks-foundry", f"oidc client id:
 mounted_secret_file("microcks", "foundry-microcks-reader", "client-secret", "client-secret",
                     "FOUNDRY_MICROCKS_CLIENT_SECRET_PATH")
 check(env.get("FOUNDRY_MICROCKS_CLIENT_ID") == "foundry-reader", f"microcks client id: {env}")
+check(env.get("FOUNDRY_MICROCKS_TOKEN_URL") == "https://sso.example/realms/microcks/protocol/openid-connect/token",
+      f"microcks token url: {env}")
 team_spaces = volumes.get("team-spaces", {})
 check(team_spaces.get("persistentVolumeClaim") == {"claimName": "foundry-team-spaces"}, f"team spaces: {team_spaces}")
 check(mounts.get("team-spaces", {}).get("readOnly") is True, f"team spaces mount: {mounts.get('team-spaces')}")
@@ -104,7 +106,7 @@ check(values.get("githubApp") == {"existingSecret": "", "privateKeyKey": "privat
 check(values.get("oidc") == {"authServerUrl": "", "clientId": "microcks-foundry", "existingSecret": "",
                              "clientSecretKey": "client-secret"},
       f"oidc values must name a Secret and a key only: {values.get('oidc')}")
-check(values.get("microcks") == {"url": "", "clientId": "foundry-reader", "existingSecret": "",
+check(values.get("microcks") == {"url": "", "tokenUrl": "", "clientId": "foundry-reader", "existingSecret": "",
                                  "clientSecretKey": "client-secret"},
       f"microcks values must name a Secret and a key only: {values.get('microcks')}")
 
@@ -116,6 +118,7 @@ check("FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH" not in no_secret_env, "no key path w
 check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
 check("FOUNDRY_MICROCKS_CLIENT_SECRET_PATH" not in no_secret_env,
       "no Microcks client secret path without microcks.existingSecret")
+check("FOUNDRY_MICROCKS_TOKEN_URL" not in no_secret_env, "no Microcks token endpoint without microcks.tokenUrl")
 no_secret_team_spaces = [volume for volume in no_secret_pod.get("volumes", []) if volume["name"] == "team-spaces"]
 check(no_secret_team_spaces == [{"name": "team-spaces", "emptyDir": {}}],
       f"team spaces default to an empty directory: {no_secret_team_spaces}")

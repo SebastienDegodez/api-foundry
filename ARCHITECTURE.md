@@ -118,8 +118,9 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   registers anything in Microcks, so Microcks starts without Foundry.
 - **Microcks contracts (E1.1).** Foundry reads the APIs Microcks already imported through its REST API, with `GET`
   requests only, as a read-only service account: `microcks.clientId` (`foundry-reader` by default), whose secret is the
-  key `microcks.clientSecretKey` of the existing Secret `microcks.existingSecret`. When Microcks is protected by
-  Keycloak, Foundry learns it from Microcks (`/api/keycloak/config`) and takes a client-credentials token there. A
+  key `microcks.clientSecretKey` of the existing Secret `microcks.existingSecret`. When Keycloak protects Microcks,
+  Foundry takes a client-credentials token at `microcks.tokenUrl`, set explicitly and never learned from Microcks
+  (HTTPS whenever a secret is set). A
   Microcks that does not answer is reported as « Microcks indisponible » on the page; every other contract source stays
   usable.
 - Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)

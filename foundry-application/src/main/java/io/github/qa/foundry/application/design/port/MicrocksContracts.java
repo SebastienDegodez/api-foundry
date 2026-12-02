@@ -3,6 +3,7 @@ package io.github.qa.foundry.application.design.port;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The APIs Microcks has already imported, read as input contracts (E1.1).
@@ -15,9 +16,9 @@ public interface MicrocksContracts {
    List<ApiIdentity> importedApis();
 
    /**
-    * The contract of one imported API, as Microcks imported it; refuses with
-    * {@link ImportedApiNotFound} when Microcks holds no such REST API, or with
-    * {@link ContractNotSupported} when it holds no OpenAPI contract for it.
+    * The contract of one imported API, as Microcks imported it; empty when
+    * Microcks holds no such REST API. Refuses with {@link ContractNotSupported}
+    * when it holds no OpenAPI contract for it.
     */
-   ContractDocument contractOf(ApiIdentity api);
+   Optional<ContractDocument> contractOf(ApiIdentity api);
 }

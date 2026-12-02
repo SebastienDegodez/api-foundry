@@ -138,8 +138,9 @@ public class FoundryApp {
    MicrocksContracts microcksContracts(@ConfigProperty(name = "foundry.microcks.url") Optional<String> url,
          @ConfigProperty(name = "foundry.microcks.timeout", defaultValue = "2s") Duration timeout,
          @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,
-         @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret) {
-      MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(clientId, clientSecret);
+         @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret,
+         @ConfigProperty(name = "foundry.microcks.token-url") Optional<URI> tokenUrl) {
+      MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
       return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader))
             .orElseGet(NoMicrocks::new);
    }

@@ -22,6 +22,7 @@ oidc=(--set oidc.authServerUrl=https://sso.example/realms/foundry)
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
   --set ingress.host=foundry.preprod.example \
   --set microcks.url=http://microcks.microcks:8080 \
+  --set microcks.tokenUrl=https://sso.example/realms/microcks/protocol/openid-connect/token \
   --set microcks.existingSecret=foundry-microcks-reader >"$out/install.yaml"
 
 # Without any Secret: Foundry runs without a GitHub App key, as a public OIDC client.
