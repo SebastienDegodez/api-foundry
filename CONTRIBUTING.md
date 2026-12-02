@@ -62,6 +62,16 @@ mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
 
 Tests need neither: they run with `@TestSecurity` identities and the team folders of `foundry-app/src/test/resources/team-spaces/`.
 
+Run the CLI on a contract, from a folder holding the team space's `.foundry/` (its seed at least); the exit code is `0`
+when the artefacts are valid, `2` when a check fails, `64` on a usage error, `1` when the generation cannot run:
+
+```shell
+mvn -B -DskipTests package
+java -jar foundry-cli/target/foundry-cli.jar generate --contract openapi.yaml --out zip --output-directory build/foundry
+# An API already imported in Microcks (read-only, as the server reads it)
+java -jar foundry-cli/target/foundry-cli.jar generate --contract "microcks:Order API:1.0" --microcks-url http://localhost:8585
+```
+
 Run the incremental core mutation gate:
 
 ```shell
