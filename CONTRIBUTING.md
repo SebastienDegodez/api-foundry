@@ -82,7 +82,7 @@ Find the bounded context first in the [context map](docs/architecture/context-ma
 | Adapter | `infrastructure.<technology>` or `infrastructure.persistence.<context>` | Translates external models at the boundary (anticorruption layer). |
 | HTTP resource, CLI command | `foundry-app` or `foundry-cli` | Translate input into a command or query; no business rule. |
 | Web page (until the `<microcks-foundry>` web component) | `foundry-app/src/main/resources/META-INF/resources` | Static HTML and JavaScript calling the HTTP resources; no business rule. |
-| User-facing text | message files of `foundry-app` and `foundry-cli`, one per language (French, English) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). |
+| User-facing text | message files of `foundry-app` and `foundry-cli`, one per language: `i18n/messages.properties` (English) and `i18n/messages_fr.properties` (French) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). Both files hold the same keys, checked by a test. Web page labels are keys `ui.*`, served by `GET /api/messages`. A person's language is the one they chose, sent as `Accept-Language` (first supported, English otherwise); a pull request's language is its team space's. Artefacts are never translated (§11 Langues). |
 | Plugin contract | `foundry-plugin-api` | Java platform only; no domain type; semantic versioning. |
 
 ## Naming

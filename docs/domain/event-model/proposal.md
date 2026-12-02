@@ -93,3 +93,30 @@ Trigger: a person downloading the archive of an approved proposal. A pure read o
 Refusal: an absent proposal returns `ProposalNotFound`; a found proposal with no approved snapshot returns the error result `ArchiveUnavailable`. Neither changes state nor raises an event.
 
 Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamples file valid against `v1alpha1`), the `ArchiveUnavailable` error result before approval.
+
+## Story #30 — the pull request description in the team's language
+
+```mermaid
+timeline
+  title Proposal and decision — story #30
+  section Command
+    PreparePullRequestDescription : Query, raises no event
+  section Event
+    none : a description is read, not recorded
+  section Read Model
+    PullRequestDescription : team language, subject, file paths, item count
+```
+
+### Slice P6 — Prepare the pull request description (AC-02; E1.10, E1.21, §11 Langues)
+
+Trigger: a person preparing the pull request of a proposal. The language is the team space's, answered by the gateway `PullRequestLanguages`; the person's own language is not an input.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Prior state | Domain Event | `ProposalSubmitted` | see P1 |
+| Trigger | Query | `PreparePullRequestDescription` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `PullRequestDescription` | `Language: Language`, `Subject: ProposalSubject`, `FilePaths: list of text`, `ItemCount: count` |
+
+Refusal: an absent proposal returns `ProposalNotFound`. It changes no state and raises no event.
+
+Observed: `PullRequestDescription.Language` (the team space's, whatever the person's), `PullRequestDescription.FilePaths` (the repository paths, never translated).
