@@ -58,7 +58,7 @@ class ReviewCommandsJourneyIT {
       Run rejected = foundry("review", "reject", "--proposal", proposal, "--item", "1", "--reason", "doublon");
       assertEquals(0, rejected.exitCode(), rejected.errors());
       assertTrue(rejected.output().startsWith("#1  rejected  "), rejected.output());
-      for (int number = 2; number <= items; number++) {
+      for (long number = 2; number <= items; number++) {
          assertEquals(0,
                foundry("review", "accept", "--proposal", proposal, "--item", String.valueOf(number)).exitCode());
       }
