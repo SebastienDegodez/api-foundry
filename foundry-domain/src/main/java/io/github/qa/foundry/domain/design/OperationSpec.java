@@ -45,14 +45,15 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
    }
 
    /**
-    * The nominal request with the field set to the value, and the response the
-    * value takes: the nominal response for a valid value, the validation error
-    * response for an invalid one; none when the operation declares no such
-    * response.
+    * The nominal request with the field set to the value, as {@code designed}
+    * traces it, and the response the value takes: the nominal response for a valid
+    * value, the validation error response for an invalid one; none when the
+    * operation declares no such response.
     */
-   Optional<ExampleExchange> exchangeWith(RequestField field, DesignedValue value, ExampleValues values) {
-      return response(value).map(response -> new ExampleExchange(request.requestWith(field, value.value(), values),
-            response.nominal(values)));
+   Optional<ExampleExchange> exchangeWith(RequestField field, DesignedValue value, ResolvedValue designed,
+         ExampleValues values) {
+      return response(value).map(
+            response -> new ExampleExchange(request.requestWith(field, designed, values), response.nominal(values)));
    }
 
    boolean declaresValidationError() {

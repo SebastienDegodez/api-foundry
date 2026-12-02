@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * One rank of the value resolution of PRD §9: the value it gives a field, if
@@ -12,4 +13,12 @@ public interface ValueSource {
    ValueRank rank();
 
    Optional<ResolvedValue> valueOf(ValueField field);
+
+   /**
+    * Its other values for the field, for a path parameter whose first value
+    * another example of its operation already took (PRD §5); none by default.
+    */
+   default Stream<ResolvedValue> alternativesOf(ValueField field) {
+      return Stream.empty();
+   }
 }

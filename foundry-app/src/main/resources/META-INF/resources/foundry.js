@@ -14,6 +14,7 @@ const review = document.getElementById('review');
 const items = document.getElementById('items');
 const uncovered = document.getElementById('uncovered');
 const notices = document.getElementById('notices');
+const noticesHeading = document.getElementById('notices-heading');
 const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
@@ -65,7 +66,7 @@ async function speak(language) {
 function showTeamSpace() {
   if (teamSpaceSettings) {
     teamSpace.textContent = label('ui.teamSpace.settings', teamSpaceSettings.teamSpace,
-      teamSpaceSettings.seed ?? '—', teamSpaceSettings.examples);
+      teamSpaceSettings.seed ?? '—', label(`ui.examplesMode.${teamSpaceSettings.examples}`));
   }
 }
 
@@ -95,7 +96,8 @@ function generationForm() {
 }
 
 function citation(entry) {
-  return entry.algorithm ? `${entry.technique}, ${entry.algorithm}` : entry.technique;
+  const technique = label(`ui.technique.${entry.technique}`);
+  return entry.algorithm ? `${technique}, ${entry.algorithm}` : technique;
 }
 
 function show(proposal) {
@@ -136,9 +138,10 @@ function show(proposal) {
   }));
   notices.replaceChildren(...proposal.notices.map(notice => {
     const line = document.createElement('li');
-    line.textContent = `${notice.operation}: ${notice.message}`;
+    line.textContent = label('ui.notice', notice.operation, notice.message);
     return line;
   }));
+  noticesHeading.hidden = proposal.notices.length === 0;
   pending.textContent = label('ui.pending', proposal.pendingCount);
   downloadLink.hidden = !proposal.approved;
   downloadLink.href = proposal.approved ? `/api/proposals/${encodeURIComponent(proposalId)}/archive` : '';
@@ -150,7 +153,7 @@ function provenance(item) {
   list.className = 'values';
   list.append(...item.values.map(value => {
     const line = document.createElement('li');
-    line.textContent = `${value.path} = ${value.value} (${value.origin})`;
+    line.textContent = `${value.path} = ${value.value} (${value.originText})`;
     return line;
   }), ...item.notes.map(note => {
     const line = document.createElement('li');

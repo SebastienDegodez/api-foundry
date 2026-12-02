@@ -7,9 +7,11 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Resolves a field with the {@link ValueResolution}; an object without a value
- * of its own is made of its properties' values, an array of its items' values.
- * In required-only mode (E1.16) an object is always made of its required
+ * Resolves a field with the {@link ValueResolution}; a response field first
+ * reuses the value its request gave the field of the same name, when its own
+ * schema accepts that value (E1.8). An object without a value of its own is
+ * made of its properties' values, an array of its items' values. In
+ * required-only mode (E1.16) an object is always made of its required
  * properties only, and one that requires none is noted {@code NoRequiredField}.
  */
 final class ValueComposer {
@@ -24,8 +26,25 @@ final class ValueComposer {
    Optional<ExampleValue> resolve(ValueField field) {
       SchemaStructure structure = field.schema().structure();
       boolean composedOnly = resolution.requiredOnly() && structure.isComposite();
-      Optional<ResolvedValue> resolved = composedOnly ? Optional.empty() : resolution.resolve(field);
+      Optional<ResolvedValue> resolved = composedOnly
+            ? Optional.empty()
+            : recorder.recorded(field.path().requestCounterparts())
+                  .filter(requested -> field.schema().accepts(requested.value())).or(() -> resolution.resolve(field));
       return resolved.map(value -> recorder.record(field.path(), value)).or(() -> composed(field, structure));
+   }
+
+   /** The value a technique sets at {@code path}, traced to that technique. */
+   ExampleValue designed(ValuePath path, ResolvedValue designed) {
+      return recorder.replace(path, designed);
+   }
+
+   /**
+    * The value a technique sets on a parameter, traced to that technique and, for
+    * a path parameter, taken from the other examples of its operation (PRD §5).
+    */
+   ExampleValue designed(ValueField parameter, ResolvedValue designed) {
+      resolution.take(parameter, designed.value());
+      return recorder.replace(parameter.path(), designed);
    }
 
    /** A value the contract declares where no schema describes it. */

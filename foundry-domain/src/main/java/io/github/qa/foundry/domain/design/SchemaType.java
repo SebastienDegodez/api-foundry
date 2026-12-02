@@ -57,6 +57,18 @@ public record SchemaType(String name, String format) {
             .map(pattern -> text);
    }
 
+   /**
+    * Whether a value as JSON is one of this type: a JSON string for a string, a
+    * JSON integer, number or boolean for those types; any value for an untyped
+    * schema, an object or an array.
+    */
+   boolean admits(ExampleValue value) {
+      if (isText()) {
+         return name == null || value.isText();
+      }
+      return Optional.ofNullable(scalarPattern()).map(pattern -> pattern.matcher(value.json()).matches()).orElse(true);
+   }
+
    private Pattern scalarPattern() {
       return switch (name) {
          case INTEGER -> INTEGER_TEXT;

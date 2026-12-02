@@ -26,12 +26,13 @@ public final class ExampleDesigner {
 
    /**
     * What its techniques design for the contract, each value resolved with
-    * {@code resolution} (E1.8), less the examples asking for a stream the
-    * operation does not describe (E1.4).
+    * {@code resolution} (E1.8), each example of an operation with its own path
+    * parameters (PRD §5), less the examples asking for a stream the operation does
+    * not describe (E1.4).
     */
    public ExampleDesign design(RestContract contract, ValueResolution resolution) {
-      return contract.design(operation -> operation
-            .withoutUndescribedStream(techniques.stream().map(technique -> technique.design(operation, resolution))
-                  .reduce(ExampleDesign.none(), ExampleDesign::plus)));
+      ValueResolution design = resolution.renewed();
+      return contract.design(operation -> operation.withoutUndescribedStream(techniques.stream()
+            .map(technique -> technique.design(operation, design)).reduce(ExampleDesign.none(), ExampleDesign::plus)));
    }
 }

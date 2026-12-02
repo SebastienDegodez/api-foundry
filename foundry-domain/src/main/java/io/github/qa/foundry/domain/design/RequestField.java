@@ -19,14 +19,6 @@ public record RequestField(FieldPosition position, SchemaSpec schema) {
       return position.isInBody();
    }
 
-   /**
-    * The traces of an example that sets this field to a designed value: none for
-    * the field, whose value no source resolved.
-    */
-   ValueTraces keptFrom(ValueTraces traces) {
-      return traces.without(valuePath());
-   }
-
    /** Where the field sits in an example's request. */
    ValuePath valuePath() {
       return position.valuePath();
