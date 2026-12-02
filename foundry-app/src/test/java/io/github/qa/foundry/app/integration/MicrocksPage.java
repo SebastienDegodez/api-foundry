@@ -4,6 +4,9 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+import io.github.qa.foundry.app.examples.ReferenceDatasets;
+import io.github.qa.foundry.app.review.ReviewScreen;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -39,8 +42,7 @@ final class MicrocksPage {
       page.waitForURL(Pattern.compile("^http://keycloak:.*"));
       page.getByLabel("Username or email").fill(MicrocksHost.CLAIRE);
       page.getByLabel("Password", new Page.GetByLabelOptions().setExact(true)).fill(MicrocksHost.CLAIRE);
-      page.getByRole(com.microsoft.playwright.options.AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign In"))
-            .click();
+      page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sign In")).click();
       page.waitForURL(MicrocksHost.microcks() + "/**");
       page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
       return new MicrocksPage(page);
@@ -53,6 +55,21 @@ final class MicrocksPage {
       }
       page.locator(".nav-pf-vertical a", new Page.LocatorOptions().setHasText("Foundry")).click();
       return page.locator("microcks-foundry");
+   }
+
+   /**
+    * Claire works in Foundry without leaving Microcks: she generates the examples
+    * of API Pastry 2.0, accepts the nominal read of a pastry and goes back to the
+    * overview.
+    */
+   static void reviewOneExample(Locator foundry) {
+      foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate").setExact(true)).click();
+      foundry.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
+      foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate examples")).click();
+      ReviewScreen.row(foundry.page(), "GET /pastry/{name}", "nominal")
+            .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept").setExact(true)).click();
+      foundry.locator("#items .verdict").first().waitFor();
+      foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Overview").setExact(true)).click();
    }
 
    /** Microcks' own light / dark button, in its top bar. */

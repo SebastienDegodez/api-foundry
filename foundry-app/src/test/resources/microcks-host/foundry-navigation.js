@@ -1,6 +1,7 @@
 // What a Microcks extension adds to Microcks' UI (E5.6): one « Foundry » entry
 // in its vertical navigation that loads <microcks-foundry> from Foundry and
-// mounts it in Microcks' content area, with Foundry's address. Microcks has no
+// mounts it in Microcks' content area, with Foundry's address and the host's
+// name (host="microcks", as the mock-up writes the element). Microcks has no
 // extension point loading another application's module, so the integration
 // journeys inject this script into the real Microcks page. It gives the
 // element nothing else: the session (window.keycloak), the theme (body.dark)
@@ -21,6 +22,7 @@ foundry => {
     [...content.children].forEach(page => { page.style.display = 'none'; });
     const module = document.createElement('microcks-foundry');
     module.setAttribute('base', foundry);
+    module.setAttribute('host', 'microcks');
     content.appendChild(module);
   });
 }

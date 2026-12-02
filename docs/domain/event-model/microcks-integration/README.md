@@ -26,7 +26,8 @@ What a host page gives the element, and what the element takes from it. Microcks
 | Concern | The host gives | The element does |
 | --- | --- | --- |
 | Address of Foundry | attribute `base` (`https://foundry.example.com`) | prefixes every call with it |
-| Session (PRD H12) | property `session`: a function answering the person's access token (a promise of it is fine); without it, Microcks' keycloak-js instance `window.keycloak` | sends `Authorization: Bearer <token>` on every call, after `updateToken` when the host offers it; never redirects to a login page. Without either (stand-alone), the browser's own Foundry session cookie |
+| Host | attribute `host="microcks"`, as the mock-up writes the element | opens on the overview; reads Microcks' session |
+| Session (PRD H12) | property `session`: a function answering the person's access token (a promise of it is fine); without it and with `host="microcks"`, Microcks' keycloak-js instance `window.keycloak` | sends `Authorization: Bearer <token>` on every call, after `updateToken` when the host offers it; never redirects to a login page. Without either (stand-alone), the browser's own Foundry session cookie |
 | Theme (E5.6) | class `dark` on an ancestor (Microcks' `body.dark`) or `data-theme="deep-ink"` on `<html>` | adopts its theme sheet `--foundry-*` in the document: Paper by default, Deep Ink under either marker; its shadow styles read only these properties, so a switch repaints at once, without reload |
 | Language (NFR-008, H11) | nothing: the host's `<html lang>` is ignored | the person's choice (`localStorage['foundry.language']`), else the browser's preferred language; sets `lang` on the element only |
 

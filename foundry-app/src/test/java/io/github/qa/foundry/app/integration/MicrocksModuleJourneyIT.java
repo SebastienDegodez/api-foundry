@@ -71,6 +71,11 @@ class MicrocksModuleJourneyIT {
                foundryCalls.stream()
                      .allMatch(request -> request.headers().getOrDefault("authorization", "").startsWith("Bearer ")),
                "every call carries Microcks' session as a bearer token");
+
+         MicrocksPage.reviewOneExample(foundry);
+         assertThat(foundry.locator("#decision-log")).containsText("claire accepted nominal");
+         assertTrue(afterSignIn.stream().noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")),
+               "generating and deciding in Microcks asks no sign-in either");
          microcks.screenshot("foundry-module-paper");
       }
    }
@@ -84,6 +89,7 @@ class MicrocksModuleJourneyIT {
          MicrocksPage microcks = MicrocksPage.signedIn(page);
          Locator foundry = microcks.openFoundry(foundry());
          assertThat(foundry.locator("#space")).hasText("payments-team");
+         MicrocksPage.reviewOneExample(foundry);
          assertThat(foundry).hasCSS("background-color", PAPER_PAGE);
          page.evaluate("() => { window.sameMicrocksPage = true; }");
 

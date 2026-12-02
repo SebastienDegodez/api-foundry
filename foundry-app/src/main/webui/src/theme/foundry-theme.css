@@ -1,0 +1,43 @@
+/*
+ * The theme tokens of <microcks-foundry> (E5.6), shared by every host page:
+ * Paper by default, Deep Ink under Microcks' dark mode (body.dark) or a page
+ * that asks for it (<html data-theme="deep-ink">). Custom properties inherit
+ * into the element's shadow root, so a switch repaints it at once, without
+ * reload. Only --foundry-* names: the host's own styles are left untouched.
+ */
+:root {
+  --foundry-ink: #1b2533;
+  --foundry-muted: #5b6675;
+  --foundry-line: #d6dce5;
+  --foundry-surface: #ffffff;
+  --foundry-page: #f5f7fb;
+  --foundry-soft: #eef2f7;
+  --foundry-primary: #0b63c4;
+  --foundry-primary-ink: #ffffff;
+  --foundry-selected: #dce9f8;
+  --foundry-accepted: #217a3c;
+  --foundry-rejected: #b42318;
+  --foundry-ai: #9a6700;
+  --foundry-rest: #4d7c0f;
+  --foundry-banner: #dce9f8;
+  --foundry-banner-line: #a9c7ea;
+}
+
+:root[data-theme='deep-ink'],
+.dark {
+  --foundry-ink: #e8edf4;
+  --foundry-muted: #a9b4c4;
+  --foundry-line: #43526a;
+  --foundry-surface: #2e3b4d;
+  --foundry-page: #263140;
+  --foundry-soft: #34435a;
+  --foundry-primary: #5aa9f0;
+  --foundry-primary-ink: #0f1722;
+  --foundry-selected: #2b4a6e;
+  --foundry-accepted: #6cc98a;
+  --foundry-rejected: #ff8a80;
+  --foundry-ai: #e3b341;
+  --foundry-rest: #9ccc4a;
+  --foundry-banner: #233b5a;
+  --foundry-banner-line: #3d5f8a;
+}
