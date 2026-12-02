@@ -37,6 +37,7 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import io.github.qa.foundry.domain.shared.ContractFilePatternInvalid;
+import io.github.qa.foundry.domain.shared.RepositoryNotReached;
 import io.github.qa.foundry.domain.teamcontext.DeliveryChannelNotSupported;
 import io.github.qa.foundry.domain.teamcontext.MicrocksAddressInvalid;
 import io.github.qa.foundry.domain.teamcontext.TeamSpaceConfiguredInRepository;
@@ -171,6 +172,15 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> contractFilePatternInvalid(ContractFilePatternInvalid refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "ContractFilePatternInvalid", refusal.text()));
+   }
+
+   /**
+    * A repository outside the team space's binding answers exactly as one that
+    * does not exist (§11 Isolation): 404, no file listed.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> repositoryNotReached(RepositoryNotReached refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "RepositoryNotReached", refusal.repository().value()));
    }
 
    @ServerExceptionMapper

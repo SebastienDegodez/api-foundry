@@ -103,7 +103,12 @@ check(env.get("FOUNDRY_MICROCKS_TOKEN_URL") == "https://sso.example/realms/micro
       f"microcks token url: {env}")
 team_spaces = volumes.get("team-spaces", {})
 check(team_spaces.get("persistentVolumeClaim") == {"claimName": "foundry-team-spaces"}, f"team spaces: {team_spaces}")
-check(mounts.get("team-spaces", {}).get("readOnly") is True, f"team spaces mount: {mounts.get('team-spaces')}")
+# E5.6: a first launch records its choices in the team folder, so the mount is writable.
+check(not mounts.get("team-spaces", {}).get("readOnly"), f"team spaces mount is writable: {mounts.get('team-spaces')}")
+check(env.get("FOUNDRY_GITHUB_TEAM_BINDINGS") == "claims-team=claims/claims-api,payments-team=payments/*",
+      f"team bindings (E5.6, §11 Isolation): {env.get('FOUNDRY_GITHUB_TEAM_BINDINGS')}")
+check(env.get("FOUNDRY_GITHUB_APP_INSTALL_URL") == "https://github.com/apps/foundry/installations/new",
+      f"GitHub App install link: {env.get('FOUNDRY_GITHUB_APP_INSTALL_URL')}")
 check(env.get("FOUNDRY_TEAM_SPACES_DIRECTORY") == mounts.get("team-spaces", {}).get("mountPath"),
       f"team spaces directory: {env}")
 # Story #59 (E1.13, §11 Audit): the decision journal is the one directory Foundry writes.
@@ -115,7 +120,7 @@ check(env.get("FOUNDRY_DECISIONS_DIRECTORY") == mounts.get("decisions", {}).get(
 check(not any("secretKeyRef" in str(item) for item in container.get("env", [])),
       "no secret value goes through an environment variable")
 check(values.get("githubApp") == {"appId": "", "apiUrl": "https://api.github.com", "existingSecret": "",
-                                  "privateKeyKey": "private-key.pem"},
+                                  "privateKeyKey": "private-key.pem", "installUrl": ""},
       f"githubApp values must name a Secret and a key only: {values.get('githubApp')}")
 check(values.get("azureDevOps") == {"apiUrl": "https://dev.azure.com", "tokenKind": "pat", "existingSecret": "",
                                     "tokenKey": "token"},
@@ -133,6 +138,8 @@ check(not [volume for volume in no_secret_pod.get("volumes", []) if "secret" in 
 no_secret_env = [item["name"] for item in no_secret_pod.get("containers", [{}])[0].get("env", [])]
 check("FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH" not in no_secret_env, "no key path without githubApp.existingSecret")
 check("FOUNDRY_GITHUB_APP_ID" not in no_secret_env, "no GitHub App without githubApp.appId")
+check("FOUNDRY_GITHUB_APP_INSTALL_URL" not in no_secret_env, "no install link by default (E5.6)")
+check("FOUNDRY_GITHUB_TEAM_BINDINGS" not in no_secret_env, "no team binding by default: deny by default (E5.6)")
 check("FOUNDRY_AZURE_DEVOPS_TOKEN_PATH" not in no_secret_env, "no Azure DevOps token without azureDevOps.existingSecret")
 check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
 check("FOUNDRY_MICROCKS_CLIENT_SECRET_PATH" not in no_secret_env,

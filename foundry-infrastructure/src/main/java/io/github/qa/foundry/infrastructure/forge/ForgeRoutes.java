@@ -2,6 +2,7 @@ package io.github.qa.foundry.infrastructure.forge;
 
 import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
@@ -11,7 +12,6 @@ import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,7 +39,7 @@ public final class ForgeRoutes implements RepositoryContracts, RepositoryContrac
    }
 
    @Override
-   public List<String> filesOn(RepositoryBranch branch) {
+   public Optional<RepositoryFiles> filesOn(RepositoryBranch branch) {
       Forge forge = branch.repository().forge();
       return Optional.ofNullable(files.get(forge)).orElseThrow(() -> new RepositoryUnavailable(forge)).filesOn(branch);
    }

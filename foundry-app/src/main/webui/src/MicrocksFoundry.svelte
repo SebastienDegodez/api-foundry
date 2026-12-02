@@ -206,6 +206,8 @@
     --primary: #0b63c4;
     --primary-ink: #ffffff;
     --selected: #dce9f8;
+    --info: #eaf3fd;
+    --info-line: #b6d4f2;
     --accepted: #217a3c;
     --rejected: #b42318;
     --ai: #9a6700;
@@ -292,8 +294,8 @@
     align-items: baseline;
     margin: 0 0 1.25rem;
     padding: 0.75rem 1rem;
-    background: var(--soft);
-    border: 1px solid var(--line);
+    background: var(--info);
+    border: 1px solid var(--info-line);
     border-radius: 6px;
     font-size: 0.9rem;
   }

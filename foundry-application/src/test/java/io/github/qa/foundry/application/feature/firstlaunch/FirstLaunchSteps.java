@@ -25,6 +25,8 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.ContractSource;
 import io.github.qa.foundry.domain.teamcontext.DeliveryChannel;
 import io.github.qa.foundry.domain.teamcontext.DeliveryPlan;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.SetupAuthor;
 import io.github.qa.foundry.domain.teamcontext.TeamSetup;
 import java.util.List;
 import java.util.Optional;
@@ -32,9 +34,10 @@ import java.util.Optional;
 /**
  * Bindings of first-launch.feature: the scenarios enter through the use cases
  * of Team context ({@code SetUpTeamSpace}, {@code RetrieveTeamSetup}) and Test
- * design ({@code FindRepositoryContracts}), with in-memory team folders and an
- * in-memory repository. Scenario names start with their number (S1_…S3_) so
- * that {@code -Dcucumber.filter.name="^S1_"} runs one scenario.
+ * design ({@code FindRepositoryContracts}), with in-memory team folders,
+ * administrator bindings, setup journal and repository. Scenario names start
+ * with their number (S1_…S3_) so that {@code -Dcucumber.filter.name="^S1_"}
+ * runs one scenario.
  */
 public class FirstLaunchSteps {
    private static final String MAIN = "main";
@@ -43,13 +46,19 @@ public class FirstLaunchSteps {
 
    private final InMemoryTeamSetups setups = new InMemoryTeamSetups();
    private final InMemoryContractFiles files = new InMemoryContractFiles();
-   private final SetUpTeamSpaceHandler setUp = new SetUpTeamSpaceHandler(setups);
+   private final InMemoryTeamBindings bindings = new InMemoryTeamBindings();
+   private final SetUpTeamSpaceHandler setUp = new SetUpTeamSpaceHandler(setups, bindings, bindings);
    private final RetrieveTeamSetupHandler retrieve = new RetrieveTeamSetupHandler(setups);
    private final FindRepositoryContractsHandler find = new FindRepositoryContractsHandler(files,
-         new RepositoryDeclaration(setups, setups));
+         new RepositoryDeclaration(bindings));
 
    private TeamSpaceId teamSpace;
    private FoundContracts found;
+
+   @Given("l'administrateur a ouvert à l'espace « {word} » les dépôts GitHub « {word} »")
+   public void administratorBinds(String name, String scope) {
+      bindings.bind(new TeamSpaceId(name), new RepositoryScope(Forge.GITHUB, scope));
+   }
 
    @Given("l'espace « {word} » à son premier lancement")
    public void firstLaunch(String name) {
@@ -89,6 +98,7 @@ public class FirstLaunchSteps {
    @Then("l'espace « {word} » est opérationnel, sans premier lancement à refaire")
    public void operational(String name) {
       SetupOverview overview = overview(name);
+      assertEquals(List.of(name + " nadia " + REPOSITORY), bindings.journaled());
       assertFalse(overview.firstLaunch());
       assertEquals(REPOSITORY, overview.repository());
       assertEquals(PATTERN, overview.contractFiles());
@@ -118,7 +128,7 @@ public class FirstLaunchSteps {
       TeamSetup setup = new TeamSetup(
             new ContractSource(new RepositoryName(Forge.GITHUB, repository), new ContractFilePattern(pattern)),
             new DeliveryPlan(DeliveryChannel.named(delivery), Optional.empty()));
-      setUp.handle(new SetUpTeamSpace(teamSpace, setup));
+      setUp.handle(new SetUpTeamSpace(teamSpace, new SetupAuthor("nadia"), setup));
    }
 
    private SetupOverview overview(String name) {

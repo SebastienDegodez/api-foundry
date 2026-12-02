@@ -93,6 +93,22 @@ spec:
             {{- end }}
             - name: FOUNDRY_GITHUB_URL
               value: {{ .Values.githubApp.apiUrl | quote }}
+            {{- with .Values.githubApp.installUrl }}
+            # First launch (E5.6): the link of « Install GitHub App »; unset, the page asks for the administrator.
+            - name: FOUNDRY_GITHUB_APP_INSTALL_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.teamSpaces.githubBindings }}
+            # First launch (E5.6, §11 Isolation): the repositories each team space may name, deny by default.
+            {{- $bindings := list }}
+            {{- range $team, $scopes := . }}
+            {{- range $scopes }}
+            {{- $bindings = append $bindings (printf "%s=%s" $team .) }}
+            {{- end }}
+            {{- end }}
+            - name: FOUNDRY_GITHUB_TEAM_BINDINGS
+              value: {{ join "," $bindings | quote }}
+            {{- end }}
             # Azure DevOps (E1.1, E1.5): reads contracts, opens pull requests at the explicit URL, with its token file.
             {{- if .Values.azureDevOps.existingSecret }}
             - name: FOUNDRY_AZURE_DEVOPS_TOKEN_PATH
@@ -146,7 +162,6 @@ spec:
               mountPath: /tmp
             - name: team-spaces
               mountPath: {{ include "foundry.teamSpacesDir" . }}
-              readOnly: true
             - name: decisions
               mountPath: {{ include "foundry.decisionsDir" . }}
             {{- if .Values.oidc.existingSecret }}

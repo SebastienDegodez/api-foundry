@@ -1,25 +1,23 @@
 package io.github.qa.foundry.application.teamcontext.api;
 
-import io.github.qa.foundry.application.teamcontext.port.TeamRepositories;
-import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.domain.shared.RepositoryName;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 
 /**
- * Whether a team space may read a repository's files (E5.6, §11 Isolation): one
- * its settings allow, or any while it is at its first launch, about to name the
- * repository of its contracts. Published by Team context for Test design.
+ * Whether a team space may read a repository's files at its first launch (E5.6,
+ * §11 Isolation): only one an administrator bound to it. Deny by default; the
+ * state of the first launch unlocks nothing. Published by Team context for Test
+ * design.
  */
 public final class RepositoryDeclaration {
-   private final TeamRepositories repositories;
-   private final TeamSetups setups;
+   private final TeamBindings bindings;
 
-   public RepositoryDeclaration(TeamRepositories repositories, TeamSetups setups) {
-      this.repositories = repositories;
-      this.setups = setups;
+   public RepositoryDeclaration(TeamBindings bindings) {
+      this.bindings = bindings;
    }
 
    public boolean mayRead(TeamSpaceId teamSpaceId, RepositoryName repository) {
-      return repositories.repositories(teamSpaceId).allows(repository) || setups.state(teamSpaceId).firstLaunch();
+      return bindings.repositoriesOf(teamSpaceId).covers(repository);
    }
 }

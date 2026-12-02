@@ -10,6 +10,7 @@
   let repository = $state(setup?.repository ?? '');
   let contractFiles = $state(setup?.contractFiles ?? CONTRACT_FILES);
   let found = $state(null);
+  let truncated = $state(false);
   let delivery = $state(setup?.delivery ?? 'pull-requests');
   let microcks = $state(setup?.microcksUrl ? 'connected' : 'undecided');
   let microcksUrl = $state(setup?.microcksUrl ?? '');
@@ -21,11 +22,14 @@
   async function countContracts() {
     const query = contractsQuery(repository, contractFiles);
     found = null;
+    truncated = false;
     if (!query) {
       return;
     }
     try {
-      found = (await api.ask(query)).count;
+      const answer = await api.ask(query);
+      found = answer.count;
+      truncated = answer.truncated === true;
       onClear();
     } catch (error) {
       onRefusal(error.message);
@@ -88,6 +92,9 @@
           {found > 0 ? label('ui.setup.contracts.found', found) : label('ui.setup.contracts.none')}
         </p>
       {/if}
+      {#if truncated}
+        <p id="contracts-truncated" class="hint">{label('ui.setup.contracts.truncated')}</p>
+      {/if}
     </section>
 
     <section class="step wide" aria-labelledby="step-delivery">
@@ -103,9 +110,11 @@
         <input type="radio" name="delivery" value="zip" bind:group={delivery} />
         <span>{label('ui.setup.delivery.zip')}<small>{label('ui.setup.delivery.zip.hint')}</small></span>
       </label>
-      {#if delivery === 'pull-requests'}
-        <a class="primary button" href={setup?.gitHubAppInstallation} target="_blank" rel="noopener">
+      {#if delivery === 'pull-requests' && setup?.gitHubAppInstallation}
+        <a class="primary button" href={setup.gitHubAppInstallation} target="_blank" rel="noopener">
           {label('ui.setup.delivery.install')}</a>
+      {:else if delivery === 'pull-requests'}
+        <p id="ask-administrator" class="hint">{label('ui.setup.delivery.askAdministrator')}</p>
       {/if}
     </section>
 
@@ -123,7 +132,7 @@
         <button type="button" class="secondary" onclick={() => (microcks = 'skipped')}>{label('ui.setup.skip')}</button>
       </div>
       {#if microcks === 'connected'}
-        <p id="microcks-connected" class="found">{label('ui.setup.microcks.connected', microcksUrl.trim())}</p>
+        <p id="microcks-connected" class="recorded">{label('ui.setup.microcks.connected', microcksUrl.trim())}</p>
       {:else}
         <p id="microcks-skipped" class="hint">{label('ui.setup.microcks.skipped')}</p>
       {/if}
@@ -267,6 +276,11 @@
   .found::before {
     content: '✓ ';
   }
+  .recorded {
+    margin: 0.6rem 0 0;
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
   .field {
     display: block;
     font-size: 0.75rem;
@@ -286,7 +300,7 @@
     background: var(--soft);
     color: var(--ink);
   }
-  .mono, .collector {
+  .mono, .collector, input.mono {
     font-family: var(--mono);
   }
   .hint {

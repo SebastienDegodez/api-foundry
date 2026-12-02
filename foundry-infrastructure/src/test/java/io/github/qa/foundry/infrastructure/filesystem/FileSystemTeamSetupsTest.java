@@ -2,6 +2,7 @@ package io.github.qa.foundry.infrastructure.filesystem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
@@ -15,10 +16,17 @@ import io.github.qa.foundry.domain.teamcontext.DeliveryPlan;
 import io.github.qa.foundry.domain.teamcontext.MicrocksLink;
 import io.github.qa.foundry.domain.teamcontext.SetupState;
 import io.github.qa.foundry.domain.teamcontext.TeamSetup;
+import io.github.qa.foundry.domain.teamcontext.TeamSpaceConfiguredInRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -91,8 +99,103 @@ class FileSystemTeamSetupsTest {
       assertEquals("gherkin: {}\n", Files.readString(foundry().resolve("mappings.yaml")));
    }
 
+   @Test
+   void aNewRunReplacesTheRepositoryOfThePreviousOneInsteadOfAddingIt() {
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+      RepositoryName refunds = new RepositoryName(Forge.GITHUB, "payments/refunds");
+
+      setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+      setups.record(PAYMENTS, setup(refunds, DeliveryChannel.ZIP, Optional.empty()));
+
+      FileSystemTeamFolder folder = new FileSystemTeamFolder(directory);
+      assertTrue(folder.repositories(PAYMENTS).allows(refunds));
+      assertFalse(folder.repositories(PAYMENTS).allows(ORDER_API));
+   }
+
+   @Test
+   void anEmptyOrUnreadableConfigurationIsStillAFirstLaunch() throws IOException {
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+      for (String text : List.of("", "seed: [4211\n", "- a list\n",
+            "setup:\n  contracts: {forge: svn}\n  delivery: zip\n")) {
+         write("config.yaml", text);
+         assertEquals(text.startsWith("setup") ? SetupState.SET_UP : SetupState.FIRST_LAUNCH, setups.state(PAYMENTS),
+               text);
+         assertEquals(Optional.empty(), setups.setup(PAYMENTS), text);
+      }
+      write("config.yaml", "");
+      setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+      assertEquals(SetupState.SET_UP, setups.state(PAYMENTS));
+   }
+
+   @Test
+   void aFoundryFolderLinkedElsewhereIsNeverReadNorWritten() throws IOException {
+      Path elsewhere = Files.createDirectories(directory.resolve("claims-team").resolve(".foundry"));
+      Files.writeString(elsewhere.resolve("config.yaml"), "seed: 1\n");
+      Files.createDirectories(directory.resolve("payments-team"));
+      Files.createSymbolicLink(foundry(), elsewhere);
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+
+      assertEquals(SetupState.CONFIGURED_IN_REPOSITORY, setups.state(PAYMENTS));
+      assertThrows(TeamSpaceConfiguredInRepository.class,
+            () -> setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty())));
+      assertEquals("seed: 1\n", Files.readString(elsewhere.resolve("config.yaml")));
+      assertFalse(Files.exists(elsewhere.resolve("mappings.yaml")));
+   }
+
+   @Test
+   void aConfigurationLinkedElsewhereIsNeverReadNorWritten() throws IOException {
+      Path elsewhere = Files.writeString(directory.resolve("other.yaml"), "seed: 1\nsetup: {}\n");
+      Files.createDirectories(foundry());
+      Files.createSymbolicLink(foundry().resolve("config.yaml"), elsewhere);
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+
+      assertEquals(SetupState.CONFIGURED_IN_REPOSITORY, setups.state(PAYMENTS));
+      assertEquals(Optional.empty(), setups.setup(PAYMENTS));
+      assertThrows(TeamSpaceConfiguredInRepository.class,
+            () -> setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty())));
+      assertEquals("seed: 1\nsetup: {}\n", Files.readString(elsewhere));
+   }
+
+   @Test
+   void aMappingsFileLinkedElsewhereIsLeftAlone() throws IOException {
+      Path elsewhere = Files.writeString(directory.resolve("other.yaml"), "kept\n");
+      Files.createDirectories(foundry());
+      Files.createSymbolicLink(foundry().resolve("mappings.yaml"), elsewhere);
+
+      new FileSystemTeamSetups(directory).record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+
+      assertEquals("kept\n", Files.readString(elsewhere));
+   }
+
+   @Test
+   void concurrentRunsOfOneTeamSpaceLeaveOneWholeConfigurationAndNoTemporaryFile() throws Exception {
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+      ExecutorService runs = Executors.newFixedThreadPool(8);
+      try {
+         List<Future<?>> done = IntStream.range(0, 32)
+               .<Future<?>>mapToObj(
+                     run -> runs.submit(() -> setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()))))
+               .toList();
+         for (Future<?> run : done) {
+            run.get();
+         }
+      } finally {
+         runs.shutdownNow();
+      }
+
+      assertEquals(Optional.of(setup(DeliveryChannel.ZIP, Optional.empty())), setups.setup(PAYMENTS));
+      try (Stream<Path> files = Files.list(foundry())) {
+         assertEquals(List.of("config.yaml", "mappings.yaml"),
+               files.map(file -> file.getFileName().toString()).sorted().toList());
+      }
+   }
+
    private static TeamSetup setup(DeliveryChannel channel, Optional<MicrocksLink> microcks) {
-      return new TeamSetup(new ContractSource(ORDER_API, new ContractFilePattern("**/openapi.{yaml,json}")),
+      return setup(ORDER_API, channel, microcks);
+   }
+
+   private static TeamSetup setup(RepositoryName repository, DeliveryChannel channel, Optional<MicrocksLink> microcks) {
+      return new TeamSetup(new ContractSource(repository, new ContractFilePattern("**/openapi.{yaml,json}")),
             new DeliveryPlan(channel, microcks));
    }
 

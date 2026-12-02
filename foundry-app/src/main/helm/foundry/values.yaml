@@ -65,6 +65,11 @@ githubApp:
   existingSecret: ""
   # Key of the Secret holding the PEM private key.
   privateKeyKey: private-key.pem
+  # Where a team installs the App, the link of « Install GitHub App » at a team
+  # space's first launch (E5.6), for instance
+  # https://github.com/apps/<your-app>/installations/new. Empty: the first launch
+  # asks the team to see its administrator instead.
+  installUrl: ""
 
 # Azure DevOps (E1.1, E1.5): Foundry reads contracts and opens pull requests in the
 # repositories its token reaches, each team space only in those its .foundry/config.yaml
@@ -100,12 +105,18 @@ oidc:
   clientSecretKey: client-secret
 
 # Team spaces: one folder per team space, each with its .foundry/ folder (settings
-# and dictionaries), mounted read-only.
+# and dictionaries), mounted writable: a stand-alone team space's first launch
+# records its choices in .foundry/config.yaml (E5.6).
 teamSpaces:
   # Volume source of that directory, for instance
   #   persistentVolumeClaim: {claimName: foundry-team-spaces}
   # Empty: an empty directory, so team spaces have no settings nor dictionaries.
   volume: {}
+  # The GitHub owners (owner/*) or repositories (owner/name) each team space may
+  # name at its first launch (E5.6, §11 Isolation), set by the administrator, for
+  # instance {payments-team: [payments/*], claims-team: [claims/claims-api]}.
+  # Deny by default: a team space without entry reaches no repository there.
+  githubBindings: {}
 
 # Decision journal: one file per team space, appended by Foundry under a file lock,
 # mounted writable.

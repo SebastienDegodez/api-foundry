@@ -6,7 +6,12 @@ Feature: Démarrer Foundry autonome par un premier lancement
   trafic et l'IA, facultatifs ; Foundry enregistre ces choix dans le dossier .foundry de l'espace. Les scénarios
   entrent par les cas d'usage de Team context et de Test design, avec un dossier d'équipe et un dépôt en mémoire ; la
   connexion OIDC, l'écriture réelle du dossier et la génération sans IA sont prouvées dans le navigateur par les tests
-  d'intégration de foundry-app, contre un Keycloak en conteneur et GitHub simulé par Microcks (§11 Tests).
+  d'intégration de foundry-app, contre un Keycloak en conteneur et GitHub simulé par Microcks (§11 Tests). Les
+  dépôts qu'un espace peut nommer sont fixés par l'administrateur de l'instance (§11 Isolation) ; les refus hors de ce
+  périmètre sont prouvés par les tests unitaires et d'intégration.
+
+  Background:
+    Given l'administrateur a ouvert à l'espace « payments-team » les dépôts GitHub « payments/* »
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Nadia renseigne espace, contrats et livraison et l'espace payments-team est opérationnel

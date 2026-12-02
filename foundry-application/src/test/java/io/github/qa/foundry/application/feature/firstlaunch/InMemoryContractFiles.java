@@ -1,10 +1,12 @@
 package io.github.qa.foundry.application.feature.firstlaunch;
 
 import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** The files of the branches of in-memory repositories, in forge order. */
 final class InMemoryContractFiles implements RepositoryContractFiles {
@@ -15,7 +17,7 @@ final class InMemoryContractFiles implements RepositoryContractFiles {
    }
 
    @Override
-   public List<String> filesOn(RepositoryBranch branch) {
-      return files.getOrDefault(branch, List.of());
+   public Optional<RepositoryFiles> filesOn(RepositoryBranch branch) {
+      return Optional.ofNullable(files.get(branch)).map(paths -> new RepositoryFiles(paths, false));
    }
 }

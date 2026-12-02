@@ -1,23 +1,39 @@
 package io.github.qa.foundry.domain.shared;
 
-import java.nio.file.FileSystems;
-import java.nio.file.Path;
-import java.nio.file.PathMatcher;
-import java.util.regex.PatternSyntaxException;
+import java.util.List;
 
 /**
  * The files of a repository that hold its contracts, as a glob
  * ({@code **}{@code /openapi.{yaml,json}}) (E5.6). Shared kernel: Team context
  * records it at the first launch, Test design finds the contract files with it.
- * Refused with {@link ContractFilePatternInvalid} when blank or not a glob. A
- * leading {@code **}{@code /} also matches the repository's root folder.
+ * Refused with {@link ContractFilePatternInvalid} when blank, longer than
+ * {@value #MAXIMUM_LENGTH} characters, holding more than
+ * {@value #MAXIMUM_WILDCARDS} wildcards ({@code * ? [ {}), standing for more
+ * than {@value #MAXIMUM_ALTERNATIVES} globs once its groups are expanded, or
+ * not a glob. Compiled once, into globs matched without backtracking, so a
+ * pattern costs at most the length of a path times its own length (§11
+ * Innocuité). A leading {@code **}{@code /} also matches the repository's root
+ * folder.
  */
-public record ContractFilePattern(String value) {
-   public ContractFilePattern {
-      if (value == null || value.isBlank()) {
+public final class ContractFilePattern {
+   static final int MAXIMUM_LENGTH = 200;
+   static final int MAXIMUM_WILDCARDS = 8;
+   static final int MAXIMUM_ALTERNATIVES = 16;
+
+   private final String value;
+   private final List<FileGlob> globs;
+
+   public ContractFilePattern(String value) {
+      if (value == null || value.isBlank() || value.length() > MAXIMUM_LENGTH || wildcards(value) > MAXIMUM_WILDCARDS) {
          throw new ContractFilePatternInvalid(String.valueOf(value));
       }
-      glob(value);
+      this.value = value;
+      this.globs = globs(value);
+   }
+
+   /** The pattern as written. */
+   public String value() {
+      return value;
    }
 
    /**
@@ -25,14 +41,32 @@ public record ContractFilePattern(String value) {
     * contract files.
     */
    public boolean matches(String path) {
-      PathMatcher glob = glob(value);
-      return glob.matches(Path.of(path)) || glob.matches(Path.of("/" + path));
+      return globs.stream().anyMatch(glob -> glob.matches(path) || glob.matches("/" + path));
    }
 
-   private static PathMatcher glob(String pattern) {
+   @Override
+   public boolean equals(Object other) {
+      return other instanceof ContractFilePattern pattern && pattern.value.equals(value);
+   }
+
+   @Override
+   public int hashCode() {
+      return value.hashCode();
+   }
+
+   @Override
+   public String toString() {
+      return value;
+   }
+
+   private static long wildcards(String pattern) {
+      return pattern.chars().filter(character -> "*?[{".indexOf(character) >= 0).count();
+   }
+
+   private static List<FileGlob> globs(String pattern) {
       try {
-         return FileSystems.getDefault().getPathMatcher("glob:" + pattern);
-      } catch (PatternSyntaxException notAGlob) {
+         return FileGlob.of(pattern, MAXIMUM_ALTERNATIVES);
+      } catch (IllegalArgumentException notAGlob) {
          throw new ContractFilePatternInvalid(pattern);
       }
    }
