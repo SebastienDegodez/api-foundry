@@ -37,6 +37,10 @@ flowchart LR
 
 The `foundry-app` and `foundry-cli` modules are composition roots. The CLI module is scaffolding until its command-line behavior is implemented.
 
+`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser and writes YAML with Jackson; `foundry-app` serves
+the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
+cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23.
+
 Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 
 ## Enforced boundaries
