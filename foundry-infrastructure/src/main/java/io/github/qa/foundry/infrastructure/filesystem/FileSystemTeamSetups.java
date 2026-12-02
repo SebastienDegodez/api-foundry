@@ -209,7 +209,7 @@ public final class FileSystemTeamSetups implements TeamSetups {
             return SetupState.CONFIGURED_IN_REPOSITORY;
          }
          return configuration().map(node -> node.has(SETUP) ? SetupState.SET_UP : SetupState.CONFIGURED_IN_REPOSITORY)
-               .orElse(SetupState.FIRST_LAUNCH);
+               .orElse(SetupState.CONFIGURED_IN_REPOSITORY);
       }
 
       /**

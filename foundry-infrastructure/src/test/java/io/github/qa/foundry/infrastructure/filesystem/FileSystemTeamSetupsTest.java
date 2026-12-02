@@ -29,6 +29,8 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FileSystemTeamSetupsTest {
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
@@ -112,19 +114,28 @@ class FileSystemTeamSetupsTest {
       assertFalse(folder.repositories(PAYMENTS).allows(ORDER_API));
    }
 
-   @Test
-   void anEmptyOrUnreadableConfigurationIsStillAFirstLaunch() throws IOException {
+   @ParameterizedTest
+   @ValueSource(strings = {"", "seed: [4211\n", "- a list\n", "just text\n"})
+   void aPresentButUnreadableConfigurationIsConfiguredInTheRepositoryAndNeverOverwritten(String text)
+         throws IOException {
+      write("config.yaml", text);
       FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
-      for (String text : List.of("", "seed: [4211\n", "- a list\n",
-            "setup:\n  contracts: {forge: svn}\n  delivery: zip\n")) {
-         write("config.yaml", text);
-         assertEquals(text.startsWith("setup") ? SetupState.SET_UP : SetupState.FIRST_LAUNCH, setups.state(PAYMENTS),
-               text);
-         assertEquals(Optional.empty(), setups.setup(PAYMENTS), text);
-      }
-      write("config.yaml", "");
-      setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+
+      assertEquals(SetupState.CONFIGURED_IN_REPOSITORY, setups.state(PAYMENTS));
+      assertEquals(Optional.empty(), setups.setup(PAYMENTS));
+      assertThrows(TeamSpaceConfiguredInRepository.class,
+            () -> setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty())));
+      assertEquals(text, Files.readString(foundry().resolve("config.yaml")));
+      assertFalse(Files.exists(foundry().resolve("mappings.yaml")));
+   }
+
+   @Test
+   void aSetupEditedIntoSomethingUnreadableIsStillSetUpButShowsNoChoice() throws IOException {
+      write("config.yaml", "setup:\n  contracts: {forge: svn}\n  delivery: zip\n");
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+
       assertEquals(SetupState.SET_UP, setups.state(PAYMENTS));
+      assertEquals(Optional.empty(), setups.setup(PAYMENTS));
    }
 
    @Test

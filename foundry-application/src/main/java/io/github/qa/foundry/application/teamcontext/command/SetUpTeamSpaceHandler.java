@@ -12,12 +12,14 @@ import java.util.Optional;
 
 /**
  * Handles {@link SetUpTeamSpace} (E5.6): records the choices of the first
- * launch in the caller's team folder, the fact {@code TeamSpaceSetUp}, journals
- * who ran it (§11 Audit), and answers the space as it now stands. Refused with
- * {@link TeamSpaceConfiguredInRepository} for a team space configured in its
- * repository, and with {@link RepositoryNotReached} for a repository outside
- * those an administrator bound to the team space (§11 Isolation); nothing is
- * recorded then. A team space set up by a first launch may run it again.
+ * launch in the caller's team folder, the fact {@code TeamSpaceSetUp}, after
+ * journaling who ran it (§11 Audit): a run is never written without its line,
+ * and a journal that cannot be written stops the run. It answers the space as
+ * it now stands. Refused with {@link TeamSpaceConfiguredInRepository} for a
+ * team space configured in its repository, and with
+ * {@link RepositoryNotReached} for a repository outside those an administrator
+ * bound to the team space (§11 Isolation); nothing is recorded then. A team
+ * space set up by a first launch may run it again.
  */
 public final class SetUpTeamSpaceHandler {
    private final TeamSetups setups;
@@ -34,8 +36,8 @@ public final class SetUpTeamSpaceHandler {
       TeamSetup setup = command.setup();
       setups.state(command.teamSpaceId()).requireSetupAllowed();
       bindings.repositoriesOf(command.teamSpaceId()).requireCovers(setup.contracts().repository());
-      setups.record(command.teamSpaceId(), setup);
       journal.record(command.teamSpaceId(), command.author(), setup);
+      setups.record(command.teamSpaceId(), setup);
       return SetupOverview.of(command.teamSpaceId(), SetupState.SET_UP, Optional.of(setup));
    }
 }

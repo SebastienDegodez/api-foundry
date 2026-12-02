@@ -117,6 +117,29 @@ class SetUpTeamSpaceTest {
    }
 
    @Test
+   void aRunIsJournaledBeforeItIsWrittenAndAJournalThatFailsStopsIt() {
+      Setups setups = new Setups(SetupState.FIRST_LAUNCH);
+      SetUpTeamSpaceHandler failing = new SetUpTeamSpaceHandler(setups, PAYMENTS_OWNER, (teamSpace, author, setup) -> {
+         throw new IllegalStateException("journal unwritable");
+      });
+
+      assertThrows(IllegalStateException.class,
+            () -> failing.handle(new SetUpTeamSpace(PAYMENTS, NADIA, setup(ORDER_API, Optional.empty()))));
+      assertTrue(setups.recorded.isEmpty(), "no setup is written without its journal line");
+
+      Journal journal = new Journal();
+      SetUpTeamSpaceHandler handler = new SetUpTeamSpaceHandler(new Setups(SetupState.FIRST_LAUNCH) {
+         @Override
+         public void record(TeamSpaceId teamSpaceId, TeamSetup setup) {
+            assertEquals(1, journal.entries.size(), "journaled first");
+            super.record(teamSpaceId, setup);
+         }
+      }, PAYMENTS_OWNER, journal);
+      handler.handle(new SetUpTeamSpace(PAYMENTS, NADIA, setup(ORDER_API, Optional.empty())));
+      assertEquals(1, journal.entries.size());
+   }
+
+   @Test
    void aTeamSpaceBoundToNothingChoosesNoRepository() {
       SetUpTeamSpaceHandler handler = new SetUpTeamSpaceHandler(new Setups(SetupState.FIRST_LAUNCH),
             teamSpace -> BoundRepositories.none(), new Journal());
@@ -180,7 +203,7 @@ class SetUpTeamSpaceTest {
       }
    }
 
-   private static final class Setups implements TeamSetups {
+   private static class Setups implements TeamSetups {
       private final SetupState state;
       private final List<TeamSetup> recorded = new ArrayList<>();
 

@@ -19,6 +19,7 @@ public final class ContractFilePattern {
    static final int MAXIMUM_LENGTH = 200;
    static final int MAXIMUM_WILDCARDS = 8;
    static final int MAXIMUM_ALTERNATIVES = 16;
+   static final int MAXIMUM_PATH_LENGTH = 1024;
 
    private final String value;
    private final List<FileGlob> globs;
@@ -38,10 +39,12 @@ public final class ContractFilePattern {
 
    /**
     * Whether this repository path ({@code orders/openapi.yaml}) is one of the
-    * contract files.
+    * contract files; a path longer than {@value #MAXIMUM_PATH_LENGTH} characters
+    * never is.
     */
    public boolean matches(String path) {
-      return globs.stream().anyMatch(glob -> glob.matches(path) || glob.matches("/" + path));
+      return path.length() <= MAXIMUM_PATH_LENGTH
+            && globs.stream().anyMatch(glob -> glob.matches(path) || glob.matches("/" + path));
    }
 
    @Override

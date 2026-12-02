@@ -92,6 +92,15 @@ class ContractFilePatternTest {
    }
 
    @Test
+   void aPathLongerThanItsBoundIsNeverAContract() {
+      ContractFilePattern every = new ContractFilePattern("**");
+      String longest = "a/".repeat(ContractFilePattern.MAXIMUM_PATH_LENGTH / 2 - 1) + "bc";
+      assertEquals(ContractFilePattern.MAXIMUM_PATH_LENGTH, longest.length());
+      assertTrue(every.matches(longest));
+      assertFalse(every.matches(longest + "c"));
+   }
+
+   @Test
    void twoPatternsWrittenAlikeAreEqual() {
       assertEquals(OPENAPI, new ContractFilePattern("**/openapi.{yaml,json}"));
       assertEquals(OPENAPI.hashCode(), new ContractFilePattern("**/openapi.{yaml,json}").hashCode());

@@ -28,7 +28,7 @@ Context: Team context. Trigger: a member opening the web page stand-alone; the p
 | Trigger | Query | `RetrieveTeamSetup` | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `SetupOverview` | `TeamSpace: text`, `FirstLaunch: yes/no`, `Repository: text?`, `ContractFiles: text?`, `Delivery: one of pull-requests \| zip ?`, `MicrocksUrl: text?`, `WithoutMicrocks: yes/no`, `GitHubAppRequired: yes/no`, `Ai: one of none` |
 
-`FirstLaunch` is yes for a team space whose `.foundry/` folder holds no `config.yaml` yet. A team space configured by hand in its repository (a `config.yaml` without the choices of a first launch) is not at its first launch and is never asked them. `WithoutMicrocks` is yes when the first launch skipped Microcks; the page then shows the banner « Working without Microcks ». `GitHubAppRequired` is yes only for the delivery `pull-requests`.
+`FirstLaunch` is yes only for a team space whose `.foundry/` folder holds no `config.yaml` yet. A team space configured by hand in its repository (a `config.yaml` without the choices of a first launch) is not at its first launch and is never asked them. `WithoutMicrocks` is yes when the first launch skipped Microcks; the page then shows the banner « Working without Microcks ». `GitHubAppRequired` is yes only for the delivery `pull-requests`.
 
 Observed: `SetupOverview.FirstLaunch`, `SetupOverview.WithoutMicrocks`, `SetupOverview.GitHubAppRequired`, `SetupOverview.Ai`.
 
@@ -43,7 +43,7 @@ Context: Test design. Trigger: the member filling the step « Contracts » of th
 
 The files are those of the branch (`main`) whose path the pattern matches; `**/` also matches the root folder. The repository is read only when an administrator bound it to the team space (the instance setting `foundry.github.team-bindings`, an owner `payments/*` or a repository `payments/order-api`, §11 Isolation). Deny by default: the first launch itself unlocks nothing. A repository outside the binding is refused with `RepositoryNotReached` (404) exactly like one the forge does not know, with no path listed, so the answer never tells whether another team's repository exists. `Truncated` is yes when GitHub listed only part of the tree, or when Foundry stopped at its bound of entries read: the count may then be short.
 
-Refusals: `RepositoryNotReached` (404); `ContractFilePatternInvalid` (400), also for a pattern longer than 200 characters or with more than 8 wildcards.
+Refusals: `RepositoryNotReached` (404); `ContractFilePatternInvalid` (400), also for a pattern longer than 200 characters, with more than 8 wildcards, or standing for more than 16 globs once its groups `{a,b}` are expanded. A path longer than 1,024 characters is never counted.
 
 Observed: `FoundContracts.Count`, `FoundContracts.Truncated`.
 
@@ -59,7 +59,7 @@ Context: Team context. Trigger: the member pressing « Finish setup ».
 
 `TeamSpaceSetUp` is the fact the team folder records: `.foundry/config.yaml` gains the choices under its key `setup` (`contracts`, `delivery`, `microcks`, `traffic: skipped`, `ai: none`), the repository under `repositories` (so the space may read it, E1.1; a new run replaces the repository of the previous run rather than adding to it), and a seed when it had none (its team space name, so that generation works at once, E1.7). Microcks skipped, the folder gains a `.foundry/mappings.yaml` with an empty `traffic` section when it had none: without Microcks, flows reach their contract by `service.name` or by that file (§14). A team space set up by a first launch may run it again (« Connect Microcks » from the banner); the AI stays « none »: providers are enabled by an administrator.
 
-Each run is journaled beside the decisions (§11 Audit): who (`SetupAuthor`, the OIDC principal), when, and what (repository, contract files, delivery, Microcks URL or skipped), one line in `<decisions directory>/<team space>/setups.jsonl`.
+Each run is journaled beside the decisions (§11 Audit), before the team folder is written, so no setup is ever written without its line: who (`SetupAuthor`, the OIDC principal), when, and what (repository, contract files, delivery, Microcks URL or skipped), one line in `<decisions directory>/<team space>/setups.jsonl`.
 
 Refusals: `TeamSpaceConfiguredInRepository` (409) for a team space whose `config.yaml` was written by hand; `RepositoryNotReached` (404) for a repository outside those an administrator bound to the team space; `ContractFilePatternInvalid` (400) for a blank pattern or one that is not a glob; `DeliveryChannelNotSupported` (400) for a delivery other than `pull-requests` or `zip`; `MicrocksAddressInvalid` (400) for a Microcks URL that is not an absolute `http` or `https` URL, or a service account left blank; `RepositoryLocationInvalid` (400). None changes state.
 
@@ -69,7 +69,7 @@ Observed: `SetupOverview.FirstLaunch` (no), `SetupOverview.WithoutMicrocks`, `Se
 
 - Every query and the command take the caller's `TeamSpaceId`, resolved from the OIDC identity at the entry point; they read and write only that team space's folder (§11 Isolation).
 - The repositories a team space may use are an administrator's instance setting, never the member's choice: the first launch picks one of them (§11 Isolation).
-- The configuration is written atomically (a temporary file in the same folder, then moved), one write at a time per team space; a `.foundry` folder or `config.yaml` that is a symbolic link, or whose real path leaves the team space's folder, is treated as configured in the repository and never written. An empty or unreadable `config.yaml` is still a first launch.
+- The configuration is written atomically (a temporary file in the same folder, then moved), one write at a time per team space; a `.foundry` folder or `config.yaml` that is a symbolic link, or whose real path leaves the team space's folder, is treated as configured in the repository and never written. So is a `config.yaml` that is present but empty, not YAML or not a mapping: only a missing `config.yaml` is a first launch, so a hand-written file with a typo is refused (409) rather than overwritten.
 - « ZIP only » asks for no GitHub App installation (`GitHubAppRequired` no); generation never needs an AI (§9: the deterministic chain).
 
 ## Traceability
