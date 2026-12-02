@@ -5,7 +5,7 @@ package io.github.qa.foundry.domain.proposal;
  * decision, pending until a person decides.
  */
 public final class ReviewItem {
-   private final ProposedItem proposed;
+   private ProposedItem proposed;
    private Decision decision = Decision.PENDING;
 
    private ReviewItem(ProposedItem proposed) {
@@ -36,6 +36,17 @@ public final class ReviewItem {
 
    void decide(Decision decision) {
       this.decision = decision;
+   }
+
+   /**
+    * A person corrects one value of the item: the item awaits a decision again
+    * (P-I8, E5.1). Refused when the item does not trace that value.
+    */
+   Verdict correct(Correction correction) {
+      Verdict corrected = Verdict.corrected(proposed.reasonFor(correction));
+      proposed = proposed.corrected(correction);
+      decision = Decision.PENDING;
+      return corrected;
    }
 
    boolean isRejected() {

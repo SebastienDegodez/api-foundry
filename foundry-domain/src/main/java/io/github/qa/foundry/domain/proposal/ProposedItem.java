@@ -10,6 +10,19 @@ record ProposedItem(ReviewItemKey key, ProposedChange change) {
       return key.equals(other.key);
    }
 
+   /**
+    * The same item, one of its values corrected; refused when the item does not
+    * trace that value (P-I8).
+    */
+   ProposedItem corrected(Correction correction) {
+      return new ProposedItem(key, change.corrected(correction));
+   }
+
+   /** The reason the journal keeps for this correction of the item (P-I8). */
+   DecisionReason reasonFor(Correction correction) {
+      return correction.reasonFrom(change.provenance().traced());
+   }
+
    void describeTo(ProposalDescription description, Decision decision) {
       description.item(key, change.provenance(), decision);
       description.change(key, change.severity());

@@ -157,7 +157,7 @@ Story #59 (E1.13, §11 Audit). `AcceptItem` and `RejectItem` take the `Reviewer`
 
 `CorrectItem` (E5.1) follows the same path: the aggregate writes the `Correction` into the item's example through the `ExampleCorrector` and into its provenance, puts the item back to `Pending` (P-I8) and returns a `ProposalItemDecided` whose `Decision` is `Corrected` and whose reason names the path, the old value and the new one; the handler journals it, then commits.
 
-Both entry points take decisions through these same commands (E5.4): the Review screen of the web component `<microcks-foundry>` calls the HTTP resources of `foundry-app`, and `foundry review accept | correct | reject | approve` of `foundry-cli` calls the same resources of the shared Foundry instance with the person's bearer token, so a decision taken from either is the same journal entry, under the same reviewer (ARCHITECTURE.md § Modules).
+Both entry points take decisions through these same commands (E5.4): the Review screen of the web component `<microcks-foundry>` calls the HTTP resources of `foundry-app`, and `foundry review accept | correct | reject | approve` of `foundry-cli` calls the same resources of the shared Foundry instance with the person's bearer token, through the `FoundryInstance` adapter of `foundry-infrastructure`, so a decision taken from either is the same journal entry, under the same reviewer (ARCHITECTURE.md § Modules).
 
 The journal is an append-only log, not an aggregate: it guards no invariant across changes, it only keeps what was decided. It is not rebuilt from the proposal and outlives it: proposals live in memory, the journal on disk.
 

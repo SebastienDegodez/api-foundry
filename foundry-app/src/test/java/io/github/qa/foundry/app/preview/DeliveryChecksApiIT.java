@@ -67,7 +67,7 @@ class DeliveryChecksApiIT {
       assertFalse(checks.getBoolean("deliverable"));
       assertEquals(
             List.of(Map.of("reason", "UnknownProperty", "path", EXAMPLES_FILE, "detail", "comment", "message",
-                  EXAMPLES_FILE + " : propriété inconnue comment")),
+                  EXAMPLES_FILE + " : propriété inconnue comment", "fails", true)),
             checks.getList("checks.find { it.check == 'api-examples-v1alpha1' }.findings"));
       given().when().get("/api/proposals/{id}/archive", proposalId).then().statusCode(409).body("reason",
             equalTo("ArchiveUnavailable"));
@@ -104,6 +104,27 @@ class DeliveryChecksApiIT {
             .body("checks.find { it.check == 'no-secret' }.outcome", equalTo("flagged"))
             .body("checks.find { it.check == 'no-secret' }.findings[0].reason", equalTo("SecretSuspected"));
       given().accept(ContentType.JSON).when().post("/api/proposals/{id}/approval", proposalId).then().statusCode(200);
+   }
+
+   // A blocked approval names what blocks it, never what is only flagged for a
+   // look in the same check (E1.10)
+   @Test
+   void aBlockedApprovalNamesOnlyTheFindingsThatBlock() {
+      String proposalId = submit(
+            "# key: AKIAIOSFODNN7EXAMPLE\n# login body: {\"login\":\"claire\",\"password\":\"P@ssw0rd!\"}\n"
+                  + pastryExamples(),
+            List.of(new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")));
+      accept(proposalId, "GET /pastry", "nominal");
+
+      given().header("Accept-Language", "en").accept(ContentType.JSON).when()
+            .get("/api/proposals/{id}/checks", proposalId).then().statusCode(200)
+            .body("checks.find { it.check == 'no-secret' }.findings.reason",
+                  equalTo(List.of("SecretFound", "SecretSuspected")))
+            .body("checks.find { it.check == 'no-secret' }.findings.fails", equalTo(List.of(true, false)));
+      given().header("Accept-Language", "en").accept(ContentType.JSON).when()
+            .post("/api/proposals/{id}/approval", proposalId).then().statusCode(409)
+            .body("reason", equalTo("DeliveryBlocked")).body("message", containsString("secret found"))
+            .body("message", not(containsString("looks like a credential")));
    }
 
    // S3_Claire lit une description de PR groupée par gravité et la modifie — end

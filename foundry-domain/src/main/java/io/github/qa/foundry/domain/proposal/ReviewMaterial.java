@@ -20,6 +20,10 @@ final class ReviewMaterial {
       items.decide(key, decision);
    }
 
+   Verdict correct(ReviewItemKey key, Correction correction) {
+      return items.correct(key, correction);
+   }
+
    List<ReviewItemKey> rejected() {
       return items.rejected();
    }

@@ -9,6 +9,9 @@ import io.github.qa.foundry.application.proposal.api.CheckDelivery;
 import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.proposal.command.CorrectItem;
+import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
+import io.github.qa.foundry.domain.proposal.Correction;
 import io.github.qa.foundry.application.proposal.command.RejectItem;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
@@ -108,6 +111,11 @@ class AbsentProposalTest {
                   attempt(() -> new RejectItemHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_JOURNALED, ANY_TIME)
                         .handle(new RejectItem(ABSENT, TEAM_SPACE, key, new Reviewer("Karim"),
                               new DecisionReason("doublon"))))),
+            Arguments.of("CorrectItem",
+                  attempt(() -> new CorrectItemHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_JOURNALED, ANY_TIME,
+                        (files, item, correction) -> files)
+                        .handle(new CorrectItem(ABSENT, TEAM_SPACE, key, new Reviewer("Claire"),
+                              new Correction("request.body.price", "0.10"))))),
             Arguments.of("ApproveProposal",
                   attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_LEAVES)
                         .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),

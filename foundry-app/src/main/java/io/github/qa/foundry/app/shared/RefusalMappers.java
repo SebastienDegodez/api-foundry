@@ -11,6 +11,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 
+import io.github.qa.foundry.domain.proposal.CorrectedValueNotTraced;
 import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
 import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
@@ -186,7 +187,7 @@ public class RefusalMappers {
       String failed = refusal
             .failed().stream().map(
                   result -> Messages.text(language, "check." + result.check().code()) + " — "
-                        + result.findings().stream()
+                        + result.findings().stream().filter(finding -> finding.reason().fails())
                               .map(finding -> Messages.text(language, "finding." + finding.reason().code(),
                                     finding.path(), finding.detail()))
                               .collect(Collectors.joining("; ")))
@@ -213,6 +214,17 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> pullRequestBodyTooLong(PullRequestBodyTooLong refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "PullRequestBodyTooLong", refusal.limit()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> contractFileMissing(ContractFileMissing refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "ContractFileMissing"));
+   }
+
+   /** A correction of a value the example does not carry (P-I8, E5.1). */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> correctedValueNotTraced(CorrectedValueNotTraced refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "CorrectedValueNotTraced", refusal.path()));
    }
 
    @ServerExceptionMapper

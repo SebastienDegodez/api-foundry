@@ -40,6 +40,8 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
+import io.github.qa.foundry.infrastructure.yaml.YamlExampleCorrector;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
@@ -362,6 +364,17 @@ public class FoundryApp {
    RejectItemHandler rejectItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
          DecisionClock clock) {
       return new RejectItemHandler(proposals, unitOfWork, journal, clock);
+   }
+
+   /**
+    * A correction of an item, written into its example by the YAML corrector of
+    * APIExamples files (E5.1).
+    */
+   @Produces
+   @Singleton
+   CorrectItemHandler correctItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
+         DecisionClock clock) {
+      return new CorrectItemHandler(proposals, unitOfWork, journal, clock, new YamlExampleCorrector());
    }
 
    /**

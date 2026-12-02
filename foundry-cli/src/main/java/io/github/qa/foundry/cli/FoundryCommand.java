@@ -6,13 +6,13 @@ import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Spec;
 
 /** The top command, {@code foundry}: it only holds its commands. */
-@Command(name = "foundry", mixinStandardHelpOptions = true, version = "foundry", resourceBundle = "i18n.messages")
+@Command(name = "foundry", mixinStandardHelpOptions = true, version = "foundry", resourceBundle = "i18n.cli-messages")
 final class FoundryCommand implements Runnable {
    @Spec
    CommandSpec spec;
 
    @Override
    public void run() {
-      throw new ParameterException(spec.commandLine(), "Missing command: generate");
+      throw new ParameterException(spec.commandLine(), "Missing command: generate or review");
    }
 }

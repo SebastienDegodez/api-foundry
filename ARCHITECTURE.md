@@ -42,10 +42,13 @@ contract source is a file path or `microcks:<API name>:<version>`; each source i
 new scheme is one more class. Its exit code reflects only the validity of the artefacts: `0` valid (flags included),
 `2` a check of E1.10 failed, `64` a usage error, `1` a generation that cannot run. `mvn package` builds
 `foundry-cli/target/foundry-cli.jar`, runnable with `java -jar` next to its `lib/` folder. Its commands
-`foundry review list | accept | correct | reject | approve` (E5.1, E5.4) decide on a proposal of the shared Foundry
-instance: proposals live in that instance, so the CLI calls its HTTP resources (`--foundry-url` or `FOUNDRY_URL`, the
-person's bearer token in `FOUNDRY_TOKEN`), which run the same commands as the Review screen; `--item` is the item's
-number in the proposal, as `foundry review list` and the Review screen show it.
+`foundry review list | accept | correct | reject | approve | download | describe | preview` (E5.1, E5.4) take every
+action of the Review screen and of the delivery preview on a proposal of the shared Foundry instance: proposals live in
+that instance, so the CLI calls its HTTP resources (`--foundry-url` or `FOUNDRY_URL`, the person's bearer token in
+`FOUNDRY_TOKEN`, sent over HTTPS only), which run the same commands as the Review screen; `--item` is the item's number
+in the proposal, as `foundry review list` and the Review screen show it. The HTTP client of that instance,
+`FoundryInstance`, is an adapter of `foundry-infrastructure` (`infrastructure.foundry`); the CLI only translates options
+into its calls.
 
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the

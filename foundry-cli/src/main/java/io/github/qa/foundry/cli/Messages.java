@@ -10,7 +10,7 @@ import java.util.ResourceBundle;
  * French or English (E1.21); the core returns a reason and its parameters.
  */
 record Messages(Language language) {
-   private static final String BUNDLE = "i18n.messages";
+   private static final String BUNDLE = "i18n.cli-messages";
 
    String text(String key, Object... parameters) {
       Locale locale = Locale.forLanguageTag(language.tag());

@@ -12,7 +12,11 @@ public final class ContractUpload {
    private ContractUpload() {
    }
 
+   /** The uploaded contract; refused when the request carries no file. */
    public static ContractDocument document(FileUpload upload) {
+      if (upload == null) {
+         throw new ContractFileMissing();
+      }
       try {
          return new ContractDocument(upload.fileName(),
                Files.readString(upload.uploadedFile(), StandardCharsets.UTF_8));

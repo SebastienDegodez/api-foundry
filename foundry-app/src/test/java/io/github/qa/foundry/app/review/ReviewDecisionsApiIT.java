@@ -5,12 +5,18 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -31,7 +37,7 @@ class ReviewDecisionsApiIT {
    private static final String MINIMUM = "boundary.values price 0.01";
 
    @Test
-   void aCorrectionChangesTheValueInTheExampleAndInTheItemWhichAwaitsADecisionAgain() {
+   void aCorrectionChangesTheValueInTheExampleAndInTheItemWhichAwaitsADecisionAgain() throws JsonProcessingException {
       String proposal = generated();
       given().accept(ContentType.JSON).contentType(ContentType.JSON)
             .body(Map.of("operation", OPERATION, "itemName", MINIMUM)).when()
@@ -44,8 +50,12 @@ class ReviewDecisionsApiIT {
                   + "' }.values.find { it.path == 'request.body.price' }.value", equalTo("0.10"))
             .body("items.find { it.itemName == '" + MINIMUM
                   + "' }.values.find { it.path == 'request.body.price' }.kind", equalTo("reviewer"))
-            .body("files[0].content", containsString("price: 0.10"))
-            .body("files[0].content", not(containsString("price: 0.01\n")));
+            .body("files[0].content", containsString("price: 0.10"));
+      JsonNode example = example(proposal);
+      assertEquals(0, new BigDecimal("0.10").compareTo(example.at("/request/body/price").decimalValue()),
+            "the corrected value: " + example);
+      assertEquals(0, new BigDecimal("0.01").compareTo(example.at("/response/body/price").decimalValue()),
+            "a value the correction does not name stays as generated: " + example);
 
       given().accept(ContentType.JSON).queryParam("proposal", proposal).when().get("/api/decisions").then()
             .statusCode(200).body("entries[0].decision", equalTo("corrected"))
@@ -58,9 +68,9 @@ class ReviewDecisionsApiIT {
       String proposal = generated();
 
       correct(proposal,
-            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "response.body.size", "value", "\"XL\""))
+            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.flavour", "value", "\"vanilla\""))
             .statusCode(422).body("reason", equalTo("CorrectedValueNotTraced"))
-            .body("message", containsString("response.body.size"));
+            .body("message", containsString("request.body.flavour"));
       given().accept(ContentType.JSON).queryParam("proposal", proposal).when().get("/api/decisions").then()
             .statusCode(200).body("entries.size()", equalTo(0));
    }
@@ -86,6 +96,24 @@ class ReviewDecisionsApiIT {
       given().accept(ContentType.JSON).when().get("/api/proposals/{id}", generated()).then().statusCode(200)
             .body("apiName", equalTo("API Pastry")).body("apiVersion", equalTo("2.0"))
             .body("items.find { it.itemName == '" + MINIMUM + "' }.values.kind", hasItem("technique"));
+   }
+
+   @Test
+   void theDescriptionKeepsAnUnderscoreInsideAWordAsWritten() {
+      String proposal = given().accept(ContentType.JSON)
+            .multiPart("contract", ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT).toFile(), "application/yaml")
+            .multiPart("technique", "equivalence-partitions").when().post("/api/proposals").then().statusCode(201)
+            .extract().path("proposalId");
+
+      given().accept(ContentType.JSON).when().get("/api/proposals/{id}/pull-request-description", proposal).then()
+            .statusCode(200).body("body", containsString("SOLD_OUT")).body("body", not(containsString("SOLD\\_OUT")));
+   }
+
+   /** The example of the corrected item, as its APIExamples file holds it. */
+   private static JsonNode example(String proposal) throws JsonProcessingException {
+      String file = given().accept(ContentType.JSON).when().get("/api/proposals/{id}", proposal).then().statusCode(200)
+            .extract().path("files[0].content");
+      return new ObjectMapper(new YAMLFactory()).readTree(file).path("operations").path(OPERATION).path(MINIMUM);
    }
 
    private static String generated() {

@@ -4,77 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Microcks Foundry</title>
-  <link rel="stylesheet" href="foundry.css">
+  <link rel="icon" href="data:,">
+  <!-- The web component <microcks-foundry> (PRD E5.6), built from src/main/webui. -->
+  <script type="module" src="component/microcks-foundry.js"></script>
+  <style>
+    body { margin: 0; background: #f5f7fb; }
+  </style>
 </head>
 <body>
-  <header class="top-bar">
-    <span class="brand">Microcks Foundry</span>
-    <label for="language" data-i18n="ui.language">Language</label>
-    <select id="language">
-      <option value="en">EN</option>
-      <option value="fr">FR</option>
-    </select>
-  </header>
-  <main>
-    <p id="team-space" role="status"></p>
-
-    <section>
-      <h2 data-i18n="ui.load">Load</h2>
-      <label for="contract" data-i18n="ui.contract">Contract</label>
-      <input id="contract" type="file" accept=".yaml,.yml,.json">
-      <label for="microcks-api" data-i18n="ui.microcks.api">API imported in Microcks</label>
-      <select id="microcks-api">
-        <option value="" data-i18n="ui.microcks.choose">Choose an API</option>
-      </select>
-      <p id="microcks-status" role="status"></p>
-      <p id="overview" role="status"></p>
-      <fieldset id="techniques">
-        <legend data-i18n="ui.techniques">Techniques</legend>
-        <label><input type="checkbox" name="technique" value="nominal" checked> <span data-i18n="ui.technique.nominal">Nominal</span></label>
-        <label><input type="checkbox" name="technique" value="declared-error" checked> <span data-i18n="ui.technique.declared-error">Declared errors</span></label>
-        <label><input type="checkbox" name="technique" value="boundary-values"> <span data-i18n="ui.technique.boundary-values">Boundary values</span></label>
-        <label><input type="checkbox" name="technique" value="equivalence-partitions"> <span data-i18n="ui.technique.equivalence-partitions">Equivalence partitions</span></label>
-      </fieldset>
-      <button id="generate" type="button" disabled data-i18n="ui.generate">Generate examples</button>
-    </section>
-
-    <section id="review" hidden>
-      <h2 data-i18n="ui.examples">Examples</h2>
-      <ul id="proposal-notes" class="values"></ul>
-      <ul id="items"></ul>
-      <h3 id="notices-heading" data-i18n="ui.notices" hidden>Notices</h3>
-      <ul id="notices" aria-labelledby="notices-heading"></ul>
-      <h3 data-i18n="ui.uncovered">Not covered</h3>
-      <ul id="uncovered"></ul>
-      <p id="pending" role="status"></p>
-      <div class="delivery">
-        <button id="preview-open" type="button" data-i18n="ui.preview.open">Preview</button>
-        <button id="approve" type="button" data-i18n="ui.approve">Approve</button>
-        <a id="download" hidden data-i18n="ui.download">Download ZIP</a>
-      </div>
-    </section>
-
-    <section id="preview" hidden aria-labelledby="preview-heading">
-      <h2 id="preview-heading" data-i18n="ui.preview">Preview before delivery</h2>
-      <p data-i18n="ui.preview.intro">Nothing leaves Foundry until you approve.</p>
-      <h3 id="preview-files-heading"></h3>
-      <ul id="preview-files" aria-labelledby="preview-files-heading"></ul>
-      <pre id="preview-diff"></pre>
-      <h3 data-i18n="ui.preview.why">Why each change</h3>
-      <ul id="preview-changes"></ul>
-      <h3 data-i18n="ui.preview.checks">Checks before delivery</h3>
-      <table id="preview-checks"></table>
-      <h3 data-i18n="ui.preview.pullRequest">Pull request</h3>
-      <label for="preview-title" data-i18n="ui.preview.title">Title</label>
-      <input id="preview-title" type="text">
-      <label for="preview-body" data-i18n="ui.preview.description">Description</label>
-      <textarea id="preview-body" rows="12"></textarea>
-      <button id="preview-save" type="button" data-i18n="ui.preview.save">Save the description</button>
-    </section>
-
-    <p id="refusal" role="alert"></p>
-  </main>
-  <script src="foundry.js"></script>
-  <script src="preview.js"></script>
+  <microcks-foundry></microcks-foundry>
+  <script>
+    // Standalone, the page speaks the language its user chose in the component.
+    document.querySelector('microcks-foundry')
+      .addEventListener('languagechange', event => { document.documentElement.lang = event.detail; });
+  </script>
 </body>
 </html>

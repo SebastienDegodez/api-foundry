@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.Optional;
 
 /**
@@ -26,6 +27,19 @@ final class ReviewedContent {
          throw new ProposalAlreadyApproved();
       }
       material.decide(key, decision);
+   }
+
+   /**
+    * A person corrects one value of an item, in the item and in its example
+    * (P-I8); refused once approved (P-I2).
+    */
+   Verdict correct(ReviewItemKey key, Correction correction, UnaryOperator<ProposedFiles> rewrite) {
+      if (approval.isApproved()) {
+         throw new ProposalAlreadyApproved();
+      }
+      Verdict corrected = material.correct(key, correction);
+      approval.correct(rewrite);
+      return corrected;
    }
 
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {

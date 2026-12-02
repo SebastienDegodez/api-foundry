@@ -34,8 +34,13 @@ public final class ReviewScreen {
                   .setHas(page.locator(".item-name", new Page.LocatorOptions().setHasText(exactly(itemName)))));
    }
 
+   /**
+    * Exactly this text. Playwright runs the pattern as a JavaScript regular
+    * expression, which knows no {@code \Q...\E} quoting: each special sign is
+    * escaped one by one.
+    */
    static Pattern exactly(String text) {
-      return Pattern.compile("^" + Pattern.quote(text) + "$");
+      return Pattern.compile("^" + text.replaceAll("[\\\\^$.|?*+()\\[\\]{}/]", "\\\\$0") + "$");
    }
 
    public static void screenshot(Page page, String name) {

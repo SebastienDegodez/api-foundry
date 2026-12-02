@@ -22,7 +22,13 @@ import java.util.stream.Collectors;
  * limits: a title or body too long for them is cut, and the body says so.
  */
 final class PullRequestMarkdown {
-   private static final Pattern MARKDOWN = Pattern.compile("[\\\\`*_\\[\\]#<>!|~@]");
+   /**
+    * The signs Markdown reads, but an underscore inside a word ({@code SOLD_OUT},
+    * {@code order_id}): GitHub never reads it as emphasis, so it stays as the
+    * producer wrote it.
+    */
+   private static final Pattern MARKDOWN = Pattern
+         .compile("[\\\\`*\\[\\]#<>!|~@]|(?<![\\p{Alnum}])_|_(?![\\p{Alnum}])");
    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
    private static final String ELLIPSIS = "…";
 

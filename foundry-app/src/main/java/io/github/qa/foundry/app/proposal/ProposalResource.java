@@ -20,6 +20,8 @@ import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.CorrectItem;
+import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItem;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
@@ -30,6 +32,7 @@ import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescrip
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.design.Technique;
+import io.github.qa.foundry.domain.proposal.Correction;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -49,8 +52,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 /**
- * Proposals of examples: generate them from a contract, review, accept, approve
- * and download them.
+ * Proposals of examples: generate them from a contract, review, accept,
+ * correct, reject, approve and download them (E1.5, E5.1).
  */
 @Path("/api/proposals")
 @Produces(MediaType.APPLICATION_JSON)
@@ -68,14 +71,17 @@ public class ProposalResource {
    private final RejectItemHandler rejectItem;
    private final CallerReviewer reviewer;
    private final DeliveryHandlers delivery;
+   private final CorrectItemHandler correctItem;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
          DownloadExamplesArchiveHandler downloadArchive,
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
          GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
-         RejectItemHandler rejectItem, CallerReviewer reviewer, DeliveryHandlers delivery, HttpHeaders headers) {
+         RejectItemHandler rejectItem, CorrectItemHandler correctItem, CallerReviewer reviewer,
+         DeliveryHandlers delivery, HttpHeaders headers) {
       this.delivery = delivery;
+      this.correctItem = correctItem;
       this.headers = headers;
       this.rejectItem = rejectItem;
       this.reviewer = reviewer;
@@ -153,6 +159,21 @@ public class ProposalResource {
       ProposalId proposalId = new ProposalId(id);
       rejectItem.handle(new RejectItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision),
             reviewer.reviewer(), decision.decisionReason()));
+      return review(proposalId);
+   }
+
+   /**
+    * The caller corrects one value of an item (E5.1): the item awaits a decision
+    * again and the correction is journaled.
+    */
+   @POST
+   @Path("{id}/items/correct")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public ProposalView correct(@PathParam("id") String id, ItemCorrection correction) {
+      ProposalId proposalId = new ProposalId(id);
+      Correction corrected = ItemCorrection.of(correction);
+      correctItem.handle(new CorrectItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(correction.item()),
+            reviewer.reviewer(), corrected));
       return review(proposalId);
    }
 

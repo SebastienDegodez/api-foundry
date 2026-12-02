@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,6 +33,11 @@ final class Approval {
    DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected,
          Supplier<PullRequestText> generated) {
       return draft.candidate(filter, rejected, generated);
+   }
+
+   /** The files of the draft rewritten by a correction (P-I8). */
+   void correct(UnaryOperator<ProposedFiles> rewrite) {
+      draft = draft.corrected(rewrite);
    }
 
    /** Refused once approved: the snapshot holds the description (P-I6). */

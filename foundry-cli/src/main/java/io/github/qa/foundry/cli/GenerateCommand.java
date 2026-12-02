@@ -21,7 +21,7 @@ import picocli.CommandLine.Option;
  * validity of the artefacts (E1.6). It translates options into use case inputs
  * and holds no business rule.
  */
-@Command(name = "generate", mixinStandardHelpOptions = true, resourceBundle = "i18n.messages")
+@Command(name = "generate", mixinStandardHelpOptions = true, resourceBundle = "i18n.cli-messages")
 final class GenerateCommand implements Callable<Integer> {
    private static final String DEFAULT_REVIEW_PAGE = "http://localhost:8080/";
 
