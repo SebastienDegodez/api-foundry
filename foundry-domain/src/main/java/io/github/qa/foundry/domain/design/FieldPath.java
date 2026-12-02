@@ -5,14 +5,15 @@ import java.util.stream.Stream;
 
 /**
  * Where a field sits in a request: a parameter's name, or the names of the body
- * properties down to it, written {@code customer.email}.
+ * properties from its root down to it, written {@code customer.email}; empty
+ * for the body itself.
  */
 public record FieldPath(List<String> names) {
    public FieldPath {
       names = List.copyOf(names);
    }
 
-   static FieldPath root() {
+   public static FieldPath root() {
       return new FieldPath(List.of());
    }
 
@@ -24,6 +25,14 @@ public record FieldPath(List<String> names) {
       return new FieldPath(Stream.concat(names.stream(), Stream.of(name)).toList());
    }
 
+   boolean isRoot() {
+      return names.isEmpty();
+   }
+
+   boolean isLast() {
+      return names.size() == 1;
+   }
+
    String head() {
       return names.getFirst();
    }
@@ -32,10 +41,7 @@ public record FieldPath(List<String> names) {
       return new FieldPath(names.subList(1, names.size()));
    }
 
-   boolean isLast() {
-      return names.size() == 1;
-   }
-
+   /** The path written with {@code .} between names. */
    public String text() {
       return String.join(".", names);
    }

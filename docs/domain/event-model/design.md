@@ -27,9 +27,9 @@ Trigger: a person loads a contract file. A pure read: nothing is stored, no even
 | Trigger | Query | `InspectContract` | `Contract: ContractDocument` |
 | Outcome | Read Model | `ContractOverview` | `ApiName: text`, `ApiVersion: text`, `Operations: list of OperationKey` |
 
-Refusal: a contract that is not OpenAPI 3.x (AsyncAPI, Swagger 2.0, anything else) returns the error result `ContractNotSupported`, whose message names the supported contracts: REST, OpenAPI 3.x (E1.11). It changes no state and raises no event.
+Refusal: a contract that is not OpenAPI 3.x (AsyncAPI, Swagger 2.0, anything else) returns the error result `ContractNotSupported`, whose message names the supported contracts: REST, OpenAPI 3.x (E1.11). An OpenAPI 3.x contract that declares no operation returns `ContractWithoutOperation`; one that declares the same `OperationKey` twice returns `DuplicateOperation`, naming that operation. Both are answered with HTTP 422 and a message. None of these refusals changes state or raises an event.
 
-Observed: `ContractOverview.Operations`; the `ContractNotSupported` error result and its message.
+Observed: `ContractOverview.Operations`; the `ContractNotSupported`, `ContractWithoutOperation` and `DuplicateOperation` error results and their messages.
 
 ### Slice D2 — Generate nominal examples (AC-01)
 
@@ -41,9 +41,36 @@ Trigger: a person asks for the examples of the loaded contract. The caller creat
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4 |
 
-`GenerateExamples` designs one nominal example per operation, writes them into one APIExamples `v1alpha1` file and submits that file as a `SubmittedFile` and one `ReviewItemDraft` per example through `SubmitProposal` (Proposal and decision, slice P1), passing the `ProposalId` identifier it received. `ProposalSubmitted` is raised by the `Proposal` aggregate. A contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
+`GenerateExamples` designs one nominal example per operation, writes them into one APIExamples `v1alpha1` file and submits that file as a `SubmittedFile` and one `ReviewItemDraft` per example through `SubmitProposal` (Proposal and decision, slice P1), passing the `ProposalId` identifier it received. `ProposalSubmitted` is raised by the `Proposal` aggregate. A contract that is not OpenAPI 3.x returns `ContractNotSupported`, one without operation `ContractWithoutOperation`, one with an operation declared twice `DuplicateOperation` (HTTP 422), as in D1; no proposal is submitted.
 
 Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).
+
+## Story #10 — declared errors and one negative per constraint
+
+```mermaid
+timeline
+  title Test design — story #10
+  section Command
+    GenerateExamples : submits nominal, declared-error and constraint-negative examples, and the design notices
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, notices
+```
+
+### Slice D3 — Generate the examples of declared errors and constraint negatives (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2, no technique selected (story #12 adds the selection, slice D5). The design now runs the techniques `nominal` then `declared-error` ([design.md](../../architecture/design.md) § Declared errors and negatives).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse)` |
+
+`GenerateExamples` submits, besides the files and the review item drafts of D2, one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
+
+Observed: `ProposalReview.Items` (`ItemName` `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`), the examples of `ProposalReview.Files` (response status, request values), `ProposalReview.Notices` (`NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée »).
 
 ## Story #12 — boundary values and labelled equivalence partitions
 
@@ -60,7 +87,7 @@ timeline
     ProposalReview : items with technique and algorithm, coverage report
 ```
 
-### Slice D3 — Load the algorithm catalogue at start-up (AC-04)
+### Slice D4 — Load the algorithm catalogue at start-up (AC-04)
 
 Trigger: the application start (the composition root of `foundry-app`). A pure read of the declared algorithms: nothing is stored, no event is raised.
 
@@ -73,7 +100,7 @@ Refusal: two declared algorithms with the same `AlgorithmRef` return the error r
 
 Observed: the `DuplicateAlgorithm` error result, its `Algorithm`, `FirstSource` and `SecondSource`; Foundry not started.
 
-### Slice D4 — Generate boundary values (AC-01, AC-03)
+### Slice D5 — Generate boundary values (AC-01, AC-03)
 
 Trigger: a person asks for the examples of the loaded contract with the technique « valeurs limites ».
 
@@ -83,13 +110,13 @@ Trigger: a person asks for the examples of the loaded contract with the techniqu
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4 |
 
-`Techniques` absent or empty means `nominal` alone (story #23, slice D2). With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value on the nominal response, an invalid value on the declared validation error response. A field without bound gives no example and a `CoverageGap` `no-constraint`. An unknown technique code returns `TechniqueNotSupported`; a contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
+`Techniques` absent or empty means the standard techniques, `nominal` then `declared-error` (stories #23 and #10, slices D2 and D3); `declared-error` and `constraint-negative` select the same technique, and each selected technique runs once, in selection order, for each operation in contract order. With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value on the nominal response, an invalid value on the declared validation error response. A field without bound gives no example and a `CoverageGap` `no-constraint`. An unknown technique code returns `TechniqueNotSupported`; a contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
 
 Observed: `ProposalReview.Items` (`Technique` = `boundary-values`, `Algorithm` = `boundary.values v1`), the APIExamples file (each example's field value and response status), `ProposalReview.Uncovered`.
 
-### Slice D5 — Generate equivalence partitions (AC-02)
+### Slice D6 — Generate equivalence partitions (AC-02)
 
-Trigger and steps as D4, with the technique « partitions d'équivalence » (`equivalence-partitions`).
+Trigger and steps as D5, with the technique « partitions d'équivalence » (`equivalence-partitions`).
 
 Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response.
 

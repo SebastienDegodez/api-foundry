@@ -3,7 +3,6 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -29,11 +28,7 @@ public final class ContractOperations {
       return operations.stream().map(ContractOperation::operation).toList();
    }
 
-   ExampleDesign design(Function<ContractOperation, ExampleDesign> designer) {
-      return operations.stream().map(designer).reduce(ExampleDesign.none(), ExampleDesign::plus);
-   }
-
-   ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
-      return new ExampleSet(operations.stream().flatMap(operation -> technique.apply(operation).stream()).toList());
+   ExampleDesign design(Function<ContractOperation, ExampleDesign> techniques) {
+      return operations.stream().map(techniques).reduce(ExampleDesign.none(), ExampleDesign::plus);
    }
 }

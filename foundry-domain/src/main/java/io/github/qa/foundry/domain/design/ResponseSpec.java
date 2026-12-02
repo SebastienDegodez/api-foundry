@@ -7,12 +7,20 @@ import java.util.Optional;
  * its optional content.
  */
 public record ResponseSpec(String status, Optional<DeclaredContent> content) {
-   boolean hasStatus(String declared) {
-      return status.equals(declared);
-   }
-
    boolean isSuccess() {
       return status.startsWith("2");
+   }
+
+   /**
+    * Whether it is an error response an example can reproduce: a three-digit
+    * status in 4xx or 5xx; {@code default} and ranges such as {@code 4XX} are not.
+    */
+   boolean isError() {
+      return status.matches("[45][0-9][0-9]");
+   }
+
+   boolean hasStatus(String other) {
+      return status.equals(other);
    }
 
    /**

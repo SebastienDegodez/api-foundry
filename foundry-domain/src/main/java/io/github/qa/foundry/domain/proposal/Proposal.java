@@ -22,8 +22,17 @@ public final class Proposal {
     */
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
          List<ReviewItem> items) {
+      return submit(id, teamSpaceId, content, items, List.of());
+   }
+
+   /**
+    * Creates a proposal from a submission with the notices of its producer, shown
+    * to the reviewer (E1.2).
+    */
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+         List<ReviewItem> items, List<Notice> notices) {
       return new Proposal(new ProposalIdentity(id, teamSpaceId),
-            new ReviewedContent(new ReviewItems(items), new Delivery(content)));
+            new ReviewedContent(new ReviewItems(items), new Approval(content), notices));
    }
 
    /**

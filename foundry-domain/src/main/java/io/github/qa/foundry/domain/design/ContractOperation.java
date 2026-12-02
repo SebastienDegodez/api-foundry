@@ -3,12 +3,18 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * One operation of a REST contract: its key and what it exchanges, its request
  * and every response it declares.
  */
 public record ContractOperation(OperationKey operation, OperationSpec spec) {
+   private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
+
    /**
     * The {@code nominal} example of the operation: its request's nominal values
     * and its first declared success response; none without a success response.
@@ -17,6 +23,21 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
       return spec.nominalExchange().map(exchange -> new Example(key, label, exchange));
+   }
+
+   /**
+    * The examples of its declared error responses and their negatives; none when
+    * it declares no error response (E1.2, E1.17).
+    */
+   public Stream<Example> errorExamples() {
+      return spec.errorExamples(operation, pathParameters());
+   }
+
+   /** What the design reports about it: no declared error response (E1.2). */
+   Optional<DesignNotice> notice() {
+      return spec.declaresError()
+            ? Optional.empty()
+            : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
    }
 
    /**
@@ -38,5 +59,14 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
 
    List<RequestField> fields() {
       return spec.fields();
+   }
+
+   /**
+    * The parameters its path template names: {@code name} in
+    * {@code /pastry/{name}}.
+    */
+   private Set<String> pathParameters() {
+      return PATH_PARAMETER.matcher(operation.value()).results().map(match -> match.group(1))
+            .collect(Collectors.toUnmodifiableSet());
    }
 }

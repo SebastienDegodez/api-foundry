@@ -9,9 +9,9 @@ import java.util.List;
  * declared example, else the value its schema resolves to (rank 1 of PRD §9,
  * {@link SchemaSpec}). An operation without a success response gets no example.
  */
-public final class NominalExampleDesigner implements ExampleDesigner {
+public record NominalExampleDesigner() implements ExampleTechnique {
    @Override
-   public ExampleDesign design(RestContract contract) {
-      return new ExampleDesign(contract.exampleSet(ContractOperation::nominalExample), List.of());
+   public ExampleDesign design(ContractOperation operation) {
+      return ExampleDesign.of(operation.nominalExample().stream().toList());
    }
 }

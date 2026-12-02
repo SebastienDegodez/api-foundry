@@ -16,8 +16,13 @@ public final class Messages {
    }
 
    public static Refusal refusal(HttpHeaders headers, String reason, Object... parameters) {
+      return new Refusal(reason, text(headers, reason, parameters));
+   }
+
+   /** The message of a reason in the request's language. */
+   public static String text(HttpHeaders headers, String reason, Object... parameters) {
       Locale locale = headers.getAcceptableLanguages().stream().findFirst().orElse(Locale.ENGLISH);
-      return new Refusal(reason, text(locale, reason, parameters));
+      return text(locale, reason, parameters);
    }
 
    /** The message of a reason in that language, with its parameters. */

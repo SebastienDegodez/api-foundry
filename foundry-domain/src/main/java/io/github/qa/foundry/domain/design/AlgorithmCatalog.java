@@ -37,14 +37,26 @@ public final class AlgorithmCatalog {
    }
 
    /**
-    * The designer of a technique: its catalogue algorithm's, or the nominal one
-    * for a technique that runs none; refused with {@link AlgorithmNotFound} when
-    * its algorithm is not declared.
+    * The designer of the selected techniques, in selection order, each technique
+    * once (E1.2); refused with {@link AlgorithmNotFound} when the algorithm of a
+    * selected technique is not declared.
     */
-   public ExampleDesigner designerFor(Technique technique) {
-      return technique.algorithm()
-            .<ExampleDesigner>map(ref -> new ConstraintExampleDesigner(ExampleLabel.of(technique), algorithm(ref)))
-            .orElseGet(NominalExampleDesigner::new);
+   public ExampleDesigner designerFor(List<Technique> techniques) {
+      return new ExampleDesigner(techniques.stream().map(this::techniqueFor).distinct().toList());
+   }
+
+   /**
+    * The technique of a code: a catalogue technique runs its algorithm, the others
+    * run none; refused with {@link AlgorithmNotFound} when its algorithm is not
+    * declared.
+    */
+   public ExampleTechnique techniqueFor(Technique technique) {
+      return switch (technique) {
+         case NOMINAL -> new NominalExampleDesigner();
+         case DECLARED_ERROR, CONSTRAINT_NEGATIVE -> new DeclaredErrorDesigner();
+         case BOUNDARY_VALUES, EQUIVALENCE_PARTITIONS ->
+            new ConstraintExampleDesigner(ExampleLabel.of(technique), algorithm(technique.algorithm().orElseThrow()));
+      };
    }
 
    private DesignAlgorithm algorithm(AlgorithmRef ref) {

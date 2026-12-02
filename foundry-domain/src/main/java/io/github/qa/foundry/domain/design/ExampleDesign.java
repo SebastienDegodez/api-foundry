@@ -4,21 +4,31 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * What designers produced: the examples, in design order, and what they could
- * not cover.
+ * What techniques designed, in design order: the examples, the fields they
+ * could not cover (E1.2, E1.12) and the notices on operations they report
+ * instead of inventing an example (E1.2).
  */
-public record ExampleDesign(ExampleSet examples, List<CoverageGap> gaps) {
+public record ExampleDesign(ExampleSet examples, List<CoverageGap> gaps, List<DesignNotice> notices) {
    public ExampleDesign {
       gaps = List.copyOf(gaps);
+      notices = List.copyOf(notices);
    }
 
    public static ExampleDesign none() {
-      return new ExampleDesign(new ExampleSet(List.of()), List.of());
+      return of(List.of());
+   }
+
+   /** A design of these examples, with nothing to report. */
+   static ExampleDesign of(List<Example> examples) {
+      return new ExampleDesign(new ExampleSet(examples), List.of(), List.of());
    }
 
    /** This design followed by the other one. */
    public ExampleDesign plus(ExampleDesign other) {
-      return new ExampleDesign(examples.plus(other.examples),
-            Stream.concat(gaps.stream(), other.gaps.stream()).toList());
+      return new ExampleDesign(examples.plus(other.examples), concat(gaps, other.gaps), concat(notices, other.notices));
+   }
+
+   private static <T> List<T> concat(List<T> first, List<T> second) {
+      return Stream.concat(first.stream(), second.stream()).toList();
    }
 }

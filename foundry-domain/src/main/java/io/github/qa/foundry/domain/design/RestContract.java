@@ -3,7 +3,6 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -16,13 +15,8 @@ public record RestContract(ApiIdentity api, ContractPaths paths) {
       return paths.operationKeys();
    }
 
-   /** What a designer designs for each operation, joined in contract order. */
-   public ExampleDesign design(Function<ContractOperation, ExampleDesign> designer) {
-      return paths.design(designer);
-   }
-
-   /** The examples a technique designs for its operations, in contract order. */
-   public ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
-      return paths.exampleSet(technique);
+   /** What the techniques design for each operation, joined in contract order. */
+   public ExampleDesign design(Function<ContractOperation, ExampleDesign> techniques) {
+      return paths.design(techniques);
    }
 }

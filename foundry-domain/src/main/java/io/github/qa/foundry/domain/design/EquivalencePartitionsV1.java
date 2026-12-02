@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.stream.Stream;
 
 /**
@@ -43,20 +42,12 @@ public final class EquivalencePartitionsV1 implements DesignAlgorithm {
    }
 
    private static List<DesignedValue> byPattern(SchemaSpec field) {
-      return field.constraints().pattern().flatMap(EquivalencePartitionsV1::compiled)
+      return field.constraints().compiledPattern()
             .map(pattern -> partitions(
                   field.nominalValue().filter(value -> value.isText() && pattern.matcher(value.text()).find()),
                   PATTERN_CANDIDATES.stream().filter(candidate -> !pattern.matcher(candidate).find())
                         .map(ExampleValue::ofText).findFirst()))
             .orElse(List.of());
-   }
-
-   private static Optional<Pattern> compiled(String pattern) {
-      try {
-         return Optional.of(Pattern.compile(pattern));
-      } catch (PatternSyntaxException unreadable) {
-         return Optional.empty();
-      }
    }
 
    private static List<DesignedValue> partitions(Optional<ExampleValue> representative,

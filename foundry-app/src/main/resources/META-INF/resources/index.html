@@ -18,6 +18,7 @@
       <fieldset id="techniques">
         <legend>Techniques</legend>
         <label><input type="checkbox" name="technique" value="nominal" checked> Nominal</label>
+        <label><input type="checkbox" name="technique" value="declared-error" checked> Declared errors</label>
         <label><input type="checkbox" name="technique" value="boundary-values"> Boundary values</label>
         <label><input type="checkbox" name="technique" value="equivalence-partitions"> Equivalence partitions</label>
       </fieldset>
@@ -27,6 +28,7 @@
     <section id="review" hidden>
       <h2>Examples</h2>
       <ul id="items"></ul>
+      <ul id="notices" aria-label="Notices"></ul>
       <h3>Not covered</h3>
       <ul id="uncovered"></ul>
       <p id="pending" role="status"></p>

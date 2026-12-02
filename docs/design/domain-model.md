@@ -42,7 +42,7 @@ Contexts follow language and invariants, not screens (§19).
 
 | Context | Package | Type | Aggregates | Own terms | First slice |
 | --- | --- | --- | --- | --- | --- |
-| Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23: negative example, resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
+| Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23 and #10: resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
 | Divergences | `divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23: revision, file change, reason, automatic decision, pre-delivery check | T1 |
 | Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Exchange, flow, binding, path template, observed case, unbound traffic | T2 |
@@ -227,7 +227,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples decided ([design.md](../architecture/design.md)); proposed: declared errors, boundaries, partitions, one negative example per constraint, required-only or complete; a missing declared error is reported, never invented | E1.2, E1.3, E1.8, E1.12, E1.16, E1.17 |
+| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions, required-only or complete | E1.2, E1.3, E1.8, E1.12, E1.16, E1.17 |
 | `GenerateLlmSimulationExamples` | Developer | `Proposal` | Examples for an OpenAI-compatible API | E1.4 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `RenderObservedCases` | Engine | `Proposal` | Observed cases as candidate examples; unstable fields as Microcks expressions; masked values replaced by synthetic values | E2.3, E2.14, E2.15 |

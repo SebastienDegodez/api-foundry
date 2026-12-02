@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.Optional;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -37,13 +40,13 @@ class AlgorithmCatalogTest {
 
    @Test
    void designsTheNominalTechniqueWithoutCatalogueAlgorithm() {
-      assertInstanceOf(NominalExampleDesigner.class, AlgorithmCatalog.of(List.of()).designerFor(Technique.NOMINAL));
+      assertInstanceOf(NominalExampleDesigner.class, AlgorithmCatalog.of(List.of()).techniqueFor(Technique.NOMINAL));
    }
 
    @Test
    void designsACatalogueTechniqueWithItsAlgorithm() {
       assertInstanceOf(ConstraintExampleDesigner.class,
-            AlgorithmCatalog.of(List.of(BOUNDARIES)).designerFor(Technique.BOUNDARY_VALUES));
+            AlgorithmCatalog.of(List.of(BOUNDARIES)).techniqueFor(Technique.BOUNDARY_VALUES));
    }
 
    @Test
@@ -51,8 +54,38 @@ class AlgorithmCatalogTest {
       AlgorithmCatalog catalog = AlgorithmCatalog.of(List.of(BOUNDARIES));
 
       AlgorithmNotFound refusal = assertThrows(AlgorithmNotFound.class,
-            () -> catalog.designerFor(Technique.EQUIVALENCE_PARTITIONS));
+            () -> catalog.techniqueFor(Technique.EQUIVALENCE_PARTITIONS));
 
       assertEquals(new AlgorithmRef("equivalence.partitions", 1), refusal.algorithm());
+   }
+
+   @Test
+   void designsTheDeclaredErrorsAndTheirNegativesWithOneTechnique() {
+      AlgorithmCatalog catalog = AlgorithmCatalog.of(List.of());
+
+      assertEquals(new DeclaredErrorDesigner(), catalog.techniqueFor(Technique.DECLARED_ERROR));
+      assertEquals(new DeclaredErrorDesigner(), catalog.techniqueFor(Technique.CONSTRAINT_NEGATIVE));
+   }
+
+   @Test
+   void runsEachSelectedTechniqueOnceInSelectionOrder() {
+      ContractOperation operation = new ContractOperation(new OperationKey("DELETE /payments/{id}"),
+            new OperationSpec(new RequestSpec(ParameterSpecs.none(), Optional.empty()),
+                  new ResponseSpecs(List.of(new ResponseSpec("204", Optional.empty())))));
+      RestContract contract = new RestContract(ApiIdentity.of("Payment API", "2.1"),
+            new ContractPaths(new ContractOperations(List.of(operation)), new UnresolvedReferences(List.of())));
+
+      ExampleDesign design = AlgorithmCatalog.of(List.of(BOUNDARIES)).designerFor(
+            List.of(Technique.CONSTRAINT_NEGATIVE, Technique.NOMINAL, Technique.DECLARED_ERROR, Technique.NOMINAL))
+            .design(contract);
+
+      assertEquals(List.of("nominal"), design.examples().stream().map(Example::name).toList());
+      assertEquals(List.of(new DesignNotice(operation.operation(), DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE)),
+            design.notices());
+   }
+
+   @Test
+   void runsTheNominalTechniqueThenTheDeclaredErrorsWhenNoneIsSelected() {
+      assertEquals(List.of(Technique.NOMINAL, Technique.DECLARED_ERROR), Technique.standard());
    }
 }

@@ -1,5 +1,6 @@
-// Web page of stories #23 and #12: load a contract, pick the techniques, generate
-// the examples, read what is not covered, accept them, approve the proposal and
+// Web page of stories #23, #10 and #12: load a contract, pick the techniques,
+// generate the examples, read what is not covered and the notices of the design
+// (an operation without declared error), accept them, approve the proposal and
 // download the ZIP. No business rule here: every decision is the HTTP resources'.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
@@ -7,6 +8,7 @@ const overview = document.getElementById('overview');
 const review = document.getElementById('review');
 const items = document.getElementById('items');
 const uncovered = document.getElementById('uncovered');
+const notices = document.getElementById('notices');
 const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
@@ -65,6 +67,11 @@ function show(proposal) {
   uncovered.replaceChildren(...proposal.uncovered.map(gap => {
     const line = document.createElement('li');
     line.textContent = `${gap.operation} · ${gap.field || 'operation'}: not covered by ${citation(gap)} (${gap.reason})`;
+    return line;
+  }));
+  notices.replaceChildren(...proposal.notices.map(notice => {
+    const line = document.createElement('li');
+    line.textContent = `${notice.operation}: ${notice.message}`;
     return line;
   }));
   pending.textContent = `${proposal.pendingCount} pending`;

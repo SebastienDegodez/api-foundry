@@ -2,11 +2,12 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** Every response an operation declares, in contract order. */
 public final class ResponseSpecs {
-   private static final List<String> VALIDATION_ERRORS = List.of("400", "422");
-
+   private static final String BAD_REQUEST = "400";
+   private static final String UNPROCESSABLE = "422";
    private final List<ResponseSpec> responses;
 
    public ResponseSpecs(List<ResponseSpec> responses) {
@@ -20,12 +21,18 @@ public final class ResponseSpecs {
       return responses.stream().filter(ResponseSpec::isSuccess).findFirst();
    }
 
+   /** The declared error responses, in contract order. */
+   Stream<ResponseSpec> errors() {
+      return responses.stream().filter(ResponseSpec::isError);
+   }
+
    /**
-    * The declared response an invalid value takes: {@code 400}, else {@code 422};
-    * none is invented (E1.2).
+    * The validation error response: the first declared {@code 400}, else the first
+    * declared {@code 422}; it receives the negatives (E1.17) and the invalid
+    * values of the catalogue techniques (E1.2). None is invented.
     */
-   Optional<ResponseSpec> validationError() {
-      return VALIDATION_ERRORS.stream()
-            .flatMap(status -> responses.stream().filter(response -> response.hasStatus(status))).findFirst();
+   Optional<ResponseSpec> validation() {
+      return Stream.of(BAD_REQUEST, UNPROCESSABLE)
+            .flatMap(status -> responses.stream().filter(response -> response.hasStatus(status)).limit(1)).findFirst();
    }
 }

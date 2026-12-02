@@ -9,8 +9,8 @@ Delivery is one of them: in story #23 the ZIP of an approved proposal is a read 
 
 | Context | Package | Subdomain | Why this type | Own terms | Since |
 | --- | --- | --- | --- | --- | --- |
-| Test design | `design` | Core | Named techniques and value resolution are the reason the product exists (E1.2, E1.8, §9) | Contract document, REST contract, operation, example, technique, value origin, examples file | #23 |
-| Proposal and decision | `proposal` | Supporting | Principle 1 (nothing leaves without human validation) is mandatory, but review mechanics do not differentiate the product (E1.5) | Proposal, proposed file, review item, decision, pending item, approval, approved snapshot, examples archive | #23 |
+| Test design | `design` | Core | Named techniques and value resolution are the reason the product exists (E1.2, E1.8, §9) | Contract document, REST contract, operation, example, technique, value origin, examples file, declared error response, validation error response, constraint violation, design notice | #23 |
+| Proposal and decision | `proposal` | Supporting | Principle 1 (nothing leaves without human validation) is mandatory, but review mechanics do not differentiate the product (E1.5) | Proposal, proposed file, review item, decision, pending item, approval, approved snapshot, examples archive, notice | #23 |
 
 Shared kernel `domain.shared`, owned jointly by every context:
 
@@ -37,7 +37,7 @@ Arrows point from upstream to downstream.
 | Upstream → downstream | Pattern | Why |
 | --- | --- | --- |
 | OpenAPI document → Test design | Anti-Corruption Layer | Test design is Core: no parser type enters it. The `ContractReader` gateway translates an OpenAPI 3.x document into the design's own contract model and refuses any other contract kind (E1.11). |
-| Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile` and `ReviewItemDraft`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
+| Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile`, `ReviewItemDraft`, `CoverageGapDraft` and `SubmittedNotice`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
 | All contexts | Shared Kernel `domain.shared` | Isolation by team space, the REST operation key and the algorithm reference are the same concept everywhere. Changing one changes every context. |
 
 ## Context of each story
@@ -45,4 +45,5 @@ Arrows point from upstream to downstream.
 | Story | Contexts | What the story adds |
 | --- | --- | --- |
 | #23 EP-001-S01 — nominal examples ZIP from an OpenAPI | Test design, Proposal and decision | Contract inspection and nominal generation (Test design), the `Proposal` aggregate with acceptance and approval and the examples archive of an approved proposal (Proposal and decision). |
+| #10 EP-001-S05 — declared errors and one negative per constraint | Test design, Proposal and decision | The technique extension point, the `declared-error` and `constraint-negative` techniques and the design notices (Test design); the notices a proposal carries to its review, added to the published language of `SubmitProposal` (Proposal and decision). |
 | #12 EP-001-S06 — boundary values and labelled equivalence partitions | Test design, Proposal and decision | The versioned algorithm catalogue loaded at start-up, `boundary.values v1` and `equivalence.partitions v1`, technique selection and coverage gaps (Test design); the algorithm in each item's provenance and the coverage report in the review (Proposal and decision, through additions to `SubmitProposal`). |

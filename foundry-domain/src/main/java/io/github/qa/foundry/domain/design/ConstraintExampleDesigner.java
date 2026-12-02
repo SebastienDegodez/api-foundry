@@ -11,21 +11,9 @@ import java.util.List;
  * a declared validation error response gives no example and is reported, never
  * invented.
  */
-public final class ConstraintExampleDesigner implements ExampleDesigner {
-   private final ExampleLabel label;
-   private final DesignAlgorithm algorithm;
-
-   public ConstraintExampleDesigner(ExampleLabel label, DesignAlgorithm algorithm) {
-      this.label = label;
-      this.algorithm = algorithm;
-   }
-
+public record ConstraintExampleDesigner(ExampleLabel label, DesignAlgorithm algorithm) implements ExampleTechnique {
    @Override
-   public ExampleDesign design(RestContract contract) {
-      return contract.design(this::design);
-   }
-
-   private ExampleDesign design(ContractOperation operation) {
+   public ExampleDesign design(ContractOperation operation) {
       return operation.fields().stream().map(field -> design(operation, field)).reduce(ExampleDesign.none(),
             ExampleDesign::plus);
    }
@@ -35,16 +23,14 @@ public final class ConstraintExampleDesigner implements ExampleDesigner {
       if (values.isEmpty()) {
          return gap(operation, field, GapReason.NO_CONSTRAINT);
       }
-      ExampleDesign examples = new ExampleDesign(
-            new ExampleSet(
-                  values.stream().flatMap(value -> operation.exampleWith(label, field, value).stream()).toList()),
-            List.of());
+      ExampleDesign examples = ExampleDesign
+            .of(values.stream().flatMap(value -> operation.exampleWith(label, field, value).stream()).toList());
       boolean invalidWithoutResponse = values.stream().anyMatch(value -> !value.valid())
             && !operation.declaresValidationError();
       return invalidWithoutResponse ? examples.plus(gap(operation, field, GapReason.NO_ERROR_RESPONSE)) : examples;
    }
 
    private ExampleDesign gap(ContractOperation operation, RequestField field, GapReason reason) {
-      return new ExampleDesign(new ExampleSet(List.of()), List.of(operation.gap(label, field, reason)));
+      return new ExampleDesign(new ExampleSet(List.of()), List.of(operation.gap(label, field, reason)), List.of());
    }
 }

@@ -5,6 +5,7 @@ import io.github.qa.foundry.domain.proposal.CoverageGap;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.ItemName;
+import io.github.qa.foundry.domain.proposal.Notice;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
@@ -36,7 +37,8 @@ public final class SubmitProposalHandler {
                   command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList()),
             new CoverageReport(command.uncovered().stream().map(SubmitProposalHandler::gap).toList()));
       unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(), content,
-            command.items().stream().map(SubmitProposalHandler::pending).toList()));
+            command.items().stream().map(SubmitProposalHandler::pending).toList(),
+            command.notices().stream().map(notice -> new Notice(notice.operation(), notice.reason())).toList()));
    }
 
    private static ReviewItem pending(ReviewItemDraft draft) {
