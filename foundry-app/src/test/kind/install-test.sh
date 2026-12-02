@@ -65,7 +65,7 @@ microcks_check_is() {
 echo "== Ingress controller (Traefik chart ${traefik_chart_version})"
 helm repo add traefik https://traefik.github.io/charts >/dev/null
 helm upgrade --install traefik traefik/traefik --version "$traefik_chart_version" \
-  --namespace traefik --create-namespace --set service.type=ClusterIP --wait --timeout 5m
+  --namespace traefik --create-namespace --set service.spec.type=ClusterIP --wait --timeout 5m
 
 echo "== Microcks, beside Foundry, in its own namespace"
 kubectl create namespace microcks --dry-run=client -o yaml | kubectl apply -f -
