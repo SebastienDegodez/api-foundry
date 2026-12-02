@@ -8,12 +8,14 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
+import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
+import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -51,14 +53,20 @@ public class FoundryApp {
 
    @Produces
    @Singleton
+   UnitOfWork unitOfWork(ProposalRepository proposals) {
+      return new RepositoryUnitOfWork(proposals);
+   }
+
+   @Produces
+   @Singleton
    InspectContractHandler inspectContract(ContractReader contractReader) {
       return new InspectContractHandler(contractReader);
    }
 
    @Produces
    @Singleton
-   SubmitProposalHandler submitProposal(ProposalRepository proposals) {
-      return new SubmitProposalHandler(proposals);
+   SubmitProposalHandler submitProposal(UnitOfWork unitOfWork) {
+      return new SubmitProposalHandler(unitOfWork);
    }
 
    @Produces
@@ -76,14 +84,14 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   AcceptItemHandler acceptItem(ProposalRepository proposals) {
-      return new AcceptItemHandler(proposals);
+   AcceptItemHandler acceptItem(ProposalRepository proposals, UnitOfWork unitOfWork) {
+      return new AcceptItemHandler(proposals, unitOfWork);
    }
 
    @Produces
    @Singleton
-   ApproveProposalHandler approveProposal(ProposalRepository proposals) {
-      return new ApproveProposalHandler(proposals);
+   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork) {
+      return new ApproveProposalHandler(proposals, unitOfWork);
    }
 
    @Produces

@@ -7,6 +7,7 @@ import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
@@ -44,15 +45,19 @@ class AbsentProposalTest {
          throw new AssertionError("nothing is saved for an absent proposal");
       }
    };
+   private static final UnitOfWork NOTHING_COMMITTED = proposal -> {
+      throw new AssertionError("nothing is committed for an absent proposal");
+   };
 
    static Stream<Arguments> useCases() {
       ReviewItemKey key = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
       return Stream.of(
             Arguments.of("AcceptItem",
-                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL).handle(new AcceptItem(ABSENT, TEAM_SPACE, key)))),
+                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL, NOTHING_COMMITTED)
+                        .handle(new AcceptItem(ABSENT, TEAM_SPACE, key)))),
             Arguments.of("ApproveProposal",
-                  attempt(
-                        () -> new ApproveProposalHandler(NO_PROPOSAL).handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
+                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED)
+                        .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
             Arguments.of("RetrieveProposal", attempt(
                   () -> new RetrieveProposalHandler(NO_PROPOSAL).handle(new RetrieveProposal(ABSENT, TEAM_SPACE)))),
             Arguments.of("DownloadExamplesArchive",

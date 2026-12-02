@@ -53,10 +53,10 @@ public class NominalExamplesSteps {
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(contractReader,
-         new FixedApiExamplesWriter(), new SubmitProposalHandler(proposals));
+         new FixedApiExamplesWriter(), new SubmitProposalHandler(proposals::save));
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
-   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals);
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals);
+   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          new FixedArchiveWriter());

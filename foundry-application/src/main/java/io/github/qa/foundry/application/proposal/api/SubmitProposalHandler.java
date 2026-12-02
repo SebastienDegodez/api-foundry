@@ -2,8 +2,8 @@ package io.github.qa.foundry.application.proposal.api;
 
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
-import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
+import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.Provenance;
@@ -12,20 +12,20 @@ import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 
 /**
  * Handles {@link SubmitProposal}: maps the published records to a new
- * {@link Proposal} whose items all await a decision, and saves it.
+ * {@link Proposal} whose items all await a decision, and commits it.
  */
 public final class SubmitProposalHandler {
-   private final ProposalRepository proposals;
+   private final UnitOfWork unitOfWork;
 
-   public SubmitProposalHandler(ProposalRepository proposals) {
-      this.proposals = proposals;
+   public SubmitProposalHandler(UnitOfWork unitOfWork) {
+      this.unitOfWork = unitOfWork;
    }
 
    public void handle(SubmitProposal command) {
       ProposedContent content = new ProposedContent(
             new ProposalSubject(command.apiName(), command.apiVersion(), command.fileStem()),
             command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList());
-      proposals.save(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(), content,
+      unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(), content,
             command.items().stream().map(SubmitProposalHandler::pending).toList()));
    }
 
