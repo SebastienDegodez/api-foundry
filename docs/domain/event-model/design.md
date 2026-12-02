@@ -81,3 +81,30 @@ Same trigger and fields as D2. `GenerateExamples` asks Team context for the gene
 Refusals: as D2, plus `ExamplesModeNotSupported` from Team context; no proposal is submitted.
 
 Observed: `ProposalReview.Items[].Values` — the value and `Origin` = `contract` of a field the contract declares (AC-01); `Origin` = `generators.format v1`, an `example.com` email and an IBAN with a valid key (AC-02); only the required fields in required-only mode, every field in complete mode (AC-03); the same generated values for the same seed (AC-04). `ProposalReview.Items[].Notes` — `NoRequiredField` for an object that requires nothing (AC-03, example 3).
+
+## Story #55 — values from the team's dictionaries
+
+```mermaid
+timeline
+  title Test design — story #55
+  section Command
+    GenerateExamples : resolves rank 3 from the team's dictionaries and reports the unused ones
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : values citing their dictionary, and the unused dictionaries
+```
+
+### Slice D4 — Generate with the team's dictionaries (AC-01, AC-02, AC-03; E1.1, E1.8)
+
+Same trigger and fields as D3. `GenerateExamples` asks Team context for the generation settings (slice T4 extended, [teamcontext.md](teamcontext.md)), which now hold the team's dictionaries, adds them to the `ValueResolution` at rank 3 (`TeamDictionaries`) and designs the examples. It submits one proposal note `UnusedDictionary` per dictionary whose targeted field the contract does not have.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | `Items[].Values: list of (Path: text, Value: text, Origin: text)`, `Notes: list of (Reason: one of UnusedDictionary, Parameters: list of text)`; the rest as in [proposal.md](proposal.md), slice P4 |
+
+Refusals: as D3, plus `DictionaryNotReadable` from Team context; no proposal is submitted.
+
+Observed: `ProposalReview.Items[].Values` — a value of the dictionary and `Origin` = `dictionary pastry-names.csv` for a field the contract gives no value (AC-01); `Origin` = `contract` for a field the contract gives a value, even when a dictionary targets it (story #16 AC-01, 4.4 over 9.90); the new values after the dictionary changed (AC-02). `ProposalReview.Notes` — `UnusedDictionary` with `vat-numbers.yaml` and `vatNumber` (AC-03).

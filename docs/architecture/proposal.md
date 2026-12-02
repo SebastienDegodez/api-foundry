@@ -9,7 +9,7 @@ The context records the human decision on every output of Foundry and hands out 
 A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
 
 - **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
-- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, and the `ApprovedSnapshot` once approved.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `ProposalNote` values its producer reports about the proposal as a whole (story #55), and the `ApprovedSnapshot` once approved.
 - **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
 - **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
 
@@ -38,6 +38,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `Provenance` | Value Object | the technique that produced the item, as text (`nominal`), its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8); a later story adds the algorithm reference (E1.12) |
 | `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
 | `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
+| `ProposalNote` | Value Object | what the producer reports about the proposal as a whole, not one item: a reason (`UnusedDictionary`) and its parameters as text (`vat-numbers.yaml`, `vatNumber`); the entry point picks the text (story #55, E1.8). It takes no decision and does not block approval. |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
@@ -74,7 +75,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `ProposalNoteDraft` (empty by default, story #55) | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
@@ -82,6 +83,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
 | `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
 | `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
+| `ProposalNoteDraft` | Value Object of the published contract | reason (text), parameters (list of text) | `ProposalNote` |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
@@ -126,6 +128,8 @@ flowchart LR
   ReviewItem --> Provenance[Provenance: Value Object]
   Provenance --> ValueProvenance[ValueProvenance: Value Object]
   Provenance --> ItemNote[ItemNote: Value Object]
+  Proposal --> ProposalNote[ProposalNote: Value Object]
+  SubmitProposal --> ProposalNoteDraft[ProposalNoteDraft: Value Object]
   ReviewItem --> Decision[Decision: Value Object]
   Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
   Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]

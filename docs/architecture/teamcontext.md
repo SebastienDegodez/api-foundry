@@ -2,7 +2,7 @@
 
 Context: Team context (`teamcontext`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/teamcontext.md](../domain/event-model/teamcontext.md).
 
-Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7), in story #16 the examples mode (key `examples`, E1.16) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation); everything it reads belongs to one team space.
+Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7), in story #16 the examples mode (key `examples`, E1.16) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation), in story #55 the content of those dictionaries (E1.1); everything it reads belongs to one team space.
 
 ## Where the team folder comes from
 
@@ -19,6 +19,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ExamplesMode` | `domain.shared` | one of `required-only`, `complete` (key `examples`) | `complete` when the configuration names none; any other value is refused with `ExamplesModeNotSupported`. Shared kernel: Team context reads it, Test design applies it (story #16). | E1.16 |
 | `PrLanguage` | `domain.teamcontext` | one of `fr`, `en` | The languages of PRD §11 Languages; `en` when the configuration names none. Any other value is refused with `PrLanguageNotSupported`. | §11 Languages |
 | `DictionaryName` | `domain.teamcontext` | the dictionary file name (`iban-fr.csv`) | Not blank. | §10, §11 Isolation |
+| `TeamDictionary` | `domain.teamcontext` | its `DictionaryName`, the field it targets (`name`), its values as text in file order | A field that is not blank and at least one value, else `DictionaryNotReadable` naming the file (story #55). | E1.1, §10 |
 
 ## Use cases
 
@@ -27,7 +28,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ListDictionaries` | Query, Read Model `DictionaryList` | `application.teamcontext.query` | `TeamFolder` | §11 Isolation (NFR-001) |
 | `RetrieveTeamSettings` | Query, Read Model `TeamSettings` | `application.teamcontext.query` | `TeamFolder` | E1.7, E1.16, §10, §11 Languages |
 | `RetrieveGenerationSeed` | Query (published), Read Model `GenerationSeed` | `application.teamcontext.api` | `TeamFolder` | E1.7 (FR-107) |
-| `RetrieveGenerationSettings` | Query (published), Read Model `GenerationSettings` | `application.teamcontext.api` | `TeamFolder` | E1.7, E1.16, §9 (story #16) |
+| `RetrieveGenerationSettings` | Query (published), Read Model `GenerationSettings` | `application.teamcontext.api` | `TeamFolder` | E1.1, E1.7, E1.16, §9 (stories #16, #55) |
 
 Each takes the `TeamSpaceId` of the caller and reads only that team space's folder: the content of another team space is never reachable through them (AC-01).
 
@@ -38,9 +39,9 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
 | `RetrieveGenerationSeed` | none in production since story #16 (kept: additions only) | `TeamSpaceId` | `GenerationSeed`, a published record holding the team's `Seed` (shared kernel); refuses with `SeedMissing` (file, key) when the configuration has none |
-| `RetrieveGenerationSettings` | Test design (`GenerateExamples`) | `TeamSpaceId` | `GenerationSettings`: the `Seed` and the `ExamplesMode` (shared kernel) and the language as text (`fr`, `en`: the PR language until the space has a language and a country of its own); refuses with `SeedMissing` like `RetrieveGenerationSeed` |
+| `RetrieveGenerationSettings` | Test design (`GenerateExamples`) | `TeamSpaceId` | `GenerationSettings`: the `Seed` and the `ExamplesMode` (shared kernel), the language as text (`fr`, `en`: the PR language until the space has a language and a country of its own) and, since story #55, the dictionaries as `DictionaryValues` records (file name, targeted field, values as text), in file-name order, empty without dictionary; refuses with `SeedMissing` like `RetrieveGenerationSeed`, and with `DictionaryNotReadable` |
 
-`generators.format` v1 (rank 5 of PRD §9) draws its values from this seed (story #16). Later consumers: a team-context snapshot (dictionaries rank 3 with #55, memory rank 4) extends the same package. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
+`generators.format` v1 (rank 5 of PRD §9) draws its values from this seed (story #16); the dictionaries feed rank 3 (story #55). Each call reads the team folder again: nothing is cached, so the next generation uses a dictionary changed in the repository (story #55 AC-02). Later consumers: memory (rank 4) extends the same package. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
 
 ## Refusals
 
@@ -49,12 +50,13 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | `SeedMissing` | `TeamConfiguration` | file `.foundry/config.yaml`, key `seed` | « graine manquante dans .foundry/config.yaml (clé « seed ») » — story #32, example 3, with the key named (AC-03) |
 | `PrLanguageNotSupported` | `PrLanguage` | the value read | names the supported languages, `fr` and `en` |
 | `ExamplesModeNotSupported` | `ExamplesMode` | the value read | names the supported modes, `required-only` and `complete` |
+| `DictionaryNotReadable` | `TeamDictionary`, and `TeamFolder` while it reads a file | the dictionary file name | HTTP 422. « dictionary {0} not readable in .foundry/dictionaries: a field name, then one value per line or list item »; French text « dictionnaire {0} illisible dans .foundry/dictionaries : un nom de champ, puis une valeur par ligne ou par élément de liste » |
 
 ## Gateway
 
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
-| `TeamFolder` | Application, `application.teamcontext.port` | « Read the `.foundry/` folder of this team space: its configuration, the names of its dictionaries. » No file-system or YAML type in its signature. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/config.yaml` with Jackson YAML (keys `seed`, `prLanguage`, `examples`) and lists the `.csv`, `.yaml` and `.yml` files of `dictionaries/` in name order. A team space reaches only its own folder: the `TeamSpaceId` is a slug (`domain.shared`), so no path can leave the directory. |
+| `TeamFolder` | Application, `application.teamcontext.port` | « Read the `.foundry/` folder of this team space: its configuration, the names of its dictionaries, their content. » No file-system or YAML type in its signature. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/config.yaml` with Jackson YAML (keys `seed`, `prLanguage`, `examples`) and lists the `.csv`, `.yaml` and `.yml` files of `dictionaries/` in name order. Dictionary content, UTF-8 (story #55): a CSV has one column, its first non-blank line the targeted field, each next non-blank line one value, trimmed, a value between double quotes taken without them (`""` for a quote); a YAML file is a mapping of one key, the targeted field, to a list of scalars. Any other shape (several columns, a plain list, several keys, a nested value) is refused with `DictionaryNotReadable`. A team space reaches only its own folder: the `TeamSpaceId` is a slug (`domain.shared`), so no path can leave the directory. |
 
 ## Components
 
@@ -72,5 +74,7 @@ flowchart LR
   RetrieveGenerationSeed --> GenerationSeed[GenerationSeed: Read Model]
   RetrieveGenerationSettings[RetrieveGenerationSettings: Query] --> TeamFolder
   RetrieveGenerationSettings --> GenerationSettings[GenerationSettings: Read Model]
+  TeamFolder --> TeamDictionary[TeamDictionary: Value Object]
+  TeamDictionary --> DictionaryName
   TeamConfiguration --> ExamplesMode[ExamplesMode: Value Object]
 ```
