@@ -44,7 +44,7 @@ class TeamFolderEditingApiIT {
             .body("dictionaries.find { it.name == 'pastry-names.csv' }.field", equalTo("name"))
             .body("dictionaries.find { it.name == 'pastry-names.csv' }.values", equalTo(3))
             .body("dictionaries.find { it.name == 'pastry-names.csv' }.text", equalTo(PASTRY_NAMES))
-            .body("confidenceThreshold", equalTo("0.80"))
+            .body("confidenceThreshold", equalTo("0.80")).body("confidenceThresholdValid", equalTo(true))
             .body("repositories", equalTo(List.of(Map.of("forge", "github", "name", "payments/order-api"))));
 
       preview("dictionaries/pastry-names.csv", Map.of("text", PASTRY_NAMES + "Paris-Brest\n")).then().statusCode(200)
@@ -105,6 +105,27 @@ class TeamFolderEditingApiIT {
             .then().statusCode(404).body("reason", equalTo("ForgeRepositoryNotFound"));
 
       assertEquals(callsBefore, GitHubSimulation.settledCalls(), "no call reaches GitHub");
+   }
+
+   // The change was computed from Foundry's copy of .foundry/: a base holding
+   // another config.yaml, or none, would see the lines merged since reverted,
+   // so nothing is written
+   @Test
+   void aBaseThatNoLongerHoldsTheFileAsFoundryReadItIsRefused() {
+      open("confidence-threshold", Map.of("threshold", "0.90", "repository", "payments/order-api", "base", "outdated"))
+            .then().statusCode(409).body("reason", equalTo("TeamFolderOutdated"))
+            .body("message", equalTo(
+                  ".foundry/config.yaml a changé sur outdated de payments/order-api depuis que Foundry l'a lu : rien "
+                        + "n'est ouvert, modifiez-le de nouveau une fois la copie de Foundry à jour"));
+      open("confidence-threshold", Map.of("threshold", "0.90", "repository", "payments/order-api", "base", "bare"))
+            .then().statusCode(409).body("reason", equalTo("TeamFolderOutdated"));
+   }
+
+   // A name that names no file is not found, like any other
+   @Test
+   void aBlankDictionaryNameIsNotFound() {
+      preview("dictionaries/%20", Map.of("text", PASTRY_NAMES)).then().statusCode(404).body("reason",
+            equalTo("DictionaryNotFound"));
    }
 
    // A threshold out of [0, 1] or with three decimals, an edit that changes

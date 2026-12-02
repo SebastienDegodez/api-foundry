@@ -58,6 +58,16 @@ class RevisedFileTest {
       assertEquals(PASTRY_NAMES, refused.path());
    }
 
+   // The base must still hold the text the change was computed from
+   @Test
+   void itsCommitExpectsTheCurrentTextOnTheBase() {
+      CommitFiles commit = new RevisedFile(PASTRY_NAMES, new FileRevision("hello\n", "hello\nParis-Brest\n")).commit();
+
+      assertEquals(List.of(".foundry/dictionaries/pastry-names.csv"), commit.files().paths());
+      assertEquals(List.of(new BaseFile(".foundry/dictionaries/pastry-names.csv",
+            new BlobId("ce013625030ba8dba906f756967f9e9ca394464a"))), commit.expected());
+   }
+
    @Test
    void itsPullRequestCarriesTheOneFileOnItsBranch() {
       RevisedFile file = new RevisedFile(PASTRY_NAMES, new FileRevision("name\n", "name\nParis-Brest\n"));
@@ -69,5 +79,6 @@ class RevisedFileTest {
       assertEquals(file.branch(), delivery.branch());
       assertEquals(file.files().paths(), delivery.files().paths());
       assertEquals(text, delivery.description());
+      assertEquals(file.commit().expected(), delivery.expected());
    }
 }

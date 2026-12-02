@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 
 /**
  * One file as it is and as an edit revises it (E5.3): its current and its
- * revised text.
+ * revised text. Lines are compared without their endings.
  */
 public record FileRevision(DocumentText current, DocumentText revised) {
    public FileRevision(String current, String revised) {
@@ -32,9 +32,13 @@ public record FileRevision(DocumentText current, DocumentText revised) {
             .flatMap(lines -> lines).toList());
    }
 
-   /** Whether the revised text is the current one. */
+   /**
+    * Whether the revision changes no line: the same text, or the same lines with
+    * other line endings or another final line ending, which a line difference
+    * cannot show (E5.3).
+    */
    boolean changesNothing() {
-      return current.equals(revised);
+      return current.value().lines().toList().equals(revised.value().lines().toList());
    }
 
    private static int commonPrefix(List<String> first, List<String> second) {

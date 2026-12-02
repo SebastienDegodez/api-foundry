@@ -27,6 +27,14 @@ public record RevisedFile(DocumentPath path, FileRevision revision) {
    }
 
    /**
+    * The commit of the pull request: the revised text at its path, on a base that
+    * must still hold the current text there.
+    */
+   public CommitFiles commit() {
+      return new CommitFiles(files(), List.of(new BaseFile(path.value(), BlobId.of(revision.current().value()))));
+   }
+
+   /**
     * {@code foundry/<file-name stem>-<first eight hexadecimal digits of the
     * SHA-256 of the revised text>}: the same edit always names the same branch, so
     * it opens one pull request at most (E1.5).

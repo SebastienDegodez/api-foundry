@@ -111,6 +111,8 @@ class TeamFolderEditingJourneyIT {
                .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Preview the pull request")).click();
 
          assertThat(page.locator("#refusal")).hasText("empty line 14 in dictionary postal-codes-fr.csv");
+         assertThat(page.locator("#context .editor .refused"))
+               .hasText("empty line 14 in dictionary postal-codes-fr.csv");
          assertThat(page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Pull request preview")))
                .hasCount(0);
          screenshot(page, "context-empty-line-refused");

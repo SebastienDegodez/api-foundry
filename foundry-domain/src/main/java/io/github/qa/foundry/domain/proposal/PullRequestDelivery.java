@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.List;
+
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 
@@ -15,7 +17,7 @@ public record PullRequestDelivery(PullRequestBranches branches, PullRequestChang
     */
    public static PullRequestDelivery of(RepositoryBranch base, ProposalId proposal, ApprovedSnapshot snapshot) {
       return new PullRequestDelivery(new PullRequestBranches(base, snapshot.deliveryBranch(proposal)),
-            new PullRequestChange(snapshot.files(), snapshot.description()));
+            new PullRequestChange(CommitFiles.of(snapshot.files()), snapshot.description()));
    }
 
    /**
@@ -24,7 +26,7 @@ public record PullRequestDelivery(PullRequestBranches branches, PullRequestChang
     */
    public static PullRequestDelivery of(RepositoryBranch base, RevisedFile file, PullRequestText description) {
       return new PullRequestDelivery(new PullRequestBranches(base, file.branch()),
-            new PullRequestChange(file.files(), description));
+            new PullRequestChange(file.commit(), description));
    }
 
    /** The branch the pull request is opened onto, in its repository. */
@@ -39,7 +41,15 @@ public record PullRequestDelivery(PullRequestBranches branches, PullRequestChang
 
    /** The files of one commit, at their repository paths. */
    public ProposedFiles files() {
-      return change.files();
+      return change.commit().files();
+   }
+
+   /**
+    * The files the base must hold as they were read, else nothing is written
+    * (E5.3).
+    */
+   public List<BaseFile> expected() {
+      return change.commit().expected();
    }
 
    /** The pull request's title and body. */

@@ -8,6 +8,7 @@ import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
 import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
+import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 
@@ -36,6 +37,7 @@ import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.ConfidenceThresholdInvalid;
 import io.github.qa.foundry.domain.teamcontext.DictionaryLineEmpty;
+import io.github.qa.foundry.domain.teamcontext.ConfigurationNotFound;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotFound;
 import io.github.qa.foundry.domain.proposal.TeamFolderUnchanged;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
@@ -174,7 +176,7 @@ public class RefusalMappers {
 
    @ServerExceptionMapper
    public RestResponse<Refusal> dictionaryNotFound(DictionaryNotFound refusal, HttpHeaders headers) {
-      return answer(404, Messages.refusal(headers, "DictionaryNotFound", refusal.name().value()));
+      return answer(404, Messages.refusal(headers, "DictionaryNotFound", refusal.name()));
    }
 
    @ServerExceptionMapper
@@ -186,6 +188,17 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> confidenceThresholdInvalid(ConfidenceThresholdInvalid refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "ConfidenceThresholdInvalid", refusal.text()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> configurationNotFound(ConfigurationNotFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "ConfigurationNotFound"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> teamFolderOutdated(TeamFolderOutdated refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "TeamFolderOutdated", refusal.path(),
+            refusal.base().branch().value(), refusal.base().repository().value()));
    }
 
    @ServerExceptionMapper

@@ -55,8 +55,8 @@ final class InMemoryTeamFolderTexts implements TeamFolder, TeamFolderFiles {
    }
 
    @Override
-   public String configurationText(TeamSpaceId teamSpaceId) {
-      return configurations.getOrDefault(teamSpaceId, "");
+   public Optional<String> configurationText(TeamSpaceId teamSpaceId) {
+      return Optional.ofNullable(configurations.get(teamSpaceId));
    }
 
    @Override

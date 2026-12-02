@@ -28,13 +28,18 @@ public record ConfigurationText(String value) {
    public ConfigurationText withThreshold(ConfidenceThreshold threshold) {
       Matcher line = THRESHOLD.matcher(value);
       if (!line.find()) {
-         return new ConfigurationText(endedValue() + KEY + threshold.text() + "\n");
+         return new ConfigurationText(endedValue() + KEY + threshold.text() + ending());
       }
       return new ConfigurationText(
             value.substring(0, line.start()) + line.group(1) + threshold.text() + value.substring(line.end()));
    }
 
    private String endedValue() {
-      return value.isEmpty() || value.endsWith("\n") ? value : value + "\n";
+      return value.isEmpty() || value.endsWith("\n") ? value : value + ending();
+   }
+
+   /** The line ending the configuration writes: {@code \r\n} when it has one. */
+   private String ending() {
+      return value.contains("\r\n") ? "\r\n" : "\n";
    }
 }

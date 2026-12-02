@@ -10,6 +10,8 @@ import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
+import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
@@ -36,11 +38,13 @@ import java.util.stream.StreamSupport;
  * ({@link ForgePermissionMissing}); a token that may not ask (outside its
  * scopes) leaves the question to the writes themselves, each refused for the
  * same right. Then the head of the base branch is read and the proposal's
- * branch must not exist. The branch is created at the base commit, only if no
- * one holds that name (create only, never forced); one push then moves it from
- * the base commit to one commit of every file (added, or edited when the base
- * holds it) whose message is the pull request title; then the pull request with
- * the frozen title and description. A push or a pull request Azure DevOps
+ * branch must not exist. For a team folder change, the file at the base commit
+ * must be the one the change was computed from, else nothing is written
+ * ({@link TeamFolderOutdated}). The branch is created at the base commit, only
+ * if no one holds that name (create only, never forced); one push then moves it
+ * from the base commit to one commit of every file (added, or edited when the
+ * base holds it) whose message is the pull request title; then the pull request
+ * with the frozen title and description. A push or a pull request Azure DevOps
  * refuses has the branch Foundry created deleted, from the commit Foundry left
  * it at only: a branch moved by someone else is left, and a deletion Azure
  * DevOps refuses is logged, without the token.
@@ -140,6 +144,7 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
          if (head(delivery.branch()).isPresent()) {
             throw new PullRequestBranchExists(delivery.branch());
          }
+         delivery.expected().forEach(file -> expect(file, base));
          ObjectNode push = push(base);
          createBranch(base);
          String commit = pushed(push, base);
@@ -240,10 +245,26 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
          change.putObject("newContent").put("content", file.content()).put("contentType", "rawtext");
       }
 
+      /**
+       * Refuses, before any write, a base commit that does not hold this file with
+       * this content: the change was computed from a copy the base has moved away
+       * from.
+       */
+      private void expect(BaseFile file, String base) {
+         AzureDevOpsAnswer item = item("/" + file.path(), base);
+         if (item.is(404) || !file.blob().value().equals(refusedWrite(item).path("objectId").asText())) {
+            throw new TeamFolderOutdated(delivery.base(), file.path());
+         }
+      }
+
+      private AzureDevOpsAnswer item(String path, String base) {
+         return api.get(target.path() + "/items?path=" + AzureDevOpsApi.encoded(path)
+               + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + base);
+      }
+
       /** Whether the base commit holds this file already. */
       private boolean heldAt(String path, String base) {
-         AzureDevOpsAnswer item = api.get(target.path() + "/items?path=" + AzureDevOpsApi.encoded(path)
-               + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + base);
+         AzureDevOpsAnswer item = item(path, base);
          if (item.is(404)) {
             return false;
          }

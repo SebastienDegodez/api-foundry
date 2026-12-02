@@ -233,22 +233,35 @@ class FileSystemTeamFolderTest {
 
       assertEquals(Optional.of("name\nMillefeuille\n\nEclair\n"),
             folder().dictionaryText(PAYMENTS, new DictionaryName("pastry-names.csv")));
-      assertEquals("seed: 4211\nconfidenceThreshold: 0.80 # team\n", folder().configurationText(PAYMENTS));
+      assertEquals(Optional.of("seed: 4211\nconfidenceThreshold: 0.80 # team\n"), folder().configurationText(PAYMENTS));
    }
 
    @Test
-   void aTeamSpaceWithoutConfigurationHasAnEmptyConfigurationText() {
-      assertEquals("", folder().configurationText(PAYMENTS));
+   void aTeamSpaceWithoutConfigurationHasNoConfigurationText() {
+      assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
    }
 
    @Test
-   void aConfigurationLinkedToAnotherTeamsFileHasAnEmptyConfigurationText() throws IOException {
-      write(CLAIMS, "config.yaml", "seed: 77\nconfidenceThreshold: 0.95\n");
+   void aConfigurationLinkedToAnotherTeamsFileIsNeitherReadNorAllowsItsRepositories() throws IOException {
+      write(CLAIMS, "config.yaml", "seed: 77\nprLanguage: en\nconfidenceThreshold: 0.95\n"
+            + "repositories:\n  github:\n    - claims/claims-api\n");
       Path link = directory.resolve("payments-team/.foundry/config.yaml");
       Files.createDirectories(link.getParent());
       Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/config.yaml"));
 
-      assertEquals("", folder().configurationText(PAYMENTS));
+      assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
+      assertEquals(List.of(), folder().repositories(PAYMENTS).names());
+      assertEquals(Optional.empty(), folder().configuration(PAYMENTS).seed());
+      assertEquals(Optional.of(new Seed("77")), folder().configuration(CLAIMS).seed());
+   }
+
+   @Test
+   void aConfigurationThatIsNotUtf8TextHasNoConfigurationText() throws IOException {
+      Path file = directory.resolve("payments-team/.foundry/config.yaml");
+      Files.createDirectories(file.getParent());
+      Files.write(file, new byte[]{'s', 'e', 'e', 'd', ':', ' ', (byte) 0xC3, (byte) 0x28, '\n'});
+
+      assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
    }
 
    @Test
@@ -257,7 +270,8 @@ class FileSystemTeamFolderTest {
       Path link = directory.resolve("payments-team/.foundry/config.yaml");
       Files.createSymbolicLink(link, directory.resolve("payments-team/.foundry/shared/config.yaml"));
 
-      assertEquals("seed: 4211\n", folder().configurationText(PAYMENTS));
+      assertEquals(Optional.of("seed: 4211\n"), folder().configurationText(PAYMENTS));
+      assertEquals(Optional.of(new Seed("4211")), folder().configuration(PAYMENTS).seed());
    }
 
    @Test

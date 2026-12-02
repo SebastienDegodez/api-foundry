@@ -41,7 +41,8 @@ import java.util.stream.Stream;
  * changed in the repository is read again (story #55). A dictionary that is not
  * UTF-8 text, or whose real path leaves its team space's folder (a symbolic
  * link to another team's file, §11 Isolation), is refused with
- * {@link DictionaryNotReadable}.
+ * {@link DictionaryNotReadable}. A {@code config.yaml} whose real path leaves
+ * its team space's folder reads as absent: no seed, no repository allowed.
  */
 public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories, TeamFolderFiles {
    private static final String FOUNDRY_FOLDER = ".foundry";
@@ -61,7 +62,7 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
    @Override
    public TeamConfiguration configuration(TeamSpaceId teamSpaceId) {
       Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
-      if (!Files.isRegularFile(file)) {
+      if (!ownConfiguration(teamSpaceId, file)) {
          return new TeamConfiguration(Optional.empty(), PrLanguage.configured(null));
       }
       JsonNode configuration = read(file);
@@ -78,7 +79,7 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
    @Override
    public AllowedRepositories repositories(TeamSpaceId teamSpaceId) {
       Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
-      if (!Files.isRegularFile(file)) {
+      if (!ownConfiguration(teamSpaceId, file)) {
          return AllowedRepositories.none();
       }
       JsonNode byForge = Optional.ofNullable(read(file)).map(configuration -> configuration.path("repositories"))
@@ -173,21 +174,36 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
    }
 
    /**
-    * The UTF-8 text of {@code config.yaml}; empty when there is none, or when its
-    * real path leaves the team space's folder: another team's configuration is
-    * never proposed (§11 Isolation).
+    * The UTF-8 text of {@code config.yaml}; none when there is none, when it is
+    * not UTF-8 text, or when its real path leaves the team space's folder: another
+    * team's configuration is never read nor proposed (§11 Isolation).
     */
    @Override
-   public String configurationText(TeamSpaceId teamSpaceId) {
+   public Optional<String> configurationText(TeamSpaceId teamSpaceId) {
       Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
-      if (!Files.isRegularFile(file)) {
-         return "";
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return Optional.empty();
       }
       try {
-         if (!file.toRealPath().startsWith(directory.resolve(teamSpaceId.value()).toRealPath())) {
-            return "";
-         }
-         return Files.readString(file, StandardCharsets.UTF_8);
+         return Optional.of(Files.readString(file, StandardCharsets.UTF_8));
+      } catch (CharacterCodingException notUtf8) {
+         return Optional.empty();
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
+   }
+
+   /**
+    * Whether this {@code config.yaml} is a file whose real path stays in the team
+    * space's folder: one linked elsewhere reads as absent, so that it allows no
+    * repository (§11 Isolation).
+    */
+   private boolean ownConfiguration(TeamSpaceId teamSpaceId, Path file) {
+      if (!Files.isRegularFile(file)) {
+         return false;
+      }
+      try {
+         return file.toRealPath().startsWith(directory.resolve(teamSpaceId.value()).toRealPath());
       } catch (IOException unreadable) {
          throw new UncheckedIOException(unreadable);
       }

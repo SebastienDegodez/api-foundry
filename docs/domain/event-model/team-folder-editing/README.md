@@ -27,16 +27,16 @@ Context: Team context. Trigger: a member opens the Context screen of the web pag
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveTeamFolder` | `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `TeamFolderOverview` | `Dictionaries: list of (Name: text, Field: text, Values: number, Text: text)`, `ConfidenceThreshold: text`, `Repositories: list of (Forge: text, Name: text)` |
+| Outcome | Read Model | `TeamFolderOverview` | `Dictionaries: list of (Name: text, Field: text, Values: number, Text: text)`, `ConfidenceThreshold: text`, `ConfidenceThresholdValid: yes or no`, `Repositories: list of (Forge: text, Name: text)` |
 
 Rules:
 
 - `Dictionaries` in file-name order, `Text` the file as it is now; `Values` the number of values a generation reads.
-- `ConfidenceThreshold` is the key `confidenceThreshold` of `.foundry/config.yaml`, written with two decimals (`0.80`); `0.80` when the key is absent (E4.3).
+- `ConfidenceThreshold` is the key `confidenceThreshold` of `.foundry/config.yaml`, written with two decimals (`0.80`); `0.80` when the key is absent (E4.3); a value that is not a threshold is given as written with `ConfidenceThresholdValid` no, so that it can be fixed.
 - `Repositories` are those the team space allows (`repositories` of `.foundry/config.yaml`), the only ones a change can be opened into (§11 Isolation).
 - A dictionary a generation cannot read is still listed, with an empty `Field` and `0` values, so that it can be fixed; its `Text` is empty when the file cannot be read as UTF-8 text in the team space.
 
-Refusals: `ConfidenceThresholdInvalid` (the key holds no threshold).
+Refusals: none; the screen always opens.
 
 Observed: `TeamFolderOverview.Dictionaries` (`pastry-names.csv`, field `name`, 3 values), `.ConfidenceThreshold` (`0.80`), `.Repositories`.
 
@@ -53,8 +53,9 @@ Context: Team context. Trigger: Proposal and decision, through the open host ser
 Rules:
 
 - A dictionary edited in Foundry holds no blank line: the first one is refused with `DictionaryLineEmpty`, naming the dictionary and the line number counted from 1 (the end of the last line is not a line). Then the revised text must read as the generation reads it (one CSV column, or one YAML key holding a list; a field and at least one value), else `DictionaryNotReadable`.
-- A threshold is a decimal from `0` to `1` with at most two decimals, written with two (`0.9` becomes `0.90`), else `ConfidenceThresholdInvalid`. The revised configuration is the current one with only the line of the top-level key `confidenceThreshold` replaced, or that line added at its end when the key is absent; every other line stays byte for byte.
-- Only a dictionary of the caller's team space can be revised; any other name is `DictionaryNotFound`, the same answer as for a dictionary of another team space (§11 Isolation).
+- An edited dictionary is written with the line endings of its file and keeps its final line ending, or its absence: the web page sends `\n`, the file may hold `\r\n`.
+- A threshold is a decimal from `0` to `1` with at most two decimals, written with two (`0.9` becomes `0.90`), else `ConfidenceThresholdInvalid`. The revised configuration is the current one with only the line of the top-level key `confidenceThreshold` replaced, or that line added at its end when the key is absent; every other line stays byte for byte. A team space without a `config.yaml` of its own (absent, not UTF-8 text, or linked outside its folder) is refused with `ConfigurationNotFound`.
+- Only a dictionary of the caller's team space can be revised; any other name, a blank one included, is `DictionaryNotFound`, the same answer as for a dictionary of another team space (§11 Isolation).
 
 Observed: `TeamFolderRevision.Path`, `.Current`, `.Revised`; the refusals and their parameters.
 
@@ -71,7 +72,7 @@ Context: Proposal and decision. Trigger: a member asks for the preview of a dict
 Rules:
 
 - The diff is the line difference between the current and the revised file (the lines both files begin and end with, then the longest common sequence of the lines between them): adding `Paris-Brest` to a dictionary of three values is one added line and nothing removed; a threshold from `0.80` to `0.90` is one removed and one added line.
-- A revision that changes nothing is refused with `TeamFolderUnchanged` (the path).
+- A revision that changes no line is refused with `TeamFolderUnchanged` (the path): line endings alone, or the final line ending alone, are no change a diff can show.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the revised text>` (`foundry/pastry-names-…`, `foundry/config-…`): the same edit always proposes the same branch, so it opens one pull request at most.
 - Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file, the body names its author and the counts of added and removed lines.
 - Nothing is written anywhere.
@@ -94,6 +95,7 @@ Rules:
 
 - §11 Isolation: a repository the team space does not allow is refused first with `ForgeRepositoryNotFound`, before the forge is asked, as in [Pull request delivery](../pull-request-delivery/README.md).
 - The edit is revised again (same rules as the preview): an invalid edit prepares no pull request, and the forge is never asked.
+- The diff was computed from Foundry's copy of `.foundry/`: the base must hold the file as it was read (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
 - The pull request holds exactly one file, the revised one, in one commit on its own branch; forge rights, branch rules and refusals are those of [Pull request delivery](../pull-request-delivery/README.md) (`ForgePermissionMissing`, `PullRequestBranchExists`, `ForgeRulesRefused`, `PullRequestRefused`, `ForgeUnavailable`).
 - No event: Foundry remembers nothing of the change; the pull request is its record, and its merge changes the team folder that the next generation reads.
 

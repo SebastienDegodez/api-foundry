@@ -65,6 +65,8 @@ class ConfigurationTextTest {
    static Stream<Arguments> absentKeys() {
       return Stream.of(Arguments.of("seed: 4211\n", "seed: 4211\nconfidenceThreshold: 0.90\n"),
             Arguments.of("seed: 4211", "seed: 4211\nconfidenceThreshold: 0.90\n"),
-            Arguments.of("", "confidenceThreshold: 0.90\n"));
+            Arguments.of("", "confidenceThreshold: 0.90\n"),
+            Arguments.of("seed: 4211\r\n", "seed: 4211\r\nconfidenceThreshold: 0.90\r\n"), Arguments
+                  .of("seed: 4211\r\nprLanguage: fr", "seed: 4211\r\nprLanguage: fr\r\nconfidenceThreshold: 0.90\r\n"));
    }
 }

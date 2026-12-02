@@ -20,13 +20,14 @@
   let target = $state('');
   let base = $state('main');
   let opened = $state(null);
+  let refused = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
 
   async function load() {
     try {
       folder = await api.ask('/api/team-folder');
-      threshold = folder.confidenceThreshold;
+      threshold = folder.confidenceThresholdValid ? folder.confidenceThreshold : '0.80';
       target = folder.repositories.length ? repositoryOption(folder.repositories[0]) : '';
       onClear();
     } catch (error) {
@@ -49,39 +50,47 @@
     change = null;
     preview = null;
     opened = null;
+    refused = null;
+  }
+
+  // The refusal is shown by the shell, and again next to what was refused.
+  function refuse(where, error) {
+    refused = { where, message: error.message };
+    onRefusal(error.message);
   }
 
   function dictionaryPath(name, action) {
     return `/api/team-folder/dictionaries/${encodeURIComponent(name)}/${action}`;
   }
 
-  async function previewChange(path, body) {
+  async function previewChange(where, path, body) {
     forget();
     try {
       preview = await api.post(path.preview, body);
       change = { path: path.open, body };
       onClear();
     } catch (error) {
-      onRefusal(error.message);
+      refuse(where, error);
     }
   }
 
   function previewDictionary() {
-    return previewChange({ preview: dictionaryPath(editing, 'preview'), open: dictionaryPath(editing, 'pull-request') },
+    return previewChange('dictionary', { preview: dictionaryPath(editing, 'preview'), open: dictionaryPath(editing, 'pull-request') },
       { text });
   }
 
   function previewThreshold() {
-    return previewChange({ preview: '/api/team-folder/confidence-threshold/preview',
+    return previewChange('threshold', { preview: '/api/team-folder/confidence-threshold/preview',
       open: '/api/team-folder/confidence-threshold/pull-request' }, { threshold: thresholdText(threshold) });
   }
 
   async function open() {
     try {
+      refused = null;
       opened = await api.post(change.path, { ...change.body, forge: chosen.forge, repository: chosen.name, base });
       onClear();
     } catch (error) {
-      onRefusal(error.message);
+      refuse('open', error);
     }
   }
 
@@ -130,6 +139,7 @@
               <button type="button" class="primary" onclick={previewDictionary}>{label('ui.context.previewPullRequest')}</button>
               <button type="button" onclick={cancel}>{label('ui.context.cancel')}</button>
             </div>
+            {#if refused?.where === 'dictionary'}<p class="refused" role="alert">{refused.message}</p>{/if}
           </div>
         {/if}
       </section>
@@ -141,8 +151,12 @@
           <input id="threshold" type="range" min="0" max="1" step="0.01" bind:value={threshold}>
           <output for="threshold">{thresholdText(threshold)}</output>
         </div>
+        {#if !folder.confidenceThresholdValid}
+          <p class="refused" role="alert">{label('ui.context.thresholdInvalid', folder.confidenceThreshold)}</p>
+        {/if}
         <p class="hint">{label('ui.context.thresholdHint')}</p>
         <button type="button" class="primary" onclick={previewThreshold}>{label('ui.context.previewPullRequest')}</button>
+        {#if refused?.where === 'threshold'}<p class="refused" role="alert">{refused.message}</p>{/if}
       </section>
     </div>
   {/if}
@@ -200,6 +214,7 @@
         {:else}
           <p class="hint">{label('ui.context.noRepository')}</p>
         {/if}
+        {#if refused?.where === 'open'}<p class="refused" role="alert">{refused.message}</p>{/if}
         {#if opened}
           <p class="opened" role="status">{label('ui.context.opened')} <a href={opened.address}>{opened.address}</a></p>
         {/if}
@@ -330,6 +345,11 @@
     font-size: 0.8rem;
     color: var(--muted);
     margin: 0.4rem 0 0.75rem;
+  }
+  .refused {
+    font-size: 0.85rem;
+    color: var(--rejected);
+    margin: 0.6rem 0 0;
   }
   .buttons {
     display: flex;

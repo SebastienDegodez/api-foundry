@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -77,6 +79,25 @@ class FileRevisionTest {
    void theCommonEndNeverTakesALineTheCommonStartKept() {
       assertEquals(List.of(kept("a"), kept("a"), added("a")),
             new FileRevision("a\na\n", "a\na\na\n").differences().stream().toList());
+   }
+
+   // A line difference cannot show a change of line endings: such a revision
+   // changes no line
+   @Test
+   void aRevisionOfOnlyTheLineEndingsChangesNothing() {
+      assertTrue(new FileRevision("name\r\nEclair\r\n", "name\nEclair\n").changesNothing());
+      assertEquals(List.of(kept("name"), kept("Eclair")),
+            new FileRevision("name\r\nEclair\r\n", "name\nEclair\n").differences().stream().toList());
+   }
+
+   @Test
+   void aRevisionOfOnlyTheFinalLineEndingChangesNothing() {
+      assertTrue(new FileRevision("name\nEclair\n", "name\nEclair").changesNothing());
+   }
+
+   @Test
+   void aRevisionOfALineChangesSomething() {
+      assertFalse(new FileRevision("name\r\nEclair\r\n", "name\r\nEclair\r\nParis-Brest\r\n").changesNothing());
    }
 
    // Beyond 4,000,000 pairs of lines between the common start and end, every

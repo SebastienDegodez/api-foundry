@@ -1,10 +1,13 @@
 package io.github.qa.foundry.application.feature.teamfolderediting;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
+import io.github.qa.foundry.application.teamcontext.query.TeamFolderOverview;
 import io.github.qa.foundry.application.teamcontext.query.TeamFolderOverview.EditableDictionary;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
@@ -17,7 +20,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A dictionary a generation cannot read is still shown, with no field and no
- * value, so that it can be fixed in the web page (E5.3).
+ * value, and a threshold that is not one as written, so that both can be fixed
+ * in the web page (E5.3).
  */
 class RetrieveTeamFolderTest {
    private static final TeamSpaceId TEAM = new TeamSpaceId("payments-team");
@@ -46,8 +50,8 @@ class RetrieveTeamFolderTest {
          }
 
          @Override
-         public String configurationText(TeamSpaceId teamSpaceId) {
-            return "";
+         public Optional<String> configurationText(TeamSpaceId teamSpaceId) {
+            return Optional.empty();
          }
 
          @Override
@@ -59,5 +63,25 @@ class RetrieveTeamFolderTest {
       assertEquals(List.of(new EditableDictionary("linked.csv", "", 0, "")),
             new RetrieveTeamFolderHandler(folder, refusing, teamSpace -> AllowedRepositories.none())
                   .handle(new RetrieveTeamFolder(TEAM)).dictionaries());
+   }
+
+   @Test
+   void givesAThresholdThatIsNotOneAsWrittenSoThatItCanBeFixed() {
+      folder.configuration(TEAM, "confidenceThreshold: high\n");
+
+      TeamFolderOverview overview = new RetrieveTeamFolderHandler(folder, folder,
+            teamSpace -> AllowedRepositories.none()).handle(new RetrieveTeamFolder(TEAM));
+
+      assertEquals("high", overview.confidenceThreshold());
+      assertFalse(overview.confidenceThresholdValid());
+   }
+
+   @Test
+   void givesTheDefaultThresholdWithoutConfiguration() {
+      TeamFolderOverview overview = new RetrieveTeamFolderHandler(folder, folder,
+            teamSpace -> AllowedRepositories.none()).handle(new RetrieveTeamFolder(TEAM));
+
+      assertEquals("0.80", overview.confidenceThreshold());
+      assertTrue(overview.confidenceThresholdValid());
    }
 }

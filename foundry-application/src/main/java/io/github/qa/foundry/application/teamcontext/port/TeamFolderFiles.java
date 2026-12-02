@@ -18,8 +18,11 @@ public interface TeamFolderFiles {
     */
    Optional<String> dictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary);
 
-   /** The text of {@code .foundry/config.yaml}; empty text when there is none. */
-   String configurationText(TeamSpaceId teamSpaceId);
+   /**
+    * The text of {@code .foundry/config.yaml}; none when the team space has none
+    * of its own to read (absent, not UTF-8 text, or outside its folder).
+    */
+   Optional<String> configurationText(TeamSpaceId teamSpaceId);
 
    /**
     * This dictionary text read as a generation reads it; refused with
