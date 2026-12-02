@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: Order API
+  version: "1.0"
+  description: >-
+    Order API 1.0 whose contract carries, as the example of a field, an AWS access key id (the documentation's
+    AKIAIOSFODNN7EXAMPLE): the generated APIExamples file copies it, and the check « no secret » fails.
+paths:
+  /orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: O-2001
+    get:
+      operationId: readOrder
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, storageKey]
+                properties:
+                  id:
+                    type: string
+                    example: O-2001
+                  storageKey:
+                    type: string
+                    example: AKIAIOSFODNN7EXAMPLE
+        "404":
+          description: Order not found

@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: Login API
+  version: "1.0"
+  description: >-
+    A login API whose request example shows a password: the generated APIExamples file copies it, and the check
+    « no secret » only flags it (SecretSuspected), so the pipeline still succeeds.
+paths:
+  /sessions:
+    post:
+      operationId: openSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                  example: karim
+                password:
+                  type: string
+                  example: Tr0ub4dor-3
+      responses:
+        "201":
+          description: Session opened
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId]
+                properties:
+                  sessionId:
+                    type: string
+                    example: S-1042

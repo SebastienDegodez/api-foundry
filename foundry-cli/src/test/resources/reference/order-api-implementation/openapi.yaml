@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: Order API implementation
+  version: "1.0"
+  description: >-
+    A non-conforming implementation of Order API 1.0, served by a Microcks mock: its list of orders answers an
+    object instead of an array, and it serves no other operation. A Microcks conformance test of Order API 1.0
+    against it fails.
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        "200":
+          description: Not the orders
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                broken:
+                  value:
+                    unexpected: true
