@@ -2,23 +2,30 @@ package io.github.qa.foundry.application.proposal.query;
 
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.TeamFolderWording;
+import io.github.qa.foundry.application.proposal.query.DeliveryPreview.DiffLine;
+import io.github.qa.foundry.application.proposal.query.DeliveryPreview.LineKind;
+import io.github.qa.foundry.application.proposal.query.TeamFolderChanges.PreparedChange;
 import io.github.qa.foundry.application.teamcontext.api.ReviseTeamFolder;
-import java.util.List;
 
-/** Handles {@link PreviewTeamFolderChange} (E5.3): nothing is written. */
+/**
+ * Handles {@link PreviewTeamFolderChange} (E5.3): the pull request the edit
+ * would open, its file, branch, diff, title and body. An edit a generation
+ * could not read is refused, so no pull request is prepared; nothing is
+ * written.
+ */
 public final class PreviewTeamFolderChangeHandler {
-   private final ReviseTeamFolder revise;
-   private final PullRequestLanguages languages;
-   private final TeamFolderWording wording;
+   private final TeamFolderChanges changes;
 
    public PreviewTeamFolderChangeHandler(ReviseTeamFolder revise, PullRequestLanguages languages,
          TeamFolderWording wording) {
-      this.revise = revise;
-      this.languages = languages;
-      this.wording = wording;
+      this.changes = new TeamFolderChanges(revise, languages, wording);
    }
 
    public TeamFolderChangePreview handle(PreviewTeamFolderChange query) {
-      return new TeamFolderChangePreview("", "", 0, 0, List.of(), "", "");
+      PreparedChange change = changes.prepare(query.teamSpaceId(), query.edit(), query.author());
+      return new TeamFolderChangePreview(change.file().path().value(), change.file().branch().value(),
+            change.differences().added(), change.differences().removed(), change.differences().stream()
+                  .map(line -> new DiffLine(LineKind.valueOf(line.change().name()), line.text())).toList(),
+            change.description().title().value(), change.description().body().value());
    }
 }

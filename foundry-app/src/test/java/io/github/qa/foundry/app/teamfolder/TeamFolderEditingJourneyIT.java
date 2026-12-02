@@ -49,7 +49,7 @@ class TeamFolderEditingJourneyIT {
          Locator pastryNames = dictionary(page, "pastry-names.csv");
          assertThat(pastryNames.locator(".field")).hasText("name");
          assertThat(pastryNames.locator(".values")).hasText("3 values");
-         screenshot(page, "context");
+         screenshot(page, "context-dictionaries");
 
          pastryNames.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Edit pastry-names.csv"))
                .click();
@@ -64,7 +64,7 @@ class TeamFolderEditingJourneyIT {
          assertThat(preview.locator("#change-diff .added")).hasText(new String[]{"+ Paris-Brest"});
          assertThat(preview.locator("#change-diff .removed")).hasCount(0);
          assertThat(preview.locator("#change-diff .unchanged")).hasCount(4);
-         screenshot(page, "context-preview");
+         screenshot(page, "context-dictionary-preview");
       }
    }
 
@@ -93,7 +93,7 @@ class TeamFolderEditingJourneyIT {
 
          assertThat(preview.getByRole(AriaRole.LINK,
                new Locator.GetByRoleOptions().setName("https://github.com/payments/order-api/pull/43"))).isVisible();
-         screenshot(page, "context-pull-request");
+         screenshot(page, "context-threshold-pull-request");
       }
    }
 
@@ -113,7 +113,7 @@ class TeamFolderEditingJourneyIT {
          assertThat(page.locator("#refusal")).hasText("empty line 14 in dictionary postal-codes-fr.csv");
          assertThat(page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Pull request preview")))
                .hasCount(0);
-         screenshot(page, "context-refused");
+         screenshot(page, "context-empty-line-refused");
       }
    }
 

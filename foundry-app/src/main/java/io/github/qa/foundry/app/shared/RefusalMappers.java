@@ -34,6 +34,10 @@ import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
 import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
+import io.github.qa.foundry.domain.teamcontext.ConfidenceThresholdInvalid;
+import io.github.qa.foundry.domain.teamcontext.DictionaryLineEmpty;
+import io.github.qa.foundry.domain.teamcontext.DictionaryNotFound;
+import io.github.qa.foundry.domain.proposal.TeamFolderUnchanged;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -166,6 +170,27 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> dictionaryNotReadable(DictionaryNotReadable refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "DictionaryNotReadable", refusal.name().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> dictionaryNotFound(DictionaryNotFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "DictionaryNotFound", refusal.name().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> dictionaryLineEmpty(DictionaryLineEmpty refusal, HttpHeaders headers) {
+      return answer(422,
+            Messages.refusal(headers, "DictionaryLineEmpty", refusal.name().value(), String.valueOf(refusal.line())));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> confidenceThresholdInvalid(ConfidenceThresholdInvalid refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ConfidenceThresholdInvalid", refusal.text()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> teamFolderUnchanged(TeamFolderUnchanged refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "TeamFolderUnchanged", refusal.path().value()));
    }
 
    @ServerExceptionMapper

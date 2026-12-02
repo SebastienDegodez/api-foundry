@@ -133,7 +133,7 @@ Raised by the root after the state change; immutable records carrying identities
 
 | Value object | Package | Holds | Rule it guards | PRD |
 | --- | --- | --- | --- | --- |
-| `FileRevision` | `domain.proposal` | the current and the revised text of one file (`DocumentText`) | Its `LineDifferences`: the longest common sequence of lines, the other lines removed or added, in file order. | E5.3 |
+| `FileRevision` | `domain.proposal` | the current and the revised text of one file (`DocumentText`) | Its `LineDifferences`: the lines both texts begin and end with kept, then the longest common sequence of the lines between them, the other lines removed or added, in file order. Beyond 4,000,000 pairs of lines between them, every current line is removed then every revised line added (a correct difference whose table would not fit in memory). | E5.3 |
 | `LineDifferences`, `LineDifference`, `LineChange` | `domain.proposal` | the lines of a difference, each `ADDED`, `REMOVED` or `UNCHANGED` with its text | First-class collection; counts the added and removed lines. | E5.3 |
 | `RevisedFile` | `domain.proposal` | the repository path (`DocumentPath`) and its `FileRevision` | Refused with `TeamFolderUnchanged` when the revision changes nothing; its branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the revised text>`, the same for the same edit, so one edit opens one pull request at most. | E5.3, E1.5 |
 | `PullRequestChange` | `domain.proposal` | the files of one commit and the pull request text | What a `PullRequestDelivery` carries besides its branches: the approved snapshot's files and frozen text (P-I7), or the one revised file of a team folder change. | E1.5, E5.3 |

@@ -159,19 +159,44 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
             .map(JsonNode::asText).filter(value -> !value.isBlank());
    }
 
+   /**
+    * The UTF-8 text of one of the team space's dictionaries; empty for any other
+    * name, a path or a dictionary of another team space included (§11 Isolation).
+    */
    @Override
    public Optional<String> dictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) {
-      return Optional.empty();
+      if (!dictionaries(teamSpaceId).contains(dictionary)) {
+         return Optional.empty();
+      }
+      return Optional.of(readText(directory.resolve(teamSpaceId.value()), dictionary,
+            foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER).resolve(dictionary.value())));
    }
 
+   /**
+    * The UTF-8 text of {@code config.yaml}; empty when there is none, or when its
+    * real path leaves the team space's folder: another team's configuration is
+    * never proposed (§11 Isolation).
+    */
    @Override
    public String configurationText(TeamSpaceId teamSpaceId) {
-      return "";
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!Files.isRegularFile(file)) {
+         return "";
+      }
+      try {
+         if (!file.toRealPath().startsWith(directory.resolve(teamSpaceId.value()).toRealPath())) {
+            return "";
+         }
+         return Files.readString(file, StandardCharsets.UTF_8);
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
    }
 
+   /** This text read with the rules of {@link #readDictionaries}. */
    @Override
    public TeamDictionary readDictionary(DictionaryName dictionary, String text) {
-      return null;
+      return dictionary(dictionary, text);
    }
 
    private static boolean isDictionary(String fileName) {

@@ -34,8 +34,9 @@ Rules:
 - `Dictionaries` in file-name order, `Text` the file as it is now; `Values` the number of values a generation reads.
 - `ConfidenceThreshold` is the key `confidenceThreshold` of `.foundry/config.yaml`, written with two decimals (`0.80`); `0.80` when the key is absent (E4.3).
 - `Repositories` are those the team space allows (`repositories` of `.foundry/config.yaml`), the only ones a change can be opened into (§11 Isolation).
+- A dictionary a generation cannot read is still listed, with an empty `Field` and `0` values, so that it can be fixed; its `Text` is empty when the file cannot be read as UTF-8 text in the team space.
 
-Refusals: `DictionaryNotReadable` (a dictionary of the folder a generation cannot read), `ConfidenceThresholdInvalid` (the key holds no threshold).
+Refusals: `ConfidenceThresholdInvalid` (the key holds no threshold).
 
 Observed: `TeamFolderOverview.Dictionaries` (`pastry-names.csv`, field `name`, 3 values), `.ConfidenceThreshold` (`0.80`), `.Repositories`.
 
@@ -69,7 +70,7 @@ Context: Proposal and decision. Trigger: a member asks for the preview of a dict
 
 Rules:
 
-- The diff is the line difference between the current and the revised file (longest common sequence of lines): adding `Paris-Brest` to a dictionary of three values is one added line and nothing removed; a threshold from `0.80` to `0.90` is one removed and one added line.
+- The diff is the line difference between the current and the revised file (the lines both files begin and end with, then the longest common sequence of the lines between them): adding `Paris-Brest` to a dictionary of three values is one added line and nothing removed; a threshold from `0.80` to `0.90` is one removed and one added line.
 - A revision that changes nothing is refused with `TeamFolderUnchanged` (the path).
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the revised text>` (`foundry/pastry-names-…`, `foundry/config-…`): the same edit always proposes the same branch, so it opens one pull request at most.
 - Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file, the body names its author and the counts of added and removed lines.
