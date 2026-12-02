@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -69,6 +70,24 @@ class NominalExampleDesignerTest {
             .map(example -> example.response().status()).toList();
 
       assertEquals(nominalStatuses, statuses);
+   }
+
+   @Test
+   void resolvesTheRequestParametersAndBodyLikeTheResponse() {
+      Map<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("name", leaf("string", "\"Millefeuille\"", List.of()));
+      parameters.put("unknown", leaf("string", null, List.of()));
+      parameters.put("size", leaf("string", null, List.of("\"L\"")));
+      ContractOperation operation = new ContractOperation(new OperationKey("PATCH /pastry/{name}"), parameters,
+            Optional.of(leaf("object", "{\"price\":4.6}", List.of())),
+            List.of(new ResponseSpec("200", "application/json", null, Map.of())));
+
+      ExampleRequest request = onlyExample(operation).request();
+
+      assertEquals(List.of("name", "size"), List.copyOf(request.parameters().keySet()));
+      assertEquals(List.of(new ExampleValue("\"Millefeuille\""), new ExampleValue("\"L\"")),
+            List.copyOf(request.parameters().values()));
+      assertEquals(Optional.of(new ExampleValue("{\"price\":4.6}")), request.body());
    }
 
    private static Example onlyExample(ContractOperation operation) {

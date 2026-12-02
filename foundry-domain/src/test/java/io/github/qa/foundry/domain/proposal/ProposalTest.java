@@ -40,6 +40,17 @@ class ProposalTest {
       assertEquals(1, proposal.pendingCount());
    }
 
+   @Test
+   void recordsTheAcceptanceOfAnItem() {
+      ReviewItemKey listPastries = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
+      Proposal proposal = Proposal.submit(new ProposalId("proposal-1"), new TeamSpaceId("default"), CONTENT,
+            List.of(pending(READ_PASTRY), pending(listPastries)));
+
+      proposal.accept(READ_PASTRY);
+
+      assertEquals(List.of(Decision.ACCEPTED, Decision.PENDING), proposal.items().map(ReviewItem::decision).toList());
+   }
+
    private static ReviewItem pending(ReviewItemKey key) {
       return ReviewItem.pending(key, new Provenance("nominal"));
    }
