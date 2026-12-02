@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -40,9 +41,10 @@ import java.util.stream.Stream;
  * changed in the repository is read again (story #55). A dictionary that is not
  * UTF-8 text, or whose real path leaves its team space's folder (a symbolic
  * link to another team's file, §11 Isolation), is refused with
- * {@link DictionaryNotReadable}.
+ * {@link DictionaryNotReadable}. A {@code config.yaml} whose real path leaves
+ * its team space's folder reads as absent: no seed, no repository allowed.
  */
-public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories {
+public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories, TeamFolderFiles {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -60,7 +62,7 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories 
    @Override
    public TeamConfiguration configuration(TeamSpaceId teamSpaceId) {
       Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
-      if (!Files.isRegularFile(file)) {
+      if (!ownConfiguration(teamSpaceId, file)) {
          return new TeamConfiguration(Optional.empty(), PrLanguage.configured(null));
       }
       JsonNode configuration = read(file);
@@ -77,7 +79,7 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories 
    @Override
    public AllowedRepositories repositories(TeamSpaceId teamSpaceId) {
       Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
-      if (!Files.isRegularFile(file)) {
+      if (!ownConfiguration(teamSpaceId, file)) {
          return AllowedRepositories.none();
       }
       JsonNode byForge = Optional.ofNullable(read(file)).map(configuration -> configuration.path("repositories"))
@@ -156,6 +158,61 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories 
    private static Optional<String> text(JsonNode configuration, String key) {
       return Optional.ofNullable(configuration).map(node -> node.get(key)).filter(JsonNode::isValueNode)
             .map(JsonNode::asText).filter(value -> !value.isBlank());
+   }
+
+   /**
+    * The UTF-8 text of one of the team space's dictionaries; empty for any other
+    * name, a path or a dictionary of another team space included (§11 Isolation).
+    */
+   @Override
+   public Optional<String> dictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) {
+      if (!dictionaries(teamSpaceId).contains(dictionary)) {
+         return Optional.empty();
+      }
+      return Optional.of(readText(directory.resolve(teamSpaceId.value()), dictionary,
+            foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER).resolve(dictionary.value())));
+   }
+
+   /**
+    * The UTF-8 text of {@code config.yaml}; none when there is none, when it is
+    * not UTF-8 text, or when its real path leaves the team space's folder: another
+    * team's configuration is never read nor proposed (§11 Isolation).
+    */
+   @Override
+   public Optional<String> configurationText(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return Optional.empty();
+      }
+      try {
+         return Optional.of(Files.readString(file, StandardCharsets.UTF_8));
+      } catch (CharacterCodingException notUtf8) {
+         return Optional.empty();
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
+   }
+
+   /**
+    * Whether this {@code config.yaml} is a file whose real path stays in the team
+    * space's folder: one linked elsewhere reads as absent, so that it allows no
+    * repository (§11 Isolation).
+    */
+   private boolean ownConfiguration(TeamSpaceId teamSpaceId, Path file) {
+      if (!Files.isRegularFile(file)) {
+         return false;
+      }
+      try {
+         return file.toRealPath().startsWith(directory.resolve(teamSpaceId.value()).toRealPath());
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
+   }
+
+   /** This text read with the rules of {@link #readDictionaries}. */
+   @Override
+   public TeamDictionary readDictionary(DictionaryName dictionary, String text) {
+      return dictionary(dictionary, text);
    }
 
    private static boolean isDictionary(String fileName) {

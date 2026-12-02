@@ -67,7 +67,9 @@ frontend-maven-plugin and its own Node, and runs its Vitest tests in the `test` 
 `teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
 request's team space from the token's `groups` claim
 ([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)); `foundry-infrastructure` reads each team
-space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`.
+space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`, read only: a dictionary or the
+confidence threshold edited on the Context screen leaves as a pull request a person opens, never as a write to that
+folder (E5.3).
 User-facing text lives in one message file per language (French, English) of `foundry-app`; the web page reads its
 labels from them in the language its user chose, and a pull request description is written in its team space's
 language, the `prLanguage` key of its `.foundry/config.yaml` (story #30).

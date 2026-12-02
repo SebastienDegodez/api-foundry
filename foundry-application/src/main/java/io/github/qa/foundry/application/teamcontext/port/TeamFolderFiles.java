@@ -1,0 +1,32 @@
+package io.github.qa.foundry.application.teamcontext.port;
+
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.DictionaryName;
+import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import java.util.Optional;
+
+/**
+ * Reads the texts of the {@code .foundry/} folder of one team space for their
+ * edition (E5.3): the text of a dictionary and of the configuration, and how a
+ * generation reads a dictionary text. Writes nothing: the folder changes only
+ * through the pull request a person opens.
+ */
+public interface TeamFolderFiles {
+   /**
+    * The text of this dictionary of the team space; empty when it is not one of
+    * its dictionaries.
+    */
+   Optional<String> dictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary);
+
+   /**
+    * The text of {@code .foundry/config.yaml}; none when the team space has none
+    * of its own to read (absent, not UTF-8 text, or outside its folder).
+    */
+   Optional<String> configurationText(TeamSpaceId teamSpaceId);
+
+   /**
+    * This dictionary text read as a generation reads it; refused with
+    * {@code DictionaryNotReadable} when it cannot be.
+    */
+   TeamDictionary readDictionary(DictionaryName dictionary, String text);
+}
