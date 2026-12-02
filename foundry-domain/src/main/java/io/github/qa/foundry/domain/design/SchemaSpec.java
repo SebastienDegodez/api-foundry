@@ -25,6 +25,15 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure) {
       return Stream.concat(structure.ownViolations(field), structure.memberViolations(field));
    }
 
+   boolean isBoolean() {
+      return structure.type().isBoolean();
+   }
+
+   /** Whether it declares the property {@code name} as a boolean. */
+   boolean declaresBoolean(String name) {
+      return structure.members().properties().declaresBoolean(name);
+   }
+
    Stream<ConstraintViolation> ownViolations(FieldPath field) {
       return structure.ownViolations(field);
    }

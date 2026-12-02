@@ -26,6 +26,11 @@ public final class ResponseSpecs {
       return responses.stream().filter(ResponseSpec::isError);
    }
 
+   /** Whether one of them describes an event stream. */
+   boolean describeStream() {
+      return responses.stream().anyMatch(ResponseSpec::describesStream);
+   }
+
    /**
     * The validation error response: the first declared {@code 400}, else the first
     * declared {@code 422}; it receives the negatives (E1.17).

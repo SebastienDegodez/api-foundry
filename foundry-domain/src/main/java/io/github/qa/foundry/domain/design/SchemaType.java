@@ -41,6 +41,10 @@ public record SchemaType(String name, String format, String pattern) {
       return ARRAY.equals(name);
    }
 
+   boolean isBoolean() {
+      return "boolean".equals(name);
+   }
+
    boolean isNumeric() {
       return "integer".equals(name) || "number".equals(name);
    }

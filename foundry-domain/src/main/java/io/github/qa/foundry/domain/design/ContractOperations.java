@@ -34,6 +34,6 @@ public final class ContractOperations {
    }
 
    List<DesignNotice> notices() {
-      return operations.stream().flatMap(operation -> operation.notice().stream()).toList();
+      return operations.stream().flatMap(ContractOperation::notices).toList();
    }
 }

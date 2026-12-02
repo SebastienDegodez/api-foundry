@@ -31,11 +31,23 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       return spec.errorExamples(operation, pathParameters());
    }
 
-   /** What the design reports about it: no declared error response (E1.2). */
-   Optional<DesignNotice> notice() {
-      return spec.declaresError()
-            ? Optional.empty()
-            : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
+   /**
+    * What the design reports about it, in this order: no declared error response
+    * (E1.2), a stream it offers but does not describe (E1.4).
+    */
+   Stream<DesignNotice> notices() {
+      return Stream
+            .of(Optional.of(DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE).filter(reason -> !spec.declaresError()),
+                  Optional.of(DesignNoticeReason.STREAMING_NOT_DESCRIBED).filter(reason -> spec.streamNotDescribed()))
+            .flatMap(Optional::stream).map(reason -> new DesignNotice(operation, reason));
+   }
+
+   /**
+    * Whether an example a technique designed for it may be kept: not when its
+    * request asks for a stream the operation does not describe (E1.4).
+    */
+   boolean admits(Example example) {
+      return !(spec.streamNotDescribed() && example.request().asksForStream());
    }
 
    /**
