@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * A reusable step pattern in the Cucumber Expressions style:
@@ -33,17 +34,13 @@ public record StepPattern(String expression) {
    /** The values a step captures by field name, if the whole step matches. */
    Optional<SequencedMap<String, String>> match(String step) {
       List<String> names = new ArrayList<>();
-      Matcher matcher = Pattern.compile(regex(names)).matcher(step);
+      Matcher matcher = Pattern.compile(regularExpression(names)).matcher(step);
       if (!matcher.matches()) {
          return Optional.empty();
       }
       SequencedMap<String, String> captured = new LinkedHashMap<>();
-      for (int group = 1; group <= names.size(); group++) {
-         String name = names.get(group - 1);
-         if (!TYPES.containsKey(name)) {
-            captured.put(name, matcher.group(group));
-         }
-      }
+      IntStream.rangeClosed(1, names.size()).filter(group -> !TYPES.containsKey(names.get(group - 1)))
+            .forEach(group -> captured.put(names.get(group - 1), matcher.group(group)));
       return Optional.of(Collections.unmodifiableSequencedMap(captured));
    }
 
@@ -51,17 +48,17 @@ public record StepPattern(String expression) {
     * The expression as an anchored regular expression; the parameter names in
     * order.
     */
-   private String regex(List<String> names) {
-      StringBuilder regex = new StringBuilder();
+   private String regularExpression(List<String> names) {
+      StringBuilder regularExpression = new StringBuilder();
       Matcher parameter = PARAMETER.matcher(expression);
       int literal = 0;
       while (parameter.find()) {
-         regex.append(Pattern.quote(expression.substring(literal, parameter.start())));
+         regularExpression.append(Pattern.quote(expression.substring(literal, parameter.start())));
          String name = parameter.group(1).trim();
          names.add(name);
-         regex.append(TYPES.getOrDefault(name, ANY));
+         regularExpression.append(TYPES.getOrDefault(name, ANY));
          literal = parameter.end();
       }
-      return regex.append(Pattern.quote(expression.substring(literal))).toString();
+      return regularExpression.append(Pattern.quote(expression.substring(literal))).toString();
    }
 }

@@ -66,6 +66,6 @@ class EquivalencePartitionsV1Test {
 
    @Test
    void isEquivalencePartitionsVersion1() {
-      assertEquals(new AlgorithmRef("equivalence.partitions", 1), algorithm.ref());
+      assertEquals(new AlgorithmRef("equivalence.partitions", 1), algorithm.reference());
    }
 }

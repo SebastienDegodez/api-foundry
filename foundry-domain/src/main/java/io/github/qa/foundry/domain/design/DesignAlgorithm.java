@@ -9,7 +9,7 @@ import java.util.List;
  * {@code META-INF/services}.
  */
 public interface DesignAlgorithm {
-   AlgorithmRef ref();
+   AlgorithmRef reference();
 
    List<DesignedValue> values(SchemaSpec field);
 }

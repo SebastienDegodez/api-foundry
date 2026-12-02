@@ -230,7 +230,7 @@ public class BoundariesPartitionsSteps {
    }
 
    /** An algorithm that declares a reference and designs nothing. */
-   private record Declaring(AlgorithmRef ref) implements DesignAlgorithm {
+   private record Declaring(AlgorithmRef reference) implements DesignAlgorithm {
       @Override
       public List<DesignedValue> values(SchemaSpec field) {
          return List.of();

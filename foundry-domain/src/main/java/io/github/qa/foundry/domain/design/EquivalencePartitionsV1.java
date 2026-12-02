@@ -17,14 +17,14 @@ import java.util.stream.Stream;
  * that does not (invalid). Nothing of these, no value.
  */
 public final class EquivalencePartitionsV1 implements DesignAlgorithm {
-   private static final AlgorithmRef REF = new AlgorithmRef("equivalence.partitions", 1);
+   private static final AlgorithmRef ALGORITHM = new AlgorithmRef("equivalence.partitions", 1);
    private static final Map<String, String> MALFORMED = Map.of("email", "not-an-email", "uuid", "not-a-uuid", "date",
          "2026-02-30", "date-time", "2026-02-30T25:00:00Z");
    private static final List<String> PATTERN_CANDIDATES = List.of("-", "0", "a", "A");
 
    @Override
-   public AlgorithmRef ref() {
-      return REF;
+   public AlgorithmRef reference() {
+      return ALGORITHM;
    }
 
    @Override

@@ -63,6 +63,6 @@ class BoundaryValuesV1Test {
 
    @Test
    void isBoundaryValuesVersion1() {
-      assertEquals(new AlgorithmRef("boundary.values", 1), algorithm.ref());
+      assertEquals(new AlgorithmRef("boundary.values", 1), algorithm.reference());
    }
 }

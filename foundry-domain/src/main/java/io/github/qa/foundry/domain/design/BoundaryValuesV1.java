@@ -11,11 +11,11 @@ import java.util.stream.Stream;
  * Equal values appear once; no bound, no value.
  */
 public final class BoundaryValuesV1 implements DesignAlgorithm {
-   private static final AlgorithmRef REF = new AlgorithmRef("boundary.values", 1);
+   private static final AlgorithmRef ALGORITHM = new AlgorithmRef("boundary.values", 1);
 
    @Override
-   public AlgorithmRef ref() {
-      return REF;
+   public AlgorithmRef reference() {
+      return ALGORITHM;
    }
 
    @Override
