@@ -6,3 +6,7 @@ repositories:
     - payments/order-api
     - payments/order-api-read-only
     - payments/unknown-api
+  azure-devops:
+    - contoso/Payments/order-api
+    - contoso/Payments/order-api-read-only
+    - contoso/Payments/unknown-api

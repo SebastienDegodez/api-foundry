@@ -68,7 +68,7 @@ check(not [doc for doc in install + no_secret if doc["kind"] == "Secret"], "the 
 volumes = {volume["name"]: volume for volume in pod.get("volumes", [])}
 mounts = {mount["name"]: mount for mount in container.get("volumeMounts", [])}
 secret_volumes = sorted(volume["secret"]["secretName"] for volume in volumes.values() if "secret" in volume)
-check(secret_volumes == ["foundry-github-app", "foundry-microcks-reader", "foundry-oidc"],
+check(secret_volumes == ["foundry-azure-devops", "foundry-github-app", "foundry-microcks-reader", "foundry-oidc"],
       f"secret volumes: {secret_volumes}")
 
 
@@ -87,6 +87,10 @@ mounted_secret_file("github-app", "foundry-github-app", "private-key.pem", "priv
 # E1.1, E1.5: Foundry acts as its GitHub App at the explicit GitHub API URL.
 check(env.get("FOUNDRY_GITHUB_APP_ID") == "123456", f"github app id: {env}")
 check(env.get("FOUNDRY_GITHUB_URL") == "https://api.github.com", f"github url: {env}")
+# E1.1, E1.5: Foundry reads and writes Azure DevOps with the token file of an existing Secret, at the explicit URL.
+mounted_secret_file("azure-devops", "foundry-azure-devops", "token", "token", "FOUNDRY_AZURE_DEVOPS_TOKEN_PATH")
+check(env.get("FOUNDRY_AZURE_DEVOPS_URL") == "https://dev.azure.com", f"azure devops url: {env}")
+check(env.get("FOUNDRY_AZURE_DEVOPS_TOKEN_KIND") == "pat", f"azure devops token kind: {env}")
 # Story #32 (PRD H12): Foundry is a client of the OIDC provider, its secret a mounted file.
 mounted_secret_file("oidc", "foundry-oidc", "client-secret", "client-secret", "FOUNDRY_OIDC_CLIENT_SECRET_PATH")
 check(env.get("FOUNDRY_OIDC_AUTH_SERVER_URL") == "https://sso.example/realms/foundry", f"oidc url: {env}")
@@ -113,6 +117,9 @@ check(not any("secretKeyRef" in str(item) for item in container.get("env", [])),
 check(values.get("githubApp") == {"appId": "", "apiUrl": "https://api.github.com", "existingSecret": "",
                                   "privateKeyKey": "private-key.pem"},
       f"githubApp values must name a Secret and a key only: {values.get('githubApp')}")
+check(values.get("azureDevOps") == {"apiUrl": "https://dev.azure.com", "tokenKind": "pat", "existingSecret": "",
+                                    "tokenKey": "token"},
+      f"azureDevOps values must name a Secret and a key only: {values.get('azureDevOps')}")
 check(values.get("oidc") == {"authServerUrl": "", "clientId": "microcks-foundry", "existingSecret": "",
                              "clientSecretKey": "client-secret"},
       f"oidc values must name a Secret and a key only: {values.get('oidc')}")
@@ -126,6 +133,7 @@ check(not [volume for volume in no_secret_pod.get("volumes", []) if "secret" in 
 no_secret_env = [item["name"] for item in no_secret_pod.get("containers", [{}])[0].get("env", [])]
 check("FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH" not in no_secret_env, "no key path without githubApp.existingSecret")
 check("FOUNDRY_GITHUB_APP_ID" not in no_secret_env, "no GitHub App without githubApp.appId")
+check("FOUNDRY_AZURE_DEVOPS_TOKEN_PATH" not in no_secret_env, "no Azure DevOps token without azureDevOps.existingSecret")
 check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
 check("FOUNDRY_MICROCKS_CLIENT_SECRET_PATH" not in no_secret_env,
       "no Microcks client secret path without microcks.existingSecret")

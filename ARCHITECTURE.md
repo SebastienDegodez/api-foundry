@@ -107,8 +107,9 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   (PRD N09) will have its own chart.
 - **Secrets.** The chart never creates a `Secret` and its values hold no secret value: they name an existing `Secret`
   and its key. The pod mounts that key as a read-only file and Foundry receives only the file path
-  (`foundry.github-app.private-key-path`, `foundry.oidc.client-secret-path`, `foundry.microcks.client-secret-path`); the
-  values schema refuses any other key under `githubApp`, `oidc` and `microcks`. `foundry-app` turns the OIDC client secret file into `quarkus.oidc.credentials.secret`
+  (`foundry.github-app.private-key-path`, `foundry.azure-devops.token-path`, `foundry.oidc.client-secret-path`,
+  `foundry.microcks.client-secret-path`); the values schema refuses any other key under `githubApp`, `azureDevOps`, `oidc`
+  and `microcks`. `foundry-app` turns the OIDC client secret file into `quarkus.oidc.credentials.secret`
   (`app.security.OidcClientSecretFile`, a SmallRye `ConfigSourceFactory`).
 - **Authentication (story #32).** `oidc.authServerUrl` is required: Foundry does not start without its OIDC provider,
   so the chart refuses to render without it. Every path but the probes needs an identity: an anonymous browser is sent
@@ -146,6 +147,25 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   request; the branch is deleted when GitHub does not open the pull request). A missing App key file, a bad key or a
   plain HTTP URL stops the start; a GitHub that does not answer is reported as « GitHub indisponible » and the ZIP
   stays available.
+- **Azure DevOps repositories (E1.1, E1.5).** Foundry acts on Azure DevOps as one identity: a personal access token, or
+  a service principal's or managed identity's bearer token (`azureDevOps.tokenKind`: `pat` or `bearer`), the key
+  `azureDevOps.tokenKey` of the existing Secret `azureDevOps.existingSecret`, mounted as a file and read again at each
+  exchange, so a rotated token is taken without a restart. It talks to the explicit URL `azureDevOps.apiUrl`
+  (`https://dev.azure.com`, or an Azure DevOps Server's `https://server/tfs`), HTTPS only, each exchange bounded by
+  `foundry.azure-devops.timeout`. A repository is `organization/project/repository`; a team space reaches only those its
+  `.foundry/config.yaml` allows (`repositories: {azure-devops: [organization/project/repository]}`), deny by default,
+  checked before Azure DevOps is asked. The token needs « Code (Read) » to read a contract and « Code (Read & Write) »
+  to open a pull request; before any write Foundry has Azure DevOps evaluate its rights « Create branch » and
+  « Contribute to pull requests » on the repository and refuses, naming « Code (Read & Write) », when one is missing
+  (a token that may not ask leaves it to the writes, refused alike), and a token refused or expired (401, 403, the
+  sign-in page 203) is named the same way. The branch `foundry/<file-name stem>-<proposal>` is created at the base
+  commit only where none exists (never a forced reference), one push moves it to its one commit, then the pull request;
+  the branch Foundry created is deleted when the push or the pull request is refused, and a deletion Azure DevOps refuses
+  is logged without the token. A
+  description over Azure DevOps' 4,000 characters is refused before anything is written. A missing or empty token file,
+  an unknown token kind or a plain HTTP URL stops the start; an Azure DevOps that does not answer is reported as
+  « Azure DevOps indisponible ». The composition root routes each repository to the adapter of its forge
+  (`infrastructure.forge.ForgeRoutes`).
 - Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
   is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
 

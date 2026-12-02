@@ -26,6 +26,11 @@ import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
 import io.github.qa.foundry.infrastructure.github.GitHubAppKey;
+import io.github.qa.foundry.infrastructure.azuredevops.AzureDevOpsAccess;
+import io.github.qa.foundry.infrastructure.azuredevops.AzureDevOpsToken;
+import io.github.qa.foundry.infrastructure.forge.ForgeRoutes;
+import io.github.qa.foundry.domain.shared.Forge;
+import java.util.Map;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
@@ -193,16 +198,43 @@ public class FoundryApp {
             .orElseGet(GitHubAccess::none);
    }
 
+   /**
+    * Azure DevOps with the token of the file
+    * {@code foundry.azure-devops.token-path} mounted from an existing Secret, a
+    * personal access token or a service principal's bearer token
+    * ({@code foundry.azure-devops.token-kind}), at the explicit URL
+    * {@code foundry.azure-devops.url} (E1.1, E1.5). Without a token file, no Azure
+    * DevOps repository is read nor written. A bad configuration stops the start.
+    */
    @Produces
    @Singleton
-   RepositoryContracts repositoryContracts(GitHubAccess gitHub) {
-      return gitHub.contracts();
+   @Startup
+   AzureDevOpsAccess azureDevOpsAccess(
+         @ConfigProperty(name = "foundry.azure-devops.url", defaultValue = "https://dev.azure.com") URI url,
+         @ConfigProperty(name = "foundry.azure-devops.timeout", defaultValue = "5s") Duration timeout,
+         @ConfigProperty(name = "foundry.azure-devops.token-path") Optional<Path> tokenPath,
+         @ConfigProperty(name = "foundry.azure-devops.token-kind", defaultValue = "pat") String tokenKind) {
+      return tokenPath.map(path -> AzureDevOpsAccess.of(url, timeout, AzureDevOpsToken.fromFile(path, tokenKind)))
+            .orElseGet(AzureDevOpsAccess::none);
    }
 
+   /** Each contract is read by the gateway of its repository's forge. */
    @Produces
    @Singleton
-   PullRequestForge pullRequestForge(GitHubAccess gitHub) {
-      return gitHub.pullRequests();
+   RepositoryContracts repositoryContracts(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) {
+      return forgeRoutes(gitHub, azureDevOps);
+   }
+
+   /** Each pull request is opened by the gateway of its repository's forge. */
+   @Produces
+   @Singleton
+   PullRequestForge pullRequestForge(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) {
+      return forgeRoutes(gitHub, azureDevOps);
+   }
+
+   private static ForgeRoutes forgeRoutes(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) {
+      return new ForgeRoutes(Map.of(Forge.GITHUB, gitHub.contracts(), Forge.AZURE_DEVOPS, azureDevOps.contracts()),
+            Map.of(Forge.GITHUB, gitHub.pullRequests(), Forge.AZURE_DEVOPS, azureDevOps.pullRequests()));
    }
 
    /**

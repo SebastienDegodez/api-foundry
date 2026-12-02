@@ -93,6 +93,15 @@ spec:
             {{- end }}
             - name: FOUNDRY_GITHUB_URL
               value: {{ .Values.githubApp.apiUrl | quote }}
+            # Azure DevOps (E1.1, E1.5): reads contracts, opens pull requests at the explicit URL, with its token file.
+            {{- if .Values.azureDevOps.existingSecret }}
+            - name: FOUNDRY_AZURE_DEVOPS_TOKEN_PATH
+              value: {{ printf "%s/token" (include "foundry.azureDevOpsTokenDir" .) | quote }}
+            {{- end }}
+            - name: FOUNDRY_AZURE_DEVOPS_TOKEN_KIND
+              value: {{ .Values.azureDevOps.tokenKind | quote }}
+            - name: FOUNDRY_AZURE_DEVOPS_URL
+              value: {{ .Values.azureDevOps.apiUrl | quote }}
             {{- with .Values.microcks.url }}
             - name: FOUNDRY_MICROCKS_URL
               value: {{ . | quote }}
@@ -155,6 +164,11 @@ spec:
               mountPath: {{ include "foundry.githubAppKeyDir" . }}
               readOnly: true
             {{- end }}
+            {{- if .Values.azureDevOps.existingSecret }}
+            - name: azure-devops
+              mountPath: {{ include "foundry.azureDevOpsTokenDir" . }}
+              readOnly: true
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
@@ -196,6 +210,15 @@ spec:
             items:
               - key: {{ .Values.githubApp.privateKeyKey }}
                 path: private-key.pem
+        {{- end }}
+        {{- if .Values.azureDevOps.existingSecret }}
+        - name: azure-devops
+          secret:
+            secretName: {{ .Values.azureDevOps.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.azureDevOps.tokenKey }}
+                path: token
         {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
