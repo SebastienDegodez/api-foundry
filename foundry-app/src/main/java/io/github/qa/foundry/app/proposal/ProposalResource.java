@@ -11,6 +11,7 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
@@ -103,7 +104,8 @@ public class ProposalResource {
    @GET
    @Path("{id}/pull-request-description")
    public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
-      return null;
+      return PullRequestDescriptionView.of(preparePullRequestDescription
+            .handle(new PreparePullRequestDescription(new ProposalId(id), TeamSpaces.DEFAULT)));
    }
 
    private ProposalView review(ProposalId id) {

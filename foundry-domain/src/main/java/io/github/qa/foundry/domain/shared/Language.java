@@ -1,6 +1,9 @@
 package io.github.qa.foundry.domain.shared;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * A language Foundry speaks, French or English (E1.21, §11 Langues). A person
@@ -27,6 +30,11 @@ public enum Language {
     * of preference; English when none is supported.
     */
    public static Language preferredAmong(List<String> languageTags) {
-      return null;
+      return languageTags.stream().map(Language::supporting).flatMap(Optional::stream).findFirst().orElse(ENGLISH);
+   }
+
+   private static Optional<Language> supporting(String languageTag) {
+      String primary = languageTag.strip().split("-", 2)[0].toLowerCase(Locale.ROOT);
+      return Arrays.stream(values()).filter(language -> language.tag.equals(primary)).findFirst();
    }
 }

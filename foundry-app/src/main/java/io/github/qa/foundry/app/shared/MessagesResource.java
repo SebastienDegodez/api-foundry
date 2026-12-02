@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.shared;
 
+import io.github.qa.foundry.domain.shared.Language;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -16,6 +17,7 @@ public class MessagesResource {
 
    @GET
    public UiMessages messages(HttpHeaders headers) {
-      return null;
+      Language language = Messages.of(headers);
+      return new UiMessages(language.tag(), Messages.ui(language));
    }
 }

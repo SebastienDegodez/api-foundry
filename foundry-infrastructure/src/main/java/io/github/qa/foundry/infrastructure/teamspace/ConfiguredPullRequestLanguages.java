@@ -18,6 +18,6 @@ public final class ConfiguredPullRequestLanguages implements PullRequestLanguage
 
    @Override
    public Language of(TeamSpaceId teamSpaceId) {
-      return null;
+      return language;
    }
 }
