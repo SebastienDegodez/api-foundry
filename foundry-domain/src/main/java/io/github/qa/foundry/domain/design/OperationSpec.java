@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** What an operation exchanges: its request and its declared responses. */
@@ -17,13 +18,13 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
     * response one {@code declared-error} example whose path parameters take a
     * value absent from the contract (E1.2, E1.17).
     */
-   Stream<Example> errorExamples(ErrorExampleContext context) {
+   Stream<Example> errorExamples(ErrorExampleContext context, Set<String> pathParameters) {
       List<ConstraintViolation> violations = request.violations();
       Optional<ResponseSpec> validation = responses.validation().filter(response -> !violations.isEmpty());
       return responses.errors()
             .flatMap(response -> validation.filter(response::equals).isPresent()
                   ? violations.stream().map(violation -> negative(context, violation, response))
-                  : Stream.of(declaredError(context, response)));
+                  : Stream.of(declaredError(context, pathParameters, response)));
    }
 
    /** Whether it declares an error response. */
@@ -38,10 +39,10 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
             exchange, violation.keptFrom(values.traces()));
    }
 
-   private Example declaredError(ErrorExampleContext context, ResponseSpec response) {
+   private Example declaredError(ErrorExampleContext context, Set<String> pathParameters, ResponseSpec response) {
       ExampleValues values = context.values();
-      ExampleExchange exchange = new ExampleExchange(
-            request.absentRequest(context.pathParameters(), response.status(), values), response.nominal(values));
+      ExampleExchange exchange = new ExampleExchange(request.absentRequest(pathParameters, response.status(), values),
+            response.nominal(values));
       return new Example(new ExampleKey(context.operation(), "declared-error-" + response.status()),
             Technique.DECLARED_ERROR, exchange, values.traces());
    }

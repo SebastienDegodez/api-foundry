@@ -32,7 +32,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * response (E1.2, E1.17).
     */
    public Stream<Example> errorExamples(ValueResolution resolution) {
-      return spec.errorExamples(new ErrorExampleContext(operation, pathParameters(), resolution));
+      return spec.errorExamples(new ErrorExampleContext(operation, resolution), pathParameters());
    }
 
    /** What the design reports about it: no declared error response (E1.2). */
