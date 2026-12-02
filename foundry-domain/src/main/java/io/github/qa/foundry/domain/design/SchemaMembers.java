@@ -9,13 +9,4 @@ public record SchemaMembers(Properties properties, Optional<SchemaSpec> items) {
    public static SchemaMembers none() {
       return new SchemaMembers(Properties.none(), Optional.empty());
    }
-
-   ExampleValue nominalObject() {
-      return properties.nominalObject();
-   }
-
-   /** An array of the item's value; an empty array when the item has none. */
-   ExampleValue nominalArray() {
-      return new ExampleValue("[" + items.flatMap(SchemaSpec::nominalValue).map(ExampleValue::json).orElse("") + "]");
-   }
 }

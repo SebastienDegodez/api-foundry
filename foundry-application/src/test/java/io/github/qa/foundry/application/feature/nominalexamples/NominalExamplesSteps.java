@@ -29,7 +29,7 @@ import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveName;
@@ -57,7 +57,7 @@ public class NominalExamplesSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final InMemoryTeamFolder teamFolder = seededTeamFolder();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
-         new RetrieveGenerationSeedHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
+         new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
          new SubmitProposalHandler(proposals::save));
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);

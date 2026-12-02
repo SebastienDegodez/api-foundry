@@ -36,6 +36,8 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
 
    private static ItemView item(ProposalReview.Item item) {
       return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
-            item.decision().name().toLowerCase(Locale.ROOT), List.of(), List.of());
+            item.decision().name().toLowerCase(Locale.ROOT),
+            item.values().stream().map(value -> new ValueView(value.path(), value.value(), value.origin())).toList(),
+            item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList());
    }
 }

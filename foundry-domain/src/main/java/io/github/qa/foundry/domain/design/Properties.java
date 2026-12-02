@@ -3,10 +3,8 @@ package io.github.qa.foundry.domain.design;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
-import java.util.stream.Collectors;
 
 /**
  * The properties of an object schema by name, in contract order, and the names
@@ -31,15 +29,17 @@ public final class Properties {
       return new Properties(new LinkedHashMap<>());
    }
 
-   /** An object made of the properties whose schema resolves to a value. */
-   ExampleValue nominalObject() {
-      String members = byName.entrySet().stream().flatMap(property -> member(property).stream())
-            .collect(Collectors.joining(","));
-      return new ExampleValue("{" + members + "}");
+   /** The names of the properties, in contract order. */
+   List<String> names() {
+      return List.copyOf(byName.sequencedKeySet());
    }
 
-   private static Optional<String> member(Map.Entry<String, SchemaSpec> property) {
-      String name = property.getKey().replace("\\", "\\\\").replace("\"", "\\\"");
-      return property.getValue().nominalValue().map(value -> "\"" + name + "\":" + value.json());
+   /** The names of the required properties, in contract order. */
+   List<String> required() {
+      return byName.sequencedKeySet().stream().filter(required::contains).toList();
+   }
+
+   Optional<SchemaSpec> schema(String name) {
+      return Optional.ofNullable(byName.get(name));
    }
 }

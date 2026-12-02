@@ -17,9 +17,10 @@ public final class ParameterSpecs {
    }
 
    /** The parameters whose schema resolves to a value, with that value. */
-   ExampleParameters nominalValues() {
-      SequencedMap<String, ExampleValue> values = new LinkedHashMap<>();
-      parameters.forEach((name, schema) -> schema.nominalValue().ifPresent(value -> values.put(name, value)));
-      return new ExampleParameters(values);
+   ExampleParameters nominalValues(ExampleValues values) {
+      SequencedMap<String, ExampleValue> resolved = new LinkedHashMap<>();
+      parameters
+            .forEach((name, schema) -> values.parameter(name, schema).ifPresent(value -> resolved.put(name, value)));
+      return new ExampleParameters(resolved);
    }
 }

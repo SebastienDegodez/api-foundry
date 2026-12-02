@@ -11,7 +11,7 @@ import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHandler;
@@ -54,8 +54,8 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   RetrieveGenerationSeedHandler retrieveGenerationSeed(TeamFolder teamFolder) {
-      return new RetrieveGenerationSeedHandler(teamFolder);
+   RetrieveGenerationSettingsHandler retrieveGenerationSettings(TeamFolder teamFolder) {
+      return new RetrieveGenerationSettingsHandler(teamFolder);
    }
 
    @Produces
@@ -102,9 +102,9 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   GenerateExamplesHandler generateExamples(RetrieveGenerationSeedHandler retrieveSeed, ContractReader contractReader,
-         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
-      return new GenerateExamplesHandler(retrieveSeed, contractReader, apiExamplesWriter, submitProposal);
+   GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
+         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
+      return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal);
    }
 
    @Produces

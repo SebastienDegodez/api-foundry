@@ -16,7 +16,7 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.proposal.ItemNote;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -52,7 +52,7 @@ public class ValueResolutionSteps {
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
-         new RetrieveGenerationSeedHandler(teamFolder), contractReader, (api, examples) -> api.displayName(),
+         new RetrieveGenerationSettingsHandler(teamFolder), contractReader, (api, examples) -> api.displayName(),
          new SubmitProposalHandler(proposals::save));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 

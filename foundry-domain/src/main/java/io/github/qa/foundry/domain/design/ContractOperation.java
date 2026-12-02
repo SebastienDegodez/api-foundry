@@ -9,11 +9,13 @@ import java.util.Optional;
  */
 public record ContractOperation(OperationKey operation, OperationSpec spec) {
    /**
-    * The {@code nominal} example of the operation: its request's nominal values
-    * and its first declared success response; none without a success response.
+    * The {@code nominal} example of the operation: its request's values and its
+    * first declared success response, each value resolved in the order of PRD §9
+    * and traced to its origin; none without a success response.
     */
-   public Optional<Example> nominalExample() {
+   public Optional<Example> nominalExample(ValueResolution resolution) {
       ExampleKey key = new ExampleKey(operation, Technique.NOMINAL);
-      return spec.nominalExchange().map(exchange -> new Example(key, exchange));
+      ExampleValues values = new ExampleValues(operation, resolution);
+      return spec.nominalExchange(values).map(exchange -> new Example(key, exchange, values.traces()));
    }
 }

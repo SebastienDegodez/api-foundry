@@ -15,6 +15,6 @@ public final class RetrieveTeamSettingsHandler {
    public TeamSettings handle(RetrieveTeamSettings query) {
       TeamConfiguration configuration = teamFolder.configuration(query.teamSpaceId());
       return new TeamSettings(query.teamSpaceId().value(), configuration.seed().map(Seed::value),
-            configuration.prLanguage().code());
+            configuration.prLanguage().code(), configuration.examples().text());
    }
 }

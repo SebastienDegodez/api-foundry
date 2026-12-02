@@ -3,6 +3,8 @@ package io.github.qa.foundry.domain.teamcontext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.qa.foundry.domain.shared.ExamplesMode;
+import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
 import io.github.qa.foundry.domain.shared.Seed;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -11,8 +13,9 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * The PR language and the dictionary names of a team folder: branches no
- * acceptance criterion of story #32 reaches (teamcontext.md § Value objects).
+ * The PR language, the examples mode and the dictionary names of a team folder:
+ * branches no acceptance criterion of stories #32 and #16 reaches
+ * (teamcontext.md § Value objects).
  */
 class TeamConfigurationTest {
 
@@ -50,5 +53,26 @@ class TeamConfigurationTest {
    @Test
    void aDictionaryKeepsItsFileName() {
       assertEquals("iban-fr.csv", new DictionaryName("iban-fr.csv").value());
+   }
+
+   @Test
+   void theExamplesAreCompleteWhenTheConfigurationNamesNoMode() {
+      assertEquals(ExamplesMode.COMPLETE, ExamplesMode.configured(null));
+      assertEquals(ExamplesMode.COMPLETE,
+            new TeamConfiguration(Optional.empty(), PrLanguage.configured("fr")).examples());
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"required-only", "complete"})
+   void theExamplesModeIsRequiredOnlyOrComplete(String text) {
+      assertEquals(text, ExamplesMode.configured(text).text());
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"minimal", "COMPLETE", "required_only", ""})
+   void anyOtherExamplesModeIsRefused(String text) {
+      ExamplesModeNotSupported refusal = assertThrows(ExamplesModeNotSupported.class,
+            () -> ExamplesMode.configured(text));
+      assertEquals(text, refusal.mode());
    }
 }

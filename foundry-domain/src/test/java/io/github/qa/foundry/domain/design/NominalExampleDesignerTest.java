@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.Seed;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +28,8 @@ class NominalExampleDesignerTest {
    private static final OperationKey READ_PASTRY = new OperationKey("GET /pastry/{name}");
    private static final MediaType JSON = new MediaType("application/json");
    private static final RequestSpec NO_REQUEST = new RequestSpec(ParameterSpecs.none(), Optional.empty());
+   private static final ValueResolution COMPLETE = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
+         ValueLanguage.FR);
 
    static Stream<Arguments> responseBodies() {
       SchemaSpec name = leaf("string", "\"Millefeuille\"");
@@ -101,7 +105,7 @@ class NominalExampleDesignerTest {
       ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, declaredStatuses.stream()
             .map(status -> new ResponseSpec(status, Optional.empty())).toArray(ResponseSpec[]::new));
 
-      List<String> statuses = new NominalExampleDesigner().design(contract(operation)).stream()
+      List<String> statuses = new NominalExampleDesigner().design(contract(operation), COMPLETE).stream()
             .map(example -> example.response().status()).toList();
 
       assertEquals(nominalStatuses, statuses);
@@ -113,7 +117,7 @@ class NominalExampleDesignerTest {
 
       List<String> names = new NominalExampleDesigner()
             .design(contract(operation(listPastries, NO_REQUEST, new ResponseSpec("200", Optional.empty())),
-                  operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))))
+                  operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))), COMPLETE)
             .stream().map(example -> example.operation().value() + " " + example.technique() + " " + example.name())
             .toList();
 
@@ -142,7 +146,7 @@ class NominalExampleDesignerTest {
    }
 
    private static Example onlyExample(ContractOperation operation) {
-      return new NominalExampleDesigner().design(contract(operation)).stream().findFirst().orElseThrow();
+      return new NominalExampleDesigner().design(contract(operation), COMPLETE).stream().findFirst().orElseThrow();
    }
 
    private static RestContract contract(ContractOperation... operations) {

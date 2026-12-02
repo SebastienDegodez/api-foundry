@@ -29,7 +29,8 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      items.add(new ProposalReview.Item(key, provenance.technique(), decision, List.of(), List.of()));
+      items.add(
+            new ProposalReview.Item(key, provenance.technique(), decision, provenance.values(), provenance.notes()));
    }
 
    @Override
