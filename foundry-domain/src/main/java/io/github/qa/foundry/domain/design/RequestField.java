@@ -4,11 +4,19 @@ import java.util.SequencedMap;
 
 /**
  * One scalar field of an operation's request: a parameter, or a property of an
- * object body.
+ * object body; its position in the request and its schema.
  */
-public record RequestField(FieldLocation location, FieldPath path, SchemaSpec schema) {
+public record RequestField(FieldPosition position, SchemaSpec schema) {
+   public RequestField(FieldLocation location, FieldPath path, SchemaSpec schema) {
+      this(new FieldPosition(location, path), schema);
+   }
+
+   public FieldPath path() {
+      return position.path();
+   }
+
    boolean isInBody() {
-      return location == FieldLocation.BODY;
+      return position.isInBody();
    }
 
    /**
@@ -21,7 +29,7 @@ public record RequestField(FieldLocation location, FieldPath path, SchemaSpec sc
 
    /** Where the field sits in an example's request. */
    ValuePath valuePath() {
-      return isInBody() ? path.inRequestBody() : ValuePath.parameter(path.text());
+      return position.valuePath();
    }
 
    /**
@@ -29,6 +37,6 @@ public record RequestField(FieldLocation location, FieldPath path, SchemaSpec sc
     * schema rejects (E1.3); no value names it, none is rejected.
     */
    boolean rejects(SequencedMap<String, String> cells) {
-      return ScenarioCell.named(cells, path.last()).filter(text -> !ScenarioCell.accepted(schema, text)).isPresent();
+      return ScenarioCell.named(cells, path().last()).filter(text -> !ScenarioCell.accepted(schema, text)).isPresent();
    }
 }

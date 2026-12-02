@@ -4,18 +4,28 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A declared response: status as text, as APIExamples v1alpha1 requires, the
- * content of its first declared media type, and every media type it declares,
- * in contract order.
+ * A declared response: status as text, as APIExamples v1alpha1 requires, and
+ * its declared contents: the content of its first declared media type, and
+ * every media type it declares, in contract order.
  */
-public record ResponseSpec(String status, Optional<DeclaredContent> content, List<MediaType> mediaTypes) {
-   public ResponseSpec {
-      mediaTypes = List.copyOf(mediaTypes);
+public record ResponseSpec(String status, DeclaredContents contents) {
+   public ResponseSpec(String status, Optional<DeclaredContent> content, List<MediaType> mediaTypes) {
+      this(status, new DeclaredContents(content, mediaTypes));
    }
 
    /** A response that declares its content's media type only, if any. */
    public ResponseSpec(String status, Optional<DeclaredContent> content) {
       this(status, content, content.map(DeclaredContent::mediaType).stream().toList());
+   }
+
+   /** The content of its first declared media type, if any. */
+   public Optional<DeclaredContent> content() {
+      return contents.content();
+   }
+
+   /** Every media type it declares, in contract order. */
+   public List<MediaType> mediaTypes() {
+      return contents.mediaTypes();
    }
 
    boolean isSuccess() {
@@ -36,7 +46,7 @@ public record ResponseSpec(String status, Optional<DeclaredContent> content, Lis
 
    /** Whether it describes an event stream ({@code text/event-stream}). */
    boolean describesStream() {
-      return mediaTypes.contains(MediaType.EVENT_STREAM);
+      return contents.describesStream();
    }
 
    /**
@@ -44,6 +54,6 @@ public record ResponseSpec(String status, Optional<DeclaredContent> content, Lis
     * payload.
     */
    ExampleResponse nominal(ExampleValues values) {
-      return new ExampleResponse(status, content.map(declared -> declared.nominalPayload(values)));
+      return new ExampleResponse(status, contents.nominalPayload(values));
    }
 }

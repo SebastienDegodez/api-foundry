@@ -6,18 +6,32 @@ import java.util.Optional;
 
 /**
  * What the techniques read to resolve a value, to vary it and to violate a
- * constraint; no parser type: the values the schema declares, its structure and
- * the constraints on its values.
+ * constraint; no parser type: the values the schema declares, and its
+ * definition, its structure and the constraints on its values.
  */
-public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, SchemaConstraints constraints) {
+public record SchemaSpec(DeclaredValues declared, SchemaDefinition definition) {
+   public SchemaSpec(DeclaredValues declared, SchemaStructure structure, SchemaConstraints constraints) {
+      this(declared, new SchemaDefinition(structure, constraints));
+   }
+
    /** A schema that declares no constraint on its values. */
    public SchemaSpec(DeclaredValues declared, SchemaStructure structure) {
       this(declared, structure, SchemaConstraints.none());
    }
 
+   /** Its type and its members. */
+   public SchemaStructure structure() {
+      return definition.structure();
+   }
+
+   /** The constraints on its values. */
+   public SchemaConstraints constraints() {
+      return definition.constraints();
+   }
+
    /** The names of its properties and of its items' properties, at any depth. */
    Stream<String> fieldNames() {
-      SchemaMembers members = structure.members();
+      SchemaMembers members = structure().members();
       return Stream.concat(members.properties().fieldNames(), members.items().stream().flatMap(SchemaSpec::fieldNames));
    }
 
@@ -32,20 +46,20 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
 
    /** The scalar fields of an object schema, under that path. */
    List<RequestField> bodyFields(FieldPath path) {
-      return structure.bodyFields(path);
+      return structure().bodyFields(path);
    }
 
    boolean isScalar() {
-      return structure.isScalar();
+      return structure().isScalar();
    }
 
    /** A string, or a schema that declares no type. */
    boolean isText() {
-      return structure.type().isText();
+      return structure().type().isText();
    }
 
    SchemaType type() {
-      return structure.type();
+      return structure().type();
    }
 
    EnumeratedValues enumeration() {
@@ -53,15 +67,15 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
    }
 
    Optional<String> format() {
-      return Optional.ofNullable(structure.type().format());
+      return Optional.ofNullable(structure().type().format());
    }
 
    Optional<String> pattern() {
-      return constraints.pattern();
+      return constraints().pattern();
    }
 
    NumericRange range() {
-      return constraints.range();
+      return constraints().range();
    }
 
    /**
@@ -73,21 +87,21 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
    }
 
    boolean isBoolean() {
-      return structure.type().isBoolean();
+      return structure().type().isBoolean();
    }
 
    /** Whether it declares the property {@code name} as a boolean. */
    boolean declaresBoolean(String name) {
-      return structure.members().properties().declaresBoolean(name);
+      return structure().members().properties().declaresBoolean(name);
    }
 
    /** The violations of its own constraints: type, format, then pattern. */
    Stream<ConstraintViolation> ownViolations(FieldPath field) {
-      return Stream.concat(structure.ownViolations(field), constraints.violations(field));
+      return Stream.concat(structure().ownViolations(field), constraints().violations(field));
    }
 
    Stream<ConstraintViolation> memberViolations(FieldPath field) {
-      return structure.memberViolations(field);
+      return structure().memberViolations(field);
    }
 
    /**
@@ -97,7 +111,7 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
     * contract declares one.
     */
    ExampleValue absentValue(String name, String status) {
-      boolean numeric = structure.isNumeric();
+      boolean numeric = structure().isNumeric();
       return Stream.iterate(0, attempt -> attempt + 1)
             .map(attempt -> numeric
                   ? new ExampleValue("999" + status + (attempt == 0 ? "" : attempt))
