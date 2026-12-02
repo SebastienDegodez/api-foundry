@@ -1,0 +1,174 @@
+package io.github.qa.foundry.app.integration;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Download;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Request;
+import com.microsoft.playwright.assertions.LocatorAssertions;
+import com.microsoft.playwright.options.AriaRole;
+import io.quarkiverse.playwright.InjectPlaywright;
+import io.quarkiverse.playwright.WithPlaywright;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import java.net.URL;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Story « Utiliser Foundry intégré à Microcks » in a browser (E5.6 = FR-506,
+ * §11 Langues = NFR-008; PRD §19, Vue d'ensemble intégrée à Microcks): Claire
+ * signs in to a real Microcks protected by a real Keycloak, opens Foundry from
+ * Microcks' navigation and works in it with Microcks' session, Microcks' theme
+ * and her own language. One test per acceptance criterion.
+ */
+@QuarkusTest
+@TestProfile(InMicrocks.class)
+@WithPlaywright(playwrightAdapter = HostBrowserAdapter.class)
+class MicrocksModuleJourneyIT {
+   private static final String PAPER_PAGE = "rgb(245, 247, 251)";
+   private static final String DEEP_INK_PAGE = "rgb(38, 49, 64)";
+   private static final String DEEP_INK_TEXT = "rgb(232, 237, 244)";
+
+   @InjectPlaywright
+   BrowserContext context;
+
+   @TestHTTPResource("/")
+   URL index;
+
+   // AC-01 — Accès depuis Microcks (FR-506): Claire connectée à Microcks ouvre
+   // Foundry depuis la navigation; le module s'affiche dans Microcks, sans
+   // connexion supplémentaire
+   @Test
+   void AC01_claireOpensFoundryFromMicrocksNavigationWithoutSigningInAgain() {
+      try (BrowserContext claires = MicrocksPage.browser(context.browser())) {
+         Page page = claires.newPage();
+         MicrocksPage microcks = MicrocksPage.signedIn(page);
+         List<Request> afterSignIn = new CopyOnWriteArrayList<>();
+         page.onRequest(afterSignIn::add);
+
+         Locator foundry = microcks.openFoundry(foundry());
+
+         assertThat(
+               foundry.getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName("Waiting for your decision")))
+               .isVisible();
+         assertThat(foundry.locator("#space")).hasText("payments-team");
+         assertThat(page.locator(".nav-pf-vertical")).isVisible();
+         assertThat(page.locator(".nav-pf-vertical .list-group-item.active")).hasText("Foundry");
+         assertThat(foundry.locator("#decision-log")).isVisible();
+         assertTrue(afterSignIn.stream().noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")),
+               "no sign-in page after Microcks' own");
+         List<Request> foundryCalls = afterSignIn.stream()
+               .filter(request -> request.url().startsWith(foundry() + "/api/")).toList();
+         assertFalse(foundryCalls.isEmpty(), "Foundry was called");
+         assertTrue(
+               foundryCalls.stream()
+                     .allMatch(request -> request.headers().getOrDefault("authorization", "").startsWith("Bearer ")),
+               "every call carries Microcks' session as a bearer token");
+
+         assertThat(foundry.locator("#contracts-count")).hasText("1");
+
+         MicrocksPage.reviewOneExample(foundry);
+         assertThat(foundry.locator("#decision-log")).containsText("claire accepted nominal");
+         String pending = foundry.locator("#pending-count").textContent();
+         assertNotEquals("0", pending, "the examples left to review");
+         assertTrue(
+               List.copyOf(afterSignIn).stream()
+                     .noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")),
+               "generating and deciding in Microcks ask no sign-in");
+         page.reload();
+         page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
+         foundry = microcks.openFoundry(foundry());
+         assertThat(foundry.locator("#pending-count")).hasText(pending);
+         assertThat(foundry.locator(".tabs .count")).hasText(pending);
+         assertThat(foundry.getByRole(AriaRole.REGION, new Locator.GetByRoleOptions().setName("Coverage by technique")))
+               .containsText("of the team space are waiting for a decision");
+
+         Download zip = MicrocksPage.approveAndDownload(foundry);
+         assertEquals("api-pastry-2.0-examples.zip", zip.suggestedFilename());
+         assertEquals(Pattern.compile("^blob:").matcher(zip.url()).find(), true, "saved from the fetched file");
+         assertTrue(
+               afterSignIn.stream().filter(request -> request.url().endsWith("/archive"))
+                     .allMatch(request -> request.headers().getOrDefault("authorization", "").startsWith("Bearer ")),
+               "the archive is fetched with Microcks' session");
+         assertEquals(page.url().startsWith(MicrocksHost.microcks()), true, "Claire is still in Microcks");
+         assertTrue(
+               afterSignIn.stream()
+                     .noneMatch(request -> request.isNavigationRequest() && request.url().startsWith(foundry())),
+               "no page of Foundry opens instead of Microcks");
+         assertTrue(
+               afterSignIn.stream()
+                     .noneMatch(request -> "POST".equals(request.method())
+                           && request.url().contains("/login-actions/authenticate")),
+               "Microcks' reload and the download ask Claire for no credentials");
+         foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Overview").setExact(true)).click();
+         assertThat(foundry.locator("#deliveries-title + ul")).containsText("api-pastry-2.0-examples.zip");
+         microcks.screenshot("foundry-module-paper");
+      }
+   }
+
+   // AC-02 — Thème suivi (FR-506): Microcks en thème Paper, Claire passe en Deep
+   // Ink → Foundry passe en Deep Ink en moins de 1 seconde, sans rechargement
+   @Test
+   void AC02_foundryFollowsMicrocksFromPaperToDeepInkWithoutReload() {
+      try (BrowserContext claires = MicrocksPage.browser(context.browser())) {
+         Page page = claires.newPage();
+         MicrocksPage microcks = MicrocksPage.signedIn(page);
+         Locator foundry = microcks.openFoundry(foundry());
+         assertThat(foundry.locator("#space")).hasText("payments-team");
+         MicrocksPage.reviewOneExample(foundry);
+         assertThat(foundry).hasCSS("background-color", PAPER_PAGE);
+         page.evaluate("() => { window.sameMicrocksPage = true; }");
+
+         microcks.switchTheme();
+
+         LocatorAssertions.HasCSSOptions withinOneSecond = new LocatorAssertions.HasCSSOptions().setTimeout(1000);
+         assertThat(foundry).hasCSS("background-color", DEEP_INK_PAGE, withinOneSecond);
+         assertThat(
+               foundry.getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName("Waiting for your decision")))
+               .hasCSS("color", DEEP_INK_TEXT, withinOneSecond);
+         assertEquals(true, page.evaluate("() => window.sameMicrocksPage === true"), "the same page, not reloaded");
+         microcks.screenshot("foundry-module-deep-ink");
+
+         microcks.switchTheme();
+         assertThat(foundry).hasCSS("background-color", PAPER_PAGE, withinOneSecond);
+      }
+   }
+
+   // AC-03 — Langue de l'utilisateur (NFR-008): Microcks en anglais et Claire qui
+   // a choisi le français → Foundry s'affiche en français
+   @Test
+   void AC03_foundryKeepsClairesFrenchInsideAnEnglishMicrocks() {
+      try (BrowserContext claires = MicrocksPage.browser(context.browser())) {
+         Page page = claires.newPage();
+         MicrocksPage microcks = MicrocksPage.signedIn(page);
+         Locator language = microcks.openFoundry(foundry()).getByLabel("Language");
+         assertThat(language).isVisible();
+         language.selectOption("fr");
+         page.reload();
+         page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
+
+         Locator foundry = microcks.openFoundry(foundry());
+
+         assertThat(foundry.getByRole(AriaRole.HEADING,
+               new Locator.GetByRoleOptions().setName("En attente de votre décision"))).isVisible();
+         assertThat(foundry).hasAttribute("lang", "fr");
+         assertThat(page.locator("html")).hasAttribute("lang", "en");
+         assertThat(page.locator(".nav-pf-vertical")).containsText("APIs | Services");
+         microcks.screenshot("foundry-module-french");
+      }
+   }
+
+   private String foundry() {
+      return index.toString().replaceAll("/$", "");
+   }
+}

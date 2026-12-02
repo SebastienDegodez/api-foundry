@@ -200,42 +200,42 @@
     margin: 0;
   }
   .intro h2 {
-    font-size: 1.4rem;
+    font-size: 1.4em;
   }
   .intro p {
-    margin: 0.25rem 0 1rem;
+    margin: 0.25em 0 1em;
     color: var(--muted);
   }
   .kinds {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(18em, 1fr));
+    gap: 1em;
   }
   .kind {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 1rem 1.25rem;
+    padding: 1em 1.25em;
   }
   .kind.selected {
     background: var(--selected);
     border: 2px solid var(--primary);
   }
   .kind p {
-    margin: 0.2rem 0;
-    font-size: 0.85rem;
+    margin: 0.2em 0;
+    font-size: 0.85em;
   }
   .kind .kind-name {
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 1em;
     display: flex;
-    gap: 0.6rem;
+    gap: 0.6em;
     align-items: center;
   }
   .dot, .ring {
     display: inline-block;
-    width: 0.8rem;
-    height: 0.8rem;
+    width: 0.8em;
+    height: 0.8em;
     border-radius: 50%;
     border: 2px solid var(--primary);
     box-shadow: inset 0 0 0 2px var(--surface);
@@ -248,26 +248,26 @@
   }
   .chip {
     display: inline-block;
-    margin-top: 0.5rem;
-    padding: 0 0.6rem;
+    margin-top: 0.5em;
+    padding: 0 0.6em;
     border: 1px solid var(--muted);
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     background: var(--surface);
   }
   .settings-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 1.75rem 0 0.75rem;
+    margin: 1.75em 0 0.75em;
   }
   .settings-heading h3 {
-    font-size: 1.15rem;
+    font-size: 1.15em;
   }
   .steps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 1em;
   }
   @media (max-width: 720px) {
     .steps {
@@ -275,11 +275,11 @@
     }
   }
   .zone-hint {
-    margin: 0.4rem 0 0;
-    font-size: 0.85rem;
+    margin: 0.4em 0 0;
+    font-size: 0.85em;
   }
   .later-zone {
-    margin-top: 1rem;
+    margin-top: 1em;
     border-style: dashed;
     color: var(--muted);
   }
@@ -287,34 +287,34 @@
     margin-top: 0;
   }
   .later-zone h3 {
-    font-size: 1.1rem;
+    font-size: 1.1em;
     color: var(--ink);
   }
   .coming {
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 400;
     color: var(--muted);
     border: 1px dashed var(--muted);
     border-radius: 999px;
-    padding: 0.05rem 0.5rem;
-    margin-left: 0.4rem;
+    padding: 0.05em 0.5em;
+    margin-left: 0.4em;
     vertical-align: middle;
   }
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 1rem 1.25rem;
+    padding: 1em 1.25em;
   }
   .card h4 {
-    font-size: 1.1rem;
-    margin-bottom: 0.75rem;
+    font-size: 1.1em;
+    margin-bottom: 0.75em;
   }
   .card > label {
     display: block;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     font-weight: 600;
-    margin: 0.75rem 0 0.25rem;
+    margin: 0.75em 0 0.25em;
   }
   input[type='file'], select {
     font: inherit;
@@ -322,7 +322,7 @@
     box-sizing: border-box;
   }
   select {
-    padding: 0.35rem;
+    padding: 0.35em;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--surface);
@@ -332,41 +332,41 @@
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 0.5rem;
+    gap: 0.5em;
   }
   legend {
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--muted);
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.4em;
   }
   .check {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.5em;
     align-items: center;
   }
   .check input {
     accent-color: var(--primary);
-    width: 1rem;
-    height: 1rem;
+    width: 1em;
+    height: 1em;
   }
   .caption {
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--muted);
-    margin: 1rem 0 0.25rem;
+    margin: 1em 0 0.25em;
   }
   .sources {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.9em;
   }
   .seed {
     margin: 0;
-    padding: 0.4rem 0.6rem;
+    padding: 0.4em 0.6em;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--soft);
@@ -374,37 +374,37 @@
   }
   .status {
     color: var(--ai);
-    font-size: 0.85rem;
-    margin: 0.25rem 0 0;
+    font-size: 0.85em;
+    margin: 0.25em 0 0;
   }
   .overview {
     font-weight: 600;
-    margin: 0.5rem 0 0;
+    margin: 0.5em 0 0;
   }
   .status:empty, .overview:empty {
     display: none;
   }
   .option {
     display: flex;
-    gap: 0.6rem;
+    gap: 0.6em;
     align-items: center;
-    margin: 0.4rem 0 0;
+    margin: 0.4em 0 0;
   }
   .option.later {
     color: var(--muted);
   }
   .hint {
-    margin: 0 0 0 1.4rem;
-    font-size: 0.8rem;
+    margin: 0 0 0 1.4em;
+    font-size: 0.8em;
     color: var(--muted);
   }
   .command {
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: 0.8em;
     background: var(--soft);
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 0.75rem;
+    padding: 0.75em;
     overflow-x: auto;
     margin: 0;
   }
@@ -415,7 +415,7 @@
     background: var(--primary);
     border: 1px solid var(--primary);
     border-radius: 4px;
-    padding: 0.45rem 1rem;
+    padding: 0.45em 1em;
     cursor: pointer;
   }
   .primary:disabled {

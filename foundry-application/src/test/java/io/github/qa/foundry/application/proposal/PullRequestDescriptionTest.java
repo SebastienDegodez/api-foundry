@@ -51,6 +51,11 @@ class PullRequestDescriptionTest {
    private final List<Proposal> submitted = new ArrayList<>();
    private final ProposalRepository proposals = new ProposalRepository() {
       @Override
+      public java.util.List<Proposal> allIn(TeamSpaceId teamSpaceId) {
+         return java.util.List.of();
+      }
+
+      @Override
       public Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
          return submitted.stream().findFirst();
       }

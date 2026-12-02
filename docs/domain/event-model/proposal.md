@@ -15,6 +15,7 @@ The detailed behaviour lives in one folder per feature:
 | [Team folder editing](team-folder-editing/README.md) | `PreviewTeamFolderChange` (Query), `OpenTeamFolderPullRequest` (refused with `TeamFolderUnchanged` and the refusals of Team context and of the forge) | none | E5.3 |
 | [Pipeline generation](pipeline-generation/README.md) | `ReportOperationCoverage` (Query), `ExportDelivery` (Query, refused with `DeliveryBlocked`) | none | E1.6, E1.10 |
 | [Coverage by operation and technique](coverage/README.md) | `RetrieveSourceContract` (Query), `ReportOperationCoverage` (Query), `ReportScenarioTraces` (Query) | none | E5.2 |
+| [Foundry inside Microcks](microcks-integration/README.md) | `SummarizeOpenProposals` (Query) | none | E5.6 |
 
 Features that add fields to `SubmitProposal` and `ProposalReview` (additions only, no new command or event): [declared errors](declared-errors/README.md) (notices), [boundary values and partitions](boundary-values-and-partitions/README.md) (algorithm, coverage report), [value resolution](value-resolution/README.md) (values and notes), [Gherkin scenarios](gherkin-scenarios/README.md) (scenario), [team dictionaries](team-dictionaries/README.md) (proposal notes).
 

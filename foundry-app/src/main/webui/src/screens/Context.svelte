@@ -240,54 +240,54 @@
     white-space: nowrap;
   }
   .zone-header {
-    margin-bottom: 1rem;
+    margin-bottom: 1em;
   }
   .zone-header h2 {
-    font-size: 1.3rem;
+    font-size: 1.3em;
   }
   .zone-header h3 {
-    font-size: 1.2rem;
+    font-size: 1.2em;
   }
   .zone-header p {
-    margin: 0.2rem 0 0;
+    margin: 0.2em 0 0;
   }
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1rem;
+    gap: 1em;
     align-items: start;
   }
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 1rem 1.25rem;
+    padding: 1em 1.25em;
     min-width: 0;
   }
   .card h3 {
-    font-size: 1.15rem;
-    margin-bottom: 0.75rem;
+    font-size: 1.15em;
+    margin-bottom: 0.75em;
   }
   .card h4 {
-    font-size: 1.05rem;
-    margin-bottom: 0.75rem;
+    font-size: 1.05em;
+    margin-bottom: 0.75em;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.9em;
   }
   th {
     text-align: left;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 0.4rem 0.75rem;
+    padding: 0.4em 0.75em;
     border-bottom: 1px solid var(--line);
   }
   td {
-    padding: 0.7rem 0.75rem;
+    padding: 0.7em 0.75em;
     border-bottom: 1px solid var(--line);
     vertical-align: middle;
   }
@@ -307,7 +307,7 @@
     background: var(--surface);
     border: 1px solid var(--muted);
     border-radius: 4px;
-    padding: 0.4rem 0.9rem;
+    padding: 0.4em 0.9em;
     cursor: pointer;
   }
   .primary {
@@ -316,48 +316,48 @@
     border-color: var(--primary);
   }
   .editor {
-    margin-top: 1rem;
+    margin-top: 1em;
   }
   label {
     display: block;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    margin: 0.75rem 0 0.3rem;
+    margin: 0.75em 0 0.3em;
   }
   textarea, input[type='text'], select {
     display: block;
     width: 100%;
     box-sizing: border-box;
     font: inherit;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5em 0.75em;
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--soft);
   }
   textarea {
     font-family: var(--mono);
-    font-size: 0.85rem;
+    font-size: 0.85em;
   }
   .hint {
-    font-size: 0.8rem;
+    font-size: 0.8em;
     color: var(--muted);
-    margin: 0.4rem 0 0.75rem;
+    margin: 0.4em 0 0.75em;
   }
   .refused {
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--rejected);
-    margin: 0.6rem 0 0;
+    margin: 0.6em 0 0;
   }
   .buttons {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.5em;
   }
   .slider {
     display: flex;
-    gap: 1rem;
+    gap: 1em;
     align-items: center;
   }
   .slider input {
@@ -366,34 +366,34 @@
   }
   output {
     font-family: var(--mono);
-    font-size: 0.9rem;
+    font-size: 0.9em;
   }
   .change {
-    margin-top: 1.5rem;
+    margin-top: 1.5em;
   }
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0 0 1rem;
+    gap: 0.5em;
+    margin: 0 0 1em;
   }
   .chip {
-    font-size: 0.8rem;
+    font-size: 0.8em;
     border: 1px solid var(--muted);
     border-radius: 999px;
-    padding: 0.15rem 0.7rem;
+    padding: 0.15em 0.7em;
     background: var(--surface);
   }
   .top {
     display: grid;
-    grid-template-columns: minmax(14rem, 1fr) minmax(0, 2.2fr);
-    gap: 1rem;
+    grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr);
+    gap: 1em;
     align-items: start;
   }
   .file {
     display: grid;
-    gap: 0.3rem;
-    padding: 0.6rem 0.9rem;
+    gap: 0.3em;
+    padding: 0.6em 0.9em;
     border: 1px solid var(--primary);
     border-radius: 4px;
     background: var(--selected);
@@ -401,8 +401,8 @@
   }
   .file-line {
     display: flex;
-    gap: 0.5rem;
-    font-size: 0.85rem;
+    gap: 0.5em;
+    font-size: 0.85em;
   }
   .status {
     font-weight: 600;
@@ -421,39 +421,39 @@
     color: var(--rejected);
   }
   #change-diff {
-    max-height: 28rem;
+    max-height: 28em;
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 0.5rem 0;
+    padding: 0.5em 0;
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: 0.8em;
     margin: 0;
   }
   #change-diff div {
-    padding: 0 0.75rem;
+    padding: 0 0.75em;
     white-space: pre;
   }
   #change-diff .added {
-    background: #e6f4e3;
+    background: var(--added);
     color: var(--accepted);
   }
   #change-diff .removed {
-    background: #fbe5e6;
+    background: var(--removed);
     color: var(--rejected);
   }
   .pull-request {
-    margin-top: 1rem;
+    margin-top: 1em;
   }
   .target {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-    gap: 0.75rem;
+    gap: 0.75em;
     align-items: end;
-    margin-top: 0.5rem;
+    margin-top: 0.5em;
   }
   .opened {
-    margin: 0.75rem 0 0;
+    margin: 0.75em 0 0;
     font-weight: 600;
     color: var(--accepted);
   }

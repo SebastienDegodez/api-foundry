@@ -52,9 +52,13 @@ team spaces, and a directory holding one `<team space>/.foundry/` folder per tea
 ```shell
 export FOUNDRY_OIDC_AUTH_SERVER_URL=https://idp.example.com/realms/foundry
 export FOUNDRY_OIDC_CLIENT_ID=microcks-foundry
+export FOUNDRY_OIDC_AUDIENCE=microcks-foundry   # the default: tokens must name Foundry in aud (Keycloak: an Audience mapper)
 export FOUNDRY_OIDC_CLIENT_SECRET=...   # or FOUNDRY_OIDC_CLIENT_SECRET_PATH, a file holding it (the Helm chart's way)
 export FOUNDRY_TEAM_SPACES_DIRECTORY=/srv/foundry/team-spaces
 export FOUNDRY_DECISIONS_DIRECTORY=/var/lib/foundry/decisions   # the decision journal, writable
+# Optional: Foundry as a module of Microcks' UI (E5.6): Microcks' exact origin (no *, no regex), Microcks' Keycloak
+# realm above, and component/microcks-extension.js added to Microcks' page (event model « Foundry inside Microcks »)
+export FOUNDRY_HOST_ORIGINS=http://localhost:8585
 # Optional: the APIs imported in Microcks as input contracts, read with a read-only service account
 export FOUNDRY_MICROCKS_URL=http://localhost:8585
 export FOUNDRY_MICROCKS_CLIENT_ID=foundry-reader

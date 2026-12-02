@@ -5,7 +5,7 @@
   import { techniqueLabel } from '../../lib/labels.js';
   import { share, techniqueRows } from '../../lib/coverage.js';
 
-  let { label, labels, coverage } = $props();
+  let { label, labels, coverage, empty = undefined } = $props();
 
   let rows = $derived(coverage ? techniqueRows(coverage) : []);
 </script>
@@ -36,7 +36,7 @@
     </ul>
     <p class="hint">{label('ui.coverage.artefacts')}</p>
   {:else}
-    <p class="hint">{label('ui.coverage.empty')}</p>
+    <p class="hint">{empty ?? label('ui.coverage.empty')}</p>
   {/if}
 </section>
 
@@ -45,11 +45,11 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 1.25rem 1.25rem 1rem;
+    padding: 1.25em 1.25em 1em;
   }
   h3 {
-    margin: 0 0 1rem;
-    font-size: 1.3rem;
+    margin: 0 0 1em;
+    font-size: 1.3em;
     font-weight: 600;
   }
   .bars {
@@ -57,31 +57,31 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 1.05rem;
+    gap: 1.05em;
   }
   li {
     display: grid;
     grid-template-columns: 1fr auto;
-    row-gap: 0.35rem;
+    row-gap: 0.35em;
     align-items: baseline;
   }
   .technique-name {
-    font-size: 0.95rem;
+    font-size: 0.95em;
   }
   .figure {
     font-family: var(--mono);
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--ink);
     white-space: pre;
     word-spacing: 0.15em;
   }
   .figure.coming {
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     color: var(--muted);
     border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 0 0.5rem;
+    padding: 0 0.5em;
   }
   .bar {
     grid-column: 1 / -1;
@@ -100,8 +100,8 @@
     color: var(--muted);
   }
   .hint {
-    margin: 1rem 0 0;
-    font-size: 0.8rem;
+    margin: 1em 0 0;
+    font-size: 0.8em;
     color: var(--muted);
   }
 </style>

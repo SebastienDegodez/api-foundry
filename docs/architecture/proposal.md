@@ -104,6 +104,7 @@ Raised by the root after the state change; immutable records carrying identities
 | `RejectItem` | Command | `application.proposal.command` | `ProposalRepository`, `DecisionClock`, `DecisionJournal` | E1.13 |
 | `CorrectItem` | Command | `application.proposal.command` | `ProposalRepository`, `DecisionClock`, `DecisionJournal`, `ExampleCorrector` | E1.13, E5.1 |
 | `ListDecisions` | Query, Read Model `DecisionHistory` | `application.proposal.query` | `DecisionJournal`, `ProposalRepository` | E1.13, §11 Audit |
+| `SummarizeOpenProposals` | Query, Read Model `OpenProposalsSummary` | `application.proposal.query` | `ProposalRepository` (`allIn`: every proposal of one team space, P-I4) | E1.5, E5.6 |
 | `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository`, `DeliveryGate` (`RejectionFilter`, `PullRequestDescriptions`, `DeliveryChecks`) | E1.5, E1.10, E1.13 |
 | `EditPullRequestDescription` | Command | `application.proposal.command` | `ProposalRepository` | E1.10 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |

@@ -1,35 +1,46 @@
-<svelte:options customElement={{ tag: 'microcks-foundry', props: { base: { attribute: 'base', type: 'String' } } }} />
+<svelte:options customElement={{ tag: 'microcks-foundry', props: { base: { attribute: 'base', type: 'String' },
+  host: { attribute: 'host', type: 'String' } } }} />
 
 <script>
   // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
   // Preview and Context screens of PRD §19, in the language its user chose
   // (E1.21). Every decision is taken by the HTTP resources, through the same
-  // use cases as the CLI (E5.4): the component holds no business rule.
+  // use cases as the CLI (E5.4): the component holds no business rule. Inside a
+  // host page (host "microcks") it opens on the overview, sends the host's
+  // session and follows the host's theme; its language stays its user's own
+  // (NFR-008).
   import { onMount } from 'svelte';
   import { foundry, proposalPath } from './lib/foundry.js';
   import { labelOf } from './lib/labels.js';
   import { tally } from './lib/review.js';
+  import { bearerToken } from './lib/session.js';
+  import { saveWithSession } from './lib/download.js';
+  import { adoptTheme } from './lib/theme.js';
+  import theme from './theme/foundry-theme.css?inline';
+  import Overview from './screens/Overview.svelte';
   import Generate from './screens/Generate.svelte';
   import Review from './screens/Review.svelte';
   import Preview from './screens/Preview.svelte';
-  import Overview from './screens/Overview.svelte';
   import Context from './screens/Context.svelte';
 
-  let { base = '' } = $props();
+  let { base = '', host: hostPage = '', session = undefined } = $props();
 
   const LANGUAGE_KEY = 'foundry.language';
   const host = $host();
   let language = $state('en');
   let labels = $state({});
   let settings = $state(null);
-  let screen = $state('generate');
+  let screen = $state(hostPage === 'microcks' ? 'overview' : 'generate');
   let proposal = $state(null);
+  let open = $state(null);
   let decisions = $state([]);
   let refusal = $state('');
   let focusItem = $state(null);
-  const api = foundry(base ?? '', () => language);
+  const api = foundry(base ?? '', () => language, () => bearerToken(session, hostPage));
   const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
-  let pending = $derived(proposal ? tally(proposal.items).pending : 0);
+  // The Review count is the team space's, the same figure as the overview's
+  // « waiting for your decision »; the proposal's own until it is known.
+  let pending = $derived(open?.pendingItems ?? (proposal ? tally(proposal.items).pending : 0));
 
   function chosenLanguage() {
     try {
@@ -70,8 +81,13 @@
     }
   }
 
+  async function summarize() {
+    open = await api.ask('/api/proposals/open').catch(() => null);
+  }
+
   async function show(shownProposal) {
     proposal = shownProposal;
+    summarize();
     const journal = await api.ask(`/api/decisions?proposal=${encodeURIComponent(shownProposal.proposalId)}`);
     decisions = journal.entries;
   }
@@ -90,6 +106,17 @@
 
   function approve() {
     return attempt(async () => show(await api.ask(proposalPath(proposal.proposalId, 'approval'), { method: 'POST' })));
+  }
+
+  // Inside a host page, a download link fetches its file with the host's
+  // session instead of leaving the page (E5.6).
+  function download(event) {
+    const link = event.target.closest?.('a[data-download]');
+    if (!link || (hostPage !== 'microcks' && !session)) {
+      return;
+    }
+    event.preventDefault();
+    attempt(async () => saveWithSession(link.href, await bearerToken(session, hostPage)));
   }
 
   async function choose(event) {
@@ -112,21 +139,29 @@
   }
 
   onMount(async () => {
+    adoptTheme(host.ownerDocument, theme);
     await attempt(async () => {
       await speak(chosenLanguage());
       settings = await api.ask('/api/team-space');
     });
+    await summarize();
     await openLinkedProposal();
   });
 </script>
 
-<div class="foundry">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="foundry" onclick={download}>
   <header class="top-bar">
-    <span class="brand">Foundry</span>
-    <p id="team-space" class="team-space" role="status">
-      {#if settings}{label('ui.teamSpace.settings', settings.teamSpace, settings.seed ?? '—',
-        label(`ui.examplesMode.${settings.examples}`))}{/if}
-    </p>
+    <div class="title">
+      <h1 class="brand">Foundry</h1>
+      <p class="tagline">{label('ui.overview.tagline')}</p>
+      <p id="team-space" class="team-space" role="status">
+        {#if settings}{label('ui.teamSpace.settings', settings.teamSpace, settings.seed ?? '—',
+          label(`ui.examplesMode.${settings.examples}`))}{/if}
+      </p>
+    </div>
+    <span class="space-label">{label('ui.overview.space')}</span>
+    <span id="space" class="space">{settings?.teamSpace ?? '—'}</span>
     <label class="language" for="language">{label('ui.language')}</label>
     <select id="language" value={language} onchange={choose}>
       <option value="en">EN</option>
@@ -141,7 +176,7 @@
       onclick={() => (screen = 'generate')}>{label('ui.tab.generate')}</button>
     <button type="button" class="tab" aria-current={screen === 'review' || screen === 'preview' ? 'page' : undefined}
       disabled={!proposal} onclick={() => (screen = 'review')}>
-      {label('ui.tab.review')}{#if proposal}<span class="count">{pending}</span>{/if}
+      {label('ui.tab.review')}{#if proposal || open}<span class="count">{pending}</span>{/if}
     </button>
     <button type="button" class="tab" aria-current={screen === 'context' ? 'page' : undefined}
       onclick={() => (screen = 'context')}>{label('ui.tab.context')}</button>
@@ -153,7 +188,7 @@
         onClear={() => (refusal = '')} />
     </div>
     {#if screen === 'overview'}
-      <Overview {api} {label} {labels} {proposal} onRefusal={message => (refusal = message)} />
+      <Overview {api} {label} {labels} {proposal} {open} {language} onRefusal={message => (refusal = message)} />
     {/if}
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
@@ -174,20 +209,27 @@
 </div>
 
 <style>
+  /* The theme comes from the host page's --foundry-* properties
+     (theme/foundry-theme.css); these fallbacks are Paper. */
   :host {
-    --ink: #1b2533;
-    --muted: #5b6675;
-    --line: #d6dce5;
-    --surface: #ffffff;
-    --page: #f5f7fb;
-    --soft: #eef2f7;
-    --primary: #0b63c4;
-    --primary-ink: #ffffff;
-    --selected: #dce9f8;
-    --accepted: #217a3c;
-    --rejected: #b42318;
-    --ai: #9a6700;
-    --rest: #4d7c0f;
+    --ink: var(--foundry-ink, #1b2533);
+    --muted: var(--foundry-muted, #5b6675);
+    --line: var(--foundry-line, #d6dce5);
+    --surface: var(--foundry-surface, #ffffff);
+    --page: var(--foundry-page, #f5f7fb);
+    --soft: var(--foundry-soft, #eef2f7);
+    --primary: var(--foundry-primary, #0b63c4);
+    --primary-ink: var(--foundry-primary-ink, #ffffff);
+    --selected: var(--foundry-selected, #dce9f8);
+    --accepted: var(--foundry-accepted, #217a3c);
+    --rejected: var(--foundry-rejected, #b42318);
+    --ai: var(--foundry-ai, #9a6700);
+    --rest: var(--foundry-rest, #4d7c0f);
+    --banner: var(--foundry-banner, #dce9f8);
+    --banner-line: var(--foundry-banner-line, #a9c7ea);
+    --on-chip: var(--foundry-on-chip, #ffffff);
+    --added: var(--foundry-added, #e6f4e3);
+    --removed: var(--foundry-removed, #fbe5e6);
     --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     display: block;
     color: var(--ink);
@@ -197,23 +239,47 @@
     line-height: 1.5;
   }
   .foundry {
-    max-width: 76rem;
+    max-width: 76em;
     margin: 0 auto;
-    padding: 1.25rem 1.5rem 2rem;
+    padding: 1.25em 1.5em 2em;
   }
   .top-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 0.75em;
     align-items: center;
   }
+  .title {
+    flex: 1 1 28em;
+    display: grid;
+    gap: 0.25em;
+  }
+  .tagline {
+    margin: 0;
+    max-width: 42em;
+    color: var(--ink);
+  }
+  .space-label {
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .space {
+    font-weight: 600;
+    padding: 0.35em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+  }
   .brand {
+    margin: 0;
     font-weight: 700;
-    font-size: 1.5rem;
+    font-size: 1.75em;
     font-variant: small-caps;
     letter-spacing: 0.04em;
     text-transform: lowercase;
-    margin-right: auto;
   }
   .brand::first-letter {
     text-transform: uppercase;
@@ -221,24 +287,25 @@
   .team-space {
     margin: 0;
     color: var(--muted);
-    font-size: 0.85rem;
+    font-size: 0.85em;
   }
   .language {
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--muted);
   }
   select {
     font: inherit;
-    padding: 0.2rem 0.4rem;
+    color: var(--ink);
+    padding: 0.2em 0.4em;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--surface);
   }
   .tabs {
     display: flex;
-    gap: 0.25rem;
+    gap: 0.25em;
     border-bottom: 1px solid var(--line);
-    margin: 1rem 0 1.25rem;
+    margin: 1em 0 1.25em;
   }
   .tab {
     font: inherit;
@@ -246,7 +313,7 @@
     background: none;
     border: none;
     border-bottom: 3px solid transparent;
-    padding: 0.6rem 1rem;
+    padding: 0.6em 1em;
     cursor: pointer;
   }
   .tab[aria-current='page'] {
@@ -258,22 +325,22 @@
     cursor: default;
   }
   .count {
-    margin-left: 0.3rem;
-    font-size: 0.8rem;
+    margin-left: 0.3em;
+    font-size: 0.8em;
     color: var(--muted);
     font-weight: 400;
   }
   .refusal {
     color: var(--rejected);
     font-weight: 500;
-    min-height: 1.5rem;
+    min-height: 1.5em;
   }
   .refusal:empty {
     display: none;
   }
   @media (max-width: 640px) {
     .foundry {
-      padding: 1rem;
+      padding: 1em;
     }
   }
 </style>
