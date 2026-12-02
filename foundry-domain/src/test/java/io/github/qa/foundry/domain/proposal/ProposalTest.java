@@ -86,6 +86,8 @@ class ProposalTest {
       ApprovedSnapshot snapshot = proposal.approvedSnapshot();
       assertEquals(new ArchiveName("api-pastry-2.0-examples.zip"), snapshot.archiveName());
       assertEquals(List.of("examples/api-pastry-2.0.examples.yaml"), snapshot.files().paths());
+      assertEquals(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")),
+            snapshot.files().stream().toList());
    }
 
    @Test

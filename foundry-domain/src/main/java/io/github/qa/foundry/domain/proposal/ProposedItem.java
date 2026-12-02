@@ -6,6 +6,10 @@ record ProposedItem(ReviewItemKey key, Provenance provenance) {
       return key.equals(other);
    }
 
+   boolean sharesKeyWith(ProposedItem other) {
+      return key.equals(other.key);
+   }
+
    void describeTo(ProposalDescription description, Decision decision) {
       description.item(key, provenance, decision);
    }

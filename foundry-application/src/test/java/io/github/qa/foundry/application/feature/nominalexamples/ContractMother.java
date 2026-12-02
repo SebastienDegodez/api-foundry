@@ -70,6 +70,6 @@ final class ContractMother {
                                                 new BodySpec(Optional.of(OBJECT), DeclaredExamples.none())))))))))
             .toList();
       return new RestContract(ApiIdentity.of(apiName, apiVersion),
-            new ContractPaths(new ContractOperations(contractOperations), UnresolvedReferences.none()));
+            new ContractPaths(new ContractOperations(contractOperations), new UnresolvedReferences(List.of())));
    }
 }

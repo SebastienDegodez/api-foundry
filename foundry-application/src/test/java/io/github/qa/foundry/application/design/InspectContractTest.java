@@ -36,7 +36,7 @@ class InspectContractTest {
             new ContractPaths(new ContractOperations(operations.stream()
                   .map(key -> new ContractOperation(key, new OperationSpec(
                         new RequestSpec(ParameterSpecs.none(), Optional.empty()), new ResponseSpecs(List.of()))))
-                  .toList()), UnresolvedReferences.none()));
+                  .toList()), new UnresolvedReferences(List.of())));
       InspectContractHandler inspectContract = new InspectContractHandler(document -> contract);
 
       ContractOverview overview = inspectContract

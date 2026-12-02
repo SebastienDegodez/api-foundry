@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
@@ -76,6 +78,18 @@ class NominalExampleDesignerTest {
       assertEquals(new ExampleResponse("204", Optional.empty()), onlyExample(operation).response());
    }
 
+   @Test
+   void resolvesAnObjectWithoutPropertiesToAnEmptyObject() {
+      SchemaSpec empty = new SchemaSpec(DeclaredValues.none(),
+            new SchemaStructure(SchemaType.of("object"), SchemaMembers.none()));
+      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200",
+            Optional.of(new DeclaredContent(JSON, new BodySpec(Optional.of(empty), DeclaredExamples.none())))));
+
+      Optional<Payload> payload = onlyExample(operation).response().payload();
+
+      assertEquals(Optional.of(new ExampleValue("{}")), payload.flatMap(Payload::body));
+   }
+
    static Stream<Arguments> nominalResponses() {
       return Stream.of(Arguments.of(List.of("404", "201", "200"), List.of("201")),
             Arguments.of(List.of("default", "204"), List.of("204")), Arguments.of(List.of("400", "500"), List.of()));
@@ -121,6 +135,9 @@ class NominalExampleDesignerTest {
       List<String> resolved = new ArrayList<>();
       request.parameters().forEach((name, value) -> resolved.add(name + "=" + value.json()));
       assertEquals(List.of("name=\"Millefeuille\"", "size=\"L\""), resolved);
+      assertFalse(request.parameters().isEmpty());
+      assertTrue(onlyExample(operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))).request()
+            .parameters().isEmpty());
       assertEquals(Optional.of(new ExampleValue("{\"price\":4.6}")), request.body());
    }
 
@@ -130,7 +147,7 @@ class NominalExampleDesignerTest {
 
    private static RestContract contract(ContractOperation... operations) {
       return new RestContract(ApiIdentity.of("API Pastry", "2.0"),
-            new ContractPaths(new ContractOperations(List.of(operations)), UnresolvedReferences.none()));
+            new ContractPaths(new ContractOperations(List.of(operations)), new UnresolvedReferences(List.of())));
    }
 
    private static ContractOperation operation(OperationKey key, RequestSpec request, ResponseSpec... responses) {

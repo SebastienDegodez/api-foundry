@@ -22,7 +22,7 @@ public final class ZipArchiveWriter implements ArchiveWriter {
    public byte[] pack(ProposedFiles files) {
       ByteArrayOutputStream archive = new ByteArrayOutputStream();
       try (ZipOutputStream zip = new ZipOutputStream(archive, StandardCharsets.UTF_8)) {
-         for (ProposedFile file : files) {
+         for (ProposedFile file : files.stream().toList()) {
             ZipEntry entry = new ZipEntry(file.path());
             entry.setTimeLocal(ENTRY_TIME);
             zip.putNextEntry(entry);

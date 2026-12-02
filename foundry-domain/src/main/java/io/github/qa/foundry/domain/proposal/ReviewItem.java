@@ -22,7 +22,7 @@ public final class ReviewItem {
    }
 
    boolean sharesKeyWith(ReviewItem other) {
-      return other.isIdentifiedBy(proposed.key());
+      return proposed.sharesKeyWith(other.proposed);
    }
 
    DuplicateReviewItem duplicateRefusal() {

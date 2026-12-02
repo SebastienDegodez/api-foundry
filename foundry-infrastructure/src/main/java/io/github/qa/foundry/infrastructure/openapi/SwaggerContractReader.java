@@ -45,7 +45,7 @@ public final class SwaggerContractReader implements ContractReader {
             .ofNullable(new OpenAPIV3Parser().readContents(document.content(), null, options).getOpenAPI())
             .orElseThrow(() -> new ContractNotSupported(document.name()));
       return new RestContract(ApiIdentity.of(api.getInfo().getTitle(), api.getInfo().getVersion()),
-            new ContractPaths(new ContractOperations(operations(api)), UnresolvedReferences.none()));
+            new ContractPaths(new ContractOperations(operations(api)), new UnresolvedReferences(List.of())));
    }
 
    private static boolean isOpenApi3(String content) {
