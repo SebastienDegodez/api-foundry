@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.domain.proposal.ApprovedSnapshot;
 import io.github.qa.foundry.domain.proposal.CheckReport;
 import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
@@ -47,5 +48,13 @@ public final class DeliveryGate {
    /** Approves: the checks run on what would leave, and exactly that is frozen. */
    public void approve(Proposal proposal, TeamSpaceId teamSpace) {
       proposal.approve(rejectionFilter, descriptions.writer(teamSpace), checks);
+   }
+
+   /**
+    * The snapshot a pull request leaves from: approves first, as {@link #approve}
+    * does, only when nobody approved yet (P-I7).
+    */
+   public ApprovedSnapshot approvedForDelivery(Proposal proposal, TeamSpaceId teamSpace) {
+      return proposal.approvedForDelivery(rejectionFilter, descriptions.writer(teamSpace), checks);
    }
 }

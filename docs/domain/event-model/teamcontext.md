@@ -11,5 +11,6 @@ The detailed behaviour lives in one folder per feature:
 | [Value resolution](value-resolution/README.md) | `RetrieveGenerationSettings` (from Test design) | `GenerationSettings` (seed, examples mode, language) | E1.7, E1.16 |
 | [Team dictionaries](team-dictionaries/README.md) | `ListDictionaries`, `RetrieveGenerationSettings` (with the dictionaries) | `DictionaryList`, `GenerationSettings.Dictionaries` | E1.1, §11 Isolation |
 | [Gherkin scenarios](gherkin-scenarios/README.md) | `RetrieveGherkinMappings` (from Test design) | `MappedScenarios` | E1.3, §14 |
+| [Contracts read in git repositories](repository-contracts/README.md), [Pull request delivery](pull-request-delivery/README.md) | `RepositoryAccess` (from Test design and Proposal and decision) | whether the team space allows the repository | E1.1, E1.5, §11 Isolation |
 
 Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`; none changes state or raises an event.

@@ -1,5 +1,15 @@
 package io.github.qa.foundry.app.shared;
 
+import io.github.qa.foundry.application.design.port.RepositoryContractNotFound;
+import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
+import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
+import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
+import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
+import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
+import io.github.qa.foundry.domain.design.ContractLocation;
+import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
+
 import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
 import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
@@ -54,6 +64,49 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> importedApiNotFound(ImportedApiNotFound refusal, HttpHeaders headers) {
       return answer(404, Messages.refusal(headers, "ImportedApiNotFound", refusal.api().displayName()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> repositoryLocationInvalid(RepositoryLocationInvalid refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "RepositoryLocationInvalid", refusal.text()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> repositoryContractNotFound(RepositoryContractNotFound refusal, HttpHeaders headers) {
+      ContractLocation location = refusal.location();
+      return answer(404, Messages.refusal(headers, "RepositoryContractNotFound", location.path().value(),
+            location.branch().branch().value(), location.branch().repository().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> repositoryUnavailable(RepositoryUnavailable refusal, HttpHeaders headers) {
+      return answer(503, Messages.refusal(headers, "RepositoryUnavailable", refusal.forge().displayName()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> forgePermissionMissing(ForgePermissionMissing refusal, HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "ForgePermissionMissing", refusal.permission()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> forgeRepositoryNotFound(ForgeRepositoryNotFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "ForgeRepositoryNotFound", refusal.base().repository().value(),
+            refusal.base().branch().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pullRequestBranchExists(PullRequestBranchExists refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "PullRequestBranchExists", refusal.branch().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> forgeUnavailable(ForgeUnavailable refusal, HttpHeaders headers) {
+      return answer(503, Messages.refusal(headers, "ForgeUnavailable", refusal.forge().displayName()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> forgeRulesRefused(ForgeRulesRefused refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "ForgeRulesRefused", refusal.branch().value()));
    }
 
    @ServerExceptionMapper

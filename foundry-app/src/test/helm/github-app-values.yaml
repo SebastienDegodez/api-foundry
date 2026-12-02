@@ -1,0 +1,4 @@
+# A GitHub App configured in a values file (E1.1, E1.5): its App ID as a YAML number.
+githubApp:
+  appId: 1234567
+  existingSecret: foundry-github-app

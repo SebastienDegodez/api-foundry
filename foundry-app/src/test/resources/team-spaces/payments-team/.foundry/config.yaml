@@ -1,2 +1,8 @@
 seed: 4211
 prLanguage: fr
+# Repositories this team space may read contracts from and open pull requests into (E1.1, E1.5).
+repositories:
+  github:
+    - payments/order-api
+    - payments/order-api-read-only
+    - payments/unknown-api

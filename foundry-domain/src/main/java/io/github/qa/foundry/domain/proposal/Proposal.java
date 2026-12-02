@@ -99,6 +99,16 @@ public final class Proposal {
    }
 
    /**
+    * The snapshot a pull request leaves from (P-I7): the approved one, or, when
+    * nobody approved yet, the one this approval freezes, with the same refusals as
+    * {@link #approve} (P-I1, P-I5). Never approves twice.
+    */
+   public synchronized ApprovedSnapshot approvedForDelivery(RejectionFilter filter, PullRequestWriter writer,
+         DeliveryChecks checks) {
+      return reviewed.approvedForDelivery(filter, () -> writer.write(this), checks);
+   }
+
+   /**
     * What would leave Foundry now: what the checks of E1.10 read and the preview
     * shows.
     */

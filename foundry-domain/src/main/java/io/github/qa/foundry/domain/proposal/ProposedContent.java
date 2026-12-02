@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
+import io.github.qa.foundry.domain.shared.BranchName;
+
 /**
  * What a proposal delivers: its subject, and its deliverables, its files with
  * the coverage report the person deciding sees.
@@ -21,6 +23,10 @@ public record ProposedContent(ProposalSubject subject, Deliverables deliverables
    /** The same subject and report, delivering these files instead. */
    ProposedContent delivering(ProposedFiles files) {
       return new ProposedContent(subject, new Deliverables(files, report()));
+   }
+
+   BranchName deliveryBranch(ProposalId proposal) {
+      return subject.deliveryBranch(proposal);
    }
 
    ArchiveName archiveName() {

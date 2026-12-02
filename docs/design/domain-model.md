@@ -169,7 +169,7 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 ### `Delivery` — Delivery
 
 - **Root:** identified by `(ProposalId, approved revision, channel)`.
-- **Invariants:** created only from an `ApprovedSnapshot` (E1.5); idempotent per revision and channel; the PR description groups changes by severity and links each breaking change to its review (E1.20). The ZIP of an approved proposal is decided as a query of Proposal and decision (story #23), not a `Delivery`.
+- **Invariants:** created only from an `ApprovedSnapshot` (E1.5); idempotent per revision and channel; the PR description groups changes by severity and links each breaking change to its review (E1.20). The ZIP of an approved proposal is decided as a query of Proposal and decision (story #23), not a `Delivery`. The GitHub pull request a human opens is decided too, as the command `OpenPullRequest` of Proposal and decision with no state of its own (E1.5, [proposal.md](../architecture/proposal.md)); a `Delivery` aggregate stays proposed for the engine's own deliveries on `ProposalApproved` and the idempotence per revision.
 
 ### `TeamSpace` and `AiProviderCatalog` — Team spaces
 
@@ -263,7 +263,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `DeliverAsPullRequest` | Engine on `ProposalApproved`, or a human | `Delivery` | Branch and PR on GitHub, then Azure DevOps | E1.5, E1.20 |
+| `DeliverAsPullRequest` | Engine on `ProposalApproved` (a human's opening is decided: `OpenPullRequest`, [proposal.md](../architecture/proposal.md)) | `Delivery` | Branch and PR on Azure DevOps, and on GitHub without a human | E1.5, E1.20 |
 
 ### Team spaces
 

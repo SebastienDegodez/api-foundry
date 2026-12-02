@@ -19,6 +19,13 @@ import io.github.qa.foundry.application.design.query.RetrieveImportedContractHan
 import io.github.qa.foundry.infrastructure.microcks.MicrocksRestContracts;
 import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
 import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
+import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
+import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.infrastructure.github.GitHubAccess;
+import io.github.qa.foundry.infrastructure.github.GitHubAppKey;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
@@ -161,6 +168,65 @@ public class FoundryApp {
       MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
       return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader))
             .orElseGet(NoMicrocks::new);
+   }
+
+   /**
+    * GitHub as the GitHub App {@code foundry.github-app.id}, whose private key is
+    * the file {@code foundry.github-app.private-key-path} mounted from an existing
+    * Secret, at the explicit API URL {@code foundry.github.url} (E1.1, E1.5).
+    * Without an App ID, no repository is read nor written. A bad configuration
+    * stops the start.
+    */
+   @Produces
+   @Singleton
+   @Startup
+   GitHubAccess gitHubAccess(
+         @ConfigProperty(name = "foundry.github.url", defaultValue = "https://api.github.com") URI url,
+         @ConfigProperty(name = "foundry.github.timeout", defaultValue = "5s") Duration timeout,
+         @ConfigProperty(name = "foundry.github-app.id") Optional<String> appId,
+         @ConfigProperty(name = "foundry.github-app.private-key-path") Optional<Path> privateKey) {
+      return appId
+            .map(id -> GitHubAccess.of(url, timeout,
+                  GitHubAppKey.fromFile(id,
+                        privateKey.orElseThrow(() -> new IllegalStateException(
+                              "foundry.github-app.private-key-path is required with foundry.github-app.id")))))
+            .orElseGet(GitHubAccess::none);
+   }
+
+   @Produces
+   @Singleton
+   RepositoryContracts repositoryContracts(GitHubAccess gitHub) {
+      return gitHub.contracts();
+   }
+
+   @Produces
+   @Singleton
+   PullRequestForge pullRequestForge(GitHubAccess gitHub) {
+      return gitHub.pullRequests();
+   }
+
+   /**
+    * The repositories each team space's {@code .foundry/config.yaml} allows (E1.1,
+    * E1.5, §11 Isolation): none unless named.
+    */
+   @Produces
+   @Singleton
+   RepositoryAccess repositoryAccess(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new RepositoryAccess(new FileSystemTeamFolder(directory));
+   }
+
+   @Produces
+   @Singleton
+   RetrieveRepositoryContractHandler retrieveRepositoryContract(RepositoryContracts repositories,
+         RepositoryAccess access) {
+      return new RetrieveRepositoryContractHandler(repositories, access);
+   }
+
+   @Produces
+   @Singleton
+   OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
+         PullRequestForge forge, RepositoryAccess access) {
+      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access);
    }
 
    @Produces

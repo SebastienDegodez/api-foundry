@@ -1,0 +1,945 @@
+openapi: 3.0.3
+info:
+  title: GitHub REST API
+  version: '2022-11-28'
+  description: 'The endpoints of the GitHub REST API Foundry calls as a GitHub App, with the answers of a simulated GitHub,
+    for Microcks (PRD §11 Tests). The repository payments/order-api holds the contract openapi.yaml on main (the Order API
+    1.3 reference contract, base64 as GitHub answers it) and its GitHub App installation (1001) may write contents and pull
+    requests; the installation of payments/order-api-read-only (1002) may only read contents. The App is not installed on
+    payments/unknown-api. Every write is checked by a JS dispatcher: a token is given only for the one repository order-api
+    with contents:read, or with contents:write and pull_requests:write; the tree only on the head tree of main with the one
+    examples file of Order API 1.3; the commit only of that tree on the head of main, titled "foundry: examples for Order
+    API 1.3"; the branch only foundry/order-api-1.3-<proposal> on that commit (foundry/order-api-1.3-taken exists already,
+    the rules refuse foundry/order-api-1.3-guarded); the pull request only with that title, the body "Exemples relus par Karim.",
+    onto main, from such a branch (never from foundry/order-api-1.3-unopened, whose branch is then deleted). Anything else
+    is refused.'
+servers:
+- url: https://api.github.com
+paths:
+  /repos/{owner}/{repo}/installation:
+    get:
+      operationId: getRepositoryInstallation
+      summary: Get the repository installation of the authenticated app
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api:
+            value: payments
+          order-api-read-only:
+            value: payments
+          not-installed:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api:
+            value: order-api
+          order-api-read-only:
+            value: order-api-read-only
+          not-installed:
+            value: unknown-api
+      responses:
+        '200':
+          description: The installation of the app on the repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Installation'
+              examples:
+                order-api:
+                  value:
+                    id: 1001
+                    app_id: 123456
+                    account:
+                      login: payments
+                    permissions:
+                      contents: write
+                      pull_requests: write
+                      metadata: read
+                order-api-read-only:
+                  value:
+                    id: 1002
+                    app_id: 123456
+                    account:
+                      login: payments
+                    permissions:
+                      contents: read
+                      pull_requests: write
+                      metadata: read
+        '404':
+          description: The app is not installed on the repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not-installed:
+                  value:
+                    message: Not Found
+  /app/installations/{installation_id}/access_tokens:
+    post:
+      operationId: createInstallationAccessToken
+      summary: Create an installation access token for an app
+      parameters:
+      - name: installation_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        examples:
+          order-api-read:
+            value: 1001
+          order-api-write:
+            value: 1001
+          unexpected-token:
+            value: 1001
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repositories:
+                  type: array
+                  items:
+                    type: string
+            examples:
+              order-api-read:
+                value:
+                  repositories:
+                  - order-api
+                  permissions:
+                    contents: read
+              order-api-write:
+                value:
+                  repositories:
+                  - order-api
+                  permissions:
+                    contents: write
+                    pull_requests: write
+              unexpected-token:
+                value:
+                  repositories:
+                  - order-api
+                  - order-api-read-only
+      responses:
+        '201':
+          description: The installation token, limited to the permissions asked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallationToken'
+              examples:
+                order-api-read:
+                  value:
+                    token: installation-token-read
+                    expires_at: '2030-01-01T00:00:00Z'
+                    permissions:
+                      contents: read
+                    repository_selection: selected
+                order-api-write:
+                  value:
+                    token: installation-token-write
+                    expires_at: '2030-01-01T00:00:00Z'
+                    permissions:
+                      contents: write
+                      pull_requests: write
+                    repository_selection: selected
+        '422':
+          description: A token this simulation does not give
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unexpected-token:
+                  value:
+                    message: The permissions requested are not granted to this installation.
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const request = JSON.parse(mockRequest.getRequestContent());\nconst repositories = request.repositories\
+          \ || [];\nconst permissions = request.permissions || {};\nconst granted = Object.keys(permissions).sort().join(\"\
+          ,\");\nconst onOrderApi = repositories.length === 1 && repositories[0] === \"order-api\";\nif (onOrderApi && granted\
+          \ === \"contents\" && permissions.contents === \"read\") { return \"order-api-read\"; }\nif (onOrderApi && granted\
+          \ === \"contents,pull_requests\" && permissions.contents === \"write\"\n    && permissions.pull_requests === \"\
+          write\") { return \"order-api-write\"; }\nreturn \"unexpected-token\";"
+  /repos/{owner}/{repo}/contents/{path}:
+    get:
+      operationId: getRepositoryContent
+      summary: Get repository content
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-contract:
+            value: payments
+          absent-file:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-contract:
+            value: order-api
+          absent-file:
+            value: order-api
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-contract:
+            value: openapi.yaml
+          absent-file:
+            value: absent.yaml
+      - name: ref
+        in: query
+        required: false
+        schema:
+          type: string
+        examples:
+          order-api-contract:
+            value: main
+          absent-file:
+            value: main
+      responses:
+        '200':
+          description: The file, its content in base64
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentFile'
+              examples:
+                order-api-contract:
+                  value:
+                    type: file
+                    encoding: base64
+                    name: openapi.yaml
+                    path: openapi.yaml
+                    sha: 3e1f5a7c9b0d2e4f6a8c0e1f3a5b7c9d1e3f5a7b
+                    content: 'b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogT3JkZXIgQVBJCiAgdmVy
+
+                      c2lvbjogIjEuMyIKICBkZXNjcmlwdGlvbjogT3JkZXIgQVBJIDEuMyB3aXRo
+
+                      IGl0cyBzaXggb3BlcmF0aW9ucywgaW1wb3J0ZWQgaW4gTWljcm9ja3MgYmVm
+
+                      b3JlIEZvdW5kcnkgcmVhZHMgaXQuCnBhdGhzOgogIC9vcmRlcnM6CiAgICBw
+
+                      b3N0OgogICAgICBvcGVyYXRpb25JZDogY3JlYXRlT3JkZXIKICAgICAgcmVx
+
+                      dWVzdEJvZHk6CiAgICAgICAgcmVxdWlyZWQ6IHRydWUKICAgICAgICBjb250
+
+                      ZW50OgogICAgICAgICAgYXBwbGljYXRpb24vanNvbjoKICAgICAgICAgICAg
+
+                      c2NoZW1hOgogICAgICAgICAgICAgICRyZWY6ICcjL2NvbXBvbmVudHMvc2No
+
+                      ZW1hcy9OZXdPcmRlcicKICAgICAgcmVzcG9uc2VzOgogICAgICAgICIyMDEi
+
+                      OgogICAgICAgICAgZGVzY3JpcHRpb246IE9yZGVyIGNyZWF0ZWQKICAgICAg
+
+                      ICAgIGNvbnRlbnQ6CiAgICAgICAgICAgIGFwcGxpY2F0aW9uL2pzb246CiAg
+
+                      ICAgICAgICAgICAgc2NoZW1hOgogICAgICAgICAgICAgICAgJHJlZjogJyMv
+
+                      Y29tcG9uZW50cy9zY2hlbWFzL09yZGVyJwogICAgZ2V0OgogICAgICBvcGVy
+
+                      YXRpb25JZDogbGlzdE9yZGVycwogICAgICByZXNwb25zZXM6CiAgICAgICAg
+
+                      IjIwMCI6CiAgICAgICAgICBkZXNjcmlwdGlvbjogT3JkZXJzCiAgICAgICAg
+
+                      ICBjb250ZW50OgogICAgICAgICAgICBhcHBsaWNhdGlvbi9qc29uOgogICAg
+
+                      ICAgICAgICAgIHNjaGVtYToKICAgICAgICAgICAgICAgIHR5cGU6IGFycmF5
+
+                      CiAgICAgICAgICAgICAgICBpdGVtczoKICAgICAgICAgICAgICAgICAgJHJl
+
+                      ZjogJyMvY29tcG9uZW50cy9zY2hlbWFzL09yZGVyJwogIC9vcmRlcnMve2lk
+
+                      fToKICAgIHBhcmFtZXRlcnM6CiAgICAgIC0gbmFtZTogaWQKICAgICAgICBp
+
+                      bjogcGF0aAogICAgICAgIHJlcXVpcmVkOiB0cnVlCiAgICAgICAgc2NoZW1h
+
+                      OgogICAgICAgICAgdHlwZTogc3RyaW5nCiAgICBnZXQ6CiAgICAgIG9wZXJh
+
+                      dGlvbklkOiByZWFkT3JkZXIKICAgICAgcmVzcG9uc2VzOgogICAgICAgICIy
+
+                      MDAiOgogICAgICAgICAgZGVzY3JpcHRpb246IE9yZGVyCiAgICAgICAgICBj
+
+                      b250ZW50OgogICAgICAgICAgICBhcHBsaWNhdGlvbi9qc29uOgogICAgICAg
+
+                      ICAgICAgIHNjaGVtYToKICAgICAgICAgICAgICAgICRyZWY6ICcjL2NvbXBv
+
+                      bmVudHMvc2NoZW1hcy9PcmRlcicKICAgIHB1dDoKICAgICAgb3BlcmF0aW9u
+
+                      SWQ6IHJlcGxhY2VPcmRlcgogICAgICByZXF1ZXN0Qm9keToKICAgICAgICBy
+
+                      ZXF1aXJlZDogdHJ1ZQogICAgICAgIGNvbnRlbnQ6CiAgICAgICAgICBhcHBs
+
+                      aWNhdGlvbi9qc29uOgogICAgICAgICAgICBzY2hlbWE6CiAgICAgICAgICAg
+
+                      ICAgJHJlZjogJyMvY29tcG9uZW50cy9zY2hlbWFzL05ld09yZGVyJwogICAg
+
+                      ICByZXNwb25zZXM6CiAgICAgICAgIjIwMCI6CiAgICAgICAgICBkZXNjcmlw
+
+                      dGlvbjogT3JkZXIgcmVwbGFjZWQKICAgICAgICAgIGNvbnRlbnQ6CiAgICAg
+
+                      ICAgICAgIGFwcGxpY2F0aW9uL2pzb246CiAgICAgICAgICAgICAgc2NoZW1h
+
+                      OgogICAgICAgICAgICAgICAgJHJlZjogJyMvY29tcG9uZW50cy9zY2hlbWFz
+
+                      L09yZGVyJwogICAgZGVsZXRlOgogICAgICBvcGVyYXRpb25JZDogZGVsZXRl
+
+                      T3JkZXIKICAgICAgcmVzcG9uc2VzOgogICAgICAgICIyMDQiOgogICAgICAg
+
+                      ICAgZGVzY3JpcHRpb246IE9yZGVyIGRlbGV0ZWQKICAvb3JkZXJzL3tpZH0v
+
+                      Y2FuY2VsOgogICAgcGFyYW1ldGVyczoKICAgICAgLSBuYW1lOiBpZAogICAg
+
+                      ICAgIGluOiBwYXRoCiAgICAgICAgcmVxdWlyZWQ6IHRydWUKICAgICAgICBz
+
+                      Y2hlbWE6CiAgICAgICAgICB0eXBlOiBzdHJpbmcKICAgIHBvc3Q6CiAgICAg
+
+                      IG9wZXJhdGlvbklkOiBjYW5jZWxPcmRlcgogICAgICByZXNwb25zZXM6CiAg
+
+                      ICAgICAgIjIwMCI6CiAgICAgICAgICBkZXNjcmlwdGlvbjogT3JkZXIgY2Fu
+
+                      Y2VsbGVkCiAgICAgICAgICBjb250ZW50OgogICAgICAgICAgICBhcHBsaWNh
+
+                      dGlvbi9qc29uOgogICAgICAgICAgICAgIHNjaGVtYToKICAgICAgICAgICAg
+
+                      ICAgICRyZWY6ICcjL2NvbXBvbmVudHMvc2NoZW1hcy9PcmRlcicKY29tcG9u
+
+                      ZW50czoKICBzY2hlbWFzOgogICAgTmV3T3JkZXI6CiAgICAgIHR5cGU6IG9i
+
+                      amVjdAogICAgICByZXF1aXJlZDogW2N1c3RvbWVySWQsIHF1YW50aXR5XQog
+
+                      ICAgICBwcm9wZXJ0aWVzOgogICAgICAgIGN1c3RvbWVySWQ6CiAgICAgICAg
+
+                      ICB0eXBlOiBzdHJpbmcKICAgICAgICAgIGV4YW1wbGU6IEMtMTA0MgogICAg
+
+                      ICAgIHF1YW50aXR5OgogICAgICAgICAgdHlwZTogaW50ZWdlcgogICAgICAg
+
+                      ICAgZXhhbXBsZTogMgogICAgT3JkZXI6CiAgICAgIHR5cGU6IG9iamVjdAog
+
+                      ICAgICByZXF1aXJlZDogW2lkLCBjdXN0b21lcklkLCBxdWFudGl0eSwgc3Rh
+
+                      dHVzXQogICAgICBwcm9wZXJ0aWVzOgogICAgICAgIGlkOgogICAgICAgICAg
+
+                      dHlwZTogc3RyaW5nCiAgICAgICAgICBleGFtcGxlOiBPLTIwMDEKICAgICAg
+
+                      ICBjdXN0b21lcklkOgogICAgICAgICAgdHlwZTogc3RyaW5nCiAgICAgICAg
+
+                      ICBleGFtcGxlOiBDLTEwNDIKICAgICAgICBxdWFudGl0eToKICAgICAgICAg
+
+                      IHR5cGU6IGludGVnZXIKICAgICAgICAgIGV4YW1wbGU6IDIKICAgICAgICBz
+
+                      dGF0dXM6CiAgICAgICAgICB0eXBlOiBzdHJpbmcKICAgICAgICAgIGV4YW1w
+
+                      bGU6IFBMQUNFRAo=
+
+                      '
+        '404':
+          description: No such file on that branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                absent-file:
+                  value:
+                    message: Not Found
+  /repos/{owner}/{repo}/git/ref/heads/{branch}:
+    get:
+      operationId: getBranchReference
+      summary: Get the reference of a branch
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-main:
+            value: payments
+          absent-base:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-main:
+            value: order-api
+          absent-base:
+            value: order-api
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-main:
+            value: main
+          absent-base:
+            value: develop
+      responses:
+        '200':
+          description: The branch and the commit at its head
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reference'
+              examples:
+                order-api-main:
+                  value:
+                    ref: refs/heads/main
+                    object:
+                      type: commit
+                      sha: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+        '404':
+          description: No such branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                absent-base:
+                  value:
+                    message: Not Found
+  /repos/{owner}/{repo}/git/commits/{commit_sha}:
+    get:
+      operationId: getCommit
+      summary: Get a commit object
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-main-head:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-main-head:
+            value: order-api
+      - name: commit_sha
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-main-head:
+            value: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+      responses:
+        '200':
+          description: The commit and its tree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Commit'
+              examples:
+                order-api-main-head:
+                  value:
+                    sha: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+                    tree:
+                      sha: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+  /repos/{owner}/{repo}/git/trees:
+    post:
+      operationId: createTree
+      summary: Create a tree
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-tree:
+            value: payments
+          unexpected-tree:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-tree:
+            value: order-api
+          unexpected-tree:
+            value: order-api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              order-api-tree:
+                value:
+                  base_tree: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+                  tree:
+                  - path: examples/order-api-1.3.examples.yaml
+                    mode: '100644'
+                    type: blob
+                    content: "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: Order API\n  version:\
+                      \ '1.3'\noperations: {}\n"
+              unexpected-tree:
+                value:
+                  base_tree: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+                  tree: []
+      responses:
+        '201':
+          description: The new tree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GitObject'
+              examples:
+                order-api-tree:
+                  value:
+                    sha: 7c1e2a5b3d4f6e8a0b2c3d4e5f6a7b8c9d0e1f2a
+        '422':
+          description: A tree this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unexpected-tree:
+                  value:
+                    message: Unexpected tree
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const request = JSON.parse(mockRequest.getRequestContent());\nconst files = request.tree || [];\n\
+          const examples = (file) => file.path === \"examples/order-api-1.3.examples.yaml\" && file.mode === \"100644\"\n\
+          \    && file.type === \"blob\" && typeof file.content === \"string\"\n    && file.content.indexOf(\"apiVersion:\
+          \ mocks.microcks.io/v1alpha1\") >= 0\n    && file.content.indexOf(\"kind: APIExamples\") >= 0 && file.content.indexOf(\"\
+          name: Order API\") >= 0;\nif (request.base_tree === \"6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f\" && files.length\
+          \ === 1 && files.every(examples)) { return \"order-api-tree\"; }\nreturn \"unexpected-tree\";"
+  /repos/{owner}/{repo}/git/commits:
+    post:
+      operationId: createCommit
+      summary: Create a commit
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const request = JSON.parse(mockRequest.getRequestContent());\nconst parents = request.parents ||\
+          \ [];\nif (request.message === \"foundry: examples for Order API 1.3\" && request.tree === \"7c1e2a5b3d4f6e8a0b2c3d4e5f6a7b8c9d0e1f2a\"\
+          \ && parents.length === 1\n    && parents[0] === \"5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e\") { return \"order-api-commit\"\
+          ; }\nreturn \"unexpected-commit\";"
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-commit:
+            value: payments
+          unexpected-commit:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-commit:
+            value: order-api
+          unexpected-commit:
+            value: order-api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              order-api-commit:
+                value:
+                  message: 'foundry: examples for Order API 1.3'
+                  tree: 7c1e2a5b3d4f6e8a0b2c3d4e5f6a7b8c9d0e1f2a
+                  parents:
+                  - 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+              unexpected-commit:
+                value:
+                  message: another message
+                  tree: 7c1e2a5b3d4f6e8a0b2c3d4e5f6a7b8c9d0e1f2a
+                  parents:
+                  - 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+      responses:
+        '201':
+          description: The new commit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GitObject'
+              examples:
+                order-api-commit:
+                  value:
+                    sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+        '422':
+          description: A commit this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unexpected-commit:
+                  value:
+                    message: Unexpected commit message
+  /repos/{owner}/{repo}/git/refs:
+    post:
+      operationId: createReference
+      summary: Create a reference
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: 'const request = JSON.parse(mockRequest.getRequestContent());
+
+          const ref = request.ref || "";
+
+          const prefix = "refs/heads/foundry/order-api-1.3-";
+
+          if (request.sha !== "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" || ref.indexOf(prefix) !== 0) { return "unexpected-branch";
+          }
+
+          if (ref === prefix + "taken") { return "existing-branch"; }
+
+          if (ref === prefix + "guarded") { return "ruled-branch"; }
+
+          return "order-api-branch";'
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-branch:
+            value: payments
+          existing-branch:
+            value: payments
+          ruled-branch:
+            value: payments
+          unexpected-branch:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-branch:
+            value: order-api
+          existing-branch:
+            value: order-api
+          ruled-branch:
+            value: order-api
+          unexpected-branch:
+            value: order-api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              order-api-branch:
+                value:
+                  ref: refs/heads/foundry/order-api-1.3-7f3a9c2e
+                  sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+              existing-branch:
+                value:
+                  ref: refs/heads/foundry/order-api-1.3-taken
+                  sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+              ruled-branch:
+                value:
+                  ref: refs/heads/foundry/order-api-1.3-guarded
+                  sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+              unexpected-branch:
+                value:
+                  ref: refs/heads/main
+                  sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+      responses:
+        '201':
+          description: The branch is created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reference'
+              examples:
+                order-api-branch:
+                  value:
+                    ref: refs/heads/foundry/order-api-1.3-7f3a9c2e
+                    object:
+                      type: commit
+                      sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+        '422':
+          description: The branch exists already, or the repository rules refuse it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                existing-branch:
+                  value:
+                    message: Reference already exists
+                ruled-branch:
+                  value:
+                    message: 'Repository rule violations found
+
+
+                      Cannot create ref due to creations being restricted.
+
+                      '
+        '400':
+          description: A branch this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unexpected-branch:
+                  value:
+                    message: Unexpected reference
+  /repos/{owner}/{repo}/pulls:
+    post:
+      operationId: createPullRequest
+      summary: Create a pull request
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const request = JSON.parse(mockRequest.getRequestContent());\nconst head = request.head || \"\"\
+          ;\nif (request.title === \"foundry: examples for Order API 1.3\" && request.body === \"Exemples relus par Karim.\"\
+          \ && request.base === \"main\"\n    && head.indexOf(\"foundry/order-api-1.3-\") === 0 && head !== \"foundry/order-api-1.3-unopened\"\
+          ) { return \"order-api-pull-request\"; }\nreturn \"unexpected-pull-request\";"
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-pull-request:
+            value: payments
+          unexpected-pull-request:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-pull-request:
+            value: order-api
+          unexpected-pull-request:
+            value: order-api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              order-api-pull-request:
+                value:
+                  title: 'foundry: examples for Order API 1.3'
+                  body: Exemples relus par Karim.
+                  head: foundry/order-api-1.3-7f3a9c2e
+                  base: main
+              unexpected-pull-request:
+                value:
+                  title: another title
+                  body: another body
+                  head: foundry/order-api-1.3-unopened
+                  base: main
+      responses:
+        '201':
+          description: The pull request is opened
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullRequest'
+              examples:
+                order-api-pull-request:
+                  value:
+                    number: 42
+                    html_url: https://github.com/payments/order-api/pull/42
+                    title: 'foundry: examples for Order API 1.3'
+                    head:
+                      ref: foundry/order-api-1.3-7f3a9c2e
+                    base:
+                      ref: main
+        '422':
+          description: A pull request this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unexpected-pull-request:
+                  value:
+                    message: Validation Failed
+  /repos/{owner}/{repo}/git/refs/heads/foundry/{branch}:
+    delete:
+      operationId: deleteReference
+      summary: Delete a reference (a foundry/ branch)
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          unopened-branch:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          unopened-branch:
+            value: order-api
+      - name: branch
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          unopened-branch:
+            value: order-api-1.3-unopened
+      responses:
+        '204':
+          description: The branch is deleted
+          x-microcks-refs:
+          - unopened-branch
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+    Installation:
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          type: integer
+        app_id:
+          type: integer
+        account:
+          type: object
+          properties:
+            login:
+              type: string
+    InstallationToken:
+      type: object
+      required:
+      - token
+      - permissions
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        permissions:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - read
+            - write
+        repository_selection:
+          type: string
+    ContentFile:
+      type: object
+      required:
+      - type
+      - encoding
+      - content
+      properties:
+        type:
+          type: string
+        encoding:
+          type: string
+        name:
+          type: string
+        path:
+          type: string
+        sha:
+          type: string
+        content:
+          type: string
+    Reference:
+      type: object
+      required:
+      - ref
+      - object
+      properties:
+        ref:
+          type: string
+        object:
+          type: object
+          properties:
+            type:
+              type: string
+            sha:
+              type: string
+    Commit:
+      type: object
+      required:
+      - sha
+      - tree
+      properties:
+        sha:
+          type: string
+        tree:
+          $ref: '#/components/schemas/GitObject'
+    GitObject:
+      type: object
+      required:
+      - sha
+      properties:
+        sha:
+          type: string
+    PullRequest:
+      type: object
+      required:
+      - number
+      - html_url
+      properties:
+        number:
+          type: integer
+        html_url:
+          type: string
+          format: uri
+        title:
+          type: string
+        head:
+          type: object
+          properties:
+            ref:
+              type: string
+        base:
+          type: object
+          properties:
+            ref:
+              type: string

@@ -16,7 +16,16 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.command.OpenPullRequest;
+import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
+import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import java.net.URI;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -75,11 +84,25 @@ class DecisionsAreCommittedTest {
                DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()))
                .handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
+      UseCaseDecision openPullRequest = (proposals, unitOfWork, proposal) -> {
+         new AcceptItemHandler(proposals, decided -> {
+         }, new InMemoryDecisionJournal(), new FixedDecisionClock())
+               .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Claire")));
+         new OpenPullRequestHandler(proposals, unitOfWork,
+               DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()),
+               delivery -> new OpenedPullRequest(URI.create("https://github.com/payments/api-pastry/pull/1"),
+                     delivery.branch()),
+               new RepositoryAccess(teamSpace -> new AllowedRepositories(
+                     List.of(new RepositoryName(Forge.GITHUB, "payments/api-pastry")))))
+               .handle(new OpenPullRequest(PROPOSAL, TEAM_SPACE,
+                     RepositoryBranch.of(Forge.GITHUB, "payments/api-pastry", "main")));
+      };
       UseCaseDecision edit = (proposals, unitOfWork,
             proposal) -> new EditPullRequestDescriptionHandler(proposals, unitOfWork)
                   .handle(new EditPullRequestDescription(PROPOSAL, TEAM_SPACE, "foundry: examples", "reviewed"));
       return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("RejectItem", reject),
-            Arguments.of("ApproveProposal", approve), Arguments.of("EditPullRequestDescription", edit));
+            Arguments.of("ApproveProposal", approve), Arguments.of("OpenPullRequest", openPullRequest),
+            Arguments.of("EditPullRequestDescription", edit));
    }
 
    @ParameterizedTest(name = "{0}")

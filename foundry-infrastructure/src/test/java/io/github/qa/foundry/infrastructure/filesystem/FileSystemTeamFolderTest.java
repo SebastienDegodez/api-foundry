@@ -1,5 +1,12 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -30,6 +37,28 @@ class FileSystemTeamFolderTest {
 
    @TempDir
    Path directory;
+
+   @Test
+   void allowsTheRepositoriesItsConfigurationNamesByForge() throws IOException {
+      write(PAYMENTS, "config.yaml", "seed: 4211\nrepositories:\n  github:\n    - payments/order-api\n"
+            + "    - payments/../secrets\n    - acme/payments/order-api\n    - 42\n  gitlab:\n    - payments/claims\n");
+
+      AllowedRepositories allowed = folder().repositories(PAYMENTS);
+
+      assertTrue(allowed.allows(new RepositoryName(Forge.GITHUB, "payments/order-api")));
+      assertFalse(allowed.allows(new RepositoryName(Forge.GITHUB, "payments/claims")));
+   }
+
+   @Test
+   void allowsNoRepositoryUnlessItsConfigurationNamesOne() throws IOException {
+      write(PAYMENTS, "config.yaml", "seed: 4211\n");
+      write(CLAIMS, "config.yaml", "");
+
+      RepositoryName orderApi = new RepositoryName(Forge.GITHUB, "payments/order-api");
+      assertFalse(folder().repositories(PAYMENTS).allows(orderApi));
+      assertFalse(folder().repositories(CLAIMS).allows(orderApi));
+      assertFalse(folder().repositories(new TeamSpaceId("absent-team")).allows(orderApi));
+   }
 
    @Test
    void readsTheSeedAndThePrLanguageOfConfigYaml() throws IOException {

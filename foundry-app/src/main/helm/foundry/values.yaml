@@ -50,8 +50,17 @@ ingress:
   # TLS Secrets, existing ones: [{secretName: foundry-tls, hosts: [foundry.local]}]
   tls: []
 
-# GitHub App private key, read from an existing Secret and mounted as a file.
+# GitHub App (E1.1, E1.5): Foundry reads contracts and opens pull requests in the
+# repositories the organisation installed it on, each team space only in those its
+# .foundry/config.yaml allows (repositories: {github: [owner/name]}). Its private key
+# is read from an existing Secret and mounted as a file.
 githubApp:
+  # App ID of the GitHub App, for instance "123456". Empty: no GitHub repository
+  # is read nor written; requires existingSecret when set.
+  appId: ""
+  # GitHub REST API base URL; https only, it receives the App's tokens. A GitHub
+  # Enterprise Server's is https://github.example.com/api/v3.
+  apiUrl: https://api.github.com
   # Name of the existing Secret, for instance foundry-github-app. Empty: no key.
   existingSecret: ""
   # Key of the Secret holding the PEM private key.

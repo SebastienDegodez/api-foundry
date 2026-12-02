@@ -82,6 +82,17 @@ spec:
             - name: FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH
               value: {{ printf "%s/private-key.pem" (include "foundry.githubAppKeyDir" .) | quote }}
             {{- end }}
+            # GitHub App (E1.1, E1.5): reads contracts, opens pull requests at the explicit API URL.
+            {{- with .Values.githubApp.appId }}
+            {{- if not $.Values.githubApp.existingSecret }}
+            {{- fail "githubApp.existingSecret is required when githubApp.appId is set: Foundry signs as the App with its private key" }}
+            {{- end }}
+            - name: FOUNDRY_GITHUB_APP_ID
+              # int64: a YAML number of seven digits would otherwise render as 1.234567e+06.
+              value: {{ . | int64 | quote }}
+            {{- end }}
+            - name: FOUNDRY_GITHUB_URL
+              value: {{ .Values.githubApp.apiUrl | quote }}
             {{- with .Values.microcks.url }}
             - name: FOUNDRY_MICROCKS_URL
               value: {{ . | quote }}
