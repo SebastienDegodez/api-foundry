@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.Optional;
-import java.util.Random;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -16,10 +15,10 @@ final class PatternValues {
    private PatternValues() {
    }
 
-   static Optional<String> matching(String pattern, Random random) {
+   static Optional<String> matching(String pattern, Draws draws) {
       try {
          StringBuilder text = new StringBuilder();
-         new PatternParser(new PatternCursor(pattern), random).parse().write(text);
+         new PatternParser(new PatternCursor(pattern), draws).parse().write(text);
          return Optional.of(text.toString()).filter(value -> Pattern.compile(pattern).matcher(value).find());
       } catch (UnsupportedPattern | PatternSyntaxException | NumberFormatException
             | IndexOutOfBoundsException unsupported) {

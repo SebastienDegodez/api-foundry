@@ -16,7 +16,9 @@ import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHandler;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
+import io.github.qa.foundry.infrastructure.draws.DigestDrawSource;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
@@ -44,6 +46,12 @@ public class FoundryApp {
    @Singleton
    ApiExamplesWriter apiExamplesWriter() {
       return new YamlApiExamplesWriter();
+   }
+
+   @Produces
+   @Singleton
+   DrawSource drawSource() {
+      return new DigestDrawSource();
    }
 
    @Produces
@@ -103,8 +111,9 @@ public class FoundryApp {
    @Produces
    @Singleton
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
-         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
-      return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal);
+         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
+         DrawSource draws) {
+      return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, draws);
    }
 
    @Produces

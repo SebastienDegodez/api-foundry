@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.teamspace;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,7 +52,7 @@ public class TeamSpaceSteps {
    private final ListDictionariesHandler listDictionaries = new ListDictionariesHandler(teamFolder);
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new ExamplesEchoWriter(),
-         new SubmitProposalHandler(proposals::save));
+         new SubmitProposalHandler(proposals::save), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private DictionaryList listed;

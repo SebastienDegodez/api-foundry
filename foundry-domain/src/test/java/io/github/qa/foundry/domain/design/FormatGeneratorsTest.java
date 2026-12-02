@@ -264,7 +264,8 @@ class FormatGeneratorsTest {
 
       assertTrue(email.value().json().startsWith("\"") && email.value().json().endsWith("@example.com\""));
       assertEquals(new ValueOrigin(ValueRank.GENERATORS, "generators.format v1"), email.origin());
-      assertEquals(ValueRank.GENERATORS, new FormatGenerators(new Seed("4211"), ValueLanguage.FR).rank());
+      assertEquals(ValueRank.GENERATORS,
+            new FormatGenerators(new Seed("4211"), ValueLanguage.FR, new SeededDrawSource()).rank());
    }
 
    @Test
@@ -282,7 +283,7 @@ class FormatGeneratorsTest {
    @Test
    void theSameSeedGivesOtherValuesToOtherFields() {
       Seed seed = new Seed("4211");
-      FormatGenerators generators = new FormatGenerators(seed, ValueLanguage.FR);
+      FormatGenerators generators = new FormatGenerators(seed, ValueLanguage.FR, new SeededDrawSource());
       ValueField order = new ValueField(new OperationKey("POST /orders"), ValuePath.requestBody().property("iban"),
             "iban", text(), Optional.empty());
       ValueField refund = new ValueField(new OperationKey("POST /refunds"), ValuePath.requestBody().property("iban"),
@@ -316,8 +317,8 @@ class FormatGeneratorsTest {
    }
 
    private static Optional<ResolvedValue> generate(Seed seed, ValueLanguage language, String name, SchemaSpec schema) {
-      return new FormatGenerators(seed, language).valueOf(new ValueField(new OperationKey("POST /orders"),
-            ValuePath.requestBody().property(name), name, schema, Optional.empty()));
+      return new FormatGenerators(seed, language, new SeededDrawSource()).valueOf(new ValueField(
+            new OperationKey("POST /orders"), ValuePath.requestBody().property(name), name, schema, Optional.empty()));
    }
 
    private static SchemaSpec text() {

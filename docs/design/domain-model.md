@@ -413,7 +413,7 @@ These rules are planned, not yet enforced. Each one is added to `ArchitectureTes
 | R2 | `application.X` depends on `application.Y` only through `application.Y.api` (custom condition comparing context names) | Open host service; no direct access to another context's handlers or repositories |
 | R3 | An aggregate root holds no field, collection element, or constructor parameter typed as another aggregate root (marker annotation with class retention) | Reference by identity (Vernon) |
 | R4 | `plugin.api` depends only on `java..` | Stable public contract |
-| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected |
+| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected; generators draw through the `DrawSource` port (ArchitectureTest) |
 | R6 | `ServiceLoader` is used only in `infrastructure.plugin` | Discovery is a technical detail |
 | R7 | Domain events are records with immutable components | Immutable events |
 | R8 | `domain` and `application` depend only on `java..`, `io.github.qa.foundry..`, and `plugin.api` (allow-list) | Java-only core; parsers (swagger-parser, Gherkin, OpenAI, OpenTelemetry, YAML) stay in adapters |

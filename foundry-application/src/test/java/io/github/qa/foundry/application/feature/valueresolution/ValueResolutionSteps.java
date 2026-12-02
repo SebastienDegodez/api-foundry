@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.valueresolution;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,7 +54,7 @@ public class ValueResolutionSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, (api, examples) -> api.displayName(),
-         new SubmitProposalHandler(proposals::save));
+         new SubmitProposalHandler(proposals::save), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private RestContract contract;

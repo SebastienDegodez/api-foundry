@@ -29,7 +29,7 @@ class NominalExampleDesignerTest {
    private static final MediaType JSON = new MediaType("application/json");
    private static final RequestSpec NO_REQUEST = new RequestSpec(ParameterSpecs.none(), Optional.empty());
    private static final ValueResolution COMPLETE = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
-         ValueLanguage.FR);
+         ValueLanguage.FR, new SeededDrawSource());
 
    static Stream<Arguments> responseBodies() {
       SchemaSpec name = leaf("string", "\"Millefeuille\"");
@@ -171,9 +171,8 @@ class NominalExampleDesignerTest {
       ContractOperation operation = operation(new OperationKey("PATCH /pastry/{name}"),
             new RequestSpec(ParameterSpecs.none(), Optional.of(pastry)), new ResponseSpec("200", Optional.empty()));
 
-      Example example = new NominalExampleDesigner()
-            .design(contract(operation),
-                  ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR))
+      Example example = new NominalExampleDesigner().design(contract(operation),
+            ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR, new SeededDrawSource()))
             .stream().findFirst().orElseThrow();
 
       assertEquals(Optional.of(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5}")), example.request().body());
@@ -193,9 +192,8 @@ class NominalExampleDesignerTest {
       ContractOperation operation = operation(new OperationKey("PUT /sizes"),
             new RequestSpec(ParameterSpecs.none(), Optional.of(sizes)), new ResponseSpec("200", Optional.empty()));
 
-      Example example = new NominalExampleDesigner()
-            .design(contract(operation),
-                  ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR))
+      Example example = new NominalExampleDesigner().design(contract(operation),
+            ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR, new SeededDrawSource()))
             .stream().findFirst().orElseThrow();
 
       assertEquals(Optional.of(new ExampleValue("[\"S\",\"L\"]")), example.request().body());

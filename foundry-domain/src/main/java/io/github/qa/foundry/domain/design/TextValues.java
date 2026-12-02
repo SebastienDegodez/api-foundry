@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.Optional;
-import java.util.Random;
 
 /**
  * The text of a string field, first match wins as the v1 table of PRD §9 lists
@@ -16,10 +15,10 @@ final class TextValues {
       this.named = new NamedValues(language);
    }
 
-   Optional<String> valueOf(ValueField field, Random random) {
+   Optional<String> valueOf(ValueField field, Draws draws) {
       SchemaSpec schema = field.schema();
-      return schema.pattern().flatMap(pattern -> PatternValues.matching(pattern, random))
-            .or(() -> formatted.valueOf(schema.format(), field.normalizedName(), random))
-            .or(() -> named.valueOf(field.normalizedName(), random));
+      return schema.pattern().flatMap(pattern -> PatternValues.matching(pattern, draws))
+            .or(() -> formatted.valueOf(schema.format(), field.normalizedName(), draws))
+            .or(() -> named.valueOf(field.normalizedName(), draws));
    }
 }

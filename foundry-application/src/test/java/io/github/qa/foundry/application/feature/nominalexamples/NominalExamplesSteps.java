@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.nominalexamples;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -58,7 +59,7 @@ public class NominalExamplesSteps {
    private final InMemoryTeamFolder teamFolder = seededTeamFolder();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
-         new SubmitProposalHandler(proposals::save));
+         new SubmitProposalHandler(proposals::save), new SeededDrawSource());
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);

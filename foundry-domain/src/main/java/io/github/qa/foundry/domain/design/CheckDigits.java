@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
 import java.math.BigInteger;
-import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -18,8 +17,8 @@ final class CheckDigits {
    }
 
    /** {@code FR76 3000 6000 0112 3456 7890 189}: valid RIB key and mod-97 key. */
-   static String frenchIban(Random random) {
-      String account = digits(random, 11);
+   static String frenchIban(Draws draws) {
+      String account = digits(draws, 11);
       long ribKey = 97
             - (89L * Long.parseLong(BANK) + 15L * Long.parseLong(BRANCH) + 3L * Long.parseLong(account)) % 97;
       String bban = BANK + BRANCH + account + String.format("%02d", ribKey);
@@ -29,14 +28,14 @@ final class CheckDigits {
    }
 
    /** {@code 123 456 782}: eight digits and their Luhn key. */
-   static String siren(Random random) {
-      return grouped(withLuhnKey(digits(random, 8)), 3);
+   static String siren(Draws draws) {
+      return grouped(withLuhnKey(digits(draws, 8)), 3);
    }
 
    /** {@code 123 456 782 00002}: a SIREN, four digits and the Luhn key of all. */
-   static String siret(Random random) {
-      String siren = withLuhnKey(digits(random, 8));
-      return grouped(siren, 3) + " " + withLuhnKey(siren + digits(random, 4)).substring(9);
+   static String siret(Draws draws) {
+      String siren = withLuhnKey(digits(draws, 8));
+      return grouped(siren, 3) + " " + withLuhnKey(siren + digits(draws, 4)).substring(9);
    }
 
    static String withLuhnKey(String digits) {
@@ -53,10 +52,10 @@ final class CheckDigits {
       return sum;
    }
 
-   private static String digits(Random random, int count) {
+   private static String digits(Draws draws, int count) {
       StringBuilder digits = new StringBuilder();
       for (int index = 0; index < count; index++) {
-         digits.append(random.nextInt(10));
+         digits.append(draws.below(10));
       }
       return digits.toString();
    }
