@@ -1,9 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Stream;
 
 /**
  * The review items of one proposal, in submission order; their keys are unique
@@ -13,15 +10,18 @@ final class ReviewItems {
    private final List<ReviewItem> items;
 
    ReviewItems(List<ReviewItem> items) {
-      Set<ReviewItemKey> keys = new HashSet<>();
-      items.stream().map(ReviewItem::key).filter(key -> !keys.add(key)).findFirst().ifPresent(key -> {
-         throw new DuplicateReviewItem(key);
+      items.stream().filter(item -> occurrences(items, item) > 1).findFirst().ifPresent(duplicate -> {
+         throw duplicate.duplicateRefusal();
       });
       this.items = List.copyOf(items);
    }
 
+   private static long occurrences(List<ReviewItem> items, ReviewItem item) {
+      return items.stream().filter(other -> other.sharesKeyWith(item)).count();
+   }
+
    void accept(ReviewItemKey key) {
-      items.stream().filter(item -> item.key().equals(key)).findFirst().orElseThrow(() -> new ReviewItemNotFound(key))
+      items.stream().filter(item -> item.isIdentifiedBy(key)).findFirst().orElseThrow(() -> new ReviewItemNotFound(key))
             .accept();
    }
 
@@ -29,7 +29,8 @@ final class ReviewItems {
       return (int) items.stream().filter(ReviewItem::isPending).count();
    }
 
-   Stream<ReviewItem> stream() {
-      return items.stream();
+   void describeTo(ProposalDescription description) {
+      items.forEach(item -> item.describeTo(description));
+      description.pending(pendingCount());
    }
 }

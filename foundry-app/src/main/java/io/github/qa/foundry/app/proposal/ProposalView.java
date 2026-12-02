@@ -23,7 +23,7 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    }
 
    private static ItemView item(ProposalReview.Item item) {
-      return new ItemView(item.key().operation().value(), item.key().itemName(), item.technique(),
+      return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
             item.decision().name().toLowerCase(Locale.ROOT));
    }
 }

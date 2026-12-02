@@ -33,6 +33,7 @@ import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveName;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -91,7 +92,7 @@ public class NominalExamplesSteps {
       ProposalReview review = currentReview();
       assertNotNull(review, "la proposition des exemples générés est consultable");
       List<ReviewItemKey> expected = contractOperations.stream()
-            .map(operation -> new ReviewItemKey(operation, NOMINAL_ITEM)).toList();
+            .map(operation -> new ReviewItemKey(operation, new ItemName(NOMINAL_ITEM))).toList();
       assertEquals(expected, review.items().stream().map(ProposalReview.Item::key).toList());
    }
 
@@ -111,8 +112,8 @@ public class NominalExamplesSteps {
       prepareContract(contractName, rows.stream().map(row -> row.get("opération")).toList());
       generateExamples.handle(new GenerateExamples(PROPOSAL, TEAM_SPACE, contract));
       rows.stream().filter(row -> "acceptée".equals(row.get("décision")))
-            .map(row -> ContractMother.operation(row.get("opération"))).forEach(operation -> acceptItem
-                  .handle(new AcceptItem(proposalId(), TEAM_SPACE, new ReviewItemKey(operation, NOMINAL_ITEM))));
+            .map(row -> ContractMother.operation(row.get("opération"))).forEach(operation -> acceptItem.handle(
+                  new AcceptItem(proposalId(), TEAM_SPACE, new ReviewItemKey(operation, new ItemName(NOMINAL_ITEM)))));
    }
 
    @When("Karim approuve puis télécharge les exemples")

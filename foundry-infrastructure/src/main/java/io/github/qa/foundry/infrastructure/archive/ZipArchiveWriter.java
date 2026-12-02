@@ -2,12 +2,12 @@ package io.github.qa.foundry.infrastructure.archive;
 
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
+import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -19,7 +19,7 @@ public final class ZipArchiveWriter implements ArchiveWriter {
    private static final LocalDateTime ENTRY_TIME = LocalDateTime.of(1980, 1, 1, 0, 0);
 
    @Override
-   public byte[] pack(List<ProposedFile> files) {
+   public byte[] pack(ProposedFiles files) {
       ByteArrayOutputStream archive = new ByteArrayOutputStream();
       try (ZipOutputStream zip = new ZipOutputStream(archive, StandardCharsets.UTF_8)) {
          for (ProposedFile file : files) {

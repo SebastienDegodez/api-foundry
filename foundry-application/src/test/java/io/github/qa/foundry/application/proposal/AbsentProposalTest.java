@@ -12,6 +12,7 @@ import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
@@ -50,7 +51,7 @@ class AbsentProposalTest {
    };
 
    static Stream<Arguments> useCases() {
-      ReviewItemKey key = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
+      ReviewItemKey key = new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"));
       return Stream.of(
             Arguments.of("AcceptItem",
                   attempt(() -> new AcceptItemHandler(NO_PROPOSAL, NOTHING_COMMITTED)

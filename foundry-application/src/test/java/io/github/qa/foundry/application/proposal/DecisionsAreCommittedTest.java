@@ -7,14 +7,18 @@ import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
+import io.github.qa.foundry.domain.proposal.FileStem;
+import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
+import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItem;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.ArrayList;
@@ -33,7 +37,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 class DecisionsAreCommittedTest {
    private static final ProposalId PROPOSAL = new ProposalId("proposal-1");
    private static final TeamSpaceId TEAM_SPACE = new TeamSpaceId("default");
-   private static final ReviewItemKey LIST_PASTRIES = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
+   private static final ReviewItemKey LIST_PASTRIES = new ReviewItemKey(new OperationKey("GET /pastry"),
+         new ItemName("nominal"));
 
    /** A person's decision, taken through its use case. */
    @FunctionalInterface
@@ -55,7 +60,9 @@ class DecisionsAreCommittedTest {
    @MethodSource("decisions")
    void commitsTheDecidedProposal(String useCase, UseCaseDecision decision) {
       Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE,
-            new ProposedContent(new ProposalSubject("API Pastry", "2.0", "api-pastry-2.0"), List.of()),
+            new ProposedContent(
+                  new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
+                  new ProposedFiles(List.of())),
             List.of(ReviewItem.pending(LIST_PASTRIES, new Provenance("nominal"))));
       List<Proposal> committed = new ArrayList<>();
       ProposalRepository proposals = new ProposalRepository() {

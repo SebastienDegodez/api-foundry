@@ -4,9 +4,9 @@ import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Proposals kept in memory: no acceptance criterion of story #23 asks a
@@ -14,15 +14,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * (P-I4).
  */
 public final class InMemoryProposalStore implements ProposalRepository {
-   private final Map<ProposalId, Proposal> proposals = new ConcurrentHashMap<>();
+   private final List<Proposal> proposals = new ArrayList<>();
 
    @Override
-   public Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
-      return Optional.ofNullable(proposals.get(id)).filter(proposal -> proposal.teamSpaceId().equals(teamSpaceId));
+   public synchronized Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
+      return proposals.stream().filter(proposal -> proposal.isIdentifiedBy(id, teamSpaceId)).findFirst();
    }
 
    @Override
-   public void save(Proposal proposal) {
-      proposals.put(proposal.id(), proposal);
+   public synchronized void save(Proposal proposal) {
+      proposals.removeIf(stored -> stored.sharesIdentityWith(proposal));
+      proposals.add(proposal);
    }
 }

@@ -4,8 +4,8 @@ import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -13,15 +13,16 @@ import java.util.Optional;
  * by policy).
  */
 final class InMemoryProposalRepository implements ProposalRepository {
-   private final Map<ProposalId, Proposal> proposals = new HashMap<>();
+   private final List<Proposal> proposals = new ArrayList<>();
 
    @Override
    public Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
-      return Optional.ofNullable(proposals.get(id)).filter(proposal -> teamSpaceId.equals(proposal.teamSpaceId()));
+      return proposals.stream().filter(proposal -> proposal.isIdentifiedBy(id, teamSpaceId)).findFirst();
    }
 
    @Override
    public void save(Proposal proposal) {
-      proposals.put(proposal.id(), proposal);
+      proposals.removeIf(stored -> stored.sharesIdentityWith(proposal));
+      proposals.add(proposal);
    }
 }

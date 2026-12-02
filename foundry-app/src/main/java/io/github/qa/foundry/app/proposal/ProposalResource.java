@@ -13,6 +13,7 @@ import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHa
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.shared.OperationKey;
@@ -73,7 +74,7 @@ public class ProposalResource {
    public ProposalView accept(@PathParam("id") String id, ItemDecision decision) {
       ProposalId proposalId = new ProposalId(id);
       acceptItem.handle(new AcceptItem(proposalId, TeamSpaces.DEFAULT,
-            new ReviewItemKey(new OperationKey(decision.operation()), decision.itemName())));
+            new ReviewItemKey(new OperationKey(decision.operation()), new ItemName(decision.itemName()))));
       return review(proposalId);
    }
 
