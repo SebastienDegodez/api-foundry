@@ -44,3 +44,4 @@ Arrows point from upstream to downstream.
 | Story | Contexts | What the story adds |
 | --- | --- | --- |
 | #23 EP-001-S01 — nominal examples ZIP from an OpenAPI | Test design, Proposal and decision | Contract inspection and nominal generation (Test design), the `Proposal` aggregate with acceptance and approval and the examples archive of an approved proposal (Proposal and decision). |
+| #8 EP-001-S02 — deploy Foundry on Kubernetes | none | Image, Helm chart and health probes: deployment and operational concerns of the entry point ([ARCHITECTURE.md](../../ARCHITECTURE.md#deployment)); no context gains a command, query or event. |
