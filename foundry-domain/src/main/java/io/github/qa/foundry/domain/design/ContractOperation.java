@@ -13,7 +13,7 @@ import java.util.stream.Stream;
  * One operation of a REST contract: its key and what it exchanges, its request
  * and every response it declares.
  */
-public record ContractOperation(OperationKey operation, OperationSpec spec) {
+public record ContractOperation(OperationKey operation, OperationSpec specification) {
    private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
 
    /**
@@ -25,7 +25,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
       ExampleValues values = new ExampleValues(operation, resolution);
-      return spec.nominalExchange(values).map(exchange -> new Example(key, label, exchange, values.traces()));
+      return specification.nominalExchange(values).map(exchange -> new Example(key, label, exchange, values.traces()));
    }
 
    /**
@@ -34,12 +34,12 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * response (E1.2, E1.17).
     */
    public Stream<Example> errorExamples(ValueResolution resolution) {
-      return spec.errorExamples(new ExampleContext(operation, resolution), pathParameters());
+      return specification.errorExamples(new ExampleContext(operation, resolution), pathParameters());
    }
 
    /** What the design reports about it: no declared error response (E1.2). */
    Optional<DesignNotice> notice() {
-      return spec.declaresError()
+      return specification.declaresError()
             ? Optional.empty()
             : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
    }
@@ -53,7 +53,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       return design.keeping(this::admits)
             .plus(new ExampleDesign(new ExampleSet(List.of()), List.of(),
                   Optional.of(new DesignNotice(operation, DesignNoticeReason.STREAMING_NOT_DESCRIBED))
-                        .filter(notice -> spec.streamNotDescribed()).stream().toList()));
+                        .filter(notice -> specification.streamNotDescribed()).stream().toList()));
    }
 
    /**
@@ -61,7 +61,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * request asks for a stream the operation does not describe (E1.4).
     */
    private boolean admits(Example example) {
-      return !(spec.streamNotDescribed() && example.request().asksForStream());
+      return !(specification.streamNotDescribed() && example.request().asksForStream());
    }
 
    /**
@@ -73,7 +73,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
          ValueResolution resolution) {
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
       ExampleValues values = new ExampleValues(operation, resolution);
-      return spec.exchangeWith(field, value, values)
+      return specification.exchangeWith(field, value, values)
             .map(exchange -> new Example(key, label, exchange, field.keptFrom(values.traces())));
    }
 
@@ -82,11 +82,11 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
    }
 
    boolean declaresValidationError() {
-      return spec.declaresValidationError();
+      return specification.declaresValidationError();
    }
 
    List<RequestField> fields() {
-      return spec.fields();
+      return specification.fields();
    }
 
    /**
@@ -109,8 +109,8 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       ExampleKey key = new ExampleKey(operation, new ExampleName(name));
       ExampleValues values = new ExampleValues(operation,
             resolution.with(new GherkinValues(scenario.reference(), cells)));
-      List<ValueNote> rejected = spec.request().rejected(cells);
-      return spec.nominalExchange(values)
+      List<ValueNote> rejected = specification.request().rejected(cells);
+      return specification.nominalExchange(values)
             .map(exchange -> new Example(key, ExampleLabel.of(scenario), exchange, values.traces().noted(rejected)));
    }
 }

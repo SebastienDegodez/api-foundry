@@ -19,7 +19,7 @@ public final class RetrieveGenerationSettingsHandler {
    public GenerationSettings handle(RetrieveGenerationSettings query) {
       TeamConfiguration configuration = teamFolder.configuration(query.teamSpaceId());
       return new GenerationSettings(configuration.generationSeed(), configuration.examples(),
-            configuration.prLanguage().code(),
+            configuration.pullRequestLanguage().code(),
             teamFolder.readDictionaries(query.teamSpaceId()).stream()
                   .map(dictionary -> new DictionaryValues(dictionary.name().value(), dictionary.field(),
                         dictionary.values()))

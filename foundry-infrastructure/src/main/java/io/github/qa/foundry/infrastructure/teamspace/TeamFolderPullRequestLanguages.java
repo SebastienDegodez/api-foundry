@@ -21,6 +21,6 @@ public final class TeamFolderPullRequestLanguages implements PullRequestLanguage
 
    @Override
    public Language of(TeamSpaceId teamSpaceId) {
-      return Language.preferredAmong(List.of(teamFolder.configuration(teamSpaceId).prLanguage().code()));
+      return Language.preferredAmong(List.of(teamFolder.configuration(teamSpaceId).pullRequestLanguage().code()));
    }
 }

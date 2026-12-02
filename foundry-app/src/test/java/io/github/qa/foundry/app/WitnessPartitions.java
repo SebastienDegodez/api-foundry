@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class WitnessPartitions implements DesignAlgorithm {
    @Override
-   public AlgorithmRef ref() {
+   public AlgorithmRef reference() {
       return new AlgorithmRef("equivalence.partitions", 1);
    }
 

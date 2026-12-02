@@ -12,7 +12,7 @@ final class ValueRecorder {
    private final List<ValueNote> notes = new ArrayList<>();
 
    ExampleValue record(ValuePath path, ResolvedValue resolved) {
-      values.add(new ValueTrace(path, resolved.value(), resolved.origin()));
+      values.add(new ValueTrace(path, resolved));
       return resolved.value();
    }
 

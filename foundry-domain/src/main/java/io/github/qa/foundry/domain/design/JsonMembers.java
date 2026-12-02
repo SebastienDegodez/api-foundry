@@ -87,24 +87,28 @@ final class JsonMembers {
    private static int endOfValue(String text, int at) {
       int depth = 0;
       int next = at;
-      while (next < text.length()) {
+      while (next < text.length() && !endsValue(text.charAt(next), depth)) {
          char current = text.charAt(next);
-         if (current == '"') {
-            next = endOfString(text, next);
-            continue;
-         }
-         if (current == '{' || current == '[') {
-            depth++;
-         } else if (current == '}' || current == ']') {
-            if (depth == 0) {
-               return next;
-            }
-            depth--;
-         } else if (current == ',' && depth == 0) {
-            return next;
-         }
-         next++;
+         depth += depthChange(current);
+         next = current == '"' ? endOfString(text, next) : next + 1;
       }
       return next;
+   }
+
+   /**
+    * Whether this character, outside any string and at this depth, ends a value: a
+    * {@code ,}, {@code }} or {@code ]} that closes nothing it opened.
+    */
+   private static boolean endsValue(char current, int depth) {
+      return depth <= 0 && (current == ',' || current == '}' || current == ']');
+   }
+
+   /** How this character, outside any string, changes the nesting depth. */
+   private static int depthChange(char current) {
+      return switch (current) {
+         case '{', '[' -> 1;
+         case '}', ']' -> -1;
+         default -> 0;
+      };
    }
 }

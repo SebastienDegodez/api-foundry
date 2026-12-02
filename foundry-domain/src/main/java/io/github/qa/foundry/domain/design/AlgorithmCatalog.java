@@ -24,9 +24,9 @@ public final class AlgorithmCatalog {
     */
    public static AlgorithmCatalog of(List<DeclaredAlgorithm> declared) {
       SequencedMap<AlgorithmRef, DeclaredAlgorithm> algorithms = new LinkedHashMap<>();
-      declared.forEach(
-            algorithm -> Optional.ofNullable(algorithms.putIfAbsent(algorithm.ref(), algorithm)).ifPresent(earlier -> {
-               throw new DuplicateAlgorithm(algorithm.ref(), earlier.source(), algorithm.source());
+      declared.forEach(algorithm -> Optional.ofNullable(algorithms.putIfAbsent(algorithm.reference(), algorithm))
+            .ifPresent(earlier -> {
+               throw new DuplicateAlgorithm(algorithm.reference(), earlier.source(), algorithm.source());
             }));
       return new AlgorithmCatalog(algorithms);
    }
@@ -61,8 +61,8 @@ public final class AlgorithmCatalog {
       };
    }
 
-   private DesignAlgorithm algorithm(AlgorithmRef ref) {
-      return Optional.ofNullable(algorithms.get(ref)).map(DeclaredAlgorithm::algorithm)
-            .orElseThrow(() -> new AlgorithmNotFound(ref));
+   private DesignAlgorithm algorithm(AlgorithmRef reference) {
+      return Optional.ofNullable(algorithms.get(reference)).map(DeclaredAlgorithm::algorithm)
+            .orElseThrow(() -> new AlgorithmNotFound(reference));
    }
 }

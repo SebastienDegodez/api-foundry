@@ -8,14 +8,12 @@ import io.github.qa.foundry.domain.shared.AlgorithmRef;
  */
 public final class DuplicateAlgorithm extends RuntimeException {
    private final AlgorithmRef algorithm;
-   private final AlgorithmSource firstSource;
-   private final AlgorithmSource secondSource;
+   private final ConflictingSources sources;
 
    public DuplicateAlgorithm(AlgorithmRef algorithm, AlgorithmSource firstSource, AlgorithmSource secondSource) {
       super("DuplicateAlgorithm");
       this.algorithm = algorithm;
-      this.firstSource = firstSource;
-      this.secondSource = secondSource;
+      this.sources = new ConflictingSources(firstSource, secondSource);
    }
 
    public AlgorithmRef algorithm() {
@@ -23,10 +21,10 @@ public final class DuplicateAlgorithm extends RuntimeException {
    }
 
    public AlgorithmSource firstSource() {
-      return firstSource;
+      return sources.first();
    }
 
    public AlgorithmSource secondSource() {
-      return secondSource;
+      return sources.second();
    }
 }

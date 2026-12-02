@@ -1,6 +1,13 @@
 package io.github.qa.foundry.architecture;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMember;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import io.github.qa.foundry.architecture.fixture.ServiceLoaderOutsidePlugin;
@@ -13,7 +20,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import java.text.MessageFormat;
 import java.util.ResourceBundle;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Stream;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,6 +35,14 @@ class ArchitectureTest {
          .resideOutsideOfPackage("io.github.qa.foundry.infrastructure.plugin..").should().dependOnClassesThat()
          .belongToAnyOf(ServiceLoader.class)
          .as("ServiceLoader réservé à infrastructure.plugin : la découverte des algorithmes est un détail technique");
+
+   /**
+    * Abbreviations a domain name never uses (Object Calisthenics rule 6): each is
+    * matched against the words of a field, record component or method name.
+    */
+   private static final Set<String> ABBREVIATIONS = Set.of("arr", "attr", "calc", "cfg", "cnt", "conf", "ctx", "curr",
+         "desc", "dst", "err", "idx", "impl", "len", "mgr", "msg", "num", "obj", "param", "params", "pr", "prev", "ref",
+         "req", "resp", "spec", "src", "str", "tmp", "util", "val");
 
    private static JavaClasses modules;
 
@@ -117,5 +137,93 @@ class ArchitectureTest {
          return MessageFormat.format(ResourceBundle.getBundle("i18n.messages").getString("ApprovalRefused"),
                pendingCount);
       }
+   }
+
+   @Test
+   void domainClassesHoldAtMostTwoInstanceFields() {
+      atMostTwoInstanceFields("io.github.qa.foundry.domain..").check(modules);
+   }
+
+   @Test
+   void atMostTwoInstanceFieldsFailsOnAClassWithThreeFields() {
+      JavaClasses counterExample = new ClassFileImporter().importClasses(ThreeComponents.class);
+
+      AssertionError failure = assertThrows(AssertionError.class,
+            () -> atMostTwoInstanceFields("io.github.qa.foundry.architecture..").check(counterExample));
+
+      assertTrue(failure.getMessage().contains(ThreeComponents.class.getSimpleName()), failure.getMessage());
+   }
+
+   @Test
+   void domainNamesUseNoAbbreviation() {
+      noAbbreviatedNames("io.github.qa.foundry.domain..").check(modules);
+   }
+
+   @Test
+   void noAbbreviatedNamesFailsOnAnAbbreviatedComponent() {
+      JavaClasses counterExample = new ClassFileImporter().importClasses(AbbreviatedComponent.class);
+
+      AssertionError failure = assertThrows(AssertionError.class,
+            () -> noAbbreviatedNames("io.github.qa.foundry.architecture..").check(counterExample));
+
+      assertTrue(failure.getMessage().contains(AbbreviatedComponent.class.getSimpleName()), failure.getMessage());
+   }
+
+   /**
+    * Object Calisthenics rule 8 on the domain: no class, record or enum holds more
+    * than two instance fields; a third becomes a value object named in domain
+    * language.
+    */
+   private static ArchRule atMostTwoInstanceFields(String domainPackage) {
+      return classes().that().resideInAPackage(domainPackage)
+            .should(new ArchCondition<JavaClass>("hold at most two instance fields") {
+               @Override
+               public void check(JavaClass javaClass, ConditionEvents events) {
+                  List<String> fields = javaClass.getFields().stream().filter(ArchitectureTest::isInstanceField)
+                        .map(JavaField::getName).toList();
+                  events.add(new SimpleConditionEvent(javaClass, fields.size() <= 2,
+                        javaClass.getName() + " holds " + fields.size() + " instance fields " + fields));
+               }
+            }).as("Object Calisthenics règle 8 : au plus deux attributs d'instance par classe du domaine");
+   }
+
+   /**
+    * Object Calisthenics rule 6 on the domain: no field, record component or
+    * method name holds a word of {@link #ABBREVIATIONS}.
+    */
+   private static ArchRule noAbbreviatedNames(String domainPackage) {
+      return classes().that().resideInAPackage(domainPackage)
+            .should(new ArchCondition<JavaClass>("name no field or method with an abbreviation") {
+               @Override
+               public void check(JavaClass javaClass, ConditionEvents events) {
+                  Stream.concat(javaClass.getFields().stream(), javaClass.getMethods().stream())
+                        .filter(member -> !member.getModifiers().contains(JavaModifier.SYNTHETIC))
+                        .filter(member -> !member.getName().contains("$")).filter(ArchitectureTest::isAbbreviated)
+                        .forEach(member -> events.add(SimpleConditionEvent.violated(member,
+                              javaClass.getName() + "." + member.getName() + " uses an abbreviation")));
+               }
+            }).as("Object Calisthenics règle 6 : aucune abréviation dans les noms du domaine");
+   }
+
+   private static boolean isInstanceField(JavaField field) {
+      return !field.getModifiers().contains(JavaModifier.STATIC)
+            && !field.getModifiers().contains(JavaModifier.SYNTHETIC);
+   }
+
+   /**
+    * Whether one word of the name, split on case changes and underscores, is an
+    * abbreviation.
+    */
+   private static boolean isAbbreviated(JavaMember member) {
+      return Stream.of(member.getName().split("_|(?<=[a-z0-9])(?=[A-Z])"))
+            .anyMatch(word -> ABBREVIATIONS.contains(word.toLowerCase(Locale.ROOT)));
+   }
+
+   /** Counter-example: a domain-like record with three components. */
+   record ThreeComponents(String technique, String algorithm, String scenario) {
+   }
+
+   /** Counter-example: a domain-like record whose component is abbreviated. */
+   record AbbreviatedComponent(String prLanguage) {
    }
 }

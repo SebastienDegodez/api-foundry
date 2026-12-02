@@ -35,7 +35,7 @@ public final class ContractOperations {
    }
 
    Stream<String> fieldNames() {
-      return operations.stream().flatMap(operation -> operation.spec().fieldNames());
+      return operations.stream().flatMap(operation -> operation.specification().fieldNames());
    }
 
    ExampleDesign design(Function<ContractOperation, ExampleDesign> techniques) {

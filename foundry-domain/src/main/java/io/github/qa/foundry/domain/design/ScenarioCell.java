@@ -76,19 +76,7 @@ final class ScenarioCell {
          return true;
       }
       return number(text).filter(number -> !"integer".equals(type) || number.stripTrailingZeros().scale() <= 0)
-            .filter(number -> within(schema.range(), number)).isPresent();
-   }
-
-   private static boolean within(NumericRange range, BigDecimal number) {
-      boolean aboveMinimum = range.minimum().map(bound -> {
-         int comparison = number.compareTo(bound.value());
-         return bound.exclusive() ? comparison > 0 : comparison >= 0;
-      }).orElse(true);
-      boolean belowMaximum = range.maximum().map(bound -> {
-         int comparison = number.compareTo(bound.value());
-         return bound.exclusive() ? comparison < 0 : comparison <= 0;
-      }).orElse(true);
-      return aboveMinimum && belowMaximum;
+            .filter(number -> schema.range().admits(number)).isPresent();
    }
 
    private static Optional<BigDecimal> number(String text) {
