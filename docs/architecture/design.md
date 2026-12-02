@@ -9,7 +9,9 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | Use case | Kind | Package | Calls | PRD |
 | --- | --- | --- | --- | --- |
 | `InspectContract` | Query | `application.design.query` | `ContractReader` | E1.1, E1.11 |
-| `GenerateExamples` | Command | `application.design.command` | `ContractReader`, `NominalExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.8 |
+| `GenerateExamples` | Command | `application.design.command` | `RetrieveGenerationSeed` of `application.teamcontext.api`, `ContractReader`, `NominalExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.7, E1.8 |
+
+`GenerateExamples` first asks Team context for the seed of the caller's team space (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md) § Published contract): without a seed in `.foundry/config.yaml` the generation is refused with `SeedMissing` before the contract is read, and nothing is submitted (E1.7, story #32 AC-03). No value of story #23 comes from rank 5 of PRD §9, so the seed decides no byte yet: two generations of the same contract are identical by construction, and the byte-for-byte test of story #32 (AC-02) guards it. `generators.format` v1 will draw its values from this seed when its story builds rank 5.
 
 `GenerateExamples` changes no aggregate of its own: it submits one proposal through Proposal and decision's open host service. It translates each `Example` into a `ReviewItemDraft` (operation: its `OperationKey`, item name: the example name, technique: its `Technique` as text) and the written file into a `SubmittedFile` (repository path: the `ExamplesFileName`, content: the file text) before the call; the subject is the contract's API name and version and the `ApiSlug` text. `ReviewItemDraft` and `SubmittedFile` are the published records of `application.proposal.api` ([proposal.md](proposal.md) § Published contract): Test design uses no type of `domain.proposal`. This translation is Test design's side of the Anti-Corruption Layer ([context-map.md](context-map.md) § Relationships).
 
@@ -38,7 +40,7 @@ The technique cannot be written inside the APIExamples file: `v1alpha1` forbids 
 
 | Domain service | Does | Rule |
 | --- | --- | --- |
-| `NominalExampleDesigner` | Designs one `nominal` example per operation of a `RestContract` and returns the `ExampleSet` | Pure and deterministic: no clock, randomness or I/O. Each value follows the resolution order of PRD §9: rank 1, the contract (a declared example of the operation or the media type, then the schema's `example`, then its first `enum` value); when the contract gives none, rank 5, `generators.format` v1 with a fixed seed until team configuration exists (E1.7). Ranks 2, 3, 4 and 6 are out of this story. The response conforms to the operation's response schema (AC-01). |
+| `NominalExampleDesigner` | Designs one `nominal` example per operation of a `RestContract` and returns the `ExampleSet` | Pure and deterministic: no clock, randomness or I/O. Each value follows the resolution order of PRD §9: rank 1, the contract (a declared example of the operation or the media type, then the schema's `example`, then its first `enum` value); when the contract gives none, no value (rank 5, `generators.format` v1 from the team's seed, comes with its own story; E1.7). Ranks 2 to 6 are out of stories #23 and #32. The response conforms to the operation's response schema (AC-01). |
 
 ## Gateways
 
@@ -67,6 +69,7 @@ The research names two later consumers of contract loading. `ContractReader` car
 
 | Refusal | Raised by | Message |
 | --- | --- | --- |
+| `SeedMissing` | `RetrieveGenerationSeed` (Team context) | Passed on unchanged: names the file `.foundry/config.yaml` and the key `seed` ([teamcontext.md](teamcontext.md) § Refusals). |
 | `ContractNotSupported` | `ContractReader` | Names the supported contracts, REST (OpenAPI 3.x); French text « seuls les contrats REST (OpenAPI 3.x) sont pris en charge » (AC-04). The core returns the reason; the text lives in the message files (CONTRIBUTING.md § Naming). |
 
 ## Components
@@ -78,6 +81,7 @@ flowchart LR
   GenerateExamples --> NominalExampleDesigner[NominalExampleDesigner: Domain Service]
   GenerateExamples --> ApiExamplesWriter[ApiExamplesWriter: Gateway]
   GenerateExamples --> SubmitProposal[SubmitProposal: Command]
+  GenerateExamples --> RetrieveGenerationSeed[RetrieveGenerationSeed: Query]
   ContractReader --> RestContract[RestContract: Value Object]
   ContractReader --> ContractDocument[ContractDocument: Value Object]
   RestContract --> ContractOperation[ContractOperation: Value Object]
@@ -96,4 +100,4 @@ flowchart LR
   SubmitProposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
 ```
 
-`SubmitProposal`, its published records `ReviewItemDraft` and `SubmittedFile`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`.
+`SubmitProposal`, its published records `ReviewItemDraft` and `SubmittedFile`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`. `RetrieveGenerationSeed` belongs to Team context; it appears here as the call that opens `GenerateExamples`.

@@ -39,7 +39,11 @@ The `foundry-app` and `foundry-cli` modules are composition roots. The CLI modul
 
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
-cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23.
+cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23, the
+`teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
+request's team space from the token's `groups` claim
+([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)); `foundry-infrastructure` reads each team
+space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`.
 
 Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 
