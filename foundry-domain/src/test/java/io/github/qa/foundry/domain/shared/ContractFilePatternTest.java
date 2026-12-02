@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.shared;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,14 +52,19 @@ class ContractFilePatternTest {
          "specs/\\*.yaml | specs/*.yaml | true", "specs/\\*.yaml | specs/a.yaml | false",
          "*/openapi.yaml | a/b/openapi.yaml | false", "**/openapi.yaml | a/b/openapi.yaml | true",
          "{orders,refunds}/*.{yaml,json} | refunds/openapi.json | true",
-         "{orders,refunds}/*.{yaml,json} | claims/openapi.json | false", "openapi.{yaml,} | openapi. | true"})
+         "{orders,refunds}/*.{yaml,json} | claims/openapi.json | false", "openapi.{yaml,} | openapi. | true",
+         "specs/[a-c].yaml | specs/a.yaml | true", "specs/[a-c].yaml | specs/c.yaml | true",
+         "specs/[a-c].yaml | specs/-.yaml | false", "specs/[b-c].yaml | specs/a.yaml | false",
+         "specs/[a-b].yaml | specs/c.yaml | false", "specs/[ab].yaml | specs/b.yaml | true",
+         "specs/[a-].yaml | specs/-.yaml | true", "specs/order* | specs/order-api | true",
+         "{a,b,c,d}/{e,f,g,h}.yaml | d/h.yaml | true"})
    void wildcardsClassesEscapesAndGroupsMatchAsAGlob(String pattern, String path, boolean matches) {
       assertEquals(matches, new ContractFilePattern(pattern).matches(path));
    }
 
    @ParameterizedTest
    @ValueSource(strings = {"specs/[a-c.yaml", "specs/[].yaml", "specs/[z-a].yaml", "specs/\\", "{a,{b,c}}/x.yaml",
-         "{a,b,c,d,e}/{a,b,c,d}.yaml"})
+         "{{a,b}}/x.yaml", "{a,b,c,d,e}/{a,b,c,d}.yaml"})
    void aClassOrGroupLeftOpenOrStandingForTooManyGlobsIsRefused(String pattern) {
       assertEquals(pattern,
             assertThrows(ContractFilePatternInvalid.class, () -> new ContractFilePattern(pattern)).text());
@@ -91,5 +97,6 @@ class ContractFilePatternTest {
       assertEquals(OPENAPI.hashCode(), new ContractFilePattern("**/openapi.{yaml,json}").hashCode());
       assertEquals("**/openapi.{yaml,json}", OPENAPI.toString());
       assertFalse(OPENAPI.equals(new ContractFilePattern("**/openapi.yaml")));
+      assertNotEquals(OPENAPI.hashCode(), new ContractFilePattern("**/openapi.yaml").hashCode());
    }
 }

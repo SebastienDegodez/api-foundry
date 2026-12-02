@@ -65,7 +65,7 @@ record FileGlob(List<GlobToken> tokens) {
          return List.of(text);
       }
       int close = text.indexOf('}', open);
-      if (close < 0 || text.substring(open + 1, close).indexOf('{') >= 0) {
+      if (close == -1 || text.substring(open + 1, close).indexOf('{') >= 0) {
          throw new IllegalArgumentException("a group {a,b} is closed by } and holds no group");
       }
       List<String> rests = alternatives(text.substring(close + 1), limit);

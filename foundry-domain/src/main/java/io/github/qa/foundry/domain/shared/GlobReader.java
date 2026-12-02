@@ -50,7 +50,7 @@ final class GlobReader {
 
    private GlobToken characterClass() {
       int close = text.indexOf(']', position);
-      if (close < 0) {
+      if (close == -1) {
          throw new IllegalArgumentException("a character class is closed by ]");
       }
       String body = text.substring(position, close);
