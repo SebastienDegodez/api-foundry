@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.proposal.command;
 
+import io.github.qa.foundry.application.proposal.port.DecisionClock;
+import io.github.qa.foundry.application.proposal.port.DecisionJournal;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
@@ -12,7 +14,8 @@ public final class AcceptItemHandler {
    private final ProposalRepository proposals;
    private final UnitOfWork unitOfWork;
 
-   public AcceptItemHandler(ProposalRepository proposals, UnitOfWork unitOfWork) {
+   public AcceptItemHandler(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
+         DecisionClock clock) {
       this.proposals = proposals;
       this.unitOfWork = unitOfWork;
    }

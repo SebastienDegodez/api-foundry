@@ -5,6 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.proposal.command.RejectItem;
+import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
+import io.github.qa.foundry.application.proposal.port.DecisionClock;
+import io.github.qa.foundry.application.proposal.port.DecisionJournal;
+import io.github.qa.foundry.domain.proposal.DecisionReason;
+import io.github.qa.foundry.domain.proposal.ProposalItemDecided;
+import io.github.qa.foundry.domain.proposal.Reviewer;
+import java.time.Instant;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
@@ -22,6 +30,7 @@ import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.function.Executable;
@@ -52,12 +61,29 @@ class AbsentProposalTest {
       throw new AssertionError("nothing is committed for an absent proposal");
    };
 
+   private static final DecisionJournal NOTHING_JOURNALED = new DecisionJournal() {
+      @Override
+      public void record(TeamSpaceId teamSpaceId, ProposalItemDecided decided) {
+         throw new AssertionError("nothing is journaled for an absent proposal");
+      }
+
+      @Override
+      public List<ProposalItemDecided> decisions(TeamSpaceId teamSpaceId) {
+         return List.of();
+      }
+   };
+   private static final DecisionClock ANY_TIME = () -> Instant.parse("2026-11-16T10:30:00Z");
+
    static Stream<Arguments> useCases() {
       ReviewItemKey key = new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"));
       return Stream.of(
             Arguments.of("AcceptItem",
-                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL, NOTHING_COMMITTED)
-                        .handle(new AcceptItem(ABSENT, TEAM_SPACE, key)))),
+                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_JOURNALED, ANY_TIME)
+                        .handle(new AcceptItem(ABSENT, TEAM_SPACE, key, new Reviewer("Claire"))))),
+            Arguments.of("RejectItem",
+                  attempt(() -> new RejectItemHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_JOURNALED, ANY_TIME)
+                        .handle(new RejectItem(ABSENT, TEAM_SPACE, key, new Reviewer("Karim"),
+                              new DecisionReason("doublon"))))),
             Arguments.of("ApproveProposal",
                   attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED)
                         .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),

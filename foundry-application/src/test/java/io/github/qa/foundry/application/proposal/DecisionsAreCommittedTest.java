@@ -2,7 +2,13 @@ package io.github.qa.foundry.application.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
+import io.github.qa.foundry.application.proposal.command.RejectItem;
+import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
+import io.github.qa.foundry.domain.proposal.DecisionReason;
+import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
@@ -48,13 +54,23 @@ class DecisionsAreCommittedTest {
    }
 
    static Stream<Arguments> decisions() {
-      UseCaseDecision accept = (proposals, unitOfWork, proposal) -> new AcceptItemHandler(proposals, unitOfWork)
-            .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES));
+      UseCaseDecision accept = (proposals, unitOfWork,
+            proposal) -> new AcceptItemHandler(proposals, unitOfWork, new InMemoryDecisionJournal(),
+                  new FixedDecisionClock())
+                  .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Claire")));
+      UseCaseDecision reject = (proposals, unitOfWork,
+            proposal) -> new RejectItemHandler(proposals, unitOfWork, new InMemoryDecisionJournal(),
+                  new FixedDecisionClock())
+                  .handle(new RejectItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Karim"),
+                        new DecisionReason("doublon")));
       UseCaseDecision approve = (proposals, unitOfWork, proposal) -> {
-         proposal.accept(LIST_PASTRIES);
+         new AcceptItemHandler(proposals, decided -> {
+         }, new InMemoryDecisionJournal(), new FixedDecisionClock())
+               .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Claire")));
          new ApproveProposalHandler(proposals, unitOfWork).handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
-      return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("ApproveProposal", approve));
+      return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("RejectItem", reject),
+            Arguments.of("ApproveProposal", approve));
    }
 
    @ParameterizedTest(name = "{0}")
