@@ -5,16 +5,17 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A scenario of a feature file as Test design reads it (E1.3): its reference,
- * its name, the operation its {@code @operation:VERB_/path} tag names if any,
- * its step texts and the rows of its {@code Examples} tables.
+ * A scenario of a feature file as Test design reads it (E1.3): its heading, its
+ * reference, its name and the operation its {@code @operation:VERB_/path} tag
+ * names if any, and its outline, its step texts and the rows of its
+ * {@code Examples} tables.
  */
-public record Scenario(ScenarioReference reference, String name, Optional<OperationKey> taggedOperation,
-      List<String> steps, ScenarioRows rows) {
+public record Scenario(ScenarioHeading heading, ScenarioOutline outline) {
    private static final String OPERATION_TAG = "@operation:";
 
-   public Scenario {
-      steps = List.copyOf(steps);
+   public Scenario(ScenarioReference reference, String name, Optional<OperationKey> taggedOperation, List<String> steps,
+         ScenarioRows rows) {
+      this(new ScenarioHeading(new ScenarioTitle(reference, name), taggedOperation), new ScenarioOutline(steps, rows));
    }
 
    /**
@@ -23,6 +24,28 @@ public record Scenario(ScenarioReference reference, String name, Optional<Operat
     */
    public static Scenario of(String feature, String name, List<String> tags, List<String> steps, ScenarioRows rows) {
       return new Scenario(ScenarioReference.of(feature, name), name, operationTag(tags), steps, rows);
+   }
+
+   public ScenarioReference reference() {
+      return heading.reference();
+   }
+
+   /** Its name as the feature file writes it. */
+   public String name() {
+      return heading.name();
+   }
+
+   /** The operation its {@code @operation:} tag names, if any. */
+   public Optional<OperationKey> taggedOperation() {
+      return heading.taggedOperation();
+   }
+
+   public List<String> steps() {
+      return outline.steps();
+   }
+
+   public ScenarioRows rows() {
+      return outline.rows();
    }
 
    /**
