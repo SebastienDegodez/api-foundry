@@ -12,6 +12,11 @@ import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.CorrectItem;
 import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
 import io.github.qa.foundry.domain.proposal.Correction;
+import io.github.qa.foundry.domain.proposal.ConformanceFindings;
+import io.github.qa.foundry.domain.proposal.ExampleEditing;
+import io.github.qa.foundry.domain.proposal.ValueEdit;
+import io.github.qa.foundry.application.proposal.query.ValidateEditedValue;
+import io.github.qa.foundry.application.proposal.query.ValidateEditedValueHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItem;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
@@ -113,9 +118,13 @@ class AbsentProposalTest {
                               new DecisionReason("doublon"))))),
             Arguments.of("CorrectItem",
                   attempt(() -> new CorrectItemHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_JOURNALED, ANY_TIME,
-                        (files, item, correction) -> files)
+                        new ExampleEditing((delivery, item, edit) -> ConformanceFindings.none(),
+                              (files, item, correction) -> files))
                         .handle(new CorrectItem(ABSENT, TEAM_SPACE, key, new Reviewer("Claire"),
                               new Correction("request.body.price", "0.10"))))),
+            Arguments.of("ValidateEditedValue", attempt(() -> new ValidateEditedValueHandler(NO_PROPOSAL,
+                  (delivery, item, edit) -> ConformanceFindings.none())
+                  .handle(new ValidateEditedValue(ABSENT, TEAM_SPACE, key, new ValueEdit("request.body.size", "XL"))))),
             Arguments.of("ApproveProposal",
                   attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_LEAVES)
                         .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),

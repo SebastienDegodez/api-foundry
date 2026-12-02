@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * reaches, since its proposals come from GenerateExamples.
  */
 class ProposalTest {
+   private static final ValueConformance CONFORMING = (delivery, key, edit) -> ConformanceFindings.none();
    private static final ProposalId PROPOSAL = new ProposalId("proposal-1");
    private static final TeamSpaceId TEAM_SPACE = new TeamSpaceId("default");
    private static final ReviewItemKey READ_PASTRY = key("GET /pastry/{name}");
@@ -112,7 +113,7 @@ class ProposalTest {
       };
 
       assertThrows(CorrectedPathNotWritable.class,
-            () -> proposal.correct(READ_PASTRY, correction, CLAIRE_AT_10_42, refusing));
+            () -> proposal.correct(READ_PASTRY, correction, CLAIRE_AT_10_42, new ExampleEditing(CONFORMING, refusing)));
       List<String> told = new ArrayList<>();
       proposal.describeTo(new ProposalDescription() {
          @Override
@@ -132,8 +133,8 @@ class ProposalTest {
       proposal.decide(READ_PASTRY, BY_CLAIRE);
 
       ProposalItemDecided decided = proposal.correct(READ_PASTRY, new Correction("request.body.price", "0.10"),
-            CLAIRE_AT_10_42, (files, key, corrected) -> new ProposedFiles(
-                  List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10"))));
+            CLAIRE_AT_10_42, new ExampleEditing(CONFORMING, (files, key, corrected) -> new ProposedFiles(
+                  List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10")))));
 
       assertEquals(Verdict.corrected(new DecisionReason("request.body.price: 0.01 → 0.10")),
             decided.ruling().verdict());

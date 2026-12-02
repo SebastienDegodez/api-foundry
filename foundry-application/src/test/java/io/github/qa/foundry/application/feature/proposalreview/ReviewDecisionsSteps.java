@@ -36,6 +36,8 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.CorrectedValueNotTraced;
 import io.github.qa.foundry.domain.proposal.Correction;
+import io.github.qa.foundry.domain.proposal.ConformanceFindings;
+import io.github.qa.foundry.domain.proposal.ExampleEditing;
 import io.github.qa.foundry.domain.proposal.Decision;
 import io.github.qa.foundry.domain.proposal.VerdictKind;
 import io.github.qa.foundry.domain.proposal.DecisionReason;
@@ -77,7 +79,7 @@ public class ReviewDecisionsSteps {
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save, journal, clock);
    private final RejectItemHandler rejectItem = new RejectItemHandler(proposals, proposals::save, journal, clock);
    private final CorrectItemHandler correctItem = new CorrectItemHandler(proposals, proposals::save, journal, clock,
-         examples);
+         new ExampleEditing((delivery, key, edit) -> ConformanceFindings.none(), examples));
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
          DeliveryGates.gate(examples, new ScriptedDeliveryChecks()));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);

@@ -1,6 +1,7 @@
 package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.domain.proposal.Correction;
+import io.github.qa.foundry.domain.proposal.ValueEdit;
 import jakarta.ws.rs.BadRequestException;
 import java.util.Optional;
 
@@ -24,6 +25,23 @@ public record ItemCorrection(String operation, String itemName, String path, Str
       return Optional.ofNullable(body).filter(given -> given(given.path()) && given(given.value()))
             .map(given -> new Correction(given.path(), given.value()))
             .orElseThrow(() -> new BadRequestException("path and a non-blank value are required"));
+   }
+
+   /**
+    * The decided item of a body, which may be absent: a bad request then (400).
+    */
+   static ItemDecision itemOf(ItemCorrection body) {
+      return Optional.ofNullable(body).map(given -> given.item()).orElse(null);
+   }
+
+   /**
+    * The value as the person typed it so far (E5.5): its path is required (400),
+    * its value may be empty, the field emptied.
+    */
+   static ValueEdit edit(ItemCorrection body) {
+      return Optional.ofNullable(body).filter(given -> given(given.path()))
+            .map(given -> new ValueEdit(given.path(), given.value()))
+            .orElseThrow(() -> new BadRequestException("path is required"));
    }
 
    private static boolean given(String text) {

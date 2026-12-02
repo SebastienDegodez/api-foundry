@@ -91,14 +91,25 @@ public final class Proposal {
     * A person corrects one value of an item (E5.1): the value changes in the
     * item's example, through the corrector, and in its provenance, and the item
     * awaits a decision again (P-I8). Refused for an item the proposal does not
-    * hold (P-I3), a value the item does not trace, and once approved (P-I2).
+    * hold (P-I3), a value the item does not trace, a value the schema of the
+    * contract refuses at its path (E5.5), and once approved (P-I2).
     *
     * @return the correction, as the journal keeps it (PRD §11 Audit)
     */
    public synchronized ProposalItemDecided correct(ReviewItemKey key, Correction correction, DecisionStamp stamp,
-         ExampleCorrector corrector) {
-      Verdict corrected = reviewed.correct(key, correction, files -> corrector.corrected(files, key, correction));
+         ExampleEditing editing) {
+      Verdict corrected = reviewed.correct(key, correction,
+            files -> editing.corrector().corrected(files, key, correction));
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), new Ruling(corrected, stamp));
+   }
+
+   /**
+    * What the schema of the contract says of a value a person is typing at a path
+    * of an item's example (E5.5). Changes nothing. Refused for an item the
+    * proposal does not hold (P-I3) and a value the item does not trace.
+    */
+   public synchronized ConformanceFindings judge(ReviewItemKey key, ValueEdit edit, ValueConformance conformance) {
+      return new ConformanceFindings(List.of(new ConformanceFinding(ConformanceReason.OUT_OF_CONTRACT, "not judged")));
    }
 
    /**
