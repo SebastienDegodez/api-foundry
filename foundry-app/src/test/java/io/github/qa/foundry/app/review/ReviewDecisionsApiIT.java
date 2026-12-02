@@ -92,11 +92,12 @@ class ReviewDecisionsApiIT {
       String proposal = generated();
 
       correct(proposal,
-            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.price", "value", "12 monkeys"))
+            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.description", "value",
+                  "12 monkeys"))
             .statusCode(200).body("items.find { it.itemName == '" + MINIMUM
-                  + "' }.values.find { it.path == 'request.body.price' }.value", equalTo("12 monkeys"));
+                  + "' }.values.find { it.path == 'request.body.description' }.value", equalTo("12 monkeys"));
 
-      assertEquals("12 monkeys", example(proposal).at("/request/body/price").asText());
+      assertEquals("12 monkeys", example(proposal).at("/request/body/description").asText());
    }
 
    @Test

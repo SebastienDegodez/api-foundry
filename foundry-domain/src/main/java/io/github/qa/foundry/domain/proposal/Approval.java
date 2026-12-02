@@ -35,6 +35,14 @@ final class Approval {
       return draft.candidate(filter, rejected, generated);
    }
 
+   /**
+    * What the contract says of an edited value in the example of an item, read on
+    * the draft's files and contract (E5.5).
+    */
+   ConformanceFindings judge(ReviewItemKey key, ValueEdit edit, ValueConformance conformance) {
+      return conformance.judge(draft.proposed(), key, edit);
+   }
+
    /** The files of the draft rewritten by a correction (P-I8). */
    void correct(UnaryOperator<ProposedFiles> rewrite) {
       draft = draft.corrected(rewrite);

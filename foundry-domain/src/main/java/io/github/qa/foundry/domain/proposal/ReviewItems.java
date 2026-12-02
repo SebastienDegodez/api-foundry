@@ -28,6 +28,10 @@ final class ReviewItems {
       return item(key).reasonFor(correction);
    }
 
+   void requireTraced(ReviewItemKey key, CorrectedPath path) {
+      item(key).requireTraced(path);
+   }
+
    void correct(ReviewItemKey key, Correction correction) {
       item(key).correct(correction);
    }

@@ -61,6 +61,10 @@ import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
 import io.github.qa.foundry.infrastructure.yaml.YamlExampleCorrector;
+import io.github.qa.foundry.infrastructure.checks.ContractValueConformance;
+import io.github.qa.foundry.application.proposal.query.ValidateEditedValueHandler;
+import io.github.qa.foundry.domain.proposal.ExampleEditing;
+import io.github.qa.foundry.domain.proposal.ValueConformance;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
@@ -462,14 +466,32 @@ public class FoundryApp {
    }
 
    /**
-    * A correction of an item, written into its example by the YAML corrector of
-    * APIExamples files (E5.1).
+    * A correction of an item, held against the schema of the contract (E5.5), then
+    * written into its example by the YAML corrector of APIExamples files (E5.1).
     */
    @Produces
    @Singleton
    CorrectItemHandler correctItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
-         DecisionClock clock) {
-      return new CorrectItemHandler(proposals, unitOfWork, journal, clock, new YamlExampleCorrector());
+         DecisionClock clock, ValueConformance valueConformance) {
+      return new CorrectItemHandler(proposals, unitOfWork, journal, clock,
+            new ExampleEditing(valueConformance, new YamlExampleCorrector()));
+   }
+
+   /**
+    * The schema of the contract an edited value is held against, read by
+    * swagger-parser and checked by networknt json-schema-validator (E5.5).
+    */
+   @Produces
+   @Singleton
+   ValueConformance valueConformance() {
+      return new ContractValueConformance();
+   }
+
+   /** What the contract says of a value a person is typing (E5.5). */
+   @Produces
+   @Singleton
+   ValidateEditedValueHandler validateEditedValue(ProposalRepository proposals, ValueConformance valueConformance) {
+      return new ValidateEditedValueHandler(proposals, valueConformance);
    }
 
    /**

@@ -27,6 +27,10 @@ final class ReviewMaterial {
       return items.reasonFor(key, correction);
    }
 
+   void requireTraced(ReviewItemKey key, CorrectedPath path) {
+      items.requireTraced(key, path);
+   }
+
    void correct(ReviewItemKey key, Correction correction) {
       items.correct(key, correction);
    }

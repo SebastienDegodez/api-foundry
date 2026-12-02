@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * reaches, since its proposals come from GenerateExamples.
  */
 class ProposalTest {
+   private static final ValueConformance CONFORMING = (delivery, key, edit) -> ConformanceFindings.none();
    private static final ProposalId PROPOSAL = new ProposalId("proposal-1");
    private static final TeamSpaceId TEAM_SPACE = new TeamSpaceId("default");
    private static final ReviewItemKey READ_PASTRY = key("GET /pastry/{name}");
@@ -124,7 +125,7 @@ class ProposalTest {
       };
 
       assertThrows(CorrectedPathNotWritable.class,
-            () -> proposal.correct(READ_PASTRY, correction, CLAIRE_AT_10_42, refusing));
+            () -> proposal.correct(READ_PASTRY, correction, CLAIRE_AT_10_42, new ExampleEditing(CONFORMING, refusing)));
       List<String> told = new ArrayList<>();
       proposal.describeTo(new ProposalDescription() {
          @Override
@@ -144,12 +145,77 @@ class ProposalTest {
       proposal.decide(READ_PASTRY, BY_CLAIRE);
 
       ProposalItemDecided decided = proposal.correct(READ_PASTRY, new Correction("request.body.price", "0.10"),
-            CLAIRE_AT_10_42, (files, key, corrected) -> new ProposedFiles(
-                  List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10"))));
+            CLAIRE_AT_10_42, new ExampleEditing(CONFORMING, (files, key, corrected) -> new ProposedFiles(
+                  List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "price: 0.10")))));
 
       assertEquals(Verdict.corrected(new DecisionReason("request.body.price: 0.01 → 0.10")),
             decided.ruling().verdict());
       assertEquals(1, proposal.pendingCount());
+   }
+
+   @Test
+   void aCorrectionTheContractRefusesChangesNeitherTheItemNorItsFilesNorAsksTheCorrector() {
+      Proposal proposal = submit(pricedAt("0.01"));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      ConformanceFindings outOfEnum = new ConformanceFindings(
+            List.of(new ConformanceFinding(ConformanceReason.OUT_OF_ENUM, "S, M, L")));
+      List<ValueEdit> asked = new ArrayList<>();
+      ValueConformance refusing = (delivery, key, edit) -> {
+         asked.add(edit);
+         return outOfEnum;
+      };
+      ExampleCorrector untouched = (files, key, corrected) -> {
+         throw new AssertionError("a value out of contract is never written");
+      };
+
+      CorrectedValueOutOfContract refusal = assertThrows(CorrectedValueOutOfContract.class,
+            () -> proposal.correct(READ_PASTRY, new Correction("request.body.price", "XL"), CLAIRE_AT_10_42,
+                  new ExampleEditing(refusing, untouched)));
+
+      assertEquals("request.body.price", refusal.path());
+      assertSame(outOfEnum, refusal.findings());
+      assertEquals(List.of(new ValueEdit("request.body.price", "XL")), asked);
+      assertEquals(0, proposal.pendingCount());
+   }
+
+   @Test
+   void judgesAnEditedValueOnTheContractAndFilesOfTheProposalWithoutChangingIt() {
+      SourceContract contract = new SourceContract("api-pastry-2.0.yaml", "openapi: 3.0.3");
+      Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE, new ProposedDelivery(CONTENT, Optional.of(contract)),
+            List.of(pricedAt("0.01")), List.of(), List.of());
+      ConformanceFindings required = new ConformanceFindings(
+            List.of(new ConformanceFinding(ConformanceReason.REQUIRED_FIELD, (String) null)));
+      List<String> asked = new ArrayList<>();
+
+      ConformanceFindings found = proposal.judge(READ_PASTRY, new ValueEdit("request.body.price", null),
+            (delivery, key, edit) -> {
+               asked.add(delivery.contract().orElseThrow().path().value() + " " + delivery.files().stream().count()
+                     + " " + key.itemName().value() + " " + edit.value().isEmpty());
+               return required;
+            });
+
+      assertSame(required, found);
+      assertEquals(new ConformanceDetail("", ""), found.findings().get(0).detail());
+      assertEquals(List.of("api-pastry-2.0.yaml 1 nominal true"), asked);
+      assertEquals(1, proposal.pendingCount());
+   }
+
+   @Test
+   void judgingAValueTheItemDoesNotTraceIsRefused() {
+      Proposal proposal = submit(pricedAt("0.01"));
+
+      CorrectedValueNotTraced refusal = assertThrows(CorrectedValueNotTraced.class,
+            () -> proposal.judge(READ_PASTRY, new ValueEdit("request.body.size", "XL"), CONFORMING));
+
+      assertEquals("request.body.size", refusal.path());
+   }
+
+   @ParameterizedTest(name = "[{0}] is empty: {1}")
+   @CsvSource(value = {"'', true", "'   ', true", "0, false", "' XL ', false"})
+   void anEditedValueIsEmptyWhenItHoldsOnlyBlanks(String typed, boolean empty) {
+      assertEquals(empty, new EditedValue(typed).isEmpty());
+      assertTrue(new EditedValue(null).isEmpty());
+      assertTrue(ConformanceFindings.none().conforms());
    }
 
    @Test
@@ -490,6 +556,11 @@ class ProposalTest {
                   .stream()
                   .map(check -> check == failed ? new CheckResult(check, List.of(finding)) : CheckResult.passed(check))
                   .toList());
+   }
+
+   private static ReviewItem pricedAt(String price) {
+      return ReviewItem.pending(READ_PASTRY, new Provenance("nominal", Optional.empty(),
+            new ItemValues(List.of(new ValueProvenance("request.body.price", price, "contract")), List.of())));
    }
 
    private static Proposal submit(ReviewItem... items) {

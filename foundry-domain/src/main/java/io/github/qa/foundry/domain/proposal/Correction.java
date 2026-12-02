@@ -29,8 +29,12 @@ public record Correction(CorrectedPath path, CorrectedValue value) {
     * trace that path.
     */
    DecisionReason reasonFrom(ItemValues traced) {
-      return traced.values().stream().filter(path::names).findFirst()
-            .map(previous -> new DecisionReason(path.text() + ": " + previous.value() + " → " + value.text()))
-            .orElseThrow(() -> new CorrectedValueNotTraced(path.text()));
+      ValueProvenance previous = path.tracedIn(traced);
+      return new DecisionReason(path.text() + ": " + previous.value() + " → " + value.text());
+   }
+
+   /** This correction as the edit the contract holds it against (E5.5). */
+   ValueEdit edit() {
+      return new ValueEdit(path, new EditedValue(value.text()));
    }
 }

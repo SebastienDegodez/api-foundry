@@ -75,12 +75,15 @@
     }
   }
 
+  // Whether the action went through; a refusal is shown with its message.
   async function attempt(action) {
     try {
       await action();
       refusal = '';
+      return true;
     } catch (error) {
       refusal = error.message;
+      return false;
     }
   }
 
@@ -105,6 +108,12 @@
   function decide(kind, item, details = {}) {
     return attempt(async () => show(await api.post(proposalPath(proposal.proposalId, `items/${kind}`),
       { operation: item.operation, itemName: item.itemName, ...details })));
+  }
+
+  // What the contract says of a value typed in the example editor (E5.5).
+  function validate(item, path, value) {
+    return api.post(proposalPath(proposal.proposalId, 'items/validation'),
+      { operation: item.operation, itemName: item.itemName, path, value });
   }
 
   function approve() {
@@ -221,7 +230,7 @@
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
-        onDecide={decide} onApprove={approve} onPreview={() => (screen = 'preview')} />
+        onDecide={decide} onValidate={validate} onApprove={approve} onPreview={() => (screen = 'preview')} />
     {/if}
     {#if proposal && screen === 'preview'}
       <Preview {api} {label} {labels} proposalId={proposal.proposalId} approved={proposal.approved}

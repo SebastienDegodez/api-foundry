@@ -14,12 +14,14 @@ import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 
 import io.github.qa.foundry.domain.proposal.CorrectedPathNotWritable;
 import io.github.qa.foundry.domain.proposal.CorrectedValueNotTraced;
+import io.github.qa.foundry.domain.proposal.CorrectedValueOutOfContract;
 import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
 import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleInvalid;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
 import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
+import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
@@ -305,6 +307,18 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> correctedPathNotWritable(CorrectedPathNotWritable refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "CorrectedPathNotWritable", refusal.path()));
+   }
+
+   /**
+    * A correction whose value the schema of the contract refuses at its path
+    * (E5.5): the message names the path and why.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> correctedValueOutOfContract(CorrectedValueOutOfContract refusal, HttpHeaders headers) {
+      Language language = Messages.of(headers);
+      String why = refusal.findings().stream().map(finding -> ConformanceView.message(finding, language))
+            .collect(Collectors.joining("; "));
+      return answer(422, Messages.refusal(headers, "CorrectedValueOutOfContract", refusal.path(), why));
    }
 
    @ServerExceptionMapper

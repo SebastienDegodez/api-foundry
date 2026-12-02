@@ -35,14 +35,25 @@ final class ReviewedContent {
     * its example rewritten before anything changes, so a refusal leaves the
     * proposal as it was.
     */
-   Verdict correct(ReviewItemKey key, Correction correction, UnaryOperator<ProposedFiles> rewrite) {
+   Verdict correct(ReviewItemKey key, Correction correction, ValueConformance conformance,
+         UnaryOperator<ProposedFiles> rewrite) {
       if (approval.isApproved()) {
          throw new ProposalAlreadyApproved();
       }
       DecisionReason reason = material.reasonFor(key, correction);
+      approval.judge(key, correction.edit(), conformance).requireConforming(correction.path());
       approval.correct(rewrite);
       material.correct(key, correction);
       return Verdict.corrected(reason);
+   }
+
+   /**
+    * What the contract says of a value typed at a path the item traces (E5.5);
+    * changes nothing.
+    */
+   ConformanceFindings judge(ReviewItemKey key, ValueEdit edit, ValueConformance conformance) {
+      material.requireTraced(key, edit.path());
+      return approval.judge(key, edit, conformance);
    }
 
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {

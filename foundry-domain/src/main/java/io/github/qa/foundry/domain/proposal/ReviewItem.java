@@ -46,6 +46,10 @@ public final class ReviewItem {
       return proposed.reasonFor(correction);
    }
 
+   void requireTraced(CorrectedPath path) {
+      proposed.requireTraced(path);
+   }
+
    /**
     * A person corrects one value of the item: the item awaits a decision again
     * (P-I8, E5.1).

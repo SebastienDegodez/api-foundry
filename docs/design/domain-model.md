@@ -253,7 +253,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `EditExample` | QA, contract owner | `Proposal` | Live schema validation of an edited example; a correction creates a new revision (`SubmitProposal`, `AcceptItem`, `RejectItem`, `CorrectItem` and `ApproveProposal` are decided, [proposal.md](../architecture/proposal.md)) | E5.5 |
+| `EditExample` | QA, contract owner | `Proposal` | A correction creates a new revision (`SubmitProposal`, `AcceptItem`, `RejectItem`, `CorrectItem` and `ApproveProposal` are decided, and so is the live schema validation of an edited value, `ValidateEditedValue`, [proposal.md](../architecture/proposal.md)) | E5.5 |
 | `ApplyAutoDecisionPolicy` | Engine | `Proposal` | Automatic acceptance above the threshold when a team rule allows it | E4.3, E4.6 |
 | `RevertAutoDecision` | QA | `Proposal` | Automatic decision reverted; approval withdrawn | E4.3 |
 | `RunPreDeliveryChecks` | Engine, CLI | `Proposal` | Compatibility (the five checks of E1.10 are decided by story #21: gateway `DeliveryChecks`, [proposal.md](../architecture/proposal.md)) | E1.14 |
