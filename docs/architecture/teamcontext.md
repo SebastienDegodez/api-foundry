@@ -2,7 +2,7 @@
 
 Context: Team context (`teamcontext`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/teamcontext.md](../domain/event-model/teamcontext.md).
 
-Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7), in story #16 the examples mode (key `examples`, E1.16) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation); everything it reads belongs to one team space.
+Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7), in story #16 the examples mode (key `examples`, E1.16) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation); in story #18 the section `gherkin` of `.foundry/mappings.yaml` (E1.3, §14); everything it reads belongs to one team space.
 
 ## Where the team folder comes from
 
@@ -19,6 +19,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ExamplesMode` | `domain.shared` | one of `required-only`, `complete` (key `examples`) | `complete` when the configuration names none; any other value is refused with `ExamplesModeNotSupported`. Shared kernel: Team context reads it, Test design applies it (story #16). | E1.16 |
 | `PrLanguage` | `domain.teamcontext` | one of `fr`, `en` | The languages of PRD §11 Languages; `en` when the configuration names none. Any other value is refused with `PrLanguageNotSupported`. | §11 Languages |
 | `DictionaryName` | `domain.teamcontext` | the dictionary file name (`iban-fr.csv`) | Not blank. | §10, §11 Isolation |
+| `GherkinMappings` | `domain.teamcontext` | the section `gherkin` of `.foundry/mappings.yaml`: its `scenarios` (each a `ref` and an `operation`) and its `steps` (each a `pattern` and an `operation`), as `GherkinMapping` values in file order | Each `GherkinMapping` has a non-blank source (the `ref` or the `pattern`) and an `OperationKey`. No section, or no file: no mapping (tags still link). | E1.3, §10, §14 |
 
 ## Use cases
 
@@ -28,6 +29,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `RetrieveTeamSettings` | Query, Read Model `TeamSettings` | `application.teamcontext.query` | `TeamFolder` | E1.7, E1.16, §10, §11 Languages |
 | `RetrieveGenerationSeed` | Query (published), Read Model `GenerationSeed` | `application.teamcontext.api` | `TeamFolder` | E1.7 (FR-107) |
 | `RetrieveGenerationSettings` | Query (published), Read Model `GenerationSettings` | `application.teamcontext.api` | `TeamFolder` | E1.7, E1.16, §9 (story #16) |
+| `RetrieveGherkinMappings` | Query (published), Read Model `MappedScenarios` | `application.teamcontext.api` | `TeamMappings` | E1.3, §14 (story #18) |
 
 Each takes the `TeamSpaceId` of the caller and reads only that team space's folder: the content of another team space is never reachable through them (AC-01).
 
@@ -39,6 +41,8 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | --- | --- | --- | --- |
 | `RetrieveGenerationSeed` | none in production since story #16 (kept: additions only) | `TeamSpaceId` | `GenerationSeed`, a published record holding the team's `Seed` (shared kernel); refuses with `SeedMissing` (file, key) when the configuration has none |
 | `RetrieveGenerationSettings` | Test design (`GenerateExamples`) | `TeamSpaceId` | `GenerationSettings`: the `Seed` and the `ExamplesMode` (shared kernel) and the language as text (`fr`, `en`: the PR language until the space has a language and a country of its own); refuses with `SeedMissing` like `RetrieveGenerationSeed` |
+
+| `RetrieveGherkinMappings` | Test design (`GenerateExamplesFromScenarios`, `TraceScenarios`) | `TeamSpaceId` | `MappedScenarios`: the reference mappings and the pattern mappings, each a source as text and an `OperationKey` (shared kernel), in file order |
 
 `generators.format` v1 (rank 5 of PRD §9) draws its values from this seed (story #16). Later consumers: a team-context snapshot (dictionaries rank 3 with #55, memory rank 4) extends the same package. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
 
@@ -55,6 +59,8 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `TeamFolder` | Application, `application.teamcontext.port` | « Read the `.foundry/` folder of this team space: its configuration, the names of its dictionaries. » No file-system or YAML type in its signature. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/config.yaml` with Jackson YAML (keys `seed`, `prLanguage`, `examples`) and lists the `.csv`, `.yaml` and `.yml` files of `dictionaries/` in name order. A team space reaches only its own folder: the `TeamSpaceId` is a slug (`domain.shared`), so no path can leave the directory. |
+
+| `TeamMappings` | Application, `application.teamcontext.port` | « Read the Gherkin mappings of this team space. » Returns `GherkinMappings`. A gateway of its own, beside `TeamFolder`, because only the Gherkin generation reads `mappings.yaml`; the flow → contract section (E2.4) will be read by the same gateway. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/mappings.yaml` with Jackson YAML, section `gherkin`, lists `scenarios` (`ref`, `operation`) and `steps` (`pattern`, `operation`). |
 
 ## Components
 
@@ -73,4 +79,7 @@ flowchart LR
   RetrieveGenerationSettings[RetrieveGenerationSettings: Query] --> TeamFolder
   RetrieveGenerationSettings --> GenerationSettings[GenerationSettings: Read Model]
   TeamConfiguration --> ExamplesMode[ExamplesMode: Value Object]
+  RetrieveGherkinMappings[RetrieveGherkinMappings: Query] --> TeamMappings[TeamMappings: Gateway]
+  TeamMappings --> GherkinMappings[GherkinMappings: Value Object]
+  RetrieveGherkinMappings --> MappedScenarios[MappedScenarios: Read Model]
 ```

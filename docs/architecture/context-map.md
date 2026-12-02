@@ -9,9 +9,9 @@ Delivery is one of them: in story #23 the ZIP of an approved proposal is a read 
 
 | Context | Package | Subdomain | Why this type | Own terms | Since |
 | --- | --- | --- | --- | --- | --- |
-| Test design | `design` | Core | Named techniques and value resolution are the reason the product exists (E1.2, E1.8, §9) | Contract document, REST contract, operation, example, technique, value origin, examples file | #23 |
+| Test design | `design` | Core | Named techniques and value resolution are the reason the product exists (E1.2, E1.8, §9) | Contract document, REST contract, operation, example, technique, value origin, examples file, feature document, scenario, scenario reference, step pattern, scenario link, scenario coverage | #23 |
 | Proposal and decision | `proposal` | Supporting | Principle 1 (nothing leaves without human validation) is mandatory, but review mechanics do not differentiate the product (E1.5) | Proposal, proposed file, review item, decision, pending item, approval, approved snapshot, examples archive | #23 |
-| Team context | `teamcontext` | Supporting | The team's settings and values make each team's output its own (§10, E1.7), but reading a folder does not differentiate the product | Team folder, team configuration, seed, PR language, dictionary | #32 |
+| Team context | `teamcontext` | Supporting | The team's settings and values make each team's output its own (§10, E1.7), but reading a folder does not differentiate the product | Team folder, team configuration, seed, PR language, dictionary, Gherkin mappings | #32 |
 
 Shared kernel `domain.shared`, owned jointly by every context:
 
@@ -39,8 +39,9 @@ Story #32 makes the team space a real partition without a Team spaces context: n
 ```mermaid
 graph LR
   OAS["OpenAPI document<br/>(external, read by a parser)"] -->|"Anti-Corruption Layer: ContractReader"| TD["Test design<br/>Core"]
+  FEAT[".feature files<br/>(external, read by io.cucumber:gherkin)"] -->|"Anti-Corruption Layer: ScenarioReader"| TD
   PR["Proposal and decision<br/>Supporting"] -->|"Open Host Service / Published Language: SubmitProposal"| TD
-  TC["Team context<br/>Supporting"] -->|"Open Host Service / Published Language: RetrieveGenerationSettings"| TD
+  TC["Team context<br/>Supporting"] -->|"Open Host Service / Published Language: RetrieveGenerationSettings, RetrieveGherkinMappings"| TD
   FOLDER[".foundry/ folder<br/>(external, read from disk)"] -->|"Anti-Corruption Layer: TeamFolder"| TC
   SK["Shared Kernel<br/>TeamSpaceId, OperationKey, Seed, ExamplesMode, AlgorithmRef"] -.- TD
   SK -.- PR
@@ -52,9 +53,10 @@ Arrows point from upstream to downstream.
 | Upstream → downstream | Pattern | Why |
 | --- | --- | --- |
 | OpenAPI document → Test design | Anti-Corruption Layer | Test design is Core: no parser type enters it. The `ContractReader` gateway translates an OpenAPI 3.x document into the design's own contract model and refuses any other contract kind (E1.11). |
+| `.feature` files → Test design | Anti-Corruption Layer | The `ScenarioReader` gateway translates the Gherkin of a feature file (`io.cucumber:gherkin`) into Test design's `Scenario` values; no Cucumber message type enters the core. The files are only read, never written (story #18). |
 | Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile`, `ReviewItemDraft`, `ValueDraft` and `NoteDraft`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
-| Team context → Test design | Customer/Supplier through an Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Test design (Core) needs the team's seed, examples mode and language before it generates (E1.7, E1.16, §9). Team context publishes `RetrieveGenerationSettings` in `application.teamcontext.api`; its answer holds the shared-kernel `Seed` and `ExamplesMode` and the language as text, so no type of `domain.teamcontext` reaches Test design, which translates the language into its own `ValueLanguage`. |
-| `.foundry/` folder → Team context | Anti-Corruption Layer | The `TeamFolder` gateway translates YAML and file names into `TeamConfiguration` and `DictionaryName`; no YAML or file-system type enters the context. |
+| Team context → Test design | Customer/Supplier through an Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Test design (Core) needs the team's seed, examples mode and language before it generates (E1.7, E1.16, §9). Team context publishes `RetrieveGenerationSettings` in `application.teamcontext.api`; its answer holds the shared-kernel `Seed` and `ExamplesMode` and the language as text, so no type of `domain.teamcontext` reaches Test design, which translates the language into its own `ValueLanguage`. Since story #18 it also publishes `RetrieveGherkinMappings` (`MappedScenarios`: sources as text and `OperationKey` values), which Test design translates into its own `ScenarioMappings`. |
+| `.foundry/` folder → Team context | Anti-Corruption Layer | The `TeamFolder` gateway translates YAML and file names into `TeamConfiguration` and `DictionaryName`, the `TeamMappings` gateway the section `gherkin` of `mappings.yaml` into `GherkinMappings`; no YAML or file-system type enters the context. |
 | All contexts | Shared Kernel `domain.shared` | Isolation by team space, the REST operation key and the seed are the same concept everywhere. Changing one changes every context. |
 
 ## Context of each story
@@ -64,3 +66,4 @@ Arrows point from upstream to downstream.
 | #23 EP-001-S01 — nominal examples ZIP from an OpenAPI | Test design, Proposal and decision | Contract inspection and nominal generation (Test design), the `Proposal` aggregate with acceptance and approval and the examples archive of an approved proposal (Proposal and decision). |
 | #32 EP-001-S03 — team space | Team context, Test design, shared kernel, entry point | The team folder and its configuration, seed and dictionaries (Team context); generation refused without the team's seed (Test design); `TeamSpaceId` resolved from the OIDC identity at the entry point. |
 | #16 EP-001-S04 — realistic values traced to their origin | Test design, Team context, Proposal and decision, shared kernel | The value resolution chain of PRD §9 with its origins and `generators.format` v1 drawn from the seed (Test design); the examples mode and the generation settings (Team context); the value origins shown in the review (Proposal and decision); `ExamplesMode`, `AlgorithmRef` (shared kernel). |
+| #18 EP-001-S07 — Gherkin scenarios linked to the examples | Test design, Team context, Proposal and decision | Scenario reading, linking (tag > reference > pattern), one example per `Examples` row with rank 2 `GherkinValues`, the scenario coverage (Test design); the section `gherkin` of `.foundry/mappings.yaml` (Team context); the scenario of a review item (Proposal and decision). |

@@ -74,11 +74,11 @@ Trigger: a person opening the proposal.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote)`, `PendingCount: count`, `Approved: yes/no` |
+| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote, Scenario: ScenarioProvenance?)`, `PendingCount: count`, `Approved: yes/no` |
 
 Refusal: an absent proposal returns `ProposalNotFound`.
 
-Observed: `ProposalReview.Items`, `ProposalReview.Files`, `ProposalReview.PendingCount`, `ProposalReview.Approved` (no download is offered while it is `no`).
+Observed: `ProposalReview.Items`, `ProposalReview.Files`, `ProposalReview.PendingCount`, `ProposalReview.Approved` (no download is offered while it is `no`). Since story #18, `ProposalReview.Items[].Scenario` (reference and link origin) for an item a Gherkin scenario produced.
 
 ### Slice P5 — Download the examples archive (AC-02; E1.5)
 

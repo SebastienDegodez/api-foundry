@@ -35,7 +35,8 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
 | `ProposedFile` | Value Object | repository path, content as text |
 | `ReviewItemKey` | Value Object | `OperationKey`, item name |
-| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`), its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8); a later story adds the algorithm reference (E1.12) |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `gherkin`), its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8), an optional `ScenarioProvenance` (story #18, E1.3); a later story adds the algorithm reference (E1.12) |
+| `ScenarioProvenance` | Value Object | the scenario an item comes from: its reference (`features/pastry.feature#commander-un-millefeuille`) and the origin of its link (`tag`, `reference`, `pattern`), as text (story #18, E1.3) |
 | `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
 | `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
@@ -74,12 +75,13 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`, `GenerateExamplesFromScenarios`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
-| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default), scenario (optional `ScenarioDraft`, story #18) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, values, notes, scenario) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ScenarioDraft` | Value Object of the published contract | scenario reference (text), link origin (text: `tag`, `reference`, `pattern`) | `ScenarioProvenance` |
 | `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
 | `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
 
@@ -126,6 +128,7 @@ flowchart LR
   ReviewItem --> Provenance[Provenance: Value Object]
   Provenance --> ValueProvenance[ValueProvenance: Value Object]
   Provenance --> ItemNote[ItemNote: Value Object]
+  Provenance --> ScenarioProvenance[ScenarioProvenance: Value Object]
   ReviewItem --> Decision[Decision: Value Object]
   Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
   Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]

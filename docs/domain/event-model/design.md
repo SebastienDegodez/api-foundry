@@ -81,3 +81,43 @@ Same trigger and fields as D2. `GenerateExamples` asks Team context for the gene
 Refusals: as D2, plus `ExamplesModeNotSupported` from Team context; no proposal is submitted.
 
 Observed: `ProposalReview.Items[].Values` — the value and `Origin` = `contract` of a field the contract declares (AC-01); `Origin` = `generators.format v1`, an `example.com` email and an IBAN with a valid key (AC-02); only the required fields in required-only mode, every field in complete mode (AC-03); the same generated values for the same seed (AC-04). `ProposalReview.Items[].Notes` — `NoRequiredField` for an object that requires nothing (AC-03, example 3).
+
+## Story #18 — Gherkin scenarios linked to the examples they produce
+
+```mermaid
+timeline
+  title Test design — story #18
+  section Command
+    GenerateExamplesFromScenarios : links the scenarios, designs one example per Examples row and submits them
+    TraceScenarios : Query, raises no event
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : each scenario item with its scenario, link origin, values and notes
+    ScenarioCoverage : linked scenarios, orphan references, uncovered scenarios
+```
+
+### Slice D4 — Generate examples from the Gherkin (AC-01, AC-02, AC-03, AC-04; E1.3, §9 rank 2)
+
+Trigger: a person asks for the examples of a contract from the team's feature files. The caller creates the proposal identifier. Before designing, the command asks Team context for the generation settings (slice T4) and the Gherkin mappings (`RetrieveGherkinMappings`, [teamcontext.md](teamcontext.md), slice T5).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamplesFromScenarios` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | `Items[].Technique` = `gherkin`, `Items[].Scenario: ScenarioProvenance` (`Reference: ScenarioReference`, `Link: one of tag \| reference \| pattern`), `Items[].Values` with `Origin` = `gherkin <reference>` where rank 2 answered, `Items[].Notes` with `Reason: one of NoRequiredField \| OutsideContract`; the rest as in [proposal.md](proposal.md), slice P4 |
+
+Refusals: as D3 (`SeedMissing`, `ExamplesModeNotSupported`, `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation`); no proposal is submitted. The feature files are never written.
+
+Observed: `ProposalReview.Items[].Scenario.Reference` of the item a referenced scenario produced (AC-01); `Items[].Scenario.Link` = `pattern` for the 7 scenarios a step pattern links and the pattern's parameters among `Items[].Values` (AC-02); `Link` = `tag` for a tagged scenario a pattern also matches (AC-03); two items with `Technique` = `gherkin` for two valid rows and a third noted `OutsideContract`, absent from `ProposalReview.Files` (AC-04).
+
+### Slice D5 — Trace the scenarios (AC-03, AC-05; E1.3)
+
+Trigger: the same person, the same inputs: a pure read of the links; nothing is stored, no event is raised.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `TraceScenarios` | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
+| Outcome | Read Model | `ScenarioCoverage` | `Links: list of (Scenario: ScenarioReference, Operation: OperationKey, Origin: one of tag \| reference \| pattern)`, `OrphanReferences: list of ScenarioReference`, `UncoveredScenarios: list of ScenarioReference` |
+
+Observed: `ScenarioCoverage.Links[].Origin` (AC-03); `ScenarioCoverage.OrphanReferences` holding the renamed scenario's reference and `ScenarioCoverage.UncoveredScenarios` holding the scenario without correspondence, with no item produced for either (AC-05).
