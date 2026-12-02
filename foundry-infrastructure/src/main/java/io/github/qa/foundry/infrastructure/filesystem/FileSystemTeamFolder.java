@@ -10,6 +10,7 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
+import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -63,6 +64,11 @@ public final class FileSystemTeamFolder implements TeamFolder {
       } catch (IOException unreadable) {
          throw new UncheckedIOException(unreadable);
       }
+   }
+
+   @Override
+   public List<TeamDictionary> readDictionaries(TeamSpaceId teamSpaceId) {
+      return List.of();
    }
 
    private Path foundryFolder(TeamSpaceId teamSpaceId) {
