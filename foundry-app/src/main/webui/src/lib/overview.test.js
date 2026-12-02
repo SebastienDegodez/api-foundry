@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { builtBy, deliveries, latestEntries } from './overview.js';
+
+describe('the overview (PRD §19, Vue d\'ensemble)', () => {
+  it('zone 5 gives every value of the open proposals to algorithms, AI being no source yet', () => {
+    expect(builtBy({ openProposals: 2, pendingItems: 5, values: 12 })).toEqual({ algorithms: 100, ai: 0 });
+  });
+
+  it('zone 5 says nothing without a value', () => {
+    expect(builtBy({ openProposals: 0, pendingItems: 0, values: 0 })).toBeNull();
+    expect(builtBy(null)).toBeNull();
+  });
+
+  it('zone 8 lists each delivered archive once, most recent first', () => {
+    const archive = name => ({ archiveName: name, href: `/api/proposals/${name}/archive` });
+    const entries = [{ delivery: archive('order-api-1.3-examples.zip') }, { delivery: null },
+      { delivery: archive('order-api-1.3-examples.zip') }, { delivery: archive('api-pastry-2.0-examples.zip') }];
+    expect(deliveries(entries).map(delivery => delivery.archiveName))
+      .toEqual(['order-api-1.3-examples.zip', 'api-pastry-2.0-examples.zip']);
+  });
+
+  it('zone 9 keeps the four latest decisions', () => {
+    expect(latestEntries([1, 2, 3, 4, 5, 6])).toEqual([1, 2, 3, 4]);
+    expect(latestEntries([1])).toEqual([1]);
+  });
+});

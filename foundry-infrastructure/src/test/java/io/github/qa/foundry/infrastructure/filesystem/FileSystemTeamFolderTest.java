@@ -226,6 +226,97 @@ class FileSystemTeamFolderTest {
       assertEquals(List.of("Paris"), folder().readDictionaries(PAYMENTS).getFirst().values());
    }
 
+   @Test
+   void givesTheTextOfADictionaryAndOfTheConfigurationAsWritten() throws IOException {
+      write(PAYMENTS, "dictionaries/pastry-names.csv", "name\nMillefeuille\n\nEclair\n");
+      write(PAYMENTS, "config.yaml", "seed: 4211\nconfidenceThreshold: 0.80 # team\n");
+
+      assertEquals(Optional.of("name\nMillefeuille\n\nEclair\n"),
+            folder().dictionaryText(PAYMENTS, new DictionaryName("pastry-names.csv")));
+      assertEquals(Optional.of("seed: 4211\nconfidenceThreshold: 0.80 # team\n"), folder().configurationText(PAYMENTS));
+   }
+
+   @Test
+   void aTeamSpaceWithoutConfigurationHasNoConfigurationText() {
+      assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
+   }
+
+   @Test
+   void aConfigurationLinkedToAnotherTeamsFileIsNeitherReadNorAllowsItsRepositories() throws IOException {
+      write(CLAIMS, "config.yaml", "seed: 77\nprLanguage: en\nconfidenceThreshold: 0.95\n"
+            + "repositories:\n  github:\n    - claims/claims-api\n");
+      Path link = directory.resolve("payments-team/.foundry/config.yaml");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/config.yaml"));
+
+      assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
+      assertEquals(List.of(), folder().repositories(PAYMENTS).names());
+      assertEquals(Optional.empty(), folder().configuration(PAYMENTS).seed());
+      assertEquals(Optional.of(new Seed("77")), folder().configuration(CLAIMS).seed());
+   }
+
+   @Test
+   void aConfigurationThatIsNotUtf8TextHasNoConfigurationText() throws IOException {
+      Path file = directory.resolve("payments-team/.foundry/config.yaml");
+      Files.createDirectories(file.getParent());
+      Files.write(file, new byte[]{'s', 'e', 'e', 'd', ':', ' ', (byte) 0xC3, (byte) 0x28, '\n'});
+
+      assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
+   }
+
+   @Test
+   void aConfigurationLinkedToAFileOfItsOwnTeamSpaceIsRead() throws IOException {
+      write(PAYMENTS, "shared/config.yaml", "seed: 4211\n");
+      Path link = directory.resolve("payments-team/.foundry/config.yaml");
+      Files.createSymbolicLink(link, directory.resolve("payments-team/.foundry/shared/config.yaml"));
+
+      assertEquals(Optional.of("seed: 4211\n"), folder().configurationText(PAYMENTS));
+      assertEquals(Optional.of(new Seed("4211")), folder().configuration(PAYMENTS).seed());
+   }
+
+   @Test
+   void givesNoTextForANameThatIsNotOneOfItsDictionaries() throws IOException {
+      write(CLAIMS, "dictionaries/claims.csv", "claim\nC-1042\n");
+      write(PAYMENTS, "dictionaries/pastry-names.csv", "name\nEclair\n");
+      write(PAYMENTS, "notes.txt", "secret\n");
+
+      assertEquals(Optional.empty(), folder().dictionaryText(PAYMENTS, new DictionaryName("claims.csv")));
+      assertEquals(Optional.empty(), folder().dictionaryText(PAYMENTS,
+            new DictionaryName("../../claims-team/.foundry/dictionaries/claims.csv")));
+      assertEquals(Optional.empty(), folder().dictionaryText(PAYMENTS, new DictionaryName("../notes.txt")));
+   }
+
+   @Test
+   void aDictionaryLinkedToAnotherTeamsFileHasNoTextToEdit() throws IOException {
+      write(CLAIMS, "dictionaries/claims.csv", "claim\nC-1042\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries/claims.csv");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/dictionaries/claims.csv"));
+
+      assertThrows(DictionaryNotReadable.class,
+            () -> folder().dictionaryText(PAYMENTS, new DictionaryName("claims.csv")));
+   }
+
+   @Test
+   void readsAnEditedCsvOrYamlTextAsAGenerationReadsIt() {
+      TeamDictionary csv = folder().readDictionary(new DictionaryName("pastry-names.csv"),
+            "name\nMillefeuille\nParis-Brest\n");
+      TeamDictionary yaml = folder().readDictionary(new DictionaryName("vat-numbers.yaml"),
+            "vatNumber:\n  - FR40303265045\n");
+
+      assertEquals(List.of("Millefeuille", "Paris-Brest"), csv.values());
+      assertEquals("vatNumber", yaml.field());
+      assertEquals(List.of("FR40303265045"), yaml.values());
+   }
+
+   @Test
+   void refusesAnEditedTextAGenerationCouldNotRead() {
+      assertThrows(DictionaryNotReadable.class,
+            () -> folder().readDictionary(new DictionaryName("pastry-names.csv"), "name\nParis, Brest\n"));
+      assertThrows(DictionaryNotReadable.class,
+            () -> folder().readDictionary(new DictionaryName("vat-numbers.yaml"), "- FR40303265045\n"));
+   }
+
    private FileSystemTeamFolder folder() {
       return new FileSystemTeamFolder(directory);
    }

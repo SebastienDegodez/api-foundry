@@ -334,7 +334,7 @@
     <div class="actions">
       <button id="preview-open" type="button" onclick={onPreview}>{label('ui.preview.open')}</button>
       {#if proposal.approved}
-        <a id="download" class="button" href={download}>{label('ui.download')}</a>
+        <a id="download" class="button" href={download} data-download>{label('ui.download')}</a>
       {:else}
         <button id="approve" type="button" class="primary" onclick={onApprove}>{label('ui.approve')}</button>
       {/if}
@@ -355,44 +355,44 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.75rem;
+    gap: 0.6em;
+    margin-bottom: 0.75em;
   }
   .protocol {
     background: var(--rest);
-    color: #fff;
+    color: var(--on-chip);
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 600;
-    padding: 0.15rem 0.4rem;
+    padding: 0.15em 0.4em;
   }
   .api {
     background: var(--soft);
     font-family: var(--mono);
-    font-size: 0.8rem;
-    padding: 0.15rem 0.4rem;
-    margin-left: -0.6rem;
+    font-size: 0.8em;
+    padding: 0.15em 0.4em;
+    margin-left: -0.6em;
   }
   .zone-header h2 {
-    font-size: 1.3rem;
+    font-size: 1.3em;
   }
   .seed, .proposal-id {
     color: var(--muted);
-    font-size: 0.8rem;
+    font-size: 0.8em;
   }
   .filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    gap: 0.5em;
+    margin-bottom: 1em;
   }
   .filter {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     background: var(--surface);
     border: 1px solid var(--muted);
     border-radius: 999px;
-    padding: 0.3rem 0.8rem;
+    padding: 0.3em 0.8em;
     cursor: pointer;
   }
   .filter[aria-pressed='true'] {
@@ -401,23 +401,23 @@
     font-weight: 600;
   }
   .filter-count {
-    margin-left: 0.15rem;
+    margin-left: 0.15em;
   }
   .columns {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-    gap: 1rem;
+    grid-template-columns: minmax(0, 2fr) minmax(16em, 1fr);
+    gap: 1em;
     align-items: start;
   }
   .main, .side {
     display: grid;
-    gap: 1rem;
+    gap: 1em;
   }
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 1rem 1.25rem;
+    padding: 1em 1.25em;
   }
   ul {
     list-style: none;
@@ -427,28 +427,28 @@
   .row {
     display: grid;
     grid-template-columns: 1.3fr 1.2fr 0.9fr 0.9fr 0.45fr 1.15fr;
-    gap: 0.75rem;
+    gap: 0.75em;
   }
   .row.heading {
-    font-size: 0.72rem;
+    font-size: 0.72em;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 0 0.75rem 0.6rem;
+    padding: 0 0.75em 0.6em;
     border-bottom: 1px solid var(--line);
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.6em;
   }
   #items {
     display: grid;
-    gap: 0.6rem;
+    gap: 0.6em;
   }
   .item {
     background: var(--soft);
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 0.75rem;
-    font-size: 0.9rem;
+    padding: 0.75em;
+    font-size: 0.9em;
   }
   .item.selected {
     border-color: var(--primary);
@@ -469,10 +469,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.15rem;
+    gap: 0.15em;
   }
   .number {
-    font-size: 0.75rem;
+    font-size: 0.75em;
     color: var(--muted);
   }
   .operation {
@@ -494,7 +494,7 @@
   .technique-cell {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: 0.15em;
   }
   .algorithm {
     color: var(--muted);
@@ -503,15 +503,15 @@
   .origins {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
+    gap: 0.3em;
     align-content: flex-start;
   }
   .origin {
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.75em;
     border: 1px solid var(--muted);
     border-radius: 999px;
-    padding: 0 0.45rem;
+    padding: 0 0.45em;
     background: var(--surface);
   }
   .origin.origin-reviewer {
@@ -528,22 +528,22 @@
   .decision {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.3em;
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.4em;
     align-items: center;
   }
   button, .button {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--ink);
     background: var(--surface);
     border: 1px solid var(--muted);
     border-radius: 4px;
-    padding: 0.3rem 0.7rem;
+    padding: 0.3em 0.7em;
     cursor: pointer;
     text-decoration: none;
   }
@@ -554,7 +554,7 @@
     font-weight: 600;
   }
   .danger {
-    color: #fff;
+    color: var(--on-chip);
     background: var(--rejected);
     border-color: var(--rejected);
     font-weight: 600;
@@ -581,30 +581,30 @@
   }
   .reason {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--muted);
   }
   .corrected {
     align-self: flex-start;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     color: var(--primary);
     border: 1px solid var(--primary);
     border-radius: 999px;
-    padding: 0 0.45rem;
+    padding: 0 0.45em;
   }
   .panel {
     grid-column: 1 / -1;
     display: grid;
-    gap: 0.5rem;
+    gap: 0.5em;
     border-top: 1px solid var(--line);
-    padding-top: 0.6rem;
+    padding-top: 0.6em;
   }
   .field {
     display: grid;
-    grid-template-columns: minmax(10rem, 1fr) 2fr;
-    gap: 0.5rem;
+    grid-template-columns: minmax(10em, 1fr) 2fr;
+    gap: 0.5em;
     align-items: center;
-    font-size: 0.85rem;
+    font-size: 0.85em;
   }
   .field label {
     overflow-wrap: anywhere;
@@ -617,7 +617,7 @@
   .conformance {
     grid-column: 2;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: 0.95em;
   }
   .conformance.conforms {
     color: var(--accepted);
@@ -631,10 +631,12 @@
   }
   .field input {
     font-family: var(--mono);
-    font-size: 0.85rem;
-    padding: 0.3rem 0.5rem;
+    font-size: 0.85em;
+    padding: 0.3em 0.5em;
     border: 1px solid var(--line);
     border-radius: 4px;
+    color: var(--ink);
+    background: var(--soft);
   }
   .hint {
     color: var(--muted);
@@ -644,24 +646,24 @@
     color: var(--ai);
   }
   .card h3 {
-    font-size: 1rem;
-    margin-bottom: 0.6rem;
+    font-size: 1em;
+    margin-bottom: 0.6em;
   }
   .card h4 {
-    font-size: 1rem;
-    margin: 1rem 0 0.5rem;
+    font-size: 1em;
+    margin: 1em 0 0.5em;
   }
   #notices li, #uncovered li {
-    font-size: 0.9rem;
-    padding: 0.15rem 0;
+    font-size: 0.9em;
+    padding: 0.15em 0;
   }
   .example-summary, .example-full {
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: 0.8em;
     background: var(--soft);
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 0.75rem;
+    padding: 0.75em;
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -671,9 +673,9 @@
   }
   details summary {
     cursor: pointer;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--primary);
-    margin-top: 0.6rem;
+    margin-top: 0.6em;
   }
   details summary h3 {
     display: inline;
@@ -683,37 +685,37 @@
     margin-top: 0;
   }
   .class-subtitle {
-    font-size: 0.8rem;
+    font-size: 0.8em;
     color: var(--muted);
     overflow-wrap: anywhere;
   }
   .why .short, .why .values {
     list-style: disc;
-    padding-left: 1.2rem;
-    font-size: 0.88rem;
+    padding-left: 1.2em;
+    font-size: 0.88em;
     display: grid;
-    gap: 0.25rem;
+    gap: 0.25em;
     overflow-wrap: anywhere;
   }
   .why .short {
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.25em;
   }
   .why .short .note, .why .values .note {
     color: var(--ai);
   }
   .sources {
-    padding-left: 1.2rem;
-    font-size: 0.88rem;
+    padding-left: 1.2em;
+    font-size: 0.88em;
     display: grid;
-    gap: 0.25rem;
+    gap: 0.25em;
   }
   .delivery {
-    margin-top: 1rem;
+    margin-top: 1em;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.75em;
   }
   .delivery p {
     margin: 0;
@@ -723,15 +725,15 @@
     color: var(--ink);
   }
   .delivery .primary, .delivery .button {
-    padding: 0.55rem 1.1rem;
-    font-size: 0.95rem;
+    padding: 0.55em 1.1em;
+    font-size: 0.95em;
   }
   .later {
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--muted);
     border: 1px dashed var(--muted);
     border-radius: 4px;
-    padding: 0.5rem 1rem;
+    padding: 0.5em 1em;
   }
   .visually-hidden {
     position: absolute;

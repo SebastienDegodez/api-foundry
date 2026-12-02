@@ -54,12 +54,22 @@ into its calls.
 the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the
 adapters with CDI producers. The web component is written in Svelte 5 under `foundry-app/src/main/webui` and compiled by
 Vite into one ES module, `META-INF/resources/component/microcks-foundry.js`, whose styles live in the element's shadow
-root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone. Maven builds it with
+root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone. Foundry's Microcks extension, `component/microcks-extension.js`, adds the « Foundry » entry to Microcks'
+navigation and mounts the element there. Inside Microcks (`host="microcks"`) it opens on the
+overview, downloads with the session (fetch and Blob), sends the person's Microcks access token (`window.keycloak`, or the token function a host sets as its
+`session` property) as a bearer token, and follows the host's theme through the `--foundry-*` custom properties of
+`theme/foundry-theme.css`, which it adopts into the host document (Paper by default, Deep Ink under `.dark` or
+`<html data-theme="deep-ink">`); its language stays its user's own. Foundry serves `/component/*` without
+authentication (static code, no data) accepts only tokens whose audience names it (`FOUNDRY_OIDC_AUDIENCE`, default `microcks-foundry`), and answers the
+cross-origin calls of the exact origins in `FOUNDRY_HOST_ORIGINS`
+([Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract)). Maven builds it with
 frontend-maven-plugin and its own Node, and runs its Vitest tests in the `test` phase. The `design` and `proposal` contexts exist in code since story #23, the
 `teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
 request's team space from the token's `groups` claim
 ([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)); `foundry-infrastructure` reads each team
-space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`.
+space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`, read only: a dictionary or the
+confidence threshold edited on the Context screen leaves as a pull request a person opens, never as a write to that
+folder (E5.3).
 User-facing text lives in one message file per language (French, English) of `foundry-app`; the web page reads its
 labels from them in the language its user chose, and a pull request description is written in its team space's
 language, the `prLanguage` key of its `.foundry/config.yaml` (story #30).

@@ -302,7 +302,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `LearnValue` | Engine | `MemoryCandidate` | Value learned (H1) | E4.2, E4.7 |
 | `ConfirmLearnedValue` | QA | `MemoryCandidate` | Value confirmed | E4.2 |
 | `ProposeMemoryPromotion` | QA, engine | `Proposal` | Promotion to `.foundry/memory/` by PR | E4.2, E4.7 |
-| `ProposeDictionaryEdit`, `ProposeThresholdChange` | QA | `Proposal` | Repository edit by PR | E5.3 |
 
 ## Queries
 
@@ -434,6 +433,5 @@ Only what a slice needs is built. T1 covers Test design (examples), Contract gov
 | DM-06 | Automatic PR (E2.10) and automatic merge (E4.3) against "nothing leaves without human validation" (E1.5) | E1.13 | Proposed: a team rule is a journaled, reversible decision author. Does "automatic merge" mean accepting the proposal or merging the PR? |
 | DM-07 | Knowing when a PR is merged | E2.10, E4.2 | Without a forge signal, promotions and fixes stay "proposed" until the repository revision is read |
 | DM-08 | Order between built-in generators and plugins at rank 5 of §9 | §8, §9 | Must be deterministic (E1.7) |
-| DM-09 | Confidence threshold in `.foundry/config.yaml` or in the database? | E5.3, §10 | With the repository as source of truth, changing the threshold needs a proposal |
 | DM-10 | Refuse a flow labelled production | H5, principle 6 | Guard in the OTLP ACL, before `ExchangeLog` |
 | DM-11 | Journey correlation: trace id or business identifier | H9, E3.4 | Conditions `ComposeWorkflows` from traffic |

@@ -65,6 +65,11 @@ public final class Proposal {
       return identity.equals(new ProposalIdentity(id, teamSpaceId));
    }
 
+   /** Whether this proposal belongs to that team space (P-I4). */
+   public boolean belongsTo(TeamSpaceId teamSpaceId) {
+      return identity.belongsTo(teamSpaceId);
+   }
+
    /** Whether both are the same proposal, whatever their decisions. */
    public boolean sharesIdentityWith(Proposal other) {
       return identity.equals(other.identity);

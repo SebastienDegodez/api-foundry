@@ -94,6 +94,12 @@ class ExampleEditorJourneyIT {
                .isDisabled();
          screenshot(page, "review-editor-refused");
 
+         page.evaluate("document.documentElement.dataset.theme = 'deep-ink'");
+         assertThat(size).hasCSS("background-color", "rgb(52, 67, 90)");
+         assertThat(field.locator(".conformance")).hasCSS("color", "rgb(255, 138, 128)");
+         screenshot(page, "review-editor-refused-deep-ink");
+         page.evaluate("delete document.documentElement.dataset.theme");
+
          size.fill("M");
          assertThat(field.locator(".conformance")).hasText("✓ Conforms to the contract");
          assertThat(minimum.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept").setExact(true)))

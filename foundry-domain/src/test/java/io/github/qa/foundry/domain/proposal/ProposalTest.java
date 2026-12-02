@@ -523,6 +523,7 @@ class ProposalTest {
       assertEquals(base, delivery.base());
       assertEquals(new BranchName("foundry/api-pastry-2.0-7f3a9c2e"), delivery.branch());
       assertEquals(snapshot.files(), delivery.files());
+      assertEquals(List.of(), delivery.expected());
       assertEquals(GENERATED, delivery.description());
    }
 

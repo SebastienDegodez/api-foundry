@@ -10,11 +10,15 @@ import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
+import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.shared.Forge;
 import java.net.URI;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.StreamSupport;
 
 /**
  * Opens a pull request on GitHub as the GitHub App (E1.5): the Anti-Corruption
@@ -23,11 +27,13 @@ import java.util.Locale;
  * are read first: without {@code contents:write} or
  * {@code pull_requests:write}, no token is asked for and nothing is written
  * ({@link ForgePermissionMissing}). Then, with a token limited to those two
- * permissions: the head of the base branch and its tree, one tree holding every
- * file with its content, one commit whose message is the pull request title,
- * the branch, and the pull request with the frozen title and body. A pull
- * request GitHub does not open has its branch deleted, so nothing is left
- * behind.
+ * permissions: the head of the base branch and its tree; for a team folder
+ * change, the file as the base holds it, walked tree by tree, which must be the
+ * one the change was computed from, else nothing is written
+ * ({@link TeamFolderOutdated}); one tree holding every file with its content,
+ * one commit whose message is the pull request title, the branch, and the pull
+ * request with the frozen title and body. A pull request GitHub does not open
+ * has its branch deleted, so nothing is left behind.
  */
 final class GitHubPullRequests implements PullRequestForge {
    private static final List<String> WRITES = List.of("contents", "pull_requests");
@@ -64,7 +70,9 @@ final class GitHubPullRequests implements PullRequestForge {
    private record Writes(GitHubApi api, InstallationToken token, PullRequestDelivery delivery) {
       OpenedPullRequest open() {
          String base = baseCommit();
-         String commit = commit(tree(baseTree(base)), base);
+         String baseTree = baseTree(base);
+         delivery.expected().forEach(file -> expect(baseTree, file));
+         String commit = commit(tree(baseTree), base);
          branch(commit);
          try {
             JsonNode pullRequest = write("/pulls", pullRequest(), PULL_REQUESTS_WRITE);
@@ -87,6 +95,30 @@ final class GitHubPullRequests implements PullRequestForge {
       private String baseTree(String commit) {
          return GitHubApp.succeeded(api.get(repository() + "/git/commits/" + commit, token.value())).path("tree")
                .path(SHA).asText();
+      }
+
+      /**
+       * Refuses, before any write, a base whose tree does not hold this file with
+       * this content: the change was computed from a copy the base has moved away
+       * from.
+       */
+      private void expect(String baseTree, BaseFile file) {
+         Optional<String> blob = Optional.of(baseTree);
+         for (String name : file.path().split("/")) {
+            blob = blob.flatMap(tree -> entry(tree, name));
+         }
+         if (!blob.equals(Optional.of(file.blob().value()))) {
+            throw new TeamFolderOutdated(delivery.base(), file.path());
+         }
+      }
+
+      /** The object named so in this tree; none when it holds no such name. */
+      private Optional<String> entry(String tree, String name) {
+         JsonNode entries = GitHubApp.succeeded(api.get(repository() + "/git/trees/" + tree, token.value()))
+               .path("tree");
+         return StreamSupport.stream(entries.spliterator(), false)
+               .filter(entry -> name.equals(entry.path("path").asText())).map(entry -> entry.path(SHA).asText())
+               .findFirst();
       }
 
       private String tree(String baseTree) {

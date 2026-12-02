@@ -78,6 +78,11 @@ class AbsentProposalTest {
    private static final TeamSpaceId TEAM_SPACE = new TeamSpaceId("default");
    private static final ProposalRepository NO_PROPOSAL = new ProposalRepository() {
       @Override
+      public java.util.List<Proposal> allIn(TeamSpaceId teamSpaceId) {
+         return java.util.List.of();
+      }
+
+      @Override
       public Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
          return Optional.empty();
       }
