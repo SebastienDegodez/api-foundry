@@ -20,6 +20,7 @@ import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Example;
 import io.github.qa.foundry.domain.design.ExampleValue;
@@ -60,7 +61,7 @@ public class DeclaredErrorsSteps {
    private final RecordingApiExamplesWriter writer = new RecordingApiExamplesWriter();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(seededTeamFolder()), contractReader, writer,
-         new SubmitProposalHandler(proposals::save), new SeededDrawSource());
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private ContractDocument contract;

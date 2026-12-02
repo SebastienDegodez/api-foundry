@@ -9,11 +9,16 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | Use case | Kind | Package | Calls | PRD |
 | --- | --- | --- | --- | --- |
 | `InspectContract` | Query | `application.design.query` | `ContractReader` | E1.1, E1.11 |
-| `GenerateExamples` | Command | `application.design.command` | `RetrieveGenerationSettings` of `application.teamcontext.api`, `ContractReader`, `ExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.7, E1.8, E1.16, E1.17 |
+| `GenerateExamples` | Command | `application.design.command` | `RetrieveGenerationSettings` of `application.teamcontext.api`, `ContractReader`, `AlgorithmCatalog` (the `ExampleDesigner` of the selected techniques), `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.7, E1.8, E1.12, E1.16, E1.17 |
+| `LoadAlgorithmCatalog` | Query | `application.design.query` | `AlgorithmDeclarations` | E1.12, §8 |
 
 `GenerateExamples` first asks Team context for the generation settings of the caller's team space (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md) § Published contract): the `Seed`, the `ExamplesMode` and the language of the space. Without a seed in `.foundry/config.yaml` the generation is refused with `SeedMissing` before the contract is read, and nothing is submitted (E1.7, story #32 AC-03). Test design translates the settings into a `ValueResolution` (§ Domain service): rank 1 the contract, rank 5 `generators.format` v1 drawing, keyed by the seed, from the `DrawSource` port (story #16, § Gateways). The same contract, seed and mode give the same values and the same bytes (§11 Reproductibilité, story #16 AC-04).
 
-`GenerateExamples` changes no aggregate of its own: it submits one proposal through Proposal and decision's open host service. It translates each `Example` into a `ReviewItemDraft` (operation: its `OperationKey`, item name: the example name, technique: its `Technique` as text, values: one `ValueDraft` per `ValueTrace` — path, value, origin as text —, notes: one `NoteDraft` per `ValueNote`), each `DesignNotice` into a `SubmittedNotice` (operation: its `OperationKey`, reason: its `DesignNoticeReason` as text, `NoDeclaredErrorResponse`) and the written file into a `SubmittedFile` (repository path: the `ExamplesFileName`, content: the file text) before the call; the subject is the contract's API name and version and the `ApiSlug` text. `ReviewItemDraft`, `SubmittedNotice` and `SubmittedFile` are the published records of `application.proposal.api` ([proposal.md](proposal.md) § Published contract): Test design uses no type of `domain.proposal`. This translation is Test design's side of the Anti-Corruption Layer ([context-map.md](context-map.md) § Relationships).
+`GenerateExamples` changes no aggregate of its own: it submits one proposal through Proposal and decision's open host service. It asks Team context for the generation settings, builds the `ValueResolution` of the team space, and asks the `AlgorithmCatalog` for the `ExampleDesigner` of the selected techniques (§ Domain services), which designs with that resolution and returns one `ExampleDesign`. It translates each `Example` into a `ReviewItemDraft` (operation: its `OperationKey`, item name: the `ExampleName`, technique: its `Technique` code, algorithm: its `AlgorithmRef` when it has one, values: one `ValueDraft` per `ValueTrace` — path, value, origin as text —, notes: one `NoteDraft` per `ValueNote`), each `CoverageGap` into a `CoverageGapDraft` (operation, field, technique code, algorithm, reason code), each `DesignNotice` into a `SubmittedNotice` (operation: its `OperationKey`, reason: its `DesignNoticeReason` as text, `NoDeclaredErrorResponse`) and the written file into a `SubmittedFile` (repository path: the `ExamplesFileName`, content: the file text) before the call; the subject is the contract's API name and version and the `ApiSlug` text. `ReviewItemDraft`, `CoverageGapDraft`, `SubmittedNotice` and `SubmittedFile` are the published records of `application.proposal.api` ([proposal.md](proposal.md) § Published contract): Test design uses no type of `domain.proposal`. This translation is Test design's side of the Anti-Corruption Layer ([context-map.md](context-map.md) § Relationships).
+
+A `GenerateExamples` that selects no technique selects the standard techniques, `nominal` then `declared-error` (`Technique.standard()`), so stories #23 and #10 behave as before. The selection is a list of `Technique` codes; the entry point refuses an unknown code with `TechniqueNotSupported`.
+
+`LoadAlgorithmCatalog` runs once, when Foundry starts: the composition root asks it for the `AlgorithmCatalog` that `GenerateExamples` uses. A duplicate `(identifier, version)` refuses it with `DuplicateAlgorithm` and Foundry does not start (§8, story #12 AC-04).
 
 ## Value objects
 
@@ -23,11 +28,15 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | --- | --- | --- |
 | `ContractDocument` | document name, content as text | Neither is empty. Source-neutral: an uploaded file today, a contract read from Microcks later (#29). |
 | `RestContract` | `ApiIdentity` (API name, API version), `ContractPaths` (the `ContractOperations` and the `UnresolvedReferences`) | Built only by `ContractReader`. `ContractOperations` is a first-class collection: at least one operation, else `ContractWithoutOperation`; operation keys unique, else `DuplicateOperation`. |
-| `ContractOperation` | `OperationKey`, `OperationSpec`: a `RequestSpec` (`ParameterSpecs`, optional body `SchemaSpec`) and the `ResponseSpecs` (every response the contract declares, in contract order) | Its nominal response is the first declared success response (2xx). |
+| `ContractOperation` | `OperationKey`, `OperationSpec`: a `RequestSpec` (`ParameterSpecs`, optional body `SchemaSpec`) and the `ResponseSpecs` (every response the contract declares, in contract order) | Its nominal response is the first declared success response (2xx); its validation error response is the first declared `400`, else the first declared `422`. |
 | `ResponseSpec` | status, optional `DeclaredContent`: `MediaType` and `BodySpec` (optional schema, `DeclaredExamples`) | Status is kept as text, as APIExamples `v1alpha1` requires. |
-| `SchemaSpec` | `DeclaredValues` (example, `EnumeratedValues`), `SchemaStructure`: `SchemaType` (type, format) and `SchemaMembers` (`Properties` by name in contract order with their required names, optional items `SchemaSpec`), `SchemaConstraints` (range, pattern kept as written in the contract) | What the designer reads to resolve a value and to violate a constraint (#10); no parser type. |
+| `SchemaSpec` | `DeclaredValues` (example, `EnumeratedValues`), `SchemaStructure`: `SchemaType` (type, format) and `SchemaMembers` (`Properties` by name in contract order with their required names, optional items `SchemaSpec`), `SchemaConstraints` | What the techniques read to resolve a value, to vary it and to violate a constraint; no parser type. |
+| `SchemaConstraints` | `NumericRange` (minimum, maximum, each inclusive or exclusive; `multipleOf`), `LengthRange` (minLength, maxLength), pattern | What the contract declares about a field's values, read by the ACL; none declared is a valid value (`SchemaConstraints.none()`). The generators respect them (§9, #16); the catalogue algorithms vary them (#12); the pattern is kept as written and violated by the negatives (#10). |
+| `RequestField` | where the field is (a parameter, or a property of the body), its `FieldPath`, its `SchemaSpec` | One scalar field of an operation's request: a parameter, or a property of an object body, nested properties written `customer.email`. Arrays are not walked. |
 | `UnresolvedReference` | the reference as written (`#/components/schemas/Adress`), the `OperationKey` where it appears | A reference the reader could not resolve; the contract is still read. No scenario of story #23 reads it. |
-| `Technique` | one of `nominal`, `declared-error`, `constraint-negative` | The technique that produced an example (E1.2, E1.17). Later techniques (boundaries, partitions, #12) add values. |
+| `Technique` | one of `nominal`, `declared-error`, `constraint-negative`, `boundary-values`, `equivalence-partitions`; each catalogue technique names the `AlgorithmRef` it runs | The technique that produced an example and the code a person selects (E1.2, E1.17). `declared-error` and `constraint-negative` select the same `ExampleTechnique`. Until team configuration exists, a catalogue technique runs version 1 of its algorithm. |
+| `AlgorithmRef` | algorithm identifier, version (shared kernel, [context-map.md](context-map.md)) | Identifier not empty, version at least 1; written `boundary.values v1` (E1.12, §8). |
+| `ExampleLabel` | the `Technique` and, for a catalogue technique, its `AlgorithmRef` | What every example and every coverage gap cites (E1.2, E1.12); its prefix (the algorithm identifier, else the technique code) starts the example names. |
 | `ValueRank` | one of the six ranks of PRD §9: `contract` 1, `gherkin` 2, `dictionary` 3, `memory` 4, `generators` 5, `ai` 6 | The order of the resolution: a lower rank wins (E1.8). |
 | `ValueOrigin` | its `ValueRank` and the source as text: `contract`, `generators.format v1` (the `AlgorithmRef` text) | The origin kept for every resolved value (E1.8, E1.12). Later ranks add their source (`dictionary pastry-names.csv` with #55, the scenario with #18). |
 | `ValuePath` | where a value sits in an example: `request.parameters.name`, `request.body.customer.email`, `response.body[0].price` | Built by the designer from the parameter, body and property names; an array element is written with its index. |
@@ -37,28 +46,44 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ValueNote` | `ValuePath`, a reason: `NoRequiredField` | Something the generation reports about a value instead of hiding it: in required-only mode an object without required property gives `{}` (story #16, example 3). |
 | `ValueTraces` | the `ValueTrace` and `ValueNote` values of one example, in the order the designer met them | Equal by value: two generations with the same seed give equal traces (AC-04). |
 | `ValueLanguage` | one of `fr` (country `FR`, currency `EUR`), `en` (country `US`, currency `USD`) | The language and country the name, postal code, phone, country and currency generators follow; translated from the space's language (§9 table). |
-| `SchemaConstraints` | `NumericRange` (minimum, maximum, each with its exclusive flag; `multipleOf`), optional pattern | What a generator must respect (§9: « Respecte toutes les contraintes déclarées »). |
 | `Properties` | the property schemas by name, in contract order, and the names the object requires | A required-only example keeps only the required names (E1.16). |
-| `ExampleKey` | `OperationKey`, example name | Identifies an example. The name is unique within the operation; each technique names its examples with its own prefix (§ Example names), so two techniques never produce the same name. |
-| `Example` | `ExampleKey`, `Technique`, `ExampleExchange` (request: parameters, optional body; response: status, media type, body), `ValueTraces` | One example of an operation, produced by one technique; its values traced to their origin (E1.8). A `constraint-negative` example does not trace the field it violates. |
-| `ExampleSet` | the examples of one contract | A first-class collection: no `ExampleKey` twice. |
+| `ExampleName` | the example's name within its operation | Prefixed by what produced it (§ Example names), so names are unique within an operation. The name also carries the technique in the APIExamples file. |
+| `ExampleKey` | `OperationKey`, `ExampleName` | Identifies an example. Each technique names its examples with its own prefix (§ Example names), so two techniques never produce the same key. |
+| `Example` | `ExampleKey`, `ExampleLabel`, `ExampleExchange` (request: parameters, optional body; response: status, media type, body), `ValueTraces` | One example of an operation, produced by one technique; its values traced to their origin (E1.8). The field a `constraint-negative`, `boundary-values` or `equivalence-partitions` example sets is not traced: no source resolved it. |
+| `ExampleSet` | the examples of one contract | A first-class collection, in design order: no `ExampleKey` twice. |
 | `FieldPath` | the property names from the request body root to a field (`customer.email`); empty for the body itself | Written with `.` between names. |
 | `ConstraintViolation` | `FieldPath`, the violated `Constraint` (one of `type`, `format`, `pattern`, `required`), the violating value, or none for `required` (the field is omitted) | One negative example per violation (E1.17). |
-| `DesignNotice` | `OperationKey`, `DesignNoticeReason` (one of `NoDeclaredErrorResponse`) | What the design reports instead of inventing: an operation that declares no error response gets no error example and one notice (E1.2, AC-03). The core returns the reason; the entry point picks the message (« aucune réponse d'erreur déclarée »). |
-| `ExampleDesign` | an `ExampleSet` and the `DesignNotice` values, in contract order | The outcome of one design of a contract. |
+| `DesignedValue` | a value (JSON text), its case (text used in the `ExampleName`), valid or invalid | What a catalogue algorithm answers for one field. |
+| `CoverageGap` | `OperationKey`, field (`FieldPath` text, empty for the whole operation), `ExampleLabel`, `GapReason` | A field a catalogue technique could not cover (story #12 AC-03). |
+| `GapReason` | one of `no-constraint`, `no-error-response` | `no-constraint`: the algorithm finds nothing to vary (« non couvert », AC-03); `no-error-response`: an invalid value exists but the operation declares no validation error response, so no invalid example is invented (E1.2). |
+| `DesignNotice` | `OperationKey`, `DesignNoticeReason` (one of `NoDeclaredErrorResponse`) | What the design reports about a whole operation instead of inventing: an operation that declares no error response gets no error example and one notice (E1.2, story #10 AC-03). The core returns the reason; the entry point picks the message (« aucune réponse d'erreur déclarée »). |
+| `ExampleDesign` | an `ExampleSet`, its `CoverageGap`s and its `DesignNotice`s, in design order | What techniques designed; two designs join in order (`plus`). |
+| `DeclaredAlgorithm` | a `DesignAlgorithm` and its `AlgorithmSource` (the provider's class name) | One algorithm as `AlgorithmDeclarations` found it. |
 | `ApiSlug` | the API's file-name stem, derived from the API name and version | Lower-case, words joined by `-`; for « API Pastry 2.0 » it is `api-pastry-2.0` (story #23, example 1). The scenarios pin the derivation. |
 | `ExamplesFileName` | `examples/<ApiSlug>.examples.yaml` | The output layout of PRD §10. |
 
-The technique cannot be written inside the APIExamples file: `v1alpha1` forbids extra properties on an example, its request and its response. It is carried by the prefix of the example name in the file (§ Example names) and by the review item's provenance in Proposal and decision, where the review shows it (story #23 AC-01, story #10 AC-01).
+The technique cannot be written inside the APIExamples file: `v1alpha1` forbids extra properties on an example, its request and its response. It is carried by the prefix of the example name in the file (§ Example names) and by the review item's provenance in Proposal and decision, where the review shows it with its algorithm (story #23 AC-01, story #10 AC-01, story #12 AC-01, AC-02).
+
+## Algorithm catalogue (story #12)
+
+`AlgorithmCatalog` is built once at start-up and never changes while Foundry runs, so it is a first-class collection made by a factory, not an aggregate. It is the Read Model `LoadAlgorithmCatalog` answers, and `GenerateExamples` reads it.
+
+| Element | Kind | Rule |
+| --- | --- | --- |
+| `DesignAlgorithm` | Domain interface (internal SPI) | A versioned algorithm of the catalogue: its `AlgorithmRef` and, for one field's `SchemaSpec`, the `DesignedValue`s to try, none when the field declares nothing it varies. Pure and deterministic. Implemented by public classes with a public no-argument constructor, declared explicitly in `META-INF/services/io.github.qa.foundry.domain.design.DesignAlgorithm` of the module that holds them. Not the public plugin contract: `foundry-plugin-api` (value generators) stays planned ([domain-model.md](../design/domain-model.md)). |
+| `AlgorithmCatalog` | Read Model (first-class collection in `domain.design`), factory `of(declared algorithms)` | No two algorithms with the same `AlgorithmRef`: `DuplicateAlgorithm` names the reference and both sources (§8). Gives the `ExampleTechnique` of a `Technique` (`techniqueFor`) and the `ExampleDesigner` of a selection (`designerFor`: each technique once, in selection order); a technique whose algorithm is not declared is refused with `AlgorithmNotFound`. |
+| `BoundaryValuesV1` | `DesignAlgorithm` `boundary.values v1` | For each declared minimum and maximum of a number or integer, the bound and the value one step outside it (`price` 0.01–999.99 → 0.01 and 999.99 valid, 0.00 and 1000.00 invalid); an exclusive bound gives the first value inside (valid) and the bound itself (invalid). The step is one unit of the bound's last decimal: 0.01 for 999.99, 1 for an integral bound. A valid value the other bound excludes (bounds a step or less apart: exclusive 0 and 1) is left out, so no value is both valid and invalid. For each declared minLength and maxLength of a string, strings of that length (valid) and of one character more outside (invalid), none below length 0 (`name` 2–30 → 2 and 30 valid, 1 and 31 invalid). Equal values appear once. No bound → no value. |
+| `EquivalencePartitionsV1` | `DesignAlgorithm` `equivalence.partitions v1` | One representative per partition. An enumeration: its middle value (valid; S, M, L → M) and a value outside it (invalid): `X` before the last string value until it is outside (→ XL), the largest number plus one. A format among `email`, `uuid`, `date`, `date-time`: the field's nominal value when it has one (valid) and a fixed malformed value (invalid). A pattern: the field's nominal value when it matches (valid) and the first of a fixed list of candidates that does not match (invalid). Nothing of these → no value. |
 
 ## Domain services
 
 | Domain service | Does | Rule |
 | --- | --- | --- |
-| `ExampleDesigner` | Designs the examples of a `RestContract` with an ordered list of `ExampleTechnique` and returns the `ExampleDesign` | For each operation in contract order, each technique in list order adds its examples. The standard list is `nominal`, then `declared-error`; #12 appends `boundary.values` and `equivalence.partitions` to the list, with no other change to the designer. Pure and deterministic. |
-| `ExampleTechnique` | The extension point of the test design techniques: « design the examples of this operation with this `ValueResolution` », zero or more | Implemented by each technique; a technique prefixes the names of its examples (§ Example names). Pure and deterministic. |
+| `ExampleTechnique` | The one extension point of the test design techniques: for one `ContractOperation` and the generation's `ValueResolution`, the `ExampleDesign` it designs (its examples, its coverage gaps, its notices) | Implemented by each technique; a technique prefixes the names of its examples (§ Example names). Pure and deterministic. |
+| `ExampleDesigner` | Designs the examples of a `RestContract` with an ordered list of `ExampleTechnique` and returns the `ExampleDesign` | For each operation in contract order, each technique in list order adds its design. `ExampleDesigner.standard()` is `nominal`, then `declared-error`; `AlgorithmCatalog.designerFor` builds the list of a selection. Pure and deterministic. |
+| `NominalExampleDesigner` | The `ExampleTechnique` of the `nominal` example: one per operation | Pure and deterministic: no clock, randomness or I/O. Each value follows the `ValueResolution`; the response conforms to the operation's response schema (story #23 AC-01). Reports nothing. |
 | `DeclaredErrorDesigner` | The `ExampleTechnique` of declared error responses (E1.2) and of the negatives they receive (E1.17) | See § Declared errors and negatives. Never adds an example for a status the operation does not declare. |
-| `NominalExampleDesigner` | The `ExampleTechnique` of the `nominal` example: one per operation; also designs the nominal `ExampleSet` of a `RestContract` alone with a `ValueResolution` | Pure and deterministic: no clock, randomness or I/O. Each value follows the `ValueResolution`; the response conforms to the operation's response schema (story #23 AC-01). |
+| `ConstraintExampleDesigner` | The `ExampleTechnique` of a catalogue technique: its `ExampleLabel` and its `DesignAlgorithm`; walks every `RequestField` of the operation and makes one example per `DesignedValue` | The example's request is the nominal request with that one field set to the value (its other values resolved by the `ValueResolution` as in the nominal example; the set field is not traced); a valid value takes the nominal response, an invalid value the validation error response. A field without value → `CoverageGap` `no-constraint`; an invalid value without a validation error response → no example and one `CoverageGap` `no-error-response` for the field. A new catalogue technique is one more `DesignAlgorithm`, not a new designer. |
 | `ValueResolution` | The chain of PRD §9 for one generation: the `ExamplesMode` and the `ValueSource` of each available rank, asked in rank order; the first answer wins and its `ValueOrigin` is kept in the example's `ValueTraces` (E1.8) | One source per rank. Built from the seed, the mode, the `ValueLanguage` and the `DrawSource`: today `ContractValues` (rank 1) and `FormatGenerators` (rank 5). A later rank is one more `ValueSource` added to the chain (`with`): #18 adds rank 2, #55 rank 3; the chain sorts by rank, so no caller changes. |
 | `ValueSource` | One rank of PRD §9: its `ValueRank` and the `ResolvedValue` it gives a `ValueField`, or none | Public in `domain.design` so that the stories of ranks 2, 3, 4 and 6 implement it; pure: what a source needs (a dictionary, a scenario) is given to it when the chain is built. Consumers: #18 (rank 2), #55 (rank 3). **Evolution rule:** additions only; `ValueField` gains fields, never changes one. |
 | `ContractValues` | `ValueSource` of rank 1, origin `contract` | The value an enclosing declared example gives the field (the operation's or media type's example, then a member of the enclosing object's or array's example), then the schema's `example`, then its first `enum` value. |
@@ -69,11 +94,11 @@ Objects and arrays are composed by the designer, not by a source: an object with
 ### Declared errors and negatives (story #10)
 
 - **Error response:** a declared response whose status is three digits starting with `4` or `5`. `default` and ranges (`4XX`) are not error responses: they have no status an example can reproduce.
-- **Validation error response:** the first declared `400`, else the first declared `422`. #12 attaches its invalid partitions and out-of-bound values to the same response (PRD §8, `equivalence.partitions`).
-- **Negatives (`constraint-negative`, E1.17):** one `ConstraintViolation` per constraint of the request body schema, walked from the root through the object properties in contract order: for each field, `type` (a value of another JSON type), `format` (only for formats with a known invalid value: `email` gives `claire.martin`, `date`, `date-time`, `uuid`, `uri`, `ipv4`, `ipv6`), `pattern` (the first of `!`, `0`, `a`, empty text that the pattern does not match), then `required` for a property its object requires (the property is omitted). Each negative takes the nominal request with that one field changed, and the validation error response with its nominal payload. The other values of a negative or declared-error example follow the same `ValueResolution` as the nominal example (#16), so they are the nominal values; the field a negative violates is not traced.
+- **Validation error response:** the first declared `400`, else the first declared `422`. The invalid values of `boundary.values` and `equivalence.partitions` (#12) take the same response (PRD §8).
+- **Negatives (`constraint-negative`, E1.17):** one `ConstraintViolation` per constraint of the request body schema, walked from the root through the object properties in contract order: for each field, `type` (a value of another JSON type), `format` (only for formats with a known invalid value: `email` gives `claire.martin`, `date`, `date-time`, `uuid`, `uri`, `ipv4`, `ipv6`), `pattern` (the first of `!`, `0`, `a`, empty text that the pattern does not match), then `required` for a property its object requires (the property is omitted). Each negative takes the nominal request with that one field changed, and the validation error response with its nominal payload.
 - **Declared errors (`declared-error`, E1.2):** every other error response, in contract order, gets one example: the nominal request whose path parameters (named in the `OperationKey` path template) take a value absent from the contract, and that response with its nominal payload. A string takes `unknown-<parameter>-<status>`, an integer or number `999<status>`; when that value is declared for the parameter (example or enumeration), the next candidate is taken. The status in the value keeps two error examples of one operation distinct. The validation error response gets a `declared-error` example only when the request body has no constraint to violate.
 - **Absence:** an operation without error response gets no `declared-error` and no `constraint-negative` example, and one `DesignNotice` `NoDeclaredErrorResponse` (AC-03). An operation with constraints but no validation error response gets no negative.
-- **Out of this story:** constraints of the request parameters (their location and `required` flag are not read yet); `minimum`, `maximum`, lengths (#12). The pattern a negative violates is the one `SchemaConstraints` keeps for the generators (#16).
+- **Out of this story:** constraints of the request parameters (their location and `required` flag are not read yet); `minimum`, `maximum` and lengths are varied by `boundary.values` (#12), not violated by negatives.
 
 ### Example names
 
@@ -82,6 +107,7 @@ Objects and arrays are composed by the designer, not by a source: an object with
 | `nominal` | `nominal` | `nominal` |
 | `declared-error` | `declared-error-<status>` | `declared-error-404` |
 | `constraint-negative` | `negative-<constraint>-<FieldPath>`, `negative-<constraint>` for the body itself | `negative-format-customer.email`, `negative-required-customer.email` |
+| `boundary-values`, `equivalence-partitions` | `<algorithm identifier> <FieldPath> <case>` | `boundary.values price 0.00`, `equivalence.partitions size XL` |
 
 The name is the key of the example in the APIExamples file and the item name of its review item.
 
@@ -91,8 +117,9 @@ Interfaces the application calls, implemented in `foundry-infrastructure`, wired
 
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
-| `ContractReader` | Application, `application.design.port` | « Read this contract document as a REST contract. » Takes a `ContractDocument`; returns a `RestContract`, or refuses with `ContractNotSupported`, `ContractWithoutOperation` or `DuplicateOperation` | `infrastructure.openapi`: the Anti-Corruption Layer over swagger-parser. It checks the root field first: only `openapi: 3.x` passes; `asyncapi`, `swagger: 2.0` and any other document are refused with the message naming the supported contracts, REST (OpenAPI 3.x) (E1.11, PRD scope). |
-| `ApiExamplesWriter` | Application, `application.design.port` | « Write these examples as the APIExamples `v1alpha1` file of this API. » Returns the file content as text | `infrastructure.yaml`: `apiVersion: mocks.microcks.io/v1alpha1`, `kind: APIExamples`, `metadata.name` and `metadata.version` from the contract's API name and version, operations keyed by `OperationKey`, `response.status` written as a string, stable key order so the bytes are reproducible. |
+| `ContractReader` | Application, `application.design.port` | « Read this contract document as a REST contract. » Takes a `ContractDocument`; returns a `RestContract`, or refuses with `ContractNotSupported`, `ContractWithoutOperation` or `DuplicateOperation` | `infrastructure.openapi`: the Anti-Corruption Layer over swagger-parser. It checks the root field first: only `openapi: 3.x` passes; `asyncapi`, `swagger: 2.0` and any other document are refused with the message naming the supported contracts, REST (OpenAPI 3.x) (E1.11, PRD scope). It reads minimum, maximum, `exclusiveMinimum` and `exclusiveMaximum` (OpenAPI 3.0 flags and 3.1 values), minLength, maxLength and pattern into `SchemaConstraints` (story #12). |
+| `ApiExamplesWriter` | Application, `application.design.port` | « Write these examples as the APIExamples `v1alpha1` file of this API. » Returns the file content as text | `infrastructure.yaml`: `apiVersion: mocks.microcks.io/v1alpha1`, `kind: APIExamples`, `metadata.name` and `metadata.version` from the contract's API name and version, operations keyed by `OperationKey`, examples keyed by `ExampleName`, `response.status` written as a string, numbers written with their exact decimals (`0.00`, `1000.00`), stable key order so the bytes are reproducible. |
+| `AlgorithmDeclarations` | Application, `application.design.port` | « Which algorithms are declared? » Returns the `DeclaredAlgorithm`s, in discovery order | `infrastructure.plugin`: `java.util.ServiceLoader` over `DesignAlgorithm`, reading the providers declared explicitly in `META-INF/services` (native-compatible: no classpath scan); the source of each is its provider class name. `ServiceLoader` appears nowhere else (`ArchitectureTest`). |
 | `DrawSource` | Domain, `domain.design` (passed by `GenerateExamplesHandler` to `ValueResolution`) | « Give me the draws of this key. » Takes a `DrawKey` (the `Seed` and a subject: the `AlgorithmRef`, operation key and `ValuePath` of one field); returns `Draws`: `below(bound)`, a whole number from 0 to the bound excluded, every one as likely; `anyLong()`, 64 drawn bits; `oneOf(choices)`. The same key always gives the same draws (§11 Reproductibilité, E1.7) | `infrastructure.draws.DigestDrawSource`: SHA-256 in counter mode, block `n` = `SHA-256(n as 8 bytes ‖ key text in UTF-8)`, read as unsigned 32-bit words; `below` rejects the words at or above the largest multiple of the bound (no modulo bias). Stable across platforms and Java versions. The domain and the application never use `java.util.Random`, `ThreadLocalRandom`, `SplittableRandom`, `SecureRandom`, `java.util.random` or `Math.random`: `ArchitectureTest.theCoreDrawsOnlyThroughTheDrawSourcePort` fails the build otherwise. Tests of the core use a SplitMix64 test double (`SeededDrawSource`). |
 
 ### Contract loading: inputs and outputs for its named consumers
@@ -103,9 +130,21 @@ The research names two later consumers of contract loading. `ContractReader` car
 | --- | --- | --- |
 | #29 Microcks contracts | read a contract Microcks already imported, show its operations, generate from it | the input `ContractDocument` is source-neutral: #29 adds its own source of documents and passes what it reads to the same `ContractReader`; the output feeds `ContractOverview` and `GenerateExamples` unchanged |
 | #25 contract audit | an unresolved reference with the operation that holds it (validity); every declared response of an operation (missing error responses); the declared examples (absent examples); the schema property names (inconsistent naming) | `RestContract` keeps every declared response of each `ContractOperation` (`ResponseSpec`: status, media type, schema, declared examples), the `SchemaSpec` properties, and the `UnresolvedReference` values, instead of refusing a contract with an unresolved reference |
+| #10 declared errors and negatives | the declared error responses; type, format, pattern and required of each field | `ResponseSpecs` (every declared response), `SchemaSpec` type and format, `SchemaConstraints` pattern, `Properties` required names; its techniques plug in as `ExampleTechnique`s and report through `DesignNotice` |
 
 **Layer:** Application, `application.design.port`, implemented in `infrastructure.openapi`. Both consumers read contracts inside Test design's contract model. A consumer placed in another context never calls `application.design.port`: it would reach contract loading through `application.design.api`, as published records with the same fields (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »).
 **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
+
+### Example model: one extension point for every technique
+
+Stories #10 (declared errors, negatives per constraint) and #12 (boundary values, partitions) extend the example model the same way, so neither changes the other's code:
+
+- a new `Technique` value, with its `AlgorithmRef` when it runs a catalogue algorithm;
+- an `ExampleTechnique` for it, returning for each operation an `ExampleDesign` (its examples, its `CoverageGap`s, its `DesignNotice`s); a catalogue technique is a `ConstraintExampleDesigner` with a new `DesignAlgorithm`, found by `AlgorithmCatalog` through `ServiceLoader`;
+- examples keyed by `ExampleKey` (`OperationKey`, `ExampleName`), the name prefixed by the technique, unique within an operation; labelled with `ExampleLabel`;
+- what a technique cannot cover is a `CoverageGap` with a `GapReason` for a field, or a `DesignNotice` for a whole operation.
+
+**Evolution rule:** additions only: a new technique, reason or algorithm never changes the meaning of an existing one; changing an algorithm's output requires a new version (CONTRIBUTING.md § Naming).
 
 `SubmitProposal` is not a gateway of this context: it is the open host service Proposal and decision publishes in `application.proposal.api`, which other contexts call directly (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »).
 
@@ -114,24 +153,34 @@ The research names two later consumers of contract loading. `ContractReader` car
 | Refusal | Raised by | Message |
 | --- | --- | --- |
 | `SeedMissing` | `RetrieveGenerationSettings` (Team context) | Passed on unchanged: names the file `.foundry/config.yaml` and the key `seed` ([teamcontext.md](teamcontext.md) § Refusals). |
-| `ContractNotSupported` | `ContractReader` | Names the supported contracts, REST (OpenAPI 3.x); French text « seuls les contrats REST (OpenAPI 3.x) sont pris en charge » (AC-04). The core returns the reason; the text lives in the message files (CONTRIBUTING.md § Naming). |
+| `ContractNotSupported` | `ContractReader` | Names the supported contracts, REST (OpenAPI 3.x); French text « seuls les contrats REST (OpenAPI 3.x) sont pris en charge » (story #23 AC-04). The core returns the reason; the text lives in the message files (CONTRIBUTING.md § Naming). |
 | `ContractWithoutOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422. « the contract declares no operation »; French text « le contrat ne déclare aucune opération ». |
 | `DuplicateOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422, with the `OperationKey` declared twice. « the contract declares the operation {0} twice »; French text « le contrat déclare deux fois l'opération {0} ». |
+| `TechniqueNotSupported` | `Technique` (from a code) | Names the unknown technique code. |
+| `DuplicateAlgorithm` | `AlgorithmCatalog` | Names the `AlgorithmRef` and both sources; Foundry does not start (§8, story #12 AC-04). The composition root writes the text from the message files. |
+| `AlgorithmNotFound` | `AlgorithmCatalog` | Names the `AlgorithmRef` a technique needs and no declared algorithm provides. |
 
 ## Components
 
 ```mermaid
 flowchart LR
   InspectContract[InspectContract: Query] --> ContractReader[ContractReader: Gateway]
+  LoadAlgorithmCatalog[LoadAlgorithmCatalog: Query] --> AlgorithmDeclarations[AlgorithmDeclarations: Gateway]
+  LoadAlgorithmCatalog --> AlgorithmCatalog[AlgorithmCatalog: Read Model]
+  AlgorithmDeclarations --> DeclaredAlgorithm[DeclaredAlgorithm: Value Object]
   GenerateExamples[GenerateExamples: Command] --> ContractReader
-  GenerateExamples --> ExampleDesigner[ExampleDesigner: Domain Service]
+  GenerateExamples --> AlgorithmCatalog
+  AlgorithmCatalog --> ExampleDesigner[ExampleDesigner: Domain Service]
   ExampleDesigner --> ExampleTechnique[ExampleTechnique: Domain Service]
   NominalExampleDesigner[NominalExampleDesigner: Domain Service] --> ExampleTechnique
   DeclaredErrorDesigner[DeclaredErrorDesigner: Domain Service] --> ExampleTechnique
+  ConstraintExampleDesigner[ConstraintExampleDesigner: Domain Service] --> ExampleTechnique
   DeclaredErrorDesigner --> ConstraintViolation[ConstraintViolation: Value Object]
   ConstraintViolation --> FieldPath[FieldPath: Value Object]
-  ExampleDesigner --> ExampleDesign[ExampleDesign: Value Object]
-  ExampleDesign --> DesignNotice[DesignNotice: Value Object]
+  ConstraintExampleDesigner --> DesignAlgorithm[DesignAlgorithm: Domain Service]
+  DesignAlgorithm --> BoundaryValuesV1[BoundaryValuesV1: Domain Service]
+  DesignAlgorithm --> EquivalencePartitionsV1[EquivalencePartitionsV1: Domain Service]
+  DesignAlgorithm --> DesignedValue[DesignedValue: Value Object]
   GenerateExamples --> ApiExamplesWriter[ApiExamplesWriter: Gateway]
   GenerateExamples --> SubmitProposal[SubmitProposal: Command]
   GenerateExamples --> RetrieveGenerationSettings[RetrieveGenerationSettings: Query]
@@ -140,12 +189,22 @@ flowchart LR
   RestContract --> ContractOperation[ContractOperation: Value Object]
   RestContract --> UnresolvedReference[UnresolvedReference: Value Object]
   ContractOperation --> ResponseSpec[ResponseSpec: Value Object]
+  ContractOperation --> RequestField[RequestField: Value Object]
+  RequestField --> SchemaConstraints[SchemaConstraints: Value Object]
   InspectContract --> ContractOverview[ContractOverview: Read Model]
   ExampleDesigner --> RestContract
+  ExampleTechnique --> ExampleDesign[ExampleDesign: Value Object]
   ExampleDesign --> ExampleSet[ExampleSet: Value Object]
+  ExampleDesign --> CoverageGap[CoverageGap: Value Object]
+  ExampleDesign --> DesignNotice[DesignNotice: Value Object]
   ExampleSet --> Example[Example: Value Object]
   Example --> ExampleKey[ExampleKey: Value Object]
-  Example --> Technique[Technique: Value Object]
+  ExampleKey --> ExampleName[ExampleName: Value Object]
+  Example --> ExampleLabel[ExampleLabel: Value Object]
+  ExampleLabel --> Technique[Technique: Value Object]
+  ExampleLabel --> AlgorithmRef[AlgorithmRef: Value Object]
+  CoverageGap --> GapReason[GapReason: Value Object]
+  Example --> ValueOrigin[ValueOrigin: Value Object]
   Example --> ValueTraces[ValueTraces: Value Object]
   ValueTraces --> ValueTrace[ValueTrace: Value Object]
   ValueTraces --> ValueNote[ValueNote: Value Object]
@@ -158,9 +217,10 @@ flowchart LR
   ApiExamplesWriter --> ExamplesFileName[ExamplesFileName: Value Object]
   ExamplesFileName --> ApiSlug[ApiSlug: Value Object]
   GenerateExamples --> ReviewItemDraft[ReviewItemDraft: Value Object]
+  GenerateExamples --> CoverageGapDraft[CoverageGapDraft: Value Object]
   GenerateExamples --> SubmittedFile[SubmittedFile: Value Object]
   GenerateExamples --> SubmittedNotice[SubmittedNotice: Value Object]
   SubmitProposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
 ```
 
-`SubmitProposal`, its published records `ReviewItemDraft`, `SubmittedFile` and `SubmittedNotice`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`. `RetrieveGenerationSettings` belongs to Team context; it appears here as the call that opens `GenerateExamples`.
+`SubmitProposal`, its published records `ReviewItemDraft`, `CoverageGapDraft`, `SubmittedNotice` and `SubmittedFile`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`. `ExampleTechnique` and `DesignAlgorithm` are drawn as domain services: they are interfaces whose implementations hold the rules. `AlgorithmCatalog` is the Read Model of `LoadAlgorithmCatalog`, immutable once built. `RetrieveGenerationSettings` belongs to Team context; it appears here as the call that opens `GenerateExamples`.

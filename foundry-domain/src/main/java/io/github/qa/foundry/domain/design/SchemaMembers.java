@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -9,6 +10,10 @@ import java.util.stream.Stream;
 public record SchemaMembers(Properties properties, Optional<SchemaSpec> items) {
    public static SchemaMembers none() {
       return new SchemaMembers(Properties.none(), Optional.empty());
+   }
+
+   List<RequestField> bodyFields(FieldPath path) {
+      return properties.bodyFields(path);
    }
 
    /** The violations of its properties; array items are not walked. */

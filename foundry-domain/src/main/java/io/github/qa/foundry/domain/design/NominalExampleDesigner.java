@@ -1,6 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
  * Designs one {@code nominal} example per operation of a REST contract (E1.2).
@@ -9,13 +9,9 @@ import java.util.stream.Stream;
  * resolution of PRD §9 and keeps its origin (E1.8). An operation without a
  * success response gets no example.
  */
-public final class NominalExampleDesigner implements ExampleTechnique {
-   public ExampleSet design(RestContract contract, ValueResolution resolution) {
-      return contract.exampleSet(operation -> examplesOf(operation, resolution));
-   }
-
+public record NominalExampleDesigner() implements ExampleTechnique {
    @Override
-   public Stream<Example> examplesOf(ContractOperation operation, ValueResolution resolution) {
-      return operation.nominalExample(resolution).stream();
+   public ExampleDesign design(ContractOperation operation, ValueResolution resolution) {
+      return ExampleDesign.of(operation.nominalExample(resolution).stream().toList());
    }
 }

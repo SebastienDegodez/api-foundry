@@ -47,13 +47,19 @@ public final class Properties {
       return Optional.ofNullable(byName.get(name));
    }
 
+   /** The scalar properties, and those of nested objects, under that path. */
+   List<RequestField> bodyFields(FieldPath path) {
+      return byName.entrySet().stream()
+            .flatMap(property -> fields(path.child(property.getKey()), property.getValue()).stream()).toList();
+   }
+
    /**
     * For each property in contract order: the violations of its own constraints,
     * its omission when required, then the violations of its own properties.
     */
    Stream<ConstraintViolation> violations(FieldPath object) {
       return byName.entrySet().stream().flatMap(property -> {
-         FieldPath field = object.then(property.getKey());
+         FieldPath field = object.child(property.getKey());
          SchemaSpec schema = property.getValue();
          Stream<ConstraintViolation> omission = required.contains(property.getKey())
                ? Stream.of(ConstraintViolation.omitting(field))
@@ -61,5 +67,9 @@ public final class Properties {
          return Stream.of(schema.ownViolations(field), omission, schema.memberViolations(field))
                .flatMap(violations -> violations);
       });
+   }
+
+   private static List<RequestField> fields(FieldPath path, SchemaSpec schema) {
+      return schema.isScalar() ? List.of(new RequestField(FieldLocation.BODY, path, schema)) : schema.bodyFields(path);
    }
 }

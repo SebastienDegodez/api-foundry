@@ -43,8 +43,8 @@ public record SchemaType(String name, String format) {
    }
 
    /**
-    * One violation of each constraint it declares: its type, its format when the
-    * format has a known invalid value.
+    * One violation of each constraint it declares: its type, then its format when
+    * the format has a known invalid value (E1.17).
     */
    Stream<ConstraintViolation> violations(FieldPath field) {
       return Stream

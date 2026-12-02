@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 /** The shape of a schema: its type and its members. */
@@ -12,11 +13,19 @@ public record SchemaStructure(SchemaType type, SchemaMembers members) {
       return type.isObject() || type.isArray() && members.items().isPresent();
    }
 
+   List<RequestField> bodyFields(FieldPath path) {
+      return type.isObject() ? members.bodyFields(path) : List.of();
+   }
+
+   boolean isScalar() {
+      return !type.isObject() && !type.isArray();
+   }
+
    boolean isNumeric() {
       return type.isNumeric();
    }
 
-   /** The violations of the field's own type and format. */
+   /** The violations of its type and format. */
    Stream<ConstraintViolation> ownViolations(FieldPath field) {
       return type.violations(field);
    }

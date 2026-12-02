@@ -4,8 +4,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The property names from the request body root to a field
- * ({@code customer.email}); empty for the body itself.
+ * Where a field sits in a request: a parameter's name, or the names of the body
+ * properties from its root down to it, written {@code customer.email}; empty
+ * for the body itself.
  */
 public record FieldPath(List<String> names) {
    public FieldPath {
@@ -16,12 +17,20 @@ public record FieldPath(List<String> names) {
       return new FieldPath(List.of());
    }
 
-   FieldPath then(String name) {
+   static FieldPath of(String name) {
+      return new FieldPath(List.of(name));
+   }
+
+   FieldPath child(String name) {
       return new FieldPath(Stream.concat(names.stream(), Stream.of(name)).toList());
    }
 
    boolean isRoot() {
       return names.isEmpty();
+   }
+
+   boolean isLast() {
+      return names.size() == 1;
    }
 
    String head() {

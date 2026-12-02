@@ -24,6 +24,7 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettin
 import io.github.qa.foundry.application.teamcontext.query.DictionaryList;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionaries;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
+import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
@@ -52,7 +53,7 @@ public class TeamSpaceSteps {
    private final ListDictionariesHandler listDictionaries = new ListDictionariesHandler(teamFolder);
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new ExamplesEchoWriter(),
-         new SubmitProposalHandler(proposals::save), new SeededDrawSource());
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private DictionaryList listed;

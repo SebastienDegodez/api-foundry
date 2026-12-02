@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -20,10 +21,10 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * and traced to its origin; none without a success response.
     */
    public Optional<Example> nominalExample(ValueResolution resolution) {
-      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL.text());
+      ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
       ExampleValues values = new ExampleValues(operation, resolution);
-      return spec.nominalExchange(values)
-            .map(exchange -> new Example(key, Technique.NOMINAL, exchange, values.traces()));
+      return spec.nominalExchange(values).map(exchange -> new Example(key, label, exchange, values.traces()));
    }
 
    /**
@@ -32,7 +33,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * response (E1.2, E1.17).
     */
    public Stream<Example> errorExamples(ValueResolution resolution) {
-      return spec.errorExamples(new ErrorExampleContext(operation, resolution), pathParameters());
+      return spec.errorExamples(new ExampleContext(operation, resolution), pathParameters());
    }
 
    /** What the design reports about it: no declared error response (E1.2). */
@@ -40,6 +41,31 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       return spec.declaresError()
             ? Optional.empty()
             : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
+   }
+
+   /**
+    * The example of a designed value of one field, labelled and named after it,
+    * its other values resolved in the order of PRD §9; none when the operation
+    * declares no response for it.
+    */
+   Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value,
+         ValueResolution resolution) {
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
+      ExampleValues values = new ExampleValues(operation, resolution);
+      return spec.exchangeWith(field, value, values)
+            .map(exchange -> new Example(key, label, exchange, field.keptFrom(values.traces())));
+   }
+
+   CoverageGap gap(ExampleLabel label, RequestField field, GapReason reason) {
+      return new CoverageGap(operation, field.path().text(), label, reason);
+   }
+
+   boolean declaresValidationError() {
+      return spec.declaresValidationError();
+   }
+
+   List<RequestField> fields() {
+      return spec.fields();
    }
 
    /**

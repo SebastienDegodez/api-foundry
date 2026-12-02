@@ -1,9 +1,12 @@
 package io.github.qa.foundry.application.proposal.api;
 
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
+import io.github.qa.foundry.domain.proposal.CoverageGap;
+import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ItemNote;
+import io.github.qa.foundry.domain.proposal.ItemValues;
 import io.github.qa.foundry.domain.proposal.Notice;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -19,7 +22,8 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 
 /**
  * Handles {@link SubmitProposal}: maps the published records to a new
- * {@link Proposal} whose items all await a decision, and commits it.
+ * {@link Proposal} whose items all await a decision, with the coverage report
+ * of what the submission could not cover, and commits it.
  */
 public final class SubmitProposalHandler {
    private final UnitOfWork unitOfWork;
@@ -33,17 +37,26 @@ public final class SubmitProposalHandler {
             new ProposalSubject(ApiIdentity.of(command.apiName(), command.apiVersion()),
                   new FileStem(command.fileStem())),
             new ProposedFiles(
-                  command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList()));
+                  command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList()),
+            new CoverageReport(command.uncovered().stream().map(SubmitProposalHandler::gap).toList()));
       unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(), content,
             command.items().stream().map(SubmitProposalHandler::pending).toList(),
             command.notices().stream().map(notice -> new Notice(notice.operation(), notice.reason())).toList()));
    }
 
    private static ReviewItem pending(ReviewItemDraft draft) {
-      return ReviewItem.pending(new ReviewItemKey(draft.operation(), new ItemName(draft.itemName())),
-            new Provenance(draft.technique(),
-                  draft.values().stream().map(value -> new ValueProvenance(value.path(), value.value(), value.origin()))
-                        .toList(),
-                  draft.notes().stream().map(note -> new ItemNote(note.path(), note.reason())).toList()));
+      return ReviewItem
+            .pending(
+                  new ReviewItemKey(draft
+                        .operation(), new ItemName(draft.itemName())),
+                  new Provenance(draft.technique(), draft.algorithm(),
+                        new ItemValues(draft.values().stream()
+                              .map(value -> new ValueProvenance(value.path(), value.value(), value.origin())).toList(),
+                              draft.notes().stream().map(note -> new ItemNote(note.path(), note.reason())).toList())));
+   }
+
+   private static CoverageGap gap(CoverageGapDraft draft) {
+      return new CoverageGap(draft.operation(), draft.field(), new Provenance(draft.technique(), draft.algorithm()),
+            draft.reason());
    }
 }

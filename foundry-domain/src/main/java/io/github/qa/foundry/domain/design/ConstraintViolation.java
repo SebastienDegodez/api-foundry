@@ -20,9 +20,9 @@ public record ConstraintViolation(FieldPath field, Constraint constraint, Option
     * The name of its negative example: {@code negative-<constraint>-<field>}, or
     * {@code negative-<constraint>} for the body itself.
     */
-   String exampleName() {
+   ExampleName exampleName() {
       String name = "negative-" + constraint.text();
-      return field.isRoot() ? name : name + "-" + field.text();
+      return new ExampleName(field.isRoot() ? name : name + "-" + field.text());
    }
 
    /** The traces of a negative example: none for the field it violates. */

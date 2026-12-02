@@ -3,11 +3,12 @@ package io.github.qa.foundry.domain.design;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** The request of an operation: its parameters and its optional body schema. */
 public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) {
    ExampleRequest nominalRequest(ExampleValues values) {
-      return new ExampleRequest(parameters.nominalValues(values), body.flatMap(values::requestBody));
+      return new ExampleRequest(parameters.nominalValues(values), nominalBody(values));
    }
 
    /**
@@ -15,8 +16,7 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
     * contract, for an error example of the response {@code status}.
     */
    ExampleRequest absentRequest(Set<String> pathParameters, String status, ExampleValues values) {
-      return new ExampleRequest(parameters.absentValues(pathParameters, status, values),
-            body.flatMap(values::requestBody));
+      return new ExampleRequest(parameters.absentValues(pathParameters, status, values), nominalBody(values));
    }
 
    /** One violation per constraint of the body, in contract order (E1.17). */
@@ -26,6 +26,28 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
 
    /** The nominal request with one field of its body violating its constraint. */
    ExampleRequest violating(ConstraintViolation violation, ExampleValues values) {
-      return new ExampleRequest(parameters.nominalValues(values), violation.applyTo(body.flatMap(values::requestBody)));
+      return new ExampleRequest(parameters.nominalValues(values), violation.applyTo(nominalBody(values)));
+   }
+
+   /**
+    * The nominal request, that one field set to the value; a body field the
+    * nominal body leaves out (required-only mode) is added.
+    */
+   ExampleRequest requestWith(RequestField field, ExampleValue value, ExampleValues values) {
+      if (field.isInBody()) {
+         return new ExampleRequest(parameters.nominalValues(values), Optional
+               .of(nominalBody(values).orElse(ExampleValue.EMPTY_OBJECT).replaced(field.path(), Optional.of(value))));
+      }
+      return new ExampleRequest(parameters.nominalValuesWith(field.path(), value, values), nominalBody(values));
+   }
+
+   /** Its scalar parameters, then the scalar fields of its body. */
+   List<RequestField> fields() {
+      return Stream.concat(parameters.fields().stream(),
+            body.stream().flatMap(schema -> schema.bodyFields(FieldPath.root()).stream())).toList();
+   }
+
+   private Optional<ExampleValue> nominalBody(ExampleValues values) {
+      return body.flatMap(values::requestBody);
    }
 }

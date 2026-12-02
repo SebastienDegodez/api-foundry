@@ -42,11 +42,12 @@ class PullRequestDescriptionTest {
             submitted.add(proposal);
          }
       };
-      new SubmitProposalHandler(proposals::save).handle(new SubmitProposal("proposal-1", CLAIMS_TEAM, "Claims API",
-            "1.4", "claims-api-1.4", List.of(new SubmittedFile("examples/claims-api-1.4.examples.yaml", "examples")),
-            List.of(new ReviewItemDraft(new OperationKey("GET /claims"), "nominal", "nominal"),
-                  new ReviewItemDraft(new OperationKey("POST /claims"), "nominal", "nominal")),
-            List.of()));
+      new SubmitProposalHandler(proposals::save)
+            .handle(new SubmitProposal("proposal-1", CLAIMS_TEAM, "Claims API", "1.4", "claims-api-1.4",
+                  List.of(new SubmittedFile("examples/claims-api-1.4.examples.yaml", "examples")),
+                  List.of(new ReviewItemDraft(new OperationKey("GET /claims"), "nominal", "nominal"),
+                        new ReviewItemDraft(new OperationKey("POST /claims"), "nominal", "nominal")),
+                  List.of(), List.of()));
 
       PullRequestDescription description = new PreparePullRequestDescriptionHandler(proposals,
             teamSpace -> Language.ENGLISH)

@@ -18,7 +18,7 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
     * response one {@code declared-error} example whose path parameters take a
     * value absent from the contract (E1.2, E1.17).
     */
-   Stream<Example> errorExamples(ErrorExampleContext context, Set<String> pathParameters) {
+   Stream<Example> errorExamples(ExampleContext context, Set<String> pathParameters) {
       List<ConstraintViolation> violations = request.violations();
       Optional<ResponseSpec> validation = responses.validation().filter(response -> !violations.isEmpty());
       return responses.errors()
@@ -32,18 +32,42 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
       return responses.errors().findAny().isPresent();
    }
 
-   private Example negative(ErrorExampleContext context, ConstraintViolation violation, ResponseSpec response) {
-      ExampleValues values = context.values();
-      ExampleExchange exchange = new ExampleExchange(request.violating(violation, values), response.nominal(values));
-      return new Example(new ExampleKey(context.operation(), violation.exampleName()), Technique.CONSTRAINT_NEGATIVE,
-            exchange, violation.keptFrom(values.traces()));
+   /**
+    * The nominal request with the field set to the value, and the response the
+    * value takes: the nominal response for a valid value, the validation error
+    * response for an invalid one; none when the operation declares no such
+    * response.
+    */
+   Optional<ExampleExchange> exchangeWith(RequestField field, DesignedValue value, ExampleValues values) {
+      return response(value).map(response -> new ExampleExchange(request.requestWith(field, value.value(), values),
+            response.nominal(values)));
    }
 
-   private Example declaredError(ErrorExampleContext context, Set<String> pathParameters, ResponseSpec response) {
+   boolean declaresValidationError() {
+      return responses.validation().isPresent();
+   }
+
+   List<RequestField> fields() {
+      return request.fields();
+   }
+
+   private Optional<ResponseSpec> response(DesignedValue value) {
+      return value.valid() ? responses.nominal() : responses.validation();
+   }
+
+   private Example negative(ExampleContext context, ConstraintViolation violation, ResponseSpec response) {
+      ExampleValues values = context.values();
+      ExampleExchange exchange = new ExampleExchange(request.violating(violation, values), response.nominal(values));
+      return new Example(new ExampleKey(context.operation(), violation.exampleName()),
+            ExampleLabel.of(Technique.CONSTRAINT_NEGATIVE), exchange, violation.keptFrom(values.traces()));
+   }
+
+   private Example declaredError(ExampleContext context, Set<String> pathParameters, ResponseSpec response) {
+      ExampleLabel label = ExampleLabel.of(Technique.DECLARED_ERROR);
       ExampleValues values = context.values();
       ExampleExchange exchange = new ExampleExchange(request.absentRequest(pathParameters, response.status(), values),
             response.nominal(values));
-      return new Example(new ExampleKey(context.operation(), "declared-error-" + response.status()),
-            Technique.DECLARED_ERROR, exchange, values.traces());
+      return new Example(new ExampleKey(context.operation(), ExampleName.of(label, response.status())), label, exchange,
+            values.traces());
    }
 }

@@ -31,8 +31,8 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      items.add(
-            new ProposalReview.Item(key, provenance.technique(), decision, provenance.values(), provenance.notes()));
+      items.add(new ProposalReview.Item(key, provenance.technique(), provenance.algorithm(), decision,
+            provenance.values(), provenance.notes()));
    }
 
    @Override
@@ -51,7 +51,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    }
 
    ProposalReview build() {
-      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, pendingCount,
-            approved, notices);
+      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items,
+            content.report().gaps(), pendingCount, approved, notices);
    }
 }

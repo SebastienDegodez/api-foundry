@@ -146,7 +146,7 @@ class DeclaredErrorDesignerTest {
       SequencedMap<String, SchemaSpec> order = new LinkedHashMap<>();
       order.put("customer", schema(SchemaType.of("object"),
             new SchemaMembers(new Properties(customer, List.of("email", "absent")), Optional.empty())));
-      order.put("reference", patterned("string", "^ORD-[0-9]{6}$"));
+      order.put("reference", patterned(SchemaType.of("string"), "^ORD-[0-9]{6}$"));
       order.put("lines", schema(SchemaType.of("array"),
             new SchemaMembers(Properties.none(), Optional.of(schema(SchemaType.of("integer"), SchemaMembers.none())))));
       SchemaSpec body = new SchemaSpec(new DeclaredValues(Optional.of(new ExampleValue(
@@ -244,14 +244,15 @@ class DeclaredErrorDesignerTest {
             Arguments.of(schema(new SchemaType(null, "ipv4"), SchemaMembers.none()), List.of("\"256.0.0.1\"")),
             Arguments.of(schema(new SchemaType(null, "ipv6"), SchemaMembers.none()), List.of("\"not-an-ipv6\"")),
             Arguments.of(schema(new SchemaType(null, "password"), SchemaMembers.none()), List.of()),
-            Arguments.of(patterned(null, "^[A-Z]+$"), List.of("\"!\"")),
-            Arguments.of(patterned(null, "!"), List.of("\"0\"")),
-            Arguments.of(patterned(null, "[!0]"), List.of("\"a\"")),
-            Arguments.of(patterned(null, "[!0a]"), List.of("\"\"")), Arguments.of(patterned(null, ".*"), List.of()),
-            Arguments.of(patterned(null, "[unclosed"), List.of()));
+            Arguments.of(patterned(new SchemaType(null, null), "^[A-Z]+$"), List.of("\"!\"")),
+            Arguments.of(patterned(new SchemaType(null, null), "!"), List.of("\"0\"")),
+            Arguments.of(patterned(new SchemaType(null, null), "[!0]"), List.of("\"a\"")),
+            Arguments.of(patterned(new SchemaType(null, null), "[!0a]"), List.of("\"\"")),
+            Arguments.of(patterned(new SchemaType(null, null), ".*"), List.of()),
+            Arguments.of(patterned(new SchemaType(null, null), "[unclosed"), List.of()));
    }
 
-   @ParameterizedTest(name = "{0} is violated by {1}")
+   @ParameterizedTest(name = "[{index}] is violated by {1}")
    @MethodSource("constraints")
    void violatesEachConstraintWithAValueOfItsOwn(SchemaSpec field, List<String> violatingValues) {
       ContractOperation operation = operation(CREATE_ORDER, new RequestSpec(ParameterSpecs.none(), Optional.of(field)),
@@ -314,7 +315,8 @@ class DeclaredErrorDesignerTest {
 
    @Test
    void refusesTwoExamplesWithTheSameKey() {
-      Example example = new Example(new ExampleKey(READ_PASTRY, "nominal"), Technique.NOMINAL,
+      Example example = new Example(new ExampleKey(READ_PASTRY, new ExampleName("nominal")),
+            ExampleLabel.of(Technique.NOMINAL),
             new ExampleExchange(new ExampleRequest(new ExampleParameters(new LinkedHashMap<>()), Optional.empty()),
                   new ExampleResponse("200", Optional.empty())));
 
@@ -323,7 +325,8 @@ class DeclaredErrorDesignerTest {
 
    @Test
    void namesTheTechniquesAndConstraintsAsTheReviewShowsThem() {
-      assertEquals(List.of("nominal", "declared-error", "constraint-negative"),
+      assertEquals(
+            List.of("nominal", "declared-error", "constraint-negative", "boundary-values", "equivalence-partitions"),
             Stream.of(Technique.values()).map(Technique::text).toList());
       assertEquals(List.of("type", "format", "pattern", "required"),
             Stream.of(Constraint.values()).map(Constraint::text).toList());
@@ -331,7 +334,7 @@ class DeclaredErrorDesignerTest {
    }
 
    private static List<Example> errors(ContractOperation operation) {
-      return new DeclaredErrorDesigner().examplesOf(operation, RESOLUTION).toList();
+      return new DeclaredErrorDesigner().design(operation, RESOLUTION).examples().stream().toList();
    }
 
    private static List<String> parameters(ExampleRequest request) {
@@ -365,13 +368,13 @@ class DeclaredErrorDesignerTest {
             new SchemaStructure(new SchemaType(type, null), SchemaMembers.none()));
    }
 
+   private static SchemaSpec patterned(SchemaType type, String pattern) {
+      return new SchemaSpec(DeclaredValues.none(), new SchemaStructure(type, SchemaMembers.none()),
+            SchemaConstraints.pattern(pattern));
+   }
+
    private static SchemaSpec schema(SchemaType type, SchemaMembers members) {
       return new SchemaSpec(DeclaredValues.none(),
             new SchemaStructure(type == null ? new SchemaType(null, null) : type, members));
-   }
-
-   private static SchemaSpec patterned(String type, String pattern) {
-      return new SchemaSpec(DeclaredValues.none(),
-            new SchemaStructure(new SchemaType(type, null), SchemaMembers.none()), SchemaConstraints.pattern(pattern));
    }
 }

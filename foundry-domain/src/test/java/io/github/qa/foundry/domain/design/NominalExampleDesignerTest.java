@@ -116,7 +116,7 @@ class NominalExampleDesignerTest {
       ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, declaredStatuses.stream()
             .map(status -> new ResponseSpec(status, Optional.empty())).toArray(ResponseSpec[]::new));
 
-      List<String> statuses = new NominalExampleDesigner().design(contract(operation), COMPLETE).stream()
+      List<String> statuses = new NominalExampleDesigner().design(contract(operation), COMPLETE).examples().stream()
             .map(example -> example.response().status()).toList();
 
       assertEquals(nominalStatuses, statuses);
@@ -129,8 +129,8 @@ class NominalExampleDesignerTest {
       List<String> names = new NominalExampleDesigner()
             .design(contract(operation(listPastries, NO_REQUEST, new ResponseSpec("200", Optional.empty())),
                   operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))), COMPLETE)
-            .stream().map(example -> example.operation().value() + " " + example.technique() + " " + example.name())
-            .toList();
+            .examples().stream()
+            .map(example -> example.operation().value() + " " + example.technique() + " " + example.name()).toList();
 
       assertEquals(List.of("GET /pastry NOMINAL nominal", "GET /pastry/{name} NOMINAL nominal"), names);
    }
@@ -173,7 +173,7 @@ class NominalExampleDesignerTest {
 
       Example example = new NominalExampleDesigner().design(contract(operation),
             ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR, new SeededDrawSource()))
-            .stream().findFirst().orElseThrow();
+            .examples().stream().findFirst().orElseThrow();
 
       assertEquals(Optional.of(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5}")), example.request().body());
       assertEquals(List.of(
@@ -194,13 +194,14 @@ class NominalExampleDesignerTest {
 
       Example example = new NominalExampleDesigner().design(contract(operation),
             ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR, new SeededDrawSource()))
-            .stream().findFirst().orElseThrow();
+            .examples().stream().findFirst().orElseThrow();
 
       assertEquals(Optional.of(new ExampleValue("[\"S\",\"L\"]")), example.request().body());
    }
 
    private static Example onlyExample(ContractOperation operation) {
-      return new NominalExampleDesigner().design(contract(operation), COMPLETE).stream().findFirst().orElseThrow();
+      return new NominalExampleDesigner().design(contract(operation), COMPLETE).examples().stream().findFirst()
+            .orElseThrow();
    }
 
    private static RestContract contract(ContractOperation... operations) {

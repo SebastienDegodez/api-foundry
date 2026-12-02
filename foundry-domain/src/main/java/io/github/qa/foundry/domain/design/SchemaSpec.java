@@ -1,17 +1,36 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * What the designer reads to resolve a value and to violate a constraint; no
- * parser type: the values the schema declares, its structure and the
- * constraints on its values.
+ * What the techniques read to resolve a value, to vary it and to violate a
+ * constraint; no parser type: the values the schema declares, its structure and
+ * the constraints on its values.
  */
 public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, SchemaConstraints constraints) {
    /** A schema that declares no constraint on its values. */
    public SchemaSpec(DeclaredValues declared, SchemaStructure structure) {
       this(declared, structure, SchemaConstraints.none());
+   }
+
+   /**
+    * The value the schema itself declares, rank 1 of PRD §9: its example, then its
+    * first enumerated value. The values of an example are resolved by the
+    * {@link ValueResolution}; the catalogue algorithms read this one.
+    */
+   Optional<ExampleValue> nominalValue() {
+      return declared.first();
+   }
+
+   /** The scalar fields of an object schema, under that path. */
+   List<RequestField> bodyFields(FieldPath path) {
+      return structure.bodyFields(path);
+   }
+
+   boolean isScalar() {
+      return structure.isScalar();
    }
 
    /** A string, or a schema that declares no type. */
@@ -21,6 +40,10 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
 
    SchemaType type() {
       return structure.type();
+   }
+
+   EnumeratedValues enumeration() {
+      return declared.enumeration();
    }
 
    Optional<String> format() {
@@ -43,7 +66,7 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
       return Stream.concat(ownViolations(field), memberViolations(field));
    }
 
-   /** The violations of its own type, format and pattern, in that order. */
+   /** The violations of its own constraints: type, format, then pattern. */
    Stream<ConstraintViolation> ownViolations(FieldPath field) {
       return Stream.concat(structure.ownViolations(field), constraints.violations(field));
    }
@@ -63,8 +86,7 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
       return Stream.iterate(0, attempt -> attempt + 1)
             .map(attempt -> numeric
                   ? new ExampleValue("999" + status + (attempt == 0 ? "" : attempt))
-                  : new ExampleValue(
-                        JsonMembers.quoted("unknown-" + name + "-" + status + (attempt == 0 ? "" : "-" + attempt))))
+                  : ExampleValue.ofText("unknown-" + name + "-" + status + (attempt == 0 ? "" : "-" + attempt)))
             .filter(candidate -> !declared.contains(candidate)).findFirst().orElseThrow();
    }
 }

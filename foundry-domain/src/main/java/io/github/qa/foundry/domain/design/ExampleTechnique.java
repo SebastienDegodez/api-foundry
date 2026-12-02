@@ -1,15 +1,22 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.stream.Stream;
-
 /**
- * A test design technique (E1.2): designs the examples of one operation, zero
- * or more, each named with the technique's own prefix so that two techniques
- * never name two examples alike, each value resolved with the generation's
- * {@link ValueResolution} (E1.8). Pure and deterministic. The extension point
- * of {@link ExampleDesigner}: a new technique is one more implementation in its
- * list.
+ * A test design technique (E1.2), the one extension point of the design: for
+ * one operation, the examples it designs, each labelled with the technique and,
+ * for a catalogue technique, its versioned algorithm (E1.12), and what it
+ * reports instead of inventing an example: the fields it could not cover and
+ * the notices on the operation. Each value of an example is resolved with the
+ * generation's {@link ValueResolution} (E1.8). Each technique names its
+ * examples with its own prefix, so two techniques never name two examples
+ * alike. Pure and deterministic. {@link ExampleDesigner} runs an ordered list
+ * of techniques; {@link AlgorithmCatalog} gives the technique of each
+ * {@link Technique} code.
  */
 public interface ExampleTechnique {
-   Stream<Example> examplesOf(ContractOperation operation, ValueResolution resolution);
+   ExampleDesign design(ContractOperation operation, ValueResolution resolution);
+
+   /** What the technique designs for each operation, in contract order. */
+   default ExampleDesign design(RestContract contract, ValueResolution resolution) {
+      return contract.design(operation -> design(operation, resolution));
+   }
 }
