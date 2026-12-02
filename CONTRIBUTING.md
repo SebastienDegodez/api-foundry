@@ -65,6 +65,18 @@ mvn --batch-mode --no-transfer-progress -pl foundry-app -am package -Dnative -Dq
 
 The native executable targets the architecture of the container builder. CI builds Linux x86_64; other platforms are not currently covered by CI.
 
+Build the JVM image and check the Helm chart (Helm 3 and Python 3 with PyYAML; without a local Helm, prefix the script with
+`HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0"`):
+
+```shell
+mvn --batch-mode --no-transfer-progress -pl foundry-app -am package -DskipTests
+docker build --file foundry-app/src/main/docker/Dockerfile.jvm --tag foundry:dev foundry-app
+bash foundry-app/src/test/helm/chart-test.sh
+```
+
+`chart-test.sh` lints and renders the chart and asserts what it renders. The install on a real cluster
+(`foundry-app/src/test/kind/install-test.sh`) needs a kind cluster: CI runs it in the `Install on kind` job.
+
 ## Where code belongs
 
 Find the bounded context first in the [context map](docs/architecture/context-map.md) (or, for a context not decided yet, in the [domain model proposal](docs/design/domain-model.md)), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
@@ -81,6 +93,9 @@ Find the bounded context first in the [context map](docs/architecture/context-ma
 | Contract used by another context | `application.<context>.api` | The only package other contexts may call. |
 | Adapter | `infrastructure.<technology>` or `infrastructure.persistence.<context>` | Translates external models at the boundary (anticorruption layer). |
 | HTTP resource, CLI command | `foundry-app` or `foundry-cli` | Translate input into a command or query; no business rule. |
+| Health check | `foundry-app`, package `app.health` | Liveness and readiness depend on Foundry alone; a dependency such as Microcks is a wellness check. The probe it calls outside the process lives in `foundry-infrastructure`. |
+| Container image, Helm chart | `foundry-app/src/main/docker/`, `foundry-app/src/main/helm/foundry/` | Values name existing Secrets, never hold a secret value; resources are always bounded. |
+| Chart and install tests | `foundry-app/src/test/helm/`, `foundry-app/src/test/kind/` | Shell scripts run by CI; the kind install runs only in CI. |
 | Web page (until the `<microcks-foundry>` web component) | `foundry-app/src/main/resources/META-INF/resources` | Static HTML and JavaScript calling the HTTP resources; no business rule. |
 | User-facing text | message files of `foundry-app` and `foundry-cli`, one per language: `i18n/messages.properties` (English) and `i18n/messages_fr.properties` (French) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). Both files hold the same keys, checked by a test. Web page labels are keys `ui.*`, served by `GET /api/messages`. A person's language is the one they chose, sent as `Accept-Language` (first supported, English otherwise); a pull request's language is its team space's. Artefacts are never translated (§11 Langues). |
 | Plugin contract | `foundry-plugin-api` | Java platform only; no domain type; semantic versioning. |
