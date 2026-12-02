@@ -16,8 +16,8 @@ public record ConformanceView(boolean conforms, List<Finding> findings) {
    public record Finding(String reason, String detail, String message) {
       static Finding of(ConformanceFinding finding, Language language) {
          String reason = finding.reason().code();
-         return new Finding(reason, finding.detail(),
-               Messages.text(language, "conformance." + reason, finding.detail()));
+         String detail = finding.detail().value();
+         return new Finding(reason, detail, Messages.text(language, "conformance." + reason, detail));
       }
    }
 

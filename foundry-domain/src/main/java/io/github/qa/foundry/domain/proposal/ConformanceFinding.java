@@ -6,8 +6,9 @@ package io.github.qa.foundry.domain.proposal;
  * expected type ({@code number}) or the bound ({@code 0.01}); empty when the
  * reason says it all.
  */
-public record ConformanceFinding(ConformanceReason reason, String detail) {
-   public ConformanceFinding {
-      detail = detail == null ? "" : detail;
+public record ConformanceFinding(ConformanceReason reason, FindingDetail detail) {
+   /** The finding of that reason with that detail; none given is empty. */
+   public ConformanceFinding(ConformanceReason reason, String detail) {
+      this(reason, new FindingDetail(detail == null ? "" : detail));
    }
 }

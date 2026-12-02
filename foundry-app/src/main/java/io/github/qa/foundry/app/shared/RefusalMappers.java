@@ -243,7 +243,7 @@ public class RefusalMappers {
    public RestResponse<Refusal> correctedValueOutOfContract(CorrectedValueOutOfContract refusal, HttpHeaders headers) {
       Language language = Messages.of(headers);
       String why = refusal.findings().stream()
-            .map(finding -> Messages.text(language, "conformance." + finding.reason().code(), finding.detail()))
+            .map(finding -> Messages.text(language, "conformance." + finding.reason().code(), finding.detail().value()))
             .collect(Collectors.joining("; "));
       return answer(422, Messages.refusal(headers, "CorrectedValueOutOfContract", refusal.path(), why));
    }

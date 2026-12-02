@@ -172,7 +172,7 @@ class ProposalTest {
       Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE, new ProposedDelivery(CONTENT, Optional.of(contract)),
             List.of(pricedAt("0.01")), List.of(), List.of());
       ConformanceFindings required = new ConformanceFindings(
-            List.of(new ConformanceFinding(ConformanceReason.REQUIRED_FIELD, null)));
+            List.of(new ConformanceFinding(ConformanceReason.REQUIRED_FIELD, (String) null)));
       List<String> asked = new ArrayList<>();
 
       ConformanceFindings found = proposal.judge(READ_PASTRY, new ValueEdit("request.body.price", null),
@@ -183,7 +183,7 @@ class ProposalTest {
             });
 
       assertSame(required, found);
-      assertEquals("", found.findings().get(0).detail());
+      assertEquals(new FindingDetail(""), found.findings().get(0).detail());
       assertEquals(List.of("api-pastry-2.0.yaml 1 nominal true"), asked);
       assertEquals(1, proposal.pendingCount());
    }
