@@ -22,6 +22,9 @@ decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisi
   --set githubApp.existingSecret=foundry-github-app --set githubApp.appId=123456 \
   --set azureDevOps.existingSecret=foundry-azure-devops \
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
+  --set 'teamSpaces.githubBindings.payments-team[0]=payments/*' \
+  --set 'teamSpaces.githubBindings.claims-team[0]=claims/claims-api' \
+  --set githubApp.installUrl=https://github.com/apps/foundry/installations/new \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \
   --set microcks.url=http://microcks.microcks:8080 \

@@ -13,6 +13,17 @@ import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
+import io.github.qa.foundry.application.design.query.FindRepositoryContractsHandler;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
+import io.github.qa.foundry.application.teamcontext.command.SetUpTeamSpaceHandler;
+import io.github.qa.foundry.application.teamcontext.port.SetupJournal;
+import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
+import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetupHandler;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamSetups;
+import io.github.qa.foundry.infrastructure.persistence.teamcontext.FileSetupJournal;
+import io.github.qa.foundry.infrastructure.teamspace.ConfiguredTeamBindings;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamMappings;
 import io.github.qa.foundry.infrastructure.gherkin.CucumberScenarioReader;
 import io.github.qa.foundry.application.design.port.AlgorithmDeclarations;
@@ -39,6 +50,8 @@ import io.github.qa.foundry.domain.shared.Forge;
 import java.util.Map;
 import java.net.URI;
 import java.time.Duration;
+import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
@@ -145,6 +158,54 @@ public class FoundryApp {
    @Singleton
    RetrieveTeamSettingsHandler retrieveTeamSettings(TeamFolder teamFolder) {
       return new RetrieveTeamSettingsHandler(teamFolder);
+   }
+
+   /** The first launch of each team space, in its own team folder (E5.6). */
+   @Produces
+   @Singleton
+   TeamSetups teamSetups(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamSetups(directory);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveTeamSetupHandler retrieveTeamSetup(TeamSetups setups) {
+      return new RetrieveTeamSetupHandler(setups);
+   }
+
+   /**
+    * The GitHub owners or repositories an administrator bound to each team space,
+    * set by {@code foundry.github.team-bindings} (E5.6, §11 Isolation): a team
+    * space without binding reaches no repository.
+    */
+   @Produces
+   @Singleton
+   TeamBindings teamBindings(@ConfigProperty(name = "foundry.github.team-bindings") Optional<List<String>> entries) {
+      return new ConfiguredTeamBindings(entries.orElseGet(List::of));
+   }
+
+   /** Who set up each team space, and when, beside the decisions (§11 Audit). */
+   @Produces
+   @Singleton
+   SetupJournal setupJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileSetupJournal(directory, Clock.systemUTC());
+   }
+
+   @Produces
+   @Singleton
+   SetUpTeamSpaceHandler setUpTeamSpace(TeamSetups setups, TeamBindings bindings, SetupJournal journal) {
+      return new SetUpTeamSpaceHandler(setups, bindings, journal);
+   }
+
+   /**
+    * The contract files of a repository an administrator bound to the team space
+    * (E5.6, §11 Isolation); listed on GitHub.
+    */
+   @Produces
+   @Singleton
+   FindRepositoryContractsHandler findRepositoryContracts(GitHubAccess gitHub, TeamBindings bindings) {
+      RepositoryContractFiles files = new ForgeRoutes(Map.of(), Map.of(), Map.of(Forge.GITHUB, gitHub.files()));
+      return new FindRepositoryContractsHandler(files, new RepositoryDeclaration(bindings));
    }
 
    @Produces

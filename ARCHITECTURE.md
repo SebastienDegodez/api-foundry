@@ -54,7 +54,7 @@ into its calls.
 the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the
 adapters with CDI producers. The web component is written in Svelte 5 under `foundry-app/src/main/webui` and compiled by
 Vite into one ES module, `META-INF/resources/component/microcks-foundry.js`, whose styles live in the element's shadow
-root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone. Foundry's Microcks extension, `component/microcks-extension.js`, adds the « Foundry » entry to Microcks'
+root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone; there, a team space without `.foundry/config.yaml` opens on its first launch (E5.6) and a space set up without Microcks shows the banner « Working without Microcks ». Foundry's Microcks extension, `component/microcks-extension.js`, adds the « Foundry » entry to Microcks'
 navigation and mounts the element there. Inside Microcks (`host="microcks"`) it opens on the
 overview, downloads with the session (fetch and Blob), sends the person's Microcks access token (`window.keycloak`, or the token function a host sets as its
 `session` property) as a bearer token, and follows the host's theme through the `--foundry-*` custom properties of

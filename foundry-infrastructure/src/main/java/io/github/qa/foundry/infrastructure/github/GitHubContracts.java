@@ -1,11 +1,15 @@
 package io.github.qa.foundry.infrastructure.github;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import java.util.stream.StreamSupport;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -21,7 +25,12 @@ import java.util.Optional;
  * that file, gives none. GitHub not answering in time, or answering an error,
  * is {@link RepositoryUnavailable}.
  */
-final class GitHubContracts implements RepositoryContracts {
+final class GitHubContracts implements RepositoryContracts, RepositoryContractFiles {
+   /**
+    * The most tree entries read from one answer: more are reported as truncated.
+    */
+   static final int MAXIMUM_ENTRIES = 10_000;
+
    private final GitHubApp app;
 
    GitHubContracts(GitHubApp app) {
@@ -38,6 +47,39 @@ final class GitHubContracts implements RepositoryContracts {
       } catch (GitHubUnreachable unreachable) {
          throw new RepositoryUnavailable(Forge.GITHUB, unreachable);
       }
+   }
+
+   /**
+    * The files of the branch, as the App reads them with a token that may only
+    * read contents: the paths of the {@code blob} entries of
+    * {@code GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1} (E5.6), at
+    * most {@link #MAXIMUM_ENTRIES} entries read. GitHub's {@code truncated} flag,
+    * or reaching that bound, is reported rather than hidden. A repository the App
+    * is not installed on, or a branch GitHub does not know, gives none.
+    */
+   @Override
+   public Optional<RepositoryFiles> filesOn(RepositoryBranch branch) {
+      try {
+         return Optional.of(branch).filter(onGitHub -> onGitHub.repository().forge() == Forge.GITHUB)
+               .flatMap(onGitHub -> app.installationOn(onGitHub.repository())).flatMap(installation -> tree(branch,
+                     app.tokenFor(installation, branch.repository(), GitHubApp.READ_CONTENTS)));
+      } catch (GitHubUnreachable unreachable) {
+         throw new RepositoryUnavailable(Forge.GITHUB, unreachable);
+      }
+   }
+
+   private Optional<RepositoryFiles> tree(RepositoryBranch branch, InstallationToken token) {
+      GitHubAnswer answer = app.api().get("/repos/" + branch.repository().value() + "/git/trees/"
+            + URLEncoder.encode(branch.branch().value(), StandardCharsets.UTF_8) + "?recursive=1", token.value());
+      if (answer.is(404)) {
+         return Optional.empty();
+      }
+      JsonNode tree = GitHubApp.succeeded(answer);
+      JsonNode entries = tree.path("tree");
+      boolean truncated = tree.path("truncated").asBoolean(false) || entries.size() > MAXIMUM_ENTRIES;
+      return Optional.of(new RepositoryFiles(StreamSupport.stream(entries.spliterator(), false).limit(MAXIMUM_ENTRIES)
+            .filter(entry -> "blob".equals(entry.path("type").asText())).map(entry -> entry.path("path").asText())
+            .toList(), truncated));
    }
 
    private Optional<ContractDocument> read(ContractLocation location, InstallationToken token) {
