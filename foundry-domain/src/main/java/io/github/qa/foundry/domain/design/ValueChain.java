@@ -33,6 +33,13 @@ final class ValueChain {
       return new ValueChain(sources, new DispatchKeys());
    }
 
+   /** The value a technique set on a field, taken when it is a path parameter. */
+   void take(ValueField field, ExampleValue value) {
+      if (field.isPathParameter()) {
+         keys.take(field, value);
+      }
+   }
+
    /**
     * The first value a source gives the field; for a path parameter, the first
     * value its operation's examples did not take yet: the resolved one, then the

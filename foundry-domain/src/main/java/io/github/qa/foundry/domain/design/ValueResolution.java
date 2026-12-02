@@ -47,6 +47,14 @@ public final class ValueResolution {
       return chain.resolve(field);
    }
 
+   /**
+    * The value a technique set on a field, taken from the other examples of its
+    * operation when the field is a path parameter (PRD §5).
+    */
+   void take(ValueField field, ExampleValue value) {
+      chain.take(field, value);
+   }
+
    boolean requiredOnly() {
       return mode == ExamplesMode.REQUIRED_ONLY;
    }

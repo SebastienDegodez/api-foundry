@@ -140,6 +140,92 @@ class ExampleCoherenceTest {
       assertEquals(List.of("true", "true", "true"), values);
    }
 
+   @Test
+   void theValuesATechniqueSetsOnAPathParameterAreTakenBeforeTheOtherExamplesNumberTheirs() {
+      List<String> ids = orderIds(identifier("1", "10"));
+
+      assertEquals(List.of("2", "1", "0", "10", "11", "3", "4", "5", "6"), ids);
+   }
+
+   @Test
+   void aPathParameterWithoutAcceptedValueLeftKeepsItsResolvedValue() {
+      List<String> ids = orderIds(identifier("1", "2"));
+
+      assertEquals(List.of("2", "1", "0", "2", "3", "2", "2", "2", "2"), ids);
+   }
+
+   @Test
+   void aResponseFieldReusesTheRequestValueOnlyWhenItsSchemaAcceptsIt() {
+      OperationKey item = new OperationKey("GET /items/{id}");
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("id", withExample("string", null, "\"abc\""));
+      SchemaSpec response = object("id", withExample("integer", null, "7"));
+      ContractOperation read = new ContractOperation(item, new OperationSpec(
+            new RequestSpec(new ParameterSpecs(parameters), Optional.empty()),
+            new ResponseSpecs(List.of(new ResponseSpec("200", Optional
+                  .of(new DeclaredContent(JSON, new BodySpec(Optional.of(response), DeclaredExamples.none()))))))));
+
+      Example nominal = onlyExample(new NominalExampleDesigner(), read, resolution(List.of()));
+
+      assertEquals(List.of("request.parameters.id=\"abc\" contract", "response.body.id=7 contract"), traces(nominal));
+   }
+
+   @Test
+   void aNumberedPathParameterTheSchemaRejectsIsNotTaken() {
+      SchemaSpec uuid = withExample("string", "uuid", "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"");
+      SchemaSpec onlyA = new SchemaSpec(
+            new DeclaredValues(Optional.empty(), new EnumeratedValues(List.of(new ExampleValue("\"A\"")))),
+            new SchemaStructure(SchemaType.of("string"), SchemaMembers.none()));
+
+      assertEquals(List.of("\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"", "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\"",
+            "\"3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23\""), keysOf(uuid));
+      assertEquals(List.of("\"A\"", "\"A\"", "\"A\""), keysOf(onlyA));
+   }
+
+   /**
+    * The key of each example of {@code PATCH /orders/{key}}: nominal, then two
+    * valid quantities.
+    */
+   private static List<String> keysOf(SchemaSpec key) {
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("key", key);
+      ContractOperation change = new ContractOperation(new OperationKey("PATCH /orders/{key}"),
+            new OperationSpec(
+                  new RequestSpec(new ParameterSpecs(parameters),
+                        Optional.of(object("quantity", bounded("integer", inclusive("1"), inclusive("2"))))),
+                  new ResponseSpecs(List.of(new ResponseSpec("200", Optional.empty())))));
+      return designWithBoundaries(change).examples().stream().map(example -> parameter(example, "key")).toList();
+   }
+
+   /** An integer identifier between the bounds, declaring the example 2. */
+   private static SchemaSpec identifier(String minimum, String maximum) {
+      return new SchemaSpec(new DeclaredValues(Optional.of(new ExampleValue("2")), EnumeratedValues.none()),
+            new SchemaStructure(SchemaType.of("integer"), SchemaMembers.none()),
+            new SchemaConstraints(new NumericRange(Optional.of(inclusive(minimum)), Optional.of(inclusive(maximum))),
+                  LengthRange.none(), Optional.empty()));
+   }
+
+   /**
+    * The id of each example of {@code PATCH /orders/{id}}, nominal then boundary
+    * values, the quantity between 5 and 6, responses 200 and 400.
+    */
+   private static List<String> orderIds(SchemaSpec id) {
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("id", id);
+      ContractOperation change = new ContractOperation(new OperationKey("PATCH /orders/{id}"), new OperationSpec(
+            new RequestSpec(new ParameterSpecs(parameters),
+                  Optional.of(object("quantity", bounded("integer", inclusive("5"), inclusive("6"))))),
+            new ResponseSpecs(
+                  List.of(new ResponseSpec("200", Optional.empty()), new ResponseSpec("400", Optional.empty())))));
+      return designWithBoundaries(change).examples().stream().map(example -> parameter(example, "id")).toList();
+   }
+
+   private static ExampleDesign designWithBoundaries(ContractOperation operation) {
+      return new ExampleDesigner(List.of(new NominalExampleDesigner(),
+            new ConstraintExampleDesigner(ExampleLabel.of(Technique.BOUNDARY_VALUES), new BoundaryValuesV1())))
+            .design(contract(operation), resolution(List.of()));
+   }
+
    private static ValueResolution resolution(List<String> pastryNames) {
       return ValueResolution.of(SEED, ExamplesMode.COMPLETE, ValueLanguage.FR, new SeededDrawSource())
             .with(new TeamDictionaries(SEED, List.of(new ValueDictionary("pastry-names.csv", "name", pastryNames)),

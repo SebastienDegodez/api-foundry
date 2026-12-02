@@ -63,7 +63,7 @@ public final class ParameterSpecs {
    private ExampleParameters valuesWith(FieldPath name, Optional<ResolvedValue> designed, ExampleValues values) {
       SequencedMap<String, ExampleValue> resolved = new LinkedHashMap<>();
       parameters.forEach((parameter, schema) -> designed.filter(given -> name.text().equals(parameter))
-            .map(given -> values.designed(ValuePath.parameter(parameter), given))
+            .map(given -> values.designedParameter(parameter, schema, given))
             .or(() -> values.parameter(parameter, schema)).ifPresent(found -> resolved.put(parameter, found)));
       return new ExampleParameters(resolved);
    }
