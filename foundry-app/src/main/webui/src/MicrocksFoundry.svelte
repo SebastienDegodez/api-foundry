@@ -1,10 +1,10 @@
 <svelte:options customElement={{ tag: 'microcks-foundry', props: { base: { attribute: 'base', type: 'String' } } }} />
 
 <script>
-  // The web component of Foundry (PRD E5.6): the Generate, Review, Preview and Context
-  // screens of PRD §19, in the language its user chose (E1.21). Every decision
-  // is taken by the HTTP resources, through the same use cases as the CLI
-  // (E5.4): the component holds no business rule.
+  // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
+  // Preview and Context screens of PRD §19, in the language its user chose
+  // (E1.21). Every decision is taken by the HTTP resources, through the same
+  // use cases as the CLI (E5.4): the component holds no business rule.
   import { onMount } from 'svelte';
   import { foundry, proposalPath } from './lib/foundry.js';
   import { labelOf } from './lib/labels.js';
@@ -12,6 +12,7 @@
   import Generate from './screens/Generate.svelte';
   import Review from './screens/Review.svelte';
   import Preview from './screens/Preview.svelte';
+  import Overview from './screens/Overview.svelte';
   import Context from './screens/Context.svelte';
 
   let { base = '' } = $props();
@@ -134,6 +135,8 @@
   </header>
 
   <nav class="tabs" aria-label={label('ui.screens')}>
+    <button type="button" class="tab" aria-current={screen === 'overview' ? 'page' : undefined}
+      onclick={() => (screen = 'overview')}>{label('ui.tab.overview')}</button>
     <button type="button" class="tab" aria-current={screen === 'generate' ? 'page' : undefined}
       onclick={() => (screen = 'generate')}>{label('ui.tab.generate')}</button>
     <button type="button" class="tab" aria-current={screen === 'review' || screen === 'preview' ? 'page' : undefined}
@@ -149,6 +152,9 @@
       <Generate {api} {label} {labels} {settings} onGenerated={generated} onRefusal={message => (refusal = message)}
         onClear={() => (refusal = '')} />
     </div>
+    {#if screen === 'overview'}
+      <Overview {api} {label} {labels} {proposal} onRefusal={message => (refusal = message)} />
+    {/if}
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}

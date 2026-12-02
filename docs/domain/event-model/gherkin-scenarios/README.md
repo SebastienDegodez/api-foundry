@@ -40,7 +40,7 @@ Context: Test design. Trigger: a person asks for the examples of a contract from
 | --- | --- | --- | --- |
 | Trigger | Command | `GenerateExamplesFromScenarios` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ProposalReview` | `Items[].Technique` = `gherkin`, `Items[].Scenario: ScenarioProvenance` (`Reference: ScenarioReference`, `Link: one of tag \| reference \| pattern`), `Items[].Values` with `Origin` = `gherkin <reference>` where rank 2 answered, `Items[].Notes` with `Reason: one of NoRequiredField \| OutsideContract`; the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
+| Outcome | Read Model | `ProposalReview` | `Items[].Technique` = `gherkin`, `Items[].Scenario: ScenarioProvenance` (`Reference: ScenarioReference`, `Link: one of tag \| reference \| pattern`), `Items[].Values` with `Origin` = `gherkin <reference>` where rank 2 answered, `Items[].Notes` with `Reason: one of NoRequiredField \| OutsideContract`, `Notes` with `UncoveredScenario` and the reference of each scenario nothing links ([coverage](../coverage/README.md)); the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
 
 Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation`; no proposal is submitted. The feature files are never written.
 
