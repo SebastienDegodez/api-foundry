@@ -14,6 +14,13 @@ public interface ProposalDescription {
    default void content(ProposedContent content) {
    }
 
+   /**
+    * The contract the proposal is designed from, told only when its producer gave
+    * it (E1.10); the coverage reads its operations (E5.2).
+    */
+   default void contract(SourceContract contract) {
+   }
+
    default void item(ReviewItemKey key, Provenance provenance, Decision decision) {
    }
 

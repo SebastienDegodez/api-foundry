@@ -5,8 +5,8 @@ import java.util.function.Predicate;
 
 /**
  * Read model of {@link ReportOperationCoverage}: the coverage of each operation
- * of the contract, in its order, and how many have a nominal example and an
- * error example (E1.6).
+ * of the contract, in its order, how many have a nominal example and an error
+ * example (E1.6), and how many each technique covers (E5.2).
  */
 public record OperationCoverageReport(List<OperationCoverage> operations) {
    public OperationCoverageReport {
@@ -30,7 +30,7 @@ public record OperationCoverageReport(List<OperationCoverage> operations) {
 
    /** How many operations an item of that technique covers (E5.2). */
    public int coveredBy(TechniqueCode technique) {
-      return 0;
+      return count(operation -> operation.techniques().contains(technique));
    }
 
    private int count(Predicate<OperationCoverage> covered) {

@@ -74,7 +74,7 @@ class CoverageJourneyIT {
 
          List<String> cli = cliReport(ReviewScreenJourneyIT.CONTRACT, "nominal", "declared-error", "boundary-values",
                "equivalence-partitions");
-         List<String> operationLines = cli.stream().filter(line -> line.contains(" : ")).toList();
+         List<String> operationLines = cli.stream().filter(line -> line.matches("^[A-Z]+ /\\S* : .*$")).toList();
          Locator byTechnique = page.getByRole(AriaRole.REGION,
                new Page.GetByRoleOptions().setName("Coverage by technique"));
          TECHNIQUES.forEach((code, name) -> {

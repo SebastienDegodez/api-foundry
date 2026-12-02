@@ -55,3 +55,4 @@ Feature: Scénarios Gherkin reliés aux exemples qu'ils produisent
     Then aucun exemple n'est produit
     And le rapport liste la référence orpheline « features/order.feature#annuler-une-commande »
     And le rapport liste les scénarios non couverts « features/order.feature#annuler-la-commande » et « features/order.feature#suivre-une-livraison »
+    And la proposition signale les scénarios non couverts « features/order.feature#annuler-la-commande » et « features/order.feature#suivre-une-livraison »
