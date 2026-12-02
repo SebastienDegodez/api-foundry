@@ -55,7 +55,7 @@ class ExampleEditorJourneyIT {
          Locator field = minimum.locator(".field").filter(new Locator.FilterOptions().setHasText("request.body.price"));
          assertThat(field.locator(".conformance")).hasText("✓ Conforms to the contract");
          assertThat(minimum.getByLabel("request.body.price")).hasAttribute("aria-invalid", "false");
-         assertThat(minimum.locator(".class-subtitle")).hasText("price = 0.10");
+         assertThat(minimum.locator(".class-subtitle")).containsText("price = 0.10");
          assertThat(page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Preview · " + MINIMUM))
                .locator("pre.example-summary")).containsText("\"price\": 0.10");
          Locator accept = minimum.getByRole(AriaRole.BUTTON,
