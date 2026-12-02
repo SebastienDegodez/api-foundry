@@ -26,6 +26,7 @@ import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.domain.proposal.Severity;
+import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -107,5 +108,16 @@ class PullRequestDescriptionTest {
    private static ReviewItemDraft draft(String operation, String severity) {
       return new ReviewItemDraft(new OperationKey(operation), "nominal", "nominal", Optional.empty(), List.of(),
             List.of(), Optional.empty(), Optional.of(severity));
+   }
+
+   @Test
+   void keepsTheContractItsProducerGivesForTheChecks() {
+      new SubmitProposalHandler(proposals::save)
+            .handle(new SubmitProposal("proposal-1", CLAIMS_TEAM, "Claims API", "1.4", "claims-api-1.4",
+                  List.of(new SubmittedFile("examples/claims-api-1.4.examples.yaml", "examples")), List.of(), List.of(),
+                  List.of(), List.of(), Optional.of(new SubmittedFile("claims-api-1.4.yaml", "openapi"))));
+
+      assertEquals(Optional.of(new SourceContract("claims-api-1.4.yaml", "openapi")),
+            submitted.get(0).deliveryCandidate((files, rejected) -> files).contract());
    }
 }

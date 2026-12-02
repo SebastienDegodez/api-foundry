@@ -127,6 +127,12 @@ class DeliveryChecksTest {
    }
 
    @Test
+   void eachCheckHasItsCode() {
+      assertEquals(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "no-secret", "ai-file-flagged"),
+            Arrays.stream(DeliveryCheck.values()).map(DeliveryCheck::code).toList());
+   }
+
+   @Test
    void aFlagDoesNotBlockTheDelivery() {
       CheckReport report = report(new CheckResult(DeliveryCheck.AI_FILE_FLAGGED,
             List.of(new CheckFinding(FindingReason.AI_FILE, AI_EXAMPLES, ""))));

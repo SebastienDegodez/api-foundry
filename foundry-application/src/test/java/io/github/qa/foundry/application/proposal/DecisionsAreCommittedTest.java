@@ -13,6 +13,8 @@ import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
@@ -71,8 +73,11 @@ class DecisionsAreCommittedTest {
          new ApproveProposalHandler(proposals, unitOfWork, (files, rejected) -> files, new ScriptedDeliveryChecks())
                .handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
+      UseCaseDecision edit = (proposals, unitOfWork,
+            proposal) -> new EditPullRequestDescriptionHandler(proposals, unitOfWork)
+                  .handle(new EditPullRequestDescription(PROPOSAL, TEAM_SPACE, "foundry: examples", "reviewed"));
       return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("RejectItem", reject),
-            Arguments.of("ApproveProposal", approve));
+            Arguments.of("ApproveProposal", approve), Arguments.of("EditPullRequestDescription", edit));
    }
 
    @ParameterizedTest(name = "{0}")
