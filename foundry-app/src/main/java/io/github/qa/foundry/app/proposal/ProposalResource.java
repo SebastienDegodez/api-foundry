@@ -1,7 +1,7 @@
 package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.app.shared.ContractUpload;
-import io.github.qa.foundry.app.shared.TeamSpaces;
+import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
@@ -52,11 +52,13 @@ public class ProposalResource {
    @Context
    HttpHeaders headers;
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
+   private final CallerTeamSpace caller;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
          DownloadExamplesArchiveHandler downloadArchive,
-         PreparePullRequestDescriptionHandler preparePullRequestDescription) {
+         PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller) {
+      this.caller = caller;
       this.generateExamples = generateExamples;
       this.retrieveProposal = retrieveProposal;
       this.acceptItem = acceptItem;
@@ -70,7 +72,7 @@ public class ProposalResource {
    public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract,
          @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
-      generateExamples.handle(new GenerateExamples(proposalId, TeamSpaces.DEFAULT, ContractUpload.document(contract),
+      generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract),
             Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(review(new ProposalId(proposalId))).build();
@@ -87,7 +89,7 @@ public class ProposalResource {
    @Consumes(MediaType.APPLICATION_JSON)
    public ProposalView accept(@PathParam("id") String id, ItemDecision decision) {
       ProposalId proposalId = new ProposalId(id);
-      acceptItem.handle(new AcceptItem(proposalId, TeamSpaces.DEFAULT,
+      acceptItem.handle(new AcceptItem(proposalId, caller.teamSpaceId(),
             new ReviewItemKey(new OperationKey(decision.operation()), new ItemName(decision.itemName()))));
       return review(proposalId);
    }
@@ -96,7 +98,7 @@ public class ProposalResource {
    @Path("{id}/approval")
    public ProposalView approve(@PathParam("id") String id) {
       ProposalId proposalId = new ProposalId(id);
-      approveProposal.handle(new ApproveProposal(proposalId, TeamSpaces.DEFAULT));
+      approveProposal.handle(new ApproveProposal(proposalId, caller.teamSpaceId()));
       return review(proposalId);
    }
 
@@ -105,7 +107,7 @@ public class ProposalResource {
    @Produces("application/zip")
    public RestResponse<byte[]> download(@PathParam("id") String id) {
       ExamplesArchive archive = downloadArchive
-            .handle(new DownloadExamplesArchive(new ProposalId(id), TeamSpaces.DEFAULT));
+            .handle(new DownloadExamplesArchive(new ProposalId(id), caller.teamSpaceId()));
       return RestResponse.ResponseBuilder.ok(archive.content(), "application/zip")
             .header("Content-Disposition", "attachment; filename=\"" + archive.archiveName().value() + "\"").build();
    }
@@ -114,10 +116,10 @@ public class ProposalResource {
    @Path("{id}/pull-request-description")
    public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
       return PullRequestDescriptionView.of(preparePullRequestDescription
-            .handle(new PreparePullRequestDescription(new ProposalId(id), TeamSpaces.DEFAULT)));
+            .handle(new PreparePullRequestDescription(new ProposalId(id), caller.teamSpaceId())));
    }
 
    private ProposalView review(ProposalId id) {
-      return ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, TeamSpaces.DEFAULT)), headers);
+      return ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())), headers);
    }
 }

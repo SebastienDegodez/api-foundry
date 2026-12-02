@@ -13,10 +13,12 @@ import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Example;
@@ -56,7 +58,8 @@ public class DeclaredErrorsSteps {
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final RecordingApiExamplesWriter writer = new RecordingApiExamplesWriter();
-   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(contractReader, writer,
+   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
+         new RetrieveGenerationSeedHandler(seededTeamFolder()), contractReader, writer,
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
@@ -189,5 +192,15 @@ public class DeclaredErrorsSteps {
 
    private static String leafName(String fieldPath) {
       return fieldPath.substring(fieldPath.lastIndexOf('.') + 1);
+   }
+
+   /**
+    * The team space of these scenarios has a seed (story #32): no outcome of story
+    * #10 depends on its value.
+    */
+   private static InMemoryTeamFolder seededTeamFolder() {
+      InMemoryTeamFolder folder = new InMemoryTeamFolder();
+      folder.configure(TEAM_SPACE, "4211");
+      return folder;
    }
 }

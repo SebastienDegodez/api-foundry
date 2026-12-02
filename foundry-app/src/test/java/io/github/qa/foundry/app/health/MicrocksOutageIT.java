@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -19,6 +20,7 @@ class MicrocksOutageIT {
    // S3_Microcks arrêté puis relancé : Foundry reste disponible et signale
    // Microcks injoignable
    @Test
+   @TestSecurity(user = "nadia", roles = "payments-team")
    void S3_foundryStaysAvailableAndReportsMicrocksUnreachableWhileItIsStopped() {
       given().get("/q/health/well").then().statusCode(200).body("checks.find { it.name == 'microcks' }.status",
             equalTo("UP"));

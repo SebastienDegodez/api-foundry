@@ -8,6 +8,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.cfg.JsonNodeFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import java.util.LinkedHashMap;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
  * foundry-application.
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class BoundariesPartitionsApiIT {
    private static final String OPERATION = "POST /orders";
    // Decimals read as written, so 0.00 stays 0.00.

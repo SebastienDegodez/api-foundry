@@ -12,7 +12,9 @@ import io.github.qa.foundry.application.feature.nominalexamples.ContractMother;
 import io.github.qa.foundry.application.feature.nominalexamples.FixedApiExamplesWriter;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
@@ -52,8 +54,10 @@ public class LanguagesSteps {
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final InMemoryPullRequestLanguages pullRequestLanguages = new InMemoryPullRequestLanguages();
-   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(contractReader,
-         new FixedApiExamplesWriter(), new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
+   private final InMemoryTeamFolder teamFolder = new InMemoryTeamFolder();
+   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
+         new RetrieveGenerationSeedHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
@@ -80,7 +84,7 @@ public class LanguagesSteps {
    @Given("^une proposition d'exemples du contrat « ([^»]+) » dans l'espace « ([^»]+) »$")
    public void aProposalOf(String contractName, String teamSpaceName) {
       prepareContract(contractName);
-      generateExamples.handle(new GenerateExamples("proposal-1", new TeamSpaceId(teamSpaceName), contract));
+      generate("proposal-1", new TeamSpaceId(teamSpaceName));
    }
 
    @Given("^Karim a choisi l'(anglais|français)$")
@@ -119,7 +123,7 @@ public class LanguagesSteps {
    public void theSameMessageIsShownToEach(int pendingCount) {
       shownPendingCount = pendingCount;
       prepareContract("API Pastry 2.0");
-      generateExamples.handle(new GenerateExamples("proposal-2", teamSpace, contract));
+      generate("proposal-2", teamSpace);
       List<OperationKey> operations = PASTRY_OPERATIONS.stream().map(ContractMother::operation).toList();
       operations.subList(0, operations.size() - pendingCount)
             .forEach(operation -> acceptItem.handle(new AcceptItem(new ProposalId("proposal-2"), teamSpace,
@@ -171,7 +175,7 @@ public class LanguagesSteps {
    }
 
    private ProposalReview generate(String proposalId) {
-      generateExamples.handle(new GenerateExamples(proposalId, teamSpace, contract));
+      generate(proposalId, teamSpace);
       return retrieveProposal.handle(new RetrieveProposal(new ProposalId(proposalId), teamSpace));
    }
 
@@ -183,5 +187,13 @@ public class LanguagesSteps {
 
    private static Language chosen(String language) {
       return Language.preferredAmong(List.of(LANGUAGE_TAGS.get(language)));
+   }
+
+   /**
+    * Generation needs the team's seed (story #32): every team space here has one.
+    */
+   private void generate(String proposalId, TeamSpaceId teamSpaceId) {
+      teamFolder.configure(teamSpaceId, "4211");
+      generateExamples.handle(new GenerateExamples(proposalId, teamSpaceId, contract));
    }
 }

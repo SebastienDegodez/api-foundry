@@ -5,17 +5,18 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.path.json.JsonPath;
 import org.junit.jupiter.api.Test;
 
 /**
- * AC-02 (FR-121, NFR-008) through the HTTP resources, the default team space
- * set to French: Karim, who reads Foundry in English, prepares a pull request
- * description and gets it in French.
+ * AC-02 (FR-121, NFR-008) through the HTTP resources: Karim, who reads Foundry
+ * in English, works in payments-team, whose {@code .foundry/config.yaml} says
+ * {@code prLanguage: fr} (story #32); he prepares a pull request description
+ * and gets it in French. Team spaces are under src/test/resources/team-spaces/.
  */
 @QuarkusTest
-@TestProfile(FrenchTeamSpace.class)
+@TestSecurity(user = "karim", roles = "payments-team")
 class PullRequestDescriptionIT {
    private final Foundry karim = Foundry.readIn("en");
 
@@ -41,6 +42,16 @@ class PullRequestDescriptionIT {
             // three nominal examples and, since story #10, the declared 404
             .body("body", containsString("4 exemples pour API Pastry 2.0"))
             .body("body", containsString("`examples/api-pastry-2.0.examples.yaml`"));
+   }
+
+   // Each team space its own language: claims-team says prLanguage: en
+   @Test
+   @TestSecurity(user = "karim", roles = "claims-team")
+   void aTeamSpaceThatWritesInEnglishGetsTheDescriptionInEnglish() {
+      JsonPath review = karim.generatePastryExamples();
+
+      karim.pullRequestDescription(review.getString("proposalId")).then().statusCode(200)
+            .body("language", equalTo("en")).body("title", equalTo("Examples for API Pastry 2.0"));
    }
 
    // An absent proposal is not found, in the person's language

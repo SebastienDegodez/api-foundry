@@ -17,6 +17,7 @@ import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.application.design.query.ContractOverview;
 import io.github.qa.foundry.application.design.query.InspectContract;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
@@ -28,6 +29,7 @@ import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.proposal.ApprovalRefused;
@@ -54,8 +56,10 @@ public class NominalExamplesSteps {
 
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
-   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(contractReader,
-         new FixedApiExamplesWriter(), new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
+   private final InMemoryTeamFolder teamFolder = seededTeamFolder();
+   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
+         new RetrieveGenerationSeedHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
@@ -204,5 +208,15 @@ public class NominalExamplesSteps {
 
    private static ProposalId proposalId() {
       return new ProposalId(PROPOSAL);
+   }
+
+   /**
+    * The team space of these scenarios has a seed: no outcome of story #23 depends
+    * on its value.
+    */
+   private static InMemoryTeamFolder seededTeamFolder() {
+      InMemoryTeamFolder folder = new InMemoryTeamFolder();
+      folder.configure(TEAM_SPACE, "4211");
+      return folder;
    }
 }

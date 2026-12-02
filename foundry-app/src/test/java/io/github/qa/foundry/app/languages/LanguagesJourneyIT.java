@@ -11,6 +11,7 @@ import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import java.net.URL;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
  * person chooses.
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 @WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
 class LanguagesJourneyIT {
 

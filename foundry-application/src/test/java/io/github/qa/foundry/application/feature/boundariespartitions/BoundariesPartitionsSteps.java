@@ -12,6 +12,8 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
@@ -77,10 +79,11 @@ public class BoundariesPartitionsSteps {
    public void claireGeneratesWith(String technique) {
       AlgorithmCatalog catalog = new LoadAlgorithmCatalogHandler(new ClasspathAlgorithmDeclarations())
             .handle(new LoadAlgorithmCatalog());
-      GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(document -> contract, (api, examples) -> {
-         written = examples;
-         return "APIExamples of " + api.displayName();
-      }, new SubmitProposalHandler(proposals::save), catalog);
+      GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
+            new RetrieveGenerationSeedHandler(seededTeamFolder()), document -> contract, (api, examples) -> {
+               written = examples;
+               return "APIExamples of " + api.displayName();
+            }, new SubmitProposalHandler(proposals::save), catalog);
       Technique selected = TECHNIQUES.get(technique);
       assertNotNull(selected, "technique connue des scénarios : " + technique);
       generateExamples
@@ -231,5 +234,15 @@ public class BoundariesPartitionsSteps {
       public List<DesignedValue> values(SchemaSpec field) {
          return List.of();
       }
+   }
+
+   /**
+    * The team space of these scenarios has a seed (story #32): no outcome of story
+    * #12 depends on its value.
+    */
+   private static InMemoryTeamFolder seededTeamFolder() {
+      InMemoryTeamFolder folder = new InMemoryTeamFolder();
+      folder.configure(TEAM_SPACE, "4211");
+      return folder;
    }
 }

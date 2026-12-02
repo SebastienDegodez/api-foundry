@@ -51,8 +51,25 @@ spec:
             - name: otlp-http
               containerPort: 4318
               protocol: TCP
-          {{- if or .Values.githubApp.existingSecret .Values.microcks.url }}
           env:
+            # Stand-alone authentication (PRD H12): Foundry is a client of this OIDC provider.
+            - name: FOUNDRY_OIDC_AUTH_SERVER_URL
+              value: {{ required "oidc.authServerUrl: Foundry needs the issuer URL of its OIDC provider" .Values.oidc.authServerUrl | quote }}
+            - name: FOUNDRY_OIDC_CLIENT_ID
+              value: {{ .Values.oidc.clientId | quote }}
+            {{- if .Values.oidc.existingSecret }}
+            - name: FOUNDRY_OIDC_CLIENT_SECRET_PATH
+              value: {{ printf "%s/client-secret" (include "foundry.oidcSecretDir" .) | quote }}
+            {{- end }}
+            - name: FOUNDRY_TEAM_SPACES_DIRECTORY
+              value: {{ include "foundry.teamSpacesDir" . | quote }}
+            {{- if .Values.ingress.enabled }}
+            # Behind the ingress: the sign-in redirect keeps the scheme the browser used.
+            - name: QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING
+              value: "true"
+            - name: QUARKUS_HTTP_PROXY_ALLOW_X_FORWARDED
+              value: "true"
+            {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH
               value: {{ printf "%s/private-key.pem" (include "foundry.githubAppKeyDir" .) | quote }}
@@ -61,7 +78,6 @@ spec:
             - name: FOUNDRY_MICROCKS_URL
               value: {{ . | quote }}
             {{- end }}
-          {{- end }}
           # Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
           startupProbe:
             httpGet:
@@ -86,6 +102,14 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: team-spaces
+              mountPath: {{ include "foundry.teamSpacesDir" . }}
+              readOnly: true
+            {{- if .Values.oidc.existingSecret }}
+            - name: oidc
+              mountPath: {{ include "foundry.oidcSecretDir" . }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: github-app
               mountPath: {{ include "foundry.githubAppKeyDir" . }}
@@ -94,6 +118,21 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: team-spaces
+          {{- if .Values.teamSpaces.volume }}
+          {{- toYaml .Values.teamSpaces.volume | nindent 10 }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.oidc.existingSecret }}
+        - name: oidc
+          secret:
+            secretName: {{ .Values.oidc.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.oidc.clientSecretKey }}
+                path: client-secret
+        {{- end }}
         {{- if .Values.githubApp.existingSecret }}
         - name: github-app
           secret:
