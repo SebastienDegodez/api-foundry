@@ -146,7 +146,7 @@ Rules (Vernon): an aggregate exists only to protect a transactional invariant; i
 Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with `ProposalId` and `TeamSpaceId`, its `ReviewItem` entities with a `Decision`, approval refused while an item awaits a decision, and the `ApprovedSnapshot` that alone feeds the ZIP. Still proposed:
 
 - **Root:** optional `ManagedApiId`, `ProposalKind` (examples, workflows, contract fix, audit fix, memory promotion, dictionary edit), revision number.
-- **Inside:** `FileChange` against the file in the target repository (story #21 decided the preview of new files, the `CheckReport` and the edited description); `ReviewItem` score and AI flag; `Decision` author as `rule:<id>` (acceptance, rejection and correction with their reviewer and time are decided); the snapshot's revision and content hash.
+- **Inside:** `FileChange` against the file in the target repository (E1.10 decided the preview of new files, the `CheckReport` and the edited description); `ReviewItem` score and AI flag; `Decision` author as `rule:<id>` (acceptance, rejection and correction with their reviewer and time are decided); the snapshot's revision and content hash.
 - **Typed provenance.** A generated item cites its `AlgorithmRef` (id and version) and the origin of each value (E1.8, E1.12) inside its `GenerationManifest`; a human edit (dictionary, threshold) cites its author. No algorithm is invented for human changes.
 - **Invariants:**
   - approval requires passing checks on the current revision (decided for the proposal without revision by story #21, P-I5);

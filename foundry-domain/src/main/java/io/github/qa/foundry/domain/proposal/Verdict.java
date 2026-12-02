@@ -1,19 +1,13 @@
 package io.github.qa.foundry.domain.proposal;
 
 /**
- * What a person decides on an item, and why (E1.13): a decision, never
- * {@code PENDING}.
+ * What a person decides on an item, and why (E1.13, E5.1): an acceptance, a
+ * rejection or a correction, never a pending state.
  */
-public record Verdict(Decision decision, DecisionReason reason) {
-   public Verdict {
-      if (decision == Decision.PENDING) {
-         throw new IllegalArgumentException("A verdict decides: " + decision);
-      }
-   }
-
+public record Verdict(VerdictKind decision, DecisionReason reason) {
    /** An acceptance, with no reason. */
    public static Verdict accepted() {
-      return new Verdict(Decision.ACCEPTED, DecisionReason.none());
+      return new Verdict(VerdictKind.ACCEPTED, DecisionReason.none());
    }
 
    /**
@@ -21,11 +15,11 @@ public record Verdict(Decision decision, DecisionReason reason) {
     * (E5.1).
     */
    public static Verdict corrected(DecisionReason reason) {
-      return new Verdict(Decision.CORRECTED, reason);
+      return new Verdict(VerdictKind.CORRECTED, reason);
    }
 
    /** A rejection, for that reason. */
    public static Verdict rejected(DecisionReason reason) {
-      return new Verdict(Decision.REJECTED, reason);
+      return new Verdict(VerdictKind.REJECTED, reason);
    }
 }

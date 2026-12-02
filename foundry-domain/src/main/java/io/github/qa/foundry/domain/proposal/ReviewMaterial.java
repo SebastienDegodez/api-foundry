@@ -20,8 +20,15 @@ final class ReviewMaterial {
       items.decide(key, decision);
    }
 
-   Verdict correct(ReviewItemKey key, Correction correction) {
-      return items.correct(key, correction);
+   /**
+    * The reason a correction of that item would journal; refused when untraced.
+    */
+   DecisionReason reasonFor(ReviewItemKey key, Correction correction) {
+      return items.reasonFor(key, correction);
+   }
+
+   void correct(ReviewItemKey key, Correction correction) {
+      items.correct(key, correction);
    }
 
    List<ReviewItemKey> rejected() {

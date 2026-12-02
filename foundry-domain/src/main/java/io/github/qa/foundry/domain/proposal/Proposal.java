@@ -83,7 +83,7 @@ public final class Proposal {
     * @return the decision, as the journal keeps it (PRD §11 Audit)
     */
    public synchronized ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
-      reviewed.decide(key, ruling.verdict().decision());
+      reviewed.decide(key, ruling.verdict().decision().itemDecision());
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
    }
 

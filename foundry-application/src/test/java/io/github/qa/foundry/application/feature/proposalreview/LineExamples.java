@@ -28,9 +28,9 @@ final class LineExamples implements RejectionFilter, ExampleCorrector {
 
    @Override
    public ProposedFiles corrected(ProposedFiles files, ReviewItemKey key, Correction correction) {
-      String corrected = line(key, correction.path(), "");
+      String corrected = line(key, correction.path().text(), "");
       return rewrite(files,
-            line -> line.startsWith(corrected) ? line(key, correction.path(), correction.value()) : line);
+            line -> line.startsWith(corrected) ? line(key, correction.path().text(), correction.value().text()) : line);
    }
 
    /** How the scenarios write one value of an example in a file. */

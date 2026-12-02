@@ -11,6 +11,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 
+import io.github.qa.foundry.domain.proposal.CorrectedPathNotWritable;
 import io.github.qa.foundry.domain.proposal.CorrectedValueNotTraced;
 import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
 import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
@@ -225,6 +226,12 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> correctedValueNotTraced(CorrectedValueNotTraced refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "CorrectedValueNotTraced", refusal.path()));
+   }
+
+   /** A correction whose path the example cannot follow (E5.1). */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> correctedPathNotWritable(CorrectedPathNotWritable refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "CorrectedPathNotWritable", refusal.path()));
    }
 
    @ServerExceptionMapper

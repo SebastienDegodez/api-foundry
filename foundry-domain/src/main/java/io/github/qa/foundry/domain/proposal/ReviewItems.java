@@ -24,8 +24,12 @@ final class ReviewItems {
       item(key).decide(decision);
    }
 
-   Verdict correct(ReviewItemKey key, Correction correction) {
-      return item(key).correct(correction);
+   DecisionReason reasonFor(ReviewItemKey key, Correction correction) {
+      return item(key).reasonFor(correction);
+   }
+
+   void correct(ReviewItemKey key, Correction correction) {
+      item(key).correct(correction);
    }
 
    private ReviewItem item(ReviewItemKey key) {

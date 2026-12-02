@@ -35,4 +35,11 @@ class CorrectionTest {
    void namesThePathOfTheValueItReplaces(String path) {
       assertThrows(IllegalArgumentException.class, () -> new Correction(path, "0.10"));
    }
+
+   @ParameterizedTest
+   @NullAndEmptySource
+   @ValueSource(strings = "   ")
+   void writesAValueRemovingOneIsNoCorrection(String value) {
+      assertThrows(IllegalArgumentException.class, () -> new Correction("request.body.price", value));
+   }
 }

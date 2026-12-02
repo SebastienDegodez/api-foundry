@@ -18,6 +18,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @TestSecurity(user = "Claire", roles = "payments-team")
 class ReviewDecisionsApiIT {
+   private static final String TEAM_SPACE = "Foundry-Team-Space";
    private static final String OPERATION = "PATCH /pastry/{name}";
    private static final String MINIMUM = "boundary.values price 0.01";
 
@@ -83,6 +85,71 @@ class ReviewDecisionsApiIT {
 
       correct(proposal, Map.of("operation", OPERATION, "itemName", MINIMUM, "value", "0.10")).statusCode(400);
       correct(proposal, withoutValue).statusCode(400);
+   }
+
+   @Test
+   void aValueThatIsNotWhollyJsonIsKeptAsTheTextThePersonWrote() throws JsonProcessingException {
+      String proposal = generated();
+
+      correct(proposal,
+            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.price", "value", "12 monkeys"))
+            .statusCode(200).body("items.find { it.itemName == '" + MINIMUM
+                  + "' }.values.find { it.path == 'request.body.price' }.value", equalTo("12 monkeys"));
+
+      assertEquals("12 monkeys", example(proposal).at("/request/body/price").asText());
+   }
+
+   @Test
+   void aBlankValueOrABodyWithoutItsItemIsABadRequestAndNothingIsJournaled() {
+      String proposal = generated();
+
+      correct(proposal, Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.price", "value", ""))
+            .statusCode(400);
+      correct(proposal,
+            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.price", "value", "   "))
+            .statusCode(400);
+      correct(proposal, Map.of("itemName", MINIMUM, "path", "request.body.price", "value", "0.10")).statusCode(400);
+      correct(proposal, Map.of("operation", OPERATION, "path", "request.body.price", "value", "0.10")).statusCode(400);
+      given().accept(ContentType.JSON).queryParam("proposal", proposal).when().get("/api/decisions").then()
+            .statusCode(200).body("entries.size()", equalTo(0));
+   }
+
+   @Test
+   void anItemTheProposalDoesNotHoldIsNotFound() {
+      correct(generated(),
+            Map.of("operation", OPERATION, "itemName", "no such item", "path", "request.body.price", "value", "0.10"))
+            .statusCode(404).body("reason", equalTo("ReviewItemNotFound"));
+   }
+
+   @Test
+   @TestSecurity(user = "Claire", roles = {"payments-team", "qa-team"})
+   void aProposalOfAnotherTeamSpaceIsNotFound() {
+      String proposal = given().header(TEAM_SPACE, "payments-team").accept(ContentType.JSON)
+            .multiPart("contract", ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT).toFile(), "application/yaml")
+            .multiPart("technique", "boundary-values").when().post("/api/proposals").then().statusCode(201).extract()
+            .path("proposalId");
+
+      given().header(TEAM_SPACE, "qa-team").accept(ContentType.JSON).contentType(ContentType.JSON)
+            .body(Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.price", "value", "0.10"))
+            .when().post("/api/proposals/{id}/items/correct", proposal).then().statusCode(404)
+            .body("reason", equalTo("ProposalNotFound"));
+   }
+
+   @Test
+   void aCorrectionAfterTheApprovalIsAConflictAndNothingChanges() {
+      String proposal = generated();
+      List<Map<String, String>> items = given().accept(ContentType.JSON).when().get("/api/proposals/{id}", proposal)
+            .then().statusCode(200).extract().jsonPath()
+            .getList("items.collect { [operation: it.operation, itemName: it.itemName] }");
+      items.forEach(item -> given().accept(ContentType.JSON).contentType(ContentType.JSON).body(item).when()
+            .post("/api/proposals/{id}/items/accept", proposal).then().statusCode(200));
+      given().accept(ContentType.JSON).when().post("/api/proposals/{id}/approval", proposal).then().statusCode(200);
+
+      correct(proposal,
+            Map.of("operation", OPERATION, "itemName", MINIMUM, "path", "request.body.price", "value", "0.10"))
+            .statusCode(409).body("reason", equalTo("ProposalAlreadyApproved"));
+      given().accept(ContentType.JSON).when().get("/api/proposals/{id}", proposal).then().statusCode(200)
+            .body("files[0].content", not(containsString("price: 0.10")));
    }
 
    @Test

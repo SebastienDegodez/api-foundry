@@ -26,6 +26,7 @@ import io.github.qa.foundry.application.proposal.query.ListDecisions;
 import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
 import io.github.qa.foundry.domain.proposal.ArchiveName;
 import io.github.qa.foundry.domain.proposal.Decision;
+import io.github.qa.foundry.domain.proposal.VerdictKind;
 import io.github.qa.foundry.domain.proposal.DecisionReason;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -94,7 +95,7 @@ public class DecisionJournalSteps {
    public void theJournalShowsTheRejection(String reviewer, String example, String proposal, String time, String date) {
       DecisionEntry entry = onlyEntry();
       assertEquals(new Reviewer(reviewer), entry.reviewer());
-      assertEquals(Decision.REJECTED, entry.decision());
+      assertEquals(VerdictKind.REJECTED, entry.decision());
       assertEquals(proposalOf(proposal), entry.proposalId());
       assertEquals(key(example), entry.item());
       assertEquals(instant(date, time), entry.decidedAt());
@@ -140,7 +141,7 @@ public class DecisionJournalSteps {
       List<DecisionEntry> entries = history.entries();
       assertEquals(count, entries.size());
       assertTrue(
-            entries.stream().allMatch(entry -> entry.decision() == Decision.ACCEPTED
+            entries.stream().allMatch(entry -> entry.decision() == VerdictKind.ACCEPTED
                   && entry.reviewer().equals(new Reviewer(reviewer)) && entry.decidedAt().equals(instant(date, time))),
             "chaque entrée est une acceptation de " + reviewer + ": " + entries);
       assertEquals(examples(count).stream().map(DecisionJournalSteps::key).sorted(byName()).toList(),

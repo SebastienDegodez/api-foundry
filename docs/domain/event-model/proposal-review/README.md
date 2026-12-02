@@ -83,7 +83,7 @@ Trigger: a person reviewing the proposal writes another value in place of one va
 | State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Corrected`, `Reason` = `<path>: <old value> → <new value>` |
 | Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
 
-The value changes in the item's example, in the proposed files, and in the item's values, with the origin `reviewer`. The corrected item awaits a decision again, whatever its decision was (P-I8): a person accepts the example as corrected, and only that example leaves. Refusals (none changes state, raises an event or journals a decision): a path the item does not trace returns the error result `CorrectedValueNotTraced` with the path; then those of [Accept an item](#accept-an-item).
+The value changes in the item's example, in the proposed files, and in the item's values, with the origin `reviewer`. The corrected item awaits a decision again, whatever its decision was (P-I8): a person accepts the example as corrected, and only that example leaves. Refusals (none changes state, raises an event or journals a decision): a path the item does not trace returns the error result `CorrectedValueNotTraced` with the path; a path its example cannot follow (through a value that holds no member, past the end of a list) returns `CorrectedPathNotWritable`; a blank value is no correction; then those of [Accept an item](#accept-an-item).
 
 Observed: `ProposalReview.Items[].Values[]` (`Value`, `Origin` = `reviewer`), `ProposalReview.Items[].Decision` = `Pending`, `ProposalReview.Files` (the corrected example), `ProposalReview.PendingCount`.
 

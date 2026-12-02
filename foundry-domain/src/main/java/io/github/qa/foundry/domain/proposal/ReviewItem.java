@@ -39,14 +39,20 @@ public final class ReviewItem {
    }
 
    /**
-    * A person corrects one value of the item: the item awaits a decision again
-    * (P-I8, E5.1). Refused when the item does not trace that value.
+    * The reason the journal keeps for a correction of the item (E5.1); refused
+    * when the item does not trace that value.
     */
-   Verdict correct(Correction correction) {
-      Verdict corrected = Verdict.corrected(proposed.reasonFor(correction));
+   DecisionReason reasonFor(Correction correction) {
+      return proposed.reasonFor(correction);
+   }
+
+   /**
+    * A person corrects one value of the item: the item awaits a decision again
+    * (P-I8, E5.1).
+    */
+   void correct(Correction correction) {
       proposed = proposed.corrected(correction);
-      decision = Decision.PENDING;
-      return corrected;
+      decision = VerdictKind.CORRECTED.itemDecision();
    }
 
    boolean isRejected() {

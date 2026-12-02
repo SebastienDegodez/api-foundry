@@ -31,15 +31,18 @@ final class ReviewedContent {
 
    /**
     * A person corrects one value of an item, in the item and in its example
-    * (P-I8); refused once approved (P-I2).
+    * (P-I8); refused once approved (P-I2). All or nothing: the item is checked and
+    * its example rewritten before anything changes, so a refusal leaves the
+    * proposal as it was.
     */
    Verdict correct(ReviewItemKey key, Correction correction, UnaryOperator<ProposedFiles> rewrite) {
       if (approval.isApproved()) {
          throw new ProposalAlreadyApproved();
       }
-      Verdict corrected = material.correct(key, correction);
+      DecisionReason reason = material.reasonFor(key, correction);
       approval.correct(rewrite);
-      return corrected;
+      material.correct(key, correction);
+      return Verdict.corrected(reason);
    }
 
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {

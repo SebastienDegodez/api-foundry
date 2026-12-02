@@ -37,6 +37,7 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.CorrectedValueNotTraced;
 import io.github.qa.foundry.domain.proposal.Correction;
 import io.github.qa.foundry.domain.proposal.Decision;
+import io.github.qa.foundry.domain.proposal.VerdictKind;
 import io.github.qa.foundry.domain.proposal.DecisionReason;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -113,7 +114,7 @@ public class ReviewDecisionsSteps {
    public void isAcceptedBy(String example, String reviewer, String time, String date) {
       assertEquals(Decision.ACCEPTED, item(example).decision());
       DecisionEntry entry = latestEntry(example);
-      assertEquals(Decision.ACCEPTED, entry.decision());
+      assertEquals(VerdictKind.ACCEPTED, entry.decision());
       assertEquals(new Reviewer(reviewer), entry.reviewer());
       assertEquals(instant(date, time), entry.decidedAt());
    }
@@ -151,7 +152,7 @@ public class ReviewDecisionsSteps {
    @Then("^le journal de la revue garde la correction de (\\w+) sur « ([^»]+) » : « ([^»]+) »$")
    public void theJournalKeepsTheCorrection(String reviewer, String example, String reason) {
       DecisionEntry entry = latestEntry(example);
-      assertEquals(Decision.CORRECTED, entry.decision());
+      assertEquals(VerdictKind.CORRECTED, entry.decision());
       assertEquals(new Reviewer(reviewer), entry.reviewer());
       assertEquals(new DecisionReason(reason), entry.reason());
    }
@@ -188,7 +189,7 @@ public class ReviewDecisionsSteps {
    @Then("^le journal de la revue garde le rejet de (\\w+) sur « ([^»]+) » avec le motif « ([^»]+) »$")
    public void theJournalKeepsTheRejection(String reviewer, String example, String reason) {
       DecisionEntry entry = latestEntry(example);
-      assertEquals(Decision.REJECTED, entry.decision());
+      assertEquals(VerdictKind.REJECTED, entry.decision());
       assertEquals(new Reviewer(reviewer), entry.reviewer());
       assertEquals(new DecisionReason(reason), entry.reason());
       assertEquals(Decision.REJECTED, item(example).decision());

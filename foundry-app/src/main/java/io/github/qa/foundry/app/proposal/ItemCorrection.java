@@ -13,16 +13,20 @@ import java.util.Optional;
 public record ItemCorrection(String operation, String itemName, String path, String value) {
    /** The decided item, as {@link ItemDecision} reads it. */
    ItemDecision item() {
-      return Optional.ofNullable(this).map(body -> new ItemDecision(body.operation(), body.itemName(), null))
-            .orElse(null);
+      return new ItemDecision(operation, itemName, null);
    }
 
    /**
-    * The correction; a body without its path or its value is a bad request (400).
+    * The correction; a body without its path, or with a blank value, is a bad
+    * request (400): removing a value is not a correction.
     */
    static Correction of(ItemCorrection body) {
-      return Optional.ofNullable(body).filter(given -> given.path() != null && !given.path().isBlank())
-            .filter(given -> given.value() != null).map(given -> new Correction(given.path(), given.value()))
-            .orElseThrow(() -> new BadRequestException("path and value are required"));
+      return Optional.ofNullable(body).filter(given -> given(given.path()) && given(given.value()))
+            .map(given -> new Correction(given.path(), given.value()))
+            .orElseThrow(() -> new BadRequestException("path and a non-blank value are required"));
+   }
+
+   private static boolean given(String text) {
+      return text != null && !text.isBlank();
    }
 }

@@ -1,9 +1,10 @@
 package io.github.qa.foundry.domain.proposal;
 
 /**
- * The human decision on a review item (E1.5, E1.13). {@code CORRECTED} is a
- * decision of the journal only (E5.1): a corrected item is pending again.
+ * The state of a review item under human decision (E1.5, E1.13): pending until
+ * a person accepts or rejects it; what the journal records is a
+ * {@link VerdictKind}.
  */
 public enum Decision {
-   PENDING, ACCEPTED, REJECTED, CORRECTED
+   PENDING, ACCEPTED, REJECTED
 }

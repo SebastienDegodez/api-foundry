@@ -1,20 +1,15 @@
 package io.github.qa.foundry.domain.proposal;
 
-import java.util.Objects;
-
 /**
  * What a person writes in place of one value of a review item (E5.1): the path
- * of the value in the example ({@code request.body.price}) and the new value as
- * JSON text ({@code 0.10}).
+ * of the value in the example and the new value.
  */
-public record Correction(String path, String value) {
+public record Correction(CorrectedPath path, CorrectedValue value) {
    static final String REVIEWER_ORIGIN = "reviewer";
 
-   public Correction {
-      Objects.requireNonNull(value, "value");
-      if (path == null || path.isBlank()) {
-         throw new IllegalArgumentException("A correction names the path of the value it replaces");
-      }
+   /** The correction of the value at that path with that JSON text. */
+   public Correction(String path, String value) {
+      this(new CorrectedPath(path), new CorrectedValue(value));
    }
 
    /**
@@ -22,10 +17,10 @@ public record Correction(String path, String value) {
     * other value as it is.
     */
    ValueProvenance applyTo(ValueProvenance traced) {
-      if (!traced.path().equals(path)) {
+      if (!path.names(traced)) {
          return traced;
       }
-      return new ValueProvenance(path, value, REVIEWER_ORIGIN);
+      return new ValueProvenance(path.text(), value.text(), REVIEWER_ORIGIN);
    }
 
    /**
@@ -34,8 +29,8 @@ public record Correction(String path, String value) {
     * trace that path.
     */
    DecisionReason reasonFrom(ItemValues traced) {
-      return traced.values().stream().filter(candidate -> candidate.path().equals(path)).findFirst()
-            .map(previous -> new DecisionReason(path + ": " + previous.value() + " → " + value))
-            .orElseThrow(() -> new CorrectedValueNotTraced(path));
+      return traced.values().stream().filter(path::names).findFirst()
+            .map(previous -> new DecisionReason(path.text() + ": " + previous.value() + " → " + value.text()))
+            .orElseThrow(() -> new CorrectedValueNotTraced(path.text()));
    }
 }
