@@ -65,7 +65,7 @@ mvn --batch-mode --no-transfer-progress -pl foundry-app -am package -Dnative -Dq
 
 The native executable targets the architecture of the container builder. CI builds Linux x86_64; other platforms are not currently covered by CI.
 
-Build the JVM image and check the Helm chart (Helm 3; without a local Helm, prefix the script with
+Build the JVM image and check the Helm chart (Helm 3 and Python 3 with PyYAML; without a local Helm, prefix the script with
 `HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0"`):
 
 ```shell
