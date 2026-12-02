@@ -41,6 +41,20 @@ End-to-end journeys through the web page are `*IT` tests in `foundry-app` that d
 Quarkus extension; CI installs the browser before `mvn verify`. Reference datasets (an input contract and its expected
 output files) live in `src/test/resources/reference/<dataset>/` of the module whose test reads them; a mismatch shows the diff.
 
+Run the application (stand-alone mode) against an OIDC provider whose tokens carry a `groups` claim listing the caller's
+team spaces, and a directory holding one `<team space>/.foundry/` folder per team space
+([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)):
+
+```shell
+export FOUNDRY_OIDC_AUTH_SERVER_URL=https://idp.example.com/realms/foundry
+export FOUNDRY_OIDC_CLIENT_ID=microcks-foundry
+export FOUNDRY_OIDC_CLIENT_SECRET=...   # or FOUNDRY_OIDC_CLIENT_SECRET_PATH, a file holding it (the Helm chart's way)
+export FOUNDRY_TEAM_SPACES_DIRECTORY=/srv/foundry/team-spaces
+mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
+```
+
+Tests need neither: they run with `@TestSecurity` identities and the team folders of `foundry-app/src/test/resources/team-spaces/`.
+
 Run the incremental core mutation gate:
 
 ```shell
@@ -75,7 +89,8 @@ bash foundry-app/src/test/helm/chart-test.sh
 ```
 
 `chart-test.sh` lints and renders the chart and asserts what it renders. The install on a real cluster
-(`foundry-app/src/test/kind/install-test.sh`) needs a kind cluster: CI runs it in the `Install on kind` job.
+(`foundry-app/src/test/kind/install-test.sh`) needs a kind cluster: CI runs it in the `Install on kind` job, with a
+throwaway Keycloak realm (`foundry-app/src/test/kind/oidc-realm.json`) as the OIDC provider.
 
 ## Where code belongs
 

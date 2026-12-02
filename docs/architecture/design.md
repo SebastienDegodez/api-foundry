@@ -9,7 +9,9 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | Use case | Kind | Package | Calls | PRD |
 | --- | --- | --- | --- | --- |
 | `InspectContract` | Query | `application.design.query` | `ContractReader` | E1.1, E1.11 |
-| `GenerateExamples` | Command | `application.design.command` | `ContractReader`, `ExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.8, E1.17 |
+| `GenerateExamples` | Command | `application.design.command` | `RetrieveGenerationSeed` of `application.teamcontext.api`, `ContractReader`, `ExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.7, E1.8, E1.17 |
+
+`GenerateExamples` first asks Team context for the seed of the caller's team space (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md) § Published contract): without a seed in `.foundry/config.yaml` the generation is refused with `SeedMissing` before the contract is read, and nothing is submitted (E1.7, story #32 AC-03). No value of story #23 comes from rank 5 of PRD §9, so the seed decides no byte yet: two generations of the same contract are identical by construction, and the byte-for-byte test of story #32 (AC-02) guards it. `generators.format` v1 will draw its values from this seed when its story builds rank 5.
 
 `GenerateExamples` changes no aggregate of its own: it submits one proposal through Proposal and decision's open host service. It translates each `Example` into a `ReviewItemDraft` (operation: its `OperationKey`, item name: the example name, technique: its `Technique` as text), each `DesignNotice` into a `SubmittedNotice` (operation: its `OperationKey`, reason: its `DesignNoticeReason` as text, `NoDeclaredErrorResponse`) and the written file into a `SubmittedFile` (repository path: the `ExamplesFileName`, content: the file text) before the call; the subject is the contract's API name and version and the `ApiSlug` text. `ReviewItemDraft`, `SubmittedNotice` and `SubmittedFile` are the published records of `application.proposal.api` ([proposal.md](proposal.md) § Published contract): Test design uses no type of `domain.proposal`. This translation is Test design's side of the Anti-Corruption Layer ([context-map.md](context-map.md) § Relationships).
 
@@ -46,7 +48,7 @@ The technique cannot be written inside the APIExamples file: `v1alpha1` forbids 
 | `ExampleDesigner` | Designs the examples of a `RestContract` with an ordered list of `ExampleTechnique` and returns the `ExampleDesign` | For each operation in contract order, each technique in list order adds its examples. The standard list is `nominal`, then `declared-error`; #12 appends `boundary.values` and `equivalence.partitions` to the list, with no other change to the designer. Pure and deterministic. |
 | `ExampleTechnique` | The extension point of the test design techniques: « design the examples of this operation », zero or more | Implemented by each technique; a technique prefixes the names of its examples (§ Example names). Pure and deterministic. |
 | `DeclaredErrorDesigner` | The `ExampleTechnique` of declared error responses (E1.2) and of the negatives they receive (E1.17) | See § Declared errors and negatives. Never adds an example for a status the operation does not declare. |
-| `NominalExampleDesigner` | The `ExampleTechnique` of the `nominal` example: one per operation; also designs the nominal `ExampleSet` of a `RestContract` alone | Pure and deterministic: no clock, randomness or I/O. Each value follows the resolution order of PRD §9: rank 1, the contract (a declared example of the operation or the media type, then the schema's `example`, then its first `enum` value); when the contract gives none, rank 5, `generators.format` v1 with a fixed seed until team configuration exists (E1.7). Ranks 2, 3, 4 and 6 are out of this story. The response conforms to the operation's response schema (AC-01). |
+| `NominalExampleDesigner` | The `ExampleTechnique` of the `nominal` example: one per operation; also designs the nominal `ExampleSet` of a `RestContract` alone | Pure and deterministic: no clock, randomness or I/O. Each value follows the resolution order of PRD §9: rank 1, the contract (a declared example of the operation or the media type, then the schema's `example`, then its first `enum` value); when the contract gives none, no value (rank 5, `generators.format` v1 from the team's seed, comes with its own story; E1.7). Ranks 2 to 6 are out of stories #23, #32 and #10. The response conforms to the operation's response schema (AC-01). |
 
 ### Declared errors and negatives (story #10)
 
@@ -94,6 +96,7 @@ The research names two later consumers of contract loading. `ContractReader` car
 
 | Refusal | Raised by | Message |
 | --- | --- | --- |
+| `SeedMissing` | `RetrieveGenerationSeed` (Team context) | Passed on unchanged: names the file `.foundry/config.yaml` and the key `seed` ([teamcontext.md](teamcontext.md) § Refusals). |
 | `ContractNotSupported` | `ContractReader` | Names the supported contracts, REST (OpenAPI 3.x); French text « seuls les contrats REST (OpenAPI 3.x) sont pris en charge » (AC-04). The core returns the reason; the text lives in the message files (CONTRIBUTING.md § Naming). |
 | `ContractWithoutOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422. « the contract declares no operation »; French text « le contrat ne déclare aucune opération ». |
 | `DuplicateOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422, with the `OperationKey` declared twice. « the contract declares the operation {0} twice »; French text « le contrat déclare deux fois l'opération {0} ». |
@@ -114,6 +117,7 @@ flowchart LR
   ExampleDesign --> DesignNotice[DesignNotice: Value Object]
   GenerateExamples --> ApiExamplesWriter[ApiExamplesWriter: Gateway]
   GenerateExamples --> SubmitProposal[SubmitProposal: Command]
+  GenerateExamples --> RetrieveGenerationSeed[RetrieveGenerationSeed: Query]
   ContractReader --> RestContract[RestContract: Value Object]
   ContractReader --> ContractDocument[ContractDocument: Value Object]
   RestContract --> ContractOperation[ContractOperation: Value Object]
@@ -134,4 +138,4 @@ flowchart LR
   SubmitProposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
 ```
 
-`SubmitProposal`, its published records `ReviewItemDraft`, `SubmittedFile` and `SubmittedNotice`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`.
+`SubmitProposal`, its published records `ReviewItemDraft`, `SubmittedFile` and `SubmittedNotice`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`. `RetrieveGenerationSeed` belongs to Team context; it appears here as the call that opens `GenerateExamples`.

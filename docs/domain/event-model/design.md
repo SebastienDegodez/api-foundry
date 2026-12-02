@@ -45,6 +45,16 @@ Trigger: a person asks for the examples of the loaded contract. The caller creat
 
 Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).
 
+## Story #32 — generation with the team's seed
+
+### Slice D2 (extended) — Generate with the team's seed (AC-02, AC-03; E1.7)
+
+Same trigger, fields and outcome as D2. Before designing, `GenerateExamples` asks Team context for the seed of `TeamSpaceId` (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md), slice T2).
+
+Refusal: a team configuration without seed returns the error result `SeedMissing` (`File: text`, `Key: text`); no proposal is submitted and no event is raised.
+
+Observed: `ProposalReview.Files` of two generations of the same contract in the same team space, identical byte for byte (AC-02); the `SeedMissing` error result, its `File` and `Key` (AC-03).
+
 ## Story #10 — declared errors and one negative per constraint
 
 ```mermaid

@@ -1,0 +1,42 @@
+{
+  "realm": "foundry",
+  "enabled": true,
+  "groups": [{ "name": "payments-team" }],
+  "users": [
+    {
+      "username": "nadia",
+      "enabled": true,
+      "email": "nadia@example.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Kind",
+      "credentials": [{ "type": "password", "value": "nadia-kind-password", "temporary": false }],
+      "groups": ["/payments-team"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-foundry",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "replaced-by-install-test",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://foundry.preprod.local/*"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

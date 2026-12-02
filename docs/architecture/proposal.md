@@ -101,7 +101,7 @@ One handler changes one proposal and persists it through the `UnitOfWork` port i
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
-| `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | Story #30: `infrastructure.teamspace`, one configured language (`foundry.pull-request.language`, English by default) for the single default team space. Story #32 implements the same port from the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10). **Evolution rule:** additions only; the question and its answer keep their meaning. |
+| `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | `infrastructure.teamspace.TeamFolderPullRequestLanguages` (story #32, replacing story #30's single `foundry.pull-request.language` property): the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10), read through Team context's `TeamFolder` gateway and translated into `Language`; English when the key is absent. **Evolution rule:** additions only; the question and its answer keep their meaning. |
 
 ## Components
 

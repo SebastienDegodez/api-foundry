@@ -14,6 +14,7 @@ import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test;
  * names an installed one.
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 @WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
 class NominalZipJourneyIT {
    private static final String EXAMPLES_FILE = "examples/api-pastry-2.0.examples.yaml";

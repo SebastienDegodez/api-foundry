@@ -7,6 +7,8 @@ import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
+import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
+import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -48,6 +50,26 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> proposalNotFound(ProposalNotFound refusal, HttpHeaders headers) {
       return answer(404, Messages.refusal(headers, "ProposalNotFound"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> seedMissing(SeedMissing refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "SeedMissing", refusal.file(), refusal.key()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> prLanguageNotSupported(PrLanguageNotSupported refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "PrLanguageNotSupported", refusal.language()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> notATeamSpaceMember(NotATeamSpaceMember refusal, HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "NotATeamSpaceMember", refusal.teamSpace()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> teamSpaceNotChosen(TeamSpaceNotChosen refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "TeamSpaceNotChosen", CallerTeamSpace.HEADER));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

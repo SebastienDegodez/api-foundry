@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * foundry-application (declared-errors.feature).
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class DeclaredErrorsApiIT {
    private static final YAMLMapper YAML = new YAMLMapper();
 

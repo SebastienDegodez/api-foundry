@@ -23,3 +23,13 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- define "foundry.githubAppKeyDir" -}}
 /var/run/secrets/foundry/github-app
 {{- end -}}
+
+{{/* Directory where the OIDC client secret of the existing Secret is mounted. */}}
+{{- define "foundry.oidcSecretDir" -}}
+/var/run/secrets/foundry/oidc
+{{- end -}}
+
+{{/* Directory where the team spaces volume is mounted. */}}
+{{- define "foundry.teamSpacesDir" -}}
+/var/lib/foundry/team-spaces
+{{- end -}}

@@ -39,10 +39,14 @@ The `foundry-app` and `foundry-cli` modules are composition roots. The CLI modul
 
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
-cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23.
+cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23, the
+`teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
+request's team space from the token's `groups` claim
+([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)); `foundry-infrastructure` reads each team
+space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`.
 User-facing text lives in one message file per language (French, English) of `foundry-app`; the web page reads its
 labels from them in the language its user chose, and a pull request description is written in its team space's
-language (story #30).
+language, the `prLanguage` key of its `.foundry/config.yaml` (story #30).
 
 Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 
@@ -92,7 +96,16 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   (PRD N09) will have its own chart.
 - **Secrets.** The chart never creates a `Secret` and its values hold no secret value: they name an existing `Secret`
   and its key. The pod mounts that key as a read-only file and Foundry receives only the file path
-  (`foundry.github-app.private-key-path`); the values schema refuses any other key under `githubApp`.
+  (`foundry.github-app.private-key-path`, `foundry.oidc.client-secret-path`); the values schema refuses any other key
+  under `githubApp` and `oidc`. `foundry-app` turns the OIDC client secret file into `quarkus.oidc.credentials.secret`
+  (`app.security.OidcClientSecretFile`, a SmallRye `ConfigSourceFactory`).
+- **Authentication (story #32).** `oidc.authServerUrl` is required: Foundry does not start without its OIDC provider,
+  so the chart refuses to render without it. Every path but the probes needs an identity: an anonymous browser is sent
+  to the provider's sign-in, an API call carries a bearer token whose `groups` claim lists the caller's team spaces.
+  Behind the ingress, Foundry trusts the `X-Forwarded-*` headers so the sign-in redirect keeps the browser's scheme.
+- **Team spaces.** `teamSpaces.volume` is the pod volume source mounted read-only as `foundry.team-spaces.directory`
+  (for instance a `PersistentVolumeClaim`); empty, an `emptyDir` leaves every team space without settings nor
+  dictionaries.
 - **Probes.** `foundry-app` exposes SmallRye Health. Liveness (`/q/health/live`) and readiness (`/q/health/ready`)
   depend on Foundry alone: readiness checks only that a configured GitHub App key file is readable. Microcks
   reachability (`foundry.microcks.url`, `GET /api/health`, short timeout) is a wellness check (`/q/health/well`): it

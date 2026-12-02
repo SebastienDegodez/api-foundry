@@ -4,10 +4,12 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class DeclaredErrorsWalkingSkeletonIT {
 
    // Walking skeleton of S1_Claire obtient un exemple pour la réponse « non
