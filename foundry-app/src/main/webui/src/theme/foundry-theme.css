@@ -21,6 +21,9 @@
   --foundry-rest: #4d7c0f;
   --foundry-banner: #dce9f8;
   --foundry-banner-line: #a9c7ea;
+  --foundry-on-chip: #ffffff;
+  --foundry-added: #e6f4e3;
+  --foundry-removed: #fbe5e6;
 }
 
 :root[data-theme='deep-ink'],
@@ -40,4 +43,7 @@
   --foundry-rest: #9ccc4a;
   --foundry-banner: #233b5a;
   --foundry-banner-line: #3d5f8a;
+  --foundry-on-chip: #0f1722;
+  --foundry-added: #1f3a2a;
+  --foundry-removed: #4a2326;
 }

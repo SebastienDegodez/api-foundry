@@ -63,7 +63,7 @@
     <div class="actions">
       <button type="button" onclick={onBack}>{label('ui.back')}</button>
       {#if approved}
-        <a class="button" href={download}>{label('ui.download')}</a>
+        <a class="button" href={download} data-download>{label('ui.download')}</a>
       {:else}
         <button type="button" class="primary" onclick={onApprove}>{label('ui.approve')}</button>
       {/if}
@@ -152,9 +152,9 @@
     font-size: 0.85em;
   }
   .crumbs {
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: var(--muted);
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.75em;
   }
   .link {
     font: inherit;
@@ -169,17 +169,17 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1em;
   }
   .zone-header h2 {
-    font-size: 1.3rem;
+    font-size: 1.3em;
   }
   .zone-header p {
-    margin: 0.2rem 0 0;
+    margin: 0.2em 0 0;
   }
   .actions {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.5em;
     align-items: flex-start;
   }
   button, .button {
@@ -189,7 +189,7 @@
     background: var(--surface);
     border: 1px solid var(--muted);
     border-radius: 4px;
-    padding: 0.5rem 1rem;
+    padding: 0.5em 1em;
     cursor: pointer;
     text-decoration: none;
   }
@@ -201,56 +201,56 @@
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.75rem 0 1rem;
+    gap: 0.5em;
+    margin: 0.75em 0 1em;
   }
   .chip.decision {
     border-color: var(--primary);
   }
   .chip {
-    font-size: 0.8rem;
+    font-size: 0.8em;
     border: 1px solid var(--muted);
     border-radius: 999px;
-    padding: 0.15rem 0.7rem;
+    padding: 0.15em 0.7em;
     background: var(--surface);
   }
   .top {
     display: grid;
-    grid-template-columns: minmax(14rem, 1fr) minmax(0, 2.2fr);
-    gap: 1rem;
+    grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr);
+    gap: 1em;
     align-items: start;
   }
   .bottom {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 1rem;
-    margin-top: 1rem;
+    gap: 1em;
+    margin-top: 1em;
     align-items: start;
   }
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;
-    padding: 1rem 1.25rem;
+    padding: 1em 1.25em;
     min-width: 0;
   }
   .card h3 {
-    font-size: 1.15rem;
-    margin-bottom: 0.75rem;
+    font-size: 1.15em;
+    margin-bottom: 0.75em;
   }
   .card h4 {
-    font-size: 0.75rem;
+    font-size: 0.75em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    margin: 1rem 0 0.5rem;
+    margin: 1em 0 0.5em;
   }
   ul {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.5rem;
+    gap: 0.5em;
   }
   .file {
     width: 100%;
@@ -259,7 +259,7 @@
     background: var(--soft);
     border: 1px solid transparent;
     display: grid;
-    gap: 0.3rem;
+    gap: 0.3em;
     overflow-wrap: anywhere;
   }
   .file[aria-pressed='true'] {
@@ -268,9 +268,9 @@
   }
   .file-line {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.5em;
     align-items: baseline;
-    font-size: 0.85rem;
+    font-size: 0.85em;
   }
   .status {
     font-weight: 600;
@@ -297,31 +297,31 @@
     color: var(--rejected);
   }
   #preview-diff {
-    max-height: 28rem;
+    max-height: 28em;
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 0.5rem 0;
+    padding: 0.5em 0;
     font-family: var(--mono);
-    font-size: 0.8rem;
+    font-size: 0.8em;
     margin: 0;
   }
   #preview-diff div {
-    padding: 0 0.75rem;
+    padding: 0 0.75em;
     white-space: pre;
   }
   #preview-diff .added {
-    background: #e6f4e3;
+    background: var(--added);
     color: var(--accepted);
   }
   #preview-diff .removed {
-    background: #fbe5e6;
+    background: var(--removed);
     color: var(--rejected);
   }
   #preview-changes {
     list-style: disc;
-    padding-left: 1.2rem;
-    font-size: 0.9rem;
+    padding-left: 1.2em;
+    font-size: 0.9em;
   }
   .severity.breaking {
     color: var(--rejected);
@@ -332,46 +332,46 @@
   }
   label {
     display: block;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    margin: 0.75rem 0 0.3rem;
+    margin: 0.75em 0 0.3em;
   }
   input, textarea {
     display: block;
     width: 100%;
     box-sizing: border-box;
     font: inherit;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5em 0.75em;
     border: 1px solid var(--line);
     border-radius: 4px;
     background: var(--soft);
   }
   textarea {
     font-family: var(--mono);
-    font-size: 0.85rem;
+    font-size: 0.85em;
   }
   #preview-save {
-    margin-top: 0.75rem;
+    margin-top: 0.75em;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.9em;
   }
   th {
     text-align: left;
-    font-size: 0.75rem;
+    font-size: 0.75em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
-    padding: 0.4rem 0.75rem;
+    padding: 0.4em 0.75em;
     border-bottom: 1px solid var(--line);
   }
   td {
-    padding: 0.6rem 0.75rem;
+    padding: 0.6em 0.75em;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
   }
@@ -398,13 +398,13 @@
     color: var(--rejected);
   }
   .finding {
-    margin: 0.2rem 0 0;
-    font-size: 0.8rem;
+    margin: 0.2em 0 0;
+    font-size: 0.8em;
   }
   .hint {
-    font-size: 0.8rem;
+    font-size: 0.8em;
     color: var(--muted);
-    margin: 0.75rem 0 0;
+    margin: 0.75em 0 0;
   }
   @media (max-width: 960px) {
     .top, .bottom {

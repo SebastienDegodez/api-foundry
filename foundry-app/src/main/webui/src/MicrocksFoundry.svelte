@@ -13,6 +13,7 @@
   import { labelOf } from './lib/labels.js';
   import { tally } from './lib/review.js';
   import { bearerToken } from './lib/session.js';
+  import { saveWithSession } from './lib/download.js';
   import { adoptTheme } from './lib/theme.js';
   import theme from './theme/foundry-theme.css?inline';
   import Overview from './screens/Overview.svelte';
@@ -97,6 +98,17 @@
     return attempt(async () => show(await api.ask(proposalPath(proposal.proposalId, 'approval'), { method: 'POST' })));
   }
 
+  // Inside a host page, a download link fetches its file with the host's
+  // session instead of leaving the page (E5.6).
+  function download(event) {
+    const link = event.target.closest?.('a[data-download]');
+    if (!link || (hostPage !== 'microcks' && !session)) {
+      return;
+    }
+    event.preventDefault();
+    attempt(async () => saveWithSession(link.href, await bearerToken(session, hostPage)));
+  }
+
   async function choose(event) {
     remember(event.target.value);
     await attempt(() => speak(event.target.value));
@@ -126,7 +138,8 @@
   });
 </script>
 
-<div class="foundry">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="foundry" onclick={download}>
   <header class="top-bar">
     <div class="title">
       <h1 class="brand">Foundry</h1>
@@ -158,7 +171,7 @@
 
   <main>
     {#if screen === 'overview'}
-      <Overview {api} {label} {proposal} {pending} {language} />
+      <Overview {api} {label} {language} />
     {/if}
     <div hidden={screen !== 'generate'}>
       <Generate {api} {label} {labels} {settings} onGenerated={generated} onRefusal={message => (refusal = message)}
@@ -198,6 +211,9 @@
     --rest: var(--foundry-rest, #4d7c0f);
     --banner: var(--foundry-banner, #dce9f8);
     --banner-line: var(--foundry-banner-line, #a9c7ea);
+    --on-chip: var(--foundry-on-chip, #ffffff);
+    --added: var(--foundry-added, #e6f4e3);
+    --removed: var(--foundry-removed, #fbe5e6);
     --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     display: block;
     color: var(--ink);

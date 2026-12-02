@@ -3,9 +3,11 @@ package io.github.qa.foundry.app.integration;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Request;
@@ -19,6 +21,7 @@ import io.quarkus.test.junit.TestProfile;
 import java.net.URL;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -72,10 +75,36 @@ class MicrocksModuleJourneyIT {
                      .allMatch(request -> request.headers().getOrDefault("authorization", "").startsWith("Bearer ")),
                "every call carries Microcks' session as a bearer token");
 
+         assertThat(foundry.locator("#contracts-count")).hasText("1");
+
          MicrocksPage.reviewOneExample(foundry);
          assertThat(foundry.locator("#decision-log")).containsText("claire accepted nominal");
-         assertTrue(afterSignIn.stream().noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")),
-               "generating and deciding in Microcks asks no sign-in either");
+         String pending = foundry.locator("#pending-count").textContent();
+         assertNotEquals("0", pending, "the examples left to review");
+         page.reload();
+         page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
+         foundry = microcks.openFoundry(foundry());
+         assertThat(foundry.locator("#pending-count")).hasText(pending);
+
+         Download zip = MicrocksPage.approveAndDownload(foundry);
+         assertEquals("api-pastry-2.0-examples.zip", zip.suggestedFilename());
+         assertEquals(Pattern.compile("^blob:").matcher(zip.url()).find(), true, "saved from the fetched file");
+         assertTrue(
+               afterSignIn.stream().filter(request -> request.url().endsWith("/archive"))
+                     .allMatch(request -> request.headers().getOrDefault("authorization", "").startsWith("Bearer ")),
+               "the archive is fetched with Microcks' session");
+         assertEquals(page.url().startsWith(MicrocksHost.microcks()), true, "Claire is still in Microcks");
+         assertTrue(
+               afterSignIn.stream()
+                     .noneMatch(request -> request.isNavigationRequest() && request.url().startsWith(foundry())),
+               "no page of Foundry opens instead of Microcks");
+         assertTrue(
+               afterSignIn.stream()
+                     .noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")
+                           && !request.isNavigationRequest()),
+               "generating, deciding and downloading in Microcks ask no sign-in");
+         foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Overview").setExact(true)).click();
+         assertThat(foundry.locator("#deliveries-title + ul")).containsText("api-pastry-2.0-examples.zip");
          microcks.screenshot("foundry-module-paper");
       }
    }

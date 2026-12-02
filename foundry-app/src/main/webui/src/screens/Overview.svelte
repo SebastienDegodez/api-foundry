@@ -3,24 +3,29 @@
   // E5.6), zone by zone: waiting for a decision (1), traffic listener (2),
   // contracts (3), open divergences (4), how proposals were built (5),
   // contract vs traffic (6), coverage by technique (7), deliveries (8) and the
-  // decision log (9). Read only, from the HTTP resources; a zone whose feature
+  // decision log (9). Zones 1 and 5 count every proposal of the team space not
+  // yet approved (SummarizeOpenProposals), so they hold after a reload. Read
+  // only, from the HTTP resources; a zone whose feature
   // is not built yet shows its empty state, never an invented figure.
   import { onMount } from 'svelte';
   import { builtBy, deliveries, latestEntries } from '../lib/overview.js';
   import { clockTime } from '../lib/review.js';
 
-  let { api, label, proposal, pending, language } = $props();
+  let { api, label, language } = $props();
 
   let journal = $state([]);
   let contracts = $state(null);
-  let share = $derived(proposal ? builtBy(proposal.items) : null);
+  let open = $state(null);
+  let pending = $derived(open?.pendingItems ?? 0);
+  let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
   let latest = $derived(latestEntries(journal));
 
   onMount(async () => {
     await Promise.all([
       api.ask('/api/decisions').then(body => { journal = body.entries; }).catch(() => { journal = []; }),
-      api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; })
+      api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; }),
+      api.ask('/api/proposals/open').then(summary => { open = summary; }).catch(() => { open = null; })
     ]);
   });
 </script>
@@ -93,7 +98,7 @@
           <ul class="rows">
             {#each delivered as delivery (delivery.archiveName)}
               <li><span><span class="muted">{label('ui.overview.deliveries.zip')}</span>
-                <a class="mono" href={api.url(delivery.href)}>{delivery.archiveName}</a></span>
+                <a class="mono" href={api.url(delivery.href)} data-download>{delivery.archiveName}</a></span>
                 <span class="done">✓ {label('ui.overview.deliveries.ready')}</span></li>
             {/each}
           </ul>

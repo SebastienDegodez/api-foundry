@@ -2,15 +2,12 @@ package io.github.qa.foundry.app.integration;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.app.review.ReviewScreen;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
 
@@ -23,7 +20,6 @@ import java.util.regex.Pattern;
  */
 final class MicrocksPage {
    private static final Path SCREENSHOTS = Path.of("target", "screenshots");
-   private static final String NAVIGATION = script("microcks-host/foundry-navigation.js");
 
    private final Page page;
 
@@ -48,10 +44,15 @@ final class MicrocksPage {
       return new MicrocksPage(page);
    }
 
-   /** Claire opens Foundry from Microcks' navigation. */
+   /**
+    * Claire opens Foundry from Microcks' navigation. Microcks' page gets the
+    * extension Foundry ships, {@code component/microcks-extension.js}, as the
+    * reverse proxy of an installation adds it to Microcks' index.html.
+    */
    Locator openFoundry(String foundry) {
-      if (page.locator(".nav-pf-vertical a", new Page.LocatorOptions().setHasText("Foundry")).count() == 0) {
-         page.evaluate(NAVIGATION, foundry);
+      if (page.locator("#microcks-foundry-entry").count() == 0) {
+         page.addScriptTag(
+               new Page.AddScriptTagOptions().setUrl(foundry + "/component/microcks-extension.js").setType("module"));
       }
       page.locator(".nav-pf-vertical a", new Page.LocatorOptions().setHasText("Foundry")).click();
       return page.locator("microcks-foundry");
@@ -72,6 +73,28 @@ final class MicrocksPage {
       foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Overview").setExact(true)).click();
    }
 
+   /**
+    * Claire generates the examples of API Pastry 2.0 again, accepts them all,
+    * approves the proposal and downloads its ZIP, still inside Microcks.
+    */
+   static Download approveAndDownload(Locator foundry) {
+      Page page = foundry.page();
+      foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate").setExact(true)).click();
+      foundry.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
+      foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate examples")).click();
+      Locator accept = foundry.getByRole(AriaRole.BUTTON,
+            new Locator.GetByRoleOptions().setName("Accept").setExact(true));
+      accept.first().waitFor();
+      while (accept.count() > 0) {
+         int before = accept.count();
+         accept.first().click();
+         com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat(accept).hasCount(before - 1);
+      }
+      foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Approve")).click();
+      return page.waitForDownload(
+            () -> foundry.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName("Download ZIP")).click());
+   }
+
    /** Microcks' own light / dark button, in its top bar. */
    void switchTheme() {
       page.locator("i.fa-moon-o, i.fa-sun-o").click();
@@ -83,13 +106,5 @@ final class MicrocksPage {
 
    void screenshot(String name) {
       page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve(name + ".png")).setFullPage(true));
-   }
-
-   private static String script(String resource) {
-      try (InputStream in = MicrocksPage.class.getClassLoader().getResourceAsStream(resource)) {
-         return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-      } catch (IOException e) {
-         throw new UncheckedIOException(e);
-      }
    }
 }

@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { builtBy, deliveries, latestEntries } from './overview.js';
 
-const value = kind => ({ kind });
-
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
-  it('zone 5 gives the share of values set by algorithms and by AI', () => {
-    const items = [{ values: [value('contract'), value('generator'), value('technique')] },
-      { values: [value('dictionary'), ...Array(45).fill(value('generator')), value('ai')] }];
-    expect(builtBy(items)).toEqual({ algorithms: 98, ai: 2 });
+  it('zone 5 gives every value of the open proposals to algorithms, AI being no source yet', () => {
+    expect(builtBy({ openProposals: 2, pendingItems: 5, values: 12 })).toEqual({ algorithms: 100, ai: 0 });
   });
 
   it('zone 5 says nothing without a value', () => {
-    expect(builtBy([])).toBeNull();
-    expect(builtBy([{ values: [] }])).toBeNull();
+    expect(builtBy({ openProposals: 0, pendingItems: 0, values: 0 })).toBeNull();
+    expect(builtBy(null)).toBeNull();
   });
 
   it('zone 8 lists each delivered archive once, most recent first', () => {

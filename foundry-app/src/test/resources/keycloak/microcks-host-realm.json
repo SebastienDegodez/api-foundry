@@ -6,14 +6,22 @@
   "roles": {
     "client": {
       "microcks-app": [
-        { "name": "user" },
-        { "name": "manager" },
-        { "name": "admin" }
+        {
+          "name": "user"
+        },
+        {
+          "name": "manager"
+        },
+        {
+          "name": "admin"
+        }
       ]
     }
   },
   "groups": [
-    { "name": "payments-team" }
+    {
+      "name": "payments-team"
+    }
   ],
   "clients": [
     {
@@ -26,10 +34,45 @@
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
-      "redirectUris": ["*"],
-      "webOrigins": ["*"],
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
       "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "team spaces",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "foundry audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "microcks-foundry",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "another-app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
       "protocolMappers": [
         {
           "name": "team spaces",
@@ -44,6 +87,15 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "foundry-reader",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "foundry-reader-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
     }
   ],
   "users": [
@@ -54,9 +106,32 @@
       "emailVerified": true,
       "firstName": "Claire",
       "lastName": "QA",
-      "credentials": [{ "type": "password", "value": "claire", "temporary": false }],
-      "groups": ["/payments-team"],
-      "clientRoles": { "microcks-app": ["user"] }
+      "credentials": [
+        {
+          "type": "password",
+          "value": "claire",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/payments-team"
+      ],
+      "clientRoles": {
+        "microcks-app": [
+          "user",
+          "manager"
+        ]
+      }
+    },
+    {
+      "username": "service-account-foundry-reader",
+      "enabled": true,
+      "serviceAccountClientId": "foundry-reader",
+      "clientRoles": {
+        "microcks-app": [
+          "user"
+        ]
+      }
     }
   ]
 }
