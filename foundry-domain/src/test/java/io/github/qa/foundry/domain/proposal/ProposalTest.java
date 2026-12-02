@@ -25,7 +25,7 @@ class ProposalTest {
             () -> Proposal.submit(new ProposalId("proposal-1"), new TeamSpaceId("default"), CONTENT,
                   List.of(pending(READ_PASTRY), pending(READ_PASTRY))));
 
-      assertEquals(READ_PASTRY, refusal.item());
+      assertEquals(READ_PASTRY, refusal.key());
    }
 
    @Test
@@ -36,7 +36,7 @@ class ProposalTest {
 
       ReviewItemNotFound refusal = assertThrows(ReviewItemNotFound.class, () -> proposal.accept(unknown));
 
-      assertEquals(unknown, refusal.item());
+      assertEquals(unknown, refusal.key());
       assertEquals(1, proposal.pendingCount());
    }
 

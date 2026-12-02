@@ -2,14 +2,14 @@ package io.github.qa.foundry.domain.proposal;
 
 /** Refusal of a submission whose items repeat a key (P-I3). */
 public final class DuplicateReviewItem extends RuntimeException {
-   private final ReviewItemKey item;
+   private final ReviewItemKey key;
 
-   public DuplicateReviewItem(ReviewItemKey item) {
+   public DuplicateReviewItem(ReviewItemKey key) {
       super("DuplicateReviewItem");
-      this.item = item;
+      this.key = key;
    }
 
-   public ReviewItemKey item() {
-      return item;
+   public ReviewItemKey key() {
+      return key;
    }
 }

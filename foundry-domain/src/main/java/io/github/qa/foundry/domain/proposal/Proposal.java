@@ -53,8 +53,8 @@ public final class Proposal {
    }
 
    /** A person accepts one item (E1.5, E1.13). */
-   public void accept(ReviewItemKey item) {
-      items.accept(item);
+   public void accept(ReviewItemKey key) {
+      items.accept(key);
    }
 
    /**

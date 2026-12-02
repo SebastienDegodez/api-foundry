@@ -46,10 +46,10 @@ class AbsentProposalTest {
    };
 
    static Stream<Arguments> useCases() {
-      ReviewItemKey item = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
+      ReviewItemKey key = new ReviewItemKey(new OperationKey("GET /pastry"), "nominal");
       return Stream.of(
             Arguments.of("AcceptItem",
-                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL).handle(new AcceptItem(ABSENT, TEAM_SPACE, item)))),
+                  attempt(() -> new AcceptItemHandler(NO_PROPOSAL).handle(new AcceptItem(ABSENT, TEAM_SPACE, key)))),
             Arguments.of("ApproveProposal",
                   attempt(
                         () -> new ApproveProposalHandler(NO_PROPOSAL).handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),

@@ -5,5 +5,5 @@ import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 
 /** Command: a person accepts one item of a proposal (E1.5, E1.13). */
-public record AcceptItem(ProposalId proposalId, TeamSpaceId teamSpaceId, ReviewItemKey item) {
+public record AcceptItem(ProposalId proposalId, TeamSpaceId teamSpaceId, ReviewItemKey key) {
 }

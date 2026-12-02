@@ -15,7 +15,7 @@ public final class AcceptItemHandler {
    public void handle(AcceptItem command) {
       Proposal proposal = proposals.find(command.proposalId(), command.teamSpaceId())
             .orElseThrow(() -> new ProposalNotFound(command.proposalId()));
-      proposal.accept(command.item());
+      proposal.accept(command.key());
       proposals.save(proposal);
    }
 }

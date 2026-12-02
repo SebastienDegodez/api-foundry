@@ -2,14 +2,14 @@ package io.github.qa.foundry.domain.proposal;
 
 /** Refusal of a decision on an item the proposal does not hold (P-I3). */
 public final class ReviewItemNotFound extends RuntimeException {
-   private final ReviewItemKey item;
+   private final ReviewItemKey key;
 
-   public ReviewItemNotFound(ReviewItemKey item) {
+   public ReviewItemNotFound(ReviewItemKey key) {
       super("ReviewItemNotFound");
-      this.item = item;
+      this.key = key;
    }
 
-   public ReviewItemKey item() {
-      return item;
+   public ReviewItemKey key() {
+      return key;
    }
 }

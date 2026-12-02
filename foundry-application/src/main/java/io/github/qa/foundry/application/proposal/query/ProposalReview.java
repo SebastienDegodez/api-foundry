@@ -14,6 +14,6 @@ public record ProposalReview(ProposalId proposalId, ProposalSubject subject, Lis
    /**
     * One review item: its key, the technique that produced it and its decision.
     */
-   public record Item(ReviewItemKey item, String technique, Decision decision) {
+   public record Item(ReviewItemKey key, String technique, Decision decision) {
    }
 }

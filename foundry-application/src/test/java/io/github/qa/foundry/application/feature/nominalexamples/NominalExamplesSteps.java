@@ -92,7 +92,7 @@ public class NominalExamplesSteps {
       assertNotNull(review, "la proposition des exemples générés est consultable");
       List<ReviewItemKey> expected = contractOperations.stream()
             .map(operation -> new ReviewItemKey(operation, NOMINAL_ITEM)).toList();
-      assertEquals(expected, review.items().stream().map(ProposalReview.Item::item).toList());
+      assertEquals(expected, review.items().stream().map(ProposalReview.Item::key).toList());
    }
 
    @Then("^chaque exemple porte la technique « ([^»]+) »$")
@@ -100,7 +100,7 @@ public class NominalExamplesSteps {
       ProposalReview review = currentReview();
       assertNotNull(review, "la proposition des exemples générés est consultable");
       assertFalse(review.items().isEmpty(), "la proposition contient des exemples");
-      review.items().forEach(item -> assertEquals(technique, item.technique(), item.item().toString()));
+      review.items().forEach(item -> assertEquals(technique, item.technique(), item.key().toString()));
    }
 
    // S2_Karim télécharge l'archive des exemples une fois la proposition approuvée
