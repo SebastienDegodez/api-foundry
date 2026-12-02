@@ -71,3 +71,30 @@ Trigger: the same `GenerateExamples` command as D2; no new field. The design now
 `GenerateExamples` submits, besides the files and the review item drafts of D2, one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
 
 Observed: `ProposalReview.Items` (`ItemName` `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`), the examples of `ProposalReview.Files` (response status, request values), `ProposalReview.Notices` (`NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée »).
+
+## Story #83 — simulate the LLM of an application with APIExamples
+
+```mermaid
+timeline
+  title Test design — story #83
+  section Command
+    GenerateExamples : submits the examples of an OpenAI-compatible contract and the streaming notice
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, files, notices
+```
+
+### Slice D4 — Generate the examples of an OpenAI-compatible contract (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2 and D3; no new field, no new command (E1.4). The contract is an OpenAI-compatible OpenAPI 3.x contract; the techniques are those of D3 ([design.md](../../architecture/design.md) § OpenAI-compatible contracts and streaming).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Files`, `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse \| StreamingNotDescribed)` |
+
+Every operation of the contract gets its `nominal` example, whose values the contract declares; a declared `429` gets its `declared-error-429` example; an operation offering a stream it does not describe gets the notice `StreamingNotDescribed` and no example asking for the stream.
+
+Observed: `ProposalReview.Items` (`nominal` for `POST /chat/completions`, `POST /embeddings`, `GET /models`, `GET /models/{model}`; `declared-error-429` with `Technique` = `declared-error`), the examples of `ProposalReview.Files` (request messages and roles, response role, `finish_reason`, embedding of 1536 numbers, model `gpt-4o-mini`, status `429`), `ProposalReview.Notices` (`StreamingNotDescribed` for `POST /chat/completions`, message « réponse en streaming non prise en charge : le contrat ne décrit pas le flux »).
