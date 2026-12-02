@@ -17,6 +17,7 @@
   <properties>
     <networknt.version>3.0.6</networknt.version>
     <quarkus-playwright.version>4.0.0</quarkus-playwright.version>
+    <microcks-testcontainers.version>0.5.1</microcks-testcontainers.version>
   </properties>
 
   <dependencies>
@@ -71,6 +72,12 @@
       <groupId>com.networknt</groupId>
       <artifactId>json-schema-validator</artifactId>
       <version>${networknt.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.github.microcks</groupId>
+      <artifactId>microcks-testcontainers</artifactId>
+      <version>${microcks-testcontainers.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
