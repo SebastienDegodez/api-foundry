@@ -38,6 +38,23 @@ class RepositoryBranchTest {
    }
 
    @ParameterizedTest
+   @ValueSource(strings = {"contoso/Payments/order-api", "my_org/Order.Team/api-v2"})
+   void namesAnAzureDevOpsRepositoryByItsOrganizationProjectAndName(String text) {
+      RepositoryName repository = new RepositoryName(Forge.AZURE_DEVOPS, text);
+
+      assertEquals(text, repository.value());
+      assertEquals(Forge.AZURE_DEVOPS, repository.forge());
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"Payments/order-api", "contoso/Payments/order-api/extra", "contoso//order-api",
+         "contoso/Pay ments/order-api", "contoso/../order-api"})
+   void refusesAnAzureDevOpsNameThatIsNotThreeSegments(String text) {
+      assertEquals(text,
+            assertThrows(RepositoryLocationInvalid.class, () -> new RepositoryName(Forge.AZURE_DEVOPS, text)).text());
+   }
+
+   @ParameterizedTest
    @ValueSource(strings = {"main", "release/1.3", "foundry/order-api-1.3", "a"})
    void namesABranchByItsGitName(String text) {
       assertEquals(text, new BranchName(text).value());
@@ -55,6 +72,9 @@ class RepositoryBranchTest {
       assertEquals(Forge.GITHUB, Forge.named("github"));
       assertEquals("github", Forge.GITHUB.identifier());
       assertEquals("GitHub", Forge.GITHUB.displayName());
+      assertEquals(Forge.AZURE_DEVOPS, Forge.named("azure-devops"));
+      assertEquals("azure-devops", Forge.AZURE_DEVOPS.identifier());
+      assertEquals("Azure DevOps", Forge.AZURE_DEVOPS.displayName());
       assertEquals("gitlab", assertThrows(RepositoryLocationInvalid.class, () -> Forge.named("gitlab")).text());
       assertEquals("null", assertThrows(RepositoryLocationInvalid.class, () -> Forge.named(null)).text());
    }

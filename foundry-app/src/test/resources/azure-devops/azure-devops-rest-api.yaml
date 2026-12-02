@@ -137,9 +137,11 @@ paths:
           const one = (name) => (query[name] || [])[0];
           const repository = mockRequest.getURIParameter("repositoryId");
           if (!reader) { return "unauthorized"; }
-          if (!onPayments || one("includeContent") !== "true") { return "unexpected-item"; }
-          const onMain = one("versionDescriptor.versionType") === "branch" && one("versionDescriptor.version") === "main";
-          const atBase = one("versionDescriptor.versionType") === "commit" && one("versionDescriptor.version") === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e";
+          if (!onPayments) { return "unexpected-item"; }
+          const onMain = one("versionDescriptor.versionType") === "branch" && one("versionDescriptor.version") === "main"
+              && one("includeContent") === "true";
+          const atBase = one("versionDescriptor.versionType") === "commit" && one("versionDescriptor.version") === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e"
+              && one("includeContent") === undefined;
           if (repository === "order-api" && onMain && one("path") === "/openapi.yaml") { return "order-api-contract"; }
           if (repository === "order-api" && onMain && one("path") === "/absent.yaml") { return "absent-file"; }
           if (repository === "unknown-api" && onMain) { return "absent-file"; }

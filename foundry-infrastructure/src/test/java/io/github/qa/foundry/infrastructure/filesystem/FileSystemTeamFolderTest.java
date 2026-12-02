@@ -50,6 +50,18 @@ class FileSystemTeamFolderTest {
    }
 
    @Test
+   void allowsTheAzureDevOpsRepositoriesItsConfigurationNamesOnAzureDevOpsOnly() throws IOException {
+      write(PAYMENTS, "config.yaml", "repositories:\n  azure-devops:\n    - contoso/Payments/order-api\n"
+            + "    - Payments/order-api\n  github:\n    - payments/order-api\n");
+
+      AllowedRepositories allowed = folder().repositories(PAYMENTS);
+
+      assertTrue(allowed.allows(new RepositoryName(Forge.AZURE_DEVOPS, "contoso/Payments/order-api")));
+      assertFalse(allowed.allows(new RepositoryName(Forge.GITHUB, "Payments/order-api")));
+      assertTrue(allowed.allows(new RepositoryName(Forge.GITHUB, "payments/order-api")));
+   }
+
+   @Test
    void allowsNoRepositoryUnlessItsConfigurationNamesOne() throws IOException {
       write(PAYMENTS, "config.yaml", "seed: 4211\n");
       write(CLAIMS, "config.yaml", "");

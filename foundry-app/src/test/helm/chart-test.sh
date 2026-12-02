@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the Foundry Helm chart and asserts what Kubernetes would receive
-# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5). Needs Helm 3 and Python 3 with
+# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5; Azure DevOps). Needs Helm 3 and Python 3 with
 # PyYAML. HELM may name another Helm command, for instance:
 #   HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0" bash foundry-app/src/test/helm/chart-test.sh
 set -euo pipefail
@@ -20,6 +20,7 @@ decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisi
 "${helm[@]}" template foundry "$chart" --namespace foundry-preprod \
   "${oidc[@]}" --set oidc.existingSecret=foundry-oidc \
   --set githubApp.existingSecret=foundry-github-app --set githubApp.appId=123456 \
+  --set azureDevOps.existingSecret=foundry-azure-devops \
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \
@@ -85,7 +86,19 @@ if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
   exit 1
 fi
 
-for inline in githubApp.privateKey oidc.clientSecret microcks.clientSecret; do
+# E1.1, E1.5: the Azure DevOps token goes over https only, as a PAT or a bearer token.
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
+  --set azureDevOps.apiUrl=http://tfs.example.com/tfs >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart accepted a plain HTTP azureDevOps.apiUrl" >&2
+  exit 1
+fi
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
+  --set azureDevOps.tokenKind=password >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart accepted azureDevOps.tokenKind=password" >&2
+  exit 1
+fi
+
+for inline in githubApp.privateKey azureDevOps.token oidc.clientSecret microcks.clientSecret; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
     echo "FAIL: the chart accepted a secret value under $inline" >&2
     exit 1

@@ -66,6 +66,24 @@ githubApp:
   # Key of the Secret holding the PEM private key.
   privateKeyKey: private-key.pem
 
+# Azure DevOps (E1.1, E1.5): Foundry reads contracts and opens pull requests in the
+# repositories its token reaches, each team space only in those its .foundry/config.yaml
+# allows (repositories: {azure-devops: [organization/project/repository]}). The token is
+# read from an existing Secret, mounted as a file and read again at each exchange.
+azureDevOps:
+  # Azure DevOps base URL; https only, it receives the token. An Azure DevOps
+  # Server's is https://tfs.example.com/tfs.
+  apiUrl: https://dev.azure.com
+  # pat: a personal access token, with Code (Read) to read contracts and Code
+  # (Read & Write) to open pull requests. bearer: a service principal's or managed
+  # identity's Microsoft Entra token, kept fresh in the Secret by its owner.
+  tokenKind: pat
+  # Name of the existing Secret, for instance foundry-azure-devops. Empty: no Azure
+  # DevOps repository is read nor written.
+  existingSecret: ""
+  # Key of the Secret holding the token.
+  tokenKey: token
+
 # Stand-alone authentication (PRD H12, story #32): Foundry is an OIDC client of the
 # organisation's provider. The web page signs in with the authorization-code flow,
 # the API takes bearer tokens; the token's `groups` claim lists the caller's team

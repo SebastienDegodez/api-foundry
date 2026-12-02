@@ -3,9 +3,9 @@ package io.github.qa.foundry.application.proposal.port;
 import io.github.qa.foundry.domain.shared.BranchName;
 
 /**
- * Refusal: the repository's rules (a ruleset or a branch protection) refuse the
- * branch of the pull request; nothing is left in the repository. Carries the
- * branch.
+ * Refusal: the repository's rules (a ruleset, a branch protection or a branch
+ * policy) refuse the branch of the pull request; nothing is left in the
+ * repository. Carries the branch.
  */
 public final class ForgeRulesRefused extends RuntimeException {
    private final transient BranchName branch;
