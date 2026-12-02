@@ -9,7 +9,7 @@ The context records the human decision on every output of Foundry and hands out 
 A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
 
 - **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
-- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `ProposalNote` values its producer reports about the proposal as a whole (story #55), and the `ApprovedSnapshot` once approved.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `ProposalNote` values its producer reports about the proposal as a whole (story #55; with the items, what a person reviews), and the `ApprovedSnapshot` once approved.
 - **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
 - **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
 

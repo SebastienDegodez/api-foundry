@@ -1,28 +1,28 @@
 package io.github.qa.foundry.domain.proposal;
 
 /**
- * The content of a proposal under review: the items a person decides on and its
- * approval once every item is decided (P-I1, P-I2).
+ * The content of a proposal under review: what a person reviews, its items and
+ * notes, and its approval once every item is decided (P-I1, P-I2).
  */
 final class ReviewedContent {
-   private final ReviewItems items;
+   private final ReviewMaterial material;
    private final Approval approval;
 
-   ReviewedContent(ReviewItems items, Approval approval) {
-      this.items = items;
+   ReviewedContent(ReviewMaterial material, Approval approval) {
+      this.material = material;
       this.approval = approval;
    }
 
    int pendingCount() {
-      return items.pendingCount();
+      return material.pendingCount();
    }
 
    void accept(ReviewItemKey key) {
-      items.accept(key);
+      material.accept(key);
    }
 
    void approve() {
-      int pending = items.pendingCount();
+      int pending = material.pendingCount();
       if (pending > 0) {
          throw new ApprovalRefused(pending);
       }
@@ -35,6 +35,6 @@ final class ReviewedContent {
 
    void describeTo(ProposalDescription description) {
       approval.describeTo(description);
-      items.describeTo(description);
+      material.describeTo(description);
    }
 }

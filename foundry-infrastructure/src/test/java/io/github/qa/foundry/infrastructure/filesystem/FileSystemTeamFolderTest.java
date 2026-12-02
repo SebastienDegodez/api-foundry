@@ -126,13 +126,63 @@ class FileSystemTeamFolderTest {
    @CsvSource(delimiter = '|', value = {"d.csv|name,price\\nEclair,2.5", "d.csv|name\\nEclair,2.5",
          "d.csv|name\\nEc\"lair", "d.csv|name\\n\"Ec\"lair\"", "d.csv|name", "d.csv|' \\n '", "d.yaml|- Paris\\n- Lyon",
          "d.yaml|city: [Paris]\\ncountry: [FR]", "d.yaml|city: Paris", "d.yaml|city:\\n  - {name: Paris}",
-         "d.yaml|city: []", "d.yaml|''", "d.yaml|city: [Paris"})
+         "d.yaml|city: []", "d.yaml|''", "d.yaml|city: [Paris", "d.yaml|city: [&paris Paris, *paris]",
+         "d.yaml|city: [~, null]"})
    void aDictionaryOfAnotherShapeIsNotReadable(String file, String content) throws IOException {
       write(PAYMENTS, "dictionaries/" + file, content.replace("\\n", "\n"));
 
       DictionaryNotReadable refusal = assertThrows(DictionaryNotReadable.class,
             () -> folder().readDictionaries(PAYMENTS));
       assertEquals(new DictionaryName(file), refusal.name());
+   }
+
+   @Test
+   void theEmptyItemsOfAYamlDictionaryAreSkippedLikeBlankLines() throws IOException {
+      write(PAYMENTS, "dictionaries/cities.yaml", "city:\n  - Paris\n  - ~\n  -\n  - null\n  - Lyon\n");
+
+      assertEquals(List.of("Paris", "Lyon"), folder().readDictionaries(PAYMENTS).getFirst().values());
+   }
+
+   @Test
+   void aDictionaryThatIsNotUtf8TextIsNotReadable() throws IOException {
+      Path file = directory.resolve("payments-team/.foundry/dictionaries/cities.csv");
+      Files.createDirectories(file.getParent());
+      Files.write(file, new byte[]{'c', 'i', 't', 'y', '\n', (byte) 0xC3, (byte) 0x28, '\n'});
+
+      assertEquals(new DictionaryName("cities.csv"),
+            assertThrows(DictionaryNotReadable.class, () -> folder().readDictionaries(PAYMENTS)).name());
+   }
+
+   // §11 Isolation: a team space never reads another team's dictionary
+   @Test
+   void aDictionaryLinkedToAnotherTeamsFileIsNotReadable() throws IOException {
+      write(CLAIMS, "dictionaries/claims.csv", "claim\nC-1042\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries/claims.csv");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/dictionaries/claims.csv"));
+
+      assertEquals(new DictionaryName("claims.csv"),
+            assertThrows(DictionaryNotReadable.class, () -> folder().readDictionaries(PAYMENTS)).name());
+   }
+
+   @Test
+   void aDictionariesFolderLinkedToAnotherTeamsFolderIsNotReadable() throws IOException {
+      write(CLAIMS, "dictionaries/claims.csv", "claim\nC-1042\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/dictionaries"));
+
+      assertThrows(DictionaryNotReadable.class, () -> folder().readDictionaries(PAYMENTS));
+   }
+
+   @Test
+   void aDictionaryLinkedToAFileOfItsOwnTeamSpaceIsRead() throws IOException {
+      write(PAYMENTS, "shared/cities.csv", "city\nParis\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries/cities.csv");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("payments-team/.foundry/shared/cities.csv"));
+
+      assertEquals(List.of("Paris"), folder().readDictionaries(PAYMENTS).getFirst().values());
    }
 
    private FileSystemTeamFolder folder() {

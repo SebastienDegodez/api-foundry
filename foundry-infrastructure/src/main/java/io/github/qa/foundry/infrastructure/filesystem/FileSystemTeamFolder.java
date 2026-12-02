@@ -8,11 +8,13 @@ import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
+import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +29,10 @@ import java.util.stream.Stream;
  * no YAML or file-system type leaves it. A missing folder or file reads as a
  * configuration without seed, in the default PR language and examples mode,
  * with no dictionary. Dictionaries are read from disk on every call: a file
- * changed in the repository is read again (story #55).
+ * changed in the repository is read again (story #55). A dictionary that is not
+ * UTF-8 text, or whose real path leaves its team space's folder (a symbolic
+ * link to another team's file, §11 Isolation), is refused with
+ * {@link DictionaryNotReadable}.
  */
 public final class FileSystemTeamFolder implements TeamFolder {
    private static final String FOUNDRY_FOLDER = ".foundry";
@@ -72,20 +77,27 @@ public final class FileSystemTeamFolder implements TeamFolder {
 
    @Override
    public List<TeamDictionary> readDictionaries(TeamSpaceId teamSpaceId) {
+      Path teamSpace = directory.resolve(teamSpaceId.value());
       Path folder = foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER);
-      return dictionaries(teamSpaceId).stream().map(name -> dictionary(name, folder.resolve(name.value()))).toList();
+      return dictionaries(teamSpaceId).stream()
+            .map(name -> dictionary(name, readText(teamSpace, name, folder.resolve(name.value())))).toList();
    }
 
-   private TeamDictionary dictionary(DictionaryName name, Path file) {
-      String content = readText(file);
+   private static TeamDictionary dictionary(DictionaryName name, String content) {
       return name.value().endsWith(".csv")
             ? DictionaryFiles.csv(name, content)
             : DictionaryFiles.yaml(name, YAML_FILES, content);
    }
 
-   private static String readText(Path file) {
+   /** The UTF-8 text of a dictionary whose real path stays in its team space. */
+   private static String readText(Path teamSpace, DictionaryName name, Path file) {
       try {
+         if (!file.toRealPath().startsWith(teamSpace.toRealPath())) {
+            throw new DictionaryNotReadable(name);
+         }
          return Files.readString(file, StandardCharsets.UTF_8);
+      } catch (CharacterCodingException notUtf8) {
+         throw new DictionaryNotReadable(name);
       } catch (IOException unreadable) {
          throw new UncheckedIOException(unreadable);
       }

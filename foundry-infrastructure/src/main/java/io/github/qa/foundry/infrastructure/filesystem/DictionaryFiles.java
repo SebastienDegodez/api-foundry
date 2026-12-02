@@ -3,6 +3,7 @@ package io.github.qa.foundry.infrastructure.filesystem;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.fasterxml.jackson.dataformat.yaml.YAMLParser;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
@@ -15,8 +16,10 @@ import java.util.List;
  * (teamcontext.md § Gateway). A CSV has one column: its first non-blank line
  * names the targeted field, each next non-blank line is one value, trimmed, a
  * value between double quotes taken without them ({@code ""} for a quote). A
- * YAML file maps one key, the targeted field, to a list of scalars. Any other
- * shape is refused with {@link DictionaryNotReadable}.
+ * YAML file maps one key, the targeted field, to a list of scalars; an empty
+ * item ({@code ~}, {@code null} or nothing) is skipped like a blank CSV line.
+ * Any other shape, an alias ({@code *name}) included, is refused with
+ * {@link DictionaryNotReadable}.
  */
 final class DictionaryFiles {
    private static final String BYTE_ORDER_MARK = "﻿";
@@ -39,17 +42,19 @@ final class DictionaryFiles {
     * ({@code 9.90} stays {@code 9.90}).
     */
    static TeamDictionary yaml(DictionaryName name, YAMLFactory yaml, String content) {
-      try (JsonParser parser = yaml.createParser(content)) {
+      try (YAMLParser parser = yaml.createParser(content)) {
          expect(name, parser, JsonToken.START_OBJECT);
          expect(name, parser, JsonToken.FIELD_NAME);
          String field = parser.currentName();
          expect(name, parser, JsonToken.START_ARRAY);
          List<String> values = new ArrayList<>();
          for (JsonToken token = parser.nextToken(); token != JsonToken.END_ARRAY; token = parser.nextToken()) {
-            if (token == null || !token.isScalarValue()) {
+            if (token == null || !token.isScalarValue() || parser.isCurrentAlias()) {
                throw new DictionaryNotReadable(name);
             }
-            values.add(parser.getText());
+            if (token != JsonToken.VALUE_NULL) {
+               values.add(parser.getText());
+            }
          }
          expect(name, parser, JsonToken.END_OBJECT);
          if (parser.nextToken() != null) {
