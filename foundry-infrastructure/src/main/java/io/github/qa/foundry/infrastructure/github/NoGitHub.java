@@ -8,6 +8,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
+import io.github.qa.foundry.domain.shared.Forge;
 import java.util.Optional;
 
 /**
@@ -18,11 +19,11 @@ import java.util.Optional;
 final class NoGitHub implements RepositoryContracts, PullRequestForge {
    @Override
    public Optional<ContractDocument> contractAt(ContractLocation location) {
-      throw new RepositoryUnavailable();
+      throw new RepositoryUnavailable(Forge.GITHUB);
    }
 
    @Override
    public OpenedPullRequest open(PullRequestDelivery delivery) {
-      throw new ForgeUnavailable();
+      throw new ForgeUnavailable(Forge.GITHUB);
    }
 }

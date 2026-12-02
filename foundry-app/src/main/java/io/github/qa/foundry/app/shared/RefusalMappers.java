@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.design.port.RepositoryContractNotFound;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.domain.design.ContractLocation;
@@ -79,7 +80,7 @@ public class RefusalMappers {
 
    @ServerExceptionMapper
    public RestResponse<Refusal> repositoryUnavailable(RepositoryUnavailable refusal, HttpHeaders headers) {
-      return answer(503, Messages.refusal(headers, "RepositoryUnavailable"));
+      return answer(503, Messages.refusal(headers, "RepositoryUnavailable", refusal.forge().displayName()));
    }
 
    @ServerExceptionMapper
@@ -100,7 +101,12 @@ public class RefusalMappers {
 
    @ServerExceptionMapper
    public RestResponse<Refusal> forgeUnavailable(ForgeUnavailable refusal, HttpHeaders headers) {
-      return answer(503, Messages.refusal(headers, "ForgeUnavailable"));
+      return answer(503, Messages.refusal(headers, "ForgeUnavailable", refusal.forge().displayName()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> forgeRulesRefused(ForgeRulesRefused refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "ForgeRulesRefused", refusal.branch().value()));
    }
 
    @ServerExceptionMapper

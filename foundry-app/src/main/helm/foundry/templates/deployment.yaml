@@ -88,7 +88,8 @@ spec:
             {{- fail "githubApp.existingSecret is required when githubApp.appId is set: Foundry signs as the App with its private key" }}
             {{- end }}
             - name: FOUNDRY_GITHUB_APP_ID
-              value: {{ . | quote }}
+              # int64: a YAML number of seven digits would otherwise render as 1.234567e+06.
+              value: {{ . | int64 | quote }}
             {{- end }}
             - name: FOUNDRY_GITHUB_URL
               value: {{ .Values.githubApp.apiUrl | quote }}

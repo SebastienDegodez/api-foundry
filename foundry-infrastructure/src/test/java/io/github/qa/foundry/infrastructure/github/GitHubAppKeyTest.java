@@ -106,11 +106,14 @@ class GitHubAppKeyTest {
 
    @Test
    void neverShowsAnInstallationToken() {
-      InstallationToken token = new InstallationToken("ghs_secret",
+      InstallationToken token = new InstallationToken("ghs_secret");
+      Installation installation = new Installation(1001,
             GitHubApi.JSON.createObjectNode().put("contents", "read").put("pull_requests", "write"));
 
       assertFalse(token.toString().contains("ghs_secret"), token.toString());
-      assertEquals("contents:write", token.missingWrite(java.util.List.of("contents", "pull_requests")).orElseThrow());
+      assertEquals("contents:write",
+            installation.missingWrite(java.util.List.of("contents", "pull_requests")).orElseThrow());
+      assertEquals(java.util.Optional.empty(), installation.missingWrite(java.util.List.of("pull_requests")));
    }
 
    @Test

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.BranchName;
+import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -17,6 +18,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * P-I3, unique item keys and decisions on items of the proposal, P-I4, a
@@ -361,7 +364,7 @@ class ProposalTest {
 
       assertEquals(proposal.approvedSnapshot(), snapshot);
       assertEquals(GENERATED, snapshot.description());
-      assertEquals(new BranchName("foundry/api-pastry-2.0"), snapshot.deliveryBranch());
+      assertEquals(new BranchName("foundry/api-pastry-2.0-proposal"), snapshot.deliveryBranch(PROPOSAL));
    }
 
    @Test
@@ -394,13 +397,37 @@ class ProposalTest {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.decide(READ_PASTRY, BY_CLAIRE);
       ApprovedSnapshot snapshot = proposal.approvedForDelivery(KEEP_FILES, WRITER, ALL_PASSED);
-      RepositoryBranch base = RepositoryBranch.of("payments/api-pastry", "main");
+      RepositoryBranch base = RepositoryBranch.of(Forge.GITHUB, "payments/api-pastry", "main");
 
-      PullRequestDelivery delivery = new PullRequestDelivery(base, snapshot);
+      PullRequestDelivery delivery = PullRequestDelivery.of(base, new ProposalId("7f3a9c2e-41d0-4b8e-9c3a-0e5f"),
+            snapshot);
 
-      assertEquals(new BranchName("foundry/api-pastry-2.0"), delivery.branch());
+      assertEquals(base, delivery.base());
+      assertEquals(new BranchName("foundry/api-pastry-2.0-7f3a9c2e"), delivery.branch());
       assertEquals(snapshot.files(), delivery.files());
       assertEquals(GENERATED, delivery.description());
+   }
+
+   @Test
+   void opensEachProposalFromItsOwnBranch() {
+      ApprovedSnapshot snapshot = new ApprovedSnapshot(new DeliveryContent(CONTENT, GENERATED));
+
+      assertEquals(new BranchName("foundry/api-pastry-2.0-proposal"),
+            snapshot.deliveryBranch(new ProposalId("proposal")));
+      assertEquals(new BranchName("foundry/api-pastry-2.0-"), snapshot.deliveryBranch(new ProposalId("--")));
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"api..pastry.2.0.|foundry/api.pastry.2.0.-proposal",
+         ".hidden/api pastry|foundry/hidden-api-pastry-proposal", "...|foundry/-proposal",
+         "api-pastry.lock|foundry/api-pastry.lock-proposal"})
+   void namesTheBranchOfAnyStemAsGitAcceptsIt(String stem, String branch) {
+      ProposedContent content = new ProposedContent(
+            new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem(stem)), new ProposedFiles(List.of()),
+            new CoverageReport(List.of()));
+
+      assertEquals(new BranchName(branch),
+            new ApprovedSnapshot(new DeliveryContent(content, GENERATED)).deliveryBranch(PROPOSAL));
    }
 
    /** Checks where one check finds this, every other passing. */

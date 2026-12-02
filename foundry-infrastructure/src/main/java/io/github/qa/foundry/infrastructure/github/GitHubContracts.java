@@ -5,6 +5,7 @@ import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
+import io.github.qa.foundry.domain.shared.Forge;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -12,12 +13,13 @@ import java.util.Optional;
 
 /**
  * Reads a contract file on a branch of a GitHub repository, as the GitHub App,
- * with reads only (E1.1): the Anti-Corruption Layer that turns GitHub's file
- * content ({@code GET /repos/{owner}/{repo}/contents/{path}?ref={branch}},
- * base64) into a source-neutral {@link ContractDocument} named by its path. A
- * repository the App is not installed on, or a branch without that file, gives
- * none. GitHub not answering in time, or answering an error, is
- * {@link RepositoryUnavailable}.
+ * with a token that may only read contents (E1.1): the Anti-Corruption Layer
+ * that turns GitHub's file content
+ * ({@code GET /repos/{owner}/{repo}/contents/{path}?ref={branch}}, base64) into
+ * a source-neutral {@link ContractDocument} named by its path. A repository of
+ * another forge, a repository the App is not installed on, or a branch without
+ * that file, gives none. GitHub not answering in time, or answering an error,
+ * is {@link RepositoryUnavailable}.
  */
 final class GitHubContracts implements RepositoryContracts {
    private final GitHubApp app;
@@ -29,9 +31,12 @@ final class GitHubContracts implements RepositoryContracts {
    @Override
    public Optional<ContractDocument> contractAt(ContractLocation location) {
       try {
-         return app.tokenFor(location.branch().repository()).flatMap(token -> read(location, token));
+         return Optional.of(location).filter(GitHubContracts::onGitHub)
+               .flatMap(onGitHub -> app.installationOn(onGitHub.branch().repository()))
+               .flatMap(installation -> read(location,
+                     app.tokenFor(installation, location.branch().repository(), GitHubApp.READ_CONTENTS)));
       } catch (GitHubUnreachable unreachable) {
-         throw new RepositoryUnavailable(unreachable);
+         throw new RepositoryUnavailable(Forge.GITHUB, unreachable);
       }
    }
 
@@ -44,6 +49,10 @@ final class GitHubContracts implements RepositoryContracts {
       }
       return Optional.of(GitHubApp.succeeded(file)).filter(GitHubContracts::isBase64File)
             .map(content -> new ContractDocument(location.path().value(), decoded(content)));
+   }
+
+   private static boolean onGitHub(ContractLocation location) {
+      return location.branch().repository().forge() == Forge.GITHUB;
    }
 
    private static boolean isBase64File(JsonNode content) {

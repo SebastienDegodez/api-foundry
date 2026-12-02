@@ -61,6 +61,14 @@ grep -q "microcks.tokenUrl is required when microcks.existingSecret is set" "$ou
   exit 1
 }
 
+# E1.1, E1.5: an App ID written as a YAML number in a values file, as an operator writes it.
+"${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" -f "$here/github-app-values.yaml" \
+  >"$out/github-app.yaml"
+grep -q 'value: "1234567"' "$out/github-app.yaml" || {
+  echo "FAIL: githubApp.appId 1234567 is not rendered as \"1234567\": $(grep -A1 FOUNDRY_GITHUB_APP_ID "$out/github-app.yaml")" >&2
+  exit 1
+}
+
 # E1.1, E1.5: the GitHub App signs with its key, and sends its tokens over https only.
 if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
   --set githubApp.appId=123456 >"$out/refused.yaml" 2>&1; then

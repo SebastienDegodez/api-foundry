@@ -21,7 +21,7 @@ Trigger: a person names a repository, a branch and the path of the contract file
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveRepositoryContract` | `Location: ContractLocation (Branch: RepositoryBranch (Repository: RepositoryName, Branch: BranchName), Path: ContractPath)` |
+| Trigger | Query | `RetrieveRepositoryContract` | `TeamSpaceId: TeamSpaceId`, `Location: ContractLocation (Branch: RepositoryBranch (Repository: RepositoryName (Forge, Name), Branch: BranchName), Path: ContractPath)` |
 | Outcome | Read Model | `ContractDocument` (the value object of [design.md](../../../architecture/design.md) § Value objects) | `Name: text` (the path of the file), `Content: text` (the file as the branch holds it) |
 | Then | Query | `InspectContract` | `Contract: ContractDocument` ([contract inspection](../contract-inspection/README.md)) |
 | Outcome | Read Model | `ContractOverview` | `ApiName: text`, `ApiVersion: text`, `Operations: list of OperationKey` |
@@ -30,14 +30,15 @@ Trigger: a person names a repository, a branch and the path of the contract file
 
 Rules:
 
-- A repository is named `owner/name`, a branch by its git name (`main`, `release/1.3`), the path relative to the repository root (`openapi.yaml`, `contracts/order-api.yaml`); anything else is refused with `RepositoryLocationInvalid` before the repository is asked.
-- The content is the file as the branch holds it, unchanged; only reads are sent.
+- §11 Isolation: a team space reads only the repositories its `.foundry/config.yaml` allows, by forge (`repositories: {github: [payments/order-api]}`); none when it names none. Any other is refused before the forge is asked, as `RepositoryContractNotFound`, the same answer as for an absent file, so the answer never tells whether another team's repository exists. The generation from a repository file goes through the same query, so it is refused alike.
+- A repository carries its forge (`github`, the default of the entry point; Azure DevOps comes next), and is named as that forge names it: on GitHub exactly `owner/name`; a branch by its git name (`main`, `release/1.3`), the path relative to the repository root (`openapi.yaml`, `contracts/order-api.yaml`); anything else is refused with `RepositoryLocationInvalid` before the repository is asked.
+- The content is the file as the branch holds it, unchanged; only reads are sent, with a token limited to the repository and to `contents:read`.
 
 Refusals (none changes state or raises an event):
 
 - `RepositoryLocationInvalid`: not a repository, branch or path. HTTP 400, naming the text.
-- `RepositoryContractNotFound`: no such file on that branch, or the GitHub App does not reach the repository. HTTP 404, naming the path, branch and repository.
-- `RepositoryUnavailable`: GitHub does not answer within its timeout, answers an error, or no GitHub App is configured. HTTP 503, « GitHub indisponible » (« GitHub unavailable »). Every other contract source stays usable.
+- `RepositoryContractNotFound`: the team space does not allow the repository, no such file on that branch, or the GitHub App does not reach the repository; one answer for all. HTTP 404, naming the path, branch and repository.
+- `RepositoryUnavailable`: the forge does not answer within its timeout, answers an error, or none is configured. HTTP 503, naming the forge: « GitHub indisponible » (« GitHub unavailable »). Every other contract source stays usable.
 - `ContractNotSupported`: the file is not an OpenAPI 3.x contract ([contract inspection](../contract-inspection/README.md)).
 
 Observed: `ContractOverview.Operations` of the file read; the proposal's API name and version (`ProposalReview`); nothing written to the repository.

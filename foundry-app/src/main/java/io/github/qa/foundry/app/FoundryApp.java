@@ -22,6 +22,7 @@ import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
 import io.github.qa.foundry.infrastructure.github.GitHubAppKey;
@@ -204,17 +205,28 @@ public class FoundryApp {
       return gitHub.pullRequests();
    }
 
+   /**
+    * The repositories each team space's {@code .foundry/config.yaml} allows (E1.1,
+    * E1.5, §11 Isolation): none unless named.
+    */
    @Produces
    @Singleton
-   RetrieveRepositoryContractHandler retrieveRepositoryContract(RepositoryContracts repositories) {
-      return new RetrieveRepositoryContractHandler(repositories);
+   RepositoryAccess repositoryAccess(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new RepositoryAccess(new FileSystemTeamFolder(directory));
+   }
+
+   @Produces
+   @Singleton
+   RetrieveRepositoryContractHandler retrieveRepositoryContract(RepositoryContracts repositories,
+         RepositoryAccess access) {
+      return new RetrieveRepositoryContractHandler(repositories, access);
    }
 
    @Produces
    @Singleton
    OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
-         PullRequestForge forge) {
-      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge);
+         PullRequestForge forge, RepositoryAccess access) {
+      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access);
    }
 
    @Produces

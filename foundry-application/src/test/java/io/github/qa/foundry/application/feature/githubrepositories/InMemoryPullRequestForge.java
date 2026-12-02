@@ -35,6 +35,6 @@ final class InMemoryPullRequestForge implements PullRequestForge {
       opened.add(delivery);
       return new OpenedPullRequest(
             URI.create("https://github.com/" + delivery.base().repository().value() + "/pull/" + opened.size()),
-            delivery.snapshot().deliveryBranch());
+            delivery.branch());
    }
 }

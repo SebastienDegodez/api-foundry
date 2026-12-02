@@ -1,13 +1,13 @@
 package io.github.qa.foundry.domain.shared;
 
 /**
- * A git repository, {@code owner/name} ({@code payments/order-api}); Azure
- * DevOps adds its project, {@code organisation/project/name}. Shared kernel.
- * Refused with {@link RepositoryLocationInvalid} unless it is at least two
- * segments of git names ({@link GitNames}).
+ * A git repository on its forge: on GitHub, exactly {@code owner/name}
+ * ({@code payments/order-api}). Shared kernel. Refused with
+ * {@link RepositoryLocationInvalid} unless it is exactly as many segments of
+ * git names ({@link GitNames}) as its forge names repositories by.
  */
-public record RepositoryName(String value) {
+public record RepositoryName(Forge forge, String value) {
    public RepositoryName {
-      GitNames.segments(value, 2);
+      GitNames.exactly(value, forge.segments());
    }
 }

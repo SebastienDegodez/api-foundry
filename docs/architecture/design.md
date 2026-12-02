@@ -13,7 +13,7 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | `LoadAlgorithmCatalog` | Query | `application.design.query` | `AlgorithmDeclarations` | E1.12, §8 |
 | `ListImportedApis` | Query, Read Model `ImportedApis` | `application.design.query` | `MicrocksContracts` | E1.1 |
 | `RetrieveImportedContract` | Query, answers the `ContractDocument` value object | `application.design.query` | `MicrocksContracts` | E1.1 |
-| `RetrieveRepositoryContract` | Query, answers the `ContractDocument` value object | `application.design.query` | `RepositoryContracts` | E1.1 |
+| `RetrieveRepositoryContract` | Query, answers the `ContractDocument` value object | `application.design.query` | `RepositoryContracts`, `RepositoryAccess` (Team context) | E1.1, §11 Isolation |
 | `GenerateExamplesFromScenarios` | Command | `application.design.command` | `RetrieveGenerationSettings` and `RetrieveGherkinMappings` of `application.teamcontext.api`, `ContractReader`, `DrawSource`, `ScenarioReader`, `ScenarioLinker`, `ScenarioExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.3, E1.5, E1.8, §9 rank 2 |
 | `TraceScenarios` | Query, Read Model `ScenarioCoverage` | `application.design.query` | `RetrieveGherkinMappings`, `ContractReader`, `ScenarioReader`, `ScenarioLinker` | E1.3 |
 
@@ -230,8 +230,8 @@ Stories #10 (declared errors, negatives per constraint) and #12 (boundary values
 | `TechniqueNotSupported` | `Technique` (from a code) | Names the unknown technique code. |
 | `MicrocksUnavailable` | `MicrocksContracts` | HTTP 503. « Microcks unavailable »; French text « Microcks indisponible ». The other contract sources stay usable. |
 | `ImportedApiNotFound` | `RetrieveImportedContract`, when `MicrocksContracts` holds no such API | HTTP 404, with the API name and version. « no API {0} imported in Microcks »; French text « aucune API {0} importée dans Microcks ». |
-| `RepositoryContractNotFound` | `RetrieveRepositoryContract`, when `RepositoryContracts` finds no such file | HTTP 404, with the path, branch and repository. « no contract {0} on the branch {1} of {2} »; French text « aucun contrat {0} sur la branche {1} de {2} ». |
-| `RepositoryUnavailable` | `RepositoryContracts` | HTTP 503. « GitHub unavailable »; French text « GitHub indisponible ». The other contract sources stay usable. |
+| `RepositoryContractNotFound` | `RetrieveRepositoryContract`, when the team space does not allow the repository (before the forge is asked, so another team's repository is never revealed) or `RepositoryContracts` finds no such file | HTTP 404, with the path, branch and repository. « no contract {0} on the branch {1} of {2} »; French text « aucun contrat {0} sur la branche {1} de {2} ». |
+| `RepositoryUnavailable` | `RepositoryContracts` | HTTP 503, naming the forge. « GitHub unavailable »; French text « GitHub indisponible ». The other contract sources stay usable. |
 | `RepositoryLocationInvalid` | `RepositoryName`, `BranchName` (shared kernel), `ContractPath` | HTTP 400, naming the text refused. |
 | `DuplicateAlgorithm` | `AlgorithmCatalog` | Names the `AlgorithmRef` and both sources; Foundry does not start (§8, story #12 AC-04). The composition root writes the text from the message files. |
 | `AlgorithmNotFound` | `AlgorithmCatalog` | Names the `AlgorithmRef` a technique needs and no declared algorithm provides. |

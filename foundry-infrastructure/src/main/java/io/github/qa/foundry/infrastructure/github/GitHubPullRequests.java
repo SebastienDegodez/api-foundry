@@ -5,23 +5,29 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
+import io.github.qa.foundry.domain.shared.Forge;
 import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Opens a pull request on GitHub as the GitHub App (E1.5): the Anti-Corruption
- * Layer between a {@link PullRequestDelivery} and the Git Data API. The
- * installation token's permissions are read first: without
- * {@code contents:write} or {@code pull_requests:write}, nothing is written
- * ({@link ForgePermissionMissing}). Then the head of the base branch and its
- * tree, one tree holding every file with its content, one commit whose message
- * is the pull request title, the branch, and the pull request with the frozen
- * title and body.
+ * Layer between a {@link PullRequestDelivery} and the Git Data API. A
+ * repository of another forge is not reached. The installation's permissions
+ * are read first: without {@code contents:write} or
+ * {@code pull_requests:write}, no token is asked for and nothing is written
+ * ({@link ForgePermissionMissing}). Then, with a token limited to those two
+ * permissions: the head of the base branch and its tree, one tree holding every
+ * file with its content, one commit whose message is the pull request title,
+ * the branch, and the pull request with the frozen title and body. A pull
+ * request GitHub does not open has its branch deleted, so nothing is left
+ * behind.
  */
 final class GitHubPullRequests implements PullRequestForge {
    private static final List<String> WRITES = List.of("contents", "pull_requests");
@@ -38,14 +44,19 @@ final class GitHubPullRequests implements PullRequestForge {
    @Override
    public OpenedPullRequest open(PullRequestDelivery delivery) {
       try {
-         InstallationToken token = app.tokenFor(delivery.base().repository())
+         if (delivery.base().repository().forge() != Forge.GITHUB) {
+            throw new ForgeRepositoryNotFound(delivery.base());
+         }
+         Installation installation = app.installationOn(delivery.base().repository())
                .orElseThrow(() -> new ForgeRepositoryNotFound(delivery.base()));
-         token.missingWrite(WRITES).ifPresent(missing -> {
+         installation.missingWrite(WRITES).ifPresent(missing -> {
             throw new ForgePermissionMissing(missing);
          });
+         InstallationToken token = app.tokenFor(installation, delivery.base().repository(),
+               GitHubApp.WRITE_PULL_REQUEST);
          return new Writes(app.api(), token, delivery).open();
       } catch (GitHubUnreachable unreachable) {
-         throw new ForgeUnavailable(unreachable);
+         throw new ForgeUnavailable(Forge.GITHUB, unreachable);
       }
    }
 
@@ -55,8 +66,13 @@ final class GitHubPullRequests implements PullRequestForge {
          String base = baseCommit();
          String commit = commit(tree(baseTree(base)), base);
          branch(commit);
-         JsonNode pullRequest = write("/pulls", pullRequest(), PULL_REQUESTS_WRITE);
-         return new OpenedPullRequest(URI.create(pullRequest.path("html_url").asText()), delivery.branch());
+         try {
+            JsonNode pullRequest = write("/pulls", pullRequest(), PULL_REQUESTS_WRITE);
+            return new OpenedPullRequest(URI.create(pullRequest.path("html_url").asText()), delivery.branch());
+         } catch (RuntimeException notOpened) {
+            deleteBranch();
+            throw notOpened;
+         }
       }
 
       private String baseCommit() {
@@ -88,13 +104,30 @@ final class GitHubPullRequests implements PullRequestForge {
          return write("/git/commits", commit, CONTENTS_WRITE).path(SHA).asText();
       }
 
+      /**
+       * Creates the branch; GitHub answers 422 both for a branch that exists already
+       * and for one the repository's rules refuse, told apart by its message.
+       */
       private void branch(String commit) {
          GitHubAnswer created = api.post(repository() + "/git/refs", token.value(), GitHubApi.JSON.createObjectNode()
                .put("ref", "refs/heads/" + delivery.branch().value()).put(SHA, commit));
-         if (created.is(422)) {
+         String message = created.body().path("message").asText().toLowerCase(Locale.ROOT);
+         if (created.is(422) && message.contains("already exists")) {
             throw new PullRequestBranchExists(delivery.branch());
          }
+         if (created.is(422) && message.contains("rule")) {
+            throw new ForgeRulesRefused(delivery.branch());
+         }
          refusedWrite(created, CONTENTS_WRITE);
+      }
+
+      /** Best effort: the refusal of the pull request is what the person is told. */
+      private void deleteBranch() {
+         try {
+            api.delete(repository() + "/git/refs/heads/" + delivery.branch().value(), token.value());
+         } catch (GitHubUnreachable ignored) {
+            // The branch stays; the refusal of the pull request is still told.
+         }
       }
 
       private ObjectNode pullRequest() {

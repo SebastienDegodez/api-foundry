@@ -27,12 +27,11 @@ import org.junit.jupiter.api.Test;
  * Reading a contract and opening a pull request in GitHub (E1.1, E1.5) through
  * the HTTP resources, the use cases and the GitHub adapter, against GitHub
  * simulated by the shared Microcks in a container ({@link GitHubSimulation},
- * PRD §11 Tests). The simulation accepts a commit only with the message «
- * foundry: examples for Order API 1.3 », creates only the branch
- * foundry/order-api-1.3 and opens the pull request only with the body «
- * Exemples relus par Karim. »: a 201 proves what Foundry sent. The calls
- * Microcks counts prove what Foundry did not send. Needs Docker
- * (Testcontainers).
+ * PRD §11 Tests). The simulation checks every write (the token's repository and
+ * permissions, the tree's files, the commit's tree, parents and title, the
+ * branch foundry/order-api-1.3-&lt;proposal&gt;, the pull request's title,
+ * body, head and base): a 201 proves what Foundry sent. The calls Microcks
+ * counts prove what Foundry did not send. Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = GitHubSimulation.class, restrictToAnnotatedClass = true)
@@ -89,7 +88,7 @@ class GitHubRepositoriesApiIT {
       openPullRequest(proposalId, ORDER_API).then().statusCode(201)
             .header("Location", "https://github.com/payments/order-api/pull/42")
             .body("address", equalTo("https://github.com/payments/order-api/pull/42"))
-            .body("branch", equalTo("foundry/order-api-1.3"));
+            .body("branch", equalTo("foundry/order-api-1.3-" + proposalId.substring(0, 8)));
       given().accept(ContentType.JSON).when().get("/api/proposals/{id}", proposalId).then().statusCode(200)
             .body("approved", equalTo(true));
    }
@@ -111,7 +110,7 @@ class GitHubRepositoriesApiIT {
    }
 
    // AC-04 — Droits insuffisants signalés: the missing permission is named, and
-   // only the installation and its token are asked
+   // only the installation is read
    @Test
    void S4_anAppWithoutContentsWriteIsRefusedBeforeAnyWrite() {
       JsonPath review = generate().then().statusCode(201).extract().jsonPath();
@@ -124,8 +123,8 @@ class GitHubRepositoriesApiIT {
             .body("reason", equalTo("ForgePermissionMissing"))
             .body("message", equalTo("permission contents:write manquante"));
 
-      assertEquals(callsBefore + 2, GitHubSimulation.settledCalls(),
-            "only the installation and its token are asked: no branch, commit or pull request");
+      assertEquals(callsBefore + 1, GitHubSimulation.settledCalls(),
+            "only the installation is read: no token, branch, commit or pull request");
    }
 
    private static io.restassured.response.Response generate() {

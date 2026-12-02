@@ -6,7 +6,8 @@ Feature: Lire son contrat dans GitHub et y ouvrir la PR
   E1.5). Rien ne sort sans validation humaine : ouvrir la PR valide la proposition, et les contrôles avant livraison
   passent d'abord. Les scénarios entrent par les cas d'usage avec un dépôt et un port de livraison en mémoire ;
   l'adaptateur GitHub est prouvé contre l'API GitHub simulée par Microcks en conteneur par les tests d'intégration
-  de foundry-app (§11 Tests).
+  de foundry-app (§11 Tests). L'équipe de Karim, « payments-team », a autorisé le dépôt « payments/order-api » dans ses
+  réglages ; une équipe n'atteint que les dépôts que ses réglages autorisent (§11 Isolation).
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Karim déclare le contrat openapi.yaml de payments/order-api comme source et Foundry affiche ses opérations
@@ -20,7 +21,7 @@ Feature: Lire son contrat dans GitHub et y ouvrir la PR
     Given une proposition relue d'« Order API 1.3 » dont les contrôles sont au vert
     And la description de PR relue « foundry: examples for Order API 1.3 » avec le texte « Exemples relus par Karim. »
     When Karim ouvre la PR sur la branche « main » du dépôt « payments/order-api »
-    Then la branche « foundry/order-api-1.3 » est créée depuis « main » avec le fichier « examples/order-api-1.3.examples.yaml »
+    Then la branche « foundry/order-api-1.3-7f3a9c2e », propre à la proposition, est créée depuis « main » avec le fichier « examples/order-api-1.3.examples.yaml »
     And la PR « foundry: examples for Order API 1.3 » est ouverte avec la description « Exemples relus par Karim. »
 
   @AC-03 @error-case
@@ -37,3 +38,18 @@ Feature: Lire son contrat dans GitHub et y ouvrir la PR
     When Karim ouvre la PR sur la branche « main » du dépôt « payments/order-api »
     Then l'erreur nomme la permission manquante « contents:write »
     And aucune branche n'est créée
+
+  @isolation @error-case
+  Scenario: S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de Karim
+    Given le contrat OpenAPI « openapi.yaml » d'Order API 1.3 avec 6 opérations sur la branche « main » du dépôt GitHub « payments/order-api »
+    When Claire, de l'équipe « claims-team », déclare le fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api » comme source
+    Then le contrat n'est pas trouvé, comme un fichier absent
+    And le dépôt n'est pas lu
+
+  @isolation @error-case
+  Scenario: S6_Karim n'ouvre pas de PR dans un dépôt que son équipe n'a pas autorisé
+    Given une proposition relue d'« Order API 1.3 » dont les contrôles sont au vert
+    When Karim ouvre la PR sur la branche « main » du dépôt « claims/claims-api »
+    Then le dépôt n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée
+    And aucune branche n'est créée
+    And la proposition n'est pas validée

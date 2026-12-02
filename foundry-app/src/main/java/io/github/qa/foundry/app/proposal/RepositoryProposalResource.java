@@ -9,6 +9,8 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
+import io.github.qa.foundry.domain.shared.Forge;
+import jakarta.ws.rs.DefaultValue;
 import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import jakarta.ws.rs.Consumes;
@@ -49,12 +51,12 @@ public class RepositoryProposalResource {
 
    @POST
    @Consumes({MediaType.MULTIPART_FORM_DATA, MediaType.APPLICATION_FORM_URLENCODED})
-   public RestResponse<ProposalView> generate(@RestForm("repository") String repository,
-         @RestForm("branch") String branch, @RestForm("path") String path,
+   public RestResponse<ProposalView> generate(@RestForm("forge") @DefaultValue("github") String forge,
+         @RestForm("repository") String repository, @RestForm("branch") String branch, @RestForm("path") String path,
          @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
-      ContractDocument contract = retrieveRepositoryContract
-            .handle(new RetrieveRepositoryContract(ContractLocation.of(repository, branch, path)));
+      ContractDocument contract = retrieveRepositoryContract.handle(new RetrieveRepositoryContract(caller.teamSpaceId(),
+            ContractLocation.of(Forge.named(forge), repository, branch, path)));
       generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), contract,
             Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))

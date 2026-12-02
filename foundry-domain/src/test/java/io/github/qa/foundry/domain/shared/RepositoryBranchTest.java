@@ -15,18 +15,23 @@ import org.junit.jupiter.api.Test;
 class RepositoryBranchTest {
 
    @ParameterizedTest
-   @ValueSource(strings = {"payments/order-api", "acme/payments/order-api", "my_org/api.v2"})
-   void namesARepositoryByAtLeastTwoSegments(String text) {
-      assertEquals(text, new RepositoryName(text).value());
+   @ValueSource(strings = {"payments/order-api", "my_org/api.v2"})
+   void namesAGitHubRepositoryByItsOwnerAndName(String text) {
+      RepositoryName repository = new RepositoryName(Forge.GITHUB, text);
+
+      assertEquals(text, repository.value());
+      assertEquals(Forge.GITHUB, repository.forge());
    }
 
    @ParameterizedTest
    @NullSource
    @ValueSource(strings = {"", "order-api", "payments/", "/order-api", "payments//order-api", "payments/../order-api",
          "payments/.hidden", "payments/order-api.", "payments/order..api", "payments/order-api.lock",
-         "payments/order api", "payments\\order-api", "https://github.com/payments/order-api"})
+         "acme/payments/order-api", "acme/payments/order-api", "payments/order api", "payments\\order-api",
+         "https://github.com/payments/order-api"})
    void refusesWhatNamesNoRepositoryNamingTheText(String text) {
-      RepositoryLocationInvalid refusal = assertThrows(RepositoryLocationInvalid.class, () -> new RepositoryName(text));
+      RepositoryLocationInvalid refusal = assertThrows(RepositoryLocationInvalid.class,
+            () -> new RepositoryName(Forge.GITHUB, text));
 
       assertEquals(String.valueOf(text), refusal.text());
       assertEquals("RepositoryLocationInvalid", refusal.getMessage());
@@ -46,10 +51,19 @@ class RepositoryBranchTest {
    }
 
    @Test
-   void namesABranchOfARepository() {
-      RepositoryBranch branch = RepositoryBranch.of("payments/order-api", "release/1.3");
+   void namesAForgeAsATeamNamesIt() {
+      assertEquals(Forge.GITHUB, Forge.named("github"));
+      assertEquals("github", Forge.GITHUB.identifier());
+      assertEquals("GitHub", Forge.GITHUB.displayName());
+      assertEquals("gitlab", assertThrows(RepositoryLocationInvalid.class, () -> Forge.named("gitlab")).text());
+      assertEquals("null", assertThrows(RepositoryLocationInvalid.class, () -> Forge.named(null)).text());
+   }
 
-      assertEquals(new RepositoryName("payments/order-api"), branch.repository());
+   @Test
+   void namesABranchOfARepository() {
+      RepositoryBranch branch = RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "release/1.3");
+
+      assertEquals(new RepositoryName(Forge.GITHUB, "payments/order-api"), branch.repository());
       assertEquals(new BranchName("release/1.3"), branch.branch());
    }
 }

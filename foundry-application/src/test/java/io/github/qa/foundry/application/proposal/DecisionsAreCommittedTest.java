@@ -21,6 +21,10 @@ import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import java.net.URI;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
@@ -87,8 +91,11 @@ class DecisionsAreCommittedTest {
          new OpenPullRequestHandler(proposals, unitOfWork,
                DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()),
                delivery -> new OpenedPullRequest(URI.create("https://github.com/payments/api-pastry/pull/1"),
-                     delivery.branch()))
-               .handle(new OpenPullRequest(PROPOSAL, TEAM_SPACE, RepositoryBranch.of("payments/api-pastry", "main")));
+                     delivery.branch()),
+               new RepositoryAccess(teamSpace -> new AllowedRepositories(
+                     List.of(new RepositoryName(Forge.GITHUB, "payments/api-pastry")))))
+               .handle(new OpenPullRequest(PROPOSAL, TEAM_SPACE,
+                     RepositoryBranch.of(Forge.GITHUB, "payments/api-pastry", "main")));
       };
       UseCaseDecision edit = (proposals, unitOfWork,
             proposal) -> new EditPullRequestDescriptionHandler(proposals, unitOfWork)

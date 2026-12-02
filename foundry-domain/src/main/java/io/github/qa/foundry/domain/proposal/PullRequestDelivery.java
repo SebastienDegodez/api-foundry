@@ -4,14 +4,26 @@ import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 
 /**
- * What a forge receives to open a pull request (E1.5): the base branch it is
- * opened onto and the approved snapshot, the only source of its branch, files,
- * title and body (P-I7).
+ * What a forge receives to open a pull request (E1.5): its branches and the
+ * approved snapshot, the only source of its files, title and body (P-I7).
  */
-public record PullRequestDelivery(RepositoryBranch base, ApprovedSnapshot snapshot) {
-   /** The branch to create, {@code foundry/<file-name stem>}. */
+public record PullRequestDelivery(PullRequestBranches branches, ApprovedSnapshot snapshot) {
+   /**
+    * The pull request of this proposal's approved snapshot onto this base, from
+    * the branch {@code foundry/<file-name stem>-<proposal>}.
+    */
+   public static PullRequestDelivery of(RepositoryBranch base, ProposalId proposal, ApprovedSnapshot snapshot) {
+      return new PullRequestDelivery(new PullRequestBranches(base, snapshot.deliveryBranch(proposal)), snapshot);
+   }
+
+   /** The branch the pull request is opened onto, in its repository. */
+   public RepositoryBranch base() {
+      return branches.base();
+   }
+
+   /** The branch to create. */
    public BranchName branch() {
-      return snapshot.deliveryBranch();
+      return branches.head();
    }
 
    /** The files of one commit, at their repository paths. */

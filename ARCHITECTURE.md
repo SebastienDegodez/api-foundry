@@ -137,12 +137,15 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
 - **GitHub repositories (E1.1, E1.5).** Foundry acts on GitHub as one GitHub App, `githubApp.appId`, signing with the
   private key of the existing Secret `githubApp.existingSecret` (the chart refuses an App ID without it). It talks to the
   explicit API URL `githubApp.apiUrl` (`https://api.github.com`, or a GitHub Enterprise Server's `…/api/v3`), HTTPS only
-  since it carries the App's tokens, each exchange bounded by `foundry.github.timeout`. Per request, it takes a
-  short-lived installation token limited to the one repository. Reading a contract sends only reads; opening a pull
-  request first checks the token's permissions (`contents:write`, `pull_requests:write`) and writes nothing without them,
-  then writes one branch `foundry/<file-name stem>`, one commit of every file (Git Data API) and the pull request. A
-  missing App ID, a bad key file or a plain HTTP URL stops the start; a GitHub that does not answer is reported as
-  « GitHub indisponible » and the ZIP stays available.
+  since it carries the App's tokens, each exchange bounded by `foundry.github.timeout`. A team space reaches only the
+  repositories its `.foundry/config.yaml` allows (`repositories: {github: [owner/name]}`), deny by default, checked in
+  the application before GitHub is asked (§11 Isolation). Per request, Foundry reads the installation's permissions,
+  then takes a short-lived installation token limited to the one repository and to what the request needs:
+  `contents:read` to read a contract; `contents:write` and `pull_requests:write`, checked first, to open a pull request
+  (one branch `foundry/<file-name stem>-<proposal>`, one commit of every file through the Git Data API, the pull
+  request; the branch is deleted when GitHub does not open the pull request). A missing App key file, a bad key or a
+  plain HTTP URL stops the start; a GitHub that does not answer is reported as « GitHub indisponible » and the ZIP
+  stays available.
 - Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
   is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
 

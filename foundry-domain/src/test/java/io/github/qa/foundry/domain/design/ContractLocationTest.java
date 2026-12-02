@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 import org.junit.jupiter.api.Test;
@@ -15,9 +16,10 @@ class ContractLocationTest {
 
    @Test
    void locatesAContractFileOnABranch() {
-      ContractLocation location = ContractLocation.of("payments/order-api", "main", "contracts/order-api.yaml");
+      ContractLocation location = ContractLocation.of(Forge.GITHUB, "payments/order-api", "main",
+            "contracts/order-api.yaml");
 
-      assertEquals(RepositoryBranch.of("payments/order-api", "main"), location.branch());
+      assertEquals(RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"), location.branch());
       assertEquals(new ContractPath("contracts/order-api.yaml"), location.path());
    }
 

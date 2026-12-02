@@ -58,6 +58,13 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.application.design.port.RepositoryContractNotFound;
+import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import java.util.HashMap;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Map;
@@ -78,7 +85,7 @@ public class GitHubRepositoriesSteps {
          new OperationKey("GET /orders"), new OperationKey("GET /orders/{id}"), new OperationKey("PUT /orders/{id}"),
          new OperationKey("DELETE /orders/{id}"), new OperationKey("POST /orders/{id}/cancel"));
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
-   private static final ProposalId PROPOSAL = new ProposalId("proposal-22");
+   private static final ProposalId PROPOSAL = new ProposalId("7f3a9c2e-41d0-4b8e-9c3a-0e5f1a2b3c4d");
    private static final String EXAMPLES_FILE = "examples/order-api-1.3.examples.yaml";
    private static final SubmittedFile ORDER_CONTRACT = new SubmittedFile("openapi.yaml",
          "openapi: 3.0.3\ninfo:\n  title: Order API\n  version: \"1.3\"\npaths: {}\n");
@@ -95,8 +102,12 @@ public class GitHubRepositoriesSteps {
    private final ScriptedDeliveryChecks checks = new ScriptedDeliveryChecks();
    private final SubmitProposalHandler submitProposal = new SubmitProposalHandler(proposals::save);
    private final DeliveryGate gate = DeliveryGates.gate(DeliveryGates.KEEP_FILES, checks);
+   private final Map<TeamSpaceId, AllowedRepositories> allowed = new HashMap<>(
+         Map.of(PAYMENTS, new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")))));
+   private final RepositoryAccess access = new RepositoryAccess(
+         teamSpace -> allowed.getOrDefault(teamSpace, AllowedRepositories.none()));
    private final RetrieveRepositoryContractHandler retrieveRepositoryContract = new RetrieveRepositoryContractHandler(
-         repositories);
+         repositories, access);
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, (api, examples) -> api.displayName(),
@@ -106,7 +117,7 @@ public class GitHubRepositoriesSteps {
    private final EditPullRequestDescriptionHandler editDescription = new EditPullRequestDescriptionHandler(proposals,
          proposals::save);
    private final OpenPullRequestHandler openPullRequest = new OpenPullRequestHandler(proposals, proposals::save, gate,
-         forge);
+         forge, access);
 
    private ContractDocument read;
    private ContractOverview overview;
@@ -126,16 +137,51 @@ public class GitHubRepositoriesSteps {
    @Given("^le contrat OpenAPI « ([^»]+) » d'Order API 1.3 avec (\\d+) opérations sur la branche « ([^»]+) » du dépôt GitHub « ([^»]+) »$")
    public void aContractOnABranch(String path, int count, String branch, String repository) {
       ContractDocument contract = new ContractDocument(path, "contrat Order API 1.3 de " + repository);
-      repositories.put(ContractLocation.of(repository, branch, path), contract);
+      repositories.put(ContractLocation.of(Forge.GITHUB, repository, branch, path), contract);
       contractReader.prepare(path, ContractMother.restContract(ORDER_API.displayName(), ORDER_OPERATIONS));
       assertEquals(count, ORDER_OPERATIONS.size());
    }
 
    @When("^Karim déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")
    public void karimDeclaresTheFile(String path, String branch, String repository) {
-      read = retrieveRepositoryContract
-            .handle(new RetrieveRepositoryContract(ContractLocation.of(repository, branch, path)));
+      read = retrieveRepositoryContract.handle(
+            new RetrieveRepositoryContract(PAYMENTS, ContractLocation.of(Forge.GITHUB, repository, branch, path)));
       overview = inspectContract.handle(new InspectContract(read));
+   }
+
+   // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de
+   // Karim
+   @When("^Claire, de l'équipe « ([^»]+) », déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")
+   public void anotherTeamDeclaresTheFile(String team, String path, String branch, String repository) {
+      try {
+         read = retrieveRepositoryContract.handle(new RetrieveRepositoryContract(new TeamSpaceId(team),
+               ContractLocation.of(Forge.GITHUB, repository, branch, path)));
+      } catch (RepositoryContractNotFound notFound) {
+         refusal = notFound;
+      }
+   }
+
+   @Then("^le contrat n'est pas trouvé, comme un fichier absent$")
+   public void theContractIsNotFound() {
+      assertInstanceOf(RepositoryContractNotFound.class, refusal);
+      assertNull(read, "aucun contrat n'est lu");
+   }
+
+   @Then("^le dépôt n'est pas lu$")
+   public void theRepositoryIsNotRead() {
+      assertEquals(0, repositories.reads(), "le dépôt n'est pas lu");
+   }
+
+   // S6_Karim n'ouvre pas de PR dans un dépôt que son équipe n'a pas autorisé
+   @Then("^le dépôt n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée$")
+   public void theRepositoryIsNotReached() {
+      assertInstanceOf(ForgeRepositoryNotFound.class, refusal);
+   }
+
+   @Then("^la proposition n'est pas validée$")
+   public void theProposalIsNotApproved() {
+      assertEquals(false,
+            new RetrieveProposalHandler(proposals).handle(new RetrieveProposal(PROPOSAL, PAYMENTS)).approved());
    }
 
    @Then("^Foundry affiche les (\\d+) opérations d'Order API 1.3 lues dans le dépôt$")
@@ -171,18 +217,18 @@ public class GitHubRepositoriesSteps {
    public void karimOpensThePullRequest(String base, String repository) {
       try {
          opened = openPullRequest
-               .handle(new OpenPullRequest(PROPOSAL, PAYMENTS, RepositoryBranch.of(repository, base)));
-      } catch (DeliveryBlocked | ForgePermissionMissing refused) {
+               .handle(new OpenPullRequest(PROPOSAL, PAYMENTS, RepositoryBranch.of(Forge.GITHUB, repository, base)));
+      } catch (DeliveryBlocked | ForgePermissionMissing | ForgeRepositoryNotFound refused) {
          refusal = refused;
       }
    }
 
-   @Then("^la branche « ([^»]+) » est créée depuis « ([^»]+) » avec le fichier « ([^»]+) »$")
+   @Then("^la branche « ([^»]+) », propre à la proposition, est créée depuis « ([^»]+) » avec le fichier « ([^»]+) »$")
    public void theBranchIsCreated(String branch, String base, String file) {
       assertNotNull(opened, "la PR est ouverte");
       assertEquals(new BranchName(branch), opened.branch());
       PullRequestDelivery delivery = onlyDelivery();
-      assertEquals(new BranchName(branch), delivery.snapshot().deliveryBranch());
+      assertEquals(new BranchName(branch), delivery.branch());
       assertEquals(new BranchName(base), delivery.base().branch());
       assertEquals(List.of(file), delivery.snapshot().files().stream().map(ProposedFile::path).toList());
    }

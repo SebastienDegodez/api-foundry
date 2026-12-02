@@ -11,8 +11,8 @@ public record DeliveryContent(ProposedContent content, PullRequestText descripti
       return content.files();
    }
 
-   BranchName deliveryBranch() {
-      return content.deliveryBranch();
+   BranchName deliveryBranch(ProposalId proposal) {
+      return content.deliveryBranch(proposal);
    }
 
    /** {@code <file-name stem>-examples.zip}. */

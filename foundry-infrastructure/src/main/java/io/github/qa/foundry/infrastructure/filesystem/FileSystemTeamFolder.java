@@ -20,6 +20,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.Arrays;
+import java.util.stream.StreamSupport;
+import com.fasterxml.jackson.databind.node.MissingNode;
+import io.github.qa.foundry.application.teamcontext.port.TeamRepositories;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -34,7 +42,7 @@ import java.util.stream.Stream;
  * link to another team's file, §11 Isolation), is refused with
  * {@link DictionaryNotReadable}.
  */
-public final class FileSystemTeamFolder implements TeamFolder {
+public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -59,6 +67,36 @@ public final class FileSystemTeamFolder implements TeamFolder {
       return new TeamConfiguration(text(configuration, "seed").map(Seed::new),
             PrLanguage.configured(text(configuration, "prLanguage").orElse(null)),
             ExamplesMode.configured(text(configuration, "examples").orElse(null)));
+   }
+
+   /**
+    * The repositories its {@code config.yaml} allows, by forge:
+    * {@code repositories: {github: [payments/order-api]}}. A forge Foundry does
+    * not know, or a name that is not one of its repositories, allows nothing.
+    */
+   @Override
+   public AllowedRepositories repositories(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!Files.isRegularFile(file)) {
+         return AllowedRepositories.none();
+      }
+      JsonNode byForge = Optional.ofNullable(read(file)).map(configuration -> configuration.path("repositories"))
+            .orElse(MissingNode.getInstance());
+      return new AllowedRepositories(
+            Arrays.stream(Forge.values()).flatMap(forge -> names(byForge.path(forge.identifier()), forge)).toList());
+   }
+
+   private static Stream<RepositoryName> names(JsonNode names, Forge forge) {
+      return StreamSupport.stream(names.spliterator(), false).filter(JsonNode::isTextual)
+            .flatMap(name -> repository(forge, name.asText()));
+   }
+
+   private static Stream<RepositoryName> repository(Forge forge, String name) {
+      try {
+         return Stream.of(new RepositoryName(forge, name));
+      } catch (RepositoryLocationInvalid notARepository) {
+         return Stream.empty();
+      }
    }
 
    @Override

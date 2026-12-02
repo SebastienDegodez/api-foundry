@@ -14,13 +14,20 @@ import java.util.Optional;
  */
 final class InMemoryRepositoryContracts implements RepositoryContracts {
    private final Map<ContractLocation, ContractDocument> files = new HashMap<>();
+   private int reads;
 
    void put(ContractLocation location, ContractDocument contract) {
       files.put(location, contract);
    }
 
+   /** How many reads the repositories received. */
+   int reads() {
+      return reads;
+   }
+
    @Override
    public Optional<ContractDocument> contractAt(ContractLocation location) {
+      reads++;
       return Optional.ofNullable(files.get(location));
    }
 }

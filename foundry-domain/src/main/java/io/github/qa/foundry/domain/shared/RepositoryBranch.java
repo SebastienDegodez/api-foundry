@@ -5,7 +5,7 @@ package io.github.qa.foundry.domain.shared;
  * contract on one, Proposal and decision opens a pull request onto one.
  */
 public record RepositoryBranch(RepositoryName repository, BranchName branch) {
-   public static RepositoryBranch of(String repository, String branch) {
-      return new RepositoryBranch(new RepositoryName(repository), new BranchName(branch));
+   public static RepositoryBranch of(Forge forge, String repository, String branch) {
+      return new RepositoryBranch(new RepositoryName(forge, repository), new BranchName(branch));
    }
 }

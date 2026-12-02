@@ -51,8 +51,9 @@ ingress:
   tls: []
 
 # GitHub App (E1.1, E1.5): Foundry reads contracts and opens pull requests in the
-# repositories the organisation installed it on. Its private key is read from an
-# existing Secret and mounted as a file.
+# repositories the organisation installed it on, each team space only in those its
+# .foundry/config.yaml allows (repositories: {github: [owner/name]}). Its private key
+# is read from an existing Secret and mounted as a file.
 githubApp:
   # App ID of the GitHub App, for instance "123456". Empty: no GitHub repository
   # is read nor written; requires existingSecret when set.

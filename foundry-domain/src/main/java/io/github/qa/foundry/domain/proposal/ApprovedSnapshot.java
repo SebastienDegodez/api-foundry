@@ -23,7 +23,7 @@ public record ApprovedSnapshot(DeliveryContent content) {
    }
 
    /** The branch a pull request of this snapshot is opened from. */
-   public BranchName deliveryBranch() {
-      return content.deliveryBranch();
+   public BranchName deliveryBranch(ProposalId proposal) {
+      return content.deliveryBranch(proposal);
    }
 }

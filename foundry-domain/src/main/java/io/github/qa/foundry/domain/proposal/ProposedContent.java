@@ -25,8 +25,8 @@ public record ProposedContent(ProposalSubject subject, Deliverables deliverables
       return new ProposedContent(subject, new Deliverables(files, report()));
    }
 
-   BranchName deliveryBranch() {
-      return subject.deliveryBranch();
+   BranchName deliveryBranch(ProposalId proposal) {
+      return subject.deliveryBranch(proposal);
    }
 
    ArchiveName archiveName() {

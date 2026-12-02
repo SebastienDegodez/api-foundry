@@ -5,6 +5,7 @@ import io.github.qa.foundry.application.proposal.command.OpenPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -34,15 +35,19 @@ public class PullRequestResource {
    @POST
    @Consumes(MediaType.APPLICATION_JSON)
    public RestResponse<OpenedPullRequestView> open(@PathParam("id") String id, PullRequestTarget target) {
-      PullRequestTarget onto = Optional.ofNullable(target).orElse(new PullRequestTarget(null, null));
-      OpenedPullRequest opened = openPullRequest.handle(new OpenPullRequest(new ProposalId(id), caller.teamSpaceId(),
-            RepositoryBranch.of(onto.repository(), onto.base())));
+      PullRequestTarget onto = Optional.ofNullable(target).orElse(new PullRequestTarget(null, null, null));
+      OpenedPullRequest opened = openPullRequest
+            .handle(new OpenPullRequest(new ProposalId(id), caller.teamSpaceId(), RepositoryBranch.of(
+                  Forge.named(Optional.ofNullable(onto.forge()).orElse("github")), onto.repository(), onto.base())));
       return RestResponse.ResponseBuilder.<OpenedPullRequestView>created(opened.address())
             .entity(new OpenedPullRequestView(opened.address().toString(), opened.branch().value())).build();
    }
 
-   /** The repository and base branch a person opens the pull request onto. */
-   public record PullRequestTarget(String repository, String base) {
+   /**
+    * The repository and base branch a person opens the pull request onto, on its
+    * forge ({@code github} unless named).
+    */
+   public record PullRequestTarget(String forge, String repository, String base) {
    }
 
    /** The pull request opened, as JSON: its address and its branch. */

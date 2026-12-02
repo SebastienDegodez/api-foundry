@@ -24,6 +24,8 @@ import io.github.qa.foundry.application.proposal.command.EditPullRequestDescript
 import io.github.qa.foundry.application.proposal.command.OpenPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
@@ -115,8 +117,10 @@ class AbsentProposalTest {
             Arguments.of("OpenPullRequest",
                   attempt(() -> new OpenPullRequestHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_LEAVES, delivery -> {
                      throw new AssertionError("nothing is sent to the forge for an absent proposal");
-                  }).handle(
-                        new OpenPullRequest(ABSENT, TEAM_SPACE, RepositoryBranch.of("payments/order-api", "main"))))),
+                  }, new RepositoryAccess(teamSpace -> {
+                     throw new AssertionError("no repository access is asked for an absent proposal");
+                  })).handle(new OpenPullRequest(ABSENT, TEAM_SPACE,
+                        RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))))),
             Arguments.of("PreviewDelivery",
                   attempt(() -> new PreviewDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES)
                         .handle(new PreviewDelivery(ABSENT, TEAM_SPACE)))),

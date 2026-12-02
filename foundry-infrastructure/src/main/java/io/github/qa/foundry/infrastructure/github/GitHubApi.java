@@ -51,6 +51,10 @@ final class GitHubApi {
             .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build());
    }
 
+   GitHubAnswer delete(String path, String bearer) {
+      return send(request(path, bearer).DELETE().build());
+   }
+
    private HttpRequest.Builder request(String path, String bearer) {
       return HttpRequest.newBuilder(URI.create(base + path)).timeout(timeout)
             .header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28")
