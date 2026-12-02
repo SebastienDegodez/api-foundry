@@ -7,6 +7,9 @@ import java.util.stream.Stream;
 
 /** The request of an operation: its parameters and its optional body schema. */
 public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) {
+   /** The member of an OpenAI-compatible request that asks for a stream. */
+   static final String STREAM = "stream";
+
    ExampleRequest nominalRequest() {
       return new ExampleRequest(parameters.nominalValues(), nominalBody());
    }
@@ -17,6 +20,14 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
     */
    ExampleRequest absentRequest(Set<String> pathParameters, String status) {
       return new ExampleRequest(parameters.absentValues(pathParameters, status), nominalBody());
+   }
+
+   /**
+    * Whether its body offers a stream: a boolean property {@code stream}, the
+    * OpenAI-compatible convention (E1.4).
+    */
+   boolean offersStream() {
+      return body.filter(schema -> schema.declaresBoolean(STREAM)).isPresent();
    }
 
    /** One violation per constraint of the body, in contract order (E1.17). */

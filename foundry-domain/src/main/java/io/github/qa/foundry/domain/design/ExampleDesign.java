@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -26,6 +27,11 @@ public record ExampleDesign(ExampleSet examples, List<CoverageGap> gaps, List<De
    /** This design followed by the other one. */
    public ExampleDesign plus(ExampleDesign other) {
       return new ExampleDesign(examples.plus(other.examples), concat(gaps, other.gaps), concat(notices, other.notices));
+   }
+
+   /** This design keeping only the examples the predicate accepts. */
+   ExampleDesign keeping(Predicate<Example> kept) {
+      return new ExampleDesign(examples.keeping(kept), gaps, notices);
    }
 
    private static <T> List<T> concat(List<T> first, List<T> second) {

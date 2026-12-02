@@ -101,6 +101,12 @@
       <version>${quarkus-playwright.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>io.github.microcks</groupId>
+      <artifactId>microcks-testcontainers</artifactId>
+      <version>${microcks-testcontainers.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>

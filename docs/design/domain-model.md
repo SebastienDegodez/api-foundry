@@ -230,8 +230,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions, required-only or complete | E1.2, E1.3, E1.8, E1.12, E1.16, E1.17 |
-| `GenerateLlmSimulationExamples` | Developer | `Proposal` | Examples for an OpenAI-compatible API | E1.4 |
+| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions, required-only or complete | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `RenderObservedCases` | Engine | `Proposal` | Observed cases as candidate examples; unstable fields as Microcks expressions; masked values replaced by synthetic values | E2.3, E2.14, E2.15 |
 | `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from Gherkin or correlated sequences; each step references an operation and examples; identifiers consistent across steps | E3.1–E3.4 |

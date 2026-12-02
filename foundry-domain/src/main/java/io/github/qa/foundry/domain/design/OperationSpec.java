@@ -27,6 +27,14 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
                   : Stream.of(declaredError(operation, pathParameters, response)));
    }
 
+   /**
+    * Whether its request offers a stream that none of its responses describes
+    * (E1.4).
+    */
+   boolean streamNotDescribed() {
+      return request.offersStream() && !responses.describeStream();
+   }
+
    /** Whether it declares an error response. */
    boolean declaresError() {
       return responses.errors().findAny().isPresent();

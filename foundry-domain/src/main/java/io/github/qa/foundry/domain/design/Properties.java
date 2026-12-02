@@ -31,6 +31,11 @@ public final class Properties {
       return new Properties(new LinkedHashMap<>(), List.of());
    }
 
+   /** Whether it declares the property {@code name} as a boolean. */
+   boolean declaresBoolean(String name) {
+      return Optional.ofNullable(byName.get(name)).filter(property -> property.schema().isBoolean()).isPresent();
+   }
+
    /** An object made of the properties whose schema resolves to a value. */
    ExampleValue nominalObject() {
       return object(property -> property.getValue().schema().nominalValue());
