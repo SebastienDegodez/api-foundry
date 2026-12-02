@@ -2,24 +2,19 @@ package io.github.qa.foundry.application.design.command;
 
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
-import io.github.qa.foundry.application.proposal.api.NoteDraft;
-import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
-import io.github.qa.foundry.application.proposal.api.ValueDraft;
 import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.ApiSlug;
-import io.github.qa.foundry.domain.design.Example;
 import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.NominalExampleDesigner;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
-import io.github.qa.foundry.domain.design.ValueTraces;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 
@@ -54,17 +49,7 @@ public final class GenerateExamplesHandler {
             ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language())));
       ApiSlug slug = ApiSlug.of(api);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(), apiExamplesWriter.write(api, examples));
-      submitProposal.handle(
-            new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(), api.version().value(),
-                  slug.value(), List.of(file), examples.stream().map(GenerateExamplesHandler::draft).toList()));
-   }
-
-   private static ReviewItemDraft draft(Example example) {
-      ValueTraces traces = example.values();
-      return new ReviewItemDraft(example.operation(), example.name(), example.technique().text(),
-            traces.values().stream()
-                  .map(trace -> new ValueDraft(trace.path().text(), trace.value().json(), trace.origin().source()))
-                  .toList(),
-            traces.notes().stream().map(note -> new NoteDraft(note.path().text(), note.reason())).toList());
+      submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
+            api.version().value(), slug.value(), List.of(file), examples.stream().map(ExampleDrafts::draft).toList()));
    }
 }

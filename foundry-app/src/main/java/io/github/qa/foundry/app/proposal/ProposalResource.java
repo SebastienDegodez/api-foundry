@@ -3,7 +3,15 @@ package io.github.qa.foundry.app.proposal;
 import io.github.qa.foundry.app.shared.ContractUpload;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
+import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenarios;
+import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.design.query.TraceScenarios;
+import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
+import io.github.qa.foundry.app.shared.FeatureUpload;
+import io.github.qa.foundry.domain.design.ContractDocument;
+import io.github.qa.foundry.domain.design.FeatureDocument;
+import io.github.qa.foundry.domain.design.ScenarioCoverage;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
@@ -25,6 +33,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -43,11 +52,16 @@ public class ProposalResource {
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
    private final CallerTeamSpace caller;
+   private final GenerateExamplesFromScenariosHandler generateFromScenarios;
+   private final TraceScenariosHandler traceScenarios;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
-         DownloadExamplesArchiveHandler downloadArchive, CallerTeamSpace caller) {
+         DownloadExamplesArchiveHandler downloadArchive, CallerTeamSpace caller,
+         GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios) {
       this.caller = caller;
+      this.generateFromScenarios = generateFromScenarios;
+      this.traceScenarios = traceScenarios;
       this.generateExamples = generateExamples;
       this.retrieveProposal = retrieveProposal;
       this.acceptItem = acceptItem;
@@ -63,6 +77,29 @@ public class ProposalResource {
             .handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract)));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(review(new ProposalId(proposalId))).build();
+   }
+
+   /**
+    * Generates the examples the uploaded {@code .feature} files produce, linked by
+    * the team's {@code .foundry/mappings.yaml} or their tags (E1.3), and answers
+    * the proposal with the coverage of the scenarios.
+    */
+   @POST
+   @Path("scenarios")
+   @Consumes(MediaType.MULTIPART_FORM_DATA)
+   public RestResponse<ScenarioProposalView> generateFromScenarios(@RestForm("contract") FileUpload contract,
+         @RestForm("features") List<FileUpload> features) {
+      String proposalId = UUID.randomUUID().toString();
+      ContractDocument document = ContractUpload.document(contract);
+      List<FeatureDocument> featureDocuments = features.stream().map(FeatureUpload::document).toList();
+      generateFromScenarios
+            .handle(new GenerateExamplesFromScenarios(proposalId, caller.teamSpaceId(), document, featureDocuments));
+      ScenarioCoverage coverage = traceScenarios
+            .handle(new TraceScenarios(caller.teamSpaceId(), document, featureDocuments));
+      return RestResponse.ResponseBuilder.<ScenarioProposalView>created(URI.create("/api/proposals/" + proposalId))
+            .entity(new ScenarioProposalView(review(new ProposalId(proposalId)),
+                  ScenarioProposalView.CoverageView.of(coverage)))
+            .build();
    }
 
    @GET

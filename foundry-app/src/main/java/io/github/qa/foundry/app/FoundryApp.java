@@ -1,6 +1,14 @@
 package io.github.qa.foundry.app;
 
+import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.design.port.ScenarioReader;
+import io.github.qa.foundry.application.design.query.ScenarioLinks;
+import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamMappings;
+import io.github.qa.foundry.infrastructure.gherkin.CucumberScenarioReader;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
@@ -105,6 +113,39 @@ public class FoundryApp {
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
       return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal);
+   }
+
+   @Produces
+   @Singleton
+   ScenarioReader scenarioReader() {
+      return new CucumberScenarioReader();
+   }
+
+   @Produces
+   @Singleton
+   TeamMappings teamMappings(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamMappings(directory);
+   }
+
+   @Produces
+   @Singleton
+   ScenarioLinks scenarioLinks(TeamMappings teamMappings, ScenarioReader scenarioReader) {
+      return new ScenarioLinks(new RetrieveGherkinMappingsHandler(teamMappings), scenarioReader);
+   }
+
+   @Produces
+   @Singleton
+   GenerateExamplesFromScenariosHandler generateExamplesFromScenarios(
+         RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader, ScenarioLinks scenarioLinks,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
+      return new GenerateExamplesFromScenariosHandler(retrieveSettings, contractReader, scenarioLinks,
+            apiExamplesWriter, submitProposal);
+   }
+
+   @Produces
+   @Singleton
+   TraceScenariosHandler traceScenarios(ContractReader contractReader, ScenarioLinks scenarioLinks) {
+      return new TraceScenariosHandler(contractReader, scenarioLinks);
    }
 
    @Produces

@@ -14,4 +14,9 @@ public final class ExampleSet {
    public Stream<Example> stream() {
       return examples.stream();
    }
+
+   /** The examples whose every value the contract accepts. */
+   public ExampleSet valid() {
+      return new ExampleSet(examples.stream().filter(Example::isValid).toList());
+   }
 }

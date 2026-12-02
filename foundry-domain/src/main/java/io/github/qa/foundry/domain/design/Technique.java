@@ -1,11 +1,12 @@
 package io.github.qa.foundry.domain.design;
 
 /**
- * The technique that produced an example (E1.2). Later techniques (declared
- * errors, boundaries, partitions) add values.
+ * The technique that produced an example (E1.2): {@code gherkin} for an example
+ * a Gherkin scenario produced (E1.3). Later techniques (declared errors,
+ * boundaries, partitions) add values.
  */
 public enum Technique {
-   NOMINAL("nominal");
+   NOMINAL("nominal"), GHERKIN("gherkin");
 
    private final String text;
 
