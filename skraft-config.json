@@ -18,11 +18,12 @@
       "stack": "java",
       "paths": {
         "src": [
-          "foundry-domain/src/main/java",
-          "foundry-application/src/main/java",
-          "foundry-infrastructure/src/main/java",
-          "foundry-app/src/main/java",
-          "foundry-cli/src/main/java"
+          "foundry-domain",
+          "foundry-application",
+          "foundry-infrastructure",
+          "foundry-app",
+          "foundry-cli",
+          ".github/workflows"
         ],
         "tests": [
           "foundry-domain/src/test",

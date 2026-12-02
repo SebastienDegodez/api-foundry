@@ -37,6 +37,9 @@ Unit tests use `*Test` names and run with `mvn test`. Integration tests use `*IT
 
 Gherkin scenarios run in `foundry-application`, grouped by behavior under `src/test/resources/feature/<name>/`.
 Bindings use the matching group under `src/test/java/io/github/qa/foundry/application/feature/<name>/`.
+End-to-end journeys through the web page are `*IT` tests in `foundry-app` that drive a browser with Playwright through its
+Quarkus extension; CI installs the browser before `mvn verify`. Reference datasets (an input contract and its expected
+output files) live in `src/test/resources/reference/<dataset>/` of the module whose test reads them; a mismatch shows the diff.
 
 Run the incremental core mutation gate:
 
@@ -52,8 +55,7 @@ change. A failed mutation run also discards history to avoid reusing partial res
 The report is `target/pit-reports/mutations.xml` at the repository root; history and its input fingerprint also live under
 that module's ignored `target` directory.
 
-The temporary `diagnostic` probe verifies this setup. It is not acceptance evidence for a product story.
-Keep the Gherkin runner and mutation configuration when replacing that probe with real behavior.
+Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.
 
 Build the native Quarkus executable locally:
 
@@ -65,7 +67,7 @@ The native executable targets the architecture of the container builder. CI buil
 
 ## Where code belongs
 
-Find the bounded context first in the [domain model proposal](docs/design/domain-model.md), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
+Find the bounded context first in the [context map](docs/architecture/context-map.md) (or, for a context not decided yet, in the [domain model proposal](docs/design/domain-model.md)), then the layer. Packages follow `io.github.qa.foundry.<layer>.<context>`; for example, the `Proposal` aggregate lives in `io.github.qa.foundry.domain.proposal` and its commands in `io.github.qa.foundry.application.proposal.command`.
 
 | You are adding | Put it in | Rules |
 | --- | --- | --- |
@@ -79,6 +81,8 @@ Find the bounded context first in the [domain model proposal](docs/design/domain
 | Contract used by another context | `application.<context>.api` | The only package other contexts may call. |
 | Adapter | `infrastructure.<technology>` or `infrastructure.persistence.<context>` | Translates external models at the boundary (anticorruption layer). |
 | HTTP resource, CLI command | `foundry-app` or `foundry-cli` | Translate input into a command or query; no business rule. |
+| Web page (until the `<microcks-foundry>` web component) | `foundry-app/src/main/resources/META-INF/resources` | Static HTML and JavaScript calling the HTTP resources; no business rule. |
+| User-facing text | message files of `foundry-app` and `foundry-cli`, one per language (French, English) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). |
 | Plugin contract | `foundry-plugin-api` | Java platform only; no domain type; semantic versioning. |
 
 ## Naming

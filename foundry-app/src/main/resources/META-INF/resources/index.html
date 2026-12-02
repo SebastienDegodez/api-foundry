@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microcks Foundry</title>
+  <link rel="stylesheet" href="foundry.css">
+</head>
+<body>
+  <main>
+    <h1>Microcks Foundry</h1>
+
+    <section>
+      <h2>Load</h2>
+      <label for="contract">Contract</label>
+      <input id="contract" type="file" accept=".yaml,.yml,.json">
+      <p id="overview" role="status"></p>
+      <button id="generate" type="button" disabled>Generate examples</button>
+    </section>
+
+    <section id="review" hidden>
+      <h2>Examples</h2>
+      <ul id="items"></ul>
+      <p id="pending" role="status"></p>
+      <div class="delivery">
+        <button id="approve" type="button">Approve</button>
+        <a id="download" hidden>Download ZIP</a>
+      </div>
+    </section>
+
+    <p id="refusal" role="alert"></p>
+  </main>
+  <script src="foundry.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+package io.github.qa.foundry.domain.proposal;
+
+import java.util.List;
+
+/**
+ * The review items of one proposal, in submission order; their keys are unique
+ * (P-I3).
+ */
+final class ReviewItems {
+   private final List<ReviewItem> items;
+
+   ReviewItems(List<ReviewItem> items) {
+      items.stream().filter(item -> occurrences(items, item) > 1).findFirst().ifPresent(duplicate -> {
+         throw duplicate.duplicateRefusal();
+      });
+      this.items = List.copyOf(items);
+   }
+
+   private static long occurrences(List<ReviewItem> items, ReviewItem item) {
+      return items.stream().filter(other -> other.sharesKeyWith(item)).count();
+   }
+
+   void accept(ReviewItemKey key) {
+      items.stream().filter(item -> item.isIdentifiedBy(key)).findFirst().orElseThrow(() -> new ReviewItemNotFound(key))
+            .accept();
+   }
+
+   int pendingCount() {
+      return (int) items.stream().filter(ReviewItem::isPending).count();
+   }
+
+   void describeTo(ProposalDescription description) {
+      items.forEach(item -> item.describeTo(description));
+      description.pending(pendingCount());
+   }
+}

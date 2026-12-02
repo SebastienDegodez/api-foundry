@@ -1,0 +1,129 @@
+# Tactical design — Proposal and decision
+
+Context: Proposal and decision (`proposal`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/proposal.md](../domain/event-model/proposal.md).
+
+The context records the human decision on every output of Foundry and hands out an approved output. In story #23 that output is the examples archive: a person downloads it from an approved proposal, so the download is a query of this context. No other context reads the approved snapshot.
+
+## Aggregate `Proposal`
+
+A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
+
+- **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, and the `ApprovedSnapshot` once approved.
+- **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
+- **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
+
+### Invariants
+
+| # | Invariant | Refusal | PRD |
+| --- | --- | --- | --- |
+| P-I1 | Approval requires a decision on every review item. | `ApprovalRefused` with the count of pending items (« 1 exemple en attente ») | E1.5 |
+| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files; the examples archive is built only from that snapshot, so nothing can be downloaded before approval. | `ArchiveUnavailable` on download of a proposal without snapshot | E1.5 |
+| P-I3 | Review item keys are unique within a proposal, and a decision names an item of the proposal. | `DuplicateReviewItem` on submission, `ReviewItemNotFound` on a decision | E1.5 |
+| P-I4 | A proposal is read and changed only within its own team space. | `ProposalNotFound` | §11 Isolation |
+
+### Absent proposal: one convention
+
+Every command and query that names an existing proposal (`AcceptItem`, `ApproveProposal`, `RetrieveProposal`, `DownloadExamplesArchive`) takes `ProposalId` and `TeamSpaceId` and returns the same error result, `ProposalNotFound`, when no proposal has that identifier in that team space. A proposal of another team space is indistinguishable from an absent one (P-I4). A found proposal that cannot serve the request returns the error result of its own rule: `ApprovalRefused` (P-I1), `ArchiveUnavailable` (P-I2), `DuplicateReviewItem` or `ReviewItemNotFound` (P-I3). No operation answers an absent proposal with an empty result. Error results carry a reason and its parameters; the entry point picks the message (CONTRIBUTING.md § Where code belongs, row « User-facing text »).
+
+### Entity and value objects
+
+| Name | Kind | Holds |
+| --- | --- | --- |
+| `ReviewItem` | Entity (inside the aggregate) | `ReviewItemKey`, `Provenance`, `Decision` |
+| `ProposalId` | Value Object | the proposal's typed identifier |
+| `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
+| `ProposedFile` | Value Object | repository path, content as text |
+| `ReviewItemKey` | Value Object | `OperationKey`, item name |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`); a later story adds the algorithm reference and the value origins (E1.12) |
+| `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
+| `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
+| `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
+
+These types live in `domain.proposal` and never leave the context: the published contract below has its own records.
+
+### Domain events
+
+Raised by the root after the state change; immutable records carrying identities only (CONTRIBUTING.md § Where code belongs).
+
+| Event | Payload | Raised when |
+| --- | --- | --- |
+| `ProposalSubmitted` | `ProposalId`, `TeamSpaceId` | a proposal is created from a submission |
+| `ProposalItemAccepted` | `ProposalId`, `ReviewItemKey` | a person accepts an item |
+| `ProposalApproved` | `ProposalId`, `TeamSpaceId` | a person approves and the snapshot is frozen |
+
+No event is dispatched to another context in this story.
+
+## Use cases
+
+| Use case | Kind | Package | Calls | PRD |
+| --- | --- | --- | --- | --- |
+| `SubmitProposal` | Command | `application.proposal.api` (open host service) | `ProposalRepository` | E1.5, E1.10 |
+| `AcceptItem` | Command | `application.proposal.command` | `ProposalRepository` | E1.5, E1.13 |
+| `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository` | E1.5 |
+| `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
+| `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
+
+`DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
+
+### Published contract `application.proposal.api`
+
+The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`) only. `SubmitProposal` maps them to the domain types inside this context.
+
+| Operation | Consumer today | Inputs | Outputs |
+| --- | --- | --- | --- |
+| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
+
+| Published record | Kind | Fields | Mapped inside to |
+| --- | --- | --- | --- |
+| `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text) | `ReviewItemKey` (operation, item name) and `Provenance` (technique) of a new `ReviewItem`, `Decision` = `Pending` |
+
+The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
+
+Later stories that submit or read proposals (pre-delivery checks #21, decision journal #59, team spaces #32, PR delivery) call the same contract. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
+
+## Repository
+
+| Interface | Layer and package | For | Implementation in this story |
+| --- | --- | --- | --- |
+| `ProposalRepository` | Domain, `domain.proposal` (it returns the aggregate whose invariants it guards, clean-architecture-java) | load a `Proposal` by `ProposalId` within a `TeamSpaceId`; save it | in-memory store in `infrastructure.persistence.proposal`: no acceptance criterion asks a proposal to survive a restart |
+
+One handler changes one proposal and persists it through the `UnitOfWork` port in one transaction (CONTRIBUTING.md § Where code belongs, row « Command and handler »); in this story its implementation saves through the in-memory `ProposalRepository`.
+
+## Gateway
+
+| Gateway | Layer and package | Asks | Implementation |
+| --- | --- | --- | --- |
+| `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
+
+## Components
+
+```mermaid
+flowchart LR
+  SubmitProposal[SubmitProposal: Command] --> Proposal[Proposal: Aggregate Root]
+  SubmitProposal --> SubmittedFile[SubmittedFile: Value Object]
+  SubmitProposal --> ReviewItemDraft[ReviewItemDraft: Value Object]
+  AcceptItem[AcceptItem: Command] --> Proposal
+  ApproveProposal[ApproveProposal: Command] --> Proposal
+  RetrieveProposal[RetrieveProposal: Query] --> ProposalRepository[ProposalRepository: Repository]
+  DownloadExamplesArchive[DownloadExamplesArchive: Query] --> ProposalRepository
+  DownloadExamplesArchive --> ArchiveWriter[ArchiveWriter: Gateway]
+  DownloadExamplesArchive --> ArchiveName[ArchiveName: Value Object]
+  SubmitProposal --> ProposalRepository
+  AcceptItem --> ProposalRepository
+  ApproveProposal --> ProposalRepository
+  ProposalRepository --> Proposal
+  Proposal --> ReviewItem[ReviewItem: Entity]
+  Proposal --> ProposedFile[ProposedFile: Value Object]
+  Proposal --> ProposalSubject[ProposalSubject: Value Object]
+  Proposal --> ApprovedSnapshot[ApprovedSnapshot: Value Object]
+  ReviewItem --> ReviewItemKey[ReviewItemKey: Value Object]
+  ReviewItem --> Provenance[Provenance: Value Object]
+  ReviewItem --> Decision[Decision: Value Object]
+  Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
+  Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]
+  Proposal --> ProposalApproved[ProposalApproved: Domain Event]
+  RetrieveProposal --> ProposalReview[ProposalReview: Read Model]
+  DownloadExamplesArchive --> ExamplesArchive[ExamplesArchive: Read Model]
+```

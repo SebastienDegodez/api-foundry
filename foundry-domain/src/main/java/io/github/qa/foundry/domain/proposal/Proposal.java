@@ -1,0 +1,69 @@
+package io.github.qa.foundry.domain.proposal;
+
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.util.List;
+
+/**
+ * Aggregate root of Proposal and decision (E1.5): the files a person decides
+ * on, item by item, before anything leaves Foundry.
+ */
+public final class Proposal {
+   private final ProposalIdentity identity;
+   private final ReviewedContent reviewed;
+
+   private Proposal(ProposalIdentity identity, ReviewedContent reviewed) {
+      this.identity = identity;
+      this.reviewed = reviewed;
+   }
+
+   /**
+    * Creates a proposal from a submission: every item, keyed and with its
+    * provenance, awaits a decision.
+    */
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+         List<ReviewItem> items) {
+      return new Proposal(new ProposalIdentity(id, teamSpaceId),
+            new ReviewedContent(new ReviewItems(items), new Approval(content)));
+   }
+
+   /**
+    * Whether this is the proposal of that identifier in that team space (P-I4).
+    */
+   public boolean isIdentifiedBy(ProposalId id, TeamSpaceId teamSpaceId) {
+      return identity.equals(new ProposalIdentity(id, teamSpaceId));
+   }
+
+   /** Whether both are the same proposal, whatever their decisions. */
+   public boolean sharesIdentityWith(Proposal other) {
+      return identity.equals(other.identity);
+   }
+
+   /** How many items still await a decision. */
+   public int pendingCount() {
+      return reviewed.pendingCount();
+   }
+
+   /** A person accepts one item (E1.5, E1.13). */
+   public void accept(ReviewItemKey key) {
+      reviewed.accept(key);
+   }
+
+   /**
+    * A person approves the whole proposal: refused while an item awaits a decision
+    * (P-I1); freezes the approved snapshot (P-I2).
+    */
+   public void approve() {
+      reviewed.approve();
+   }
+
+   /** The approved snapshot, the only source of a download (P-I2). */
+   public ApprovedSnapshot approvedSnapshot() {
+      return reviewed.approvedSnapshot();
+   }
+
+   /** Tells the proposal's identifier, content, items and decisions. */
+   public void describeTo(ProposalDescription description) {
+      description.identifiedBy(identity.id());
+      reviewed.describeTo(description);
+   }
+}

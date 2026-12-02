@@ -6,7 +6,7 @@
 - Setup, validation and placement of new code: **`CONTRIBUTING.md`**.
 - Product requirements: **`docs/PRD.md`**. It is locked (CODEOWNERS); never edit it without an explicit request.
 - Target domain model: **`docs/design/domain-model.md`**. It is a proposal: never treat it as built or decided, never cite it as a baseline.
-- When present: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<bounded-context>.md`, `docs/adr/decisions-index.md`. None exists yet.
+- Decided strategic and tactical design: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<bounded-context>.md`. Decisions: `docs/adr/decisions-index.md`, once the first ADR exists.
 
 ## Repository structure
 
@@ -55,8 +55,10 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Unit tests: `*Test`, run by Surefire. Integration tests: `*IT`, run by Failsafe during `mvn verify`.
 - Gherkin features: `foundry-application/src/test/resources/feature/<name>/`.
 - Gherkin bindings: `foundry-application/src/test/java/io/github/qa/foundry/application/feature/<name>/`.
+- End-to-end journeys through the web page: `*IT` in `foundry-app`, driving a browser with Playwright through its Quarkus extension.
+- Reference datasets (an input contract and its expected output files): `src/test/resources/reference/<dataset>/` of the module whose test reads them.
 - Never add Cucumber or JUnit outside test scope.
-- Replace the `diagnostic` probes with real behavior and its tests before deleting them; an empty mutation run must fail.
+- Keep the Gherkin runner and the mutation configuration; an empty mutation run must fail.
 
 ## Commit rules
 

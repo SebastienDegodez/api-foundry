@@ -1,0 +1,49 @@
+package io.github.qa.foundry.application.proposal.query;
+
+import io.github.qa.foundry.domain.proposal.Decision;
+import io.github.qa.foundry.domain.proposal.ProposalDescription;
+import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ProposedContent;
+import io.github.qa.foundry.domain.proposal.Provenance;
+import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Listens to what a proposal tells about itself and builds its review. */
+final class ProposalReviewBuilder implements ProposalDescription {
+   private final List<ProposalReview.Item> items = new ArrayList<>();
+   private ProposalId proposalId;
+   private ProposedContent content;
+   private int pendingCount;
+   private boolean approved;
+
+   @Override
+   public void identifiedBy(ProposalId id) {
+      proposalId = id;
+   }
+
+   @Override
+   public void content(ProposedContent proposedContent) {
+      content = proposedContent;
+   }
+
+   @Override
+   public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
+      items.add(new ProposalReview.Item(key, provenance.technique(), decision));
+   }
+
+   @Override
+   public void pending(int count) {
+      pendingCount = count;
+   }
+
+   @Override
+   public void approved(boolean isApproved) {
+      approved = isApproved;
+   }
+
+   ProposalReview build() {
+      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, pendingCount,
+            approved);
+   }
+}

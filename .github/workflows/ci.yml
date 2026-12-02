@@ -22,6 +22,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Install the browser of the journey tests
+        # Same version as com.microsoft.playwright:playwright, which quarkus-playwright brings to foundry-app:
+        # change both together.
+        run: npx --yes playwright@1.65.0 install --with-deps chromium
       - name: Build and test all modules
         run: mvn --batch-mode --no-transfer-progress verify
 

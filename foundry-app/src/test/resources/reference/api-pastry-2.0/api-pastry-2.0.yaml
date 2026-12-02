@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: API Pastry
+  version: "2.0"
+  description: >-
+    Reference contract of Microcks Foundry, written for story #23: three REST operations on pastries, each declaring
+    the examples its nominal example takes.
+paths:
+  /pastry:
+    get:
+      operationId: listPastries
+      summary: List the pastries
+      responses:
+        "200":
+          description: The pastries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pastry"
+              example:
+                - name: Millefeuille
+                  size: L
+                  price: 4.4
+                - name: Eclair Cafe
+                  size: M
+                  price: 2.5
+  /pastry/{name}:
+    get:
+      operationId: getPastry
+      summary: Read one pastry
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          example: Millefeuille
+      responses:
+        "200":
+          description: The pastry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pastry"
+              example:
+                name: Millefeuille
+                size: L
+                price: 4.4
+        "404":
+          description: No pastry has this name
+    patch:
+      operationId: updatePastry
+      summary: Change one pastry
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          example: Millefeuille
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Pastry"
+            example:
+              name: Millefeuille
+              size: L
+              price: 4.6
+      responses:
+        "200":
+          description: The changed pastry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pastry"
+              example:
+                name: Millefeuille
+                size: L
+                price: 4.6
+components:
+  schemas:
+    Pastry:
+      type: object
+      required:
+        - name
+        - size
+        - price
+      properties:
+        name:
+          type: string
+        size:
+          type: string
+          enum:
+            - S
+            - M
+            - L
+        price:
+          type: number
+          format: double
+      additionalProperties: false
