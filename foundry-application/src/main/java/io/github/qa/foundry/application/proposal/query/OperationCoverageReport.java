@@ -1,0 +1,29 @@
+package io.github.qa.foundry.application.proposal.query;
+
+import java.util.List;
+
+/**
+ * Read model of {@link ReportOperationCoverage}: the coverage of each operation
+ * of the contract, in its order, and how many have a nominal example and an
+ * error example (E1.6).
+ */
+public record OperationCoverageReport(List<OperationCoverage> operations) {
+   public OperationCoverageReport {
+      operations = List.copyOf(operations);
+   }
+
+   /** How many operations the contract has. */
+   public int operationCount() {
+      return 0;
+   }
+
+   /** How many operations have a nominal example. */
+   public int withNominal() {
+      return 0;
+   }
+
+   /** How many operations have an example of a declared error response. */
+   public int withError() {
+      return 0;
+   }
+}
