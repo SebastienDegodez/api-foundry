@@ -99,6 +99,12 @@ check(team_spaces.get("persistentVolumeClaim") == {"claimName": "foundry-team-sp
 check(mounts.get("team-spaces", {}).get("readOnly") is True, f"team spaces mount: {mounts.get('team-spaces')}")
 check(env.get("FOUNDRY_TEAM_SPACES_DIRECTORY") == mounts.get("team-spaces", {}).get("mountPath"),
       f"team spaces directory: {env}")
+# Story #59 (E1.13, §11 Audit): the decision journal is the one directory Foundry writes.
+decisions = volumes.get("decisions", {})
+check(decisions.get("persistentVolumeClaim") == {"claimName": "foundry-decisions"}, f"decisions: {decisions}")
+check(not mounts.get("decisions", {}).get("readOnly"), f"decisions mount is writable: {mounts.get('decisions')}")
+check(env.get("FOUNDRY_DECISIONS_DIRECTORY") == mounts.get("decisions", {}).get("mountPath"),
+      f"decisions directory: {env}")
 check(not any("secretKeyRef" in str(item) for item in container.get("env", [])),
       "no secret value goes through an environment variable")
 check(values.get("githubApp") == {"existingSecret": "", "privateKeyKey": "private-key.pem"},
@@ -122,6 +128,9 @@ check("FOUNDRY_MICROCKS_TOKEN_URL" not in no_secret_env, "no Microcks token endp
 no_secret_team_spaces = [volume for volume in no_secret_pod.get("volumes", []) if volume["name"] == "team-spaces"]
 check(no_secret_team_spaces == [{"name": "team-spaces", "emptyDir": {}}],
       f"team spaces default to an empty directory: {no_secret_team_spaces}")
+no_secret_decisions = [volume for volume in no_secret_pod.get("volumes", []) if volume["name"] == "decisions"]
+check(no_secret_decisions == [{"name": "decisions", "emptyDir": {}}],
+      f"decisions default to an empty directory: {no_secret_decisions}")
 
 if failures:
     print("Chart assertions failed:", *failures, sep="\n  - ", file=sys.stderr)

@@ -38,3 +38,7 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- define "foundry.teamSpacesDir" -}}
 /var/lib/foundry/team-spaces
 {{- end -}}
+
+{{- define "foundry.decisionsDir" -}}
+/var/lib/foundry/decisions
+{{- end -}}

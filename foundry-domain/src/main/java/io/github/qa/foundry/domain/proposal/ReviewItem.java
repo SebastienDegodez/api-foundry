@@ -29,8 +29,16 @@ public final class ReviewItem {
       return new DuplicateReviewItem(proposed.key());
    }
 
-   void accept() {
-      decision = Decision.ACCEPTED;
+   void decide(Decision decision) {
+      this.decision = decision;
+   }
+
+   boolean isRejected() {
+      return decision == Decision.REJECTED;
+   }
+
+   ReviewItemKey key() {
+      return proposed.key();
    }
 
    boolean isPending() {
