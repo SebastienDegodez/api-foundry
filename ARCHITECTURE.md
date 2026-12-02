@@ -41,11 +41,18 @@ constructors, without Quarkus or CDI ([pipeline generation](docs/domain/event-mo
 contract source is a file path or `microcks:<API name>:<version>`; each source is one `ContractSource` of the CLI, so a
 new scheme is one more class. Its exit code reflects only the validity of the artefacts: `0` valid (flags included),
 `2` a check of E1.10 failed, `64` a usage error, `1` a generation that cannot run. `mvn package` builds
-`foundry-cli/target/foundry-cli.jar`, runnable with `java -jar` next to its `lib/` folder.
+`foundry-cli/target/foundry-cli.jar`, runnable with `java -jar` next to its `lib/` folder. Its commands
+`foundry review list | accept | correct | reject | approve` (E5.1, E5.4) decide on a proposal of the shared Foundry
+instance: proposals live in that instance, so the CLI calls its HTTP resources (`--foundry-url` or `FOUNDRY_URL`, the
+person's bearer token in `FOUNDRY_TOKEN`), which run the same commands as the Review screen; `--item` is the item's
+number in the proposal, as `foundry review list` and the Review screen show it.
 
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
-the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
-cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23, the
+the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the
+adapters with CDI producers. The web component is written in Svelte 5 under `foundry-app/src/main/webui` and compiled by
+Vite into one ES module, `META-INF/resources/component/microcks-foundry.js`, whose styles live in the element's shadow
+root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone. Maven builds it with
+frontend-maven-plugin and its own Node, and runs its Vitest tests in the `test` phase. The `design` and `proposal` contexts exist in code since story #23, the
 `teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
 request's team space from the token's `groups` claim
 ([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)); `foundry-infrastructure` reads each team

@@ -1,8 +1,8 @@
 # Proposal review
 
-Every output of Foundry goes through a `Proposal`: a person reviews its items, accepts them, approves the whole and only then downloads the files (E1.5).
+Every output of Foundry goes through a `Proposal`: a person reviews its items, accepts, corrects or rejects them, approves the whole and only then downloads the files (E1.5, E5.1). The Review screen of the web component and the command `foundry review` of the CLI take these decisions through the same commands (E5.4).
 
-Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md). PRD: E1.5, E1.10, E1.13.
+Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md). PRD: E1.5, E1.10, E1.13, E5.1, E5.4.
 
 ```mermaid
 timeline
@@ -11,12 +11,13 @@ timeline
     SubmitProposal : from Test design
     AcceptItem : a person accepts one example
     RejectItem : a person rejects one example with a reason
+    CorrectItem : a person corrects one value of an example
     ApproveProposal : a person approves the whole proposal
     RetrieveProposal : Query, raises no event
     DownloadExamplesArchive : Query, raises no event
   section Event
     ProposalSubmitted
-    ProposalItemDecided : accepted or rejected, journaled
+    ProposalItemDecided : accepted, rejected or corrected, journaled
     ProposalApproved
   section Read Model
     ProposalReview : files, items, decisions, pending count, approval
@@ -25,7 +26,7 @@ timeline
 
 ## Rules
 
-- **Absent proposal.** `AcceptItem`, `RejectItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
+- **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
 - **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
 
 ## Submit a proposal
@@ -71,6 +72,20 @@ Trigger: a person reviewing the proposal rejects one item, with a reason (E1.13)
 A rejected item is decided: it no longer counts as pending (P-I1), and its example never leaves Foundry: approval takes it out of the approved snapshot, so the examples archive does not hold it (P-I2). Refusals: those of [Accept an item](#accept-an-item).
 
 Observed: `ProposalReview.Items[].Decision` = `Rejected`, `ProposalReview.PendingCount`.
+
+## Correct an item
+
+Trigger: a person reviewing the proposal writes another value in place of one value of an example (E5.1): « Price at minimum » corrected from `0.01` to `0.10`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `CorrectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Correction: Correction (Path: text, Value: JSON text)` |
+| State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Corrected`, `Reason` = `<path>: <old value> → <new value>` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
+
+The value changes in the item's example, in the proposed files, and in the item's values, with the origin `reviewer`. The corrected item awaits a decision again, whatever its decision was (P-I8): a person accepts the example as corrected, and only that example leaves. Refusals (none changes state, raises an event or journals a decision): a path the item does not trace returns the error result `CorrectedValueNotTraced` with the path; then those of [Accept an item](#accept-an-item).
+
+Observed: `ProposalReview.Items[].Values[]` (`Value`, `Origin` = `reviewer`), `ProposalReview.Items[].Decision` = `Pending`, `ProposalReview.Files` (the corrected example), `ProposalReview.PendingCount`.
 
 ## Approve a proposal
 
@@ -124,8 +139,9 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #21, #55 |
-| Accept an item | #23 (E1.5, E1.13); reviewer added by #59 |
-| Reject an item | #59 AC-01 (E1.13); rejected examples left out of the archive by #59 |
+| Accept an item | #23 (E1.5, E1.13); reviewer added by #59; from the Review screen and the CLI by #61 AC-01, AC-03 (E5.1, E5.4) |
+| Reject an item | #59 AC-01 (E1.13); rejected examples left out of the archive by #59; from the Review screen and the CLI by #61 AC-02, AC-03 (E5.1, E5.4) |
+| Correct an item | #61 AC-02, AC-03 (E5.1, E5.4) |
 | Approve a proposal | #23 AC-02, AC-03 (E1.5); checks by #21 AC-02 (E1.10) |
 | Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
 | Download the examples archive | #23 AC-02 (E1.5) |

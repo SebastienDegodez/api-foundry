@@ -10,6 +10,7 @@ timeline
   section Command
     AcceptItem : a person accepts one example, journaled
     RejectItem : a person rejects one example with a reason, journaled
+    CorrectItem : a person corrects one value of an example, journaled
     ListDecisions : Query, raises no event
   section Event
     ProposalItemDecided : appended to the team space's journal
@@ -21,20 +22,22 @@ timeline
 
 - **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13).
 - **When.** The time of a decision comes from the `DecisionClock` gateway, read by the handler: the domain reads no clock.
-- **What is journaled.** One entry per decision taken through `AcceptItem` or `RejectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`) changes nothing and appends nothing.
+- **What is journaled.** One entry per decision taken through `AcceptItem`, `RejectItem` or `CorrectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`, `CorrectedValueNotTraced`) changes nothing and appends nothing.
+- **One journal whatever the entry point.** A decision taken from the Review screen or from `foundry review` of the CLI is the same entry: same item, decision, reason and reviewer (E5.4).
 - **A shared journal.** Every replica of Foundry appends to the same journal of a team space, under a file lock; a line the journal cannot read is skipped, never fatal.
 - **The journal outlives its proposal.** `ListDecisions` reads the journal, not the proposal: a proposal with no decision, or one Foundry no longer holds, has no entry; nothing is invented (§11 Audit). It never answers `ProposalNotFound`.
 - **Isolation.** A team space reads only its own journal (§11 Isolation).
 
 ## Record a decision
 
-Trigger: a person reviewing a proposal accepts or rejects one of its items. The commands and their refusals are those of [Proposal review](../proposal-review/README.md#accept-an-item); this slice is what they leave in the journal.
+Trigger: a person reviewing a proposal accepts, rejects or corrects one of its items. The commands and their refusals are those of [Proposal review](../proposal-review/README.md#accept-an-item); this slice is what they leave in the journal.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer` |
 | Trigger | Command | `RejectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Reason: DecisionReason` |
-| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: one of Accepted \| Rejected`, `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
+| Trigger | Command | `CorrectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Correction: Correction` |
+| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: one of Accepted \| Rejected \| Corrected`, `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
 | Outcome | Read Model | `DecisionHistory` | see [Read the journal](#read-the-journal) |
 
 Observed: `DecisionHistory.Entries[]` with its `Reviewer`, `Item`, `Decision`, `Reason` and `DecidedAt`.
@@ -47,7 +50,7 @@ Trigger: a member of a team space opens its journal, for the whole team space or
 | --- | --- | --- | --- |
 | Prior state | Domain Event | `ProposalItemDecided` | see [Record a decision](#record-a-decision) |
 | Trigger | Query | `ListDecisions` | `TeamSpaceId: TeamSpaceId`, `ProposalId: ProposalId?` |
-| Outcome | Read Model | `DecisionHistory` | `Entries: list of DecisionEntry (ProposalId: ProposalId, Item: ReviewItemKey, Decision: one of Accepted \| Rejected, Reason: DecisionReason, Reviewer: Reviewer, DecidedAt: date and time, Delivery: ArchiveName?)` |
+| Outcome | Read Model | `DecisionHistory` | `Entries: list of DecisionEntry (ProposalId: ProposalId, Item: ReviewItemKey, Decision: one of Accepted \| Rejected \| Corrected, Reason: DecisionReason, Reviewer: Reviewer, DecidedAt: date and time, Delivery: ArchiveName?)` |
 
 `Entries` are the decisions of the team space, of the given proposal only when one is given, most recent first. `Delivery` is the examples archive of the proposal once it is approved ([Download the examples archive](../proposal-review/README.md#download-the-examples-archive)); absent before approval, or when Foundry no longer holds the proposal.
 
@@ -57,5 +60,5 @@ Observed: `DecisionHistory.Entries` (count, `Reviewer`, `Decision`, `Reason`, `D
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Record a decision | #59 AC-01 (E1.13, §11 Audit) |
+| Record a decision | #59 AC-01 (E1.13, §11 Audit); corrections and the same entry from the Review screen and the CLI by #61 AC-02, AC-03 (E5.1, E5.4) |
 | Read the journal | #59 AC-01, AC-02, AC-03 (E1.13, §11 Audit) |
