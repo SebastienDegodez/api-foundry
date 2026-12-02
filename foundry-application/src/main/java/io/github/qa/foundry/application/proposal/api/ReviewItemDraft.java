@@ -13,10 +13,18 @@ import java.util.Optional;
  */
 public record ReviewItemDraft(OperationKey operation, String itemName, String technique,
       Optional<AlgorithmRef> algorithm, List<ValueDraft> values, List<NoteDraft> notes,
-      Optional<ScenarioDraft> scenario) {
+      Optional<ScenarioDraft> scenario, Optional<String> severity) {
    public ReviewItemDraft {
       values = List.copyOf(values);
       notes = List.copyOf(notes);
+   }
+
+   /**
+    * An item whose producer names no severity: {@code compatible} (E1.20).
+    */
+   public ReviewItemDraft(OperationKey operation, String itemName, String technique, Optional<AlgorithmRef> algorithm,
+         List<ValueDraft> values, List<NoteDraft> notes, Optional<ScenarioDraft> scenario) {
+      this(operation, itemName, technique, algorithm, values, notes, scenario, Optional.empty());
    }
 
    /** An item no scenario produced. */

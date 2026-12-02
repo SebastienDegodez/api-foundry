@@ -29,4 +29,12 @@ public interface ProposalDescription {
 
    default void notice(Notice notice) {
    }
+
+   /** The severity of an item's change, told right after the item (E1.20). */
+   default void change(ReviewItemKey key, Severity severity) {
+   }
+
+   /** The pull request description as a person edited it (E1.10). */
+   default void pullRequestText(PullRequestText text) {
+   }
 }

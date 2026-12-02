@@ -2,6 +2,7 @@ package io.github.qa.foundry.application.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
@@ -52,7 +53,8 @@ class DecisionsAreCommittedTest {
             .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES));
       UseCaseDecision approve = (proposals, unitOfWork, proposal) -> {
          proposal.accept(LIST_PASTRIES);
-         new ApproveProposalHandler(proposals, unitOfWork).handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
+         new ApproveProposalHandler(proposals, unitOfWork, new ScriptedDeliveryChecks())
+               .handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
       return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("ApproveProposal", approve));
    }

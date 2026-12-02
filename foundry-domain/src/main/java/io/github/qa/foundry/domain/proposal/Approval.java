@@ -5,15 +5,23 @@ package io.github.qa.foundry.domain.proposal;
  * frozen snapshot (P-I2).
  */
 final class Approval {
-   private final ProposedContent content;
+   private final DeliveryCandidate candidate;
    private ApprovedSnapshot snapshot;
 
-   Approval(ProposedContent content) {
-      this.content = content;
+   Approval(DeliveryCandidate candidate) {
+      this.candidate = candidate;
    }
 
-   void approve() {
-      snapshot = new ApprovedSnapshot(content);
+   void approve(CheckReport report) {
+      snapshot = new ApprovedSnapshot(candidate.proposed());
+   }
+
+   DeliveryCandidate candidate() {
+      return candidate;
+   }
+
+   void edit(PullRequestText text) {
+      // Skeleton: the edited description is not kept yet.
    }
 
    /** The approved snapshot, the only source of a download (P-I2). */
@@ -25,7 +33,7 @@ final class Approval {
    }
 
    void describeTo(ProposalDescription description) {
-      description.content(content);
+      description.content(candidate.proposed());
       description.approved(snapshot != null);
    }
 }

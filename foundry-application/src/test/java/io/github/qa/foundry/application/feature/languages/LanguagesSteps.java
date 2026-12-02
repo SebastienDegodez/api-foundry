@@ -14,6 +14,7 @@ import io.github.qa.foundry.application.feature.nominalexamples.FixedApiExamples
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
@@ -60,7 +61,8 @@ public class LanguagesSteps {
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
+         new ScriptedDeliveryChecks());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription = new PreparePullRequestDescriptionHandler(
          proposals, pullRequestLanguages);

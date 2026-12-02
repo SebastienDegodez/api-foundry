@@ -17,7 +17,12 @@ import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
+import io.github.qa.foundry.infrastructure.checks.ParsedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
@@ -206,8 +211,33 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork) {
-      return new ApproveProposalHandler(proposals, unitOfWork);
+   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork,
+         DeliveryChecks deliveryChecks) {
+      return new ApproveProposalHandler(proposals, unitOfWork, deliveryChecks);
+   }
+
+   @Produces
+   @Singleton
+   DeliveryChecks deliveryChecks() {
+      return new ParsedDeliveryChecks();
+   }
+
+   @Produces
+   @Singleton
+   PreviewDeliveryHandler previewDelivery(ProposalRepository proposals, DeliveryChecks deliveryChecks) {
+      return new PreviewDeliveryHandler(proposals, deliveryChecks);
+   }
+
+   @Produces
+   @Singleton
+   CheckDeliveryHandler checkDelivery(ProposalRepository proposals, DeliveryChecks deliveryChecks) {
+      return new CheckDeliveryHandler(proposals, deliveryChecks);
+   }
+
+   @Produces
+   @Singleton
+   EditPullRequestDescriptionHandler editPullRequestDescription(ProposalRepository proposals, UnitOfWork unitOfWork) {
+      return new EditPullRequestDescriptionHandler(proposals, unitOfWork);
    }
 
    @Produces

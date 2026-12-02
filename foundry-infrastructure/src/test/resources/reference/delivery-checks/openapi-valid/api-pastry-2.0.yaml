@@ -1,0 +1,11 @@
+openapi: 3.0.3
+paths:
+  /pastry:
+    get:
+      operationId: listPastries
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array

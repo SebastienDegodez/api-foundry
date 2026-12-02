@@ -7,6 +7,8 @@ import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.shared.Language;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Listens to what a proposal tells about itself and builds the description of
@@ -28,6 +30,6 @@ final class PullRequestDescriptionBuilder implements ProposalDescription {
 
    PullRequestDescription build(Language language) {
       return new PullRequestDescription(language, content.subject(),
-            content.files().stream().map(ProposedFile::path).toList(), itemCount);
+            content.files().stream().map(ProposedFile::path).toList(), itemCount, List.of(), Optional.empty());
    }
 }

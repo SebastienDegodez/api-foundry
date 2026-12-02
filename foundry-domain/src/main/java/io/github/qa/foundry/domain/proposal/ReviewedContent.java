@@ -22,12 +22,20 @@ final class ReviewedContent {
       material.accept(key);
    }
 
-   void approve() {
+   void approve(CheckReport report) {
       int pending = material.pendingCount();
       if (pending > 0) {
          throw new ApprovalRefused(pending);
       }
-      approval.approve();
+      approval.approve(report);
+   }
+
+   DeliveryCandidate deliveryCandidate() {
+      return approval.candidate();
+   }
+
+   void editPullRequestDescription(PullRequestText text) {
+      approval.edit(text);
    }
 
    ApprovedSnapshot approvedSnapshot() {

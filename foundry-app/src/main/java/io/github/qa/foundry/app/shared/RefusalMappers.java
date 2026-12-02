@@ -1,5 +1,10 @@
 package io.github.qa.foundry.app.shared;
 
+import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
+import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
+import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
+import io.github.qa.foundry.domain.shared.Language;
+import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.domain.design.ContractWithoutOperation;
 import io.github.qa.foundry.domain.design.DuplicateOperation;
@@ -88,6 +93,35 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> teamSpaceNotChosen(TeamSpaceNotChosen refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "TeamSpaceNotChosen", CallerTeamSpace.HEADER));
+   }
+
+   /**
+    * A failed check of E1.10 blocks the approval (P-I5): the message names each
+    * failed check and what it found, in the person's language.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> deliveryBlocked(DeliveryBlocked refusal, HttpHeaders headers) {
+      Language language = Messages.of(headers);
+      String failed = refusal
+            .failed().stream().map(
+                  result -> Messages.text(language, "check." + result.check().code()) + " — "
+                        + result.findings().stream()
+                              .map(finding -> Messages.text(language, "finding." + finding.reason().code(),
+                                    finding.path(), finding.detail()))
+                              .collect(Collectors.joining("; ")))
+            .collect(Collectors.joining(" ; "));
+      return answer(409, Messages.refusal(headers, "DeliveryBlocked", failed));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pullRequestDescriptionFrozen(PullRequestDescriptionFrozen refusal,
+         HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "PullRequestDescriptionFrozen"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pullRequestTitleMissing(PullRequestTitleMissing refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "PullRequestTitleMissing"));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

@@ -3,15 +3,22 @@ package io.github.qa.foundry.application.proposal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.qa.foundry.application.proposal.api.CheckDelivery;
+import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.query.PreviewDelivery;
+import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -51,6 +58,9 @@ class AbsentProposalTest {
    private static final UnitOfWork NOTHING_COMMITTED = proposal -> {
       throw new AssertionError("nothing is committed for an absent proposal");
    };
+   private static final DeliveryChecks NOTHING_CHECKED = candidate -> {
+      throw new AssertionError("nothing is checked for an absent proposal");
+   };
 
    static Stream<Arguments> useCases() {
       ReviewItemKey key = new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"));
@@ -59,8 +69,17 @@ class AbsentProposalTest {
                   attempt(() -> new AcceptItemHandler(NO_PROPOSAL, NOTHING_COMMITTED)
                         .handle(new AcceptItem(ABSENT, TEAM_SPACE, key)))),
             Arguments.of("ApproveProposal",
-                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED)
+                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_CHECKED)
                         .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
+            Arguments.of("EditPullRequestDescription",
+                  attempt(() -> new EditPullRequestDescriptionHandler(NO_PROPOSAL, NOTHING_COMMITTED)
+                        .handle(new EditPullRequestDescription(ABSENT, TEAM_SPACE, "foundry: examples", "")))),
+            Arguments.of("PreviewDelivery",
+                  attempt(() -> new PreviewDeliveryHandler(NO_PROPOSAL, NOTHING_CHECKED)
+                        .handle(new PreviewDelivery(ABSENT, TEAM_SPACE)))),
+            Arguments.of("CheckDelivery",
+                  attempt(() -> new CheckDeliveryHandler(NO_PROPOSAL, NOTHING_CHECKED)
+                        .handle(new CheckDelivery(ABSENT.value(), TEAM_SPACE)))),
             Arguments.of("RetrieveProposal", attempt(
                   () -> new RetrieveProposalHandler(NO_PROPOSAL).handle(new RetrieveProposal(ABSENT, TEAM_SPACE)))),
             Arguments.of("DownloadExamplesArchive",

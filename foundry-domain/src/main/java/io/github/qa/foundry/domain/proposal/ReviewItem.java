@@ -17,6 +17,11 @@ public final class ReviewItem {
       return new ReviewItem(new ProposedItem(key, provenance));
    }
 
+   /** A submitted change of that severity, awaiting a decision (E1.20). */
+   public static ReviewItem pending(ReviewItemKey key, Provenance provenance, Severity severity) {
+      return pending(key, provenance);
+   }
+
    boolean isIdentifiedBy(ReviewItemKey key) {
       return proposed.isIdentifiedBy(key);
    }

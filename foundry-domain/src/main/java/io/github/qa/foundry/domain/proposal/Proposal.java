@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.proposal;
 
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Aggregate root of Proposal and decision (E1.5): the files a person decides
@@ -40,9 +41,18 @@ public final class Proposal {
     */
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
          List<ReviewItem> items, List<Notice> notices, List<ProposalNote> notes) {
+      return submit(id, teamSpaceId, new DeliveryCandidate(content, Optional.empty()), items, notices, notes);
+   }
+
+   /**
+    * Creates a proposal from a submission that gives the contract its content is
+    * designed from, for the checks of E1.10.
+    */
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, DeliveryCandidate candidate,
+         List<ReviewItem> items, List<Notice> notices, List<ProposalNote> notes) {
       return new Proposal(new ProposalIdentity(id, teamSpaceId),
             new ReviewedContent(new ReviewMaterial(new ReviewItems(items),
-                  new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(content)));
+                  new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(candidate)));
    }
 
    /**
@@ -69,10 +79,24 @@ public final class Proposal {
 
    /**
     * A person approves the whole proposal: refused while an item awaits a decision
-    * (P-I1); freezes the approved snapshot (P-I2).
+    * (P-I1), then while a check of the report failed (P-I5); freezes the approved
+    * snapshot (P-I2).
     */
-   public void approve() {
-      reviewed.approve();
+   public void approve(CheckReport report) {
+      reviewed.approve(report);
+   }
+
+   /** What the checks of E1.10 read before anything leaves Foundry. */
+   public DeliveryCandidate deliveryCandidate() {
+      return reviewed.deliveryCandidate();
+   }
+
+   /**
+    * A person rewrites the title and body of the pull request before approval
+    * (E1.10, P-I6).
+    */
+   public void editPullRequestDescription(PullRequestText text) {
+      reviewed.editPullRequestDescription(text);
    }
 
    /** The approved snapshot, the only source of a download (P-I2). */

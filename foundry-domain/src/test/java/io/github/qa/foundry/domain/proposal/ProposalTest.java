@@ -9,6 +9,7 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,8 @@ class ProposalTest {
          new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
          new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))),
          new CoverageReport(List.of()));
+   private static final CheckReport ALL_PASSED = new CheckReport(
+         Arrays.stream(DeliveryCheck.values()).map(CheckResult::passed).toList());
 
    @Test
    void tellsTheNotesItsProducerReportsAboutTheWholeProposal() {
@@ -88,7 +91,7 @@ class ProposalTest {
       proposal.describeTo(before);
 
       proposal.accept(READ_PASTRY);
-      proposal.approve();
+      proposal.approve(ALL_PASSED);
       Description after = new Description();
       proposal.describeTo(after);
 
@@ -101,7 +104,7 @@ class ProposalTest {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.accept(READ_PASTRY);
 
-      proposal.approve();
+      proposal.approve(ALL_PASSED);
 
       ApprovedSnapshot snapshot = proposal.approvedSnapshot();
       assertEquals(new ArchiveName("api-pastry-2.0-examples.zip"), snapshot.archiveName());
