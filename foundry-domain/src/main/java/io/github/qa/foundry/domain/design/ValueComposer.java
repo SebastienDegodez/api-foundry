@@ -52,7 +52,7 @@ final class ValueComposer {
       if (names.isEmpty() && resolution.requiredOnly()) {
          recorder.note(field.path(), ValueNote.NO_REQUIRED_FIELD);
       }
-      Map<String, ExampleValue> declared = field.enclosing().flatMap(JsonText::members)
+      Map<String, ExampleValue> declared = contractExample(field).flatMap(JsonText::members)
             .<Map<String, ExampleValue>>map(members -> members).orElse(Map.of());
       String members = names.stream()
             .flatMap(name -> properties.schema(name)
@@ -63,15 +63,23 @@ final class ValueComposer {
    }
 
    /**
-    * An array of its items' values: one per element of the enclosing declared
-    * example, else one; an empty array without item schema or item value.
+    * An array of its items' values: one per element of the declared example, else
+    * one; an empty array without item schema or item value.
     */
    private ExampleValue array(ValueField field, Optional<SchemaSpec> items) {
-      List<Optional<ExampleValue>> declared = field.enclosing().flatMap(JsonText::elements)
+      List<Optional<ExampleValue>> declared = contractExample(field).flatMap(JsonText::elements)
             .map(elements -> elements.stream().map(Optional::of).toList()).orElse(List.of(Optional.empty()));
       String elements = items.map(schema -> IntStream.range(0, declared.size())
             .mapToObj(index -> resolve(field.element(index, schema, declared.get(index)))).flatMap(Optional::stream)
             .map(ExampleValue::json).collect(Collectors.joining(","))).orElse("");
       return new ExampleValue("[" + elements + "]");
+   }
+
+   /**
+    * The value the contract declares for a composite field, whose members or
+    * elements it gives: the enclosing declared example, else the schema's own.
+    */
+   private static Optional<ExampleValue> contractExample(ValueField field) {
+      return field.enclosing().or(() -> field.schema().declared().first());
    }
 }

@@ -22,7 +22,8 @@ final class NumberValues {
    }
 
    /**
-    * A value within the range as JSON; none for another type or an empty range.
+    * A value within the range as JSON; none for another type, an empty range or a
+    * step that is not positive.
     */
    static Optional<String> within(SchemaSpec schema, Random random) {
       SchemaType type = schema.type();
@@ -32,7 +33,7 @@ final class NumberValues {
          return Optional.empty();
       }
       BigDecimal step = range.multipleOf().orElse(integer ? BigDecimal.ONE : CENT);
-      if (integer && step.stripTrailingZeros().scale() > 0) {
+      if (step.signum() <= 0 || integer && step.stripTrailingZeros().scale() > 0) {
          return Optional.empty();
       }
       Optional<BigInteger> lowest = range.minimum().map(bound -> lowest(bound, step));

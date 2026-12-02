@@ -11,6 +11,8 @@ import java.util.stream.IntStream;
  * literals, repetitions and anchors. Each choice is drawn from the random.
  */
 final class PatternParser {
+   private static final int LONGEST_TEXT = 10 * Repetition.LONGEST;
+
    private final PatternCursor cursor;
    private final Random random;
 
@@ -81,10 +83,19 @@ final class PatternParser {
    }
 
    private PatternNode repeated(PatternNode atom) {
-      return Repetition.read(cursor)
-            .<PatternNode>map(
-                  repetition -> text -> IntStream.range(0, repetition.count(random)).forEach(time -> atom.write(text)))
-            .orElse(atom);
+      return Repetition.read(cursor).<PatternNode>map(repetition -> text -> IntStream.range(0, repetition.count(random))
+            .forEach(time -> withinLongest(atom, text))).orElse(atom);
+   }
+
+   /**
+    * Writes the part, refused once the text is longer than an example needs
+    * ({@value #LONGEST_TEXT} characters): nested repetitions multiply.
+    */
+   private static void withinLongest(PatternNode atom, StringBuilder text) {
+      if (text.length() > LONGEST_TEXT) {
+         throw new UnsupportedPattern();
+      }
+      atom.write(text);
    }
 
    private PatternNode oneOf(String choices) {

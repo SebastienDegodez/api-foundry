@@ -157,6 +157,16 @@ class FormatGeneratorsTest {
             generate(new Seed("4211"), ValueLanguage.FR, "code", withPattern(pattern)), pattern));
    }
 
+   @Test
+   void aRepetitionTooLongForAnExampleIsBoundedOrGivesNoValue() {
+      Seed seed = new Seed("4211");
+
+      assertTrue(text(seed, ValueLanguage.FR, "code", withPattern("^a{0,2147483647}$")).matches("a{0,1000}"));
+      assertTrue(text(seed, ValueLanguage.FR, "code", withPattern("^[0-9]{2,2000000000}$")).matches("\\d{2,1000}"));
+      List.of("a{1001}", "(?:(?:(?:a{1000}){1000}){1000}){1000}").forEach(pattern -> assertEquals(Optional.empty(),
+            generate(seed, ValueLanguage.FR, "code", withPattern(pattern)), pattern));
+   }
+
    static Stream<Arguments> ranges() {
       return Stream.of(Arguments.of("number", "0.01", false, "999.99", false, null),
             Arguments.of("number", "0", true, "10", true, "2.5"),
@@ -211,6 +221,15 @@ class FormatGeneratorsTest {
       assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "n", number("integer", empty)));
       assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "n", number("integer", fractional)));
       assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "n", number("boolean", empty)));
+   }
+
+   @Test
+   void aStepThatIsNotPositiveGivesNoValue() {
+      List.of("0", "-0.5")
+            .forEach(step -> assertEquals(Optional.empty(),
+                  generate(new Seed("4211"), ValueLanguage.FR, "amount", number("number",
+                        new NumericRange(bound("1", false), bound("10", false), Optional.of(new BigDecimal(step))))),
+                  step));
    }
 
    @Test
