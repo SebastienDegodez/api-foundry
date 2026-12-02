@@ -10,12 +10,13 @@ timeline
   section Command
     SubmitProposal : from Test design
     AcceptItem : a person accepts one example
+    RejectItem : a person rejects one example with a reason
     ApproveProposal : a person approves the whole proposal
     RetrieveProposal : Query, raises no event
     DownloadExamplesArchive : Query, raises no event
   section Event
     ProposalSubmitted
-    ProposalItemAccepted
+    ProposalItemDecided : accepted or rejected, journaled
     ProposalApproved
   section Read Model
     ProposalReview : files, items, decisions, pending count, approval
@@ -24,7 +25,7 @@ timeline
 
 ## Rules
 
-- **Absent proposal.** `AcceptItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
+- **Absent proposal.** `AcceptItem`, `RejectItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
 - **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
 
 ## Submit a proposal
@@ -49,13 +50,27 @@ Trigger: a person reviewing the proposal (E1.13).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey` |
-| State change | Domain Event | `ProposalItemAccepted` | `ProposalId: ProposalId`, `Item: ReviewItemKey` |
+| Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer` |
+| State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Accepted` |
 | Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
 
-Refusals: an item the proposal does not hold returns the error result `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`.
+Refusals: an item the proposal does not hold returns the error result `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`. Neither changes state nor raises an event.
 
 Observed: `ProposalReview.Items[].Decision` = `Accepted`, `ProposalReview.PendingCount`.
+
+## Reject an item
+
+Trigger: a person reviewing the proposal rejects one item, with a reason (E1.13).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `RejectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Reason: DecisionReason` |
+| State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Rejected` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
+
+A rejected item is decided: it no longer counts as pending (P-I1). Its example stays in the proposed files; removing it from what is delivered comes with the review screen. Refusals: those of [Accept an item](#accept-an-item).
+
+Observed: `ProposalReview.Items[].Decision` = `Rejected`, `ProposalReview.PendingCount`.
 
 ## Approve a proposal
 
@@ -78,7 +93,7 @@ Trigger: a person opening the proposal.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote, Scenario: ScenarioProvenance?)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)`, `Notes: list of ProposalNote (Reason: text, Parameters: list of text)` |
+| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted \| Rejected, Values: list of ValueProvenance, Notes: list of ItemNote, Scenario: ScenarioProvenance?)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)`, `Notes: list of ProposalNote (Reason: text, Parameters: list of text)` |
 
 Fields added by features: `Items[].Algorithm` and `Uncovered` ([boundary values and partitions](../boundary-values-and-partitions/README.md)), `Items[].Values` and `Items[].Notes` ([value resolution](../value-resolution/README.md)), `Items[].Scenario` ([Gherkin scenarios](../gherkin-scenarios/README.md)), `Notices` ([declared errors](../declared-errors/README.md)), `Notes` ([team dictionaries](../team-dictionaries/README.md)).
 
@@ -105,7 +120,8 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #55 |
-| Accept an item | #23 (E1.5, E1.13) |
+| Accept an item | #23 (E1.5, E1.13); reviewer added by #59 |
+| Reject an item | #59 AC-01 (E1.13) |
 | Approve a proposal | #23 AC-02, AC-03 (E1.5) |
 | Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
 | Download the examples archive | #23 AC-02 (E1.5) |

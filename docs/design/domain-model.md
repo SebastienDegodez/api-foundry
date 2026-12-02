@@ -61,7 +61,7 @@ Deliberate non-contexts:
 - **Examples and Arazzo workflows are one context.** `state.transitions` produces both (§8), and E3.4 and E3.8 constrain the examples themselves.
 - **OTLP and HAR reception is an anticorruption layer**, not a context: it translates spans into exchanges (E2.7) and applies 429/503 backpressure (E2.1).
 - **AI is a port, not a context.** It has no domain invariant; the only domain data, enabled providers, belongs to Team spaces (E4.5).
-- **The decision journal is an append-only projection** of `Proposal` decisions, not an aggregate (E1.13, §11 Audit).
+- **The decision journal** is decided ([proposal.md](../architecture/proposal.md) § Decision journal): an append-only log, not an aggregate (E1.13, §11 Audit).
 
 ## Context map
 
@@ -146,7 +146,7 @@ Rules (Vernon): an aggregate exists only to protect a transactional invariant; i
 Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with `ProposalId` and `TeamSpaceId`, its `ReviewItem` entities with a `Decision`, approval refused while an item awaits a decision, and the `ApprovedSnapshot` that alone feeds the ZIP. Still proposed:
 
 - **Root:** optional `ManagedApiId`, `ProposalKind` (examples, workflows, contract fix, audit fix, memory promotion, dictionary edit), revision number.
-- **Inside:** `FileChange` (path, diff, reasons); `ReviewItem` score and AI flag; `Decision` verdicts beyond acceptance, author as a user or `rule:<id>`, time; `CheckReport`; `PullRequestDescription`; the snapshot's revision and content hash.
+- **Inside:** `FileChange` (path, diff, reasons); `ReviewItem` score and AI flag; `Decision` correction, author as `rule:<id>` (acceptance and rejection with their reviewer and time are decided); `CheckReport`; `PullRequestDescription`; the snapshot's revision and content hash.
 - **Typed provenance.** A generated item cites its `AlgorithmRef` (id and version) and the origin of each value (E1.8, E1.12) inside its `GenerationManifest`; a human edit (dictionary, threshold) cites its author. No algorithm is invented for human changes.
 - **Invariants:**
   - approval requires passing checks on the current revision (E1.10);
@@ -205,7 +205,6 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 | --- | --- | --- |
 | `ArazzoWorkflow` | Deterministic output with construction invariants only; the repository holds the truth | Value objects built by `WorkflowComposer`; persisted as `Proposal` review items (`Example` and `ExampleSet` are decided value objects, [design.md](../architecture/design.md)) |
 | `Exchange` | High-volume immutable fact without lifecycle | Append-only `ExchangeLog` with retention (§11, H3) |
-| `DecisionLog` | Mirrors `Proposal` decisions | Append-only projection (E1.13) |
 | `AuditReport`, `Coverage` | Computed results | Value objects and projections |
 | `AiEngine` | No business rule | `ValueSuggestionPort` and adapters |
 
@@ -254,7 +253,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `CorrectItem`, `RejectItem` | QA, contract owner | `Proposal` | Decision recorded; a correction creates a new revision and invalidates checks (`SubmitProposal`, `AcceptItem` and `ApproveProposal` are decided, [proposal.md](../architecture/proposal.md)) | E1.13, E5.1, E5.5 |
+| `CorrectItem` | QA, contract owner | `Proposal` | Decision recorded; a correction creates a new revision and invalidates checks (`SubmitProposal`, `AcceptItem`, `RejectItem` and `ApproveProposal` are decided, [proposal.md](../architecture/proposal.md)) | E1.13, E5.1, E5.5 |
 | `ApplyAutoDecisionPolicy` | Engine | `Proposal` | Automatic acceptance above the threshold when a team rule allows it | E4.3, E4.6 |
 | `RevertAutoDecision` | QA | `Proposal` | Automatic decision reverted; approval withdrawn | E4.3 |
 | `RunPreDeliveryChecks` | Engine, CLI | `Proposal` | Valid OpenAPI, APIExamples valid against `v1alpha1`, operation keys match the contract, no secret, AI file flagged, compatibility | E1.10, E1.14 |
@@ -314,7 +313,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | --- | --- | --- | --- | --- |
 | `GetProposal` | QA, contract owner | Diff, reasons, checks, description, beyond the files, items and decisions `RetrieveProposal` returns ([proposal.md](../architecture/proposal.md)) | Repository | E1.10, E5.1 |
 | `ListPendingDecisions` | All | Items awaiting a decision in the space | Projection | E1.13, E5.1 |
-| `GetDecisionJournal` | All, audit | Who accepted, corrected, or rejected what and when; automatic decisions; AI calls | Append-only projection | E1.13, E4.3, §11 |
+| `GetDecisionJournal` | All, audit | Beyond the human decisions `ListDecisions` returns ([proposal.md](../architecture/proposal.md) § Decision journal): corrections, automatic decisions, AI calls | Append-only log | E1.13, E4.3, §11 |
 | `GetCoverageReport` | CLI, QA | Coverage by operation and technique; CLI exit code | Computed from the generation in the CLI; projection for the UI | E1.6, E5.2 |
 | `GetTransitionCoverage` | QA | Covered transitions over possible transitions | Computed | E3.5 |
 | `GetAuditReport` | Contract owner, CLI | Explained findings, SARIF | Computed | E1.9, E1.19 |
@@ -334,7 +333,7 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | --- | --- | --- |
 | Test design | `ExamplesGenerated`, `WorkflowsComposed` | Coverage |
 | Contract governance | `ManagedApiRegistered`, `PrimarySourceDesignated`, `ContractUpdateModeChanged`, `ContractAudited` | Traffic, Divergences, Coverage |
-| Proposal and decision | `ProposalItemCorrected`, `ProposalItemRejected`, `ProposalItemAutoAccepted`, `AutoDecisionReverted`, `PreDeliveryChecksPassed`, `PreDeliveryChecksFailed`, `ProposalAbandoned` (`ProposalSubmitted`, `ProposalItemAccepted`, `ProposalApproved`: [event model](../domain/event-model/proposal.md)) | Delivery, decision journal, Divergences, Team context, Coverage |
+| Proposal and decision | `ProposalItemCorrected`, `ProposalItemAutoAccepted`, `AutoDecisionReverted`, `PreDeliveryChecksPassed`, `PreDeliveryChecksFailed`, `ProposalAbandoned` (`ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved`: [event model](../domain/event-model/proposal.md)) | Delivery, decision journal, Divergences, Team context, Coverage |
 | Delivery | `PullRequestOpened`, `DeliveryFailed` | Proposal, decision journal |
 | Team spaces | `TeamSpaceCreated`, `TrafficTokenIssued`, `TrafficTokenRevoked`, `AiProviderSelected`, `AiProviderEnabled`, `AiProviderDisabled` | Traffic, Test design |
 | Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `PathTemplateProposed`, `PathTemplateConfirmed`, `PathTemplateCorrected`, `ObservedCasesConsolidated`, `ObservedValueCollected` | Test design, Divergences, Team context, Coverage |
