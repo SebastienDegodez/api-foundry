@@ -23,5 +23,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Contracts read in git repositories](repository-contracts/README.md) | Test design, Team context |
 | [Pull request delivery](pull-request-delivery/README.md) | Proposal and decision, Team context |
 | [Pipeline generation](pipeline-generation/README.md) | Proposal and decision, Test design |
+| [First launch](first-launch/README.md) | Team context, Test design |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

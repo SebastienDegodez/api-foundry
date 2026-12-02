@@ -2,7 +2,7 @@
 
 Context: Team context (`teamcontext`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/teamcontext.md](../domain/event-model/teamcontext.md), an index of the features (one folder each).
 
-Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7), in story #16 the examples mode (key `examples`, E1.16) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation), in story #18 the section `gherkin` of `.foundry/mappings.yaml` (E1.3, §14), in story #55 the content of those dictionaries (E1.1); everything it reads belongs to one team space.
+Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. The one write is the first launch of a stand-alone team space (story #64, E5.6): it records the person's choices in that same folder, once per launch, with no invariant across successive changes, so it needs no aggregate either. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7), in story #16 the examples mode (key `examples`, E1.16) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation), in story #18 the section `gherkin` of `.foundry/mappings.yaml` (E1.3, §14), in story #55 the content of those dictionaries (E1.1); everything it reads belongs to one team space.
 
 ## Where the team folder comes from
 
@@ -20,6 +20,13 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `PrLanguage` | `domain.teamcontext` | one of `fr`, `en` | The languages of PRD §11 Languages; `en` when the configuration names none. Any other value is refused with `PrLanguageNotSupported`. | §11 Languages |
 | `DictionaryName` | `domain.teamcontext` | the dictionary file name (`iban-fr.csv`) | Not blank. | §10, §11 Isolation |
 | `TeamDictionary` | `domain.teamcontext` | its `DictionaryName`, the field it targets (`name`), its values as text in file order | A field that is not blank and at least one value, else `DictionaryNotReadable` naming the file (story #55). | E1.1, §10 |
+| `TeamSetup` | `domain.teamcontext` | the `ContractSource` and the `DeliveryPlan` chosen at the first launch | Answers whether the space works without Microcks and whether its delivery needs the GitHub App. | E5.6 |
+| `ContractSource` | `domain.teamcontext` | the `RepositoryName` (shared kernel) and the `ContractFilePattern` (shared kernel) of the team's contracts | Both valid, by their own rules. | E5.6, E1.1 |
+| `DeliveryPlan` | `domain.teamcontext` | the `DeliveryChannel` and, when connected, the `MicrocksLink` | Without a `MicrocksLink`, the space works without Microcks. | E5.6 |
+| `DeliveryChannel` | `domain.teamcontext` | one of `pull-requests`, `zip` | Any other value is refused with `DeliveryChannelNotSupported`; only `pull-requests` requires the GitHub App. | E5.6, E1.5 |
+| `MicrocksLink` | `domain.teamcontext` | the Microcks address and its `ServiceAccount` | An absolute `http` or `https` URL, else `MicrocksAddressInvalid`. | E5.6 |
+| `ServiceAccount` | `domain.teamcontext` | the name of Microcks' read-only service account (`foundry-reader`) | Not blank, else `MicrocksAddressInvalid`. | E5.6 |
+| `SetupState` | `domain.teamcontext` | one of first launch (no `config.yaml`), set up (a `config.yaml` written by a first launch), configured in the repository (a `config.yaml` without the key `setup`) | A first launch runs only in the first two states, else `TeamSpaceConfiguredInRepository`. | E5.6, §10 |
 | `GherkinMappings` | `domain.teamcontext` | the section `gherkin` of `.foundry/mappings.yaml`: its `scenarios` (each a `ref` and an `operation`) and its `steps` (each a `pattern` and an `operation`), as `GherkinMapping` values in file order | Each `GherkinMapping` has a non-blank source (the `ref` or the `pattern`) and an `OperationKey`. No section, or no file: no mapping (tags still link). | E1.3, §10, §14 |
 
 ## Use cases
@@ -32,6 +39,9 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `RetrieveGenerationSettings` | Query (published), Read Model `GenerationSettings` | `application.teamcontext.api` | `TeamFolder` | E1.1, E1.7, E1.16, §9 (stories #16, #55) |
 | `RepositoryAccess` | Query (published): whether a team space may reach a repository | `application.teamcontext.api` | `TeamRepositories` | E1.1, E1.5, §11 Isolation |
 | `RetrieveGherkinMappings` | Query (published), Read Model `MappedScenarios` | `application.teamcontext.api` | `TeamMappings` | E1.3, §14 (story #18) |
+| `RetrieveTeamSetup` | Query, Read Model `SetupOverview` | `application.teamcontext.query` | `TeamSetups` | E5.6 (story #64) |
+| `SetUpTeamSpace` | Command, Domain Event `TeamSpaceSetUp` (recorded in the team folder), Read Model `SetupOverview` | `application.teamcontext.command` | `TeamSetups` | E5.6, §10 (story #64) |
+| `RepositoryDeclaration` | Query (published): whether a team space may read a repository, allowed or about to be named at its first launch | `application.teamcontext.api` | `TeamRepositories`, `TeamSetups` | E5.6, §11 Isolation (story #64) |
 
 Each takes the `TeamSpaceId` of the caller and reads only that team space's folder: the content of another team space is never reachable through them (AC-01).
 
@@ -55,6 +65,10 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | `SeedMissing` | `TeamConfiguration` | file `.foundry/config.yaml`, key `seed` | « graine manquante dans .foundry/config.yaml (clé « seed ») » — story #32, example 3, with the key named (AC-03) |
 | `PrLanguageNotSupported` | `PrLanguage` | the value read | names the supported languages, `fr` and `en` |
 | `ExamplesModeNotSupported` | `ExamplesMode` | the value read | names the supported modes, `required-only` and `complete` |
+| `TeamSpaceConfiguredInRepository` | `SetupState` | none | HTTP 409. « this team space is configured in its repository (.foundry/config.yaml): its first launch is over » |
+| `DeliveryChannelNotSupported` | `DeliveryChannel` | the value read | HTTP 400. names the supported deliveries, `pull-requests` and `zip` |
+| `MicrocksAddressInvalid` | `MicrocksLink`, `ServiceAccount` | the value read | HTTP 400. « Microcks needs an http or https URL and a service account » |
+| `ContractFilePatternInvalid` | `ContractFilePattern` (shared kernel) | the value read | HTTP 400. « {0} is not a pattern of contract files, such as **/openapi.{yaml,json} » |
 | `DictionaryNotReadable` | `TeamDictionary`, and `TeamFolder` while it reads a file | the dictionary file name | HTTP 422. « dictionary {0} not readable in .foundry/dictionaries: a field name, then one value per line or list item »; French text « dictionnaire {0} illisible dans .foundry/dictionaries : un nom de champ, puis une valeur par ligne ou par élément de liste » |
 
 ## Gateway
@@ -64,6 +78,8 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | `TeamFolder` | Application, `application.teamcontext.port` | « Read the `.foundry/` folder of this team space: its configuration, the names of its dictionaries, their content. » No file-system or YAML type in its signature. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/config.yaml` with Jackson YAML (keys `seed`, `prLanguage`, `examples`) and lists the `.csv`, `.yaml` and `.yml` files of `dictionaries/` in name order. Dictionary content, UTF-8 (story #55): a CSV has one column, its first non-blank line the targeted field, each next non-blank line one value, trimmed, a value between double quotes taken without them (`""` for a quote); a YAML file is a mapping of one key, the targeted field, to a list of scalars, an empty item (`~`, `null` or nothing) skipped like a blank CSV line. Any other shape (several columns, a plain list, several keys, a nested value, an alias `*name`) or a file that is not UTF-8 text is refused with `DictionaryNotReadable`. A team space reaches only its own folder: the `TeamSpaceId` is a slug (`domain.shared`), so no path can leave the directory, and a dictionary whose real path leaves `<directory>/<team space>/` (a symbolic link to another team's file or folder, §11 Isolation) is refused with `DictionaryNotReadable`. |
 | `TeamRepositories` | Application, `application.teamcontext.port` | « Which repositories does this team space allow? » Returns `AllowedRepositories` (`domain.teamcontext`, a first-class collection of `RepositoryName`, shared kernel), none by default. Test design asks before reading a contract in a repository, Proposal and decision before opening a pull request, both through `RepositoryAccess`, before any forge is asked. | `infrastructure.filesystem` (`FileSystemTeamFolder`): the key `repositories` of `config.yaml`, by forge, `repositories: {github: [payments/order-api], azure-devops: [contoso/Payments/order-api]}`; a forge Foundry does not know, or a name that is not one of its repositories, allows nothing. |
 | `TeamMappings` | Application, `application.teamcontext.port` | « Read the Gherkin mappings of this team space. » Returns `GherkinMappings`. A gateway of its own, beside `TeamFolder`, because only the Gherkin generation reads `mappings.yaml`; the flow → contract section (E2.4) will be read by the same gateway. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/mappings.yaml` with Jackson YAML, section `gherkin`, lists `scenarios` (`ref`, `operation`) and `steps` (`pattern`, `operation`); an entry without its source or its operation links nothing, so its scenarios show as uncovered. |
+
+| `TeamSetups` | Application, `application.teamcontext.port` | « In which state is this team space's setup, what did its first launch choose, record these choices. » Returns `SetupState` and `TeamSetup`; takes a `TeamSetup` to record. | `infrastructure.filesystem.FileSystemTeamSetups`: reads and writes `<directory>/<team space>/.foundry/config.yaml` with Jackson YAML, keeping every key it does not write. It writes the key `setup` (`contracts: {forge, repository, files}`, `delivery`, `microcks: {url, serviceAccount}` or `skipped`, `traffic: skipped`, `ai: none`), adds the repository under `repositories.<forge>`, and writes `seed: <team space>` when there is no seed. Microcks skipped and no `mappings.yaml`: writes one with an empty `traffic` section and a comment naming `service.name`. The `TeamSpaceId` is a slug, so no path leaves the directory. |
 
 ## Components
 
@@ -87,4 +103,17 @@ flowchart LR
   RetrieveGherkinMappings[RetrieveGherkinMappings: Query] --> TeamMappings[TeamMappings: Gateway]
   TeamMappings --> GherkinMappings[GherkinMappings: Value Object]
   RetrieveGherkinMappings --> MappedScenarios[MappedScenarios: Read Model]
+  SetUpTeamSpace[SetUpTeamSpace: Command] --> TeamSetups[TeamSetups: Gateway]
+  SetUpTeamSpace --> TeamSpaceSetUp[TeamSpaceSetUp: Domain Event]
+  RetrieveTeamSetup[RetrieveTeamSetup: Query] --> TeamSetups
+  RetrieveTeamSetup --> SetupOverview[SetupOverview: Read Model]
+  SetUpTeamSpace --> SetupOverview
+  TeamSetups --> SetupState[SetupState: Value Object]
+  TeamSetups --> TeamSetup[TeamSetup: Value Object]
+  TeamSetup --> ContractSource[ContractSource: Value Object]
+  TeamSetup --> DeliveryPlan[DeliveryPlan: Value Object]
+  DeliveryPlan --> DeliveryChannel[DeliveryChannel: Value Object]
+  DeliveryPlan --> MicrocksLink[MicrocksLink: Value Object]
+  MicrocksLink --> ServiceAccount[ServiceAccount: Value Object]
+  RepositoryDeclaration[RepositoryDeclaration: Query] --> TeamSetups
 ```
