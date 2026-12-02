@@ -1,0 +1,125 @@
+package io.github.qa.foundry.app.teamcontext;
+
+import io.github.qa.foundry.app.proposal.CallerReviewer;
+import io.github.qa.foundry.app.shared.CallerTeamSpace;
+import io.github.qa.foundry.application.proposal.command.ConfidenceThresholdEdit;
+import io.github.qa.foundry.application.proposal.command.DictionaryEdit;
+import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequest;
+import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
+import io.github.qa.foundry.application.proposal.command.TeamFolderEdit;
+import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
+import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChange;
+import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
+import io.github.qa.foundry.application.proposal.query.TeamFolderChangePreview;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolder;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
+import io.github.qa.foundry.application.teamcontext.query.TeamFolderOverview;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import java.util.Optional;
+import org.jboss.resteasy.reactive.RestResponse;
+
+/**
+ * The caller's team folder as the Context screen edits it (E5.3): its
+ * dictionaries and its confidence threshold, the preview of the pull request of
+ * an edit, and its opening onto a repository the team space allows. Nothing is
+ * written in the team folder: every change leaves as a pull request.
+ */
+@Path("/api/team-folder")
+@Produces(MediaType.APPLICATION_JSON)
+public class TeamFolderResource {
+   private final RetrieveTeamFolderHandler retrieveTeamFolder;
+   private final PreviewTeamFolderChangeHandler previewChange;
+   private final OpenTeamFolderPullRequestHandler openPullRequest;
+   private final CallerTeamSpace caller;
+   private final CallerReviewer reviewer;
+
+   public TeamFolderResource(RetrieveTeamFolderHandler retrieveTeamFolder, PreviewTeamFolderChangeHandler previewChange,
+         OpenTeamFolderPullRequestHandler openPullRequest, CallerTeamSpace caller, CallerReviewer reviewer) {
+      this.retrieveTeamFolder = retrieveTeamFolder;
+      this.previewChange = previewChange;
+      this.openPullRequest = openPullRequest;
+      this.caller = caller;
+      this.reviewer = reviewer;
+   }
+
+   @GET
+   public TeamFolderOverview overview() {
+      return retrieveTeamFolder.handle(new RetrieveTeamFolder(caller.teamSpaceId()));
+   }
+
+   @POST
+   @Path("dictionaries/{name}/preview")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public TeamFolderChangePreview previewDictionary(@PathParam("name") String name, DictionaryInput input) {
+      return preview(new DictionaryEdit(name, text(input)));
+   }
+
+   @POST
+   @Path("dictionaries/{name}/pull-request")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public RestResponse<OpenedPullRequestView> openDictionary(@PathParam("name") String name, DictionaryInput input) {
+      DictionaryInput edited = Optional.ofNullable(input).orElse(new DictionaryInput(null, null, null, null));
+      return open(new DictionaryEdit(name, text(edited)), edited.forge(), edited.repository(), edited.base());
+   }
+
+   @POST
+   @Path("confidence-threshold/preview")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public TeamFolderChangePreview previewThreshold(ThresholdInput input) {
+      return preview(new ConfidenceThresholdEdit(threshold(input)));
+   }
+
+   @POST
+   @Path("confidence-threshold/pull-request")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public RestResponse<OpenedPullRequestView> openThreshold(ThresholdInput input) {
+      ThresholdInput edited = Optional.ofNullable(input).orElse(new ThresholdInput(null, null, null, null));
+      return open(new ConfidenceThresholdEdit(threshold(edited)), edited.forge(), edited.repository(), edited.base());
+   }
+
+   private TeamFolderChangePreview preview(TeamFolderEdit edit) {
+      return previewChange.handle(new PreviewTeamFolderChange(caller.teamSpaceId(), edit, reviewer.reviewer()));
+   }
+
+   private RestResponse<OpenedPullRequestView> open(TeamFolderEdit edit, String forge, String repository, String base) {
+      OpenedPullRequest opened = openPullRequest
+            .handle(new OpenTeamFolderPullRequest(caller.teamSpaceId(), edit, reviewer.reviewer(),
+                  RepositoryBranch.of(Forge.named(Optional.ofNullable(forge).orElse("github")), repository, base)));
+      return RestResponse.ResponseBuilder.<OpenedPullRequestView>created(opened.address())
+            .entity(new OpenedPullRequestView(opened.address().toString(), opened.branch().value())).build();
+   }
+
+   private static String text(DictionaryInput input) {
+      return Optional.ofNullable(input).map(DictionaryInput::text).orElse("");
+   }
+
+   private static String threshold(ThresholdInput input) {
+      return Optional.ofNullable(input).map(ThresholdInput::threshold).orElse("");
+   }
+
+   /**
+    * A dictionary's edited text and, to open its pull request, the repository and
+    * base branch on their forge ({@code github} unless named).
+    */
+   public record DictionaryInput(String text, String forge, String repository, String base) {
+   }
+
+   /**
+    * A confidence threshold as typed and, to open its pull request, the repository
+    * and base branch on their forge ({@code github} unless named).
+    */
+   public record ThresholdInput(String threshold, String forge, String repository, String base) {
+   }
+
+   /** The pull request opened, as JSON: its address and its branch. */
+   public record OpenedPullRequestView(String address, String branch) {
+   }
+}

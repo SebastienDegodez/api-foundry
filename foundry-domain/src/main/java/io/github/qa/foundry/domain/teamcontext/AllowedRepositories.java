@@ -21,6 +21,11 @@ public final class AllowedRepositories {
       return new AllowedRepositories(List.of());
    }
 
+   /** The repositories, in the order the settings name them (E5.3). */
+   public List<RepositoryName> names() {
+      return repositories;
+   }
+
    /** Whether the team space may reach this repository, on this forge. */
    public boolean allows(RepositoryName repository) {
       return repositories.contains(repository);

@@ -1,0 +1,40 @@
+// The Context screen (PRD §19, Contexte; E5.3) as pure functions: what the
+// person reads of the team folder and of the pull request a change would open.
+// Every rule of the change (empty line, threshold range, changed lines) is
+// Foundry's: the screen only shows its answers.
+
+// « 3 values », « 1 value ».
+export function valueCount(label, values) {
+  return values === 1 ? label('ui.context.oneValue') : label('ui.context.valueCount', values);
+}
+
+// A repository the team space allows as the value of an option, and back.
+export function repositoryOption(repository) {
+  return `${repository.forge}:${repository.name}`;
+}
+
+export function chosenRepository(option) {
+  const separator = option.indexOf(':');
+  return { forge: option.slice(0, separator), name: option.slice(separator + 1) };
+}
+
+// The forge as its users name it, on the button that opens the pull request.
+export function forgeName(forge) {
+  return { github: 'GitHub', 'azure-devops': 'Azure DevOps' }[forge] ?? forge;
+}
+
+// One line of the diff, as a unified diff writes it: « + Paris-Brest ».
+export function diffLine(line) {
+  return `${{ ADDED: '+', REMOVED: '-', UNCHANGED: ' ' }[line.kind]} ${line.text}`;
+}
+
+// The class of a diff line, the same as on the delivery preview.
+export function diffKind(line) {
+  return line.kind.toLowerCase();
+}
+
+// The slider and the value next to it show the threshold with two decimals.
+export function thresholdText(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(2) : String(value);
+}

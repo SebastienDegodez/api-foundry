@@ -1,10 +1,10 @@
 <svelte:options customElement={{ tag: 'microcks-foundry', props: { base: { attribute: 'base', type: 'String' } } }} />
 
 <script>
-  // The web component of Foundry (PRD E5.6): the Overview, Generate, Review and
-  // Preview screens of PRD §19, in the language its user chose (E1.21). Every decision
-  // is taken by the HTTP resources, through the same use cases as the CLI
-  // (E5.4): the component holds no business rule.
+  // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
+  // Preview and Context screens of PRD §19, in the language its user chose
+  // (E1.21). Every decision is taken by the HTTP resources, through the same
+  // use cases as the CLI (E5.4): the component holds no business rule.
   import { onMount } from 'svelte';
   import { foundry, proposalPath } from './lib/foundry.js';
   import { labelOf } from './lib/labels.js';
@@ -15,6 +15,7 @@
   import Onboarding from './screens/Onboarding.svelte';
   import { showsWithoutMicrocks } from './lib/setup.js';
   import Overview from './screens/Overview.svelte';
+  import Context from './screens/Context.svelte';
 
   let { base = '' } = $props();
 
@@ -157,6 +158,8 @@
       disabled={!proposal} onclick={() => (screen = 'review')}>
       {label('ui.tab.review')}{#if proposal}<span class="count">{pending}</span>{/if}
     </button>
+    <button type="button" class="tab" aria-current={screen === 'context' ? 'page' : undefined}
+      onclick={() => (screen = 'context')}>{label('ui.tab.context')}</button>
   </nav>
   {/if}
 
@@ -190,6 +193,9 @@
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
         onBack={() => (screen = 'review')} onApprove={approve}
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
+    {/if}
+    {#if screen === 'context'}
+      <Context {api} {label} onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
     {/if}
     <p id="refusal" class="refusal" role="alert">{refusal}</p>
   </main>

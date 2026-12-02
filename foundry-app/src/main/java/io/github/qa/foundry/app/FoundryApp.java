@@ -1,5 +1,11 @@
 package io.github.qa.foundry.app;
 
+import io.github.qa.foundry.app.proposal.MessagesTeamFolderWording;
+import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
+import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
+import io.github.qa.foundry.application.teamcontext.api.ReviseTeamFolder;
+import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
@@ -558,5 +564,41 @@ public class FoundryApp {
    PreparePullRequestDescriptionHandler preparePullRequestDescription(ProposalRepository proposals,
          PullRequestDescriptions descriptions) {
       return new PreparePullRequestDescriptionHandler(proposals, descriptions);
+   }
+
+   /**
+    * The texts of each team space's folder for their edition (E5.3); nothing is
+    * written there.
+    */
+   @Produces
+   @Singleton
+   TeamFolderFiles teamFolderFiles(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamFolder(directory);
+   }
+
+   @Produces
+   @Singleton
+   ReviseTeamFolder reviseTeamFolder(TeamFolderFiles files) {
+      return new ReviseTeamFolder(files);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveTeamFolderHandler retrieveTeamFolder(TeamFolder teamFolder, TeamFolderFiles files,
+         @ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new RetrieveTeamFolderHandler(teamFolder, files, new FileSystemTeamFolder(directory));
+   }
+
+   @Produces
+   @Singleton
+   PreviewTeamFolderChangeHandler previewTeamFolderChange(ReviseTeamFolder revise, PullRequestLanguages languages) {
+      return new PreviewTeamFolderChangeHandler(revise, languages, new MessagesTeamFolderWording());
+   }
+
+   @Produces
+   @Singleton
+   OpenTeamFolderPullRequestHandler openTeamFolderPullRequest(RepositoryAccess access, ReviseTeamFolder revise,
+         PullRequestLanguages languages, PullRequestForge forge) {
+      return new OpenTeamFolderPullRequestHandler(access, revise, languages, new MessagesTeamFolderWording(), forge);
    }
 }
