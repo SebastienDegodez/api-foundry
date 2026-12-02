@@ -19,4 +19,7 @@ public interface PullRequestWording {
 
    /** « Breaking (1) ». */
    String groupHeading(Language language, Severity severity, int changes);
+
+   /** « Cut to fit GitHub: the review page shows every change. » */
+   String truncated(Language language);
 }

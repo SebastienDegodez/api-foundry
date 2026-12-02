@@ -91,6 +91,21 @@ class DeliveryChecksApiIT {
                   "Operation keys match the contract", "No secret", "AI file flagged")));
    }
 
+   // A login API shows a password in its examples: flagged for a look, never
+   // blocking (E1.10)
+   @Test
+   void aPasswordInALoginExampleIsFlaggedAndTheDeliveryGoesThrough() {
+      String proposalId = submit("# login body: {\"login\":\"claire\",\"password\":\"P@ssw0rd!\"}\n" + pastryExamples(),
+            List.of(new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")));
+      accept(proposalId, "GET /pastry", "nominal");
+
+      given().header("Accept-Language", "en").accept(ContentType.JSON).when()
+            .get("/api/proposals/{id}/checks", proposalId).then().statusCode(200).body("deliverable", equalTo(true))
+            .body("checks.find { it.check == 'no-secret' }.outcome", equalTo("flagged"))
+            .body("checks.find { it.check == 'no-secret' }.findings[0].reason", equalTo("SecretSuspected"));
+      given().accept(ContentType.JSON).when().post("/api/proposals/{id}/approval", proposalId).then().statusCode(200);
+   }
+
    // S3_Claire lit une description de PR groupée par gravité et la modifie — end
    // to end: headings of payments-team's language, link of the breaking change
    @Test

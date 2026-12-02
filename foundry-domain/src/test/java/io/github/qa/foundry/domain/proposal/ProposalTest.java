@@ -293,6 +293,22 @@ class ProposalTest {
    }
 
    @Test
+   void writesNoGeneratedDescriptionOnceAPersonEditedIt() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      PullRequestText edited = new PullRequestText("foundry: edited", "edited body");
+      proposal.editPullRequestDescription(edited);
+      PullRequestWriter unusable = unwritten -> {
+         throw new AssertionError("the generated description is not needed");
+      };
+
+      assertEquals(edited, proposal.deliveryCandidate(KEEP_FILES, unusable).content().description());
+      proposal.approve(KEEP_FILES, unusable, ALL_PASSED);
+
+      assertEquals(edited, proposal.approvedSnapshot().description());
+   }
+
+   @Test
    void freezesExactlyTheCandidateTheChecksRead() {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.decide(READ_PASTRY, BY_CLAIRE);

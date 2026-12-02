@@ -61,6 +61,13 @@ public final class DeliveryGates {
          return "Compatible (" + changes + ")";
       }
 
+      @Override
+      public String truncated(Language language) {
+         return french(language)
+               ? "Coupé pour tenir dans GitHub : la page de revue montre chaque changement."
+               : "Cut to fit GitHub: the review page shows every change.";
+      }
+
       private static boolean french(Language language) {
          return language == Language.FRENCH;
       }

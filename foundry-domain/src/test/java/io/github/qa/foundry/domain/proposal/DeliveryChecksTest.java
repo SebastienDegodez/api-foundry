@@ -35,13 +35,62 @@ class DeliveryChecksTest {
             Arguments.of("hook: xoxb-1234567890-abc", "slack-token"),
             Arguments.of("token: github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz", "github-token"),
             Arguments.of("token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjbGFpcmUifQ.c2lnbmF0dXJlLXZhbHVl", "json-web-token"),
-            Arguments.of("Authorization: Bearer 4f9c2a7e1b8d4c3f", "authorization"),
-            Arguments.of("headers:\n  Authorization: Basic Y2xhaXJlOnMzY3IzdA==", "authorization"),
             Arguments.of("key: sk_" + "live_4eC39HqLyjWDarjtT1zdp7dc", "stripe-key"),
             Arguments.of("key: rk_" + "live_4eC39HqLyjWDarjtT1zdp7dc", "stripe-key"),
-            Arguments.of("key: AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q", "google-api-key"),
-            Arguments.of("password: S3cr3t!Pa55", "password"),
-            Arguments.of("\"password\": \"S3cr3t!Pa55\"", "password"));
+            Arguments.of("key: AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q", "google-api-key"));
+   }
+
+   @Test
+   void aRealTokenInAnAuthorizationHeaderStillFails() {
+      CheckResult noSecret = ContentChecks.of(delivered(new ProposedFile(EXAMPLES,
+            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjbGFpcmUifQ.c2lnbmF0dXJlLXZhbHVl"))).get(0);
+
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, EXAMPLES, "json-web-token"),
+            new CheckFinding(FindingReason.SECRET_SUSPECTED, EXAMPLES, "authorization")), noSecret.findings());
+      assertEquals(CheckOutcome.FAILED, noSecret.outcome());
+   }
+
+   /**
+    * Values a login API legitimately shows in its examples: a password, an
+    * {@code Authorization} header, a client secret, an API key. They could be
+    * real, so a person looks at them, but they never block the delivery.
+    */
+   static Stream<Arguments> credentialsInExamples() {
+      return Stream.of(Arguments.of("password: aaaaaaaa", "password"),
+            Arguments.of("{\"login\":\"claire\",\"password\":\"P@ssw0rd!\"}", "password"),
+            Arguments.of("\"password\": \"S3cr3t!Pa55\"", "password"),
+            Arguments.of("Authorization: Bearer abc123", "authorization"),
+            Arguments.of("headers:\n  Authorization: Basic Y2xhaXJlOnMzY3IzdA==", "authorization"),
+            Arguments.of("client_secret: " + "9f86d081884c7d659a2feaa0c55ad015", "client-secret"),
+            Arguments.of("x-api-key: " + "a3f1c2e4b5d6978812345678abcdef90", "api-key"));
+   }
+
+   @ParameterizedTest(name = "{1}")
+   @MethodSource("credentialsInExamples")
+   void aCredentialInAnExamplesFileIsFlaggedWithoutBlocking(String text, String kind) {
+      CheckResult noSecret = ContentChecks.of(delivered(new ProposedFile(EXAMPLES, text))).get(0);
+
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_SUSPECTED, EXAMPLES, kind)), noSecret.findings());
+      assertEquals(CheckOutcome.FLAGGED, noSecret.outcome());
+   }
+
+   @ParameterizedTest(name = "{1}")
+   @MethodSource("credentialsInExamples")
+   void aCredentialInThePullRequestTextFails(String text, String kind) {
+      CheckResult noSecret = ContentChecks
+            .of(new DeliveryContent(content(), new PullRequestText("foundry: examples", text))).get(0);
+
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, "pull-request/body", kind)),
+            noSecret.findings());
+      assertEquals(CheckOutcome.FAILED, noSecret.outcome());
+   }
+
+   @Test
+   void aClientSecretOrApiKeyThatIsNoLongHexValueIsNoFinding() {
+      CheckResult noSecret = ContentChecks
+            .of(delivered(new ProposedFile(EXAMPLES, "client_secret: my-client\nx-api-key: 1234"))).get(0);
+
+      assertEquals(List.of(), noSecret.findings());
    }
 
    @ParameterizedTest(name = "{1}")

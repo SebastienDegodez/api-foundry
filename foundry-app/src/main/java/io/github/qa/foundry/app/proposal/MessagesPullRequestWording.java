@@ -30,4 +30,9 @@ public final class MessagesPullRequestWording implements PullRequestWording {
    public String groupHeading(Language language, Severity severity, int changes) {
       return Messages.text(language, "pr.group." + severity.name().toLowerCase(Locale.ROOT), changes);
    }
+
+   @Override
+   public String truncated(Language language) {
+      return Messages.text(language, "pr.truncated");
+   }
 }
