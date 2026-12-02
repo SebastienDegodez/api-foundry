@@ -1,0 +1,115 @@
+"""Assertions on the rendered Foundry chart (story #8, AC-01 and AC-02; story #32).
+
+Usage: chart_assertions.py <values.yaml> <install.yaml> <no-secret.yaml>
+"""
+import sys
+
+import yaml
+
+failures = []
+
+
+def check(condition, message):
+    if not condition:
+        failures.append(message)
+
+
+def load(path):
+    with open(path, encoding="utf-8") as stream:
+        return [doc for doc in yaml.safe_load_all(stream) if doc]
+
+
+def one(docs, kind):
+    found = [doc for doc in docs if doc["kind"] == kind]
+    check(len(found) == 1, f"expected one {kind}, found {len(found)}")
+    return found[0] if found else {}
+
+
+values_path, install_path, no_secret_path = sys.argv[1:4]
+values = yaml.safe_load(open(values_path, encoding="utf-8"))
+install = load(install_path)
+no_secret = load(no_secret_path)
+
+# AC-01 — Installation par le chart: 2 replicas at 1 CPU and 512 Mi, ingress, ports 4317 and 4318.
+for doc in install:
+    check(doc["metadata"].get("namespace") == "foundry-preprod",
+          f"{doc['kind']} {doc['metadata']['name']} is not in foundry-preprod")
+deployment = one(install, "Deployment")
+spec = deployment.get("spec", {})
+check(spec.get("replicas") == 2, f"replicas: {spec.get('replicas')}")
+pod = spec.get("template", {}).get("spec", {})
+container = (pod.get("containers") or [{}])[0]
+resources = container.get("resources", {})
+for bound in ("requests", "limits"):
+    check(str(resources.get(bound, {}).get("cpu")) == "1", f"{bound}.cpu: {resources.get(bound)}")
+    check(resources.get(bound, {}).get("memory") == "512Mi", f"{bound}.memory: {resources.get(bound)}")
+ports = {port["name"]: port["containerPort"] for port in container.get("ports", [])}
+check(ports == {"http": 8080, "otlp-grpc": 4317, "otlp-http": 4318}, f"container ports: {ports}")
+check(container.get("livenessProbe", {}).get("httpGet", {}).get("path") == "/q/health/live", "liveness probe")
+check(container.get("readinessProbe", {}).get("httpGet", {}).get("path") == "/q/health/ready", "readiness probe")
+check(container.get("securityContext", {}).get("runAsNonRoot") is True, "container must run as non-root")
+
+service = one(install, "Service")
+service_ports = {port["name"]: port["port"] for port in service.get("spec", {}).get("ports", [])}
+check(service_ports == {"http": 8080, "otlp-grpc": 4317, "otlp-http": 4318}, f"service ports: {service_ports}")
+check(service.get("spec", {}).get("sessionAffinity") == "ClientIP", "service session affinity")
+
+ingress = one(install, "Ingress")
+rules = ingress.get("spec", {}).get("rules", [])
+check([rule.get("host") for rule in rules] == ["foundry.preprod.example"], f"ingress hosts: {rules}")
+backend = rules[0]["http"]["paths"][0]["backend"]["service"] if rules else {}
+check(backend == {"name": service["metadata"]["name"], "port": {"name": "http"}}, f"ingress backend: {backend}")
+
+env = {item["name"]: item.get("value") for item in container.get("env", [])}
+check(env.get("FOUNDRY_MICROCKS_URL") == "http://microcks.microcks:8080", f"microcks url: {env}")
+
+# AC-02 — Secrets fournis par des Secrets existants: 1 Secret referenced, 0 secret value rendered or in values.
+check(not [doc for doc in install + no_secret if doc["kind"] == "Secret"], "the chart must not create a Secret")
+volumes = {volume["name"]: volume for volume in pod.get("volumes", [])}
+mounts = {mount["name"]: mount for mount in container.get("volumeMounts", [])}
+secret_volumes = sorted(volume["secret"]["secretName"] for volume in volumes.values() if "secret" in volume)
+check(secret_volumes == ["foundry-github-app", "foundry-oidc"], f"secret volumes: {secret_volumes}")
+
+
+def mounted_secret_file(name, secret_name, key, file, env_name):
+    """An existing Secret's key, mounted read-only, of which Foundry receives only the path."""
+    secret = volumes.get(name, {}).get("secret", {})
+    check(secret.get("secretName") == secret_name, f"{name} secret: {secret}")
+    check(secret.get("items") == [{"key": key, "path": file}], f"{name} secret items: {secret}")
+    mount = mounts.get(name, {})
+    check(mount.get("readOnly") is True, f"{name} mount: {mount}")
+    check(env.get(env_name) == f"{mount.get('mountPath')}/{file}", f"{env_name}: {env}")
+
+
+mounted_secret_file("github-app", "foundry-github-app", "private-key.pem", "private-key.pem",
+                    "FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH")
+# Story #32 (PRD H12): Foundry is a client of the OIDC provider, its secret a mounted file.
+mounted_secret_file("oidc", "foundry-oidc", "client-secret", "client-secret", "FOUNDRY_OIDC_CLIENT_SECRET_PATH")
+check(env.get("FOUNDRY_OIDC_AUTH_SERVER_URL") == "https://sso.example/realms/foundry", f"oidc url: {env}")
+check(env.get("FOUNDRY_OIDC_CLIENT_ID") == "microcks-foundry", f"oidc client id: {env}")
+team_spaces = volumes.get("team-spaces", {})
+check(team_spaces.get("persistentVolumeClaim") == {"claimName": "foundry-team-spaces"}, f"team spaces: {team_spaces}")
+check(mounts.get("team-spaces", {}).get("readOnly") is True, f"team spaces mount: {mounts.get('team-spaces')}")
+check(env.get("FOUNDRY_TEAM_SPACES_DIRECTORY") == mounts.get("team-spaces", {}).get("mountPath"),
+      f"team spaces directory: {env}")
+check(not any("secretKeyRef" in str(item) for item in container.get("env", [])),
+      "no secret value goes through an environment variable")
+check(values.get("githubApp") == {"existingSecret": "", "privateKeyKey": "private-key.pem"},
+      f"githubApp values must name a Secret and a key only: {values.get('githubApp')}")
+check(values.get("oidc") == {"authServerUrl": "", "clientId": "microcks-foundry", "existingSecret": "",
+                             "clientSecretKey": "client-secret"},
+      f"oidc values must name a Secret and a key only: {values.get('oidc')}")
+
+no_secret_pod = one(no_secret, "Deployment").get("spec", {}).get("template", {}).get("spec", {})
+check(not [volume for volume in no_secret_pod.get("volumes", []) if "secret" in volume],
+      "no Secret volume without githubApp.existingSecret")
+no_secret_env = [item["name"] for item in no_secret_pod.get("containers", [{}])[0].get("env", [])]
+check("FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH" not in no_secret_env, "no key path without githubApp.existingSecret")
+check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
+no_secret_team_spaces = [volume for volume in no_secret_pod.get("volumes", []) if volume["name"] == "team-spaces"]
+check(no_secret_team_spaces == [{"name": "team-spaces", "emptyDir": {}}],
+      f"team spaces default to an empty directory: {no_secret_team_spaces}")
+
+if failures:
+    print("Chart assertions failed:", *failures, sep="\n  - ", file=sys.stderr)
+    sys.exit(1)

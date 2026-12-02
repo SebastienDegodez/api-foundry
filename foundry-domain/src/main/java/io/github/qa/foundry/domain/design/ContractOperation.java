@@ -2,20 +2,52 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * One operation of a REST contract: its key and what it exchanges, its request
  * and every response it declares.
  */
 public record ContractOperation(OperationKey operation, OperationSpec spec) {
+   private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
+
    /**
     * The {@code nominal} example of the operation: its request's values and its
     * first declared success response, each value resolved in the order of PRD §9
     * and traced to its origin; none without a success response.
     */
    public Optional<Example> nominalExample(ValueResolution resolution) {
-      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL);
+      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL.text());
       ExampleValues values = new ExampleValues(operation, resolution);
-      return spec.nominalExchange(values).map(exchange -> new Example(key, exchange, values.traces()));
+      return spec.nominalExchange(values)
+            .map(exchange -> new Example(key, Technique.NOMINAL, exchange, values.traces()));
+   }
+
+   /**
+    * The examples of its declared error responses and their negatives, their
+    * values resolved in the order of PRD §9; none when it declares no error
+    * response (E1.2, E1.17).
+    */
+   public Stream<Example> errorExamples(ValueResolution resolution) {
+      return spec.errorExamples(new ErrorExampleContext(operation, pathParameters(), resolution));
+   }
+
+   /** What the design reports about it: no declared error response (E1.2). */
+   Optional<DesignNotice> notice() {
+      return spec.declaresError()
+            ? Optional.empty()
+            : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
+   }
+
+   /**
+    * The parameters its path template names: {@code name} in
+    * {@code /pastry/{name}}.
+    */
+   private Set<String> pathParameters() {
+      return PATH_PARAMETER.matcher(operation.value()).results().map(match -> match.group(1))
+            .collect(Collectors.toUnmodifiableSet());
    }
 }

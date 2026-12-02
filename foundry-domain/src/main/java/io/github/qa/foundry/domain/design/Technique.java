@@ -1,11 +1,11 @@
 package io.github.qa.foundry.domain.design;
 
 /**
- * The technique that produced an example (E1.2). Later techniques (declared
- * errors, boundaries, partitions) add values.
+ * The technique that produced an example (E1.2, E1.17). Later techniques
+ * (boundaries, partitions) add values.
  */
 public enum Technique {
-   NOMINAL("nominal");
+   NOMINAL("nominal"), DECLARED_ERROR("declared-error"), CONSTRAINT_NEGATIVE("constraint-negative");
 
    private final String text;
 
@@ -13,7 +13,7 @@ public enum Technique {
       this.text = text;
    }
 
-   /** The technique's name, also the name of the example it produces. */
+   /** The technique's name, as the review shows it. */
    public String text() {
       return text;
    }

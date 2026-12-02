@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["replicaCount", "image", "resources", "service", "ingress", "githubApp", "oidc", "teamSpaces", "microcks"],
+  "properties": {
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "resources": {
+      "description": "Bounded resources: limits are mandatory (PRD §11 Innocuité).",
+      "type": "object",
+      "required": ["limits"],
+      "properties": {
+        "limits": { "type": "object", "required": ["cpu", "memory"] }
+      }
+    },
+    "githubApp": {
+      "description": "Names an existing Secret and its key; never a secret value.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": { "type": "string" },
+        "privateKeyKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "oidc": {
+      "description": "OIDC client of Foundry; names an existing Secret and its key, never a secret value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authServerUrl", "clientId"],
+      "properties": {
+        "authServerUrl": { "type": "string" },
+        "clientId": { "type": "string", "minLength": 1 },
+        "existingSecret": { "type": "string" },
+        "clientSecretKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "teamSpaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "volume": {
+          "description": "A pod volume source (persistentVolumeClaim, configMap...); empty: an emptyDir.",
+          "type": "object"
+        }
+      }
+    },
+    "microcks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string" }
+      }
+    }
+  }
+}

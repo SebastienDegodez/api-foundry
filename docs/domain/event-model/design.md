@@ -55,6 +55,33 @@ Refusal: a team configuration without seed returns the error result `SeedMissing
 
 Observed: `ProposalReview.Files` of two generations of the same contract in the same team space, identical byte for byte (AC-02); the `SeedMissing` error result, its `File` and `Key` (AC-03).
 
+## Story #10 — declared errors and one negative per constraint
+
+```mermaid
+timeline
+  title Test design — story #10
+  section Command
+    GenerateExamples : submits nominal, declared-error and constraint-negative examples, and the design notices
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, notices
+```
+
+### Slice D3 — Generate the examples of declared errors and constraint negatives (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2; no new field. The design now runs the techniques `nominal` then `declared-error` ([design.md](../../architecture/design.md) § Declared errors and negatives).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse)` |
+
+`GenerateExamples` submits, besides the files and the review item drafts of D2, one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
+
+Observed: `ProposalReview.Items` (`ItemName` `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`), the examples of `ProposalReview.Files` (response status, request values), `ProposalReview.Notices` (`NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée »).
+
 ## Story #16 — values resolved in the order of §9, traced to their origin
 
 ```mermaid
@@ -68,9 +95,9 @@ timeline
     ProposalReview : each item's values with their origin, and its notes
 ```
 
-### Slice D3 — Generate examples whose values are traced (AC-01, AC-02, AC-03, AC-04; E1.8, E1.16, §11 Reproductibilité)
+### Slice D4 — Generate examples whose values are traced (AC-01, AC-02, AC-03, AC-04; E1.8, E1.16, §11 Reproductibilité)
 
-Same trigger and fields as D2. `GenerateExamples` asks Team context for the generation settings (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md), slice T4), builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`.
+Same trigger and fields as D2 and D3; the error examples of D3 carry their values the same way. `GenerateExamples` asks Team context for the generation settings (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md), slice T4), builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

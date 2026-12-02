@@ -30,7 +30,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  */
 @QuarkusTest
 class ValueResolutionApiIT {
-   private static final String ORDER = "reference/order-api-1.3/order-api-1.3.yaml";
+   private static final String ORDER = "reference/order-api-1.3-values/order-api-1.3.yaml";
    private static final String PASTRY = "reference/api-pastry-2.0-values/api-pastry-2.0.yaml";
    private static final YAMLMapper YAML = new YAMLMapper();
    private static final JsonMapper JSON = new JsonMapper();

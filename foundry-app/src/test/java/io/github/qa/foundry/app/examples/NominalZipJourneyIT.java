@@ -59,8 +59,10 @@ class NominalZipJourneyIT {
       page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
       Locator accept = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Accept"));
-      assertThat(accept).hasCount(3);
-      for (int remaining = 2; remaining >= 0; remaining--) {
+      // Three nominal examples and, since story #10, the declared 404 of reading a
+      // pastry.
+      assertThat(accept).hasCount(4);
+      for (int remaining = 3; remaining >= 0; remaining--) {
          accept.first().click();
          assertThat(accept).hasCount(remaining);
       }

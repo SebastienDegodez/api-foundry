@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * Command of the open host service: submit a proposal for human decision (E1.5,
- * E1.10).
+ * E1.10), with the notices of its producer (E1.2).
  */
 public record SubmitProposal(String proposalId, TeamSpaceId teamSpaceId, String apiName, String apiVersion,
-      String fileStem, List<SubmittedFile> files, List<ReviewItemDraft> items) {
+      String fileStem, List<SubmittedFile> files, List<ReviewItemDraft> items, List<SubmittedNotice> notices) {
 }

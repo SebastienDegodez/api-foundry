@@ -41,7 +41,7 @@ class NominalExampleDesignerTest {
       properties.put("comment", unknown);
       properties.put("we\"ird\\", name);
       SchemaSpec pastry = new SchemaSpec(DeclaredValues.none(), new SchemaStructure(SchemaType.of("object"),
-            new SchemaMembers(new Properties(properties), Optional.empty())));
+            new SchemaMembers(new Properties(properties, List.of("name")), Optional.empty())));
       return Stream.of(
             Arguments.of("declared example first", Optional.of(pastry), declared("{\"name\":\"Eclair\"}"),
                   Optional.of("{\"name\":\"Eclair\"}")),

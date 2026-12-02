@@ -9,7 +9,7 @@ The context records the human decision on every output of Foundry and hands out 
 A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
 
 - **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
-- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, and the `ApprovedSnapshot` once approved.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `Notice` values shown to the reviewer (story #10), and the `ApprovedSnapshot` once approved.
 - **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
 - **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
 
@@ -40,6 +40,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
+| `Notice` | Value Object | `OperationKey`, reason as text (`NoDeclaredErrorResponse`): what the producer of the proposal reports instead of inventing an item (E1.2). It awaits no decision and is not delivered. |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
 
 These types live in `domain.proposal` and never leave the context: the published contract below has its own records.
@@ -65,8 +66,11 @@ No event is dispatched to another context in this story.
 | `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository` | E1.5 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
+| `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `application.proposal.query` | `ProposalRepository`, `PullRequestLanguages` | E1.10, E1.21 |
 
 `DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
+
+`PreparePullRequestDescription` (story #30) describes the pull request that will carry the proposal, in the language of the proposal's team space, whoever asks: the query takes no language of the person, so a description is the same for every member of the team (§11 Langues). `PullRequestDescription` shows that `Language`, the `ProposalSubject`, the proposed files' repository paths in proposal order and the number of review items. It holds no text: the entry point writes the title and body with the message file of that language (CONTRIBUTING.md § Where code belongs, row « User-facing text »). Paths and the API name are copied as they are, never translated. Nothing is stored and no event is raised; the description becomes state of the proposal only when a story lets a person edit it (E1.10). An absent proposal returns `ProposalNotFound` (P-I4).
 
 ### Published contract `application.proposal.api`
 
@@ -74,7 +78,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `SubmittedNotice` (story #10) | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
@@ -82,6 +86,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
 | `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
 | `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
+| `SubmittedNotice` | Value Object of the published contract | operation (`OperationKey`), reason (text) | `Notice`, shown in `ProposalReview.Notices`; the entry point picks its message from the reason |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
@@ -100,6 +105,7 @@ One handler changes one proposal and persists it through the `UnitOfWork` port i
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
+| `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | `infrastructure.teamspace.TeamFolderPullRequestLanguages` (story #32, replacing story #30's single `foundry.pull-request.language` property): the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10), read through Team context's `TeamFolder` gateway and translated into `Language`; English when the key is absent. **Evolution rule:** additions only; the question and its answer keep their meaning. |
 
 ## Components
 
@@ -108,12 +114,18 @@ flowchart LR
   SubmitProposal[SubmitProposal: Command] --> Proposal[Proposal: Aggregate Root]
   SubmitProposal --> SubmittedFile[SubmittedFile: Value Object]
   SubmitProposal --> ReviewItemDraft[ReviewItemDraft: Value Object]
+  SubmitProposal --> SubmittedNotice[SubmittedNotice: Value Object]
+  Proposal --> Notice[Notice: Value Object]
   AcceptItem[AcceptItem: Command] --> Proposal
   ApproveProposal[ApproveProposal: Command] --> Proposal
   RetrieveProposal[RetrieveProposal: Query] --> ProposalRepository[ProposalRepository: Repository]
   DownloadExamplesArchive[DownloadExamplesArchive: Query] --> ProposalRepository
   DownloadExamplesArchive --> ArchiveWriter[ArchiveWriter: Gateway]
   DownloadExamplesArchive --> ArchiveName[ArchiveName: Value Object]
+  PreparePullRequestDescription[PreparePullRequestDescription: Query] --> ProposalRepository
+  PreparePullRequestDescription --> PullRequestLanguages[PullRequestLanguages: Gateway]
+  PreparePullRequestDescription --> PullRequestDescription[PullRequestDescription: Read Model]
+  PullRequestLanguages --> Language[Language: Value Object]
   SubmitProposal --> ProposalRepository
   AcceptItem --> ProposalRepository
   ApproveProposal --> ProposalRepository

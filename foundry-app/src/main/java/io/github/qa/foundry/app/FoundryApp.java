@@ -8,8 +8,10 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
+import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
@@ -23,6 +25,7 @@ import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
+import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -35,7 +38,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  */
 @Singleton
 public class FoundryApp {
-
    @Produces
    @Singleton
    ContractReader contractReader() {
@@ -138,5 +140,18 @@ public class FoundryApp {
    @Singleton
    DownloadExamplesArchiveHandler downloadExamplesArchive(ProposalRepository proposals, ArchiveWriter archiveWriter) {
       return new DownloadExamplesArchiveHandler(proposals, archiveWriter);
+   }
+
+   @Produces
+   @Singleton
+   PullRequestLanguages pullRequestLanguages(TeamFolder teamFolder) {
+      return new TeamFolderPullRequestLanguages(teamFolder);
+   }
+
+   @Produces
+   @Singleton
+   PreparePullRequestDescriptionHandler preparePullRequestDescription(ProposalRepository proposals,
+         PullRequestLanguages languages) {
+      return new PreparePullRequestDescriptionHandler(proposals, languages);
    }
 }
