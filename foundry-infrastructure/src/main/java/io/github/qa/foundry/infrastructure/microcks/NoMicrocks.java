@@ -1,0 +1,24 @@
+package io.github.qa.foundry.infrastructure.microcks;
+
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
+import io.github.qa.foundry.domain.design.ContractDocument;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import java.util.List;
+
+/**
+ * No Microcks configured ({@code foundry.microcks.url} unset): its APIs cannot
+ * be read, so every read is {@link MicrocksUnavailable}; the other contract
+ * sources do not depend on it.
+ */
+public final class NoMicrocks implements MicrocksContracts {
+   @Override
+   public List<ApiIdentity> importedApis() {
+      throw new MicrocksUnavailable();
+   }
+
+   @Override
+   public ContractDocument contractOf(ApiIdentity api) {
+      throw new MicrocksUnavailable();
+   }
+}

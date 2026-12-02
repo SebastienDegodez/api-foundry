@@ -79,9 +79,19 @@ teamSpaces:
   volume: {}
 
 microcks:
-  # Microcks base URL, for instance http://microcks.microcks:8080. Only the
-  # wellness check (/q/health/well) uses it: probes never depend on Microcks.
+  # Microcks base URL, for instance http://microcks.microcks:8080. The wellness
+  # check (/q/health/well) reports it, probes never depend on it, and the APIs it
+  # imported are offered as input contracts (E1.1). Empty: no Microcks source.
   url: ""
+  # Read-only service account Foundry reads Microcks with: a client of Microcks'
+  # Keycloak realm, used with the client-credentials grant when Keycloak protects
+  # Microcks. Foundry never writes to Microcks.
+  clientId: foundry-reader
+  # Name of the existing Secret holding the service account's client secret,
+  # mounted as a file. Empty: no secret (a Microcks without Keycloak).
+  existingSecret: ""
+  # Key of the Secret holding the client secret.
+  clientSecretKey: client-secret
 
 podAnnotations: {}
 nodeSelector: {}

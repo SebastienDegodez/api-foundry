@@ -18,6 +18,7 @@ import io.github.qa.foundry.application.design.query.ListImportedApisHandler;
 import io.github.qa.foundry.application.design.query.RetrieveImportedContractHandler;
 import io.github.qa.foundry.infrastructure.microcks.MicrocksRestContracts;
 import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
+import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
@@ -136,9 +137,11 @@ public class FoundryApp {
    @Singleton
    MicrocksContracts microcksContracts(@ConfigProperty(name = "foundry.microcks.url") Optional<String> url,
          @ConfigProperty(name = "foundry.microcks.timeout", defaultValue = "2s") Duration timeout,
-         @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId) {
-      return new MicrocksRestContracts(URI.create(url.orElse("http://localhost:8080")), timeout,
-            new MicrocksServiceAccount(clientId, ""));
+         @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,
+         @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret) {
+      MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(clientId, clientSecret);
+      return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader))
+            .orElseGet(NoMicrocks::new);
    }
 
    @Produces

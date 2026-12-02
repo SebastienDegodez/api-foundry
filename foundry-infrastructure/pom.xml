@@ -41,6 +41,11 @@
       <artifactId>jackson-dataformat-yaml</artifactId>
     </dependency>
     <dependency>
+      <!-- Microcks contracts: the JSON answers of the Microcks REST API and of its Keycloak. -->
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
       <!-- Scenario reader: the Anti-Corruption Layer over Gherkin feature files (PRD 18). -->
       <groupId>io.cucumber</groupId>
       <artifactId>gherkin</artifactId>

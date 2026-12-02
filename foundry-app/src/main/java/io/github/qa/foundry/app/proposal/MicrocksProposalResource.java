@@ -7,6 +7,7 @@ import io.github.qa.foundry.application.design.query.RetrieveImportedContract;
 import io.github.qa.foundry.application.design.query.RetrieveImportedContractHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -53,6 +54,10 @@ public class MicrocksProposalResource {
          @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
       ProposalId id = new ProposalId(proposalId);
+      ContractDocument contract = retrieveImportedContract
+            .handle(new RetrieveImportedContract(ApiIdentity.of(name, version)));
+      generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), contract,
+            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())), headers))
             .build();

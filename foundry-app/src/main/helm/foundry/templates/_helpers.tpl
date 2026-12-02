@@ -25,6 +25,10 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 
 {{/* Directory where the OIDC client secret of the existing Secret is mounted. */}}
+{{- define "foundry.microcksSecretDir" -}}
+/var/run/secrets/foundry/microcks
+{{- end -}}
+
 {{- define "foundry.oidcSecretDir" -}}
 /var/run/secrets/foundry/oidc
 {{- end -}}

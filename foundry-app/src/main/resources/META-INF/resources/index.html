@@ -22,6 +22,11 @@
       <h2 data-i18n="ui.load">Load</h2>
       <label for="contract" data-i18n="ui.contract">Contract</label>
       <input id="contract" type="file" accept=".yaml,.yml,.json">
+      <label for="microcks-api" data-i18n="ui.microcks.api">API imported in Microcks</label>
+      <select id="microcks-api">
+        <option value="" data-i18n="ui.microcks.choose">Choose an API</option>
+      </select>
+      <p id="microcks-status" role="status"></p>
       <p id="overview" role="status"></p>
       <fieldset id="techniques">
         <legend data-i18n="ui.techniques">Techniques</legend>

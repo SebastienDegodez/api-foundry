@@ -78,6 +78,13 @@ spec:
             - name: FOUNDRY_MICROCKS_URL
               value: {{ . | quote }}
             {{- end }}
+            # Read-only service account of Microcks (E1.1): Foundry only reads its imported APIs.
+            - name: FOUNDRY_MICROCKS_CLIENT_ID
+              value: {{ .Values.microcks.clientId | quote }}
+            {{- if .Values.microcks.existingSecret }}
+            - name: FOUNDRY_MICROCKS_CLIENT_SECRET_PATH
+              value: {{ printf "%s/client-secret" (include "foundry.microcksSecretDir" .) | quote }}
+            {{- end }}
           # Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
           startupProbe:
             httpGet:
@@ -110,6 +117,11 @@ spec:
               mountPath: {{ include "foundry.oidcSecretDir" . }}
               readOnly: true
             {{- end }}
+            {{- if .Values.microcks.existingSecret }}
+            - name: microcks
+              mountPath: {{ include "foundry.microcksSecretDir" . }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: github-app
               mountPath: {{ include "foundry.githubAppKeyDir" . }}
@@ -131,6 +143,15 @@ spec:
             defaultMode: 0440
             items:
               - key: {{ .Values.oidc.clientSecretKey }}
+                path: client-secret
+        {{- end }}
+        {{- if .Values.microcks.existingSecret }}
+        - name: microcks
+          secret:
+            secretName: {{ .Values.microcks.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.microcks.clientSecretKey }}
                 path: client-secret
         {{- end }}
         {{- if .Values.githubApp.existingSecret }}

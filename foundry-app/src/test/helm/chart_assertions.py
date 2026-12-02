@@ -68,7 +68,8 @@ check(not [doc for doc in install + no_secret if doc["kind"] == "Secret"], "the 
 volumes = {volume["name"]: volume for volume in pod.get("volumes", [])}
 mounts = {mount["name"]: mount for mount in container.get("volumeMounts", [])}
 secret_volumes = sorted(volume["secret"]["secretName"] for volume in volumes.values() if "secret" in volume)
-check(secret_volumes == ["foundry-github-app", "foundry-oidc"], f"secret volumes: {secret_volumes}")
+check(secret_volumes == ["foundry-github-app", "foundry-microcks-reader", "foundry-oidc"],
+      f"secret volumes: {secret_volumes}")
 
 
 def mounted_secret_file(name, secret_name, key, file, env_name):
@@ -87,6 +88,10 @@ mounted_secret_file("github-app", "foundry-github-app", "private-key.pem", "priv
 mounted_secret_file("oidc", "foundry-oidc", "client-secret", "client-secret", "FOUNDRY_OIDC_CLIENT_SECRET_PATH")
 check(env.get("FOUNDRY_OIDC_AUTH_SERVER_URL") == "https://sso.example/realms/foundry", f"oidc url: {env}")
 check(env.get("FOUNDRY_OIDC_CLIENT_ID") == "microcks-foundry", f"oidc client id: {env}")
+# Story #29 (E1.1): Foundry reads Microcks as a read-only service account, its secret a mounted file.
+mounted_secret_file("microcks", "foundry-microcks-reader", "client-secret", "client-secret",
+                    "FOUNDRY_MICROCKS_CLIENT_SECRET_PATH")
+check(env.get("FOUNDRY_MICROCKS_CLIENT_ID") == "foundry-reader", f"microcks client id: {env}")
 team_spaces = volumes.get("team-spaces", {})
 check(team_spaces.get("persistentVolumeClaim") == {"claimName": "foundry-team-spaces"}, f"team spaces: {team_spaces}")
 check(mounts.get("team-spaces", {}).get("readOnly") is True, f"team spaces mount: {mounts.get('team-spaces')}")
@@ -99,6 +104,9 @@ check(values.get("githubApp") == {"existingSecret": "", "privateKeyKey": "privat
 check(values.get("oidc") == {"authServerUrl": "", "clientId": "microcks-foundry", "existingSecret": "",
                              "clientSecretKey": "client-secret"},
       f"oidc values must name a Secret and a key only: {values.get('oidc')}")
+check(values.get("microcks") == {"url": "", "clientId": "foundry-reader", "existingSecret": "",
+                                 "clientSecretKey": "client-secret"},
+      f"microcks values must name a Secret and a key only: {values.get('microcks')}")
 
 no_secret_pod = one(no_secret, "Deployment").get("spec", {}).get("template", {}).get("spec", {})
 check(not [volume for volume in no_secret_pod.get("volumes", []) if "secret" in volume],
@@ -106,6 +114,8 @@ check(not [volume for volume in no_secret_pod.get("volumes", []) if "secret" in 
 no_secret_env = [item["name"] for item in no_secret_pod.get("containers", [{}])[0].get("env", [])]
 check("FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH" not in no_secret_env, "no key path without githubApp.existingSecret")
 check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
+check("FOUNDRY_MICROCKS_CLIENT_SECRET_PATH" not in no_secret_env,
+      "no Microcks client secret path without microcks.existingSecret")
 no_secret_team_spaces = [volume for volume in no_secret_pod.get("volumes", []) if volume["name"] == "team-spaces"]
 check(no_secret_team_spaces == [{"name": "team-spaces", "emptyDir": {}}],
       f"team spaces default to an empty directory: {no_secret_team_spaces}")

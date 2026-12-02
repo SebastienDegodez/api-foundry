@@ -1,7 +1,6 @@
 package io.github.qa.foundry.application.design.query;
 
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
-import java.util.List;
 
 /**
  * Handles {@link ListImportedApis}: the REST APIs Microcks has imported, or
@@ -15,6 +14,6 @@ public final class ListImportedApisHandler {
    }
 
    public ImportedApis handle(ListImportedApis query) {
-      return new ImportedApis(List.of());
+      return new ImportedApis(microcks.importedApis());
    }
 }

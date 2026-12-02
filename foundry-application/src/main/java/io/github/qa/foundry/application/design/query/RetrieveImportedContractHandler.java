@@ -5,7 +5,8 @@ import io.github.qa.foundry.domain.design.ContractDocument;
 
 /**
  * Handles {@link RetrieveImportedContract}: the contract document of the chosen
- * API, read from Microcks unchanged (E1.1).
+ * API, read from Microcks unchanged (E1.1), to inspect and generate from like
+ * an uploaded file.
  */
 public final class RetrieveImportedContractHandler {
    private final MicrocksContracts microcks;
@@ -15,6 +16,6 @@ public final class RetrieveImportedContractHandler {
    }
 
    public ContractDocument handle(RetrieveImportedContract query) {
-      return new ContractDocument("", "");
+      return microcks.contractOf(query.api());
    }
 }
