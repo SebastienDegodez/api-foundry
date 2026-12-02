@@ -72,23 +72,34 @@ public final class Proposal {
       return reviewed.pendingCount();
    }
 
-   /** A person accepts one item (E1.5, E1.13). */
-   public void accept(ReviewItemKey key) {
-      reviewed.accept(key);
+   /**
+    * A person decides on one item: accepts or rejects it, with who decided, why
+    * and when (E1.5, E1.13). Refused for an item the proposal does not hold
+    * (P-I3), and once the proposal is approved (P-I2).
+    *
+    * @return the decision, as the journal keeps it (PRD §11 Audit)
+    */
+   public ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
+      reviewed.decide(key, ruling.verdict().decision());
+      return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
    }
 
    /**
     * A person approves the whole proposal: refused while an item awaits a decision
-    * (P-I1), then while a check of the report failed (P-I5); freezes the approved
-    * snapshot (P-I2).
+    * (P-I1), then while a check of what it delivers failed (P-I5); freezes the
+    * approved snapshot (P-I2) without the examples of the rejected items, which
+    * never leave Foundry (E1.13).
     */
-   public void approve(CheckReport report) {
-      reviewed.approve(report);
+   public void approve(RejectionFilter filter, CheckReport report) {
+      reviewed.approve(filter, report);
    }
 
-   /** What the checks of E1.10 read before anything leaves Foundry. */
-   public DeliveryCandidate deliveryCandidate() {
-      return reviewed.deliveryCandidate();
+   /**
+    * What would leave Foundry, without the examples of the rejected items: what
+    * the checks of E1.10 read and the preview shows.
+    */
+   public DeliveryCandidate deliveryCandidate(RejectionFilter filter) {
+      return reviewed.deliveryCandidate(filter);
    }
 
    /**
@@ -102,6 +113,14 @@ public final class Proposal {
    /** The approved snapshot, the only source of a download (P-I2). */
    public ApprovedSnapshot approvedSnapshot() {
       return reviewed.approvedSnapshot();
+   }
+
+   /**
+    * The delivery that followed the decisions: the examples archive, once the
+    * proposal is approved (E1.13).
+    */
+   public Optional<ArchiveName> delivery() {
+      return reviewed.delivery();
    }
 
    /** Tells the proposal's identifier, content, notes, items and decisions. */

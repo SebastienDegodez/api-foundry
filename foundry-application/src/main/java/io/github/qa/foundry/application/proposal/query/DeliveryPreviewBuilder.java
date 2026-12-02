@@ -6,6 +6,7 @@ import io.github.qa.foundry.domain.proposal.ProposalDescription;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
+import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.Severity;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Listens to what a proposal tells about itself and builds the preview of its
@@ -36,9 +38,14 @@ final class DeliveryPreviewBuilder implements ProposalDescription {
       content = proposedContent;
    }
 
+   /**
+    * A rejected item changes nothing: its examples never leave Foundry (E1.13).
+    */
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      provenances.put(key, provenance);
+      if (decision != Decision.REJECTED) {
+         provenances.put(key, provenance);
+      }
    }
 
    /**
@@ -46,8 +53,8 @@ final class DeliveryPreviewBuilder implements ProposalDescription {
     */
    @Override
    public void change(ReviewItemKey key, Severity severity) {
-      Provenance provenance = provenances.get(key);
-      changes.add(new DeliveryPreview.Change(key, provenance.technique(), provenance.algorithm(), severity));
+      Optional.ofNullable(provenances.get(key)).ifPresent(provenance -> changes
+            .add(new DeliveryPreview.Change(key, provenance.technique(), provenance.algorithm(), severity)));
    }
 
    @Override
@@ -55,9 +62,12 @@ final class DeliveryPreviewBuilder implements ProposalDescription {
       approved = isApproved;
    }
 
-   DeliveryPreview build(DeliveryVerdict checks) {
+   /**
+    * The preview of the files that would leave, with the verdict of their checks.
+    */
+   DeliveryPreview build(ProposedFiles delivered, DeliveryVerdict checks) {
       return new DeliveryPreview(proposalId, content.subject(),
-            content.files().stream().map(DeliveryPreviewBuilder::newFile).toList(), changes, checks, approved);
+            delivered.stream().map(DeliveryPreviewBuilder::newFile).toList(), changes, checks, approved);
    }
 
    private static DeliveryPreview.FilePreview newFile(ProposedFile file) {

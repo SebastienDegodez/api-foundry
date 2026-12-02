@@ -2,16 +2,30 @@ package io.github.qa.foundry.application.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
+import io.github.qa.foundry.application.feature.decisionjournal.LineRejectionFilter;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
+import io.github.qa.foundry.application.proposal.command.RejectItem;
+import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
+import io.github.qa.foundry.application.proposal.query.DeliveryPreview;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.query.PreviewDelivery;
+import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.application.proposal.query.PullRequestDescription;
+import io.github.qa.foundry.domain.proposal.DecisionReason;
+import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.proposal.Reviewer;
+import io.github.qa.foundry.domain.proposal.Severity;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -23,25 +37,27 @@ import org.junit.jupiter.api.Test;
 /**
  * What a pull request description tells besides its language (story #30
  * scenarios watch the language and the paths): the subject and the number of
- * examples, whatever their decision.
+ * examples that are delivered; a rejected example is neither counted nor listed
+ * (E1.13), in the description as in the preview.
  */
 class PullRequestDescriptionTest {
    private static final TeamSpaceId CLAIMS_TEAM = new TeamSpaceId("claims-team");
 
+   private final List<Proposal> submitted = new ArrayList<>();
+   private final ProposalRepository proposals = new ProposalRepository() {
+      @Override
+      public Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
+         return submitted.stream().findFirst();
+      }
+
+      @Override
+      public void save(Proposal proposal) {
+         submitted.add(proposal);
+      }
+   };
+
    @Test
    void describesTheSubjectAndCountsEveryReviewItem() {
-      List<Proposal> submitted = new ArrayList<>();
-      ProposalRepository proposals = new ProposalRepository() {
-         @Override
-         public Optional<Proposal> find(ProposalId id, TeamSpaceId teamSpaceId) {
-            return submitted.stream().findFirst();
-         }
-
-         @Override
-         public void save(Proposal proposal) {
-            submitted.add(proposal);
-         }
-      };
       new SubmitProposalHandler(proposals::save)
             .handle(new SubmitProposal("proposal-1", CLAIMS_TEAM, "Claims API", "1.4", "claims-api-1.4",
                   List.of(new SubmittedFile("examples/claims-api-1.4.examples.yaml", "examples")),
@@ -57,5 +73,39 @@ class PullRequestDescriptionTest {
       assertEquals("Claims API 1.4", description.subject().api().displayName());
       assertEquals(List.of("examples/claims-api-1.4.examples.yaml"), description.filePaths());
       assertEquals(2, description.itemCount());
+   }
+
+   @Test
+   void leavesTheRejectedItemsOutOfTheDescriptionAndThePreview() {
+      new SubmitProposalHandler(proposals::save)
+            .handle(new SubmitProposal("proposal-1", CLAIMS_TEAM, "Claims API", "1.4", "claims-api-1.4",
+                  List.of(new SubmittedFile("examples/claims-api-1.4.examples.yaml",
+                        "GET /claims nominal\n" + "DELETE /claims/{id} nominal\nPOST /claims nominal")),
+                  List.of(draft("GET /claims", "compatible"), draft("DELETE /claims/{id}", "breaking"),
+                        draft("POST /claims", "compatible"))));
+      new RejectItemHandler(proposals, decided -> {
+      }, new InMemoryDecisionJournal(), new FixedDecisionClock()).handle(new RejectItem(new ProposalId("proposal-1"),
+            CLAIMS_TEAM, new ReviewItemKey(new OperationKey("DELETE /claims/{id}"), new ItemName("nominal")),
+            new Reviewer("Claire"), new DecisionReason("doublon")));
+
+      PullRequestDescription description = new PreparePullRequestDescriptionHandler(proposals,
+            teamSpace -> Language.ENGLISH)
+            .handle(new PreparePullRequestDescription(new ProposalId("proposal-1"), CLAIMS_TEAM));
+      DeliveryPreview preview = new PreviewDeliveryHandler(proposals, new LineRejectionFilter(),
+            new ScriptedDeliveryChecks()).handle(new PreviewDelivery(new ProposalId("proposal-1"), CLAIMS_TEAM));
+
+      assertEquals(2, description.itemCount());
+      assertEquals(List.of(Severity.COMPATIBLE),
+            description.groups().stream().map(PullRequestDescription.SeverityGroup::severity).toList());
+      assertEquals(List.of("GET /claims", "POST /claims"),
+            description.groups().get(0).changes().stream().map(key -> key.operation().value()).toList());
+      assertEquals(List.of("GET /claims", "POST /claims"),
+            preview.changes().stream().map(change -> change.item().operation().value()).toList());
+      assertEquals(2, preview.files().get(0).addedLines());
+   }
+
+   private static ReviewItemDraft draft(String operation, String severity) {
+      return new ReviewItemDraft(new OperationKey(operation), "nominal", "nominal", Optional.empty(), List.of(),
+            List.of(), Optional.empty(), Optional.of(severity));
    }
 }

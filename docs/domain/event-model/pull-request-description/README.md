@@ -26,7 +26,7 @@ Trigger: a person preparing the pull request of a proposal. The language is the 
 | Trigger | Query | `PreparePullRequestDescription` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `PullRequestDescription` | `Language: Language`, `Subject: ProposalSubject`, `FilePaths: list of text`, `ItemCount: count`, `Groups: list of SeverityGroup (Severity: one of Breaking \| Compatible, Changes: list of ReviewItemKey)`, `Edited: PullRequestText (Title: text, Body: text)?` |
 
-Rules: groups come breaking first, then compatible, an empty group left out; the severity of a change comes from its submission (`compatible` when the producer names none) until the compatibility classification of E1.14 exists. The entry point writes each group's heading (« Cassant (1) », « Compatible (3) ») and links each breaking change to its review on Foundry's web page. When a person has edited the description, `Edited` holds their text and the entry point shows it as it is.
+Rules: the description counts and lists only what is delivered: a rejected item is left out (E1.13). Groups come breaking first, then compatible, an empty group left out; the severity of a change comes from its submission (`compatible` when the producer names none) until the compatibility classification of E1.14 exists. The entry point writes each group's heading (« Cassant (1) », « Compatible (3) ») and links each breaking change to its review on Foundry's web page. When a person has edited the description, `Edited` holds their text and the entry point shows it as it is.
 
 Refusal: an absent proposal returns `ProposalNotFound`. It changes no state and raises no event.
 

@@ -20,9 +20,15 @@ import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
+import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
+import io.github.qa.foundry.application.proposal.port.DecisionClock;
+import io.github.qa.foundry.application.proposal.port.DecisionJournal;
 import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.infrastructure.checks.ParsedDeliveryChecks;
+import io.github.qa.foundry.infrastructure.clock.SystemDecisionClock;
+import io.github.qa.foundry.infrastructure.persistence.proposal.FileDecisionJournal;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
@@ -37,6 +43,7 @@ import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHa
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.DuplicateAlgorithm;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.proposal.RejectionFilter;
 import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
@@ -48,6 +55,7 @@ import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOf
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
+import io.github.qa.foundry.infrastructure.yaml.YamlRejectionFilter;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -205,15 +213,51 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   AcceptItemHandler acceptItem(ProposalRepository proposals, UnitOfWork unitOfWork) {
-      return new AcceptItemHandler(proposals, unitOfWork);
+   AcceptItemHandler acceptItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
+         DecisionClock clock) {
+      return new AcceptItemHandler(proposals, unitOfWork, journal, clock);
+   }
+
+   @Produces
+   @Singleton
+   RejectItemHandler rejectItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
+         DecisionClock clock) {
+      return new RejectItemHandler(proposals, unitOfWork, journal, clock);
+   }
+
+   /**
+    * The decision journal of every team space, one file each under the directory
+    * set by {@code foundry.decisions.directory} (E1.13, PRD §11 Audit).
+    */
+   @Produces
+   @Singleton
+   DecisionJournal decisionJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileDecisionJournal(directory);
+   }
+
+   @Produces
+   @Singleton
+   DecisionClock decisionClock() {
+      return new SystemDecisionClock();
+   }
+
+   @Produces
+   @Singleton
+   ListDecisionsHandler listDecisions(DecisionJournal journal, ProposalRepository proposals) {
+      return new ListDecisionsHandler(journal, proposals);
    }
 
    @Produces
    @Singleton
    ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork,
-         DeliveryChecks deliveryChecks) {
-      return new ApproveProposalHandler(proposals, unitOfWork, deliveryChecks);
+         RejectionFilter rejectionFilter, DeliveryChecks deliveryChecks) {
+      return new ApproveProposalHandler(proposals, unitOfWork, rejectionFilter, deliveryChecks);
+   }
+
+   @Produces
+   @Singleton
+   RejectionFilter rejectionFilter() {
+      return new YamlRejectionFilter();
    }
 
    @Produces
@@ -224,14 +268,16 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   PreviewDeliveryHandler previewDelivery(ProposalRepository proposals, DeliveryChecks deliveryChecks) {
-      return new PreviewDeliveryHandler(proposals, deliveryChecks);
+   PreviewDeliveryHandler previewDelivery(ProposalRepository proposals, RejectionFilter rejectionFilter,
+         DeliveryChecks deliveryChecks) {
+      return new PreviewDeliveryHandler(proposals, rejectionFilter, deliveryChecks);
    }
 
    @Produces
    @Singleton
-   CheckDeliveryHandler checkDelivery(ProposalRepository proposals, DeliveryChecks deliveryChecks) {
-      return new CheckDeliveryHandler(proposals, deliveryChecks);
+   CheckDeliveryHandler checkDelivery(ProposalRepository proposals, RejectionFilter rejectionFilter,
+         DeliveryChecks deliveryChecks) {
+      return new CheckDeliveryHandler(proposals, rejectionFilter, deliveryChecks);
    }
 
    @Produces

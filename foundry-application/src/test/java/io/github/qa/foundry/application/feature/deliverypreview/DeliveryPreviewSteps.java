@@ -10,6 +10,8 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
 import io.github.qa.foundry.application.proposal.api.CheckDelivery;
 import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
@@ -46,6 +48,8 @@ import io.github.qa.foundry.domain.proposal.FindingReason;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
+import io.github.qa.foundry.domain.proposal.RejectionFilter;
+import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.Severity;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
@@ -69,6 +73,7 @@ import java.util.stream.IntStream;
  */
 public class DeliveryPreviewSteps {
    private static final ProposalId PROPOSAL = new ProposalId("proposal-21");
+   private static final RejectionFilter KEEP_FILES = (files, rejected) -> files;
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
    private static final String EXAMPLES_FILE = "examples/api-pastry-2.0.examples.yaml";
    private static final SubmittedFile PASTRY_CONTRACT = new SubmittedFile("api-pastry-2.0.yaml",
@@ -95,11 +100,13 @@ public class DeliveryPreviewSteps {
    };
    private final ScriptedDeliveryChecks checks = new ScriptedDeliveryChecks();
    private final SubmitProposalHandler submitProposal = new SubmitProposalHandler(unitOfWork);
-   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, unitOfWork);
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, unitOfWork, checks);
+   private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, unitOfWork,
+         new InMemoryDecisionJournal(), new FixedDecisionClock());
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, unitOfWork, KEEP_FILES,
+         checks);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
-   private final PreviewDeliveryHandler previewDelivery = new PreviewDeliveryHandler(proposals, checks);
-   private final CheckDeliveryHandler checkDelivery = new CheckDeliveryHandler(proposals, checks);
+   private final PreviewDeliveryHandler previewDelivery = new PreviewDeliveryHandler(proposals, KEEP_FILES, checks);
+   private final CheckDeliveryHandler checkDelivery = new CheckDeliveryHandler(proposals, KEEP_FILES, checks);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          archiveWriter);
    // payments-team writes its pull requests in French (prLanguage: fr).
@@ -282,8 +289,8 @@ public class DeliveryPreviewSteps {
    }
 
    private void acceptEveryItem() {
-      drafts.forEach(draft -> acceptItem.handle(
-            new AcceptItem(PROPOSAL, PAYMENTS, new ReviewItemKey(draft.operation(), new ItemName(draft.itemName())))));
+      drafts.forEach(draft -> acceptItem.handle(new AcceptItem(PROPOSAL, PAYMENTS,
+            new ReviewItemKey(draft.operation(), new ItemName(draft.itemName())), new Reviewer("Claire"))));
    }
 
    private static AlgorithmRef algorithm(String text) {

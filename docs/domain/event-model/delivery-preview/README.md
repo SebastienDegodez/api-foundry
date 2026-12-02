@@ -42,7 +42,7 @@ Trigger: a person opening the preview of a proposal. A pure read: the checks run
 | Trigger | Query | `PreviewDelivery` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `DeliveryPreview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of FilePreview (Path: text, AddedLines: count, RemovedLines: count, Diff: list of DiffLine (Kind: one of Added \| Removed \| Unchanged, Text: text))`, `Changes: list of (Item: ReviewItemKey, Reason: text, Algorithm: AlgorithmRef?, Severity: one of Breaking \| Compatible)`, `Checks: DeliveryVerdict`, `Approved: yes/no` |
 
-Rules: Foundry does not read the target repository yet, so every proposed file is new: its diff is all additions and `RemovedLines` is 0. The reason of a change is the technique that produced it; its algorithm is cited with its version (`boundary.values v1`).
+Rules: the preview and the checks read what an approval would let out: the proposed files without the examples of the rejected items, and the changes of the items not rejected (E1.13). Foundry does not read the target repository yet, so every proposed file is new: its diff is all additions and `RemovedLines` is 0. The reason of a change is the technique that produced it; its algorithm is cited with its version (`boundary.values v1`).
 
 Refusal: an absent proposal returns `ProposalNotFound`.
 

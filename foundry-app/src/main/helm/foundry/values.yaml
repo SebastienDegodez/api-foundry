@@ -1,7 +1,9 @@
 # Values of the Foundry chart (PRD §11 Déploiement and Innocuité).
 # No secret value ever goes here: name existing Secrets instead.
 
-# Foundry keeps no state outside its pods yet; see `service.sessionAffinity`.
+# Proposals live in each pod's memory (see `service.sessionAffinity`); the decision
+# journal lives on `decisions.volume`, which every replica must share: with more than
+# one replica the chart refuses to render without it.
 replicaCount: 2
 
 image:
@@ -76,6 +78,16 @@ teamSpaces:
   # Volume source of that directory, for instance
   #   persistentVolumeClaim: {claimName: foundry-team-spaces}
   # Empty: an empty directory, so team spaces have no settings nor dictionaries.
+  volume: {}
+
+# Decision journal: one file per team space, appended by Foundry under a file lock,
+# mounted writable.
+decisions:
+  # Volume source of that directory, shared by every replica, for instance a
+  # ReadWriteMany claim (whose file system honours file locks):
+  #   persistentVolumeClaim: {claimName: foundry-decisions}
+  # Required when replicaCount > 1. Empty with one replica: an empty directory,
+  # so the journal lasts only as long as the pod.
   volume: {}
 
 microcks:

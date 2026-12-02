@@ -23,6 +23,8 @@ import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.RejectItem;
+import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
@@ -31,10 +33,7 @@ import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescrip
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.design.Technique;
-import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
-import io.github.qa.foundry.domain.proposal.ReviewItemKey;
-import io.github.qa.foundry.domain.shared.OperationKey;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -73,6 +72,8 @@ public class ProposalResource {
    private final CallerTeamSpace caller;
    private final GenerateExamplesFromScenariosHandler generateFromScenarios;
    private final TraceScenariosHandler traceScenarios;
+   private final RejectItemHandler rejectItem;
+   private final CallerReviewer reviewer;
    @Context
    UriInfo uriInfo;
    // Delivery preview and checks (E1.10, E1.20).
@@ -87,7 +88,10 @@ public class ProposalResource {
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
          DownloadExamplesArchiveHandler downloadArchive,
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
-         GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios) {
+         GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
+         RejectItemHandler rejectItem, CallerReviewer reviewer) {
+      this.rejectItem = rejectItem;
+      this.reviewer = reviewer;
       this.caller = caller;
       this.generateFromScenarios = generateFromScenarios;
       this.traceScenarios = traceScenarios;
@@ -146,8 +150,22 @@ public class ProposalResource {
    @Consumes(MediaType.APPLICATION_JSON)
    public ProposalView accept(@PathParam("id") String id, ItemDecision decision) {
       ProposalId proposalId = new ProposalId(id);
-      acceptItem.handle(new AcceptItem(proposalId, caller.teamSpaceId(),
-            new ReviewItemKey(new OperationKey(decision.operation()), new ItemName(decision.itemName()))));
+      acceptItem.handle(
+            new AcceptItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision), reviewer.reviewer()));
+      return review(proposalId);
+   }
+
+   /**
+    * The caller rejects one item, with the reason they give (E1.13); the decision
+    * is journaled.
+    */
+   @POST
+   @Path("{id}/items/reject")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public ProposalView reject(@PathParam("id") String id, ItemDecision decision) {
+      ProposalId proposalId = new ProposalId(id);
+      rejectItem.handle(new RejectItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision),
+            reviewer.reviewer(), decision.decisionReason()));
       return review(proposalId);
    }
 

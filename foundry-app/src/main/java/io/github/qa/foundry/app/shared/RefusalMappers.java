@@ -11,6 +11,7 @@ import io.github.qa.foundry.domain.design.DuplicateOperation;
 import io.github.qa.foundry.domain.design.TechniqueNotSupported;
 import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
+import io.github.qa.foundry.domain.proposal.ProposalAlreadyApproved;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
 import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
@@ -53,6 +54,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> archiveUnavailable(ArchiveUnavailable refusal, HttpHeaders headers) {
       return answer(409, Messages.refusal(headers, "ArchiveUnavailable"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> proposalAlreadyApproved(ProposalAlreadyApproved refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "ProposalAlreadyApproved"));
    }
 
    @ServerExceptionMapper

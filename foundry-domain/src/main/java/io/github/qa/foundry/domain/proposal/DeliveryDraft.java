@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -11,7 +12,13 @@ record DeliveryDraft(DeliveryCandidate candidate, Optional<PullRequestText> desc
       return new DeliveryDraft(candidate, Optional.of(text));
    }
 
-   ApprovedSnapshot snapshot() {
-      return new ApprovedSnapshot(candidate.proposed(), description);
+   /** The candidate without the examples of the rejected items (E1.13). */
+   DeliveryCandidate delivering(RejectionFilter filter, List<ReviewItemKey> rejected) {
+      return new DeliveryCandidate(candidate.proposed().delivering(filter.withoutRejected(candidate.files(), rejected)),
+            candidate.contract());
+   }
+
+   ApprovedSnapshot snapshot(RejectionFilter filter, List<ReviewItemKey> rejected) {
+      return new ApprovedSnapshot(delivering(filter, rejected).proposed(), description);
    }
 }

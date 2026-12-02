@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.List;
+
 /**
  * What a person reviews before approving: the items to decide on and what the
  * producer reports alongside them, its notes and notices, which take no
@@ -14,8 +16,12 @@ final class ReviewMaterial {
       this.reports = reports;
    }
 
-   void accept(ReviewItemKey key) {
-      items.accept(key);
+   void decide(ReviewItemKey key, Decision decision) {
+      items.decide(key, decision);
+   }
+
+   List<ReviewItemKey> rejected() {
+      return items.rejected();
    }
 
    int pendingCount() {

@@ -18,7 +18,7 @@ A proposal changes state across successive commands (submit, accept each item, a
 | # | Invariant | Refusal | PRD |
 | --- | --- | --- | --- |
 | P-I1 | Approval requires a decision on every review item. | `ApprovalRefused` with the count of pending items (« 1 exemple en attente ») | E1.5 |
-| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files; the examples archive is built only from that snapshot, so nothing can be downloaded before approval. | `ArchiveUnavailable` on download of a proposal without snapshot | E1.5 |
+| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files without the examples of rejected items; the examples archive is built only from that snapshot, so nothing can be downloaded before approval and no rejected example leaves Foundry. Once approved, no item can be decided any more. | `ArchiveUnavailable` on download of a proposal without snapshot; `ProposalAlreadyApproved` on a decision after approval | E1.5, E1.13 |
 | P-I3 | Review item keys are unique within a proposal, and a decision names an item of the proposal. | `DuplicateReviewItem` on submission, `ReviewItemNotFound` on a decision | E1.5 |
 | P-I4 | A proposal is read and changed only within its own team space. | `ProposalNotFound` | §11 Isolation |
 | P-I5 | Approval requires a `CheckReport` in which no check of E1.10 failed; nothing is approved when a secret is found. The report names every check once, in catalogue order. | `DeliveryBlocked` with the failed checks and their findings | E1.10 |
@@ -26,7 +26,7 @@ A proposal changes state across successive commands (submit, accept each item, a
 
 ### Absent proposal: one convention
 
-Every command and query that names an existing proposal (`AcceptItem`, `ApproveProposal`, `RetrieveProposal`, `DownloadExamplesArchive`, `PreparePullRequestDescription`, `PreviewDelivery`, `EditPullRequestDescription`) takes `ProposalId` and `TeamSpaceId` and returns the same error result, `ProposalNotFound`, when no proposal has that identifier in that team space. A proposal of another team space is indistinguishable from an absent one (P-I4). A found proposal that cannot serve the request returns the error result of its own rule: `ApprovalRefused` (P-I1), `ArchiveUnavailable` (P-I2), `DeliveryBlocked` (P-I5), `PullRequestDescriptionFrozen` (P-I6), `DuplicateReviewItem` or `ReviewItemNotFound` (P-I3). No operation answers an absent proposal with an empty result. Error results carry a reason and its parameters; the entry point picks the message (CONTRIBUTING.md § Where code belongs, row « User-facing text »).
+Every command and query that names an existing proposal (`AcceptItem`, `RejectItem`, `ApproveProposal`, `RetrieveProposal`, `DownloadExamplesArchive`, `PreparePullRequestDescription`, `PreviewDelivery`, `EditPullRequestDescription`) takes `ProposalId` and `TeamSpaceId` and returns the same error result, `ProposalNotFound`, when no proposal has that identifier in that team space. A proposal of another team space is indistinguishable from an absent one (P-I4). A found proposal that cannot serve the request returns the error result of its own rule: `ApprovalRefused` (P-I1), `ArchiveUnavailable` (P-I2), `DeliveryBlocked` (P-I5), `PullRequestDescriptionFrozen` (P-I6), `DuplicateReviewItem` or `ReviewItemNotFound` (P-I3). No operation answers an absent proposal with an empty result. Error results carry a reason and its parameters; the entry point picks the message (CONTRIBUTING.md § Where code belongs, row « User-facing text »).
 
 ### Entity and value objects
 
@@ -44,13 +44,20 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ProposalNote` | Value Object | what the producer reports about the proposal as a whole, not one item: a reason (`UnusedDictionary`) and its parameters as text (`vat-numbers.yaml`, `vatNumber`); the entry point picks the text (story #55, E1.8). It takes no decision and does not block approval. |
 | `CoverageGap` | Value Object | what the submitting context could not cover: `OperationKey`, field (text, empty for the whole operation), `Provenance`, reason (text, `no-constraint`) (story #12 AC-03) |
 | `CoverageReport` | Value Object | the `CoverageGap`s of a proposal, in submission order; empty when everything is covered |
-| `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
+| `Decision` | Value Object | one of `Pending`, `Accepted`, `Rejected` (story #59); `Corrected` comes with correcting an item |
+| `Reviewer` | Value Object | the person who decides, as the entry point knows them (the OIDC user name), not blank (E1.13) |
+| `DecisionReason` | Value Object | the reason a person gives for a decision, as text; empty when they give none (E1.13) |
+| `DecisionStamp` | Value Object | who decided and when: the `Reviewer` and the time the handler read from `DecisionClock` |
+| `Verdict` | Value Object | a `Decision` other than `Pending` and its `DecisionReason` |
+| `Ruling` | Value Object | a `Verdict` and its `DecisionStamp`: what a person decides on one item |
+| `DecidedItem` | Value Object | the object of a decision: the `ProposalId` and the `ReviewItemKey` |
 | `ProposedContent` | Value Object | the subject, the proposed files and the `CoverageReport` shown to the person who decides |
-| `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval, with the person's `PullRequestText` when they edited it (story #21) |
+| `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval, without the examples of rejected items, with the person's `PullRequestText` when they edited it (story #21) |
+| `RejectionFilter` | Gateway, a domain interface given to `approve` and `deliveryCandidate` | « Take the examples of these rejected items out of these files. » The domain sees files as text; `infrastructure.yaml.YamlRejectionFilter` removes `operations.<operation>.<item name>` from APIExamples files, and an operation left empty, and returns any other file as it is |
 | `ProposedChange` | Value Object | what an item changes: its `Provenance` and its `Severity` (story #21) |
 | `Severity` | Value Object | one of `Breaking`, `Compatible`; from the submission, `Compatible` by default, until the classification of E1.14 (E1.20) |
 | `SourceContract` | Value Object | the contract a proposal is designed from: its name or path and its content as text; read by the checks, never delivered (E1.10) |
-| `DeliveryCandidate` | Value Object | what the checks read: the `ProposedContent` and the optional `SourceContract`; it builds the `CheckReport` from the format results, adding the content rules (E1.10) |
+| `DeliveryCandidate` | Value Object | what the checks read: the `ProposedContent` that would leave (without the examples of rejected items) and the optional `SourceContract`; it builds the `CheckReport` from the format results, adding the content rules (E1.10) |
 | `DeliveryDraft` | Value Object | the `DeliveryCandidate` and the person's optional `PullRequestText`, held by the approval until it freezes them |
 | `PullRequestText` | Value Object | a title, not blank (`PullRequestTitleMissing`), and a body, as the person wrote them (E1.10) |
 | `DeliveryCheck` | Value Object | one of the five checks of E1.10, with its code: `openapi-valid`, `api-examples-v1alpha1`, `operation-keys`, `no-secret`, `ai-file-flagged` |
@@ -71,31 +78,33 @@ Raised by the root after the state change; immutable records carrying identities
 | Event | Payload | Raised when |
 | --- | --- | --- |
 | `ProposalSubmitted` | `ProposalId`, `TeamSpaceId` | a proposal is created from a submission |
-| `ProposalItemAccepted` | `ProposalId`, `ReviewItemKey` | a person accepts an item |
+| `ProposalItemDecided` | `DecidedItem` (`ProposalId`, `ReviewItemKey`), `Ruling` (`Decision`, `DecisionReason`, `Reviewer`, time) | a person accepts or rejects an item (story #59); the decision journal appends it as it is (§11 Audit) |
 | `ProposalApproved` | `ProposalId`, `TeamSpaceId` | a person approves, every check passed, and the snapshot is frozen |
 | `PullRequestDescriptionEdited` | `ProposalId`, `TeamSpaceId` | a person rewrites the pull request title and body before approval (story #21) |
 
-No event is dispatched to another context in this story.
+`ProposalItemDecided` carries the author, the reason and the time on top of identities: it is the audit record itself (E1.13, §11 Audit). The handler that took the decision appends it to the journal; no event is dispatched to another context.
 
 ## Use cases
 
 | Use case | Kind | Package | Calls | PRD |
 | --- | --- | --- | --- | --- |
 | `SubmitProposal` | Command | `application.proposal.api` (open host service) | `ProposalRepository` | E1.5, E1.10 |
-| `AcceptItem` | Command | `application.proposal.command` | `ProposalRepository` | E1.5, E1.13 |
-| `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository`, `DeliveryChecks` | E1.5, E1.10 |
+| `AcceptItem` | Command | `application.proposal.command` | `ProposalRepository`, `DecisionClock`, `DecisionJournal` | E1.5, E1.13 |
+| `RejectItem` | Command | `application.proposal.command` | `ProposalRepository`, `DecisionClock`, `DecisionJournal` | E1.13 |
+| `ListDecisions` | Query, Read Model `DecisionHistory` | `application.proposal.query` | `DecisionJournal`, `ProposalRepository` | E1.13, §11 Audit |
+| `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository`, `RejectionFilter`, `DeliveryChecks` | E1.5, E1.10, E1.13 |
 | `EditPullRequestDescription` | Command | `application.proposal.command` | `ProposalRepository` | E1.10 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
 | `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `application.proposal.query` | `ProposalRepository`, `PullRequestLanguages` | E1.10, E1.20, E1.21 |
-| `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `application.proposal.query` | `ProposalRepository`, `DeliveryChecks` | E1.10 |
-| `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `application.proposal.api` | `ProposalRepository`, `DeliveryChecks` | E1.10 |
+| `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `application.proposal.query` | `ProposalRepository`, `RejectionFilter`, `DeliveryChecks` | E1.10 |
+| `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `application.proposal.api` | `ProposalRepository`, `RejectionFilter`, `DeliveryChecks` | E1.10 |
 
 `DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
 
 `PreparePullRequestDescription` (story #30) describes the pull request that will carry the proposal, in the language of the proposal's team space, whoever asks: the query takes no language of the person, so a description is the same for every member of the team (§11 Langues). `PullRequestDescription` shows that `Language`, the `ProposalSubject`, the proposed files' repository paths in proposal order and the number of review items. It holds no text: the entry point writes the title and body with the message file of that language (CONTRIBUTING.md § Where code belongs, row « User-facing text »). Paths and the API name are copied as they are, never translated. Nothing is stored and no event is raised. Since story #21 it also groups the changes by `Severity` (breaking first, empty groups left out) and carries the person's `PullRequestText` when they edited it with `EditPullRequestDescription`: the entry point then shows that text as it is, else writes the groups' headings and a link to the review of each breaking change (E1.20). An absent proposal returns `ProposalNotFound` (P-I4).
 
-`PreviewDelivery` (story #21) shows what an approval would let out and why: each proposed file with its added and removed lines and its diff (every file is new while Foundry does not read the target repository, so the diff is all additions), each change with its reason (the technique), its `AlgorithmRef` and its `Severity`, and the `DeliveryVerdict` of the `CheckReport` `DeliveryChecks` answers now, the same records `CheckDelivery` publishes. Nothing is stored, packed or raised. `ApproveProposal` asks `DeliveryChecks` for the report of the proposal's `DeliveryCandidate` and the aggregate refuses with `DeliveryBlocked` while a check fails (P-I5), so neither the ZIP nor a later pull request can exist for it.
+`PreviewDelivery` (story #21) shows what an approval would let out and why: each proposed file with its added and removed lines and its diff (every file is new while Foundry does not read the target repository, so the diff is all additions), each change with its reason (the technique), its `AlgorithmRef` and its `Severity`, and the `DeliveryVerdict` of the `CheckReport` `DeliveryChecks` answers now, the same records `CheckDelivery` publishes. Nothing is stored, packed or raised. Both read the proposal's `DeliveryCandidate` through the `RejectionFilter`: what would leave, without the examples of rejected items, and only the changes of items not rejected. `ApproveProposal` asks `DeliveryChecks` for the report of that `DeliveryCandidate` and the aggregate refuses with `DeliveryBlocked` while a check fails (P-I5), so neither the ZIP nor a later pull request can exist for it.
 
 ### Published contract `application.proposal.api`
 
@@ -122,7 +131,15 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
-Later stories that submit or read proposals (pre-delivery checks #21, decision journal #59, team spaces #32, PR delivery) call the same contract. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
+Later stories that submit or read proposals (pre-delivery checks #21, team spaces #32, PR delivery) call the same contract. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
+
+## Decision journal
+
+Story #59 (E1.13, §11 Audit). `AcceptItem` and `RejectItem` take the `Reviewer` from the entry point and read the time from `DecisionClock`; the aggregate decides the item (P-I3) and returns its `ProposalItemDecided`; the handler appends the event to the team space's `DecisionJournal`, then commits the proposal through `UnitOfWork`: a decision the journal could not keep is never committed (§11 Audit). A refused decision appends nothing; an approved proposal refuses every decision (`ProposalAlreadyApproved`, P-I2).
+
+The journal is an append-only log, not an aggregate: it guards no invariant across changes, it only keeps what was decided. It is not rebuilt from the proposal and outlives it: proposals live in memory, the journal on disk.
+
+`ListDecisions` reads the journal of the caller's team space, filtered on a `ProposalId` when one is given, most recent first, into the `DecisionHistory` read model. Each `DecisionEntry` names its `Delivery`: the `ArchiveName` of its proposal once approved, read through `ProposalRepository`. It answers no entry, never `ProposalNotFound`, for a proposal without decision or one Foundry no longer holds: the absent-proposal convention covers queries on a proposal, this one reads the journal (§11 Audit: the journal invents nothing).
 
 ## Repository
 
@@ -137,6 +154,8 @@ One handler changes one proposal and persists it through the `UnitOfWork` port i
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
+| `DecisionJournal` | Application, `application.proposal.port` (a read-oriented append-only log, no aggregate) | « Keep this decision in the team space's journal » and « Which decisions does the journal of this team space hold, for this proposal or all? » | `infrastructure.persistence.proposal.FileDecisionJournal` (story #59): one JSON-lines file per team space, `<team space>/decisions.jsonl`, under the directory set by `foundry.decisions.directory`, appended under an exclusive file lock and read under a shared one, so replicas sharing the directory never interleave lines; it survives a restart. A line it cannot read (torn, or a decision it does not know) is skipped with a warning, unknown fields are ignored. **Evolution rule:** additions only. |
+| `DecisionClock` | Application, `application.proposal.port` | « What time is it? » Returns an instant | `infrastructure.clock.SystemDecisionClock`: the system clock in UTC. Tests give a fixed time. |
 | `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | `infrastructure.teamspace.TeamFolderPullRequestLanguages` (story #32, replacing story #30's single `foundry.pull-request.language` property): the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10), read through Team context's `TeamFolder` gateway and translated into `Language`; English when the key is absent. **Evolution rule:** additions only; the question and its answer keep their meaning. |
 | `DeliveryChecks` | Application, `application.proposal.port` | « Which checks of E1.10 does this candidate pass? » Takes a `DeliveryCandidate`, answers a `CheckReport` (one result per check) | `infrastructure.checks.ParsedDeliveryChecks` (story #21): the contract through swagger-parser (`openapi-valid`, its operations for `operation-keys`), each `*.examples.yaml` and `*.ai-examples.yaml` file against the APIExamples `v1alpha1` JSON schema of Microcks with its root closed (networknt json-schema-validator), then `DeliveryCandidate` adds the domain's `ContentChecks`. Consumers: `ApproveProposal`, `PreviewDelivery` and the published `CheckDelivery`; the pull request delivery (#22) and the CLI exit code (#31) read the checks through `CheckDelivery`, never through the gateway's domain types. **Evolution rule:** additions only: a new check is a new `DeliveryCheck` at the end of the catalogue; a reader ignores the checks it does not know; a result never changes meaning. |
 
@@ -150,7 +169,24 @@ flowchart LR
   SubmitProposal --> SubmittedNotice[SubmittedNotice: Value Object]
   Proposal --> Notice[Notice: Value Object]
   AcceptItem[AcceptItem: Command] --> Proposal
+  RejectItem[RejectItem: Command] --> Proposal
+  AcceptItem --> DecisionClock[DecisionClock: Gateway]
+  RejectItem --> DecisionClock
+  AcceptItem --> DecisionJournal[DecisionJournal: Gateway]
+  RejectItem --> DecisionJournal
+  RejectItem --> ProposalRepository
+  ListDecisions[ListDecisions: Query] --> DecisionJournal
+  ListDecisions --> ProposalRepository
+  ListDecisions --> DecisionHistory[DecisionHistory: Read Model]
+  Proposal --> ProposalItemDecided[ProposalItemDecided: Domain Event]
+  ProposalItemDecided --> DecidedItem[DecidedItem: Value Object]
+  ProposalItemDecided --> Ruling[Ruling: Value Object]
+  Ruling --> Verdict[Verdict: Value Object]
+  Ruling --> DecisionStamp[DecisionStamp: Value Object]
+  Verdict --> DecisionReason[DecisionReason: Value Object]
+  DecisionStamp --> Reviewer[Reviewer: Value Object]
   ApproveProposal[ApproveProposal: Command] --> Proposal
+  ApproveProposal --> RejectionFilter[RejectionFilter: Gateway]
   RetrieveProposal[RetrieveProposal: Query] --> ProposalRepository[ProposalRepository: Repository]
   DownloadExamplesArchive[DownloadExamplesArchive: Query] --> ProposalRepository
   DownloadExamplesArchive --> ArchiveWriter[ArchiveWriter: Gateway]
@@ -199,7 +235,6 @@ flowchart LR
   CoverageReport --> CoverageGap[CoverageGap: Value Object]
   ReviewItem --> Decision[Decision: Value Object]
   Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
-  Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]
   Proposal --> ProposalApproved[ProposalApproved: Domain Event]
   RetrieveProposal --> ProposalReview[ProposalReview: Read Model]
   DownloadExamplesArchive --> ExamplesArchive[ExamplesArchive: Read Model]
