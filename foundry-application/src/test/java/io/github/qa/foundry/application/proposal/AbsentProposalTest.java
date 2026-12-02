@@ -10,6 +10,8 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -30,7 +32,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * One convention for an absent proposal (P-I4): every use case that names a
  * proposal refuses with ProposalNotFound. No scenario of story #23 names an
- * absent proposal.
+ * absent proposal; nor does story #30.
  */
 class AbsentProposalTest {
    private static final ProposalId ABSENT = new ProposalId("absent-proposal");
@@ -64,7 +66,11 @@ class AbsentProposalTest {
             Arguments.of("DownloadExamplesArchive",
                   attempt(() -> new DownloadExamplesArchiveHandler(NO_PROPOSAL, files -> {
                      throw new AssertionError("nothing is packed for an absent proposal");
-                  }).handle(new DownloadExamplesArchive(ABSENT, TEAM_SPACE)))));
+                  }).handle(new DownloadExamplesArchive(ABSENT, TEAM_SPACE)))),
+            Arguments.of("PreparePullRequestDescription",
+                  attempt(() -> new PreparePullRequestDescriptionHandler(NO_PROPOSAL, teamSpace -> {
+                     throw new AssertionError("no language is asked for an absent proposal");
+                  }).handle(new PreparePullRequestDescription(ABSENT, TEAM_SPACE)))));
    }
 
    @ParameterizedTest(name = "{0}")
