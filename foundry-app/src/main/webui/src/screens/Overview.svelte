@@ -2,16 +2,19 @@
   // The overview Microcks shows (PRD §19, Vue d'ensemble intégrée à Microcks;
   // E5.6), zone by zone: waiting for a decision (1), traffic listener (2),
   // contracts (3), open divergences (4), how proposals were built (5),
-  // contract vs traffic (6), coverage by technique (7), deliveries (8) and the
+  // contract vs traffic (6) with the coverage by operation, coverage by technique (7), deliveries (8) and the
   // decision log (9). Zones 1 and 5 count every proposal of the team space not
   // yet approved (SummarizeOpenProposals), so they hold after a reload. Read
   // only, from the HTTP resources; a zone whose feature
   // is not built yet shows its empty state, never an invented figure.
   import { onMount } from 'svelte';
+  import { coveragePath } from '../lib/coverage.js';
   import { builtBy, deliveries, latestEntries } from '../lib/overview.js';
   import { clockTime } from '../lib/review.js';
+  import Coverage from './overview/Coverage.svelte';
+  import OperationCoverage from './overview/OperationCoverage.svelte';
 
-  let { api, label, language } = $props();
+  let { api, label, labels, proposal, language, onRefusal } = $props();
 
   let journal = $state([]);
   let contracts = $state(null);
@@ -20,6 +23,22 @@
   let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
   let latest = $derived(latestEntries(journal));
+  let coverage = $state(null);
+
+  $effect(() => {
+    const shown = proposal;
+    if (!shown) {
+      coverage = null;
+      return;
+    }
+    api.ask(coveragePath(shown.proposalId))
+      .then(answer => {
+        if (proposal === shown) {
+          coverage = answer;
+        }
+      })
+      .catch(error => onRefusal(error.message));
+  });
 
   onMount(async () => {
     await Promise.all([
@@ -30,7 +49,7 @@
   });
 </script>
 
-<div class="overview">
+<section class="overview" aria-label={label('ui.tab.overview')}>
   <section class="zone waiting" aria-labelledby="waiting-title">
     <div class="waiting-text">
       <h2 id="waiting-title">{label('ui.overview.waiting')}</h2>
@@ -69,28 +88,28 @@
   </div>
 
   <div class="columns">
-    <section class="zone panel contract-traffic" aria-labelledby="contract-traffic-title">
-      <h3 id="contract-traffic-title">{label('ui.overview.contractVsTraffic')}</h3>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{label('ui.overview.column.api')}</th>
-            <th scope="col">{label('ui.overview.column.operation')}</th>
-            <th scope="col">{label('ui.overview.column.finding')}</th>
-            <th scope="col">{label('ui.overview.column.impact')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td colspan="4" class="empty">{label('ui.overview.contractVsTraffic.none')}</td></tr>
-        </tbody>
-      </table>
-    </section>
+    <div class="main">
+      <section class="zone panel contract-traffic" aria-labelledby="contract-traffic-title">
+        <h3 id="contract-traffic-title">{label('ui.overview.contractVsTraffic')}</h3>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{label('ui.overview.column.api')}</th>
+              <th scope="col">{label('ui.overview.column.operation')}</th>
+              <th scope="col">{label('ui.overview.column.finding')}</th>
+              <th scope="col">{label('ui.overview.column.impact')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4" class="empty">{label('ui.overview.contractVsTraffic.none')}</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <OperationCoverage {label} {labels} {coverage} />
+    </div>
 
     <div class="side">
-      <section class="zone panel coverage" aria-labelledby="coverage-title">
-        <h3 id="coverage-title">{label('ui.overview.coverage')}</h3>
-        <p class="empty">{label('ui.overview.coverage.none')}</p>
-      </section>
+      <Coverage {label} {labels} {coverage} />
 
       <section class="zone panel" aria-labelledby="deliveries-title">
         <h3 id="deliveries-title">{label('ui.overview.deliveries')}</h3>
@@ -122,7 +141,7 @@
       </section>
     </div>
   </div>
-</div>
+</section>
 
 <style>
   .overview {
@@ -216,7 +235,7 @@
     gap: 1em;
     align-items: start;
   }
-  .side {
+  .main, .side {
     display: grid;
     gap: 1em;
   }

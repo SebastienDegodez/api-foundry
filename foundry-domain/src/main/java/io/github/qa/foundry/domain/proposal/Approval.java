@@ -67,6 +67,7 @@ final class Approval {
 
    void describeTo(ProposalDescription description) {
       description.content(draft.proposed().proposed());
+      draft.proposed().contract().ifPresent(description::contract);
       description.approved(isApproved());
       if (isApproved()) {
          description.approvedPullRequestText(snapshot.description());

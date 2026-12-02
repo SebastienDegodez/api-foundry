@@ -2,8 +2,8 @@
   host: { attribute: 'host', type: 'String' } } }} />
 
 <script>
-  // The web component of Foundry (PRD E5.6): the Generate, Review and Preview
-  // screens of PRD §19, in the language its user chose (E1.21). Every decision
+  // The web component of Foundry (PRD E5.6): the Overview, Generate, Review and
+  // Preview screens of PRD §19, in the language its user chose (E1.21). Every decision
   // is taken by the HTTP resources, through the same use cases as the CLI
   // (E5.4): the component holds no business rule. Inside a host page (host
   // "microcks") it opens on the overview, sends the host's session and follows
@@ -170,13 +170,13 @@
   </nav>
 
   <main>
-    {#if screen === 'overview'}
-      <Overview {api} {label} {language} />
-    {/if}
     <div hidden={screen !== 'generate'}>
       <Generate {api} {label} {labels} {settings} onGenerated={generated} onRefusal={message => (refusal = message)}
         onClear={() => (refusal = '')} />
     </div>
+    {#if screen === 'overview'}
+      <Overview {api} {label} {labels} {proposal} {language} onRefusal={message => (refusal = message)} />
+    {/if}
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}

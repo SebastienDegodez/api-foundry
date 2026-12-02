@@ -40,6 +40,10 @@ import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverage;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverageHandler;
+import io.github.qa.foundry.application.proposal.query.ReportScenarioTraces;
+import io.github.qa.foundry.application.proposal.query.ReportScenarioTracesHandler;
+import io.github.qa.foundry.application.proposal.query.RetrieveSourceContract;
+import io.github.qa.foundry.application.proposal.query.RetrieveSourceContractHandler;
 import io.github.qa.foundry.application.proposal.query.ExportDelivery;
 import io.github.qa.foundry.application.proposal.query.ExportDeliveryHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
@@ -149,6 +153,12 @@ class AbsentProposalTest {
             Arguments.of("ReportOperationCoverage",
                   attempt(() -> new ReportOperationCoverageHandler(NO_PROPOSAL).handle(
                         new ReportOperationCoverage(ABSENT, TEAM_SPACE, List.of(new OperationKey("GET /pastry")))))),
+            Arguments.of("RetrieveSourceContract",
+                  attempt(() -> new RetrieveSourceContractHandler(NO_PROPOSAL)
+                        .handle(new RetrieveSourceContract(ABSENT, TEAM_SPACE)))),
+            Arguments.of("ReportScenarioTraces",
+                  attempt(() -> new ReportScenarioTracesHandler(NO_PROPOSAL)
+                        .handle(new ReportScenarioTraces(ABSENT, TEAM_SPACE)))),
             Arguments.of("ExportDelivery",
                   attempt(() -> new ExportDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES, files -> {
                      throw new AssertionError("nothing is packed for an absent proposal");
