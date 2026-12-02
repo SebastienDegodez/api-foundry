@@ -12,7 +12,16 @@ import io.github.qa.foundry.infrastructure.gherkin.CucumberScenarioReader;
 import io.github.qa.foundry.application.design.port.AlgorithmDeclarations;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
+import io.github.qa.foundry.application.design.query.ListImportedApisHandler;
+import io.github.qa.foundry.application.design.query.RetrieveImportedContractHandler;
+import io.github.qa.foundry.infrastructure.microcks.MicrocksRestContracts;
+import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
+import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
+import java.net.URI;
+import java.time.Duration;
+import java.util.Optional;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
@@ -132,6 +141,34 @@ public class FoundryApp {
    @Singleton
    InspectContractHandler inspectContract(ContractReader contractReader) {
       return new InspectContractHandler(contractReader);
+   }
+
+   /**
+    * The APIs imported in Microcks, read with a read-only service account (E1.1).
+    */
+   @Produces
+   @Singleton
+   @Startup
+   MicrocksContracts microcksContracts(@ConfigProperty(name = "foundry.microcks.url") Optional<String> url,
+         @ConfigProperty(name = "foundry.microcks.timeout", defaultValue = "2s") Duration timeout,
+         @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,
+         @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret,
+         @ConfigProperty(name = "foundry.microcks.token-url") Optional<URI> tokenUrl) {
+      MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
+      return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader))
+            .orElseGet(NoMicrocks::new);
+   }
+
+   @Produces
+   @Singleton
+   ListImportedApisHandler listImportedApis(MicrocksContracts microcks) {
+      return new ListImportedApisHandler(microcks);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveImportedContractHandler retrieveImportedContract(MicrocksContracts microcks) {
+      return new RetrieveImportedContractHandler(microcks);
    }
 
    @Produces

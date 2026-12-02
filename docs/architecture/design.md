@@ -11,6 +11,8 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | `InspectContract` | Query | `application.design.query` | `ContractReader` | E1.1, E1.11 |
 | `GenerateExamples` | Command | `application.design.command` | `RetrieveGenerationSettings` of `application.teamcontext.api`, `ContractReader`, `AlgorithmCatalog` (the `ExampleDesigner` of the selected techniques), `TeamDictionaries`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.1, E1.2, E1.4, E1.5, E1.7, E1.8, E1.12, E1.16, E1.17 |
 | `LoadAlgorithmCatalog` | Query | `application.design.query` | `AlgorithmDeclarations` | E1.12, §8 |
+| `ListImportedApis` | Query, Read Model `ImportedApis` | `application.design.query` | `MicrocksContracts` | E1.1 |
+| `RetrieveImportedContract` | Query, answers the `ContractDocument` value object | `application.design.query` | `MicrocksContracts` | E1.1 |
 | `GenerateExamplesFromScenarios` | Command | `application.design.command` | `RetrieveGenerationSettings` and `RetrieveGherkinMappings` of `application.teamcontext.api`, `ContractReader`, `DrawSource`, `ScenarioReader`, `ScenarioLinker`, `ScenarioExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.3, E1.5, E1.8, §9 rank 2 |
 | `TraceScenarios` | Query, Read Model `ScenarioCoverage` | `application.design.query` | `RetrieveGherkinMappings`, `ContractReader`, `ScenarioReader`, `ScenarioLinker` | E1.3 |
 
@@ -23,6 +25,12 @@ Before submitting, `GenerateExamples` asks `TeamDictionaries` which dictionaries
 A `GenerateExamples` that selects no technique selects the standard techniques, `nominal` then `declared-error` (`Technique.standard()`), so stories #23 and #10 behave as before. The selection is a list of `Technique` codes; the entry point refuses an unknown code with `TechniqueNotSupported`.
 
 `LoadAlgorithmCatalog` runs once, when Foundry starts: the composition root asks it for the `AlgorithmCatalog` that `GenerateExamples` uses. A duplicate `(identifier, version)` refuses it with `DuplicateAlgorithm` and Foundry does not start (§8, story #12 AC-04).
+
+### Contracts imported in Microcks
+
+Event model: [Contracts imported in Microcks](../domain/event-model/microcks-contracts/README.md).
+
+An API Microcks already imported is an input contract like an uploaded file (E1.1). `ListImportedApis` answers the REST APIs Microcks holds, as `ApiIdentity` values (shared kernel). `RetrieveImportedContract` answers the `ContractDocument` of one of them; the entry point then passes it to `InspectContract` and `GenerateExamples`, unchanged: neither knows where a contract comes from. Microcks is instance-wide: the same Microcks and service account serve every team space, so neither query takes a `TeamSpaceId`; the generation still belongs to the caller's team space. A Microcks that does not answer refuses both queries with `MicrocksUnavailable`; no other source depends on Microcks, so an uploaded contract is inspected and generated from as before (§11 Innocuité).
 
 ### Examples from Gherkin
 
@@ -42,7 +50,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 
 | Value object | Holds | Rule it guards |
 | --- | --- | --- |
-| `ContractDocument` | document name, content as text | Neither is empty. Source-neutral: an uploaded file today, a contract read from Microcks later (#29). |
+| `ContractDocument` | document name, content as text | Neither is empty. Source-neutral: an uploaded file, or the contract of an API imported in Microcks (`RetrieveImportedContract`). |
 | `RestContract` | `ApiIdentity` (API name, API version), `ContractPaths` (the `ContractOperations` and the `UnresolvedReferences`) | Built only by `ContractReader`. `ContractOperations` is a first-class collection: at least one operation, else `ContractWithoutOperation`; operation keys unique, else `DuplicateOperation`. |
 | `ContractOperation` | `OperationKey`, `OperationSpec`: a `RequestSpec` (`ParameterSpecs`, optional body `SchemaSpec`) and the `ResponseSpecs` (every response the contract declares, in contract order) | Its nominal response is the first declared success response (2xx); its validation error response is the first declared `400`, else the first declared `422`. |
 | `ResponseSpec` | status, optional `DeclaredContent`: `MediaType` and `BodySpec` (optional schema, `DeclaredExamples`) of its first declared media type, and every `MediaType` it declares, in contract order | Status is kept as text, as APIExamples `v1alpha1` requires. The media types tell whether the contract describes a stream (`text/event-stream`, #83); a response built with its content alone declares that content's media type only. |
@@ -171,6 +179,7 @@ Interfaces the application calls, implemented in `foundry-infrastructure`, wired
 | `AlgorithmDeclarations` | Application, `application.design.port` | « Which algorithms are declared? » Returns the `DeclaredAlgorithm`s, in discovery order | `infrastructure.plugin`: `java.util.ServiceLoader` over `DesignAlgorithm`, reading the providers declared explicitly in `META-INF/services` (native-compatible: no classpath scan); the source of each is its provider class name. `ServiceLoader` appears nowhere else (`ArchitectureTest`). |
 | `DrawSource` | Domain, `domain.design` (passed by `GenerateExamplesHandler` to `ValueResolution`) | « Give me the draws of this key. » Takes a `DrawKey` (the `Seed` and a subject: the `AlgorithmRef`, operation key and `ValuePath` of one field); returns `Draws`: `below(bound)`, a whole number from 0 to the bound excluded, every one as likely; `anyLong()`, 64 drawn bits; `oneOf(choices)`. The same key always gives the same draws (§11 Reproductibilité, E1.7) | `infrastructure.draws.DigestDrawSource`: SHA-256 in counter mode, block `n` = `SHA-256(n as 8 bytes ‖ key text in UTF-8)`, read as unsigned 32-bit words; `below` rejects the words at or above the largest multiple of the bound (no modulo bias). Stable across platforms and Java versions. The domain and the application never use `java.util.Random`, `ThreadLocalRandom`, `SplittableRandom`, `SecureRandom`, `java.util.random` or `Math.random`: `ArchitectureTest.theCoreDrawsOnlyThroughTheDrawSourcePort` fails the build otherwise. Tests of the core use a SplitMix64 test double (`SeededDrawSource`). |
 
+| `MicrocksContracts` | Application, `application.design.port` | « Which REST APIs has Microcks imported? » Returns their `ApiIdentity` values. « Give me the contract of this imported API. » Takes an `ApiIdentity`; returns its `ContractDocument`, or none when Microcks holds no such REST API. Refuses with `MicrocksUnavailable`, or `ContractNotSupported` when the API has no OpenAPI contract | `infrastructure.microcks`: the Anti-Corruption Layer over the Microcks REST API, reads only (`GET`). It lists the services (`/api/services`) and keeps those of type `REST`; it reads a service's resources (`/api/resources/service/{id}`) and answers its main `OPEN_API_SPEC` resource, name and content unchanged. It keeps the base path of `foundry.microcks.url` (`https://tools.example/microcks`). Authentication: with a configured token endpoint (`foundry.microcks.token-url`, never taken from Microcks, so a Microcks that is not the expected one cannot make Foundry send its secret elsewhere; HTTPS whenever a secret is set, plain HTTP only on the loopback interface), it takes a token with the client-credentials grant of the read-only service account (`foundry.microcks.client-id`, secret read from the file `foundry.microcks.client-secret-path`) and keeps it until shortly before it expires; without one, it reads anonymously. Every exchange, body included, is bounded by `foundry.microcks.timeout` and no lock is held while waiting. No answer within the timeout, an error status, a refused token or no `foundry.microcks.url` → `MicrocksUnavailable`. An API Microcks does not hold gives no contract, and `RetrieveImportedContract` refuses it with `ImportedApiNotFound`. Proven against a real Microcks in a container (§11 Tests). |
 | `ScenarioReader` | Application, `application.design.port` | « Read the scenarios of this feature document. » Takes a `FeatureDocument`; returns its `Scenario` values in file order (Scenario, Scenario Outline, those under a `Rule`) | `infrastructure.gherkin`: the Anti-Corruption Layer over `io.cucumber:gherkin` (PRD §18): names, tags, step texts and `Examples` rows become the design's own values; no Cucumber message type leaves it. |
 
 ### Contract loading: inputs and outputs for its named consumers
@@ -179,7 +188,7 @@ The research names two later consumers of contract loading. `ContractReader` car
 
 | Consumer | Needs | Covered by |
 | --- | --- | --- |
-| #29 Microcks contracts | read a contract Microcks already imported, show its operations, generate from it | the input `ContractDocument` is source-neutral: #29 adds its own source of documents and passes what it reads to the same `ContractReader`; the output feeds `ContractOverview` and `GenerateExamples` unchanged |
+| #29 Microcks contracts | read a contract Microcks already imported, show its operations, generate from it | built: the input `ContractDocument` is source-neutral; `RetrieveImportedContract` reads it through `MicrocksContracts` and the entry point passes it to the same `InspectContract` and `GenerateExamples` (§ Contracts imported in Microcks) |
 | #25 contract audit | an unresolved reference with the operation that holds it (validity); every declared response of an operation (missing error responses); the declared examples (absent examples); the schema property names (inconsistent naming) | `RestContract` keeps every declared response of each `ContractOperation` (`ResponseSpec`: status, media type, schema, declared examples), the `SchemaSpec` properties, and the `UnresolvedReference` values, instead of refusing a contract with an unresolved reference |
 | #10 declared errors and negatives | the declared error responses; type, format, pattern and required of each field | `ResponseSpecs` (every declared response), `SchemaSpec` type and format, `SchemaConstraints` pattern, `Properties` required names; its techniques plug in as `ExampleTechnique`s and report through `DesignNotice` |
 
@@ -209,6 +218,8 @@ Stories #10 (declared errors, negatives per constraint) and #12 (boundary values
 | `ContractWithoutOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422. « the contract declares no operation »; French text « le contrat ne déclare aucune opération ». |
 | `DuplicateOperation` | `ContractOperations`, while `ContractReader` builds the `RestContract` | HTTP 422, with the `OperationKey` declared twice. « the contract declares the operation {0} twice »; French text « le contrat déclare deux fois l'opération {0} ». |
 | `TechniqueNotSupported` | `Technique` (from a code) | Names the unknown technique code. |
+| `MicrocksUnavailable` | `MicrocksContracts` | HTTP 503. « Microcks unavailable »; French text « Microcks indisponible ». The other contract sources stay usable. |
+| `ImportedApiNotFound` | `RetrieveImportedContract`, when `MicrocksContracts` holds no such API | HTTP 404, with the API name and version. « no API {0} imported in Microcks »; French text « aucune API {0} importée dans Microcks ». |
 | `DuplicateAlgorithm` | `AlgorithmCatalog` | Names the `AlgorithmRef` and both sources; Foundry does not start (§8, story #12 AC-04). The composition root writes the text from the message files. |
 | `AlgorithmNotFound` | `AlgorithmCatalog` | Names the `AlgorithmRef` a technique needs and no declared algorithm provides. |
 
@@ -217,6 +228,11 @@ Stories #10 (declared errors, negatives per constraint) and #12 (boundary values
 ```mermaid
 flowchart LR
   InspectContract[InspectContract: Query] --> ContractReader[ContractReader: Gateway]
+  ListImportedApis[ListImportedApis: Query] --> MicrocksContracts[MicrocksContracts: Gateway]
+  ListImportedApis --> ImportedApis[ImportedApis: Read Model]
+  RetrieveImportedContract[RetrieveImportedContract: Query] --> MicrocksContracts
+  RetrieveImportedContract --> ContractDocument
+  MicrocksContracts --> ApiIdentity[ApiIdentity: Value Object]
   LoadAlgorithmCatalog[LoadAlgorithmCatalog: Query] --> AlgorithmDeclarations[AlgorithmDeclarations: Gateway]
   LoadAlgorithmCatalog --> AlgorithmCatalog[AlgorithmCatalog: Read Model]
   AlgorithmDeclarations --> DeclaredAlgorithm[DeclaredAlgorithm: Value Object]

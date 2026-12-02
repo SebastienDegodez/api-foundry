@@ -7,6 +7,9 @@
 // decision is the HTTP resources'. Story #30: the page speaks the language its
 // user chose in the top bar (remembered by the browser), reads its labels from
 // the message files through /api/messages and asks every answer in it.
+// Story #29: the APIs imported in Microcks are listed as another contract
+// source; picking one loads its contract from Microcks instead of a file, and
+// a Microcks that does not answer is reported without blocking the file.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
@@ -21,6 +24,10 @@ const downloadLink = document.getElementById('download');
 const refusal = document.getElementById('refusal');
 const teamSpace = document.getElementById('team-space');
 const proposalNotes = document.getElementById('proposal-notes');
+const microcksApi = document.getElementById('microcks-api');
+const microcksStatus = document.getElementById('microcks-status');
+let microcksApis = [];
+let chosenApi = null;
 let teamSpaceSettings = null;
 const languageSelect = document.getElementById('language');
 const LANGUAGE_KEY = 'foundry.language';
@@ -89,7 +96,11 @@ function contractForm() {
 }
 
 function generationForm() {
-  const form = contractForm();
+  const form = chosenApi ? new FormData() : contractForm();
+  if (chosenApi) {
+    form.append('name', chosenApi.name);
+    form.append('version', chosenApi.version);
+  }
   document.querySelectorAll('input[name="technique"]:checked')
     .forEach(technique => form.append('technique', technique.value));
   return form;
@@ -182,6 +193,8 @@ async function decide(item) {
 
 contractInput.addEventListener('change', async () => {
   generateButton.disabled = true;
+  chosenApi = null;
+  microcksApi.value = '';
   review.hidden = true;
   try {
     const contract = await askFoundry('/api/contracts', { method: 'POST', body: contractForm() });
@@ -193,9 +206,54 @@ contractInput.addEventListener('change', async () => {
   }
 });
 
+// Its own status line, never the refusal line: a Microcks that does not answer
+// leaves the other contract sources usable and hides no other message.
+async function listMicrocksApis() {
+  try {
+    const response = await fetch('/api/microcks/apis',
+      { headers: { Accept: 'application/json', 'Accept-Language': languageSelect.value } });
+    const body = await response.json();
+    if (!response.ok) {
+      microcksStatus.textContent = body.message || response.statusText;
+      return;
+    }
+    microcksApis = body;
+    microcksStatus.textContent = '';
+    microcksApi.replaceChildren(microcksApi.options[0], ...microcksApis.map((api, index) => {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = `${api.name} ${api.version}`;
+      return option;
+    }));
+  } catch (unreachable) {
+    microcksStatus.textContent = label('ui.microcks.unavailable');
+  }
+}
+
+microcksApi.addEventListener('change', async () => {
+  generateButton.disabled = true;
+  review.hidden = true;
+  chosenApi = microcksApis[Number(microcksApi.value)] || null;
+  if (!chosenApi) {
+    overview.textContent = '';
+    return;
+  }
+  contractInput.value = '';
+  try {
+    const contract = await askFoundry(
+      `/api/microcks/apis/${encodeURIComponent(chosenApi.name)}/${encodeURIComponent(chosenApi.version)}`);
+    overview.textContent = label('ui.overview', contract.apiName, contract.apiVersion, contract.operations.length);
+    generateButton.disabled = false;
+  } catch (error) {
+    overview.textContent = '';
+    report(error);
+  }
+});
+
 generateButton.addEventListener('click', async () => {
   try {
-    show(await askFoundry('/api/proposals', { method: 'POST', body: generationForm() }));
+    const url = chosenApi ? '/api/proposals/microcks' : '/api/proposals';
+    show(await askFoundry(url, { method: 'POST', body: generationForm() }));
   } catch (error) {
     report(error);
   }
@@ -217,6 +275,7 @@ languageSelect.addEventListener('change', () => {
 (async () => {
   try {
     await speak(chosenLanguage());
+    listMicrocksApis();
     const settings = await askFoundry('/api/team-space');
     teamSpaceSettings = settings;
     showTeamSpace();

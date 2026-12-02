@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the Foundry Helm chart and asserts what Kubernetes would receive
-# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12). Needs Helm 3 and Python 3 with
+# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1). Needs Helm 3 and Python 3 with
 # PyYAML. HELM may name another Helm command, for instance:
 #   HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0" bash foundry-app/src/test/helm/chart-test.sh
 set -euo pipefail
@@ -23,7 +23,9 @@ decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisi
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \
-  --set microcks.url=http://microcks.microcks:8080 >"$out/install.yaml"
+  --set microcks.url=http://microcks.microcks:8080 \
+  --set microcks.tokenUrl=https://sso.example/realms/microcks/protocol/openid-connect/token \
+  --set microcks.existingSecret=foundry-microcks-reader >"$out/install.yaml"
 
 # Without any Secret: Foundry runs without a GitHub App key, as a public OIDC client.
 # One replica: its decision journal may stay in an emptyDir.
@@ -48,7 +50,18 @@ if "${helm[@]}" template foundry "$chart" >"$out/refused.yaml" 2>&1; then
 fi
 
 # AC-02: a secret value in the values is refused by the chart's schema.
-for inline in githubApp.privateKey oidc.clientSecret; do
+# Story #29: a Microcks client secret needs the token endpoint it is sent to.
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
+  --set microcks.existingSecret=foundry-microcks-reader >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart rendered microcks.existingSecret without microcks.tokenUrl" >&2
+  exit 1
+fi
+grep -q "microcks.tokenUrl is required when microcks.existingSecret is set" "$out/refused.yaml" || {
+  echo "FAIL: the refusal does not name microcks.tokenUrl: $(cat "$out/refused.yaml")" >&2
+  exit 1
+}
+
+for inline in githubApp.privateKey oidc.clientSecret microcks.clientSecret; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
     echo "FAIL: the chart accepted a secret value under $inline" >&2
     exit 1

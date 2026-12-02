@@ -63,10 +63,16 @@
       }
     },
     "microcks": {
+      "description": "Microcks and Foundry's read-only service account; names an existing Secret and its key, never a secret value.",
       "type": "object",
       "additionalProperties": false,
+      "required": ["clientId"],
       "properties": {
-        "url": { "type": "string" }
+        "url": { "type": "string" },
+        "tokenUrl": { "type": "string" },
+        "clientId": { "type": "string", "minLength": 1 },
+        "existingSecret": { "type": "string" },
+        "clientSecretKey": { "type": "string", "minLength": 1 }
       }
     }
   }

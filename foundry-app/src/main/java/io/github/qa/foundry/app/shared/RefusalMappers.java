@@ -6,6 +6,8 @@ import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
 import io.github.qa.foundry.domain.shared.Language;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
+import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractWithoutOperation;
 import io.github.qa.foundry.domain.design.DuplicateOperation;
 import io.github.qa.foundry.domain.design.TechniqueNotSupported;
@@ -39,6 +41,16 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> duplicateOperation(DuplicateOperation refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "DuplicateOperation", refusal.operation().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> microcksUnavailable(MicrocksUnavailable refusal, HttpHeaders headers) {
+      return answer(503, Messages.refusal(headers, "MicrocksUnavailable"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> importedApiNotFound(ImportedApiNotFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "ImportedApiNotFound", refusal.api().displayName()));
    }
 
    @ServerExceptionMapper
