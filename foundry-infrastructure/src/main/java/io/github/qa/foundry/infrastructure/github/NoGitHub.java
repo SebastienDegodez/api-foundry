@@ -1,6 +1,8 @@
 package io.github.qa.foundry.infrastructure.github;
 
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
@@ -9,6 +11,7 @@ import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import java.util.Optional;
 
 /**
@@ -16,9 +19,14 @@ import java.util.Optional;
  * can be read nor written; the other contract sources and the ZIP do not depend
  * on it.
  */
-final class NoGitHub implements RepositoryContracts, PullRequestForge {
+final class NoGitHub implements RepositoryContracts, RepositoryContractFiles, PullRequestForge {
    @Override
    public Optional<ContractDocument> contractAt(ContractLocation location) {
+      throw new RepositoryUnavailable(Forge.GITHUB);
+   }
+
+   @Override
+   public Optional<RepositoryFiles> filesOn(RepositoryBranch branch) {
       throw new RepositoryUnavailable(Forge.GITHUB);
    }
 

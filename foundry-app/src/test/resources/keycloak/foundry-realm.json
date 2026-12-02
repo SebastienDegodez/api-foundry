@@ -1,0 +1,90 @@
+{
+  "realm": "foundry",
+  "enabled": true,
+  "groups": [
+    {
+      "name": "payments-team"
+    },
+    {
+      "name": "claims-team"
+    }
+  ],
+  "users": [
+    {
+      "username": "nadia",
+      "enabled": true,
+      "email": "nadia@example.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Platform",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "nadia-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/payments-team"
+      ]
+    },
+    {
+      "username": "karim",
+      "enabled": true,
+      "email": "karim@example.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Claims",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "karim-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/claims-team"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-foundry",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "foundry-test-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "microcks-foundry",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -24,9 +24,11 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 | `oidc.existingSecret` | `""` | Secret holding the client secret; empty: a public client. |
 | `oidc.clientSecretKey` | `client-secret` | Key of that Secret. |
 | `decisions.volume` | `{}` | Volume source of the decision journal directory (one `<team space>/decisions.jsonl` file each), mounted writable and shared by every replica, for instance a ReadWriteMany `persistentVolumeClaim: {claimName: foundry-decisions}`. Required when `replicaCount` > 1 (the chart refuses to render otherwise); empty with one replica: an `emptyDir`, lost with the pod. |
-| `teamSpaces.volume` | `{}` | Volume source of the team spaces directory (one `<team space>/.foundry/` folder each), mounted read-only, for instance `persistentVolumeClaim: {claimName: foundry-team-spaces}`; empty: an `emptyDir`. |
+| `teamSpaces.volume` | `{}` | Volume source of the team spaces directory (one `<team space>/.foundry/` folder each), mounted writable (a first launch records its choices there, E5.6), for instance `persistentVolumeClaim: {claimName: foundry-team-spaces}`; empty: an `emptyDir`. |
 | `githubApp.existingSecret` | `""` | Secret holding the GitHub App private key; empty: no key. |
 | `githubApp.privateKeyKey` | `private-key.pem` | Key of that Secret. |
+| `githubApp.installUrl` | `""` | Link of « Install GitHub App » at a team space's first launch (E5.6), `https://` only; empty: the page asks the team to see its administrator. |
+| `teamSpaces.githubBindings` | `{}` | The GitHub owners (`owner/*`) or repositories (`owner/name`) each team space may name at its first launch, `{payments-team: [payments/*]}` (§11 Isolation); deny by default. |
 | `microcks.url` | `""` | Microcks base URL: reported by the wellness check, and its imported APIs offered as input contracts; empty: no Microcks source. |
 | `microcks.tokenUrl` | `""` | Token endpoint of Microcks' Keycloak realm, reachable from the pods; never taken from Microcks; https whenever a secret is set. Empty: Microcks is read anonymously (no Keycloak). |
 | `microcks.clientId` | `foundry-reader` | Read-only service account of Microcks: a client of its Keycloak realm, used with the client-credentials grant at `microcks.tokenUrl`. Foundry never writes to Microcks. |

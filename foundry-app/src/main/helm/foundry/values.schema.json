@@ -29,7 +29,8 @@
         "appId": { "type": ["string", "integer"], "pattern": "^([0-9]+)?$" },
         "apiUrl": { "type": "string", "pattern": "^https://" },
         "existingSecret": { "type": "string" },
-        "privateKeyKey": { "type": "string", "minLength": 1 }
+        "privateKeyKey": { "type": "string", "minLength": 1 },
+        "installUrl": { "type": "string", "pattern": "^(https://.+)?$" }
       }
     },
     "azureDevOps": {
@@ -62,6 +63,15 @@
         "volume": {
           "description": "A pod volume source (persistentVolumeClaim, configMap...); empty: an emptyDir.",
           "type": "object"
+        },
+        "githubBindings": {
+          "description": "Team space to the GitHub owners (owner/*) or repositories (owner/name) it may name at its first launch; deny by default.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" },
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+|\\*)$" }
+          }
         }
       }
     },
