@@ -20,4 +20,11 @@ class PullRequestMarkdownTest {
    void escapesWhatMarkdownReadsButAnUnderscoreInsideAWord(String named, String written) {
       assertEquals(written, PullRequestMarkdown.escaped(named));
    }
+
+   @ParameterizedTest(name = "{0} → {1}")
+   @CsvSource(delimiter = '|', quoteCharacter = '"', value = {"examples/a.yaml|`examples/a.yaml`", "a`b|``a`b``",
+         "\"`x\"|\"`` `x ``\"", "\"x`\"|\"`` x` ``\"", "\"a``b\"|\"```a``b```\""})
+   void aCodeSpanNoBacktickOfTheTextCanCloseEarly(String path, String written) {
+      assertEquals(written, PullRequestMarkdown.code(path));
+   }
 }

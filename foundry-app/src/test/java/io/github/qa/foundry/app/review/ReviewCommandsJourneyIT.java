@@ -92,9 +92,12 @@ class ReviewCommandsJourneyIT {
       Run early = foundry("review", "download", "--proposal", proposal, "--output",
             workspace.resolve("early.zip").toString());
       Run unknown = foundry("review", "accept", "--proposal", proposal, "--item", "999");
+      Run inFrench = foundry("review", "approve", "--proposal", proposal, "--language", "fr");
 
       assertEquals(1, early.exitCode(), early.errors());
       assertTrue(early.errors().contains("approved"), early.errors());
+      assertEquals(1, inFrench.exitCode(), inFrench.errors());
+      assertTrue(inFrench.errors().contains("en attente"), "refused in the person's language: " + inFrench.errors());
       assertEquals(64, unknown.exitCode(), unknown.errors());
       assertTrue(unknown.errors().contains("no item #999 in the proposal " + proposal), unknown.errors());
    }
