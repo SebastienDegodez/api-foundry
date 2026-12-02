@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.proposal.query;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Read model of {@link ReportOperationCoverage}: the coverage of each operation
@@ -14,16 +15,20 @@ public record OperationCoverageReport(List<OperationCoverage> operations) {
 
    /** How many operations the contract has. */
    public int operationCount() {
-      return 0;
+      return operations.size();
    }
 
    /** How many operations have a nominal example. */
    public int withNominal() {
-      return 0;
+      return count(OperationCoverage::hasNominal);
    }
 
    /** How many operations have an example of a declared error response. */
    public int withError() {
-      return 0;
+      return count(OperationCoverage::hasError);
+   }
+
+   private int count(Predicate<OperationCoverage> covered) {
+      return (int) operations.stream().filter(covered).count();
    }
 }

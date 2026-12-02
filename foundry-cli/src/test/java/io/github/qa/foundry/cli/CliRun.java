@@ -18,10 +18,19 @@ record CliRun(int exitCode, String output, String errors) {
 
    /** Runs {@code foundry <arguments>} with that composition. */
    static CliRun with(FoundryCli cli, String... arguments) {
+      return in(cli, Map.of(), arguments);
+   }
+
+   /** Runs {@code foundry <arguments>} with these environment variables. */
+   static CliRun in(Map<String, String> variables, String... arguments) {
+      return in(new FoundryCli(), variables, arguments);
+   }
+
+   private static CliRun in(FoundryCli cli, Map<String, String> variables, String... arguments) {
       ByteArrayOutputStream output = new ByteArrayOutputStream();
       ByteArrayOutputStream errors = new ByteArrayOutputStream();
       int exitCode = cli.run(arguments, new PrintStream(output, true, StandardCharsets.UTF_8),
-            new PrintStream(errors, true, StandardCharsets.UTF_8), Map.of());
+            new PrintStream(errors, true, StandardCharsets.UTF_8), variables);
       return new CliRun(exitCode, output.toString(StandardCharsets.UTF_8), errors.toString(StandardCharsets.UTF_8));
    }
 }

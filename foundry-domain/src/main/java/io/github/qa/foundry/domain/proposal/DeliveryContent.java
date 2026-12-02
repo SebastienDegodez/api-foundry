@@ -9,7 +9,8 @@ public record DeliveryContent(ProposedContent content, PullRequestText descripti
       return content.files();
    }
 
-   ArchiveName archiveName() {
+   /** {@code <file-name stem>-examples.zip}. */
+   public ArchiveName archiveName() {
       return content.archiveName();
    }
 }

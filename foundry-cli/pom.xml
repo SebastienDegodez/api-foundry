@@ -16,6 +16,7 @@
 
   <properties>
     <picocli.version>4.7.6</picocli.version>
+    <slf4j-nop.version>2.0.17</slf4j-nop.version>
     <microcks-testcontainers.version>0.5.1</microcks-testcontainers.version>
   </properties>
 
@@ -34,6 +35,13 @@
       <groupId>info.picocli</groupId>
       <artifactId>picocli</artifactId>
       <version>${picocli.version}</version>
+    </dependency>
+    <dependency>
+      <!-- The libraries' own logs stay silent: the CLI prints its report only -->
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-nop</artifactId>
+      <version>${slf4j-nop.version}</version>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

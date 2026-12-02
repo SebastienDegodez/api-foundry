@@ -1,11 +1,12 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
-import java.util.List;
 
 /**
- * Handles {@link ReportOperationCoverage}: reads the proposal of the team
- * space; nothing is stored, no event is raised.
+ * Handles {@link ReportOperationCoverage}: for each operation given, in its
+ * order, the techniques of the proposal's items that would leave; or
+ * {@link ProposalNotFound}. Nothing is stored, no event is raised.
  */
 public final class ReportOperationCoverageHandler {
    private final ProposalRepository proposals;
@@ -15,6 +16,9 @@ public final class ReportOperationCoverageHandler {
    }
 
    public OperationCoverageReport handle(ReportOperationCoverage query) {
-      return new OperationCoverageReport(List.of());
+      TechniquesByOperation techniques = new TechniquesByOperation();
+      proposals.find(query.proposalId(), query.teamSpaceId())
+            .orElseThrow(() -> new ProposalNotFound(query.proposalId())).describeTo(techniques);
+      return new OperationCoverageReport(query.operations().stream().map(techniques::coverageOf).toList());
    }
 }
