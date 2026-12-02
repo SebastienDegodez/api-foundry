@@ -26,11 +26,16 @@ import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
+import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
 import io.github.qa.foundry.application.proposal.port.DecisionJournal;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
+import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
+import io.github.qa.foundry.infrastructure.checks.ParsedDeliveryChecks;
 import io.github.qa.foundry.infrastructure.clock.SystemDecisionClock;
 import io.github.qa.foundry.infrastructure.persistence.proposal.FileDecisionJournal;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
@@ -40,6 +45,10 @@ import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHa
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.app.shared.Messages;
+import io.github.qa.foundry.app.proposal.MessagesPullRequestWording;
+import io.github.qa.foundry.application.proposal.query.DeliveryGate;
+import io.github.qa.foundry.application.proposal.query.PullRequestDescriptions;
+import io.github.qa.foundry.application.proposal.query.ReviewPage;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
@@ -47,6 +56,7 @@ import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHa
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.DuplicateAlgorithm;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.proposal.RejectionFilter;
 import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
@@ -280,8 +290,62 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork) {
-      return new ApproveProposalHandler(proposals, unitOfWork, new YamlRejectionFilter());
+   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate) {
+      return new ApproveProposalHandler(proposals, unitOfWork, gate);
+   }
+
+   /**
+    * The address of the review page a pull request links each breaking change to
+    * (E1.20), set for the deployment by {@code foundry.review-page.url}.
+    */
+   @Produces
+   @Singleton
+   ReviewPage reviewPage(@ConfigProperty(name = "foundry.review-page.url") URI address) {
+      return new ReviewPage(address);
+   }
+
+   @Produces
+   @Singleton
+   PullRequestDescriptions pullRequestDescriptions(PullRequestLanguages languages, ReviewPage reviewPage) {
+      return new PullRequestDescriptions(languages, new MessagesPullRequestWording(), reviewPage);
+   }
+
+   /** Every way out of Foundry passes this gate (E1.10, P-I5). */
+   @Produces
+   @Singleton
+   DeliveryGate deliveryGate(RejectionFilter rejectionFilter, PullRequestDescriptions descriptions,
+         DeliveryChecks deliveryChecks) {
+      return new DeliveryGate(rejectionFilter, descriptions, deliveryChecks);
+   }
+
+   @Produces
+   @Singleton
+   RejectionFilter rejectionFilter() {
+      return new YamlRejectionFilter();
+   }
+
+   @Produces
+   @Singleton
+   DeliveryChecks deliveryChecks() {
+      return new ParsedDeliveryChecks();
+   }
+
+   @Produces
+   @Singleton
+   PreviewDeliveryHandler previewDelivery(ProposalRepository proposals, DeliveryGate gate) {
+      return new PreviewDeliveryHandler(proposals, gate);
+   }
+
+   @Produces
+   @Singleton
+   CheckDeliveryHandler checkDelivery(ProposalRepository proposals, DeliveryGate gate) {
+      return new CheckDeliveryHandler(proposals, gate);
+   }
+
+   @Produces
+   @Singleton
+   EditPullRequestDescriptionHandler editPullRequestDescription(ProposalRepository proposals, UnitOfWork unitOfWork) {
+      return new EditPullRequestDescriptionHandler(proposals, unitOfWork);
    }
 
    @Produces
@@ -299,7 +363,7 @@ public class FoundryApp {
    @Produces
    @Singleton
    PreparePullRequestDescriptionHandler preparePullRequestDescription(ProposalRepository proposals,
-         PullRequestLanguages languages) {
-      return new PreparePullRequestDescriptionHandler(proposals, languages);
+         PullRequestDescriptions descriptions) {
+      return new PreparePullRequestDescriptionHandler(proposals, descriptions);
    }
 }

@@ -1,9 +1,11 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
 import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.RejectItem;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
@@ -12,6 +14,8 @@ import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
@@ -67,11 +71,15 @@ class DecisionsAreCommittedTest {
          new AcceptItemHandler(proposals, decided -> {
          }, new InMemoryDecisionJournal(), new FixedDecisionClock())
                .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Claire")));
-         new ApproveProposalHandler(proposals, unitOfWork, (files, rejected) -> files)
+         new ApproveProposalHandler(proposals, unitOfWork,
+               DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()))
                .handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
+      UseCaseDecision edit = (proposals, unitOfWork,
+            proposal) -> new EditPullRequestDescriptionHandler(proposals, unitOfWork)
+                  .handle(new EditPullRequestDescription(PROPOSAL, TEAM_SPACE, "foundry: examples", "reviewed"));
       return Stream.of(Arguments.of("AcceptItem", accept), Arguments.of("RejectItem", reject),
-            Arguments.of("ApproveProposal", approve));
+            Arguments.of("ApproveProposal", approve), Arguments.of("EditPullRequestDescription", edit));
    }
 
    @ParameterizedTest(name = "{0}")

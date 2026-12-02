@@ -1,22 +1,45 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.function.Supplier;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * The approval of a proposal: the content to approve and, once approved, its
- * frozen snapshot (P-I2).
+ * The approval of a proposal: what it would let out and, once approved, the
+ * snapshot of exactly what the checks read (P-I2, P-I5, P-I6), without the
+ * examples of the rejected items (E1.13).
  */
 final class Approval {
-   private final ProposedContent content;
+   private DeliveryDraft draft;
    private ApprovedSnapshot snapshot;
 
-   Approval(ProposedContent content) {
-      this.content = content;
+   Approval(ProposedDelivery proposed) {
+      this.draft = new DeliveryDraft(proposed, Optional.empty());
    }
 
-   void approve(RejectionFilter filter, List<ReviewItemKey> rejected) {
-      snapshot = new ApprovedSnapshot(content.delivering(filter.withoutRejected(content.files(), rejected)));
+   /**
+    * Runs the checks on the candidate and freezes that very candidate; refused
+    * while a check failed (P-I5).
+    */
+   void approve(RejectionFilter filter, List<ReviewItemKey> rejected, Supplier<PullRequestText> generated,
+         DeliveryChecks checks) {
+      DeliveryCandidate candidate = draft.candidate(filter, rejected, generated);
+      checks.check(candidate).requireDeliverable(candidate);
+      snapshot = new ApprovedSnapshot(candidate.content());
+   }
+
+   /** What would leave now: what the preview shows and the checks read. */
+   DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected,
+         Supplier<PullRequestText> generated) {
+      return draft.candidate(filter, rejected, generated);
+   }
+
+   /** Refused once approved: the snapshot holds the description (P-I6). */
+   void edit(PullRequestText text) {
+      if (isApproved()) {
+         throw new PullRequestDescriptionFrozen();
+      }
+      draft = draft.describedAs(text);
    }
 
    boolean isApproved() {
@@ -37,7 +60,12 @@ final class Approval {
    }
 
    void describeTo(ProposalDescription description) {
-      description.content(content);
-      description.approved(snapshot != null);
+      description.content(draft.proposed().proposed());
+      description.approved(isApproved());
+      if (isApproved()) {
+         description.approvedPullRequestText(snapshot.description());
+         return;
+      }
+      draft.edited().ifPresent(description::pullRequestText);
    }
 }

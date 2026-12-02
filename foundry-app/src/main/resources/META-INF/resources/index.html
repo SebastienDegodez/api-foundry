@@ -48,13 +48,33 @@
       <ul id="uncovered"></ul>
       <p id="pending" role="status"></p>
       <div class="delivery">
+        <button id="preview-open" type="button" data-i18n="ui.preview.open">Preview</button>
         <button id="approve" type="button" data-i18n="ui.approve">Approve</button>
         <a id="download" hidden data-i18n="ui.download">Download ZIP</a>
       </div>
     </section>
 
+    <section id="preview" hidden aria-labelledby="preview-heading">
+      <h2 id="preview-heading" data-i18n="ui.preview">Preview before delivery</h2>
+      <p data-i18n="ui.preview.intro">Nothing leaves Foundry until you approve.</p>
+      <h3 id="preview-files-heading"></h3>
+      <ul id="preview-files" aria-labelledby="preview-files-heading"></ul>
+      <pre id="preview-diff"></pre>
+      <h3 data-i18n="ui.preview.why">Why each change</h3>
+      <ul id="preview-changes"></ul>
+      <h3 data-i18n="ui.preview.checks">Checks before delivery</h3>
+      <table id="preview-checks"></table>
+      <h3 data-i18n="ui.preview.pullRequest">Pull request</h3>
+      <label for="preview-title" data-i18n="ui.preview.title">Title</label>
+      <input id="preview-title" type="text">
+      <label for="preview-body" data-i18n="ui.preview.description">Description</label>
+      <textarea id="preview-body" rows="12"></textarea>
+      <button id="preview-save" type="button" data-i18n="ui.preview.save">Save the description</button>
+    </section>
+
     <p id="refusal" role="alert"></p>
   </main>
   <script src="foundry.js"></script>
+  <script src="preview.js"></script>
 </body>
 </html>

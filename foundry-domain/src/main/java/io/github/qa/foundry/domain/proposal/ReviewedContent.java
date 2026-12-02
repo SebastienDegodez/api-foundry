@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.function.Supplier;
 import java.util.Optional;
 
 /**
@@ -27,12 +28,20 @@ final class ReviewedContent {
       material.decide(key, decision);
    }
 
-   void approve(RejectionFilter filter) {
+   void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {
       int pending = material.pendingCount();
       if (pending > 0) {
          throw new ApprovalRefused(pending);
       }
-      approval.approve(filter, material.rejected());
+      approval.approve(filter, material.rejected(), generated, checks);
+   }
+
+   DeliveryCandidate deliveryCandidate(RejectionFilter filter, Supplier<PullRequestText> generated) {
+      return approval.candidate(filter, material.rejected(), generated);
+   }
+
+   void editPullRequestDescription(PullRequestText text) {
+      approval.edit(text);
    }
 
    Optional<ArchiveName> delivery() {

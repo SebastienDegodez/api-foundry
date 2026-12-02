@@ -37,7 +37,7 @@ flowchart LR
 
 The `foundry-app` and `foundry-cli` modules are composition roots. The CLI module is scaffolding until its command-line behavior is implemented.
 
-`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
+`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
 cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23, the
 `teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each

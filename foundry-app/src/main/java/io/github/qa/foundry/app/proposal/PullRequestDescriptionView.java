@@ -1,23 +1,16 @@
 package io.github.qa.foundry.app.proposal;
 
-import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.query.PullRequestDescription;
-import io.github.qa.foundry.domain.shared.Language;
-import java.util.stream.Collectors;
 
 /**
- * A pull request description as JSON: its language tag, title and Markdown
- * body, written with the message file of the team space's language. Paths and
- * the API name are copied as they are, never translated.
+ * A pull request description as JSON: its language tag, title and Markdown body
+ * (E1.10, E1.20, E1.21). The core writes the text; a person's edited text or
+ * the one frozen at approval is shown as it is.
  */
-public record PullRequestDescriptionView(String language, String title, String body) {
+public record PullRequestDescriptionView(String language, String title, String body, boolean edited) {
 
    static PullRequestDescriptionView of(PullRequestDescription description) {
-      Language language = description.language();
-      String api = description.subject().api().displayName();
-      String files = description.filePaths().stream().map(path -> "- `" + path + "`").collect(Collectors.joining("\n"));
-      String body = Messages.text(language, "pr.summary", description.itemCount(), api) + "\n\n## "
-            + Messages.text(language, "pr.files") + "\n\n" + files + "\n";
-      return new PullRequestDescriptionView(language.tag(), Messages.text(language, "pr.title", api), body);
+      return new PullRequestDescriptionView(description.language().tag(), description.text().title().value(),
+            description.text().body().value(), description.edited());
    }
 }

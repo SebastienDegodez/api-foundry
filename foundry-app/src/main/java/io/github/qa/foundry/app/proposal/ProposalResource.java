@@ -12,6 +12,10 @@ import io.github.qa.foundry.app.shared.FeatureUpload;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.FeatureDocument;
 import io.github.qa.foundry.domain.design.ScenarioCoverage;
+import io.github.qa.foundry.app.shared.Messages;
+import io.github.qa.foundry.application.proposal.api.CheckDelivery;
+import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
+import io.github.qa.foundry.application.proposal.query.PreviewDelivery;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
@@ -30,10 +34,10 @@ import io.github.qa.foundry.domain.proposal.ProposalId;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import java.net.URI;
@@ -56,21 +60,23 @@ public class ProposalResource {
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
-   @Context
-   HttpHeaders headers;
+   private final HttpHeaders headers;
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
    private final CallerTeamSpace caller;
    private final GenerateExamplesFromScenariosHandler generateFromScenarios;
    private final TraceScenariosHandler traceScenarios;
    private final RejectItemHandler rejectItem;
    private final CallerReviewer reviewer;
+   private final DeliveryHandlers delivery;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
          DownloadExamplesArchiveHandler downloadArchive,
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
          GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
-         RejectItemHandler rejectItem, CallerReviewer reviewer) {
+         RejectItemHandler rejectItem, CallerReviewer reviewer, DeliveryHandlers delivery, HttpHeaders headers) {
+      this.delivery = delivery;
+      this.headers = headers;
       this.rejectItem = rejectItem;
       this.reviewer = reviewer;
       this.caller = caller;
@@ -173,6 +179,42 @@ public class ProposalResource {
    public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
       return PullRequestDescriptionView.of(preparePullRequestDescription
             .handle(new PreparePullRequestDescription(new ProposalId(id), caller.teamSpaceId())));
+   }
+
+   /**
+    * A person rewrites the title and body of the pull request before approval
+    * (E1.10); answers the description as it now reads.
+    */
+   @PUT
+   @Path("{id}/pull-request-description")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public PullRequestDescriptionView editPullRequestDescription(@PathParam("id") String id, PullRequestTextInput text) {
+      if (text == null) {
+         throw new PullRequestTextMissing();
+      }
+      delivery.editPullRequestDescription().handle(
+            new EditPullRequestDescription(new ProposalId(id), caller.teamSpaceId(), text.title(), text.body()));
+      return pullRequestDescription(id);
+   }
+
+   /**
+    * The preview of what approving the proposal would let out of Foundry, and why
+    * (E1.10): files, diff, reason and algorithm of each change, checks.
+    */
+   @GET
+   @Path("{id}/preview")
+   public DeliveryPreviewView preview(@PathParam("id") String id) {
+      return DeliveryPreviewView.of(
+            delivery.previewDelivery().handle(new PreviewDelivery(new ProposalId(id), caller.teamSpaceId())),
+            Messages.of(headers));
+   }
+
+   /** The checks of E1.10 on the proposal: may it leave Foundry? */
+   @GET
+   @Path("{id}/checks")
+   public DeliveryVerdictView checks(@PathParam("id") String id) {
+      return DeliveryVerdictView.of(delivery.checkDelivery().handle(new CheckDelivery(id, caller.teamSpaceId())),
+            Messages.of(headers));
    }
 
    private ProposalView review(ProposalId id) {

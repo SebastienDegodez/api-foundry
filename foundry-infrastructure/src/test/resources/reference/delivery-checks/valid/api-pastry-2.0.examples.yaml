@@ -1,0 +1,53 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: API Pastry
+  version: "2.0"
+operations:
+  GET /pastry:
+    nominal:
+      request: {}
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+        - name: Millefeuille
+          size: L
+          price: 4.4
+        - name: Eclair Cafe
+          size: M
+          price: 2.5
+  GET /pastry/{name}:
+    nominal:
+      request:
+        parameters:
+          name: Millefeuille
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Millefeuille
+          size: L
+          price: 4.4
+    declared-error-404:
+      request:
+        parameters:
+          name: unknown-name-404
+      response:
+        status: "404"
+  PATCH /pastry/{name}:
+    nominal:
+      request:
+        parameters:
+          name: Millefeuille
+        body:
+          name: Millefeuille
+          size: L
+          price: 4.6
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          name: Millefeuille
+          size: L
+          price: 4.6

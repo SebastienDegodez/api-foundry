@@ -34,11 +34,11 @@ Trigger: another context, Test design, through the open host service `applicatio
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text, Algorithm: AlgorithmRef?, Values: list of ValueDraft (Path: text, Value: text, Origin: text), Notes: list of NoteDraft (Path: text, Reason: text))`, `Uncovered: list of CoverageGapDraft (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)?`, `Notices: list of SubmittedNotice (Operation: OperationKey, Reason: text)?`, `Notes: list of ProposalNoteDraft (Reason: text, Parameters: list of text)?` |
+| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text, Algorithm: AlgorithmRef?, Values: list of ValueDraft (Path: text, Value: text, Origin: text), Notes: list of NoteDraft (Path: text, Reason: text))`, `Uncovered: list of CoverageGapDraft (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)?`, `Notices: list of SubmittedNotice (Operation: OperationKey, Reason: text)?`, `Notes: list of ProposalNoteDraft (Reason: text, Parameters: list of text)?`, `Contract: SubmittedFile (Path: text, Content: text)?`, `Items[].Severity: one of breaking \| compatible?` |
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
 
-Fields added by features: `Items[].Values` and `Items[].Notes` ([value resolution](../value-resolution/README.md)), `Items[].Algorithm` and `Uncovered` ([boundary values and partitions](../boundary-values-and-partitions/README.md)), `Notices` ([declared errors](../declared-errors/README.md)), `Notes` ([team dictionaries](../team-dictionaries/README.md)). The scenario of an item comes from [Gherkin scenarios](../gherkin-scenarios/README.md).
+Fields added by features: `Items[].Values` and `Items[].Notes` ([value resolution](../value-resolution/README.md)), `Items[].Algorithm` and `Uncovered` ([boundary values and partitions](../boundary-values-and-partitions/README.md)), `Notices` ([declared errors](../declared-errors/README.md)), `Notes` ([team dictionaries](../team-dictionaries/README.md)). The scenario of an item comes from [Gherkin scenarios](../gherkin-scenarios/README.md). `Contract` and `Items[].Severity` ([delivery preview and checks](../delivery-preview/README.md)): the contract the proposal is designed from, which the checks read and which is never delivered, and the severity of each change, `compatible` when absent.
 
 Refusal: drafts that repeat an item key return the error result `DuplicateReviewItem`; no proposal is created and no event is raised.
 
@@ -86,6 +86,8 @@ Refusal: while an item awaits a decision, approval returns the error result `App
 
 Approval freezes the proposed files without the examples of the rejected items (P-I2).
 
+Refusal: a failed check of E1.10 returns the error result `DeliveryBlocked` with the failed checks ([delivery preview and checks](../delivery-preview/README.md#block-a-delivery-that-fails-a-check), P-I5); it changes no state and raises no event. The checks read what would leave, without the examples of the rejected items.
+
 Observed: `ProposalApproved`; `ProposalReview.Approved`; the `ApprovalRefused` error result, its `PendingCount` and its message; `ExamplesArchive` without the rejected examples.
 
 ## Read a proposal for review
@@ -121,9 +123,9 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #55 |
+| Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #21, #55 |
 | Accept an item | #23 (E1.5, E1.13); reviewer added by #59 |
 | Reject an item | #59 AC-01 (E1.13); rejected examples left out of the archive by #59 |
-| Approve a proposal | #23 AC-02, AC-03 (E1.5) |
+| Approve a proposal | #23 AC-02, AC-03 (E1.5); checks by #21 AC-02 (E1.10) |
 | Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
 | Download the examples archive | #23 AC-02 (E1.5) |

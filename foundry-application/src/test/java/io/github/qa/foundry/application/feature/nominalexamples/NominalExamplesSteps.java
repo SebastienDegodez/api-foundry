@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.nominalexamples;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +20,7 @@ import io.github.qa.foundry.application.design.query.ContractOverview;
 import io.github.qa.foundry.application.design.query.InspectContract;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
@@ -68,7 +70,7 @@ public class NominalExamplesSteps {
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save,
          new InMemoryDecisionJournal(), new FixedDecisionClock());
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
-         (files, rejected) -> files);
+         DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          new FixedArchiveWriter());

@@ -63,3 +63,39 @@ main {
   border: 1px solid #d0d0d0;
   margin: 0.5rem 0 1rem;
 }
+#preview-diff {
+  max-height: 24rem;
+  overflow: auto;
+  border: 1px solid #d0d0d0;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+}
+#preview-diff .added {
+  background: #e6f4e3;
+}
+#preview-diff .removed {
+  background: #fbe5e6;
+}
+#preview-files .lines {
+  color: #3a6b35;
+}
+#preview-checks td {
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+}
+#preview-checks .failed {
+  color: #a4262c;
+}
+#preview-checks .flagged {
+  color: #8a5300;
+}
+#preview label,
+#preview input,
+#preview textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+#preview textarea {
+  font-family: ui-monospace, monospace;
+}
