@@ -19,11 +19,6 @@ public record ValueDictionary(String file, DictionaryEntries entries) {
       return entries.field();
    }
 
-   /** Its values as text, in file order. */
-   public List<String> values() {
-      return entries.values();
-   }
-
    boolean targets(ValueField valueField) {
       return entries.targets(valueField);
    }

@@ -30,11 +30,6 @@ public record Scenario(ScenarioHeading heading, ScenarioOutline outline) {
       return heading.reference();
    }
 
-   /** Its name as the feature file writes it. */
-   public String name() {
-      return heading.name();
-   }
-
    /** The operation its {@code @operation:} tag names, if any. */
    public Optional<OperationKey> taggedOperation() {
       return heading.taggedOperation();

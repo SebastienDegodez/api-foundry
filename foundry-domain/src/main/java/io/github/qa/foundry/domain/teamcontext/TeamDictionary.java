@@ -10,11 +10,13 @@ import java.util.List;
  */
 public record TeamDictionary(DictionaryName name, DictionaryEntries entries) {
    public TeamDictionary {
-      entries.requireReadable(name);
+      if (entries.isUnreadable()) {
+         throw new DictionaryNotReadable(name);
+      }
    }
 
    public TeamDictionary(DictionaryName name, String field, List<String> values) {
-      this(name, DictionaryEntries.readable(name, field, values));
+      this(name, new DictionaryEntries(field, values));
    }
 
    /** The name of the field it targets, as the file writes it. */

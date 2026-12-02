@@ -11,8 +11,4 @@ public record ScenarioHeading(ScenarioTitle title, Optional<OperationKey> tagged
    ScenarioReference reference() {
       return title.reference();
    }
-
-   String name() {
-      return title.name();
-   }
 }

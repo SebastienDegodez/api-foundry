@@ -100,7 +100,7 @@ final class JsonMembers {
     * {@code ,}, {@code }} or {@code ]} that closes nothing it opened.
     */
    private static boolean endsValue(char current, int depth) {
-      return depth == 0 && (current == ',' || current == '}' || current == ']');
+      return depth <= 0 && (current == ',' || current == '}' || current == ']');
    }
 
    /** How this character, outside any string, changes the nesting depth. */
