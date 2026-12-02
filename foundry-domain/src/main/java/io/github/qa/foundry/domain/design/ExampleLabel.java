@@ -8,14 +8,19 @@ import java.util.Optional;
  * catalogue technique its versioned algorithm (E1.2, E1.12) and, for an example
  * a Gherkin scenario produced, that scenario and how it was linked (E1.3).
  */
-public record ExampleLabel(Technique technique, Optional<AlgorithmRef> algorithm, Optional<ScenarioTrace> scenario) {
+public record ExampleLabel(Technique technique, Optional<ScenarioTrace> scenario) {
    public static ExampleLabel of(Technique technique) {
-      return new ExampleLabel(technique, technique.algorithm(), Optional.empty());
+      return new ExampleLabel(technique, Optional.empty());
    }
 
    /** The label of an example the scenario produced: technique {@code gherkin}. */
    static ExampleLabel of(ScenarioTrace scenario) {
-      return new ExampleLabel(Technique.GHERKIN, Optional.empty(), Optional.of(scenario));
+      return new ExampleLabel(Technique.GHERKIN, Optional.of(scenario));
+   }
+
+   /** The versioned algorithm of its technique, when it runs one (E1.12). */
+   public Optional<AlgorithmRef> algorithm() {
+      return technique.algorithm();
    }
 
    /**
@@ -23,6 +28,6 @@ public record ExampleLabel(Technique technique, Optional<AlgorithmRef> algorithm
     * technique's code.
     */
    String prefix() {
-      return algorithm.map(AlgorithmRef::id).orElseGet(technique::text);
+      return algorithm().map(AlgorithmRef::id).orElseGet(technique::text);
    }
 }
