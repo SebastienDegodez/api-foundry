@@ -1,0 +1,66 @@
+# Values of the Foundry chart (PRD §11 Déploiement and Innocuité).
+# No secret value ever goes here: name existing Secrets instead.
+
+# Foundry keeps no state outside its pods yet; see `service.sessionAffinity`.
+replicaCount: 2
+
+image:
+  # The release workflow publishes the native image; the JVM image is built from
+  # foundry-app/src/main/docker/Dockerfile.jvm.
+  repository: ghcr.io/sebastiendegodez/foundry
+  # Empty: the chart's appVersion. Pin a released version in a shared instance.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Bounded resources (PRD §11 Innocuité): Foundry never takes more than this.
+resources:
+  requests:
+    cpu: "1"
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+service:
+  type: ClusterIP
+  port: 8080
+  # OTLP reception ports (PRD E2.1): gRPC and HTTP.
+  otlpGrpcPort: 4317
+  otlpHttpPort: 4318
+  # Until proposals are persisted, each replica keeps its own: keep a client on
+  # one replica. The ingress controller needs its own affinity setting as well,
+  # on the Ingress or on the Service depending on the controller.
+  sessionAffinity: ClientIP
+  # For instance, Traefik cookie affinity:
+  #   traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+  annotations: {}
+
+ingress:
+  enabled: true
+  # IngressClass of the cluster's controller; empty: the default class.
+  className: ""
+  host: foundry.local
+  # Controller-specific settings, for instance NGINX cookie affinity:
+  #   nginx.ingress.kubernetes.io/affinity: cookie
+  annotations: {}
+  # TLS Secrets, existing ones: [{secretName: foundry-tls, hosts: [foundry.local]}]
+  tls: []
+
+# GitHub App private key, read from an existing Secret and mounted as a file.
+githubApp:
+  # Name of the existing Secret, for instance foundry-github-app. Empty: no key.
+  existingSecret: ""
+  # Key of the Secret holding the PEM private key.
+  privateKeyKey: private-key.pem
+
+microcks:
+  # Microcks base URL, for instance http://microcks.microcks:8080. Only the
+  # wellness check (/q/health/well) uses it: probes never depend on Microcks.
+  url: ""
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

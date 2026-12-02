@@ -2,7 +2,9 @@
 // show the notices of the design (an operation without declared error, a stream
 // the contract does not describe), accept them, approve the proposal and
 // download the ZIP. No business rule here: every decision is the HTTP
-// resources'.
+// resources'. Story #30: the page speaks the language its user chose in the top
+// bar (remembered by the browser), reads its labels from the message files
+// through /api/messages and asks every answer in it.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
@@ -13,10 +15,50 @@ const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
 const refusal = document.getElementById('refusal');
+const languageSelect = document.getElementById('language');
+const LANGUAGE_KEY = 'foundry.language';
 let proposalId = null;
+let lastProposal = null;
+let labels = {};
+
+function chosenLanguage() {
+  try {
+    return localStorage.getItem(LANGUAGE_KEY) || navigator.language || 'en';
+  } catch (unavailable) {
+    return navigator.language || 'en';
+  }
+}
+
+function remember(language) {
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch (unavailable) {
+    // The choice then lasts until the page is closed.
+  }
+}
+
+function label(key, ...parameters) {
+  return (labels[key] || key).replace(/\{(\d+)\}/g, (placeholder, index) => parameters[index]);
+}
+
+async function speak(language) {
+  const response = await fetch('/api/messages', { headers: { Accept: 'application/json', 'Accept-Language': language } });
+  const body = await response.json();
+  labels = body.messages;
+  document.documentElement.lang = body.language;
+  languageSelect.value = body.language;
+  document.querySelectorAll('[data-i18n]').forEach(element => {
+    element.textContent = label(element.dataset.i18n);
+  });
+  if (lastProposal) {
+    show(lastProposal);
+  }
+}
 
 async function askFoundry(url, options) {
-  const response = await fetch(url, Object.assign({ headers: { Accept: 'application/json' } }, options));
+  const headers = Object.assign({ Accept: 'application/json', 'Accept-Language': languageSelect.value },
+    (options && options.headers) || {});
+  const response = await fetch(url, Object.assign({}, options, { headers }));
   const body = await response.json();
   if (!response.ok) {
     throw new Error(body.message || response.statusText);
@@ -32,6 +74,7 @@ function contractForm() {
 }
 
 function show(proposal) {
+  lastProposal = proposal;
   proposalId = proposal.proposalId;
   review.hidden = false;
   items.replaceChildren(...proposal.items.map(item => {
@@ -42,13 +85,13 @@ function show(proposal) {
     if (item.decision === 'pending') {
       const accept = document.createElement('button');
       accept.type = 'button';
-      accept.textContent = 'Accept';
+      accept.textContent = label('ui.accept');
       accept.addEventListener('click', () => decide(item));
       line.append(accept);
     } else {
       const decision = document.createElement('span');
       decision.className = 'decision';
-      decision.textContent = item.decision;
+      decision.textContent = label(`ui.decision.${item.decision}`);
       line.append(decision);
     }
     return line;
@@ -58,7 +101,7 @@ function show(proposal) {
     line.textContent = `${notice.operation}: ${notice.message}`;
     return line;
   }));
-  pending.textContent = `${proposal.pendingCount} pending`;
+  pending.textContent = label('ui.pending', proposal.pendingCount);
   downloadLink.hidden = !proposal.approved;
   downloadLink.href = proposal.approved ? `/api/proposals/${encodeURIComponent(proposalId)}/archive` : '';
 }
@@ -71,7 +114,7 @@ async function decide(item) {
   try {
     show(await askFoundry(`/api/proposals/${encodeURIComponent(proposalId)}/items/accept`, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ operation: item.operation, itemName: item.itemName })
     }));
   } catch (error) {
@@ -84,7 +127,7 @@ contractInput.addEventListener('change', async () => {
   review.hidden = true;
   try {
     const contract = await askFoundry('/api/contracts', { method: 'POST', body: contractForm() });
-    overview.textContent = `${contract.apiName} ${contract.apiVersion}: ${contract.operations.length} operations`;
+    overview.textContent = label('ui.overview', contract.apiName, contract.apiVersion, contract.operations.length);
     generateButton.disabled = false;
   } catch (error) {
     overview.textContent = '';
@@ -107,3 +150,10 @@ approveButton.addEventListener('click', async () => {
     report(error);
   }
 });
+
+languageSelect.addEventListener('change', () => {
+  remember(languageSelect.value);
+  speak(languageSelect.value);
+});
+
+speak(chosenLanguage());

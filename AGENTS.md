@@ -15,6 +15,8 @@ foundry-domain/          ← Java-only core: model, rules, algorithms
 foundry-application/     ← use cases and ports; executable Gherkin lives in its src/test
 foundry-infrastructure/  ← adapters (Microcks, forges, parsers, persistence)
 foundry-app/             ← Quarkus composition root + ArchitectureTest
+  src/main/docker/       ← container images (native, JVM)
+  src/main/helm/foundry/ ← Helm chart of Foundry
 foundry-cli/             ← CLI composition root (scaffolding)
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
