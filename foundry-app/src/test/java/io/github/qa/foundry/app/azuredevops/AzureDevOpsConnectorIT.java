@@ -16,11 +16,14 @@ import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
+import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.ApprovedSnapshot;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.DeliveryContent;
+import io.github.qa.foundry.domain.proposal.DocumentPath;
+import io.github.qa.foundry.domain.proposal.FileRevision;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
@@ -30,6 +33,7 @@ import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
+import io.github.qa.foundry.domain.proposal.RevisedFile;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.Forge;
@@ -40,6 +44,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,12 +58,13 @@ import org.junit.jupiter.api.Test;
  * The Azure DevOps connector (E1.1, E1.5) against Azure DevOps simulated by a
  * real Microcks in a container ({@link AzureDevOpsSimulation}, PRD §11 Tests):
  * the file read is the one the branch holds, the pull request is opened from
- * one push of the approved snapshot with the frozen title and description, the
- * rights are evaluated before any write, and every refusal Azure DevOps gives
- * is told by its name. The simulation's JS dispatchers check every request (its
- * token, path, query and body): an accepted answer proves what Foundry sent,
- * and the calls Microcks counts prove what it did not send. Needs Docker
- * (Testcontainers).
+ * one push of the approved snapshot with the frozen title and description, or
+ * of a team folder change only on a base holding its file as Foundry read it,
+ * the rights are evaluated before any write, and every refusal Azure DevOps
+ * gives is told by its name. The simulation's JS dispatchers check every
+ * request (its token, path, query and body): an accepted answer proves what
+ * Foundry sent, and the calls Microcks counts prove what it did not send. Needs
+ * Docker (Testcontainers).
  */
 class AzureDevOpsConnectorIT {
    private static final Duration TIMEOUT = Duration.ofSeconds(5);
@@ -70,6 +76,9 @@ class AzureDevOpsConnectorIT {
    private static final PullRequestText REVIEWED = new PullRequestText("foundry: examples for Order API 1.3",
          "Exemples relus par Karim.");
    private static final String CODE_WRITE = "Code (Read & Write)";
+   private static final Path TEAM_FOLDER = Path.of("src/test/resources/team-spaces/payments-qa-team/.foundry");
+   private static final PullRequestText TEAM_FOLDER_CHANGE = new PullRequestText("Modifier .foundry/config.yaml",
+         "Modifié dans Foundry par claire : 1 ligne ajoutée, 1 retirée.");
 
    // AC-01 — the contract file as the branch holds it
    @Test
@@ -143,6 +152,39 @@ class AzureDevOpsConnectorIT {
             .open(delivery(MAIN, "3c4d5e6f", REVIEWED, List.of(EXAMPLES_FILE, contract)));
 
       assertEquals(new BranchName("foundry/order-api-1.3-3c4d5e6f"), opened.branch());
+   }
+
+   // E5.3 — a team folder change: the base holds .foundry/config.yaml as Foundry
+   // read it (same blob), so the one file is edited on its own branch
+   @Test
+   void opensThePullRequestOfATeamFolderChangeOnABaseHoldingTheFileAsRead() throws IOException {
+      String current = Files.readString(TEAM_FOLDER.resolve("config.yaml"), StandardCharsets.UTF_8);
+      RevisedFile file = new RevisedFile(new DocumentPath(".foundry/config.yaml"),
+            new FileRevision(current, current.replace("confidenceThreshold: 0.80", "confidenceThreshold: 0.90")));
+
+      OpenedPullRequest opened = pullRequests().open(PullRequestDelivery.of(MAIN, file, TEAM_FOLDER_CHANGE));
+
+      assertEquals(URI.create("https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/42"),
+            opened.address());
+      assertEquals(file.branch(), opened.branch());
+   }
+
+   // E5.3 — the base holds another pastry-names.csv than Foundry's copy: the
+   // pull request would revert the lines merged since, so nothing is written
+   @Test
+   void refusesATeamFolderChangeWhoseFileTheBaseHoldsOtherwiseBeforeAnyWrite() throws IOException {
+      String current = Files.readString(TEAM_FOLDER.resolve("dictionaries/pastry-names.csv"), StandardCharsets.UTF_8);
+      RevisedFile file = new RevisedFile(new DocumentPath(".foundry/dictionaries/pastry-names.csv"),
+            new FileRevision(current, current + "Paris-Brest\n"));
+      long before = AzureDevOpsSimulation.settledCalls();
+
+      TeamFolderOutdated refusal = assertThrows(TeamFolderOutdated.class,
+            () -> pullRequests().open(PullRequestDelivery.of(MAIN, file, TEAM_FOLDER_CHANGE)));
+
+      assertEquals(".foundry/dictionaries/pastry-names.csv", refusal.path());
+      assertEquals(MAIN, refusal.base());
+      // repository, rights, base head, the file at the base: no branch, no push
+      assertEquals(before + 4, AzureDevOpsSimulation.settledCalls(), "no branch is created, nothing is pushed");
    }
 
    @Test
