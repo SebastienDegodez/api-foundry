@@ -54,7 +54,7 @@ into its calls.
 the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the
 adapters with CDI producers. The web component is written in Svelte 5 under `foundry-app/src/main/webui` and compiled by
 Vite into one ES module, `META-INF/resources/component/microcks-foundry.js`, whose styles live in the element's shadow
-root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone; there, a team space without `.foundry/config.yaml` opens on its first launch (story #64, E5.6) and a space set up without Microcks shows the banner « Working without Microcks ». Maven builds it with
+root so that a host page (Microcks) keeps its own; `index.html` hosts it standalone; there, a team space without `.foundry/config.yaml` opens on its first launch (E5.6) and a space set up without Microcks shows the banner « Working without Microcks ». Maven builds it with
 frontend-maven-plugin and its own Node, and runs its Vitest tests in the `test` phase. The `design` and `proposal` contexts exist in code since story #23, the
 `teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
 request's team space from the token's `groups` claim
