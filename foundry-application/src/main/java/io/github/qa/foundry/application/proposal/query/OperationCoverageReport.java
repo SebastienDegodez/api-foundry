@@ -28,6 +28,11 @@ public record OperationCoverageReport(List<OperationCoverage> operations) {
       return count(OperationCoverage::hasError);
    }
 
+   /** How many operations an item of that technique covers (E5.2). */
+   public int coveredBy(TechniqueCode technique) {
+      return 0;
+   }
+
    private int count(Predicate<OperationCoverage> covered) {
       return (int) operations.stream().filter(covered).count();
    }
