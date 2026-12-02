@@ -6,9 +6,15 @@ import java.util.Optional;
 
 /**
  * One example of an operation: its key, the technique and algorithm that
- * produced it (E1.2, E1.12), and the request and response it exchanges.
+ * produced it (E1.2, E1.12), the request and response it exchanges, and its
+ * values with their origins (E1.8).
  */
-public record Example(ExampleKey key, ExampleLabel label, ExampleExchange exchange) {
+public record Example(ExampleKey key, ExampleLabel label, ExampleExchange exchange, ValueTraces values) {
+   /** An example whose values are not traced. */
+   public Example(ExampleKey key, ExampleLabel label, ExampleExchange exchange) {
+      this(key, label, exchange, ValueTraces.none());
+   }
+
    public OperationKey operation() {
       return key.operation();
    }

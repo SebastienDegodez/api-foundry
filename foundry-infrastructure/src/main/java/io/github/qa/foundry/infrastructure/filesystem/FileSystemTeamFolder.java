@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
@@ -22,7 +23,8 @@ import java.util.stream.Stream;
  * Reads each team space's {@code .foundry/} folder under one directory:
  * {@code <directory>/<team space>/.foundry/} (PRD §10). Anti-Corruption Layer:
  * no YAML or file-system type leaves it. A missing folder or file reads as a
- * configuration without seed, in the default PR language, with no dictionary.
+ * configuration without seed, in the default PR language and examples mode,
+ * with no dictionary.
  */
 public final class FileSystemTeamFolder implements TeamFolder {
    private static final String FOUNDRY_FOLDER = ".foundry";
@@ -45,7 +47,8 @@ public final class FileSystemTeamFolder implements TeamFolder {
       }
       JsonNode configuration = read(file);
       return new TeamConfiguration(text(configuration, "seed").map(Seed::new),
-            PrLanguage.configured(text(configuration, "prLanguage").orElse(null)));
+            PrLanguage.configured(text(configuration, "prLanguage").orElse(null)),
+            ExamplesMode.configured(text(configuration, "examples").orElse(null)));
    }
 
    @Override

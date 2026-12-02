@@ -17,15 +17,17 @@ import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHa
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.app.shared.Messages;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHandler;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.DuplicateAlgorithm;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
+import io.github.qa.foundry.infrastructure.draws.DigestDrawSource;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
@@ -59,14 +61,20 @@ public class FoundryApp {
 
    @Produces
    @Singleton
+   DrawSource drawSource() {
+      return new DigestDrawSource();
+   }
+
+   @Produces
+   @Singleton
    TeamFolder teamFolder(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
       return new FileSystemTeamFolder(directory);
    }
 
    @Produces
    @Singleton
-   RetrieveGenerationSeedHandler retrieveGenerationSeed(TeamFolder teamFolder) {
-      return new RetrieveGenerationSeedHandler(teamFolder);
+   RetrieveGenerationSettingsHandler retrieveGenerationSettings(TeamFolder teamFolder) {
+      return new RetrieveGenerationSettingsHandler(teamFolder);
    }
 
    @Produces
@@ -113,9 +121,11 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   GenerateExamplesHandler generateExamples(RetrieveGenerationSeedHandler retrieveSeed, ContractReader contractReader,
-         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog) {
-      return new GenerateExamplesHandler(retrieveSeed, contractReader, apiExamplesWriter, submitProposal, catalog);
+   GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
+         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
+         AlgorithmCatalog catalog, DrawSource draws) {
+      return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
+            draws);
    }
 
    @Produces

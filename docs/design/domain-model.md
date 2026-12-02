@@ -230,7 +230,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions, required-only or complete | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
+| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `RenderObservedCases` | Engine | `Proposal` | Observed cases as candidate examples; unstable fields as Microcks expressions; masked values replaced by synthetic values | E2.3, E2.14, E2.15 |
 | `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from Gherkin or correlated sequences; each step references an operation and examples; identifiers consistent across steps | E3.1–E3.4 |
@@ -412,7 +412,7 @@ These rules are planned, not yet enforced. Each one is added to `ArchitectureTes
 | R2 | `application.X` depends on `application.Y` only through `application.Y.api` (custom condition comparing context names) | Open host service; no direct access to another context's handlers or repositories |
 | R3 | An aggregate root holds no field, collection element, or constructor parameter typed as another aggregate root (marker annotation with class retention) | Reference by identity (Vernon) |
 | R4 | `plugin.api` depends only on `java..` | Stable public contract |
-| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected |
+| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected; generators draw through the `DrawSource` port (ArchitectureTest) |
 | R7 | Domain events are records with immutable components | Immutable events |
 | R8 | `domain` and `application` depend only on `java..`, `io.github.qa.foundry..`, and `plugin.api` (allow-list) | Java-only core; parsers (swagger-parser, Gherkin, OpenAI, OpenTelemetry, YAML) stay in adapters |
 | R9 | `infrastructure.persistence.X` does not depend on `domain.Y` other than `shared` | Data isolation by context |

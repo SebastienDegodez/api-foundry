@@ -43,7 +43,7 @@ public record ResponseSpec(String status, Optional<DeclaredContent> content, Lis
     * The response of an example taking this response: same status, nominal
     * payload.
     */
-   ExampleResponse nominal() {
-      return new ExampleResponse(status, content.map(DeclaredContent::nominalPayload));
+   ExampleResponse nominal(ExampleValues values) {
+      return new ExampleResponse(status, content.map(declared -> declared.nominalPayload(values)));
    }
 }

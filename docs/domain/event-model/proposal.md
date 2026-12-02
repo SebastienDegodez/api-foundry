@@ -31,7 +31,7 @@ Trigger: another context, Test design, through the open host service `applicatio
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text, Algorithm: AlgorithmRef?)`, `Uncovered: list of CoverageGapDraft (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)?` (story #12), `Notices: list of SubmittedNotice (Operation: OperationKey, Reason: text)?` (story #10) |
+| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text, Algorithm: AlgorithmRef?, Values: list of ValueDraft (Path: text, Value: text, Origin: text), Notes: list of NoteDraft (Path: text, Reason: text))` (story #16), `Uncovered: list of CoverageGapDraft (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)?` (story #12), `Notices: list of SubmittedNotice (Operation: OperationKey, Reason: text)?` (story #10) |
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | see P4 |
 
@@ -74,7 +74,7 @@ Trigger: a person opening the proposal.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)` (story #10) |
+| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)` (story #10) |
 
 Refusal: an absent proposal returns `ProposalNotFound`.
 

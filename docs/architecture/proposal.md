@@ -35,7 +35,9 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
 | `ProposedFile` | Value Object | repository path, content as text |
 | `ReviewItemKey` | Value Object | `OperationKey`, item name |
-| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `boundary-values`), and, since story #12, the `AlgorithmRef` it ran when it has one (`boundary.values v1`, E1.12); a later story adds the value origins (E1.8) |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `boundary-values`), the `AlgorithmRef` it ran when it has one (`boundary.values v1`, story #12, E1.12), and its `ItemValues`: its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8) |
+| `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
+| `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
 | `CoverageGap` | Value Object | what the submitting context could not cover: `OperationKey`, field (text, empty for the whole operation), `Provenance`, reason (text, `no-constraint`) (story #12 AC-03) |
 | `CoverageReport` | Value Object | the `CoverageGap`s of a proposal, in submission order; empty when everything is covered |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
@@ -84,7 +86,9 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
-| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), algorithm (`AlgorithmRef`, optional, story #12) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, algorithm) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), algorithm (`AlgorithmRef`, optional, story #12), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, algorithm, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
+| `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
 | `CoverageGapDraft` | Value Object of the published contract | operation (`OperationKey`), field (text), technique (text), algorithm (`AlgorithmRef`, optional), reason (text) | a `CoverageGap` of the proposal's `CoverageReport` |
 | `SubmittedNotice` | Value Object of the published contract | operation (`OperationKey`), reason (text) | `Notice`, shown in `ProposalReview.Notices`; the entry point picks its message from the reason |
 
@@ -136,6 +140,8 @@ flowchart LR
   Proposal --> ApprovedSnapshot[ApprovedSnapshot: Value Object]
   ReviewItem --> ReviewItemKey[ReviewItemKey: Value Object]
   ReviewItem --> Provenance[Provenance: Value Object]
+  Provenance --> ValueProvenance[ValueProvenance: Value Object]
+  Provenance --> ItemNote[ItemNote: Value Object]
   SubmitProposal --> CoverageGapDraft[CoverageGapDraft: Value Object]
   Proposal --> CoverageReport[CoverageReport: Value Object]
   CoverageReport --> CoverageGap[CoverageGap: Value Object]

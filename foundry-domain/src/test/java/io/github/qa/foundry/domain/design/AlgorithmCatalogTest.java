@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.Seed;
 import java.util.Optional;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,8 @@ import org.junit.jupiter.api.Test;
  * not declared, the nominal technique, the declaration order.
  */
 class AlgorithmCatalogTest {
+   private static final ValueResolution RESOLUTION = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
+         ValueLanguage.FR, new SeededDrawSource());
    private static final DeclaredAlgorithm BOUNDARIES = new DeclaredAlgorithm(new BoundaryValuesV1(),
          new AlgorithmSource("built-in boundaries"));
    private static final DeclaredAlgorithm PARTITIONS = new DeclaredAlgorithm(new EquivalencePartitionsV1(),
@@ -77,7 +81,7 @@ class AlgorithmCatalogTest {
 
       ExampleDesign design = AlgorithmCatalog.of(List.of(BOUNDARIES)).designerFor(
             List.of(Technique.CONSTRAINT_NEGATIVE, Technique.NOMINAL, Technique.DECLARED_ERROR, Technique.NOMINAL))
-            .design(contract);
+            .design(contract, RESOLUTION);
 
       assertEquals(List.of("declared-error-404", "nominal"), design.examples().stream().map(Example::name).toList());
    }

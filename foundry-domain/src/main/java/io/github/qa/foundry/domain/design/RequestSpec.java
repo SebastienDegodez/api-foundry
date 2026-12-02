@@ -10,16 +10,16 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
    /** The member of an OpenAI-compatible request that asks for a stream. */
    static final String STREAM = "stream";
 
-   ExampleRequest nominalRequest() {
-      return new ExampleRequest(parameters.nominalValues(), nominalBody());
+   ExampleRequest nominalRequest(ExampleValues values) {
+      return new ExampleRequest(parameters.nominalValues(values), nominalBody(values));
    }
 
    /**
     * The nominal request whose path parameters take a value absent from the
     * contract, for an error example of the response {@code status}.
     */
-   ExampleRequest absentRequest(Set<String> pathParameters, String status) {
-      return new ExampleRequest(parameters.absentValues(pathParameters, status), nominalBody());
+   ExampleRequest absentRequest(Set<String> pathParameters, String status, ExampleValues values) {
+      return new ExampleRequest(parameters.absentValues(pathParameters, status, values), nominalBody(values));
    }
 
    /**
@@ -36,17 +36,20 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
    }
 
    /** The nominal request with one field of its body violating its constraint. */
-   ExampleRequest violating(ConstraintViolation violation) {
-      return new ExampleRequest(parameters.nominalValues(), violation.applyTo(nominalBody()));
+   ExampleRequest violating(ConstraintViolation violation, ExampleValues values) {
+      return new ExampleRequest(parameters.nominalValues(values), violation.applyTo(nominalBody(values)));
    }
 
-   /** The nominal request, that one field set to the value. */
-   ExampleRequest requestWith(RequestField field, ExampleValue value) {
+   /**
+    * The nominal request, that one field set to the value; a body field the
+    * nominal body leaves out (required-only mode) is added.
+    */
+   ExampleRequest requestWith(RequestField field, ExampleValue value, ExampleValues values) {
       if (field.isInBody()) {
-         return new ExampleRequest(parameters.nominalValues(),
-               body.map(schema -> schema.valueWith(field.path(), value)));
+         return new ExampleRequest(parameters.nominalValues(values), Optional
+               .of(nominalBody(values).orElse(ExampleValue.EMPTY_OBJECT).replaced(field.path(), Optional.of(value))));
       }
-      return new ExampleRequest(parameters.nominalValuesWith(field.path(), value), nominalBody());
+      return new ExampleRequest(parameters.nominalValuesWith(field.path(), value, values), nominalBody(values));
    }
 
    /** Its scalar parameters, then the scalar fields of its body. */
@@ -55,7 +58,7 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
             body.stream().flatMap(schema -> schema.bodyFields(FieldPath.root()).stream())).toList();
    }
 
-   private Optional<ExampleValue> nominalBody() {
-      return body.flatMap(SchemaSpec::nominalValue);
+   private Optional<ExampleValue> nominalBody(ExampleValues values) {
+      return body.flatMap(values::requestBody);
    }
 }

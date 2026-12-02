@@ -116,13 +116,14 @@ final class OpenApiSchemas {
 
    /**
     * Minimum, maximum (OpenAPI 3.0 exclusive flags, 3.1 exclusive values),
-    * minLength, maxLength and pattern.
+    * {@code multipleOf}, minLength, maxLength and pattern.
     */
    private static SchemaConstraints constraints(Schema<?> schema) {
       return new SchemaConstraints(
             new NumericRange(
                   bound(schema.getMinimum(), schema.getExclusiveMinimum(), schema.getExclusiveMinimumValue()),
-                  bound(schema.getMaximum(), schema.getExclusiveMaximum(), schema.getExclusiveMaximumValue())),
+                  bound(schema.getMaximum(), schema.getExclusiveMaximum(), schema.getExclusiveMaximumValue()),
+                  Optional.ofNullable(schema.getMultipleOf())),
             new LengthRange(Optional.ofNullable(schema.getMinLength()), Optional.ofNullable(schema.getMaxLength())),
             Optional.ofNullable(schema.getPattern()));
    }

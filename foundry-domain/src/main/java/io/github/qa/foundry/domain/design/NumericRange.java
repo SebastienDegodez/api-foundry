@@ -5,8 +5,17 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/** The declared minimum and maximum of a number, each optional. */
-public record NumericRange(Optional<NumericBound> minimum, Optional<NumericBound> maximum) {
+/**
+ * What a contract declares about a number: its minimum and maximum, each
+ * optional and optionally exclusive, and the step its values are a multiple of.
+ */
+public record NumericRange(Optional<NumericBound> minimum, Optional<NumericBound> maximum,
+      Optional<BigDecimal> multipleOf) {
+   /** A range without {@code multipleOf}. */
+   public NumericRange(Optional<NumericBound> minimum, Optional<NumericBound> maximum) {
+      this(minimum, maximum, Optional.empty());
+   }
+
    public static NumericRange none() {
       return new NumericRange(Optional.empty(), Optional.empty());
    }

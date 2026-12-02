@@ -36,7 +36,7 @@ public final class EquivalencePartitionsV1 implements DesignAlgorithm {
    }
 
    private static List<DesignedValue> byFormat(SchemaSpec field) {
-      return Optional.ofNullable(field.format()).map(MALFORMED::get)
+      return field.format().map(MALFORMED::get)
             .map(malformed -> partitions(field.nominalValue(), Optional.of(ExampleValue.ofText(malformed))))
             .orElse(List.of());
    }

@@ -53,6 +53,32 @@ Trigger: a member opening the team space (the header of the web page shows the t
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveTeamSettings` | `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `TeamSettings` | `TeamSpace: text`, `Seed: text?`, `PrLanguage: one of fr \| en` |
+| Outcome | Read Model | `TeamSettings` | `TeamSpace: text`, `Seed: text?`, `PrLanguage: one of fr \| en`, `Examples: one of required-only \| complete` (story #16) |
 
-Observed: `TeamSettings.TeamSpace`, `TeamSettings.Seed`, `TeamSettings.PrLanguage`.
+Observed: `TeamSettings.TeamSpace`, `TeamSettings.Seed`, `TeamSettings.PrLanguage`, `TeamSettings.Examples`.
+
+## Story #16 — the settings of a generation
+
+```mermaid
+timeline
+  title Team context — story #16
+  section Command
+    RetrieveGenerationSettings : Query from Test design, raises no event
+  section Event
+    none : Team context records nothing
+  section Read Model
+    GenerationSettings : seed, examples mode, language of a generation
+```
+
+### Slice T4 — Give a generation its settings (AC-03, AC-04; E1.7, E1.16)
+
+Trigger: Test design, through the open host service `application.teamcontext.api`, before it designs examples.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveGenerationSettings` | `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `GenerationSettings` | `Seed: Seed`, `Examples: ExamplesMode`, `Language: one of fr \| en` |
+
+`Examples` is the key `examples` of `.foundry/config.yaml`, `complete` when absent. Refusals: `SeedMissing` as in T2; a value of `examples` other than `required-only` or `complete` returns the error result `ExamplesModeNotSupported` (`Value: text`). Neither changes state or raises an event.
+
+Observed: `GenerationSettings.Seed` (AC-04: the values drawn from seed 4211), `GenerationSettings.Examples` (AC-03).

@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.feature.teamspace;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
@@ -26,6 +27,11 @@ public final class InMemoryTeamFolder implements TeamFolder {
    /** A team space whose configuration holds this seed. */
    public void configure(TeamSpaceId teamSpaceId, String seed) {
       configurations.put(teamSpaceId, new TeamConfiguration(Optional.of(new Seed(seed)), FRENCH));
+   }
+
+   /** A team space whose configuration holds this seed and examples mode. */
+   public void configure(TeamSpaceId teamSpaceId, String seed, ExamplesMode examples) {
+      configurations.put(teamSpaceId, new TeamConfiguration(Optional.of(new Seed(seed)), FRENCH, examples));
    }
 
    /** A team space whose configuration holds no seed. */

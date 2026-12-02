@@ -8,6 +8,7 @@ import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
+import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -66,6 +67,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> prLanguageNotSupported(PrLanguageNotSupported refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "PrLanguageNotSupported", refusal.language()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> examplesModeNotSupported(ExamplesModeNotSupported refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ExamplesModeNotSupported", refusal.mode()));
    }
 
    @ServerExceptionMapper

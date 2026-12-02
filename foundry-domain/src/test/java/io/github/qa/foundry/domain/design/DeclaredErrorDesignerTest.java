@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.Seed;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +28,8 @@ class DeclaredErrorDesignerTest {
    private static final OperationKey READ_PASTRY = new OperationKey("GET /pastry/{name}");
    private static final OperationKey CREATE_ORDER = new OperationKey("POST /orders");
    private static final MediaType JSON = new MediaType("application/json");
+   private static final ValueResolution RESOLUTION = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
+         ValueLanguage.FR, new SeededDrawSource());
    private static final RequestSpec NO_REQUEST = new RequestSpec(ParameterSpecs.none(), Optional.empty());
 
    @Test
@@ -262,12 +266,41 @@ class DeclaredErrorDesignerTest {
    }
 
    @Test
+   void tracesTheValuesOfAnErrorExampleButTheFieldItViolates() {
+      SequencedMap<String, SchemaSpec> customer = new LinkedHashMap<>();
+      customer.put("email", schema(new SchemaType("string", "email"), SchemaMembers.none()));
+      SequencedMap<String, SchemaSpec> order = new LinkedHashMap<>();
+      order.put("customer",
+            schema(SchemaType.of("object"), new SchemaMembers(new Properties(customer, List.of()), Optional.empty())));
+      order.put("customerEmail", schema(new SchemaType("string", "email"), SchemaMembers.none()));
+      order.put("lines", schema(SchemaType.of("array"), new SchemaMembers(Properties.none(),
+            Optional.of(schema(new SchemaType("string", "uuid"), SchemaMembers.none())))));
+      SchemaSpec body = schema(SchemaType.of("object"), new SchemaMembers(new Properties(order), Optional.empty()));
+      ContractOperation operation = operation(CREATE_ORDER, new RequestSpec(ParameterSpecs.none(), Optional.of(body)),
+            response("201"), response("400"));
+
+      Map<String, List<String>> traced = new LinkedHashMap<>();
+      errors(operation).forEach(example -> traced.put(example.name(),
+            example.values().values().stream().map(trace -> trace.path().text()).toList()));
+
+      assertEquals(List.of("request.body.customerEmail", "request.body.lines[0]"),
+            traced.get("negative-type-customer"));
+      assertEquals(List.of("request.body.customerEmail", "request.body.lines[0]"),
+            traced.get("negative-format-customer.email"));
+      assertEquals(List.of("request.body.customer.email", "request.body.lines[0]"),
+            traced.get("negative-format-customerEmail"));
+      assertEquals(List.of("request.body.customer.email", "request.body.customerEmail"),
+            traced.get("negative-type-lines"));
+      assertEquals(List.of(), traced.get("negative-type"));
+   }
+
+   @Test
    void reportsTheOperationsThatDeclareNoErrorResponse() {
       OperationKey deletePayment = new OperationKey("DELETE /payments/{paymentId}");
       RestContract contract = contract(operation(READ_PASTRY, NO_REQUEST, response("200"), response("500")),
             operation(deletePayment, NO_REQUEST, response("204"), response("default")));
 
-      ExampleDesign design = ExampleDesigner.standard().design(contract);
+      ExampleDesign design = ExampleDesigner.standard().design(contract, RESOLUTION);
 
       assertEquals(List.of(new DesignNotice(deletePayment, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE)),
             design.notices());
@@ -301,7 +334,7 @@ class DeclaredErrorDesignerTest {
    }
 
    private static List<Example> errors(ContractOperation operation) {
-      return new DeclaredErrorDesigner().design(operation).examples().stream().toList();
+      return new DeclaredErrorDesigner().design(operation, RESOLUTION).examples().stream().toList();
    }
 
    private static List<String> parameters(ExampleRequest request) {

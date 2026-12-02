@@ -8,11 +8,17 @@ import java.util.stream.Stream;
 /**
  * What a contract declares about a field's values: its numeric range, its
  * length range and its pattern, kept as written. The catalogue algorithms read
- * them (E1.12); the declared errors violate the pattern (E1.17).
+ * them (E1.12); the declared errors violate the pattern (E1.17); the generators
+ * respect them (§9, story #16).
  */
 public record SchemaConstraints(NumericRange range, LengthRange length, Optional<String> pattern) {
    /** The texts tried, in order, to violate a pattern (E1.17). */
    private static final String[] PATTERN_CANDIDATES = {"!", "0", "a", ""};
+
+   /** Constraints without length range. */
+   public SchemaConstraints(NumericRange range, Optional<String> pattern) {
+      this(range, LengthRange.none(), pattern);
+   }
 
    public static SchemaConstraints none() {
       return new SchemaConstraints(NumericRange.none(), LengthRange.none(), Optional.empty());

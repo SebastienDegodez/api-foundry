@@ -1,6 +1,5 @@
 package io.github.qa.foundry.domain.design;
 
-import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -8,8 +7,9 @@ import java.util.stream.Stream;
 
 /** What an operation exchanges: its request and its declared responses. */
 public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
-   Optional<ExampleExchange> nominalExchange() {
-      return responses.nominal().map(response -> new ExampleExchange(request.nominalRequest(), response.nominal()));
+   Optional<ExampleExchange> nominalExchange(ExampleValues values) {
+      return responses.nominal()
+            .map(response -> new ExampleExchange(request.nominalRequest(values), response.nominal(values)));
    }
 
    /**
@@ -18,13 +18,13 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
     * response one {@code declared-error} example whose path parameters take a
     * value absent from the contract (E1.2, E1.17).
     */
-   Stream<Example> errorExamples(OperationKey operation, Set<String> pathParameters) {
+   Stream<Example> errorExamples(ExampleContext context, Set<String> pathParameters) {
       List<ConstraintViolation> violations = request.violations();
       Optional<ResponseSpec> validation = responses.validation().filter(response -> !violations.isEmpty());
       return responses.errors()
             .flatMap(response -> validation.filter(response::equals).isPresent()
-                  ? violations.stream().map(violation -> negative(operation, violation, response))
-                  : Stream.of(declaredError(operation, pathParameters, response)));
+                  ? violations.stream().map(violation -> negative(context, violation, response))
+                  : Stream.of(declaredError(context, pathParameters, response)));
    }
 
    /**
@@ -46,9 +46,9 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
     * response for an invalid one; none when the operation declares no such
     * response.
     */
-   Optional<ExampleExchange> exchangeWith(RequestField field, DesignedValue value) {
-      return response(value)
-            .map(response -> new ExampleExchange(request.requestWith(field, value.value()), response.nominal()));
+   Optional<ExampleExchange> exchangeWith(RequestField field, DesignedValue value, ExampleValues values) {
+      return response(value).map(response -> new ExampleExchange(request.requestWith(field, value.value(), values),
+            response.nominal(values)));
    }
 
    boolean declaresValidationError() {
@@ -63,15 +63,19 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
       return value.valid() ? responses.nominal() : responses.validation();
    }
 
-   private Example negative(OperationKey operation, ConstraintViolation violation, ResponseSpec response) {
-      return new Example(new ExampleKey(operation, violation.exampleName()),
-            ExampleLabel.of(Technique.CONSTRAINT_NEGATIVE),
-            new ExampleExchange(request.violating(violation), response.nominal()));
+   private Example negative(ExampleContext context, ConstraintViolation violation, ResponseSpec response) {
+      ExampleValues values = context.values();
+      ExampleExchange exchange = new ExampleExchange(request.violating(violation, values), response.nominal(values));
+      return new Example(new ExampleKey(context.operation(), violation.exampleName()),
+            ExampleLabel.of(Technique.CONSTRAINT_NEGATIVE), exchange, violation.keptFrom(values.traces()));
    }
 
-   private Example declaredError(OperationKey operation, Set<String> pathParameters, ResponseSpec response) {
+   private Example declaredError(ExampleContext context, Set<String> pathParameters, ResponseSpec response) {
       ExampleLabel label = ExampleLabel.of(Technique.DECLARED_ERROR);
-      return new Example(new ExampleKey(operation, ExampleName.of(label, response.status())), label,
-            new ExampleExchange(request.absentRequest(pathParameters, response.status()), response.nominal()));
+      ExampleValues values = context.values();
+      ExampleExchange exchange = new ExampleExchange(request.absentRequest(pathParameters, response.status(), values),
+            response.nominal(values));
+      return new Example(new ExampleKey(context.operation(), ExampleName.of(label, response.status())), label, exchange,
+            values.traces());
    }
 }

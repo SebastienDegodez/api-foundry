@@ -23,9 +23,18 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
 
    /**
     * A review item: its operation, its name, its technique, its versioned
-    * algorithm and its decision.
+    * algorithm, its decision, its values with their origins and the notes on them.
     */
-   public record ItemView(String operation, String itemName, String technique, String algorithm, String decision) {
+   public record ItemView(String operation, String itemName, String technique, String algorithm, String decision,
+         List<ValueView> values, List<NoteView> notes) {
+   }
+
+   /** A value of an item: its path, its JSON text and its origin. */
+   public record ValueView(String path, String value, String origin) {
+   }
+
+   /** A note on a value of an item: its path and its reason. */
+   public record NoteView(String path, String reason) {
    }
 
    /**
@@ -59,7 +68,9 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
 
    private static ItemView item(ProposalReview.Item item) {
       return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
-            text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT));
+            text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT),
+            item.values().stream().map(value -> new ValueView(value.path(), value.value(), value.origin())).toList(),
+            item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList());
    }
 
    private static GapView gap(CoverageGap gap, Language language) {

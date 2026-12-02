@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.Seed;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +28,8 @@ class NominalExampleDesignerTest {
    private static final OperationKey READ_PASTRY = new OperationKey("GET /pastry/{name}");
    private static final MediaType JSON = new MediaType("application/json");
    private static final RequestSpec NO_REQUEST = new RequestSpec(ParameterSpecs.none(), Optional.empty());
+   private static final ValueResolution COMPLETE = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
+         ValueLanguage.FR, new SeededDrawSource());
 
    static Stream<Arguments> responseBodies() {
       SchemaSpec name = leaf("string", "\"Millefeuille\"");
@@ -55,7 +59,9 @@ class NominalExampleDesignerTest {
                   DeclaredExamples.none(), Optional.of("[]")),
             Arguments.of("no body when nothing resolves", Optional.of(unknown), DeclaredExamples.none(),
                   Optional.empty()),
-            Arguments.of("no body without schema", Optional.empty(), DeclaredExamples.none(), Optional.empty()));
+            Arguments.of("no body without schema", Optional.empty(), DeclaredExamples.none(), Optional.empty()),
+            Arguments.of("declared example alone without schema", Optional.empty(), declared("{\"name\":\"Eclair\"}"),
+                  Optional.of("{\"name\":\"Eclair\"}")));
    }
 
    @ParameterizedTest(name = "{0}")
@@ -69,6 +75,15 @@ class NominalExampleDesignerTest {
 
       assertEquals(Optional.of(JSON), payload.map(Payload::mediaType));
       assertEquals(expectedBody.map(ExampleValue::new), payload.flatMap(Payload::body));
+   }
+
+   @Test
+   void aDeclaredExampleWithoutSchemaIsTracedToTheContract() {
+      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200",
+            Optional.of(new DeclaredContent(JSON, new BodySpec(Optional.empty(), declared("{\"name\":\"Eclair\"}"))))));
+
+      assertEquals(List.of(new ValueTrace(new ValuePath("response.body"), new ExampleValue("{\"name\":\"Eclair\"}"),
+            ValueOrigin.contract())), onlyExample(operation).values().values());
    }
 
    @Test
@@ -101,7 +116,7 @@ class NominalExampleDesignerTest {
       ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, declaredStatuses.stream()
             .map(status -> new ResponseSpec(status, Optional.empty())).toArray(ResponseSpec[]::new));
 
-      List<String> statuses = new NominalExampleDesigner().design(contract(operation)).examples().stream()
+      List<String> statuses = new NominalExampleDesigner().design(contract(operation), COMPLETE).examples().stream()
             .map(example -> example.response().status()).toList();
 
       assertEquals(nominalStatuses, statuses);
@@ -113,7 +128,7 @@ class NominalExampleDesignerTest {
 
       List<String> names = new NominalExampleDesigner()
             .design(contract(operation(listPastries, NO_REQUEST, new ResponseSpec("200", Optional.empty())),
-                  operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))))
+                  operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))), COMPLETE)
             .examples().stream()
             .map(example -> example.operation().value() + " " + example.technique() + " " + example.name()).toList();
 
@@ -141,8 +156,52 @@ class NominalExampleDesignerTest {
       assertEquals(Optional.of(new ExampleValue("{\"price\":4.6}")), request.body());
    }
 
+   @Test
+   void aRequiredOnlyExampleKeepsTheRequiredMembersOfTheObjectExampleTheContractDeclares() {
+      SequencedMap<String, SchemaSpec> properties = new LinkedHashMap<>();
+      properties.put("name", leaf("string", null));
+      properties.put("price", leaf("number", null));
+      properties.put("description", leaf("string", null));
+      SchemaSpec pastry = new SchemaSpec(
+            new DeclaredValues(
+                  Optional.of(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5,\"description\":\"x\"}")),
+                  EnumeratedValues.none()),
+            new SchemaStructure(SchemaType.of("object"),
+                  new SchemaMembers(new Properties(properties, List.of("name", "price")), Optional.empty())));
+      ContractOperation operation = operation(new OperationKey("PATCH /pastry/{name}"),
+            new RequestSpec(ParameterSpecs.none(), Optional.of(pastry)), new ResponseSpec("200", Optional.empty()));
+
+      Example example = new NominalExampleDesigner().design(contract(operation),
+            ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR, new SeededDrawSource()))
+            .examples().stream().findFirst().orElseThrow();
+
+      assertEquals(Optional.of(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5}")), example.request().body());
+      assertEquals(List.of(
+            new ValueTrace(ValuePath.requestBody().property("name"), new ExampleValue("\"Eclair\""),
+                  ValueOrigin.contract()),
+            new ValueTrace(ValuePath.requestBody().property("price"), new ExampleValue("2.5"), ValueOrigin.contract())),
+            example.values().values());
+   }
+
+   @Test
+   void aRequiredOnlyExampleKeepsEachElementOfTheArrayExampleTheContractDeclares() {
+      SchemaSpec sizes = new SchemaSpec(
+            new DeclaredValues(Optional.of(new ExampleValue("[\"S\",\"L\"]")), EnumeratedValues.none()),
+            new SchemaStructure(SchemaType.of("array"),
+                  new SchemaMembers(Properties.none(), Optional.of(leaf("string", null)))));
+      ContractOperation operation = operation(new OperationKey("PUT /sizes"),
+            new RequestSpec(ParameterSpecs.none(), Optional.of(sizes)), new ResponseSpec("200", Optional.empty()));
+
+      Example example = new NominalExampleDesigner().design(contract(operation),
+            ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR, new SeededDrawSource()))
+            .examples().stream().findFirst().orElseThrow();
+
+      assertEquals(Optional.of(new ExampleValue("[\"S\",\"L\"]")), example.request().body());
+   }
+
    private static Example onlyExample(ContractOperation operation) {
-      return new NominalExampleDesigner().design(contract(operation)).examples().stream().findFirst().orElseThrow();
+      return new NominalExampleDesigner().design(contract(operation), COMPLETE).examples().stream().findFirst()
+            .orElseThrow();
    }
 
    private static RestContract contract(ContractOperation... operations) {

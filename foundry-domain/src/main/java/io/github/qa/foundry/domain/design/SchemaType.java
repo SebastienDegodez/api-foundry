@@ -11,8 +11,9 @@ import java.util.stream.Stream;
 public record SchemaType(String name, String format) {
    private static final String OBJECT = "object";
    private static final String ARRAY = "array";
+   private static final String STRING = "string";
    /** A value of another JSON type, per declared type (E1.17). */
-   private static final Map<String, String> OTHER_TYPE = Map.of("string", "12345", "integer", "\"not-an-integer\"",
+   private static final Map<String, String> OTHER_TYPE = Map.of(STRING, "12345", "integer", "\"not-an-integer\"",
          "number", "\"not-a-number\"", "boolean", "\"not-a-boolean\"", OBJECT, "\"not-an-object\"", ARRAY,
          "\"not-an-array\"");
    /** An invalid value, per format that has one. */
@@ -30,6 +31,11 @@ public record SchemaType(String name, String format) {
 
    boolean isArray() {
       return ARRAY.equals(name);
+   }
+
+   /** A string, or a schema that declares no type. */
+   boolean isText() {
+      return name == null || STRING.equals(name);
    }
 
    boolean isBoolean() {

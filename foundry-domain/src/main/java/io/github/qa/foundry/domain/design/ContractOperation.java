@@ -16,21 +16,24 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
    private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
 
    /**
-    * The {@code nominal} example of the operation: its request's nominal values
-    * and its first declared success response; none without a success response.
+    * The {@code nominal} example of the operation: its request's values and its
+    * first declared success response, each value resolved in the order of PRD §9
+    * and traced to its origin; none without a success response.
     */
-   public Optional<Example> nominalExample() {
+   public Optional<Example> nominalExample(ValueResolution resolution) {
       ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
-      return spec.nominalExchange().map(exchange -> new Example(key, label, exchange));
+      ExampleValues values = new ExampleValues(operation, resolution);
+      return spec.nominalExchange(values).map(exchange -> new Example(key, label, exchange, values.traces()));
    }
 
    /**
-    * The examples of its declared error responses and their negatives; none when
-    * it declares no error response (E1.2, E1.17).
+    * The examples of its declared error responses and their negatives, their
+    * values resolved in the order of PRD §9; none when it declares no error
+    * response (E1.2, E1.17).
     */
-   public Stream<Example> errorExamples() {
-      return spec.errorExamples(operation, pathParameters());
+   public Stream<Example> errorExamples(ValueResolution resolution) {
+      return spec.errorExamples(new ExampleContext(operation, resolution), pathParameters());
    }
 
    /** What the design reports about it: no declared error response (E1.2). */
@@ -61,12 +64,16 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
    }
 
    /**
-    * The example of a designed value of one field, labelled and named after it;
-    * none when the operation declares no response for it.
+    * The example of a designed value of one field, labelled and named after it,
+    * its other values resolved in the order of PRD §9; none when the operation
+    * declares no response for it.
     */
-   Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value) {
+   Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value,
+         ValueResolution resolution) {
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
-      return spec.exchangeWith(field, value).map(exchange -> new Example(key, label, exchange));
+      ExampleValues values = new ExampleValues(operation, resolution);
+      return spec.exchangeWith(field, value, values)
+            .map(exchange -> new Example(key, label, exchange, field.keptFrom(values.traces())));
    }
 
    CoverageGap gap(ExampleLabel label, RequestField field, GapReason reason) {

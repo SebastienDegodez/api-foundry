@@ -11,7 +11,11 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
 import java.util.Properties;
+import java.util.Map;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import io.github.qa.foundry.domain.shared.Language;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,6 +41,25 @@ class MessageFilesTest {
          assertTrue(!english.isBlank() && !french.isBlank(), key + " has a text in both languages");
          assertEquals(parameterCount(english), parameterCount(french), key + " takes the same parameters");
       });
+   }
+
+   @Test
+   void everyApostropheIsWrittenTwiceAsMessagePatternsRequire() {
+      Pattern lone = Pattern.compile("(?<!')'(?!')");
+      Stream.of(ENGLISH, FRENCH)
+            .forEach(messages -> messages.stringPropertyNames()
+                  .forEach(key -> assertFalse(lone.matcher(messages.getProperty(key)).find(),
+                        key + " writes its apostrophes '' (MessageFormat)")));
+   }
+
+   @Test
+   void thePageReadsItsLabelsWithOneApostropheAndItsParametersToFill() {
+      Map<String, String> french = Messages.ui(Language.FRENCH);
+
+      assertEquals("Espace d'équipe : {0}", french.get("ui.teamSpace"));
+      assertEquals("Partitions d'équivalence", french.get("ui.technique.equivalence-partitions"));
+      assertEquals("Espace d'équipe : {0} · graine {1} · exemples {2}", french.get("ui.teamSpace.settings"));
+      assertEquals("Team space: {0}", Messages.ui(Language.ENGLISH).get("ui.teamSpace"));
    }
 
    private static int parameterCount(String message) {

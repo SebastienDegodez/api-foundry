@@ -8,6 +8,10 @@ import java.util.List;
  * of its last decimal: 0.01 for 999.99, 1 for 10.
  */
 public record NumericBound(BigDecimal value, boolean exclusive) {
+   public static NumericBound inclusive(BigDecimal value) {
+      return new NumericBound(value, false);
+   }
+
    /**
     * As a minimum: the first valid value (the bound, or one step above an
     * exclusive bound) and the last invalid one (one step below, or the bound).

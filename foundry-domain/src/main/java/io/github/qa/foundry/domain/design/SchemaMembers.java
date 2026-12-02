@@ -12,21 +12,8 @@ public record SchemaMembers(Properties properties, Optional<SchemaSpec> items) {
       return new SchemaMembers(Properties.none(), Optional.empty());
    }
 
-   ExampleValue nominalObject() {
-      return properties.nominalObject();
-   }
-
-   ExampleValue objectWith(FieldPath path, ExampleValue value) {
-      return properties.objectWith(path, value);
-   }
-
    List<RequestField> bodyFields(FieldPath path) {
       return properties.bodyFields(path);
-   }
-
-   /** An array of the item's value; an empty array when the item has none. */
-   ExampleValue nominalArray() {
-      return new ExampleValue("[" + items.flatMap(SchemaSpec::nominalValue).map(ExampleValue::json).orElse("") + "]");
    }
 
    /** The violations of its properties; array items are not walked. */

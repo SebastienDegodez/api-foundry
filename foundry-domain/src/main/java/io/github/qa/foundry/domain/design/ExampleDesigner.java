@@ -24,8 +24,14 @@ public final class ExampleDesigner {
       return new ExampleDesigner(List.of(new NominalExampleDesigner(), new DeclaredErrorDesigner()));
    }
 
-   public ExampleDesign design(RestContract contract) {
-      return contract.design(operation -> operation.withoutUndescribedStream(techniques.stream()
-            .map(technique -> technique.design(operation)).reduce(ExampleDesign.none(), ExampleDesign::plus)));
+   /**
+    * What its techniques design for the contract, each value resolved with
+    * {@code resolution} (E1.8), less the examples asking for a stream the
+    * operation does not describe (E1.4).
+    */
+   public ExampleDesign design(RestContract contract, ValueResolution resolution) {
+      return contract.design(operation -> operation
+            .withoutUndescribedStream(techniques.stream().map(technique -> technique.design(operation, resolution))
+                  .reduce(ExampleDesign.none(), ExampleDesign::plus)));
    }
 }

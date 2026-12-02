@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.teamspace;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +20,7 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeed;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.query.DictionaryList;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionaries;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
@@ -49,8 +51,9 @@ public class TeamSpaceSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final RetrieveGenerationSeedHandler retrieveSeed = new RetrieveGenerationSeedHandler(teamFolder);
    private final ListDictionariesHandler listDictionaries = new ListDictionariesHandler(teamFolder);
-   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(retrieveSeed, contractReader,
-         new ExamplesEchoWriter(), new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
+   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
+         new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new ExamplesEchoWriter(),
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private DictionaryList listed;

@@ -26,7 +26,7 @@ class RetrieveTeamSettingsTest {
       teamFolder.configure(PAYMENTS, "4211");
       teamFolder.configure(CLAIMS, "77");
 
-      assertEquals(new TeamSettings("payments-team", Optional.of("4211"), "fr"),
+      assertEquals(new TeamSettings("payments-team", Optional.of("4211"), "fr", "complete"),
             retrieveSettings.handle(new RetrieveTeamSettings(PAYMENTS)));
    }
 

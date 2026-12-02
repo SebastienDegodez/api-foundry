@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * User-facing text, picked from the message file of one language, French or
@@ -36,11 +37,22 @@ public final class Messages {
       return new MessageFormat(bundle(language).getString(key), locale(language)).format(parameters);
    }
 
-   /** The web page's labels: every {@code ui.*} key, as written. */
+   /**
+    * The web page's labels: every {@code ui.*} key, read as a message pattern like
+    * every other message ({@code d''équipe} gives {@code d'équipe}), its
+    * parameters left as {@code {0}}, {@code {1}}… for the page to fill.
+    */
    public static Map<String, String> ui(Language language) {
       ResourceBundle bundle = bundle(language);
       return bundle.keySet().stream().filter(key -> key.startsWith(UI_PREFIX))
-            .collect(Collectors.toMap(Function.identity(), bundle::getString));
+            .collect(Collectors.toMap(Function.identity(), key -> label(bundle.getString(key), language)));
+   }
+
+   private static String label(String pattern, Language language) {
+      MessageFormat format = new MessageFormat(pattern, locale(language));
+      Object[] placeholders = IntStream.range(0, format.getFormatsByArgumentIndex().length)
+            .mapToObj(index -> "{" + index + "}").toArray();
+      return format.format(placeholders);
    }
 
    private static ResourceBundle bundle(Language language) {

@@ -16,20 +16,12 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
    }
 
    /**
-    * The nominal value, rank 1 of PRD §9: the schema's example, then its first
-    * enumerated value; an object is made of the values of its properties, an array
-    * of the value of its items.
+    * The value the schema itself declares, rank 1 of PRD §9: its example, then its
+    * first enumerated value. The values of an example are resolved by the
+    * {@link ValueResolution}; the catalogue algorithms read this one.
     */
    Optional<ExampleValue> nominalValue() {
-      return declared.first().or(structure::nominalValue);
-   }
-
-   /**
-    * The object made of the nominal values of its properties, the field at that
-    * path set to the value.
-    */
-   ExampleValue valueWith(FieldPath path, ExampleValue value) {
-      return structure.objectWith(path, value);
+      return declared.first();
    }
 
    /** The scalar fields of an object schema, under that path. */
@@ -41,12 +33,29 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
       return structure.isScalar();
    }
 
+   /** A string, or a schema that declares no type. */
+   boolean isText() {
+      return structure.type().isText();
+   }
+
+   SchemaType type() {
+      return structure.type();
+   }
+
    EnumeratedValues enumeration() {
       return declared.enumeration();
    }
 
-   String format() {
-      return structure.type().format();
+   Optional<String> format() {
+      return Optional.ofNullable(structure.type().format());
+   }
+
+   Optional<String> pattern() {
+      return constraints.pattern();
+   }
+
+   NumericRange range() {
+      return constraints.range();
    }
 
    /**

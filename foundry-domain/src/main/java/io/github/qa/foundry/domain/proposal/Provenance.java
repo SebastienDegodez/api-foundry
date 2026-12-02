@@ -1,16 +1,30 @@
 package io.github.qa.foundry.domain.proposal;
 
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
+import java.util.List;
 import java.util.Optional;
 
 /**
- * What produced a review item: the technique, as text ({@code nominal}), and
- * the versioned algorithm it ran when it has one (E1.12). A later story adds
- * the value origins (E1.8).
+ * What produced a review item: the technique, as text ({@code nominal}), the
+ * versioned algorithm it ran when it has one (E1.12), and its values with their
+ * origins and the notes on them (E1.8).
  */
-public record Provenance(String technique, Optional<AlgorithmRef> algorithm) {
-   /** The provenance of a technique that runs no catalogue algorithm. */
+public record Provenance(String technique, Optional<AlgorithmRef> algorithm, ItemValues traced) {
+   /** The provenance of a technique that runs no catalogue algorithm, untraced. */
    public Provenance(String technique) {
       this(technique, Optional.empty());
+   }
+
+   /** The provenance of an item whose values are not traced. */
+   public Provenance(String technique, Optional<AlgorithmRef> algorithm) {
+      this(technique, algorithm, ItemValues.none());
+   }
+
+   public List<ValueProvenance> values() {
+      return traced.values();
+   }
+
+   public List<ItemNote> notes() {
+      return traced.notes();
    }
 }

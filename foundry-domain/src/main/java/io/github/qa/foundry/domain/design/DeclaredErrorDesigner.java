@@ -14,8 +14,8 @@ import java.util.List;
  */
 public record DeclaredErrorDesigner() implements ExampleTechnique {
    @Override
-   public ExampleDesign design(ContractOperation operation) {
-      return new ExampleDesign(new ExampleSet(operation.errorExamples().toList()), List.of(),
+   public ExampleDesign design(ContractOperation operation, ValueResolution resolution) {
+      return new ExampleDesign(new ExampleSet(operation.errorExamples(resolution).toList()), List.of(),
             operation.notice().stream().toList());
    }
 }

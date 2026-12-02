@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.languages;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -14,7 +15,7 @@ import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContract
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
@@ -56,8 +57,8 @@ public class LanguagesSteps {
    private final InMemoryPullRequestLanguages pullRequestLanguages = new InMemoryPullRequestLanguages();
    private final InMemoryTeamFolder teamFolder = new InMemoryTeamFolder();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
-         new RetrieveGenerationSeedHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
-         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
+         new RetrieveGenerationSettingsHandler(teamFolder), contractReader, new FixedApiExamplesWriter(),
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save);
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);

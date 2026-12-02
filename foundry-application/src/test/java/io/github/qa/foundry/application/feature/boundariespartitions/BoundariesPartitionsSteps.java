@@ -13,7 +13,8 @@ import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
 import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
@@ -80,10 +81,10 @@ public class BoundariesPartitionsSteps {
       AlgorithmCatalog catalog = new LoadAlgorithmCatalogHandler(new ClasspathAlgorithmDeclarations())
             .handle(new LoadAlgorithmCatalog());
       GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
-            new RetrieveGenerationSeedHandler(seededTeamFolder()), document -> contract, (api, examples) -> {
+            new RetrieveGenerationSettingsHandler(seededTeamFolder()), document -> contract, (api, examples) -> {
                written = examples;
                return "APIExamples of " + api.displayName();
-            }, new SubmitProposalHandler(proposals::save), catalog);
+            }, new SubmitProposalHandler(proposals::save), catalog, new SeededDrawSource());
       Technique selected = TECHNIQUES.get(technique);
       assertNotNull(selected, "technique connue des scénarios : " + technique);
       generateExamples

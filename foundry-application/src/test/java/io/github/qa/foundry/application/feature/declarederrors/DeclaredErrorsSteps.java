@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.declarederrors;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -18,7 +19,7 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Example;
@@ -59,8 +60,8 @@ public class DeclaredErrorsSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final RecordingApiExamplesWriter writer = new RecordingApiExamplesWriter();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
-         new RetrieveGenerationSeedHandler(seededTeamFolder()), contractReader, writer,
-         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
+         new RetrieveGenerationSettingsHandler(seededTeamFolder()), contractReader, writer,
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private ContractDocument contract;

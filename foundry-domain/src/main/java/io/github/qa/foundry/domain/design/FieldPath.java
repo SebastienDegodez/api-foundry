@@ -29,16 +29,21 @@ public record FieldPath(List<String> names) {
       return names.isEmpty();
    }
 
-   boolean isLast() {
-      return names.size() == 1;
-   }
-
    String head() {
       return names.getFirst();
    }
 
    FieldPath tail() {
       return new FieldPath(names.subList(1, names.size()));
+   }
+
+   /** Where the field sits in an example's request body. */
+   ValuePath inRequestBody() {
+      ValuePath path = ValuePath.requestBody();
+      for (String name : names) {
+         path = path.property(name);
+      }
+      return path;
    }
 
    /** The path written with {@code .} between names. */

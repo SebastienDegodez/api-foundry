@@ -3,7 +3,9 @@ package io.github.qa.foundry.domain.design;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.Seed;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -90,8 +92,10 @@ class StreamingNotDescribedTest {
    }
 
    private static ExampleDesign design(ContractOperation... operations) {
-      return ExampleDesigner.standard().design(new RestContract(ApiIdentity.of("OpenAI-compatible API", "1.0.0"),
-            new ContractPaths(new ContractOperations(List.of(operations)), new UnresolvedReferences(List.of()))));
+      return ExampleDesigner.standard().design(
+            new RestContract(ApiIdentity.of("OpenAI-compatible API", "1.0.0"),
+                  new ContractPaths(new ContractOperations(List.of(operations)), new UnresolvedReferences(List.of()))),
+            ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE, ValueLanguage.FR, new SeededDrawSource()));
    }
 
    private static List<String> names(ExampleDesign design, OperationKey operation) {

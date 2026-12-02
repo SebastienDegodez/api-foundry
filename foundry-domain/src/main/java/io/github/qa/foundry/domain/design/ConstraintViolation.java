@@ -25,6 +25,11 @@ public record ConstraintViolation(FieldPath field, Constraint constraint, Option
       return new ExampleName(field.isRoot() ? name : name + "-" + field.text());
    }
 
+   /** The traces of a negative example: none for the field it violates. */
+   ValueTraces keptFrom(ValueTraces traces) {
+      return traces.without(field.inRequestBody());
+   }
+
    /** The body of the negative example, from the nominal body. */
    Optional<ExampleValue> applyTo(Optional<ExampleValue> nominalBody) {
       if (field.isRoot()) {
