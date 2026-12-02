@@ -61,6 +61,10 @@ export FOUNDRY_MICROCKS_CLIENT_SECRET_PATH=/srv/foundry/microcks-client-secret
 export FOUNDRY_GITHUB_APP_ID=123456
 export FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH=/srv/foundry/github-app-private-key.pem
 export FOUNDRY_GITHUB_URL=https://api.github.com   # the default; a GitHub Enterprise Server's https://…/api/v3
+# Optional: contracts read and pull requests opened in Azure DevOps, with a token file (a personal access token,
+# or a service principal's bearer token with FOUNDRY_AZURE_DEVOPS_TOKEN_KIND=bearer)
+export FOUNDRY_AZURE_DEVOPS_TOKEN_PATH=/srv/foundry/azure-devops-token
+export FOUNDRY_AZURE_DEVOPS_URL=https://dev.azure.com   # the default; an Azure DevOps Server's https://…/tfs
 mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
 ```
 
