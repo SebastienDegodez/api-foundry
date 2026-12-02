@@ -79,6 +79,32 @@ Adapter and API mutations are not part of this core mutation gate.
 The first product behaviour (story #23, nominal examples) replaced the initial `diagnostic` probes; an empty mutation
 run must fail.
 
+## Deployment
+
+Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
+
+- **Images.** `foundry-app/src/main/docker/` holds the native image (`Dockerfile.native-micro`, published by the release
+  workflow) and the JVM image (`Dockerfile.jvm`, built from the Quarkus `fast-jar`). Both run as a non-root user on
+  port 8080.
+- **Chart.** `foundry-app/src/main/helm/foundry/` is the Helm chart of Foundry, next to the module that builds the image.
+  It deploys a stateless `Deployment` (replicas and bounded CPU and memory set in its values), a `Service` with the HTTP
+  port and the OTLP reception ports 4317 (gRPC) and 4318 (HTTP), and an `Ingress` for the web page. The capture sidecar
+  (PRD N09) will have its own chart.
+- **Secrets.** The chart never creates a `Secret` and its values hold no secret value: they name an existing `Secret`
+  and its key. The pod mounts that key as a read-only file and Foundry receives only the file path
+  (`foundry.github-app.private-key-path`); the values schema refuses any other key under `githubApp`.
+- **Probes.** `foundry-app` exposes SmallRye Health. Liveness (`/q/health/live`) and readiness (`/q/health/ready`)
+  depend on Foundry alone: readiness checks only that a configured GitHub App key file is readable. Microcks
+  reachability (`foundry.microcks.url`, `GET /api/health`, short timeout) is a wellness check (`/q/health/well`): it
+  reports Microcks unreachable without ever taking Foundry out of service (PRD §11 Innocuité, NFR-003). Foundry never
+  registers anything in Microcks, so Microcks starts without Foundry.
+- Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
+  is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
+
+Until a persistence story replaces `InMemoryProposalStore`, each replica keeps its own proposals: the chart pins a
+client to one replica (`Service` session affinity, plus the ingress controller's own affinity, set through
+`ingress.annotations` or `service.annotations` depending on the controller).
+
 ## Build baseline
 
 - JDK and Java release: 21, configured by `maven.compiler.release` in the root `pom.xml` and matched by CI.
