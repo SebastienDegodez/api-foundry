@@ -1,11 +1,12 @@
-// Web page of stories #23, #32, #10, #12 and #16: show the caller's team space,
-// load a contract, pick the techniques, generate the examples, show each value
-// with its origin, read what is not covered and the notices of the design (an
-// operation without declared error), accept them, approve the proposal and
-// download the ZIP. No business rule here: every decision is the HTTP resources'.
-// Story #30: the page speaks the language its user chose in the top bar
-// (remembered by the browser), reads its labels from the message files through
-// /api/messages and asks every answer in it.
+// Web page of stories #23, #32, #10, #12, #16 and #83: show the caller's team
+// space, load a contract, pick the techniques, generate the examples, show each
+// value with its origin, read what is not covered and the notices of the design
+// (an operation without declared error, a stream the contract does not
+// describe), accept them, approve the proposal and download the ZIP. No business
+// rule here: every decision is the HTTP resources'. Story #30: the page speaks
+// the language its user chose in the top bar (remembered by the browser), reads
+// its labels from the message files through /api/messages and asks every answer
+// in it.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');

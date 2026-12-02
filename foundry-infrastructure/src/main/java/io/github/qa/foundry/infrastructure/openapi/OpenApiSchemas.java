@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -71,7 +72,9 @@ final class OpenApiSchemas {
    }
 
    private static ResponseSpec response(String status, ApiResponse response) {
-      return new ResponseSpec(status, firstMediaType(response.getContent()).map(OpenApiSchemas::content));
+      return new ResponseSpec(status, firstMediaType(response.getContent()).map(OpenApiSchemas::content),
+            Optional.ofNullable(response.getContent()).map(Map::keySet).stream().flatMap(Set::stream)
+                  .map(io.github.qa.foundry.domain.design.MediaType::new).toList());
    }
 
    private static DeclaredContent content(Map.Entry<String, MediaType> media) {

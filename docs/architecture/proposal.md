@@ -43,7 +43,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
 | `ProposedContent` | Value Object | the subject, the proposed files and the `CoverageReport` shown to the person who decides |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
-| `Notice` | Value Object | `OperationKey`, reason as text (`NoDeclaredErrorResponse`): what the producer of the proposal reports instead of inventing an item (E1.2). It awaits no decision and is not delivered. |
+| `Notice` | Value Object | `OperationKey`, reason as text (`NoDeclaredErrorResponse`, `StreamingNotDescribed` since #83): what the producer of the proposal reports instead of inventing an item (E1.2, E1.4). It awaits no decision and is not delivered. |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
 
 These types live in `domain.proposal` and never leave the context: the published contract below has its own records.

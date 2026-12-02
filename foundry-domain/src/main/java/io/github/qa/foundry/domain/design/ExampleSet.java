@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -22,6 +23,10 @@ public final class ExampleSet {
 
    public Stream<Example> stream() {
       return examples.stream();
+   }
+
+   ExampleSet keeping(Predicate<Example> kept) {
+      return new ExampleSet(examples.stream().filter(kept).toList());
    }
 
    ExampleSet plus(ExampleSet other) {

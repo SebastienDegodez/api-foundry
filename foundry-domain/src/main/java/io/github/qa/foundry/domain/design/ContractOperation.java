@@ -44,6 +44,26 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
    }
 
    /**
+    * What the techniques designed for it, less any example whose request asks for
+    * a stream it does not describe, followed by the {@code StreamingNotDescribed}
+    * notice when it offers such a stream (E1.4).
+    */
+   ExampleDesign withoutUndescribedStream(ExampleDesign design) {
+      return design.keeping(this::admits)
+            .plus(new ExampleDesign(new ExampleSet(List.of()), List.of(),
+                  Optional.of(new DesignNotice(operation, DesignNoticeReason.STREAMING_NOT_DESCRIBED))
+                        .filter(notice -> spec.streamNotDescribed()).stream().toList()));
+   }
+
+   /**
+    * Whether an example a technique designed for it may be kept: not when its
+    * request asks for a stream the operation does not describe (E1.4).
+    */
+   private boolean admits(Example example) {
+      return !(spec.streamNotDescribed() && example.request().asksForStream());
+   }
+
+   /**
     * The example of a designed value of one field, labelled and named after it,
     * its other values resolved in the order of PRD §9; none when the operation
     * declares no response for it.

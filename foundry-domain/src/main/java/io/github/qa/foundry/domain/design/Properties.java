@@ -33,6 +33,11 @@ public final class Properties {
       return new Properties(new LinkedHashMap<>());
    }
 
+   /** Whether it declares the property {@code name} as a boolean. */
+   boolean declaresBoolean(String name) {
+      return schema(name).filter(SchemaSpec::isBoolean).isPresent();
+   }
+
    /** The names of the properties, in contract order. */
    List<String> names() {
       return List.copyOf(byName.sequencedKeySet());

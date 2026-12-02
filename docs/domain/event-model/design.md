@@ -49,7 +49,7 @@ Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `
 
 ### Slice D2 (extended) — Generate with the team's seed (AC-02, AC-03; E1.7)
 
-Same trigger, fields and outcome as D2. Before designing, `GenerateExamples` asks Team context for the seed of `TeamSpaceId` (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md), slice T2; since story #16 `RetrieveGenerationSettings`, slice D7).
+Same trigger, fields and outcome as D2. Before designing, `GenerateExamples` asks Team context for the seed of `TeamSpaceId` (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md), slice T2; since story #16 `RetrieveGenerationSettings`, slice D8).
 
 Refusal: a team configuration without seed returns the error result `SeedMissing` (`File: text`, `Key: text`); no proposal is submitted and no event is raised.
 
@@ -132,6 +132,33 @@ Each constrained field (an enumeration, a supported format, a pattern) gives one
 
 Observed: `ProposalReview.Items` (`Algorithm` = `equivalence.partitions v1`), the APIExamples file (field value and response status of each example).
 
+## Story #83 — simulate the LLM of an application with APIExamples
+
+```mermaid
+timeline
+  title Test design — story #83
+  section Command
+    GenerateExamples : submits the examples of an OpenAI-compatible contract and the streaming notice
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, files, notices
+```
+
+### Slice D7 — Generate the examples of an OpenAI-compatible contract (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2 and D3, with no technique selected; no new field, no new command (E1.4). The contract is an OpenAI-compatible OpenAPI 3.x contract; the techniques are those of D3 ([design.md](../../architecture/design.md) § OpenAI-compatible contracts and streaming).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Files`, `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse \| StreamingNotDescribed)` |
+
+Every operation of the contract gets its `nominal` example, whose values the contract declares; a declared `429` gets its `declared-error-429` example; an operation offering a stream it does not describe gets the notice `StreamingNotDescribed` and no example asking for the stream.
+
+Observed: `ProposalReview.Items` (`nominal` for `POST /chat/completions`, `POST /embeddings`, `GET /models`, `GET /models/{model}`; `declared-error-429` with `Technique` = `declared-error`), the examples of `ProposalReview.Files` (request messages and roles, response role, `finish_reason`, embedding of 1536 numbers, model `gpt-4o-mini`, status `429`), `ProposalReview.Notices` (`StreamingNotDescribed` for `POST /chat/completions`, message « réponse en streaming non prise en charge : le contrat ne décrit pas le flux »).
+
 ## Story #16 — values resolved in the order of §9, traced to their origin
 
 ```mermaid
@@ -145,9 +172,9 @@ timeline
     ProposalReview : each item's values with their origin, and its notes
 ```
 
-### Slice D7 — Generate examples whose values are traced (AC-01, AC-02, AC-03, AC-04; E1.8, E1.16, §11 Reproductibilité)
+### Slice D8 — Generate examples whose values are traced (AC-01, AC-02, AC-03, AC-04; E1.8, E1.16, §11 Reproductibilité)
 
-Same trigger and fields as D2, D3, D5 and D6; the error, boundary and partition examples carry their values the same way (the field a technique sets is not traced). `GenerateExamples` asks Team context for the generation settings (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md), slice T4), builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`.
+Same trigger and fields as D2, D3, D5, D6 and D7; the error, boundary and partition examples carry their values the same way (the field a technique sets is not traced). `GenerateExamples` asks Team context for the generation settings (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md), slice T4), builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
