@@ -2,11 +2,13 @@ package io.github.qa.foundry.domain.design;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,38 +22,58 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class NominalExampleDesignerTest {
    private static final OperationKey READ_PASTRY = new OperationKey("GET /pastry/{name}");
+   private static final MediaType JSON = new MediaType("application/json");
+   private static final RequestSpec NO_REQUEST = new RequestSpec(ParameterSpecs.none(), Optional.empty());
 
    static Stream<Arguments> responseBodies() {
-      SchemaSpec name = leaf("string", "\"Millefeuille\"", List.of());
-      SchemaSpec size = leaf("string", null, List.of("\"S\"", "\"M\""));
-      SchemaSpec unknown = leaf("string", null, List.of());
-      Map<String, SchemaSpec> properties = new LinkedHashMap<>();
+      SchemaSpec name = leaf("string", "\"Millefeuille\"");
+      SchemaSpec size = leaf("string", null, "\"S\"", "\"M\"");
+      SchemaSpec unknown = leaf("string", null);
+      SequencedMap<String, SchemaSpec> properties = new LinkedHashMap<>();
       properties.put("name", name);
       properties.put("size", size);
       properties.put("comment", unknown);
       properties.put("we\"ird\\", name);
-      SchemaSpec pastry = new SchemaSpec("object", null, List.of(), null, properties, List.of(), null);
+      SchemaSpec pastry = new SchemaSpec(DeclaredValues.none(), new SchemaStructure(SchemaType.of("object"),
+            new SchemaMembers(new Properties(properties, List.of("name")), Optional.empty())));
       return Stream.of(
-            Arguments.of("declared example first", pastry, Map.of("example", "{\"name\":\"Eclair\"}"),
+            Arguments.of("declared example first", Optional.of(pastry), declared("{\"name\":\"Eclair\"}"),
                   Optional.of("{\"name\":\"Eclair\"}")),
-            Arguments.of("schema example", name, Map.of(), Optional.of("\"Millefeuille\"")),
-            Arguments.of("first enumerated value", size, Map.of(), Optional.of("\"S\"")),
-            Arguments.of("object of its resolved properties", pastry, Map.of(),
+            Arguments.of("schema example", Optional.of(name), DeclaredExamples.none(), Optional.of("\"Millefeuille\"")),
+            Arguments.of("first enumerated value", Optional.of(size), DeclaredExamples.none(), Optional.of("\"S\"")),
+            Arguments.of("object of its resolved properties", Optional.of(pastry), DeclaredExamples.none(),
                   Optional.of("{\"name\":\"Millefeuille\",\"size\":\"S\",\"we\\\"ird\\\\\":\"Millefeuille\"}")),
-            Arguments.of("array of its item", array(size), Map.of(), Optional.of("[\"S\"]")),
-            Arguments.of("empty array when its item has no value", array(unknown), Map.of(), Optional.of("[]")),
-            Arguments.of("no body when nothing resolves", unknown, Map.of(), Optional.empty()),
-            Arguments.of("no body without schema", null, Map.of(), Optional.empty()));
+            Arguments.of("array of its item", Optional.of(array(size)), DeclaredExamples.none(),
+                  Optional.of("[\"S\"]")),
+            Arguments.of("empty array when its item has no value", Optional.of(array(unknown)), DeclaredExamples.none(),
+                  Optional.of("[]")),
+            Arguments.of("empty array without item",
+                  Optional.of(new SchemaSpec(DeclaredValues.none(),
+                        new SchemaStructure(SchemaType.of("array"), SchemaMembers.none()))),
+                  DeclaredExamples.none(), Optional.of("[]")),
+            Arguments.of("no body when nothing resolves", Optional.of(unknown), DeclaredExamples.none(),
+                  Optional.empty()),
+            Arguments.of("no body without schema", Optional.empty(), DeclaredExamples.none(), Optional.empty()));
    }
 
    @ParameterizedTest(name = "{0}")
    @MethodSource("responseBodies")
-   void resolvesTheResponseBodyInTheOrderOfPrdRankOne(String rule, SchemaSpec schema, Map<String, String> declared,
-         Optional<String> expectedBody) {
-      ContractOperation operation = new ContractOperation(READ_PASTRY, Map.of(), Optional.empty(),
-            List.of(new ResponseSpec("200", "application/json", schema, declared)));
+   void resolvesTheResponseBodyInTheOrderOfPrdRankOne(String rule, Optional<SchemaSpec> schema,
+         DeclaredExamples declared, Optional<String> expectedBody) {
+      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST,
+            new ResponseSpec("200", Optional.of(new DeclaredContent(JSON, new BodySpec(schema, declared)))));
 
-      assertEquals(expectedBody.map(ExampleValue::new), onlyExample(operation).response().body());
+      Optional<Payload> payload = onlyExample(operation).response().payload();
+
+      assertEquals(Optional.of(JSON), payload.map(Payload::mediaType));
+      assertEquals(expectedBody.map(ExampleValue::new), payload.flatMap(Payload::body));
+   }
+
+   @Test
+   void hasNoPayloadWhenTheResponseDeclaresNoContent() {
+      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("204", Optional.empty()));
+
+      assertEquals(new ExampleResponse("204", Optional.empty()), onlyExample(operation).response());
    }
 
    static Stream<Arguments> nominalResponses() {
@@ -62,44 +84,75 @@ class NominalExampleDesignerTest {
    @ParameterizedTest(name = "{0} gives {1}")
    @MethodSource("nominalResponses")
    void takesTheFirstDeclaredSuccessResponse(List<String> declaredStatuses, List<String> nominalStatuses) {
-      ContractOperation operation = new ContractOperation(READ_PASTRY, Map.of(), Optional.empty(), declaredStatuses
-            .stream().map(status -> new ResponseSpec(status, "application/json", null, Map.of())).toList());
+      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, declaredStatuses.stream()
+            .map(status -> new ResponseSpec(status, Optional.empty())).toArray(ResponseSpec[]::new));
 
-      List<String> statuses = new NominalExampleDesigner()
-            .design(new RestContract("API Pastry", "2.0", List.of(operation), List.of())).stream()
+      List<String> statuses = new NominalExampleDesigner().design(contract(operation)).stream()
             .map(example -> example.response().status()).toList();
 
       assertEquals(nominalStatuses, statuses);
    }
 
    @Test
+   void namesEachExampleAfterItsOperationAndTechnique() {
+      OperationKey listPastries = new OperationKey("GET /pastry");
+
+      List<String> names = new NominalExampleDesigner()
+            .design(contract(operation(listPastries, NO_REQUEST, new ResponseSpec("200", Optional.empty())),
+                  operation(READ_PASTRY, NO_REQUEST, new ResponseSpec("200", Optional.empty()))))
+            .stream().map(example -> example.operation().value() + " " + example.technique() + " " + example.name())
+            .toList();
+
+      assertEquals(List.of("GET /pastry NOMINAL nominal", "GET /pastry/{name} NOMINAL nominal"), names);
+   }
+
+   @Test
    void resolvesTheRequestParametersAndBodyLikeTheResponse() {
-      Map<String, SchemaSpec> parameters = new LinkedHashMap<>();
-      parameters.put("name", leaf("string", "\"Millefeuille\"", List.of()));
-      parameters.put("unknown", leaf("string", null, List.of()));
-      parameters.put("size", leaf("string", null, List.of("\"L\"")));
-      ContractOperation operation = new ContractOperation(new OperationKey("PATCH /pastry/{name}"), parameters,
-            Optional.of(leaf("object", "{\"price\":4.6}", List.of())),
-            List.of(new ResponseSpec("200", "application/json", null, Map.of())));
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("name", leaf("string", "\"Millefeuille\""));
+      parameters.put("unknown", leaf("string", null));
+      parameters.put("size", leaf("string", null, "\"L\""));
+      ContractOperation operation = operation(new OperationKey("PATCH /pastry/{name}"),
+            new RequestSpec(new ParameterSpecs(parameters), Optional.of(leaf("object", "{\"price\":4.6}"))),
+            new ResponseSpec("200", Optional.empty()));
 
       ExampleRequest request = onlyExample(operation).request();
 
-      assertEquals(List.of("name", "size"), List.copyOf(request.parameters().keySet()));
-      assertEquals(List.of(new ExampleValue("\"Millefeuille\""), new ExampleValue("\"L\"")),
-            List.copyOf(request.parameters().values()));
+      List<String> resolved = new ArrayList<>();
+      request.parameters().forEach((name, value) -> resolved.add(name + "=" + value.json()));
+      assertEquals(List.of("name=\"Millefeuille\"", "size=\"L\""), resolved);
       assertEquals(Optional.of(new ExampleValue("{\"price\":4.6}")), request.body());
    }
 
    private static Example onlyExample(ContractOperation operation) {
-      return new NominalExampleDesigner().design(new RestContract("API Pastry", "2.0", List.of(operation), List.of()))
-            .stream().findFirst().orElseThrow();
+      return new NominalExampleDesigner().design(contract(operation)).stream().findFirst().orElseThrow();
    }
 
-   private static SchemaSpec leaf(String type, String example, List<String> enumeration) {
-      return new SchemaSpec(type, null, enumeration, example, Map.of(), List.of(), null);
+   private static RestContract contract(ContractOperation... operations) {
+      return new RestContract(ApiIdentity.of("API Pastry", "2.0"),
+            new ContractPaths(new ContractOperations(List.of(operations)), UnresolvedReferences.none()));
+   }
+
+   private static ContractOperation operation(OperationKey key, RequestSpec request, ResponseSpec... responses) {
+      return new ContractOperation(key, new OperationSpec(request, new ResponseSpecs(List.of(responses))));
+   }
+
+   private static DeclaredExamples declared(String example) {
+      SequencedMap<String, ExampleValue> examples = new LinkedHashMap<>();
+      examples.put("example", new ExampleValue(example));
+      examples.put("other", new ExampleValue("{\"name\":\"Tartelette\"}"));
+      return new DeclaredExamples(examples);
+   }
+
+   private static SchemaSpec leaf(String type, String example, String... enumeration) {
+      return new SchemaSpec(
+            new DeclaredValues(Optional.ofNullable(example).map(ExampleValue::new),
+                  new EnumeratedValues(Stream.of(enumeration).map(ExampleValue::new).toList())),
+            new SchemaStructure(SchemaType.of(type), SchemaMembers.none()));
    }
 
    private static SchemaSpec array(SchemaSpec items) {
-      return new SchemaSpec("array", null, List.of(), null, Map.of(), List.of(), items);
+      return new SchemaSpec(DeclaredValues.none(),
+            new SchemaStructure(SchemaType.of("array"), new SchemaMembers(Properties.none(), Optional.of(items))));
    }
 }

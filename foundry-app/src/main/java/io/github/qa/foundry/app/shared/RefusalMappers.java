@@ -1,6 +1,8 @@
 package io.github.qa.foundry.app.shared;
 
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
+import io.github.qa.foundry.domain.design.ContractWithoutOperation;
+import io.github.qa.foundry.domain.design.DuplicateOperation;
 import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
@@ -16,6 +18,16 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> contractNotSupported(ContractNotSupported refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "ContractNotSupported"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> contractWithoutOperation(ContractWithoutOperation refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ContractWithoutOperation"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> duplicateOperation(DuplicateOperation refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "DuplicateOperation", refusal.operation().value()));
    }
 
    @ServerExceptionMapper

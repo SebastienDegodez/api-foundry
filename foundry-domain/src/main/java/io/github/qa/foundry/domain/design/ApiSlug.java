@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -11,8 +12,8 @@ import java.util.stream.Collectors;
 public record ApiSlug(String value) {
    private static final String WORD_SEPARATORS = "[^\\p{Alnum}.]+";
 
-   public static ApiSlug of(String apiName, String apiVersion) {
-      String words = (apiName + " " + apiVersion).toLowerCase(Locale.ROOT);
+   public static ApiSlug of(ApiIdentity api) {
+      String words = api.displayName().toLowerCase(Locale.ROOT);
       return new ApiSlug(Arrays.stream(words.split(WORD_SEPARATORS)).filter(word -> !word.isEmpty())
             .collect(Collectors.joining("-")));
    }

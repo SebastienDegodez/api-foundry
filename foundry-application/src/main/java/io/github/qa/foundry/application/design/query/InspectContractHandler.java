@@ -2,8 +2,8 @@ package io.github.qa.foundry.application.design.query;
 
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.application.design.port.ContractReader;
-import io.github.qa.foundry.domain.design.ContractOperation;
 import io.github.qa.foundry.domain.design.RestContract;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 
 /**
  * Handles {@link InspectContract}: the overview of a REST contract, or
@@ -18,7 +18,7 @@ public final class InspectContractHandler {
 
    public ContractOverview handle(InspectContract query) {
       RestContract contract = contractReader.read(query.contract());
-      return new ContractOverview(contract.apiName(), contract.apiVersion(),
-            contract.operations().stream().map(ContractOperation::operation).toList());
+      ApiIdentity api = contract.api();
+      return new ContractOverview(api.name().value(), api.version().value(), contract.operationKeys());
    }
 }

@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /**
  * The response of an example: status as text, as APIExamples v1alpha1 requires,
- * media type and optional body.
+ * and its payload when the response declares a content.
  */
-public record ExampleResponse(String status, String mediaType, Optional<ExampleValue> body) {
+public record ExampleResponse(String status, Optional<Payload> payload) {
 }

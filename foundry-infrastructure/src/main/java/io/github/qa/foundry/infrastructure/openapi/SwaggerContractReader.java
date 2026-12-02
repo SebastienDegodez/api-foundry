@@ -8,7 +8,12 @@ import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractOperation;
+import io.github.qa.foundry.domain.design.ContractOperations;
+import io.github.qa.foundry.domain.design.ContractPaths;
+import io.github.qa.foundry.domain.design.OperationSpec;
 import io.github.qa.foundry.domain.design.RestContract;
+import io.github.qa.foundry.domain.design.UnresolvedReferences;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -39,7 +44,8 @@ public final class SwaggerContractReader implements ContractReader {
       OpenAPI api = Optional
             .ofNullable(new OpenAPIV3Parser().readContents(document.content(), null, options).getOpenAPI())
             .orElseThrow(() -> new ContractNotSupported(document.name()));
-      return new RestContract(api.getInfo().getTitle(), api.getInfo().getVersion(), operations(api), List.of());
+      return new RestContract(ApiIdentity.of(api.getInfo().getTitle(), api.getInfo().getVersion()),
+            new ContractPaths(new ContractOperations(operations(api)), UnresolvedReferences.none()));
    }
 
    private static boolean isOpenApi3(String content) {
@@ -61,8 +67,9 @@ public final class SwaggerContractReader implements ContractReader {
          Map.Entry<PathItem.HttpMethod, Operation> operation) {
       Operation contractOperation = operation.getValue();
       return new ContractOperation(new OperationKey(operation.getKey().name() + " " + path),
-            OpenApiSchemas.parameters(item.getParameters(), contractOperation.getParameters()),
-            OpenApiSchemas.requestBody(contractOperation.getRequestBody()),
-            OpenApiSchemas.responses(contractOperation.getResponses()));
+            new OperationSpec(
+                  OpenApiSchemas.request(item.getParameters(), contractOperation.getParameters(),
+                        contractOperation.getRequestBody()),
+                  OpenApiSchemas.responses(contractOperation.getResponses())));
    }
 }

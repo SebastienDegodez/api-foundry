@@ -12,6 +12,7 @@ import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.NominalExampleDesigner;
 import io.github.qa.foundry.domain.design.RestContract;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 
 /**
@@ -34,12 +35,12 @@ public final class GenerateExamplesHandler {
 
    public void handle(GenerateExamples command) {
       RestContract contract = contractReader.read(command.contract());
+      ApiIdentity api = contract.api();
       ExampleSet examples = designer.design(contract);
-      ApiSlug slug = ApiSlug.of(contract.apiName(), contract.apiVersion());
-      SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
-            apiExamplesWriter.write(contract.apiName(), contract.apiVersion(), examples));
+      ApiSlug slug = ApiSlug.of(api);
+      SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(), apiExamplesWriter.write(api, examples));
       submitProposal.handle(
-            new SubmitProposal(command.proposalId(), command.teamSpaceId(), contract.apiName(), contract.apiVersion(),
+            new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(), api.version().value(),
                   slug.value(), List.of(file), examples.stream().map(GenerateExamplesHandler::draft).toList()));
    }
 

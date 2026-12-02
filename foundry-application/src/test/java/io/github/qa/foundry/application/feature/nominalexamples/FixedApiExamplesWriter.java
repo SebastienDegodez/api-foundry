@@ -2,6 +2,7 @@ package io.github.qa.foundry.application.feature.nominalexamples;
 
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.domain.design.ExampleSet;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 
 /**
  * Double of the APIExamples writer: answers a fixed text. The real YAML writer
@@ -10,7 +11,7 @@ import io.github.qa.foundry.domain.design.ExampleSet;
  */
 final class FixedApiExamplesWriter implements ApiExamplesWriter {
    @Override
-   public String write(String apiName, String apiVersion, ExampleSet examples) {
-      return "APIExamples of " + apiName + " " + apiVersion;
+   public String write(ApiIdentity api, ExampleSet examples) {
+      return "APIExamples of " + api.displayName();
    }
 }

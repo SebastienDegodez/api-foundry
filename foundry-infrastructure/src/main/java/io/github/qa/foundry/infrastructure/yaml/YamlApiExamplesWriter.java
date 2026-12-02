@@ -12,6 +12,7 @@ import io.github.qa.foundry.domain.design.ExampleRequest;
 import io.github.qa.foundry.domain.design.ExampleResponse;
 import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.design.ExampleValue;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.io.UncheckedIOException;
 
 /**
@@ -26,11 +27,13 @@ public final class YamlApiExamplesWriter implements ApiExamplesWriter {
          .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS).build());
 
    @Override
-   public String write(String apiName, String apiVersion, ExampleSet examples) {
+   public String write(ApiIdentity api, ExampleSet examples) {
       ObjectNode file = YAML.createObjectNode();
       file.put("apiVersion", "mocks.microcks.io/v1alpha1");
       file.put("kind", "APIExamples");
-      file.putObject("metadata").put("name", apiName).put("version", apiVersion);
+      ObjectNode metadata = file.putObject("metadata");
+      metadata.put("name", api.name().value());
+      metadata.put("version", api.version().value());
       ObjectNode operations = file.putObject("operations");
       examples.stream().forEach(example -> operation(operations, example).set(example.name(), example(example)));
       try {
@@ -65,10 +68,10 @@ public final class YamlApiExamplesWriter implements ApiExamplesWriter {
    private static ObjectNode response(ExampleResponse response) {
       ObjectNode node = JSON.createObjectNode();
       node.put("status", response.status());
-      if (response.mediaType() != null) {
-         node.put("mediaType", response.mediaType());
-      }
-      response.body().ifPresent(body -> node.set("body", tree(body)));
+      response.payload().ifPresent(payload -> {
+         node.put("mediaType", payload.mediaType().value());
+         payload.body().ifPresent(body -> node.set("body", tree(body)));
+      });
       return node;
    }
 

@@ -1,21 +1,19 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
- * One operation of a REST contract: its key, its parameters by name, its
- * optional request body and every response it declares, in contract order.
+ * One operation of a REST contract: its key and what it exchanges, its request
+ * and every response it declares.
  */
-public record ContractOperation(OperationKey operation, Map<String, SchemaSpec> parameters,
-      Optional<SchemaSpec> requestBody, List<ResponseSpec> responses) {
-
+public record ContractOperation(OperationKey operation, OperationSpec spec) {
    /**
-    * The first declared success response (2xx), the one a nominal example takes.
+    * The {@code nominal} example of the operation: its request's nominal values
+    * and its first declared success response; none without a success response.
     */
-   public Optional<ResponseSpec> nominalResponse() {
-      return responses.stream().filter(ResponseSpec::isSuccess).findFirst();
+   public Optional<Example> nominalExample() {
+      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL);
+      return spec.nominalExchange().map(exchange -> new Example(key, exchange));
    }
 }

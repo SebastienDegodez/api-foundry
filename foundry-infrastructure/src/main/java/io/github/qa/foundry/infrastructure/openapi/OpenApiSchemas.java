@@ -1,8 +1,21 @@
 package io.github.qa.foundry.infrastructure.openapi;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import io.github.qa.foundry.domain.design.BodySpec;
+import io.github.qa.foundry.domain.design.DeclaredContent;
+import io.github.qa.foundry.domain.design.DeclaredExamples;
+import io.github.qa.foundry.domain.design.DeclaredValues;
+import io.github.qa.foundry.domain.design.EnumeratedValues;
+import io.github.qa.foundry.domain.design.ExampleValue;
+import io.github.qa.foundry.domain.design.ParameterSpecs;
+import io.github.qa.foundry.domain.design.Properties;
+import io.github.qa.foundry.domain.design.RequestSpec;
 import io.github.qa.foundry.domain.design.ResponseSpec;
+import io.github.qa.foundry.domain.design.ResponseSpecs;
+import io.github.qa.foundry.domain.design.SchemaMembers;
 import io.github.qa.foundry.domain.design.SchemaSpec;
+import io.github.qa.foundry.domain.design.SchemaStructure;
+import io.github.qa.foundry.domain.design.SchemaType;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -16,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.stream.Stream;
 
 /**
@@ -28,71 +42,86 @@ final class OpenApiSchemas {
    private OpenApiSchemas() {
    }
 
-   static Map<String, SchemaSpec> parameters(List<Parameter> pathParameters, List<Parameter> operationParameters) {
-      Map<String, SchemaSpec> parameters = new LinkedHashMap<>();
-      Stream.of(pathParameters, operationParameters).filter(list -> list != null).flatMap(List::stream)
-            .forEach(parameter -> parameters.put(parameter.getName(),
-                  schema(parameter.getSchema(), declaredExample(parameter.getExample(), parameter.getExamples()))));
-      return parameters;
+   static RequestSpec request(List<Parameter> pathParameters, List<Parameter> operationParameters, RequestBody body) {
+      return new RequestSpec(parameters(pathParameters, operationParameters), requestBody(body));
    }
 
-   static Optional<SchemaSpec> requestBody(RequestBody body) {
+   private static ParameterSpecs parameters(List<Parameter> pathParameters, List<Parameter> operationParameters) {
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      Stream.of(pathParameters, operationParameters).filter(list -> list != null).flatMap(List::stream).forEach(
+            parameter -> schema(parameter.getSchema(), declaredExample(parameter.getExample(), parameter.getExamples()))
+                  .ifPresent(schema -> parameters.put(parameter.getName(), schema)));
+      return new ParameterSpecs(parameters);
+   }
+
+   private static Optional<SchemaSpec> requestBody(RequestBody body) {
       return Optional.ofNullable(body).map(RequestBody::getContent).flatMap(OpenApiSchemas::firstMediaType)
-            .map(media -> schema(media.getValue().getSchema(), mediaExample(media.getValue())));
+            .flatMap(media -> schema(media.getValue().getSchema(), mediaExample(media.getValue())));
    }
 
-   static List<ResponseSpec> responses(ApiResponses responses) {
-      return Optional.ofNullable(responses).map(Map::entrySet).stream().flatMap(entries -> entries.stream())
-            .map(response -> response(response.getKey(), response.getValue())).toList();
+   static ResponseSpecs responses(ApiResponses responses) {
+      return new ResponseSpecs(
+            Optional.ofNullable(responses).map(Map::entrySet).stream().flatMap(entries -> entries.stream())
+                  .map(response -> response(response.getKey(), response.getValue())).toList());
    }
 
    private static ResponseSpec response(String status, ApiResponse response) {
-      Optional<Map.Entry<String, MediaType>> media = firstMediaType(response.getContent());
-      Map<String, String> examples = new LinkedHashMap<>();
-      media.map(Map.Entry::getValue).ifPresent(content -> declaredExamples(content, examples));
-      return new ResponseSpec(status, media.map(Map.Entry::getKey).orElse(null),
-            media.map(content -> schema(content.getValue().getSchema(), null)).orElse(null), examples);
+      return new ResponseSpec(status, firstMediaType(response.getContent()).map(OpenApiSchemas::content));
    }
 
-   private static void declaredExamples(MediaType media, Map<String, String> examples) {
+   private static DeclaredContent content(Map.Entry<String, MediaType> media) {
+      MediaType content = media.getValue();
+      return new DeclaredContent(new io.github.qa.foundry.domain.design.MediaType(media.getKey()),
+            new BodySpec(schema(content.getSchema(), Optional.empty()), declaredExamples(content)));
+   }
+
+   private static DeclaredExamples declaredExamples(MediaType media) {
+      SequencedMap<String, ExampleValue> examples = new LinkedHashMap<>();
       Optional.ofNullable(media.getExample()).ifPresent(example -> examples.put(DECLARED_EXAMPLE, json(example)));
       Optional.ofNullable(media.getExamples())
             .ifPresent(named -> named.forEach((name, example) -> examples.put(name, json(example.getValue()))));
+      return new DeclaredExamples(examples);
    }
 
    private static Optional<Map.Entry<String, MediaType>> firstMediaType(Content content) {
       return Optional.ofNullable(content).flatMap(media -> media.entrySet().stream().findFirst());
    }
 
-   private static String mediaExample(MediaType media) {
+   private static Optional<ExampleValue> mediaExample(MediaType media) {
       return declaredExample(media.getExample(), media.getExamples());
    }
 
-   private static String declaredExample(Object example, Map<String, io.swagger.v3.oas.models.examples.Example> named) {
+   private static Optional<ExampleValue> declaredExample(Object example,
+         Map<String, io.swagger.v3.oas.models.examples.Example> named) {
       return Optional.ofNullable(example)
             .or(() -> Optional.ofNullable(named).flatMap(examples -> examples.values().stream().findFirst())
                   .map(io.swagger.v3.oas.models.examples.Example::getValue))
-            .map(OpenApiSchemas::json).orElse(null);
+            .map(OpenApiSchemas::json);
    }
 
-   private static SchemaSpec schema(Schema<?> schema, String declaredExample) {
-      if (schema == null) {
-         return null;
-      }
-      String example = Optional.ofNullable(declaredExample)
-            .orElseGet(() -> Optional.ofNullable(schema.getExample()).map(OpenApiSchemas::json).orElse(null));
-      List<String> enumeration = Optional.ofNullable(schema.getEnum()).stream().flatMap(List::stream)
-            .map(OpenApiSchemas::json).toList();
-      Map<String, SchemaSpec> properties = new LinkedHashMap<>();
-      Optional.ofNullable(schema.getProperties())
-            .ifPresent(declared -> declared.forEach((name, property) -> properties.put(name, schema(property, null))));
-      return new SchemaSpec(schema.getType(), schema.getFormat(), enumeration, example, properties,
-            Optional.ofNullable(schema.getRequired()).orElse(List.of()), schema(schema.getItems(), null));
+   private static Optional<SchemaSpec> schema(Schema<?> schema, Optional<ExampleValue> declaredExample) {
+      return Optional.ofNullable(schema).map(declared -> new SchemaSpec(declaredValues(declared, declaredExample),
+            new SchemaStructure(new SchemaType(declared.getType(), declared.getFormat()), members(declared))));
    }
 
-   private static String json(Object value) {
+   private static DeclaredValues declaredValues(Schema<?> schema, Optional<ExampleValue> declaredExample) {
+      Optional<ExampleValue> example = declaredExample
+            .or(() -> Optional.ofNullable(schema.getExample()).map(OpenApiSchemas::json));
+      return new DeclaredValues(example, new EnumeratedValues(
+            Optional.ofNullable(schema.getEnum()).stream().flatMap(List::stream).map(OpenApiSchemas::json).toList()));
+   }
+
+   private static SchemaMembers members(Schema<?> schema) {
+      SequencedMap<String, SchemaSpec> properties = new LinkedHashMap<>();
+      Optional.ofNullable(schema.getProperties()).ifPresent(declared -> declared.forEach(
+            (name, property) -> schema(property, Optional.empty()).ifPresent(spec -> properties.put(name, spec))));
+      return new SchemaMembers(new Properties(properties, Optional.ofNullable(schema.getRequired()).orElse(List.of())),
+            schema(schema.getItems(), Optional.empty()));
+   }
+
+   private static ExampleValue json(Object value) {
       try {
-         return Json.mapper().writeValueAsString(value);
+         return new ExampleValue(Json.mapper().writeValueAsString(value));
       } catch (JsonProcessingException unwritable) {
          throw new UncheckedIOException(unwritable);
       }

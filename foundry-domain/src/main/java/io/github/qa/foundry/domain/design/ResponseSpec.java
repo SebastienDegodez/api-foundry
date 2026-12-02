@@ -1,19 +1,18 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.Map;
 import java.util.Optional;
 
 /**
- * A declared response: status as text, media type, schema and declared examples
- * by name, as JSON text, in contract order.
+ * A declared response: status as text, as APIExamples v1alpha1 requires, and
+ * its optional content.
  */
-public record ResponseSpec(String status, String mediaType, SchemaSpec schema, Map<String, String> declaredExamples) {
-
-   public boolean isSuccess() {
+public record ResponseSpec(String status, Optional<DeclaredContent> content) {
+   boolean isSuccess() {
       return status.startsWith("2");
    }
 
-   public Optional<String> firstDeclaredExample() {
-      return declaredExamples.values().stream().findFirst();
+   /** The response of a nominal example: same status, nominal payload. */
+   ExampleResponse nominal() {
+      return new ExampleResponse(status, content.map(DeclaredContent::nominalPayload));
    }
 }

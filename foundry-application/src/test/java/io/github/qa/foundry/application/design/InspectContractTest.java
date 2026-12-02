@@ -7,10 +7,17 @@ import io.github.qa.foundry.application.design.query.InspectContract;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractOperation;
+import io.github.qa.foundry.domain.design.ContractOperations;
+import io.github.qa.foundry.domain.design.ContractPaths;
+import io.github.qa.foundry.domain.design.OperationSpec;
+import io.github.qa.foundry.domain.design.ParameterSpecs;
+import io.github.qa.foundry.domain.design.RequestSpec;
+import io.github.qa.foundry.domain.design.ResponseSpecs;
 import io.github.qa.foundry.domain.design.RestContract;
+import io.github.qa.foundry.domain.design.UnresolvedReferences;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -25,9 +32,11 @@ class InspectContractTest {
    void showsTheApiNameVersionAndOperationsOfARestContract() {
       List<OperationKey> operations = List.of(new OperationKey("GET /pastry"),
             new OperationKey("PATCH /pastry/{name}"));
-      RestContract contract = new RestContract("API Pastry", "2.0",
-            operations.stream().map(key -> new ContractOperation(key, Map.of(), Optional.empty(), List.of())).toList(),
-            List.of());
+      RestContract contract = new RestContract(ApiIdentity.of("API Pastry", "2.0"),
+            new ContractPaths(new ContractOperations(operations.stream()
+                  .map(key -> new ContractOperation(key, new OperationSpec(
+                        new RequestSpec(ParameterSpecs.none(), Optional.empty()), new ResponseSpecs(List.of()))))
+                  .toList()), UnresolvedReferences.none()));
       InspectContractHandler inspectContract = new InspectContractHandler(document -> contract);
 
       ContractOverview overview = inspectContract
