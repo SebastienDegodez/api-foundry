@@ -17,16 +17,15 @@ public final class GitNames {
    }
 
    /**
-    * The text when it is at least that many segments of git names; refused with
-    * {@link RepositoryLocationInvalid} otherwise.
+    * Refuses, with {@link RepositoryLocationInvalid}, a text that is not at least
+    * that many segments of git names.
     */
-   public static String segments(String text, int least) {
+   public static void segments(String text, int least) {
       String[] segments = String.valueOf(text).split("/", -1);
       boolean named = text != null && segments.length >= least
             && Arrays.stream(segments).allMatch(segment -> SEGMENT.matcher(segment).matches());
       if (!named) {
          throw new RepositoryLocationInvalid(String.valueOf(text));
       }
-      return text;
    }
 }
