@@ -16,5 +16,6 @@ The detailed behaviour lives in one folder per feature:
 | [Value resolution](value-resolution/README.md) | `GenerateExamples` with traced values | E1.7, E1.8, E1.16, §9 |
 | [Gherkin scenarios](gherkin-scenarios/README.md) | `GenerateExamplesFromScenarios`, `TraceScenarios` (Query) | E1.3, §9 rank 2 |
 | [Team dictionaries](team-dictionaries/README.md) | `GenerateExamples` with rank 3 dictionaries | E1.1, E1.8 |
+| [Contracts imported in Microcks](microcks-contracts/README.md) | `ListImportedApis` (Query), `RetrieveImportedContract` (Query) | E1.1, §11 Tests |
 
 Refusals shared by every generation: `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation` ([contract inspection](contract-inspection/README.md)), `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable` (passed on from Team context). None submits a proposal.

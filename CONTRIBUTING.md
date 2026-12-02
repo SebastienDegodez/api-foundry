@@ -50,6 +50,10 @@ export FOUNDRY_OIDC_AUTH_SERVER_URL=https://idp.example.com/realms/foundry
 export FOUNDRY_OIDC_CLIENT_ID=microcks-foundry
 export FOUNDRY_OIDC_CLIENT_SECRET=...   # or FOUNDRY_OIDC_CLIENT_SECRET_PATH, a file holding it (the Helm chart's way)
 export FOUNDRY_TEAM_SPACES_DIRECTORY=/srv/foundry/team-spaces
+# Optional: the APIs imported in Microcks as input contracts, read with a read-only service account
+export FOUNDRY_MICROCKS_URL=http://localhost:8585
+export FOUNDRY_MICROCKS_CLIENT_ID=foundry-reader
+export FOUNDRY_MICROCKS_CLIENT_SECRET_PATH=/srv/foundry/microcks-client-secret   # only when Keycloak protects Microcks
 mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
 ```
 
