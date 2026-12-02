@@ -3,10 +3,11 @@ package io.github.qa.foundry.domain.design;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
- * The examples designed for one contract, in contract order (E1.2): no example
+ * The examples designed for one contract, in design order (E1.2): no example
  * key twice.
  */
 public final class ExampleSet {
@@ -22,5 +23,13 @@ public final class ExampleSet {
 
    public Stream<Example> stream() {
       return examples.stream();
+   }
+
+   ExampleSet keeping(Predicate<Example> kept) {
+      return new ExampleSet(examples.stream().filter(kept).toList());
+   }
+
+   ExampleSet plus(ExampleSet other) {
+      return new ExampleSet(Stream.concat(examples.stream(), other.examples.stream()).toList());
    }
 }

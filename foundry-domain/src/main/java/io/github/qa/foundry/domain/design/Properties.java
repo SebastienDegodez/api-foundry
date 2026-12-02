@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -37,14 +38,26 @@ public final class Properties {
 
    /** An object made of the properties whose schema resolves to a value. */
    ExampleValue nominalObject() {
-      String members = byName.entrySet().stream().flatMap(property -> member(property).stream())
-            .collect(Collectors.joining(","));
-      return new ExampleValue("{" + members + "}");
+      return object(property -> property.getValue().schema().nominalValue());
    }
 
-   private static Optional<String> member(Map.Entry<String, PropertySpec> property) {
-      return property.getValue().schema().nominalValue()
-            .map(value -> JsonMembers.quoted(property.getKey()) + ":" + value.json());
+   /**
+    * The nominal object, the property at the head of the path set to the value, or
+    * to a nested object holding it.
+    */
+   ExampleValue objectWith(FieldPath path, ExampleValue value) {
+      return object(property -> {
+         SchemaSpec schema = property.getValue().schema();
+         return property.getKey().equals(path.head())
+               ? Optional.of(path.isLast() ? value : schema.valueWith(path.tail(), value))
+               : schema.nominalValue();
+      });
+   }
+
+   /** The scalar properties, and those of nested objects, under that path. */
+   List<RequestField> bodyFields(FieldPath path) {
+      return byName.entrySet().stream()
+            .flatMap(property -> fields(path.child(property.getKey()), property.getValue().schema()).stream()).toList();
    }
 
    /**
@@ -53,7 +66,7 @@ public final class Properties {
     */
    Stream<ConstraintViolation> violations(FieldPath object) {
       return byName.entrySet().stream().flatMap(property -> {
-         FieldPath field = object.then(property.getKey());
+         FieldPath field = object.child(property.getKey());
          SchemaSpec schema = property.getValue().schema();
          Stream<ConstraintViolation> omission = property.getValue().required()
                ? Stream.of(ConstraintViolation.omitting(field))
@@ -61,5 +74,17 @@ public final class Properties {
          return Stream.of(schema.ownViolations(field), omission, schema.memberViolations(field))
                .flatMap(violations -> violations);
       });
+   }
+
+   private static List<RequestField> fields(FieldPath path, SchemaSpec schema) {
+      return schema.isScalar() ? List.of(new RequestField(FieldLocation.BODY, path, schema)) : schema.bodyFields(path);
+   }
+
+   private ExampleValue object(Function<Map.Entry<String, PropertySpec>, Optional<ExampleValue>> valueOf) {
+      String members = byName.entrySet().stream()
+            .flatMap(property -> valueOf.apply(property)
+                  .map(value -> JsonMembers.quoted(property.getKey()) + ":" + value.json()).stream())
+            .collect(Collectors.joining(","));
+      return new ExampleValue("{" + members + "}");
    }
 }

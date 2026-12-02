@@ -19,6 +19,7 @@ import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Example;
 import io.github.qa.foundry.domain.design.ExampleSet;
@@ -62,7 +63,7 @@ public class LlmSimulationSteps {
    private final RecordingWriter writer = new RecordingWriter();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSeedHandler(seededTeamFolder()), contractReader, writer,
-         new SubmitProposalHandler(proposals::save));
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private OpenAiCompatibleContract contract;

@@ -142,7 +142,7 @@ class DeclaredErrorDesignerTest {
       SequencedMap<String, SchemaSpec> order = new LinkedHashMap<>();
       order.put("customer", schema(SchemaType.of("object"),
             new SchemaMembers(new Properties(customer, List.of("email", "absent")), Optional.empty())));
-      order.put("reference", schema(new SchemaType("string", null, "^ORD-[0-9]{6}$"), SchemaMembers.none()));
+      order.put("reference", patterned(SchemaType.of("string"), "^ORD-[0-9]{6}$"));
       order.put("lines", schema(SchemaType.of("array"),
             new SchemaMembers(Properties.none(), Optional.of(schema(SchemaType.of("integer"), SchemaMembers.none())))));
       SchemaSpec body = new SchemaSpec(new DeclaredValues(Optional.of(new ExampleValue(
@@ -227,30 +227,32 @@ class DeclaredErrorDesignerTest {
    }
 
    static Stream<Arguments> constraints() {
-      return Stream.of(Arguments.of(new SchemaType("string", null), List.of("12345")),
-            Arguments.of(new SchemaType("integer", "int32"), List.of("\"not-an-integer\"")),
-            Arguments.of(new SchemaType("number", "double"), List.of("\"not-a-number\"")),
-            Arguments.of(new SchemaType("unknown", null), List.of()),
-            Arguments.of(new SchemaType(null, "date"), List.of("\"not-a-date\"")),
-            Arguments.of(new SchemaType(null, "date-time"), List.of("\"not-a-date-time\"")),
-            Arguments.of(new SchemaType(null, "uuid"), List.of("\"not-a-uuid\"")),
-            Arguments.of(new SchemaType(null, "uri"), List.of("\"not a uri\"")),
-            Arguments.of(new SchemaType(null, "ipv4"), List.of("\"256.0.0.1\"")),
-            Arguments.of(new SchemaType(null, "ipv6"), List.of("\"not-an-ipv6\"")),
-            Arguments.of(new SchemaType(null, "password"), List.of()),
-            Arguments.of(new SchemaType(null, null, "^[A-Z]+$"), List.of("\"!\"")),
-            Arguments.of(new SchemaType(null, null, "!"), List.of("\"0\"")),
-            Arguments.of(new SchemaType(null, null, "[!0]"), List.of("\"a\"")),
-            Arguments.of(new SchemaType(null, null, "[!0a]"), List.of("\"\"")),
-            Arguments.of(new SchemaType(null, null, ".*"), List.of()),
-            Arguments.of(new SchemaType(null, null, "[unclosed"), List.of()));
+      return Stream.of(Arguments.of(schema(new SchemaType("string", null), SchemaMembers.none()), List.of("12345")),
+            Arguments.of(schema(new SchemaType("integer", "int32"), SchemaMembers.none()),
+                  List.of("\"not-an-integer\"")),
+            Arguments.of(schema(new SchemaType("number", "double"), SchemaMembers.none()), List.of("\"not-a-number\"")),
+            Arguments.of(schema(new SchemaType("unknown", null), SchemaMembers.none()), List.of()),
+            Arguments.of(schema(new SchemaType(null, "date"), SchemaMembers.none()), List.of("\"not-a-date\"")),
+            Arguments.of(schema(new SchemaType(null, "date-time"), SchemaMembers.none()),
+                  List.of("\"not-a-date-time\"")),
+            Arguments.of(schema(new SchemaType(null, "uuid"), SchemaMembers.none()), List.of("\"not-a-uuid\"")),
+            Arguments.of(schema(new SchemaType(null, "uri"), SchemaMembers.none()), List.of("\"not a uri\"")),
+            Arguments.of(schema(new SchemaType(null, "ipv4"), SchemaMembers.none()), List.of("\"256.0.0.1\"")),
+            Arguments.of(schema(new SchemaType(null, "ipv6"), SchemaMembers.none()), List.of("\"not-an-ipv6\"")),
+            Arguments.of(schema(new SchemaType(null, "password"), SchemaMembers.none()), List.of()),
+            Arguments.of(patterned(new SchemaType(null, null), "^[A-Z]+$"), List.of("\"!\"")),
+            Arguments.of(patterned(new SchemaType(null, null), "!"), List.of("\"0\"")),
+            Arguments.of(patterned(new SchemaType(null, null), "[!0]"), List.of("\"a\"")),
+            Arguments.of(patterned(new SchemaType(null, null), "[!0a]"), List.of("\"\"")),
+            Arguments.of(patterned(new SchemaType(null, null), ".*"), List.of()),
+            Arguments.of(patterned(new SchemaType(null, null), "[unclosed"), List.of()));
    }
 
-   @ParameterizedTest(name = "{0} is violated by {1}")
+   @ParameterizedTest(name = "[{index}] is violated by {1}")
    @MethodSource("constraints")
-   void violatesEachConstraintWithAValueOfItsOwn(SchemaType type, List<String> violatingValues) {
-      ContractOperation operation = operation(CREATE_ORDER,
-            new RequestSpec(ParameterSpecs.none(), Optional.of(schema(type, SchemaMembers.none()))), response("400"));
+   void violatesEachConstraintWithAValueOfItsOwn(SchemaSpec field, List<String> violatingValues) {
+      ContractOperation operation = operation(CREATE_ORDER, new RequestSpec(ParameterSpecs.none(), Optional.of(field)),
+            response("400"));
 
       List<String> values = errors(operation).stream()
             .filter(example -> example.technique() == Technique.CONSTRAINT_NEGATIVE)
@@ -280,7 +282,8 @@ class DeclaredErrorDesignerTest {
 
    @Test
    void refusesTwoExamplesWithTheSameKey() {
-      Example example = new Example(new ExampleKey(READ_PASTRY, "nominal"), Technique.NOMINAL,
+      Example example = new Example(new ExampleKey(READ_PASTRY, new ExampleName("nominal")),
+            ExampleLabel.of(Technique.NOMINAL),
             new ExampleExchange(new ExampleRequest(new ExampleParameters(new LinkedHashMap<>()), Optional.empty()),
                   new ExampleResponse("200", Optional.empty())));
 
@@ -289,7 +292,8 @@ class DeclaredErrorDesignerTest {
 
    @Test
    void namesTheTechniquesAndConstraintsAsTheReviewShowsThem() {
-      assertEquals(List.of("nominal", "declared-error", "constraint-negative"),
+      assertEquals(
+            List.of("nominal", "declared-error", "constraint-negative", "boundary-values", "equivalence-partitions"),
             Stream.of(Technique.values()).map(Technique::text).toList());
       assertEquals(List.of("type", "format", "pattern", "required"),
             Stream.of(Constraint.values()).map(Constraint::text).toList());
@@ -297,7 +301,7 @@ class DeclaredErrorDesignerTest {
    }
 
    private static List<Example> errors(ContractOperation operation) {
-      return new DeclaredErrorDesigner().examplesOf(operation).toList();
+      return new DeclaredErrorDesigner().design(operation).examples().stream().toList();
    }
 
    private static List<String> parameters(ExampleRequest request) {
@@ -329,6 +333,11 @@ class DeclaredErrorDesignerTest {
       return new SchemaSpec(
             new DeclaredValues(Optional.ofNullable(example).map(ExampleValue::new), EnumeratedValues.none()),
             new SchemaStructure(new SchemaType(type, null), SchemaMembers.none()));
+   }
+
+   private static SchemaSpec patterned(SchemaType type, String pattern) {
+      return new SchemaSpec(DeclaredValues.none(), new SchemaStructure(type, SchemaMembers.none()),
+            SchemaConstraints.pattern(pattern));
    }
 
    private static SchemaSpec schema(SchemaType type, SchemaMembers members) {

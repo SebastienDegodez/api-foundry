@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** The request of an operation: its parameters and its optional body schema. */
 public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) {
@@ -10,7 +11,7 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
    static final String STREAM = "stream";
 
    ExampleRequest nominalRequest() {
-      return new ExampleRequest(parameters.nominalValues(), body.flatMap(SchemaSpec::nominalValue));
+      return new ExampleRequest(parameters.nominalValues(), nominalBody());
    }
 
    /**
@@ -18,8 +19,7 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
     * contract, for an error example of the response {@code status}.
     */
    ExampleRequest absentRequest(Set<String> pathParameters, String status) {
-      return new ExampleRequest(parameters.absentValues(pathParameters, status),
-            body.flatMap(SchemaSpec::nominalValue));
+      return new ExampleRequest(parameters.absentValues(pathParameters, status), nominalBody());
    }
 
    /**
@@ -37,6 +37,25 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
 
    /** The nominal request with one field of its body violating its constraint. */
    ExampleRequest violating(ConstraintViolation violation) {
-      return new ExampleRequest(parameters.nominalValues(), violation.applyTo(body.flatMap(SchemaSpec::nominalValue)));
+      return new ExampleRequest(parameters.nominalValues(), violation.applyTo(nominalBody()));
+   }
+
+   /** The nominal request, that one field set to the value. */
+   ExampleRequest requestWith(RequestField field, ExampleValue value) {
+      if (field.isInBody()) {
+         return new ExampleRequest(parameters.nominalValues(),
+               body.map(schema -> schema.valueWith(field.path(), value)));
+      }
+      return new ExampleRequest(parameters.nominalValuesWith(field.path(), value), nominalBody());
+   }
+
+   /** Its scalar parameters, then the scalar fields of its body. */
+   List<RequestField> fields() {
+      return Stream.concat(parameters.fields().stream(),
+            body.stream().flatMap(schema -> schema.bodyFields(FieldPath.root()).stream())).toList();
+   }
+
+   private Optional<ExampleValue> nominalBody() {
+      return body.flatMap(SchemaSpec::nominalValue);
    }
 }

@@ -1,21 +1,28 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.domain.proposal.CoverageGap;
 import io.github.qa.foundry.domain.proposal.Decision;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
+import java.util.Optional;
 
-/** Read model of a proposal under review (event model, slice P4). */
+/**
+ * Read model of a proposal under review (event model, slice P4): its files, its
+ * items, what the submission could not cover and the notices of its producer.
+ */
 public record ProposalReview(ProposalId proposalId, ProposalSubject subject, List<ProposedFile> files, List<Item> items,
-      int pendingCount, boolean approved, List<Notice> notices) {
+      List<CoverageGap> uncovered, int pendingCount, boolean approved, List<Notice> notices) {
 
    /**
-    * One review item: its key, the technique that produced it and its decision.
+    * One review item: its key, the technique and versioned algorithm that produced
+    * it and its decision.
     */
-   public record Item(ReviewItemKey key, String technique, Decision decision) {
+   public record Item(ReviewItemKey key, String technique, Optional<AlgorithmRef> algorithm, Decision decision) {
    }
 
    /**

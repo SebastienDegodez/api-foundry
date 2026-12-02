@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -19,8 +20,9 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * and its first declared success response; none without a success response.
     */
    public Optional<Example> nominalExample() {
-      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL.text());
-      return spec.nominalExchange().map(exchange -> new Example(key, Technique.NOMINAL, exchange));
+      ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
+      return spec.nominalExchange().map(exchange -> new Example(key, label, exchange));
    }
 
    /**
@@ -31,23 +33,52 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
       return spec.errorExamples(operation, pathParameters());
    }
 
+   /** What the design reports about it: no declared error response (E1.2). */
+   Optional<DesignNotice> notice() {
+      return spec.declaresError()
+            ? Optional.empty()
+            : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
+   }
+
    /**
-    * What the design reports about it, in this order: no declared error response
-    * (E1.2), a stream it offers but does not describe (E1.4).
+    * What the techniques designed for it, less any example whose request asks for
+    * a stream it does not describe, followed by the {@code StreamingNotDescribed}
+    * notice when it offers such a stream (E1.4).
     */
-   Stream<DesignNotice> notices() {
-      return Stream
-            .of(Optional.of(DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE).filter(reason -> !spec.declaresError()),
-                  Optional.of(DesignNoticeReason.STREAMING_NOT_DESCRIBED).filter(reason -> spec.streamNotDescribed()))
-            .flatMap(Optional::stream).map(reason -> new DesignNotice(operation, reason));
+   ExampleDesign withoutUndescribedStream(ExampleDesign design) {
+      return design.keeping(this::admits)
+            .plus(new ExampleDesign(new ExampleSet(List.of()), List.of(),
+                  Optional.of(new DesignNotice(operation, DesignNoticeReason.STREAMING_NOT_DESCRIBED))
+                        .filter(notice -> spec.streamNotDescribed()).stream().toList()));
    }
 
    /**
     * Whether an example a technique designed for it may be kept: not when its
     * request asks for a stream the operation does not describe (E1.4).
     */
-   boolean admits(Example example) {
+   private boolean admits(Example example) {
       return !(spec.streamNotDescribed() && example.request().asksForStream());
+   }
+
+   /**
+    * The example of a designed value of one field, labelled and named after it;
+    * none when the operation declares no response for it.
+    */
+   Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value) {
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
+      return spec.exchangeWith(field, value).map(exchange -> new Example(key, label, exchange));
+   }
+
+   CoverageGap gap(ExampleLabel label, RequestField field, GapReason reason) {
+      return new CoverageGap(operation, field.path().text(), label, reason);
+   }
+
+   boolean declaresValidationError() {
+      return spec.declaresValidationError();
+   }
+
+   List<RequestField> fields() {
+      return spec.fields();
    }
 
    /**

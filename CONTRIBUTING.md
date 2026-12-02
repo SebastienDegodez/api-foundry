@@ -138,7 +138,7 @@ An enterprise algorithm implements an interface of `foundry-plugin-api` and decl
 - **JVM mode:** add the plugin JAR to the application classpath; Foundry discovers it at startup without recompiling.
 - **Native mode:** include the plugin JAR in the native image build; the image must be rebuilt.
 
-Two algorithms with the same identifier and version stop Foundry at startup. A plugin must be deterministic and pass the conformance tests shipped with `foundry-plugin-api`.
+Until `foundry-plugin-api` exists, the built-in design-technique algorithms implement the internal interface `io.github.qa.foundry.domain.design.DesignAlgorithm` and are listed in `foundry-domain/src/main/resources/META-INF/services/io.github.qa.foundry.domain.design.DesignAlgorithm`; a new built-in algorithm is added to that list. Two algorithms with the same identifier and version stop Foundry at startup. A plugin must be deterministic and pass the conformance tests shipped with `foundry-plugin-api`.
 
 ## Pull requests and dependencies
 

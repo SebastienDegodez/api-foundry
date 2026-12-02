@@ -23,6 +23,13 @@
       <label for="contract" data-i18n="ui.contract">Contract</label>
       <input id="contract" type="file" accept=".yaml,.yml,.json">
       <p id="overview" role="status"></p>
+      <fieldset id="techniques">
+        <legend data-i18n="ui.techniques">Techniques</legend>
+        <label><input type="checkbox" name="technique" value="nominal" checked> <span data-i18n="ui.technique.nominal">Nominal</span></label>
+        <label><input type="checkbox" name="technique" value="declared-error" checked> <span data-i18n="ui.technique.declared-error">Declared errors</span></label>
+        <label><input type="checkbox" name="technique" value="boundary-values"> <span data-i18n="ui.technique.boundary-values">Boundary values</span></label>
+        <label><input type="checkbox" name="technique" value="equivalence-partitions"> <span data-i18n="ui.technique.equivalence-partitions">Equivalence partitions</span></label>
+      </fieldset>
       <button id="generate" type="button" disabled data-i18n="ui.generate">Generate examples</button>
     </section>
 
@@ -30,6 +37,8 @@
       <h2 data-i18n="ui.examples">Examples</h2>
       <ul id="items"></ul>
       <ul id="notices" aria-label="Notices"></ul>
+      <h3 data-i18n="ui.uncovered">Not covered</h3>
+      <ul id="uncovered"></ul>
       <p id="pending" role="status"></p>
       <div class="delivery">
         <button id="approve" type="button" data-i18n="ui.approve">Approve</button>
