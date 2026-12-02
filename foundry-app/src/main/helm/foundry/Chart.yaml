@@ -1,0 +1,12 @@
+apiVersion: v2
+name: foundry
+description: Microcks Foundry, deployed beside Microcks without depending on it
+type: application
+# Chart version, bumped with every change of the chart.
+version: 0.2.0
+# Foundry image tag used when image.tag is empty.
+appVersion: "latest"
+kubeVersion: ">=1.29.0-0"
+home: https://github.com/SebastienDegodez/microcks-foundry
+sources:
+  - https://github.com/SebastienDegodez/microcks-foundry
