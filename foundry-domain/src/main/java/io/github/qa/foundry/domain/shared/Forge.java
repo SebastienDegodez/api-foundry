@@ -5,12 +5,14 @@ import java.util.Locale;
 
 /**
  * The git forge a repository lives on (E1.1, E1.5), named as a team names it in
- * its settings ({@code github}), with the number of segments its repositories
- * are named by ({@code owner/name}). A repository always carries its forge, so
- * each gateway reaches only the repositories of its own forge. Shared kernel.
+ * its settings ({@code github}, {@code azure-devops}), with the number of
+ * segments its repositories are named by ({@code owner/name} on GitHub,
+ * {@code organization/project/repository} on Azure DevOps). A repository always
+ * carries its forge, so each gateway reaches only the repositories of its own
+ * forge. Shared kernel.
  */
 public enum Forge {
-   GITHUB("GitHub", 2);
+   GITHUB("GitHub", 2), AZURE_DEVOPS("Azure DevOps", 3);
 
    private final String displayName;
    private final int segments;
@@ -21,7 +23,7 @@ public enum Forge {
    }
 
    /**
-    * The forge of this name ({@code github}); refused with
+    * The forge of this name ({@code github}, {@code azure-devops}); refused with
     * {@link RepositoryLocationInvalid} otherwise.
     */
    public static Forge named(String text) {
@@ -29,12 +31,12 @@ public enum Forge {
             .orElseThrow(() -> new RepositoryLocationInvalid(String.valueOf(text)));
    }
 
-   /** Its name in settings and requests: {@code github}. */
+   /** Its name in settings and requests: {@code github}, {@code azure-devops}. */
    public String identifier() {
       return name().toLowerCase(Locale.ROOT).replace('_', '-');
    }
 
-   /** Its name for a person: {@code GitHub}. */
+   /** Its name for a person: {@code GitHub}, {@code Azure DevOps}. */
    public String displayName() {
       return displayName;
    }
