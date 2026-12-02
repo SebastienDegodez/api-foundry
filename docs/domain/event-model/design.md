@@ -54,3 +54,30 @@ Same trigger, fields and outcome as D2. Before designing, `GenerateExamples` ask
 Refusal: a team configuration without seed returns the error result `SeedMissing` (`File: text`, `Key: text`); no proposal is submitted and no event is raised.
 
 Observed: `ProposalReview.Files` of two generations of the same contract in the same team space, identical byte for byte (AC-02); the `SeedMissing` error result, its `File` and `Key` (AC-03).
+
+## Story #10 — declared errors and one negative per constraint
+
+```mermaid
+timeline
+  title Test design — story #10
+  section Command
+    GenerateExamples : submits nominal, declared-error and constraint-negative examples, and the design notices
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, notices
+```
+
+### Slice D3 — Generate the examples of declared errors and constraint negatives (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2; no new field. The design now runs the techniques `nominal` then `declared-error` ([design.md](../../architecture/design.md) § Declared errors and negatives).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse)` |
+
+`GenerateExamples` submits, besides the files and the review item drafts of D2, one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
+
+Observed: `ProposalReview.Items` (`ItemName` `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`), the examples of `ProposalReview.Files` (response status, request values), `ProposalReview.Notices` (`NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée »).

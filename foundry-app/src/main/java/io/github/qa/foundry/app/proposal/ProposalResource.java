@@ -25,6 +25,8 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import java.net.URI;
 import java.util.UUID;
@@ -44,6 +46,8 @@ public class ProposalResource {
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
+   @Context
+   HttpHeaders headers;
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
    private final CallerTeamSpace caller;
 
@@ -112,6 +116,6 @@ public class ProposalResource {
    }
 
    private ProposalView review(ProposalId id) {
-      return ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())));
+      return ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())), headers);
    }
 }

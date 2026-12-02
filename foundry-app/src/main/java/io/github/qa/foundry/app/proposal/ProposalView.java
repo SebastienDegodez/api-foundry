@@ -1,12 +1,14 @@
 package io.github.qa.foundry.app.proposal;
 
+import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
+import jakarta.ws.rs.core.HttpHeaders;
 import java.util.List;
 import java.util.Locale;
 
-/** A proposal under review as JSON. */
+/** A proposal under review as JSON, its notices in the request's language. */
 public record ProposalView(String proposalId, List<FileView> files, List<ItemView> items, int pendingCount,
-      boolean approved) {
+      boolean approved, List<NoticeView> notices) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -16,10 +18,23 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    public record ItemView(String operation, String itemName, String technique, String decision) {
    }
 
-   static ProposalView of(ProposalReview review) {
+   /**
+    * A notice on one operation: its reason and the message of the request's
+    * language.
+    */
+   public record NoticeView(String operation, String reason, String message) {
+   }
+
+   static ProposalView of(ProposalReview review, HttpHeaders headers) {
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
-            review.items().stream().map(ProposalView::item).toList(), review.pendingCount(), review.approved());
+            review.items().stream().map(ProposalView::item).toList(), review.pendingCount(), review.approved(),
+            review.notices().stream().map(notice -> notice(notice, headers)).toList());
+   }
+
+   private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {
+      return new NoticeView(notice.operation().value(), notice.reason(),
+            Messages.text(Messages.of(headers), notice.reason()));
    }
 
    private static ItemView item(ProposalReview.Item item) {

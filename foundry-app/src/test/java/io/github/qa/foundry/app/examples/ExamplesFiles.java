@@ -51,7 +51,8 @@ final class ExamplesFiles {
    /**
     * For every example of an APIExamples file, the errors of its response body
     * against the response schema its operation declares in the OpenAPI contract,
-    * keyed {@code VERB /path example}.
+    * keyed {@code VERB /path example}. An example whose response declares no
+    * content has no body to check and is left out.
     */
    static Map<String, List<Error>> responseSchemaErrors(String examplesFile, String openApiContract) {
       JsonNode contract = YAML.readTree(openApiContract);
@@ -60,6 +61,9 @@ final class ExamplesFiles {
          String[] verbAndPath = operation.getKey().split(" ", 2);
          for (Map.Entry<String, JsonNode> example : operation.getValue().properties()) {
             JsonNode response = example.getValue().path("response");
+            if (!response.has("mediaType")) {
+               continue;
+            }
             JsonNode schemaNode = contract.path("paths").path(verbAndPath[1])
                   .path(verbAndPath[0].toLowerCase(Locale.ROOT)).path("responses")
                   .path(response.path("status").asString()).path("content").path(response.path("mediaType").asString())

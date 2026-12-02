@@ -11,4 +11,9 @@ public record DeclaredValues(Optional<ExampleValue> example, EnumeratedValues en
    Optional<ExampleValue> first() {
       return example.or(enumeration::first);
    }
+
+   /** Whether the contract declares this value, as example or enumerated. */
+   boolean contains(ExampleValue value) {
+      return example.filter(value::equals).isPresent() || enumeration.contains(value);
+   }
 }

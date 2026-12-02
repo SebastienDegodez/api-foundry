@@ -5,15 +5,23 @@ import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 
 /** Read model of a proposal under review (event model, slice P4). */
 public record ProposalReview(ProposalId proposalId, ProposalSubject subject, List<ProposedFile> files, List<Item> items,
-      int pendingCount, boolean approved) {
+      int pendingCount, boolean approved, List<Notice> notices) {
 
    /**
     * One review item: its key, the technique that produced it and its decision.
     */
    public record Item(ReviewItemKey key, String technique, Decision decision) {
+   }
+
+   /**
+    * What the producer of the proposal reports about one operation, as a reason
+    * ({@code NoDeclaredErrorResponse}).
+    */
+   public record Notice(OperationKey operation, String reason) {
    }
 }

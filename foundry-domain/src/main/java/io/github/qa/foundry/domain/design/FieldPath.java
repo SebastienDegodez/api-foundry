@@ -1,0 +1,39 @@
+package io.github.qa.foundry.domain.design;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * The property names from the request body root to a field
+ * ({@code customer.email}); empty for the body itself.
+ */
+public record FieldPath(List<String> names) {
+   public FieldPath {
+      names = List.copyOf(names);
+   }
+
+   public static FieldPath root() {
+      return new FieldPath(List.of());
+   }
+
+   FieldPath then(String name) {
+      return new FieldPath(Stream.concat(names.stream(), Stream.of(name)).toList());
+   }
+
+   boolean isRoot() {
+      return names.isEmpty();
+   }
+
+   String head() {
+      return names.getFirst();
+   }
+
+   FieldPath tail() {
+      return new FieldPath(names.subList(1, names.size()));
+   }
+
+   /** The path written with {@code .} between names. */
+   public String text() {
+      return String.join(".", names);
+   }
+}
