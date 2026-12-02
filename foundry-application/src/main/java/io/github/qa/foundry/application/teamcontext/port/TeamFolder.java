@@ -1,0 +1,16 @@
+package io.github.qa.foundry.application.teamcontext.port;
+
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.DictionaryName;
+import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
+import java.util.List;
+
+/**
+ * Reads the {@code .foundry/} folder of one team space: its configuration and
+ * the names of its dictionaries (PRD §10).
+ */
+public interface TeamFolder {
+   TeamConfiguration configuration(TeamSpaceId teamSpaceId);
+
+   List<DictionaryName> dictionaries(TeamSpaceId teamSpaceId);
+}

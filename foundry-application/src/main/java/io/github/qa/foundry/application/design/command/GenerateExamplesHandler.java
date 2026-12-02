@@ -6,6 +6,7 @@ import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.Example;
 import io.github.qa.foundry.domain.design.ExampleSet;
@@ -21,13 +22,15 @@ import java.util.List;
  * the file and one review item per example as a proposal.
  */
 public final class GenerateExamplesHandler {
+   private final RetrieveGenerationSeedHandler retrieveSeed;
    private final ContractReader contractReader;
    private final ApiExamplesWriter apiExamplesWriter;
    private final SubmitProposalHandler submitProposal;
    private final NominalExampleDesigner designer = new NominalExampleDesigner();
 
-   public GenerateExamplesHandler(ContractReader contractReader, ApiExamplesWriter apiExamplesWriter,
-         SubmitProposalHandler submitProposal) {
+   public GenerateExamplesHandler(RetrieveGenerationSeedHandler retrieveSeed, ContractReader contractReader,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
+      this.retrieveSeed = retrieveSeed;
       this.contractReader = contractReader;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;

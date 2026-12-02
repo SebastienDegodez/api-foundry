@@ -11,14 +11,21 @@ import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHandler;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
+import java.nio.file.Path;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Composition root of the Quarkus application: wires the use cases to the
@@ -37,6 +44,30 @@ public class FoundryApp {
    @Singleton
    ApiExamplesWriter apiExamplesWriter() {
       return new YamlApiExamplesWriter();
+   }
+
+   @Produces
+   @Singleton
+   TeamFolder teamFolder(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamFolder(directory);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveGenerationSeedHandler retrieveGenerationSeed(TeamFolder teamFolder) {
+      return new RetrieveGenerationSeedHandler(teamFolder);
+   }
+
+   @Produces
+   @Singleton
+   ListDictionariesHandler listDictionaries(TeamFolder teamFolder) {
+      return new ListDictionariesHandler(teamFolder);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveTeamSettingsHandler retrieveTeamSettings(TeamFolder teamFolder) {
+      return new RetrieveTeamSettingsHandler(teamFolder);
    }
 
    @Produces
@@ -71,9 +102,9 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   GenerateExamplesHandler generateExamples(ContractReader contractReader, ApiExamplesWriter apiExamplesWriter,
-         SubmitProposalHandler submitProposal) {
-      return new GenerateExamplesHandler(contractReader, apiExamplesWriter, submitProposal);
+   GenerateExamplesHandler generateExamples(RetrieveGenerationSeedHandler retrieveSeed, ContractReader contractReader,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
+      return new GenerateExamplesHandler(retrieveSeed, contractReader, apiExamplesWriter, submitProposal);
    }
 
    @Produces
