@@ -161,6 +161,38 @@ class ParsedDeliveryChecksTest {
       assertEquals(FindingReason.SCHEMA_VIOLATION, report.results().get(1).findings().get(0).reason());
    }
 
+   static Stream<Arguments> unreadableExamples() {
+      return Stream.of(Arguments.of("an empty file", EXAMPLES_FILE, "", FindingReason.SCHEMA_VIOLATION),
+            Arguments.of("a file that is only a word", EXAMPLES_FILE, "hello\n", FindingReason.SCHEMA_VIOLATION),
+            Arguments.of("a list at the root", EXAMPLES_FILE, "- apiVersion: mocks.microcks.io/v1alpha1\n",
+                  FindingReason.SCHEMA_VIOLATION),
+            Arguments.of("a .yml file with an unknown root property", "examples/api-pastry-2.0.examples.yml",
+                  "comment: relu\n" + read("valid/api-pastry-2.0.examples.yaml"), FindingReason.UNKNOWN_PROPERTY),
+            Arguments.of("a root key written twice", EXAMPLES_FILE,
+                  read("valid/api-pastry-2.0.examples.yaml") + "kind: APIExamples\n", FindingReason.SCHEMA_VIOLATION),
+            Arguments.of("a file no check knows", "examples/notes.txt", "kind: APIExamples\n",
+                  FindingReason.UNRECOGNISED_FILE));
+   }
+
+   /**
+    * Fail closed: what the checks cannot read as an APIExamples file does not
+    * leave.
+    */
+   @ParameterizedTest(name = "{0}")
+   @MethodSource("unreadableExamples")
+   void aFileTheChecksCannotReadAsApiExamplesFails(String name, String path, String content, FindingReason reason) {
+      CheckReport report = checks
+            .check(candidate(List.of(VALID_EXAMPLES, new ProposedFile(path, content)), Optional.of(CONTRACT)));
+
+      assertEquals(List.of(DeliveryCheck.API_EXAMPLES_VALID), report.failed().stream().map(CheckResult::check).toList(),
+            report.toString());
+      assertEquals(List.of(reason),
+            report.failed().get(0).findings().stream().map(CheckFinding::reason).distinct().toList(),
+            report.toString());
+      assertEquals(List.of(path),
+            report.failed().get(0).findings().stream().map(CheckFinding::path).distinct().toList());
+   }
+
    private static DeliveryCandidate candidate(List<ProposedFile> files, Optional<SourceContract> contract) {
       return new DeliveryCandidate(new ProposedContent(
             new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),

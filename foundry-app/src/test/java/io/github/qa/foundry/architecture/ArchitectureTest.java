@@ -9,6 +9,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import io.github.qa.foundry.architecture.fixture.ServiceLoaderOutsidePlugin;
 import java.util.ServiceLoader;
@@ -27,6 +28,7 @@ import java.util.stream.Stream;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -85,6 +87,16 @@ class ArchitectureTest {
             .as("dépendance interdite : cas d'usage → adaptateur, point d'entrée ou Quarkus");
 
       rule.check(modules);
+   }
+
+   @Test
+   void entryPointsTakeTheirDependenciesThroughTheirConstructor() {
+      JavaClasses entryPoints = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("io.github.qa.foundry.app");
+      ArchRule rule = noFields().should().beAnnotatedWith("jakarta.inject.Inject")
+            .as("injection par constructeur seulement : un champ injecté cache une dépendance");
+
+      rule.check(entryPoints);
    }
 
    @Test
