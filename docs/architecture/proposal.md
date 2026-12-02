@@ -35,8 +35,11 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
 | `ProposedFile` | Value Object | repository path, content as text |
 | `ReviewItemKey` | Value Object | `OperationKey`, item name |
-| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`); a later story adds the algorithm reference and the value origins (E1.12) |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `boundary-values`), and, since story #12, the `AlgorithmRef` it ran when it has one (`boundary.values v1`, E1.12); a later story adds the value origins (E1.8) |
+| `CoverageGap` | Value Object | what the submitting context could not cover: `OperationKey`, field (text, empty for the whole operation), `Provenance`, reason (text, `no-constraint`) (story #12 AC-03) |
+| `CoverageReport` | Value Object | the `CoverageGap`s of a proposal, in submission order; empty when everything is covered |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
+| `ProposedContent` | Value Object | the subject, the proposed files and the `CoverageReport` shown to the person who decides |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
 
@@ -64,20 +67,21 @@ No event is dispatched to another context in this story.
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
 
-`DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
+`DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
 
 ### Published contract `application.proposal.api`
 
-The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`) only. `SubmitProposal` maps them to the domain types inside this context.
+The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`, `AlgorithmRef`) only. `SubmitProposal` maps them to the domain types inside this context.
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `CoverageGapDraft` (empty when not given, story #12) | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
-| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text) | `ReviewItemKey` (operation, item name) and `Provenance` (technique) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), algorithm (`AlgorithmRef`, optional, story #12) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, algorithm) of a new `ReviewItem`, `Decision` = `Pending` |
+| `CoverageGapDraft` | Value Object of the published contract | operation (`OperationKey`), field (text), technique (text), algorithm (`AlgorithmRef`, optional), reason (text) | a `CoverageGap` of the proposal's `CoverageReport` |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
@@ -120,6 +124,9 @@ flowchart LR
   Proposal --> ApprovedSnapshot[ApprovedSnapshot: Value Object]
   ReviewItem --> ReviewItemKey[ReviewItemKey: Value Object]
   ReviewItem --> Provenance[Provenance: Value Object]
+  SubmitProposal --> CoverageGapDraft[CoverageGapDraft: Value Object]
+  Proposal --> CoverageReport[CoverageReport: Value Object]
+  CoverageReport --> CoverageGap[CoverageGap: Value Object]
   ReviewItem --> Decision[Decision: Value Object]
   Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
   Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]

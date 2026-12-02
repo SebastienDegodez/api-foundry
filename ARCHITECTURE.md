@@ -41,6 +41,10 @@ The `foundry-app` and `foundry-cli` modules are composition roots. The CLI modul
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
 cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23.
 
+The design-technique algorithms (`boundary.values`, `equivalence.partitions`) implement the internal domain interface
+`DesignAlgorithm` and are declared explicitly in `foundry-domain`'s `META-INF/services`; `foundry-app` loads them at start-up
+and refuses to start on a duplicate identifier and version (§8).
+
 Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 
 ## Enforced boundaries
@@ -50,6 +54,7 @@ ArchUnit tests in `foundry-app` verify that:
 - the domain does not depend on application, infrastructure, either entry point, or Quarkus;
 - application code does not depend on infrastructure, either entry point, or Quarkus;
 - infrastructure does not depend on either entry point.
+- `java.util.ServiceLoader` is used only in `infrastructure.plugin`, where the algorithm catalogue is discovered (story #12).
 
 The test imports the domain, application, and infrastructure packages only; `foundry-app` has no dependency on `foundry-cli`, so CLI classes are not checked yet.
 
