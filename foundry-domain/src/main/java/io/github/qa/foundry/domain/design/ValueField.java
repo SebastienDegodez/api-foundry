@@ -20,9 +20,9 @@ public record ValueField(OperationKey operation, ValuePath path, String name, Sc
       return normalized(name);
    }
 
-   /** A field name in lower case, letters and digits only. */
-   static String normalized(String fieldName) {
-      return fieldName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+   /** A name in lower case, letters and digits only. */
+   static String normalized(String name) {
+      return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
    }
 
    /** A property of this object field. */

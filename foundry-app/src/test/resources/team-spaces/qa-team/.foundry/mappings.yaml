@@ -1,0 +1,12 @@
+# Story #18: the Gherkin scenarios of the QA team linked to the operations, without touching the .feature files.
+gherkin:
+  scenarios:
+    - ref: features/pastry.feature#commander-un-millefeuille
+      operation: GET /pastry/{name}
+    - ref: features/pastry.feature#commander-une-patisserie
+      operation: POST /orders
+    - ref: features/order-flow.feature#annuler-une-commande
+      operation: POST /orders
+  steps:
+    - pattern: "Claire commande un {name} taille {size}"
+      operation: POST /orders

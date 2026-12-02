@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -22,6 +23,11 @@ public record RestContract(ApiIdentity api, ContractPaths paths) {
     */
    public Stream<String> fieldNames() {
       return paths.operations().fieldNames();
+   }
+
+   /** The operation of this key, if the contract declares it. */
+   Optional<ContractOperation> operation(OperationKey key) {
+      return paths.operation(key);
    }
 
    /** What the techniques design for each operation, joined in contract order. */

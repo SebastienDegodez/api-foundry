@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -95,5 +96,21 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
    private Set<String> pathParameters() {
       return PATH_PARAMETER.matcher(operation.value()).results().map(match -> match.group(1))
             .collect(Collectors.toUnmodifiableSet());
+   }
+
+   /**
+    * The example a scenario produces (E1.3), named {@code name}: the nominal
+    * exchange with the scenario's values added at rank 2 of the resolution (PRD
+    * §9), each value the request schema rejects noted {@code OutsideContract};
+    * none without a success response.
+    */
+   Optional<Example> scenarioExample(String name, ScenarioTrace scenario, SequencedMap<String, String> cells,
+         ValueResolution resolution) {
+      ExampleKey key = new ExampleKey(operation, new ExampleName(name));
+      ExampleValues values = new ExampleValues(operation,
+            resolution.with(new GherkinValues(scenario.reference(), cells)));
+      List<ValueNote> rejected = spec.request().rejected(cells);
+      return spec.nominalExchange(values)
+            .map(exchange -> new Example(key, ExampleLabel.of(scenario), exchange, values.traces().noted(rejected)));
    }
 }

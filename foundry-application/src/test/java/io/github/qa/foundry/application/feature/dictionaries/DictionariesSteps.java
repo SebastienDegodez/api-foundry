@@ -55,7 +55,7 @@ public class DictionariesSteps {
    private ProposalReview review;
    private ProposalReview previousReview;
 
-   @Given("^l'équipe de Claire a la graine (\\d+)$")
+   @Given("^l'équipe de Claire a la graine (\\d+) pour ses dictionnaires$")
    public void clairesTeamHasTheSeed(String seed) {
       teamFolder.configure(CLAIRE_TEAM, seed);
    }

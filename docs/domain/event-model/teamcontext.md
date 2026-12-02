@@ -83,6 +83,32 @@ Trigger: Test design, through the open host service `application.teamcontext.api
 
 Observed: `GenerationSettings.Seed` (AC-04: the values drawn from seed 4211), `GenerationSettings.Examples` (AC-03).
 
+## Story #18 — the Gherkin mappings of a team
+
+```mermaid
+timeline
+  title Team context — story #18
+  section Command
+    RetrieveGherkinMappings : Query from Test design, raises no event
+  section Event
+    none : Team context records nothing
+  section Read Model
+    MappedScenarios : scenario references and step patterns of .foundry/mappings.yaml
+```
+
+### Slice T5 — Give a Gherkin generation the team's mappings (AC-01, AC-02, AC-05; E1.3, §14)
+
+Trigger: Test design, through the open host service `application.teamcontext.api`, before it links scenarios.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveGherkinMappings` | `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `MappedScenarios` | `References: list of (Source: text, Operation: OperationKey)`, `Patterns: list of (Source: text, Operation: OperationKey)` |
+
+A team space without `.foundry/mappings.yaml`, or without its section `gherkin`, has no mapping: its scenarios link by tag only.
+
+Observed: through Test design's `ProposalReview.Items[].Scenario` and `ScenarioCoverage` (slices D4, D5).
+
 ## Story #55 — the team's dictionaries
 
 ```mermaid

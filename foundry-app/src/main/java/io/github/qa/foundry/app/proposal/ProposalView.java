@@ -23,10 +23,19 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
 
    /**
     * A review item: its operation, its name, its technique, its versioned
-    * algorithm, its decision, its values with their origins and the notes on them.
+    * algorithm, its decision, its values with their origins, the notes on them and
+    * its scenario.
     */
    public record ItemView(String operation, String itemName, String technique, String algorithm, String decision,
-         List<ValueView> values, List<NoteView> notes) {
+         List<ValueView> values, List<NoteView> notes, ScenarioView scenario) {
+   }
+
+   /**
+    * The scenario an item comes from: its reference and the origin of its link
+    * ({@code tag}, {@code reference}, {@code pattern}); null for an item no
+    * scenario produced.
+    */
+   public record ScenarioView(String reference, String link) {
    }
 
    /** A value of an item: its path, its JSON text and its origin. */
@@ -75,7 +84,8 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
       return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
             text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT),
             item.values().stream().map(value -> new ValueView(value.path(), value.value(), value.origin())).toList(),
-            item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList());
+            item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList(),
+            item.scenario().map(scenario -> new ScenarioView(scenario.reference(), scenario.link())).orElse(null));
    }
 
    private static GapView gap(CoverageGap gap, Language language) {

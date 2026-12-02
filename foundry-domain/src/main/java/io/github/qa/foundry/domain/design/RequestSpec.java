@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 
 /** The request of an operation: its parameters and its optional body schema. */
@@ -60,6 +61,16 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
    List<RequestField> fields() {
       return Stream.concat(parameters.fields().stream(),
             body.stream().flatMap(schema -> schema.bodyFields(FieldPath.root()).stream())).toList();
+   }
+
+   /**
+    * A note {@code OutsideContract} for each scalar parameter, then each scalar
+    * field of the body, whose schema rejects the scenario value naming it, matched
+    * by normalized name as the Gherkin source gives it its value (E1.3).
+    */
+   List<ValueNote> rejected(SequencedMap<String, String> cells) {
+      return fields().stream().filter(field -> field.rejects(cells))
+            .map(field -> new ValueNote(field.valuePath(), ValueNote.OUTSIDE_CONTRACT)).toList();
    }
 
    private Optional<ExampleValue> nominalBody(ExampleValues values) {

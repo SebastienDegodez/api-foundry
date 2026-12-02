@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -9,6 +10,10 @@ import java.util.function.Function;
  * reader could not resolve in them.
  */
 public record ContractPaths(ContractOperations operations, UnresolvedReferences unresolvedReferences) {
+   Optional<ContractOperation> operation(OperationKey key) {
+      return operations.find(key);
+   }
+
    List<OperationKey> operationKeys() {
       return operations.keys();
    }

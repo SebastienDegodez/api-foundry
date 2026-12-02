@@ -29,6 +29,11 @@ public record FieldPath(List<String> names) {
       return names.isEmpty();
    }
 
+   /** The name of the field itself: {@code email} in {@code customer.email}. */
+   String last() {
+      return names.getLast();
+   }
+
    String head() {
       return names.getFirst();
    }

@@ -74,11 +74,11 @@ Trigger: a person opening the proposal.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)` (story #10), `Notes: list of ProposalNote (Reason: text, Parameters: list of text)` (story #55) |
+| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote, Scenario: ScenarioProvenance?)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)` (story #10), `Notes: list of ProposalNote (Reason: text, Parameters: list of text)` (story #55) |
 
 Refusal: an absent proposal returns `ProposalNotFound`.
 
-Observed: `ProposalReview.Items`, `ProposalReview.Files`, `ProposalReview.PendingCount`, `ProposalReview.Approved` (no download is offered while it is `no`); since story #12, `ProposalReview.Items[].Algorithm` and `ProposalReview.Uncovered`.
+Observed: `ProposalReview.Items`, `ProposalReview.Files`, `ProposalReview.PendingCount`, `ProposalReview.Approved` (no download is offered while it is `no`); since story #12, `ProposalReview.Items[].Algorithm` and `ProposalReview.Uncovered`; since story #18, `ProposalReview.Items[].Scenario` (reference and link origin) for an item a Gherkin scenario produced.
 
 ### Slice P5 — Download the examples archive (AC-02; E1.5)
 
