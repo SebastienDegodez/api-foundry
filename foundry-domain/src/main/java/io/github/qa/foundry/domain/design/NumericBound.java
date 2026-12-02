@@ -28,6 +28,18 @@ public record NumericBound(BigDecimal value, boolean exclusive) {
             : List.of(number(value, true), number(value.add(step()), false));
    }
 
+   /** Whether a number is not below this bound, as a minimum. */
+   boolean admitsAsMinimum(BigDecimal number) {
+      int comparison = number.compareTo(value);
+      return exclusive ? comparison > 0 : comparison >= 0;
+   }
+
+   /** Whether a number is not above this bound, as a maximum. */
+   boolean admitsAsMaximum(BigDecimal number) {
+      int comparison = number.compareTo(value);
+      return exclusive ? comparison < 0 : comparison <= 0;
+   }
+
    private BigDecimal step() {
       return BigDecimal.ONE.movePointLeft(Math.max(0, value.scale()));
    }

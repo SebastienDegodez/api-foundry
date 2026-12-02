@@ -70,8 +70,8 @@ class AlgorithmCatalogTest {
    @Test
    void runsEachSelectedTechniqueOnceInSelectionOrder() {
       ContractOperation operation = new ContractOperation(new OperationKey("DELETE /payments/{id}"),
-            new OperationSpec(new RequestSpec(ParameterSpecs.none(), Optional.empty()),
-                  new ResponseSpecs(List.of(new ResponseSpec("204", Optional.empty())))));
+            new OperationSpec(new RequestSpec(ParameterSpecs.none(), Optional.empty()), new ResponseSpecs(
+                  List.of(new ResponseSpec("204", Optional.empty()), new ResponseSpec("404", Optional.empty())))));
       RestContract contract = new RestContract(ApiIdentity.of("Payment API", "2.1"),
             new ContractPaths(new ContractOperations(List.of(operation)), new UnresolvedReferences(List.of())));
 
@@ -79,9 +79,7 @@ class AlgorithmCatalogTest {
             List.of(Technique.CONSTRAINT_NEGATIVE, Technique.NOMINAL, Technique.DECLARED_ERROR, Technique.NOMINAL))
             .design(contract);
 
-      assertEquals(List.of("nominal"), design.examples().stream().map(Example::name).toList());
-      assertEquals(List.of(new DesignNotice(operation.operation(), DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE)),
-            design.notices());
+      assertEquals(List.of("declared-error-404", "nominal"), design.examples().stream().map(Example::name).toList());
    }
 
    @Test
