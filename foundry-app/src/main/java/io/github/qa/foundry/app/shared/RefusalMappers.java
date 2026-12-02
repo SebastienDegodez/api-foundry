@@ -36,6 +36,10 @@ import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
+import io.github.qa.foundry.domain.shared.ContractFilePatternInvalid;
+import io.github.qa.foundry.domain.teamcontext.DeliveryChannelNotSupported;
+import io.github.qa.foundry.domain.teamcontext.MicrocksAddressInvalid;
+import io.github.qa.foundry.domain.teamcontext.TeamSpaceConfiguredInRepository;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -146,6 +150,27 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> proposalNotFound(ProposalNotFound refusal, HttpHeaders headers) {
       return answer(404, Messages.refusal(headers, "ProposalNotFound"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> teamSpaceConfiguredInRepository(TeamSpaceConfiguredInRepository refusal,
+         HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "TeamSpaceConfiguredInRepository"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> deliveryChannelNotSupported(DeliveryChannelNotSupported refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "DeliveryChannelNotSupported", refusal.value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> microcksAddressInvalid(MicrocksAddressInvalid refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "MicrocksAddressInvalid"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> contractFilePatternInvalid(ContractFilePatternInvalid refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "ContractFilePatternInvalid", refusal.text()));
    }
 
    @ServerExceptionMapper

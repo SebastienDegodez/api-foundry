@@ -1,0 +1,107 @@
+package io.github.qa.foundry.infrastructure.filesystem;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.qa.foundry.domain.shared.ContractFilePattern;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.shared.Seed;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.ContractSource;
+import io.github.qa.foundry.domain.teamcontext.DeliveryChannel;
+import io.github.qa.foundry.domain.teamcontext.DeliveryPlan;
+import io.github.qa.foundry.domain.teamcontext.MicrocksLink;
+import io.github.qa.foundry.domain.teamcontext.SetupState;
+import io.github.qa.foundry.domain.teamcontext.TeamSetup;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class FileSystemTeamSetupsTest {
+   private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
+   private static final RepositoryName ORDER_API = new RepositoryName(Forge.GITHUB, "payments/order-api");
+
+   @TempDir
+   Path directory;
+
+   @Test
+   void aSpaceWithoutConfigurationIsAtItsFirstLaunch() {
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+
+      assertEquals(SetupState.FIRST_LAUNCH, setups.state(PAYMENTS));
+      assertEquals(Optional.empty(), setups.setup(PAYMENTS));
+   }
+
+   @Test
+   void aConfigurationWrittenByHandIsNotAFirstLaunch() throws IOException {
+      write("config.yaml", "seed: 4211\n");
+
+      assertEquals(SetupState.CONFIGURED_IN_REPOSITORY, new FileSystemTeamSetups(directory).state(PAYMENTS));
+      assertEquals(Optional.empty(), new FileSystemTeamSetups(directory).setup(PAYMENTS));
+   }
+
+   @Test
+   void theFirstLaunchIsRecordedWithTheRepositoryAllowedAndASeedAndReadBack() {
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+      TeamSetup chosen = setup(DeliveryChannel.PULL_REQUESTS,
+            Optional.of(MicrocksLink.of("https://microcks.preprod.local", "foundry-reader")));
+
+      setups.record(PAYMENTS, chosen);
+
+      assertEquals(SetupState.SET_UP, setups.state(PAYMENTS));
+      assertEquals(Optional.of(chosen), setups.setup(PAYMENTS));
+      FileSystemTeamFolder folder = new FileSystemTeamFolder(directory);
+      assertTrue(folder.repositories(PAYMENTS).allows(ORDER_API));
+      assertEquals(Optional.of(new Seed("payments-team")), folder.configuration(PAYMENTS).seed());
+      assertFalse(Files.exists(foundry().resolve("mappings.yaml")));
+   }
+
+   @Test
+   void aSecondLaunchKeepsTheSeedOtherKeysAndRepositoriesWithoutDuplicates() throws IOException {
+      write("config.yaml", "seed: 4211\nprLanguage: fr\nrepositories:\n  github: [payments/order-api, payments/old]\n"
+            + "setup:\n  delivery: zip\n");
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+
+      setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+
+      String configuration = Files.readString(foundry().resolve("config.yaml"));
+      assertTrue(configuration.contains("seed: 4211"), configuration);
+      assertTrue(configuration.contains("prLanguage: fr"), configuration);
+      assertEquals(1, configuration.split("payments/order-api", -1).length - 2, configuration);
+      assertTrue(configuration.contains("payments/old"), configuration);
+      assertTrue(configuration.contains("microcks: skipped"), configuration);
+      assertTrue(configuration.contains("ai: none"), configuration);
+      assertEquals(Optional.of(setup(DeliveryChannel.ZIP, Optional.empty())), setups.setup(PAYMENTS));
+   }
+
+   @Test
+   void microcksSkippedWritesTheTrafficMappingsOnlyWhenThereAreNone() throws IOException {
+      FileSystemTeamSetups setups = new FileSystemTeamSetups(directory);
+
+      setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+      assertTrue(Files.readString(foundry().resolve("mappings.yaml")).contains("traffic: []"));
+
+      write("mappings.yaml", "gherkin: {}\n");
+      setups.record(PAYMENTS, setup(DeliveryChannel.ZIP, Optional.empty()));
+      assertEquals("gherkin: {}\n", Files.readString(foundry().resolve("mappings.yaml")));
+   }
+
+   private static TeamSetup setup(DeliveryChannel channel, Optional<MicrocksLink> microcks) {
+      return new TeamSetup(new ContractSource(ORDER_API, new ContractFilePattern("**/openapi.{yaml,json}")),
+            new DeliveryPlan(channel, microcks));
+   }
+
+   private Path foundry() {
+      return directory.resolve("payments-team").resolve(".foundry");
+   }
+
+   private void write(String file, String text) throws IOException {
+      Files.createDirectories(foundry());
+      Files.writeString(foundry().resolve(file), text);
+   }
+}

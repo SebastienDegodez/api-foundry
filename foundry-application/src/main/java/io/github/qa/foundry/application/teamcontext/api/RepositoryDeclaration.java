@@ -7,8 +7,8 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 
 /**
  * Whether a team space may read a repository's files (E5.6, §11 Isolation): one
- * it allows, or any while it is at its first launch, about to name it.
- * Published by Team context.
+ * its settings allow, or any while it is at its first launch, about to name the
+ * repository of its contracts. Published by Team context for Test design.
  */
 public final class RepositoryDeclaration {
    private final TeamRepositories repositories;
@@ -20,6 +20,6 @@ public final class RepositoryDeclaration {
    }
 
    public boolean mayRead(TeamSpaceId teamSpaceId, RepositoryName repository) {
-      return false;
+      return repositories.repositories(teamSpaceId).allows(repository) || setups.state(teamSpaceId).firstLaunch();
    }
 }

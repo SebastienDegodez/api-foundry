@@ -9,6 +9,7 @@ import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import java.util.List;
+import java.util.stream.StreamSupport;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -43,9 +44,32 @@ final class GitHubContracts implements RepositoryContracts, RepositoryContractFi
       }
    }
 
+   /**
+    * The files of the branch, as the App reads them with a token that may only
+    * read contents: the paths of the {@code blob} entries of
+    * {@code GET /repos/{owner}/{repo}/git/trees/{branch}?recursive=1} (E5.6).
+    */
    @Override
    public List<String> filesOn(RepositoryBranch branch) {
-      return List.of();
+      try {
+         return Optional.of(branch).filter(onGitHub -> onGitHub.repository().forge() == Forge.GITHUB)
+               .flatMap(onGitHub -> app.installationOn(onGitHub.repository())).map(installation -> tree(branch,
+                     app.tokenFor(installation, branch.repository(), GitHubApp.READ_CONTENTS)))
+               .orElse(List.of());
+      } catch (GitHubUnreachable unreachable) {
+         throw new RepositoryUnavailable(Forge.GITHUB, unreachable);
+      }
+   }
+
+   private List<String> tree(RepositoryBranch branch, InstallationToken token) {
+      GitHubAnswer tree = app.api().get("/repos/" + branch.repository().value() + "/git/trees/"
+            + URLEncoder.encode(branch.branch().value(), StandardCharsets.UTF_8) + "?recursive=1", token.value());
+      if (tree.is(404)) {
+         return List.of();
+      }
+      return StreamSupport.stream(GitHubApp.succeeded(tree).path("tree").spliterator(), false)
+            .filter(entry -> "blob".equals(entry.path("type").asText())).map(entry -> entry.path("path").asText())
+            .toList();
    }
 
    private Optional<ContractDocument> read(ContractLocation location, InstallationToken token) {

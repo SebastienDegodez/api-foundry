@@ -12,6 +12,8 @@
   import Generate from './screens/Generate.svelte';
   import Review from './screens/Review.svelte';
   import Preview from './screens/Preview.svelte';
+  import Onboarding from './screens/Onboarding.svelte';
+  import { showsWithoutMicrocks } from './lib/setup.js';
 
   let { base = '' } = $props();
 
@@ -25,6 +27,7 @@
   let decisions = $state([]);
   let refusal = $state('');
   let focusItem = $state(null);
+  let setup = $state(null);
   const api = foundry(base ?? '', () => language);
   const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   let pending = $derived(proposal ? tally(proposal.items).pending : 0);
@@ -109,10 +112,21 @@
     });
   }
 
+  // Stand-alone, a team space without configuration opens on its first launch
+  // (E5.6); once set up, the screens of the space, with the banner « Working
+  // without Microcks » when its first launch skipped Microcks.
+  async function setUp(recorded) {
+    setup = recorded;
+    screen = 'generate';
+    await attempt(async () => (settings = await api.ask('/api/team-space')));
+  }
+
   onMount(async () => {
     await attempt(async () => {
       await speak(chosenLanguage());
       settings = await api.ask('/api/team-space');
+      setup = await api.ask('/api/team-space/setup');
+      screen = setup.firstLaunch ? 'onboarding' : screen;
     });
     await openLinkedProposal();
   });
@@ -132,6 +146,7 @@
     </select>
   </header>
 
+  {#if screen !== 'onboarding'}
   <nav class="tabs" aria-label={label('ui.screens')}>
     <button type="button" class="tab" aria-current={screen === 'generate' ? 'page' : undefined}
       onclick={() => (screen = 'generate')}>{label('ui.tab.generate')}</button>
@@ -140,8 +155,21 @@
       {label('ui.tab.review')}{#if proposal}<span class="count">{pending}</span>{/if}
     </button>
   </nav>
+  {/if}
 
   <main>
+    {#if showsWithoutMicrocks(setup, screen)}
+      <p id="without-microcks" class="banner" role="status">
+        <strong>{label('ui.banner.withoutMicrocks.title')}</strong>
+        <span>{label('ui.banner.withoutMicrocks.text')}</span>
+        <a href="#connect-microcks" onclick={event => { event.preventDefault(); screen = 'onboarding'; }}>
+          {label('ui.banner.withoutMicrocks.connect')}</a>
+      </p>
+    {/if}
+    {#if screen === 'onboarding'}
+      <Onboarding {api} {label} {setup} onFinished={setUp} onSkip={() => (screen = 'generate')}
+        onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
+    {/if}
     <div hidden={screen !== 'generate'}>
       <Generate {api} {label} {labels} {settings} onGenerated={generated} onRefusal={message => (refusal = message)}
         onClear={() => (refusal = '')} />
@@ -250,6 +278,22 @@
     font-size: 0.8rem;
     color: var(--muted);
     font-weight: 400;
+  }
+  .banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: baseline;
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 1rem;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  .banner a {
+    color: var(--primary);
+    font-weight: 600;
   }
   .refusal {
     color: var(--rejected);
