@@ -156,6 +156,51 @@ class NominalExampleDesignerTest {
       assertEquals(Optional.of(new ExampleValue("{\"price\":4.6}")), request.body());
    }
 
+   @Test
+   void aRequiredOnlyExampleKeepsTheRequiredMembersOfTheObjectExampleTheContractDeclares() {
+      SequencedMap<String, SchemaSpec> properties = new LinkedHashMap<>();
+      properties.put("name", leaf("string", null));
+      properties.put("price", leaf("number", null));
+      properties.put("description", leaf("string", null));
+      SchemaSpec pastry = new SchemaSpec(
+            new DeclaredValues(
+                  Optional.of(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5,\"description\":\"x\"}")),
+                  EnumeratedValues.none()),
+            new SchemaStructure(SchemaType.of("object"),
+                  new SchemaMembers(new Properties(properties, List.of("name", "price")), Optional.empty())));
+      ContractOperation operation = operation(new OperationKey("PATCH /pastry/{name}"),
+            new RequestSpec(ParameterSpecs.none(), Optional.of(pastry)), new ResponseSpec("200", Optional.empty()));
+
+      Example example = new NominalExampleDesigner()
+            .design(contract(operation),
+                  ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR))
+            .stream().findFirst().orElseThrow();
+
+      assertEquals(Optional.of(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5}")), example.request().body());
+      assertEquals(List.of(
+            new ValueTrace(ValuePath.requestBody().property("name"), new ExampleValue("\"Eclair\""),
+                  ValueOrigin.contract()),
+            new ValueTrace(ValuePath.requestBody().property("price"), new ExampleValue("2.5"), ValueOrigin.contract())),
+            example.values().values());
+   }
+
+   @Test
+   void aRequiredOnlyExampleKeepsEachElementOfTheArrayExampleTheContractDeclares() {
+      SchemaSpec sizes = new SchemaSpec(
+            new DeclaredValues(Optional.of(new ExampleValue("[\"S\",\"L\"]")), EnumeratedValues.none()),
+            new SchemaStructure(SchemaType.of("array"),
+                  new SchemaMembers(Properties.none(), Optional.of(leaf("string", null)))));
+      ContractOperation operation = operation(new OperationKey("PUT /sizes"),
+            new RequestSpec(ParameterSpecs.none(), Optional.of(sizes)), new ResponseSpec("200", Optional.empty()));
+
+      Example example = new NominalExampleDesigner()
+            .design(contract(operation),
+                  ValueResolution.of(new Seed("4211"), ExamplesMode.REQUIRED_ONLY, ValueLanguage.FR))
+            .stream().findFirst().orElseThrow();
+
+      assertEquals(Optional.of(new ExampleValue("[\"S\",\"L\"]")), example.request().body());
+   }
+
    private static Example onlyExample(ContractOperation operation) {
       return new NominalExampleDesigner().design(contract(operation), COMPLETE).stream().findFirst().orElseThrow();
    }

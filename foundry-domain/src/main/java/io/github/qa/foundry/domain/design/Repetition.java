@@ -6,15 +6,19 @@ import java.util.Random;
 /**
  * How many times a part of a pattern repeats: {@code ?}, {@code *}, {@code +},
  * {@code {n}}, {@code {n,}} or {@code {n,m}}, a lazy or possessive mark
- * ignored. An unbounded repetition writes at most three more.
+ * ignored. An unbounded repetition writes at most three more; a repetition
+ * writes at most {@value #LONGEST} times, and one that must write more is not
+ * read.
  */
 record Repetition(int minimum, int maximum) {
+   static final int LONGEST = 1000;
    private static final int UNBOUNDED_EXTRA = 3;
 
    Repetition {
-      if (maximum < minimum) {
+      if (maximum < minimum || minimum > LONGEST) {
          throw new UnsupportedPattern();
       }
+      maximum = Math.min(maximum, LONGEST);
    }
 
    /** The repetition that comes next, read; none when no quantifier does. */
