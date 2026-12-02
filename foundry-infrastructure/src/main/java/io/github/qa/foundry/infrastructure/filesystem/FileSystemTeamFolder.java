@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -42,7 +43,7 @@ import java.util.stream.Stream;
  * link to another team's file, §11 Isolation), is refused with
  * {@link DictionaryNotReadable}.
  */
-public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories {
+public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories, TeamFolderFiles {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -156,6 +157,21 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories 
    private static Optional<String> text(JsonNode configuration, String key) {
       return Optional.ofNullable(configuration).map(node -> node.get(key)).filter(JsonNode::isValueNode)
             .map(JsonNode::asText).filter(value -> !value.isBlank());
+   }
+
+   @Override
+   public Optional<String> dictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) {
+      return Optional.empty();
+   }
+
+   @Override
+   public String configurationText(TeamSpaceId teamSpaceId) {
+      return "";
+   }
+
+   @Override
+   public TeamDictionary readDictionary(DictionaryName dictionary, String text) {
+      return null;
    }
 
    private static boolean isDictionary(String fileName) {

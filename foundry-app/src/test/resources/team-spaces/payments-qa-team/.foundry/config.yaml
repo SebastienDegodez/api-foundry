@@ -1,0 +1,6 @@
+seed: 4211
+prLanguage: fr
+confidenceThreshold: 0.80
+repositories:
+  github:
+    - payments/order-api
