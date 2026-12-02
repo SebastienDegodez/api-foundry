@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The resolved values of one example with their origins, and the notes on its
@@ -18,6 +19,11 @@ public record ValueTraces(List<ValueTrace> values, List<ValueNote> notes) {
     */
    ValueTraces without(ValuePath path) {
       return new ValueTraces(values.stream().filter(trace -> !trace.path().isWithin(path)).toList(), notes);
+   }
+
+   /** The same traces with these notes added. */
+   ValueTraces noted(List<ValueNote> added) {
+      return new ValueTraces(values, Stream.concat(notes.stream(), added.stream()).toList());
    }
 
    public static ValueTraces none() {

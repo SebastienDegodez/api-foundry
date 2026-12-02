@@ -24,6 +24,11 @@ public final class EnumeratedValues {
       return values.contains(value);
    }
 
+   /** Whether the value is one of them; any value when none is enumerated. */
+   boolean accepts(ExampleValue value) {
+      return values.isEmpty() || contains(value);
+   }
+
    Optional<ExampleValue> first() {
       return values.stream().findFirst();
    }

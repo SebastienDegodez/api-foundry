@@ -20,6 +20,13 @@ class TechniqueTest {
    }
 
    @Test
+   void noCodeSelectsTheGherkinTechnique() {
+      assertEquals("gherkin",
+            assertThrows(TechniqueNotSupported.class, () -> Technique.withText("gherkin")).technique());
+      assertEquals("gherkin", Technique.GHERKIN.text());
+   }
+
+   @Test
    void runsVersion1OfItsAlgorithmOrNone() {
       assertEquals(Optional.of(new AlgorithmRef("boundary.values", 1)), Technique.BOUNDARY_VALUES.algorithm());
       assertEquals(Optional.empty(), Technique.NOMINAL.algorithm());

@@ -54,6 +54,12 @@ class AlgorithmCatalogTest {
    }
 
    @Test
+   void refusesTheGherkinTechniqueWhichTheScenariosRun() {
+      assertEquals("gherkin", assertThrows(TechniqueNotSupported.class,
+            () -> AlgorithmCatalog.of(List.of()).techniqueFor(Technique.GHERKIN)).technique());
+   }
+
+   @Test
    void refusesATechniqueWhoseAlgorithmIsNotDeclared() {
       AlgorithmCatalog catalog = AlgorithmCatalog.of(List.of(BOUNDARIES));
 

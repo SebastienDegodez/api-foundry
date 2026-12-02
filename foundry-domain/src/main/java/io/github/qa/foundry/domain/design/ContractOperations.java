@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.design;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -22,6 +23,10 @@ public final class ContractOperations {
          throw new DuplicateOperation(key);
       });
       this.operations = List.copyOf(operations);
+   }
+
+   Optional<ContractOperation> find(OperationKey key) {
+      return operations.stream().filter(operation -> operation.operation().equals(key)).findFirst();
    }
 
    List<OperationKey> keys() {

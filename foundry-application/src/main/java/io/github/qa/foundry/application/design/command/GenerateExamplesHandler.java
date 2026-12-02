@@ -3,13 +3,10 @@ package io.github.qa.foundry.application.design.command;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.proposal.api.CoverageGapDraft;
-import io.github.qa.foundry.application.proposal.api.NoteDraft;
-import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
 import io.github.qa.foundry.application.proposal.api.SubmittedNotice;
-import io.github.qa.foundry.application.proposal.api.ValueDraft;
 import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
@@ -18,13 +15,11 @@ import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.CoverageGap;
 import io.github.qa.foundry.domain.design.DesignNotice;
 import io.github.qa.foundry.domain.design.DrawSource;
-import io.github.qa.foundry.domain.design.Example;
 import io.github.qa.foundry.domain.design.ExampleDesign;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
-import io.github.qa.foundry.domain.design.ValueTraces;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 
@@ -68,18 +63,9 @@ public final class GenerateExamplesHandler {
             apiExamplesWriter.write(api, design.examples()));
       submitProposal.handle(
             new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(), api.version().value(),
-                  slug.value(), List.of(file), design.examples().stream().map(GenerateExamplesHandler::draft).toList(),
+                  slug.value(), List.of(file), design.examples().stream().map(ExampleDrafts::draft).toList(),
                   design.gaps().stream().map(GenerateExamplesHandler::draft).toList(),
                   design.notices().stream().map(GenerateExamplesHandler::notice).toList()));
-   }
-
-   private static ReviewItemDraft draft(Example example) {
-      ValueTraces traces = example.values();
-      return new ReviewItemDraft(example.operation(), example.name(), example.technique().text(), example.algorithm(),
-            traces.values().stream()
-                  .map(trace -> new ValueDraft(trace.path().text(), trace.value().json(), trace.origin().source()))
-                  .toList(),
-            traces.notes().stream().map(note -> new NoteDraft(note.path().text(), note.reason())).toList());
    }
 
    private static CoverageGapDraft draft(CoverageGap gap) {

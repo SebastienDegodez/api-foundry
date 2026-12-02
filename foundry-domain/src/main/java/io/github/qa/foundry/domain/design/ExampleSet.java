@@ -25,6 +25,11 @@ public final class ExampleSet {
       return examples.stream();
    }
 
+   /** The examples whose every value the contract accepts (E1.3). */
+   public ExampleSet valid() {
+      return keeping(Example::isValid);
+   }
+
    ExampleSet keeping(Predicate<Example> kept) {
       return new ExampleSet(examples.stream().filter(kept).toList());
    }
