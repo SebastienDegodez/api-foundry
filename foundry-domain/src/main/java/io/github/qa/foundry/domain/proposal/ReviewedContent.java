@@ -36,6 +36,14 @@ final class ReviewedContent {
       approval.approve(filter, material.rejected(), generated, checks);
    }
 
+   ApprovedSnapshot approvedForDelivery(RejectionFilter filter, Supplier<PullRequestText> generated,
+         DeliveryChecks checks) {
+      if (!approval.isApproved()) {
+         approve(filter, generated, checks);
+      }
+      return approval.approvedSnapshot();
+   }
+
    DeliveryCandidate deliveryCandidate(RejectionFilter filter, Supplier<PullRequestText> generated) {
       return approval.candidate(filter, material.rejected(), generated);
    }

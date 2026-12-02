@@ -32,6 +32,10 @@ public final class OpenPullRequestHandler {
    }
 
    public OpenedPullRequest handle(OpenPullRequest command) {
-      return null;
+      Proposal proposal = proposals.find(command.proposalId(), command.teamSpaceId())
+            .orElseThrow(() -> new ProposalNotFound(command.proposalId()));
+      ApprovedSnapshot snapshot = gate.approvedForDelivery(proposal, command.teamSpaceId());
+      unitOfWork.commit(proposal);
+      return forge.open(new PullRequestDelivery(command.base(), snapshot));
    }
 }

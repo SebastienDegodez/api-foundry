@@ -2,11 +2,14 @@ package io.github.qa.foundry.domain.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -347,6 +350,57 @@ class ProposalTest {
       });
 
       assertEquals(List.of("GET /pastry/{name} BREAKING", "GET /pastry COMPATIBLE"), changes);
+   }
+
+   @Test
+   void approvesWhenNobodyApprovedYetThenDeliversTheFrozenSnapshot() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+
+      ApprovedSnapshot snapshot = proposal.approvedForDelivery(KEEP_FILES, WRITER, ALL_PASSED);
+
+      assertEquals(proposal.approvedSnapshot(), snapshot);
+      assertEquals(GENERATED, snapshot.description());
+      assertEquals(new BranchName("foundry/api-pastry-2.0"), snapshot.deliveryBranch());
+   }
+
+   @Test
+   void deliversAnApprovedProposalAsFrozenWithoutApprovingAgain() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      ApprovedSnapshot frozen = proposal.approvedSnapshot();
+      PullRequestWriter other = unused -> new PullRequestText("foundry: other", "other body");
+
+      ApprovedSnapshot snapshot = proposal.approvedForDelivery(KEEP_FILES, other,
+            failing(DeliveryCheck.OPENAPI_VALID, new CheckFinding(FindingReason.SECRET_FOUND, "f", "token")));
+
+      assertSame(frozen, snapshot);
+   }
+
+   @Test
+   void refusesTheDeliveryWhileACheckFailsAndApprovesNothing() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      DeliveryChecks blocked = failing(DeliveryCheck.API_EXAMPLES_VALID,
+            new CheckFinding(FindingReason.UNKNOWN_PROPERTY, "examples/x.yaml", "comment"));
+
+      assertThrows(DeliveryBlocked.class, () -> proposal.approvedForDelivery(KEEP_FILES, WRITER, blocked));
+      assertThrows(ArchiveUnavailable.class, proposal::approvedSnapshot);
+   }
+
+   @Test
+   void opensThePullRequestOfTheSnapshotOntoItsBase() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      ApprovedSnapshot snapshot = proposal.approvedForDelivery(KEEP_FILES, WRITER, ALL_PASSED);
+      RepositoryBranch base = RepositoryBranch.of("payments/api-pastry", "main");
+
+      PullRequestDelivery delivery = new PullRequestDelivery(base, snapshot);
+
+      assertEquals(new BranchName("foundry/api-pastry-2.0"), delivery.branch());
+      assertEquals(snapshot.files(), delivery.files());
+      assertEquals(GENERATED, delivery.description());
    }
 
    /** Checks where one check finds this, every other passing. */

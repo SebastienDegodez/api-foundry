@@ -16,6 +16,7 @@ public final class RetrieveRepositoryContractHandler {
    }
 
    public ContractDocument handle(RetrieveRepositoryContract query) {
-      return null;
+      return repositories.contractAt(query.location())
+            .orElseThrow(() -> new RepositoryContractNotFound(query.location()));
    }
 }

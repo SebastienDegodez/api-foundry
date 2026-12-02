@@ -128,6 +128,15 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   (HTTPS whenever a secret is set). A
   Microcks that does not answer is reported as « Microcks indisponible » on the page; every other contract source stays
   usable.
+- **GitHub repositories (E1.1, E1.5).** Foundry acts on GitHub as one GitHub App, `githubApp.appId`, signing with the
+  private key of the existing Secret `githubApp.existingSecret` (the chart refuses an App ID without it). It talks to the
+  explicit API URL `githubApp.apiUrl` (`https://api.github.com`, or a GitHub Enterprise Server's `…/api/v3`), HTTPS only
+  since it carries the App's tokens, each exchange bounded by `foundry.github.timeout`. Per request, it takes a
+  short-lived installation token limited to the one repository. Reading a contract sends only reads; opening a pull
+  request first checks the token's permissions (`contents:write`, `pull_requests:write`) and writes nothing without them,
+  then writes one branch `foundry/<file-name stem>`, one commit of every file (Git Data API) and the pull request. A
+  missing App ID, a bad key file or a plain HTTP URL stops the start; a GitHub that does not answer is reported as
+  « GitHub indisponible » and the ZIP stays available.
 - Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
   is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
 

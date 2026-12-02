@@ -11,9 +11,9 @@ import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
 /**
- * Walking skeleton of story #22 (E1.1): through the HTTP resource, the use case
- * and the GitHub adapter, against GitHub simulated by Microcks in a container.
- * Needs Docker (Testcontainers).
+ * Walking skeleton of the GitHub contract source (E1.1): through the HTTP
+ * resource, the use case and the GitHub adapter, against GitHub simulated by
+ * Microcks in a container. Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = GitHubSimulation.class, restrictToAnnotatedClass = true)

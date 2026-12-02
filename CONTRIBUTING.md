@@ -57,6 +57,10 @@ export FOUNDRY_MICROCKS_CLIENT_ID=foundry-reader
 # Only when Keycloak protects Microcks: its token endpoint (https) and the client secret file
 export FOUNDRY_MICROCKS_TOKEN_URL=https://sso.example.com/realms/microcks/protocol/openid-connect/token
 export FOUNDRY_MICROCKS_CLIENT_SECRET_PATH=/srv/foundry/microcks-client-secret
+# Optional: contracts read and pull requests opened in GitHub, as a GitHub App (its PEM private key file)
+export FOUNDRY_GITHUB_APP_ID=123456
+export FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH=/srv/foundry/github-app-private-key.pem
+export FOUNDRY_GITHUB_URL=https://api.github.com   # the default; a GitHub Enterprise Server's https://…/api/v3
 mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
 ```
 

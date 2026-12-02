@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the Foundry Helm chart and asserts what Kubernetes would receive
-# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1). Needs Helm 3 and Python 3 with
+# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5). Needs Helm 3 and Python 3 with
 # PyYAML. HELM may name another Helm command, for instance:
 #   HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0" bash foundry-app/src/test/helm/chart-test.sh
 set -euo pipefail
@@ -19,7 +19,7 @@ decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisi
 # AC-01 and AC-02: the install of the story, in foundry-preprod.
 "${helm[@]}" template foundry "$chart" --namespace foundry-preprod \
   "${oidc[@]}" --set oidc.existingSecret=foundry-oidc \
-  --set githubApp.existingSecret=foundry-github-app \
+  --set githubApp.existingSecret=foundry-github-app --set githubApp.appId=123456 \
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \
@@ -60,6 +60,22 @@ grep -q "microcks.tokenUrl is required when microcks.existingSecret is set" "$ou
   echo "FAIL: the refusal does not name microcks.tokenUrl: $(cat "$out/refused.yaml")" >&2
   exit 1
 }
+
+# E1.1, E1.5: the GitHub App signs with its key, and sends its tokens over https only.
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
+  --set githubApp.appId=123456 >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart rendered githubApp.appId without githubApp.existingSecret" >&2
+  exit 1
+fi
+grep -q "githubApp.existingSecret is required when githubApp.appId is set" "$out/refused.yaml" || {
+  echo "FAIL: the refusal does not name githubApp.existingSecret: $(cat "$out/refused.yaml")" >&2
+  exit 1
+}
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
+  --set githubApp.apiUrl=http://github.example.com/api/v3 >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart accepted a plain HTTP githubApp.apiUrl" >&2
+  exit 1
+fi
 
 for inline in githubApp.privateKey oidc.clientSecret microcks.clientSecret; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
