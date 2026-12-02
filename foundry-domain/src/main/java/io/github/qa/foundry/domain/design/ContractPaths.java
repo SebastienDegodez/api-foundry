@@ -14,6 +14,10 @@ public record ContractPaths(ContractOperations operations, UnresolvedReferences 
       return operations.keys();
    }
 
+   ExampleDesign design(Function<ContractOperation, ExampleDesign> designer) {
+      return operations.design(designer);
+   }
+
    ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
       return operations.exampleSet(technique);
    }

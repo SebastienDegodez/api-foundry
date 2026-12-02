@@ -14,7 +14,9 @@ import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
+import io.github.qa.foundry.domain.design.DuplicateAlgorithm;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
@@ -22,8 +24,10 @@ import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposal
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
+import java.util.Locale;
 
 /**
  * Composition root of the Quarkus application: wires the use cases to the
@@ -87,10 +91,21 @@ public class FoundryApp {
       return new ServiceLoaderAlgorithmDeclarations();
    }
 
+   /**
+    * The algorithm catalogue, loaded when Foundry starts; two algorithms with the
+    * same identifier and version stop the start with a message naming both sources
+    * (PRD §8).
+    */
    @Produces
    @Singleton
+   @Startup
    AlgorithmCatalog algorithmCatalog(AlgorithmDeclarations declarations) {
-      return new LoadAlgorithmCatalogHandler(declarations).handle(new LoadAlgorithmCatalog());
+      try {
+         return new LoadAlgorithmCatalogHandler(declarations).handle(new LoadAlgorithmCatalog());
+      } catch (DuplicateAlgorithm refusal) {
+         throw new IllegalStateException(Messages.text(Locale.ENGLISH, "DuplicateAlgorithm", refusal.algorithm().text(),
+               refusal.firstSource().name(), refusal.secondSource().name()), refusal);
+      }
    }
 
    @Produces

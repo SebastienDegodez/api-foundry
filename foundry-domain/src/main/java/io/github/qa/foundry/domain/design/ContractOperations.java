@@ -29,6 +29,10 @@ public final class ContractOperations {
       return operations.stream().map(ContractOperation::operation).toList();
    }
 
+   ExampleDesign design(Function<ContractOperation, ExampleDesign> designer) {
+      return operations.stream().map(designer).reduce(ExampleDesign.none(), ExampleDesign::plus);
+   }
+
    ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
       return new ExampleSet(operations.stream().flatMap(operation -> technique.apply(operation).stream()).toList());
    }

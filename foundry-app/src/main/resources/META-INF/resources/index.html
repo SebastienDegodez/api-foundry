@@ -15,12 +15,20 @@
       <label for="contract">Contract</label>
       <input id="contract" type="file" accept=".yaml,.yml,.json">
       <p id="overview" role="status"></p>
+      <fieldset id="techniques">
+        <legend>Techniques</legend>
+        <label><input type="checkbox" name="technique" value="nominal" checked> Nominal</label>
+        <label><input type="checkbox" name="technique" value="boundary-values"> Boundary values</label>
+        <label><input type="checkbox" name="technique" value="equivalence-partitions"> Equivalence partitions</label>
+      </fieldset>
       <button id="generate" type="button" disabled>Generate examples</button>
     </section>
 
     <section id="review" hidden>
       <h2>Examples</h2>
       <ul id="items"></ul>
+      <h3>Not covered</h3>
+      <ul id="uncovered"></ul>
       <p id="pending" role="status"></p>
       <div class="delivery">
         <button id="approve" type="button">Approve</button>

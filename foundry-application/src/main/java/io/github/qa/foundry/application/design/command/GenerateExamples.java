@@ -11,8 +11,13 @@ import java.util.List;
  */
 public record GenerateExamples(String proposalId, TeamSpaceId teamSpaceId, ContractDocument contract,
       List<Technique> techniques) {
+   /** The selected techniques, in order; none selected means nominal alone. */
+   public GenerateExamples {
+      techniques = techniques.isEmpty() ? List.of(Technique.NOMINAL) : List.copyOf(techniques);
+   }
+
    /** No technique selected: the nominal examples alone. */
    public GenerateExamples(String proposalId, TeamSpaceId teamSpaceId, ContractDocument contract) {
-      this(proposalId, teamSpaceId, contract, List.of(Technique.NOMINAL));
+      this(proposalId, teamSpaceId, contract, List.of());
    }
 }

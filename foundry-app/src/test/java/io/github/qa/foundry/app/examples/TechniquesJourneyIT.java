@@ -1,0 +1,47 @@
+package io.github.qa.foundry.app.examples;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+import io.quarkiverse.playwright.InjectPlaywright;
+import io.quarkiverse.playwright.WithPlaywright;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.quarkus.test.junit.QuarkusTest;
+import java.net.URL;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Story #12 in a browser: the person picks the technique « Boundary values »
+ * (zone 6 of the Generate mock-up), each example cites its algorithm and the
+ * fields not covered are listed (zone 3 of the Review mock-up).
+ */
+@QuarkusTest
+@WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
+class TechniquesJourneyIT {
+   @InjectPlaywright
+   BrowserContext context;
+
+   @TestHTTPResource("/")
+   URL index;
+
+   @Test
+   void boundaryValuesCiteTheirAlgorithmAndTheUncoveredFieldsAreListed() {
+      Page page = context.newPage();
+      page.navigate(index.toString());
+      page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.SHOP_CONTRACT));
+      page.getByLabel("Nominal").uncheck();
+      page.getByLabel("Boundary values").check();
+      page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
+
+      assertThat(
+            page.locator("#items li")
+                  .filter(new Locator.FilterOptions()
+                        .setHasText("boundary.values price 1000.00 (boundary-values, boundary.values v1)")))
+            .hasCount(1);
+      assertThat(page.locator("#uncovered li").filter(new Locator.FilterOptions().setHasText("quantity")))
+            .hasText("POST /orders · quantity: not covered by boundary-values, boundary.values v1 (no-constraint)");
+   }
+}

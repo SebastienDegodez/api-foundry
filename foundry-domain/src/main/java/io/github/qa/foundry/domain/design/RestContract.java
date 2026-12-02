@@ -16,6 +16,11 @@ public record RestContract(ApiIdentity api, ContractPaths paths) {
       return paths.operationKeys();
    }
 
+   /** What a designer designs for each operation, joined in contract order. */
+   public ExampleDesign design(Function<ContractOperation, ExampleDesign> designer) {
+      return paths.design(designer);
+   }
+
    /** The examples a technique designs for its operations, in contract order. */
    public ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
       return paths.exampleSet(technique);

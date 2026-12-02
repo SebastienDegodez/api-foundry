@@ -3,12 +3,20 @@ package io.github.qa.foundry.architecture;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
+import io.github.qa.foundry.architecture.fixture.ServiceLoaderOutsidePlugin;
+import java.util.ServiceLoader;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArchitectureTest {
+   private static final ArchRule SERVICE_LOADER_ONLY_IN_PLUGIN = noClasses().that()
+         .resideOutsideOfPackage("io.github.qa.foundry.infrastructure.plugin..").should().dependOnClassesThat()
+         .belongToAnyOf(ServiceLoader.class)
+         .as("ServiceLoader réservé à infrastructure.plugin : la découverte des algorithmes est un détail technique");
+
    private static JavaClasses modules;
 
    @BeforeAll
@@ -46,5 +54,17 @@ class ArchitectureTest {
             .as("dépendance interdite : infrastructure → point d'entrée");
 
       rule.check(modules);
+   }
+
+   @Test
+   void serviceLoaderIsUsedOnlyInInfrastructurePlugin() {
+      SERVICE_LOADER_ONLY_IN_PLUGIN.check(modules);
+   }
+
+   @Test
+   void serviceLoaderRuleFailsOnAClassOutsideInfrastructurePlugin() {
+      JavaClasses counterExample = new ClassFileImporter().importClasses(ServiceLoaderOutsidePlugin.class);
+
+      assertTrue(SERVICE_LOADER_ONLY_IN_PLUGIN.evaluate(counterExample).hasViolation());
    }
 }

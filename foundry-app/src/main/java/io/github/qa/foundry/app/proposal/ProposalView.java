@@ -1,12 +1,15 @@
 package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
+import io.github.qa.foundry.domain.proposal.CoverageGap;
+import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import java.util.List;
+import java.util.Optional;
 import java.util.Locale;
 
 /** A proposal under review as JSON. */
-public record ProposalView(String proposalId, List<FileView> files, List<ItemView> items, int pendingCount,
-      boolean approved) {
+public record ProposalView(String proposalId, List<FileView> files, List<ItemView> items, List<GapView> uncovered,
+      int pendingCount, boolean approved) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -19,14 +22,31 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    public record ItemView(String operation, String itemName, String technique, String algorithm, String decision) {
    }
 
+   /**
+    * What the generation could not cover: the operation, the field (empty for the
+    * whole operation), the technique, its algorithm and the reason code.
+    */
+   public record GapView(String operation, String field, String technique, String algorithm, String reason) {
+   }
+
    static ProposalView of(ProposalReview review) {
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
-            review.items().stream().map(ProposalView::item).toList(), review.pendingCount(), review.approved());
+            review.items().stream().map(ProposalView::item).toList(),
+            review.uncovered().stream().map(ProposalView::gap).toList(), review.pendingCount(), review.approved());
    }
 
    private static ItemView item(ProposalReview.Item item) {
-      return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(), null,
-            item.decision().name().toLowerCase(Locale.ROOT));
+      return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
+            text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT));
+   }
+
+   private static GapView gap(CoverageGap gap) {
+      return new GapView(gap.operation().value(), gap.field(), gap.provenance().technique(),
+            text(gap.provenance().algorithm()), gap.reason());
+   }
+
+   private static String text(Optional<AlgorithmRef> algorithm) {
+      return algorithm.map(AlgorithmRef::text).orElse(null);
    }
 }

@@ -1,11 +1,12 @@
-// Web page of story #23: load a contract, generate its nominal examples, accept
-// them, approve the proposal and download the ZIP. No business rule here: every
-// decision is the HTTP resources'.
+// Web page of stories #23 and #12: load a contract, pick the techniques, generate
+// the examples, read what is not covered, accept them, approve the proposal and
+// download the ZIP. No business rule here: every decision is the HTTP resources'.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
 const review = document.getElementById('review');
 const items = document.getElementById('items');
+const uncovered = document.getElementById('uncovered');
 const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
@@ -28,13 +29,24 @@ function contractForm() {
   return form;
 }
 
+function generationForm() {
+  const form = contractForm();
+  document.querySelectorAll('input[name="technique"]:checked')
+    .forEach(technique => form.append('technique', technique.value));
+  return form;
+}
+
+function citation(entry) {
+  return entry.algorithm ? `${entry.technique}, ${entry.algorithm}` : entry.technique;
+}
+
 function show(proposal) {
   proposalId = proposal.proposalId;
   review.hidden = false;
   items.replaceChildren(...proposal.items.map(item => {
     const line = document.createElement('li');
     const name = document.createElement('span');
-    name.textContent = `${item.operation} · ${item.itemName} (${item.technique})`;
+    name.textContent = `${item.operation} · ${item.itemName} (${citation(item)})`;
     line.append(name);
     if (item.decision === 'pending') {
       const accept = document.createElement('button');
@@ -48,6 +60,11 @@ function show(proposal) {
       decision.textContent = item.decision;
       line.append(decision);
     }
+    return line;
+  }));
+  uncovered.replaceChildren(...proposal.uncovered.map(gap => {
+    const line = document.createElement('li');
+    line.textContent = `${gap.operation} · ${gap.field || 'operation'}: not covered by ${citation(gap)} (${gap.reason})`;
     return line;
   }));
   pending.textContent = `${proposal.pendingCount} pending`;
@@ -86,7 +103,7 @@ contractInput.addEventListener('change', async () => {
 
 generateButton.addEventListener('click', async () => {
   try {
-    show(await askFoundry('/api/proposals', { method: 'POST', body: contractForm() }));
+    show(await askFoundry('/api/proposals', { method: 'POST', body: generationForm() }));
   } catch (error) {
     report(error);
   }

@@ -17,8 +17,13 @@ public final class Messages {
 
    public static Refusal refusal(HttpHeaders headers, String reason, Object... parameters) {
       Locale locale = headers.getAcceptableLanguages().stream().findFirst().orElse(Locale.ENGLISH);
+      return new Refusal(reason, text(locale, reason, parameters));
+   }
+
+   /** The message of a reason in that language, with its parameters. */
+   public static String text(Locale locale, String reason, Object... parameters) {
       ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE, locale,
             ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
-      return new Refusal(reason, new MessageFormat(bundle.getString(reason), locale).format(parameters));
+      return new MessageFormat(bundle.getString(reason), locale).format(parameters);
    }
 }

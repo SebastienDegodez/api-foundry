@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -12,6 +13,14 @@ public record SchemaMembers(Properties properties, Optional<SchemaSpec> items) {
 
    ExampleValue nominalObject() {
       return properties.nominalObject();
+   }
+
+   ExampleValue objectWith(FieldPath path, ExampleValue value) {
+      return properties.objectWith(path, value);
+   }
+
+   List<RequestField> bodyFields(FieldPath path) {
+      return properties.bodyFields(path);
    }
 
    /** An array of the item's value; an empty array when the item has none. */

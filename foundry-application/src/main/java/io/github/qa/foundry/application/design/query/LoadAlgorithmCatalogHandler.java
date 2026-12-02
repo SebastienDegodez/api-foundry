@@ -2,11 +2,11 @@ package io.github.qa.foundry.application.design.query;
 
 import io.github.qa.foundry.application.design.port.AlgorithmDeclarations;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
-import java.util.List;
 
 /**
  * Handles {@link LoadAlgorithmCatalog}: builds the catalogue of the declared
- * algorithms.
+ * algorithms, refused with {@code DuplicateAlgorithm} when two share an
+ * identifier and a version (PRD §8).
  */
 public final class LoadAlgorithmCatalogHandler {
    private final AlgorithmDeclarations declarations;
@@ -16,6 +16,6 @@ public final class LoadAlgorithmCatalogHandler {
    }
 
    public AlgorithmCatalog handle(LoadAlgorithmCatalog query) {
-      return AlgorithmCatalog.of(List.of());
+      return AlgorithmCatalog.of(declarations.declared());
    }
 }

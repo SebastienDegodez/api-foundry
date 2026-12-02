@@ -7,11 +7,18 @@ import java.util.Optional;
  * its optional content.
  */
 public record ResponseSpec(String status, Optional<DeclaredContent> content) {
+   boolean hasStatus(String declared) {
+      return status.equals(declared);
+   }
+
    boolean isSuccess() {
       return status.startsWith("2");
    }
 
-   /** The response of a nominal example: same status, nominal payload. */
+   /**
+    * The response of an example taking this response: same status, nominal
+    * payload.
+    */
    ExampleResponse nominal() {
       return new ExampleResponse(status, content.map(DeclaredContent::nominalPayload));
    }

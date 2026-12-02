@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.List;
 import java.util.Optional;
 
 /** The shape of a schema: its type and its members. */
@@ -12,5 +13,17 @@ public record SchemaStructure(SchemaType type, SchemaMembers members) {
          return Optional.of(members.nominalArray());
       }
       return Optional.empty();
+   }
+
+   ExampleValue objectWith(FieldPath path, ExampleValue value) {
+      return members.objectWith(path, value);
+   }
+
+   List<RequestField> bodyFields(FieldPath path) {
+      return type.isObject() ? members.bodyFields(path) : List.of();
+   }
+
+   boolean isScalar() {
+      return !type.isObject() && !type.isArray();
    }
 }
