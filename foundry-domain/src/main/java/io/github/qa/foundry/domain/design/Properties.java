@@ -2,27 +2,23 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.stream.Collectors;
 
 /**
- * The properties of an object schema by name, in contract order, and the names
- * of those it requires.
+ * The properties of an object schema by name, in contract order.
  */
 public final class Properties {
    private final SequencedMap<String, SchemaSpec> byName;
-   private final List<String> required;
 
-   public Properties(SequencedMap<String, SchemaSpec> byName, List<String> required) {
+   public Properties(SequencedMap<String, SchemaSpec> byName) {
       this.byName = Collections.unmodifiableSequencedMap(new LinkedHashMap<>(byName));
-      this.required = List.copyOf(required);
    }
 
    public static Properties none() {
-      return new Properties(new LinkedHashMap<>(), List.of());
+      return new Properties(new LinkedHashMap<>());
    }
 
    /** An object made of the properties whose schema resolves to a value. */

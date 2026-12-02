@@ -1,13 +1,14 @@
 package io.github.qa.foundry.domain.proposal;
 
 /**
- * What a proposal delivers and, once approved, its frozen snapshot (P-I2).
+ * The approval of a proposal: the content to approve and, once approved, its
+ * frozen snapshot (P-I2).
  */
-final class Delivery {
+final class Approval {
    private final ProposedContent content;
    private ApprovedSnapshot snapshot;
 
-   Delivery(ProposedContent content) {
+   Approval(ProposedContent content) {
       this.content = content;
    }
 

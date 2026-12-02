@@ -115,8 +115,7 @@ final class OpenApiSchemas {
       SequencedMap<String, SchemaSpec> properties = new LinkedHashMap<>();
       Optional.ofNullable(schema.getProperties()).ifPresent(declared -> declared.forEach(
             (name, property) -> schema(property, Optional.empty()).ifPresent(spec -> properties.put(name, spec))));
-      return new SchemaMembers(new Properties(properties, Optional.ofNullable(schema.getRequired()).orElse(List.of())),
-            schema(schema.getItems(), Optional.empty()));
+      return new SchemaMembers(new Properties(properties), schema(schema.getItems(), Optional.empty()));
    }
 
    private static ExampleValue json(Object value) {
