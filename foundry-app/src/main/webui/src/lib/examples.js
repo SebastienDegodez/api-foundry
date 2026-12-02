@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isMap, isScalar, isSeq, parseDocument, Scalar } from 'yaml';
 
 // The example of one item, as zone 4 of the Review screen previews it: its
 // request and response in the APIExamples file that holds it
@@ -38,6 +38,49 @@ export function exampleSummaries(files, items) {
       .find(found => found !== undefined);
     return [`${item.operation} ${item.itemName}`, example === undefined ? null : summary(example, item.operation)];
   }));
+}
+
+// The summary of an item's example with the values a person is typing in
+// place of the ones it holds (E5.5): zone 4 follows the editor keystroke by
+// keystroke. Each edit is read as the correction will be written: JSON, or
+// text when it is not JSON; an emptied value is left out. Null when no file
+// holds the example.
+export function editedSummary(files, item, edits) {
+  for (const file of files) {
+    const document = readExamples(file.content);
+    const place = ['operations', item.operation, item.itemName];
+    if (document?.getIn(place, true) !== undefined) {
+      Object.entries(edits).forEach(([path, text]) => edit(document, [...place, ...segments(path)], text));
+      return summary(document.getIn(place, true), item.operation);
+    }
+  }
+  return null;
+}
+
+// The names and indexes of a path: request.body.tags[0] → request, body, tags, 0.
+export function segments(path) {
+  return [...path.matchAll(/([^.[\]]+)|\[(\d+)]/g)].map(found => (found[1] ?? Number(found[2])));
+}
+
+const typed = new WeakMap();
+
+function edit(document, path, text) {
+  if (String(text ?? '').trim() === '') {
+    document.deleteIn(path);
+    return;
+  }
+  const value = parsed(text);
+  const node = value !== null && typeof value === 'object' ? document.createNode(value) : new Scalar(value);
+  typed.set(node, text.trim());
+  document.setIn(path, node);
+}
+
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch (notJson) {
+    return text;
+  }
 }
 
 function summary(example, operation) {
@@ -85,8 +128,9 @@ function json(node, indent) {
     const members = node.items.map(member => `${inner}${json(member, inner)}`);
     return members.length === 0 ? '[]' : `[\n${members.join(',\n')}\n${indent}]`;
   }
-  if (isScalar(node) && typeof node.value === 'number' && JSON_NUMBER.test(node.srcToken?.source ?? '')) {
-    return node.srcToken.source;
+  const source = typed.get(node) ?? node?.srcToken?.source ?? '';
+  if (isScalar(node) && typeof node.value === 'number' && JSON_NUMBER.test(source)) {
+    return source;
   }
   return JSON.stringify(isScalar(node) ? node.value : (node ?? null)) ?? 'null';
 }

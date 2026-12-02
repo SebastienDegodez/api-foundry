@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exampleOf, exampleSummaries, exampleSummary } from './examples.js';
+import { editedSummary, exampleOf, exampleSummaries, exampleSummary, segments } from './examples.js';
 
 const files = [{
   path: 'examples/api-pastry-2.0.examples.yaml',
@@ -106,5 +106,29 @@ describe('the summaries of a proposal', () => {
     ]);
     expect(summaries.get('PATCH /pastry/{name} boundary.values price 0.01').status).toBe('200');
     expect(summaries.get('GET /pastry nominal')).toBeNull();
+  });
+});
+
+describe('the preview of an example being edited', () => {
+  const item = { operation: 'PATCH /pastry/{name}', itemName: 'boundary.values price 0.01' };
+
+  it('shows the values typed in place of the ones the file holds, digits kept', () => {
+    const edited = editedSummary(files, item, { 'request.body.price': '0.20', 'request.body.size': 'XL' });
+    expect(edited.requestBody).toContain('"price": 0.20');
+    expect(edited.requestBody).toContain('"size": "XL"');
+    expect(edited.answer).toBe('→ 200');
+  });
+
+  it('leaves out an emptied value and reads a JSON object as an object', () => {
+    const edited = editedSummary(files, item, { 'request.body.price': '', 'request.body.customer': '{"email": "a@b.c"}' });
+    expect(JSON.parse(edited.requestBody)).toEqual({ customer: { email: 'a@b.c' } });
+  });
+
+  it('names the parts of a path, indexes as numbers', () => {
+    expect(segments('response.body[0].tags[2]')).toEqual(['response', 'body', 0, 'tags', 2]);
+  });
+
+  it('shows nothing for an example no file holds', () => {
+    expect(editedSummary(files, { operation: 'GET /x', itemName: 'y' }, {})).toBeNull();
   });
 });

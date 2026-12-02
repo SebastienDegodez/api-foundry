@@ -4,19 +4,25 @@
   // their technique, value origins, trace and decision (zone 3), the preview of
   // the selected example (zone 4), why it is there (zone 5) and the delivery
   // bar (zone 6). Accept, Correct and Reject each run one use case, the same
-  // one as « foundry review accept | correct | reject » (E5.4).
+  // one as « foundry review accept | correct | reject » (E5.4). The editor of an
+  // example asks Foundry at each keystroke what the contract says of the value
+  // typed, shows the refusal under its field and blocks Accept while a value is
+  // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
   import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, originKinds, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
-  import { exampleSummaries } from '../lib/examples.js';
+  import { editedSummary, exampleSummaries } from '../lib/examples.js';
+  import { blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
 
-  let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onApprove,
-    onPreview } = $props();
+  let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
+    onApprove, onPreview } = $props();
 
   let technique = $state(null);
   let selectedKey = $state(null);
   let editing = $state(null);
   let corrections = $state({});
+  let verdicts = $state({});
+  const turns = latestOnly();
   let rejecting = $state(null);
   let reason = $state('');
 
@@ -27,7 +33,12 @@
   let counts = $derived(tally(items));
   let selected = $derived(items.find(item => itemKey(item) === selectedKey) ?? items[0]);
   let summaries = $derived(exampleSummaries(proposal.files, items));
-  let example = $derived(selected ? summaries.get(itemKey(selected)) : null);
+  let example = $derived(selected
+    ? (editing === itemKey(selected)
+      ? editedSummary(proposal.files, selected, changes(selected, corrections))
+      : summaries.get(itemKey(selected)))
+    : null);
+  let editorBlocked = $derived(blocked(verdicts));
 
   $effect(() => {
     if (focusItem && items.some(item => itemKey(item) === focusItem)) {
@@ -48,7 +59,33 @@
   function startEditing(item) {
     rejecting = null;
     editing = itemKey(item);
+    selectedKey = itemKey(item);
     corrections = Object.fromEntries(item.values.map(value => [value.path, value.value]));
+    verdicts = {};
+  }
+
+  // Each keystroke asks Foundry what the contract says of the value typed;
+  // only the answer to the latest keystroke of the field counts.
+  async function check(item, path) {
+    const latest = turns.ask(path);
+    verdicts[path] = CHECKING;
+    try {
+      const answer = await onValidate(item, path, corrections[path]);
+      if (latest()) {
+        verdicts[path] = verdictOf(answer);
+      }
+    } catch (error) {
+      if (latest()) {
+        verdicts[path] = { state: 'refused', messages: [error.message] };
+      }
+    }
+  }
+
+  function verdictText(verdict) {
+    if (verdict.state === 'conforms') {
+      return `✓ ${label('ui.correct.conforms')}`;
+    }
+    return verdict.state === 'checking' ? label('ui.correct.checking') : verdict.messages.join('; ');
   }
 
   function startRejecting(item) {
@@ -57,12 +94,24 @@
     reason = '';
   }
 
+  // Every changed value is corrected, one after the other; a refused one stops
+  // the editor where it is, with Foundry's reason.
   async function saveCorrections(item) {
-    const changed = item.values.filter(value => corrections[value.path] !== value.value);
-    for (const value of changed) {
-      await onDecide('correct', item, { path: value.path, value: corrections[value.path] });
+    for (const [path, value] of Object.entries(changes(item, corrections))) {
+      if (!(await onDecide('correct', item, { path, value }))) {
+        return false;
+      }
     }
     editing = null;
+    return true;
+  }
+
+  // Accept the example as corrected (E5.5): its corrections first, then the
+  // acceptance.
+  async function acceptCorrected(item) {
+    if (await saveCorrections(item)) {
+      await onDecide('accept', item);
+    }
   }
 
   async function reject(item) {
@@ -130,14 +179,14 @@
               <div class="score"><span aria-hidden="true">—</span></div>
               <div class="decision">
                 {#if corrected(item)}<span class="corrected">{label('ui.decision.corrected')}</span>{/if}
-                {#if item.decision === 'pending'}
+                {#if item.decision === 'pending' && editing !== itemKey(item)}
                   <div class="actions">
                     <button type="button" class="primary" onclick={() => onDecide('accept', item)}>
                       {label('ui.accept')}</button>
                     <button type="button" onclick={() => startEditing(item)}>{label('ui.edit')}</button>
                     <button type="button" onclick={() => startRejecting(item)}>{label('ui.reject')}</button>
                   </div>
-                {:else}
+                {:else if item.decision !== 'pending'}
                   <p class="verdict {item.decision}">{decisionText(item)}</p>
                   {#if item.decision === 'rejected' && rejectionReason(item)}
                     <p class="reason">{label('ui.decision.reason', rejectionReason(item))}</p>
@@ -147,15 +196,25 @@
               {#if editing === itemKey(item)}
                 <form class="panel" aria-label={label('ui.correct.heading', item.itemName)}
                   onsubmit={event => { event.preventDefault(); saveCorrections(item); }}>
-                  {#each item.values as value (value.path)}
-                    <label class="field">
-                      <code>{value.path}</code>
-                      <input type="text" bind:value={corrections[value.path]}>
-                    </label>
+                  {#each item.values as value, index (value.path)}
+                    {@const verdict = verdicts[value.path]}
+                    <div class="field" class:refused={verdict?.state === 'refused'}>
+                      <label for="edit-{item.number}-{index}"><code>{value.path}</code></label>
+                      <input id="edit-{item.number}-{index}" type="text" bind:value={corrections[value.path]}
+                        aria-invalid={verdict?.state === 'refused' ? 'true' : 'false'}
+                        aria-describedby={verdict ? `verdict-${item.number}-${index}` : undefined}
+                        oninput={() => check(item, value.path)}>
+                      {#if verdict}
+                        <p id="verdict-{item.number}-{index}" class="conformance {verdict.state}" role="status">
+                          {verdictText(verdict)}</p>
+                      {/if}
+                    </div>
                   {/each}
                   {#if item.values.length === 0}<p class="hint">{label('ui.correct.nothing')}</p>{/if}
                   <div class="actions">
-                    <button type="submit" class="primary">{label('ui.correct.save')}</button>
+                    <button type="button" class="primary" disabled={editorBlocked}
+                      onclick={() => acceptCorrected(item)}>{label('ui.accept')}</button>
+                    <button type="submit" disabled={editorBlocked}>{label('ui.correct.save')}</button>
                     <button type="button" onclick={() => (editing = null)}>{label('ui.cancel')}</button>
                   </div>
                 </form>
@@ -530,6 +589,28 @@
     gap: 0.5rem;
     align-items: center;
     font-size: 0.85rem;
+  }
+  .field label {
+    overflow-wrap: anywhere;
+  }
+  .field.refused input {
+    border-color: var(--rejected);
+    box-shadow: 0 0 0 1px var(--rejected);
+  }
+  .conformance {
+    grid-column: 2;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+  .conformance.conforms {
+    color: var(--accepted);
+  }
+  .conformance.refused {
+    color: var(--rejected);
+    font-weight: 600;
+  }
+  .conformance.checking {
+    color: var(--muted);
   }
   .field input {
     font-family: var(--mono);

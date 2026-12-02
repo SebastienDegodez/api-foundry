@@ -78,18 +78,22 @@ class ExampleEditorJourneyIT {
          Page page = claires.newPage();
          Locator minimum = editing(page, "en");
 
-         minimum.getByLabel("request.body.size").pressSequentially("XL");
+         Locator size = minimum.getByLabel("request.body.size");
+         size.selectText();
+         size.pressSequentially("XL");
 
          Locator field = minimum.locator(".field").filter(new Locator.FilterOptions().setHasText("request.body.size"));
          assertThat(field.locator(".conformance")).hasText("outside the enum S, M, L");
-         assertThat(minimum.getByLabel("request.body.size")).hasAttribute("aria-invalid", "true");
+         assertThat(size).hasAttribute("aria-invalid", "true");
+         assertThat(page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Preview · " + MINIMUM))
+               .locator("pre.example-summary")).containsText("\"size\": \"XL\"");
          assertThat(minimum.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept").setExact(true)))
                .isDisabled();
          assertThat(minimum.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save the correction")))
                .isDisabled();
          screenshot(page, "review-editor-refused");
 
-         minimum.getByLabel("request.body.size").fill("M");
+         size.fill("M");
          assertThat(field.locator(".conformance")).hasText("✓ Conforms to the contract");
          assertThat(minimum.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept").setExact(true)))
                .isEnabled();

@@ -98,7 +98,7 @@ public final class Proposal {
     */
    public synchronized ProposalItemDecided correct(ReviewItemKey key, Correction correction, DecisionStamp stamp,
          ExampleEditing editing) {
-      Verdict corrected = reviewed.correct(key, correction,
+      Verdict corrected = reviewed.correct(key, correction, editing.conformance(),
             files -> editing.corrector().corrected(files, key, correction));
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), new Ruling(corrected, stamp));
    }
@@ -109,7 +109,7 @@ public final class Proposal {
     * proposal does not hold (P-I3) and a value the item does not trace.
     */
    public synchronized ConformanceFindings judge(ReviewItemKey key, ValueEdit edit, ValueConformance conformance) {
-      return new ConformanceFindings(List.of(new ConformanceFinding(ConformanceReason.OUT_OF_CONTRACT, "not judged")));
+      return reviewed.judge(key, edit, conformance);
    }
 
    /**

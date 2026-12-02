@@ -12,6 +12,15 @@ public record CorrectedPath(String text) {
       }
    }
 
+   /**
+    * The value the item traces at this path; refused with
+    * {@link CorrectedValueNotTraced} when it traces none.
+    */
+   ValueProvenance tracedIn(ItemValues traced) {
+      return traced.values().stream().filter(this::names).findFirst()
+            .orElseThrow(() -> new CorrectedValueNotTraced(text));
+   }
+
    boolean names(ValueProvenance traced) {
       return traced.path().equals(text);
    }

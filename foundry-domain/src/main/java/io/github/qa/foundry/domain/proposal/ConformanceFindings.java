@@ -22,6 +22,16 @@ public record ConformanceFindings(List<ConformanceFinding> findings) {
       return findings.isEmpty();
    }
 
+   /**
+    * Refuses a correction at that path with {@link CorrectedValueOutOfContract}
+    * unless the value conforms.
+    */
+   void requireConforming(CorrectedPath path) {
+      if (!conforms()) {
+         throw new CorrectedValueOutOfContract(path.text(), this);
+      }
+   }
+
    public Stream<ConformanceFinding> stream() {
       return findings.stream();
    }

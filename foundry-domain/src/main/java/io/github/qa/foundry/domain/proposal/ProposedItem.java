@@ -23,6 +23,14 @@ record ProposedItem(ReviewItemKey key, ProposedChange change) {
       return correction.reasonFrom(change.provenance().traced());
    }
 
+   /**
+    * Refused with {@link CorrectedValueNotTraced} when the item traces no value at
+    * that path.
+    */
+   void requireTraced(CorrectedPath path) {
+      path.tracedIn(change.provenance().traced());
+   }
+
    void describeTo(ProposalDescription description, Decision decision) {
       description.item(key, change.provenance(), decision);
       description.change(key, change.severity());

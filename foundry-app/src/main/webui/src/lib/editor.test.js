@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { blocked, changes, CHECKING, latestOnly, verdictOf } from './editor.js';
+
+const item = {
+  values: [
+    { path: 'request.body.price', value: '0.01' },
+    { path: 'request.body.size', value: '"S"' },
+    { path: 'request.body.name', value: '"Eclair"' }
+  ]
+};
+
+describe('the example editor', () => {
+  it('corrects only the values the person changed', () => {
+    expect(changes(item, { 'request.body.price': '0.10', 'request.body.size': '"S"', 'request.body.name': '' }))
+      .toEqual({ 'request.body.price': '0.10', 'request.body.name': '' });
+  });
+
+  it('reads the answer of Foundry as the verdict of the field', () => {
+    expect(verdictOf({ conforms: true, findings: [] })).toEqual({ state: 'conforms', messages: [] });
+    expect(verdictOf({ conforms: false, findings: [{ reason: 'OutOfEnum', message: 'outside the enum S, M, L' }] }))
+      .toEqual({ state: 'refused', messages: ['outside the enum S, M, L'] });
+  });
+
+  it('blocks saving and accepting while a value is refused or not checked yet', () => {
+    expect(blocked({})).toBe(false);
+    expect(blocked({ 'request.body.price': verdictOf({ conforms: true, findings: [] }) })).toBe(false);
+    expect(blocked({ 'request.body.price': CHECKING })).toBe(true);
+    expect(blocked({ 'request.body.size': verdictOf({ conforms: false, findings: [{ message: 'x' }] }) })).toBe(true);
+  });
+
+  it('keeps only the answer to the latest keystroke of a field', () => {
+    const turns = latestOnly();
+    const first = turns.ask('request.body.size');
+    const other = turns.ask('request.body.price');
+    const second = turns.ask('request.body.size');
+    expect(first()).toBe(false);
+    expect(second()).toBe(true);
+    expect(other()).toBe(true);
+  });
+});
