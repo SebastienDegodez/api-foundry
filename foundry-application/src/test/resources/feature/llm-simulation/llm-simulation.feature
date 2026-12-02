@@ -3,9 +3,9 @@ Feature: Simuler le LLM de son application avec des APIExamples
 
   Karim, développeur de l'Order API, obtient des APIExamples pour chaque opération du contrat d'une API compatible
   OpenAI, que Microcks sert à la place du modèle, afin de tester son application qui appelle un LLM de façon
-  reproductible et sans payer chaque appel au modèle (story #83, EP-001-S09). La conformité de chaque exemple à son
-  schéma, la validité v1alpha1 et l'import dans Microcks sont prouvés sur le contrat de référence par les tests
-  d'intégration de foundry-app.
+  reproductible et sans payer chaque appel au modèle (story #83, EP-001-S09). Ce que le LLM simulé répond est prouvé
+  sur le contrat de référence par les tests d'intégration de foundry-app, en appelant Microcks après l'import des
+  exemples générés : chaque réponse servie est conforme au schéma du contrat.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Karim obtient un exemple nominal pour chaque opération du contrat compatible OpenAI

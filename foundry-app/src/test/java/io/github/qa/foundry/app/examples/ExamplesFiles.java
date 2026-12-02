@@ -55,32 +55,41 @@ final class ExamplesFiles {
     * content has no body to check and is left out.
     */
    static Map<String, List<Error>> responseSchemaErrors(String examplesFile, String openApiContract) {
-      JsonNode contract = YAML.readTree(openApiContract);
       Map<String, List<Error>> errors = new LinkedHashMap<>();
       for (Map.Entry<String, JsonNode> operation : YAML.readTree(examplesFile).path("operations").properties()) {
-         String[] verbAndPath = operation.getKey().split(" ", 2);
          for (Map.Entry<String, JsonNode> example : operation.getValue().properties()) {
             JsonNode response = example.getValue().path("response");
             if (!response.has("mediaType")) {
                continue;
             }
-            JsonNode declared = resolved(contract,
-                  contract.path("paths").path(verbAndPath[1]).path(verbAndPath[0].toLowerCase(Locale.ROOT))
-                        .path("responses").path(response.path("status").asString()));
-            JsonNode schemaNode = declared.path("content").path(response.path("mediaType").asString()).path("schema");
-            String key = operation.getKey() + " " + example.getKey();
-            if (schemaNode.isMissingNode()) {
-               throw new AssertionError(
-                     "no response schema in the contract for " + key + " status " + response.path("status").asString());
-            }
-            ObjectNode rootedSchema = (ObjectNode) schemaNode.deepCopy();
-            rootedSchema.set("components", contract.path("components"));
             JsonNode body = response.path("body");
-            JsonNode instance = body.isString() ? JSON.readTree(body.asString()) : body;
-            errors.put(key, SCHEMAS.getSchema(rootedSchema).validate(instance));
+            errors.put(operation.getKey() + " " + example.getKey(),
+                  responseSchemaErrors(openApiContract, operation.getKey(), response.path("status").asString(),
+                        response.path("mediaType").asString(), body.isString() ? body.asString() : body.toString()));
          }
       }
       return errors;
+   }
+
+   /**
+    * The errors of one response body (JSON text) against the response schema the
+    * OpenAPI contract declares for an operation ({@code VERB /path}), a status and
+    * a media type.
+    */
+   static List<Error> responseSchemaErrors(String openApiContract, String operation, String status, String mediaType,
+         String body) {
+      JsonNode contract = YAML.readTree(openApiContract);
+      String[] verbAndPath = operation.split(" ", 2);
+      JsonNode declared = resolved(contract, contract.path("paths").path(verbAndPath[1])
+            .path(verbAndPath[0].toLowerCase(Locale.ROOT)).path("responses").path(status));
+      JsonNode schemaNode = declared.path("content").path(mediaType).path("schema");
+      if (schemaNode.isMissingNode()) {
+         throw new AssertionError(
+               "no " + mediaType + " response schema in the contract for " + operation + " status " + status);
+      }
+      ObjectNode rootedSchema = (ObjectNode) schemaNode.deepCopy();
+      rootedSchema.set("components", contract.path("components"));
+      return SCHEMAS.getSchema(rootedSchema).validate(JSON.readTree(body));
    }
 
    /**
