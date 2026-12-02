@@ -1,6 +1,6 @@
 # Tactical design — Test design
 
-Context: Test design (`design`, Core). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/design.md](../domain/event-model/design.md).
+Context: Test design (`design`, Core). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/design.md](../domain/event-model/design.md), an index of the features (one folder each).
 
 Test design is a pure, deterministic domain: the same contract gives the same examples and the same file bytes (E1.7, CONTRIBUTING.md § Domain changes). No identity changes state here, so the context holds **no aggregate and no repository**.
 
@@ -24,7 +24,9 @@ A `GenerateExamples` that selects no technique selects the standard techniques, 
 
 `LoadAlgorithmCatalog` runs once, when Foundry starts: the composition root asks it for the `AlgorithmCatalog` that `GenerateExamples` uses. A duplicate `(identifier, version)` refuses it with `DuplicateAlgorithm` and Foundry does not start (§8, story #12 AC-04).
 
-### Examples from Gherkin (story #18)
+### Examples from Gherkin
+
+Event model: [Gherkin scenarios](../domain/event-model/gherkin-scenarios/README.md).
 
 `GenerateExamplesFromScenarios` takes the contract and the team's feature documents (`FeatureDocument`: the repository path, `features/pastry.feature`, and the text). It asks Team context for the generation settings and for the section `gherkin` of `.foundry/mappings.yaml` (`RetrieveGherkinMappings`, [teamcontext.md](teamcontext.md) § Published contract), translates the published mappings into its own `ScenarioMappings`, reads the scenarios of each feature (`ScenarioReader`) and links each scenario to an operation (`ScenarioLinker`). For each link whose operation the contract declares, `ScenarioExampleDesigner` designs one example per row of the scenario's `Examples` tables (one example for a scenario without table), with the `ValueResolution` of the team space plus one more source: `GherkinValues` of rank 2 holding that row's values and the pattern's parameters (`with`, § Domain service). The `.feature` files are only read, never written (AC-01).
 
@@ -90,7 +92,9 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 
 The technique cannot be written inside the APIExamples file: `v1alpha1` forbids extra properties on an example, its request and its response. It is carried by the prefix of the example name in the file (§ Example names) and by the review item's provenance in Proposal and decision, where the review shows it with its algorithm (story #23 AC-01, story #10 AC-01, story #12 AC-01, AC-02).
 
-## Algorithm catalogue (story #12)
+## Algorithm catalogue
+
+Event model: [boundary values and equivalence partitions](../domain/event-model/boundary-values-and-partitions/README.md).
 
 `AlgorithmCatalog` is built once at start-up and never changes while Foundry runs, so it is a first-class collection made by a factory, not an aggregate. It is the Read Model `LoadAlgorithmCatalog` answers, and `GenerateExamples` reads it.
 
@@ -121,7 +125,9 @@ The technique cannot be written inside the APIExamples file: `v1alpha1` forbids 
 
 Objects and arrays are composed by the designer, not by a source: an object without a value of its own is made of its properties' values, an array of its items' values. In complete mode a declared example of an object is taken whole (story #23 behaviour, bytes unchanged). In required-only mode (`ExamplesMode`, E1.16) an object is always composed from its required properties only, each taking the member of the enclosing declared example as its contract value; an object that requires nothing gives `{}` and a `ValueNote` `NoRequiredField`. Splitting a declared example into members reads its JSON text inside the domain (`JsonText`), with no library.
 
-### Declared errors and negatives (story #10)
+### Declared errors and negatives
+
+Event model: [declared errors and constraint negatives](../domain/event-model/declared-errors/README.md).
 
 - **Error response:** a declared response whose status is three digits starting with `4` or `5`. `default` and ranges (`4XX`) are not error responses: they have no status an example can reproduce.
 - **Validation error response:** the first declared `400`, else the first declared `422`. The invalid values of `boundary.values` and `equivalence.partitions` (#12) take the same response (PRD §8).
@@ -130,7 +136,9 @@ Objects and arrays are composed by the designer, not by a source: an object with
 - **Absence:** an operation without error response gets no `declared-error` and no `constraint-negative` example, and one `DesignNotice` `NoDeclaredErrorResponse` (AC-03). An operation with constraints but no validation error response gets no negative.
 - **Out of this story:** constraints of the request parameters (their location and `required` flag are not read yet); `minimum`, `maximum` and lengths are varied by `boundary.values` (#12), not violated by negatives.
 
-### OpenAI-compatible contracts and streaming (story #83)
+### OpenAI-compatible contracts and streaming
+
+Event model: [LLM simulation](../domain/event-model/llm-simulation/README.md).
 
 An OpenAI-compatible contract (chat completions, embeddings, models: the whole contract provided, PRD §14) is an OpenAPI 3.x contract like any other: `GenerateExamples` reads it with the same `ContractReader` and designs it with the same techniques; no technique is specific to a model provider (E1.4).
 

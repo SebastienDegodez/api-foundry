@@ -1,0 +1,42 @@
+# Nominal examples
+
+A person asks for the examples of a contract and gets one nominal example per operation, submitted for review.
+
+Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md). Tactical design: [design.md](../../../architecture/design.md) § Use cases. PRD: E1.1, E1.5.
+
+```mermaid
+timeline
+  title Nominal examples
+  section Command
+    GenerateExamples : submits the examples for review
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : read in Proposal and decision
+```
+
+## Generate nominal examples
+
+Trigger: a person asks for the examples of the loaded contract. The caller creates the proposal identifier.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
+
+`GenerateExamples` designs one nominal example per operation and writes them into one APIExamples `v1alpha1` file. It submits that file as a `SubmittedFile`, and one `ReviewItemDraft` per example, through `SubmitProposal` ([Submit a proposal](../proposal-review/README.md#submit-a-proposal)), with the `ProposalId` it received. The `Proposal` aggregate raises `ProposalSubmitted`.
+
+Before designing, it asks Team context for the team's generation settings; without a seed it is refused with `SeedMissing` ([team space](../team-space/README.md#generate-with-the-teams-seed), [value resolution](../value-resolution/README.md)).
+
+Refusals: the contract refusals of [Inspect a contract](../contract-inspection/README.md#inspect-a-contract) (`ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation`, HTTP 422). No proposal is submitted.
+
+Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).
+
+The same command, with the same fields, also designs [declared errors and negatives](../declared-errors/README.md), [boundary values and partitions](../boundary-values-and-partitions/README.md) (with `Techniques`) and the examples of an [OpenAI-compatible contract](../llm-simulation/README.md); its values follow the [value resolution](../value-resolution/README.md) and the [team dictionaries](../team-dictionaries/README.md).
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Generate nominal examples | #23 AC-01 |
