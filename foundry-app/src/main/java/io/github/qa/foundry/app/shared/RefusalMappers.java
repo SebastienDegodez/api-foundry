@@ -9,6 +9,7 @@ import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
 import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
+import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -72,6 +73,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> examplesModeNotSupported(ExamplesModeNotSupported refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "ExamplesModeNotSupported", refusal.mode()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> dictionaryNotReadable(DictionaryNotReadable refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "DictionaryNotReadable", refusal.name().value()));
    }
 
    @ServerExceptionMapper

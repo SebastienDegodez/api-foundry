@@ -108,3 +108,29 @@ Trigger: Test design, through the open host service `application.teamcontext.api
 A team space without `.foundry/mappings.yaml`, or without its section `gherkin`, has no mapping: its scenarios link by tag only.
 
 Observed: through Test design's `ProposalReview.Items[].Scenario` and `ScenarioCoverage` (slices D4, D5).
+
+## Story #55 — the team's dictionaries
+
+```mermaid
+timeline
+  title Team context — story #55
+  section Command
+    RetrieveGenerationSettings : Query from Test design, raises no event
+  section Event
+    none : Team context records nothing
+  section Read Model
+    GenerationSettings : with the content of the team's dictionaries
+```
+
+### Slice T4 (extended) — Give a generation its dictionaries (AC-01, AC-02; E1.1)
+
+Same trigger as T4. `RetrieveGenerationSettings` reads the `.csv`, `.yaml` and `.yml` files of `.foundry/dictionaries/` of the caller's team space, in file-name order, every time it is asked: a dictionary changed in the repository is read by the next generation.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveGenerationSettings` | `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `GenerationSettings` | `Seed: Seed`, `Examples: ExamplesMode`, `Language: one of fr \| en`, `Dictionaries: list of DictionaryValues (Name: text, Field: text, Values: list of text)` |
+
+Refusals: as T4, plus `DictionaryNotReadable` (`Name: text`) for a dictionary without targeted field, without value, or of another shape than one CSV column or one YAML key holding a list. None changes state or raises an event.
+
+Observed: `GenerationSettings.Dictionaries` (AC-01: `pastry-names.csv`, field `name`, Millefeuille, Eclair, Paris-Brest; AC-02: the values of the file as it is now); the `DictionaryNotReadable` error result and its `Name`.

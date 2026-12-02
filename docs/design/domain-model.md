@@ -9,7 +9,8 @@
 > Story #12 made the algorithm catalogue of the design techniques real (`AlgorithmCatalog`, `AlgorithmRef`, rule R6 in `ArchitectureTest`).
 > Story #32 made the Team context real for the team configuration (seed, PR language) and the dictionary names, and the
 > `TeamSpaceId` partition with its OIDC identity: decided in [teamcontext.md](../architecture/teamcontext.md) and
-> [context-map.md](../architecture/context-map.md) § Team spaces and identity.
+> [context-map.md](../architecture/context-map.md) § Team spaces and identity. Story #55 made the dictionary values real
+> (rank 3 of §9): decided in [teamcontext.md](../architecture/teamcontext.md) and [design.md](../architecture/design.md).
 
 Subdomains, bounded contexts, aggregates, commands, queries, events, and extension points derived from [PRD.md](../PRD.md).
 Every element cites the PRD requirement (`E1.x`…`E5.x`) or section (`§`) it serves; the PRD prevails if they disagree.
@@ -50,7 +51,7 @@ Contexts follow language and invariants, not screens (§19).
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23: revision, file change, reason, automatic decision, pre-delivery check | T1 |
 | Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Exchange, flow, binding, path template, observed case, unbound traffic | T2 |
 | Contract governance | `contract` | Supporting | `ManagedApi` | Contract revision, primary and secondary source, audit finding, rule level, breaking change, minimal patch | T1 |
-| Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names. Proposed: dictionary values, memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
+| Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Proposed: memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
 | Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
 | Team spaces | `space` | Generic | `TeamSpace`; `AiProviderCatalog` (T4) | Team space, export token, enabled AI provider, retention | T1 (minimal) |
 | Coverage | `coverage` | Generic | None: projections | Coverage by operation, by technique, by transition | T1 (CLI report), T5 (UI) |

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The operations of a contract, in contract order: at least one, and no
@@ -31,6 +32,10 @@ public final class ContractOperations {
 
    List<OperationKey> keys() {
       return operations.stream().map(ContractOperation::operation).toList();
+   }
+
+   Stream<String> fieldNames() {
+      return operations.stream().flatMap(operation -> operation.spec().fieldNames());
    }
 
    ExampleDesign design(Function<ContractOperation, ExampleDesign> techniques) {

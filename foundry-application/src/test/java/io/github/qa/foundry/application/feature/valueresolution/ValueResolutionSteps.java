@@ -78,6 +78,12 @@ public class ValueResolutionSteps {
       prepare(ValueContracts.pastry(example, minimum, maximum, List.of()));
    }
 
+   // S1 — the dictionary half of AC-01 (story #55 makes rank 3 real)
+   @Given("^le dictionnaire « ([^»]+) » de l'équipe de Karim donne ([\\d.]+) pour « ([^»]+) »$")
+   public void karimsTeamDictionaryGivesTheValueFor(String dictionary, String value, String field) {
+      teamFolder.addDictionary(KARIM_TEAM, dictionary, field, List.of(value));
+   }
+
    @When("Karim génère")
    public void karimGenerates() {
       review = generate("value-resolution-1");

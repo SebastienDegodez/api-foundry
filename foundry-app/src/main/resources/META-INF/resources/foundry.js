@@ -1,12 +1,12 @@
-// Web page of stories #23, #32, #10, #12, #16 and #83: show the caller's team
-// space, load a contract, pick the techniques, generate the examples, show each
-// value with its origin, read what is not covered and the notices of the design
-// (an operation without declared error, a stream the contract does not
-// describe), accept them, approve the proposal and download the ZIP. No business
-// rule here: every decision is the HTTP resources'. Story #30: the page speaks
-// the language its user chose in the top bar (remembered by the browser), reads
-// its labels from the message files through /api/messages and asks every answer
-// in it.
+// Web page of stories #23, #32, #10, #12, #16, #55 and #83: show the caller's
+// team space, load a contract, pick the techniques, generate the examples, show
+// each value with its origin, read the notes on the whole proposal (an unused
+// dictionary), what is not covered and the notices of the design (an operation
+// without declared error, a stream the contract does not describe), accept
+// them, approve the proposal and download the ZIP. No business rule here: every
+// decision is the HTTP resources'. Story #30: the page speaks the language its
+// user chose in the top bar (remembered by the browser), reads its labels from
+// the message files through /api/messages and asks every answer in it.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
@@ -19,6 +19,7 @@ const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
 const refusal = document.getElementById('refusal');
 const teamSpace = document.getElementById('team-space');
+const proposalNotes = document.getElementById('proposal-notes');
 let teamSpaceSettings = null;
 const languageSelect = document.getElementById('language');
 const LANGUAGE_KEY = 'foundry.language';
@@ -119,6 +120,12 @@ function show(proposal) {
       decision.textContent = label(`ui.decision.${item.decision}`);
       line.append(decision);
     }
+    return line;
+  }));
+  proposalNotes.replaceChildren(...proposal.notes.map(note => {
+    const line = document.createElement('li');
+    line.className = 'note';
+    line.textContent = label(`ui.proposalNote.${note.reason}`, ...note.parameters);
     return line;
   }));
   uncovered.replaceChildren(...proposal.uncovered.map(gap => {

@@ -1,33 +1,29 @@
 package io.github.qa.foundry.domain.proposal;
 
-import java.util.List;
-
 /**
- * The content of a proposal under review: the items a person decides on, its
- * approval once every item is decided (P-I1, P-I2), and the notices of its
- * producer.
+ * The content of a proposal under review: what a person reviews, its items, the
+ * notes and notices of its producer, and its approval once every item is
+ * decided (P-I1, P-I2).
  */
 final class ReviewedContent {
-   private final ReviewItems items;
+   private final ReviewMaterial material;
    private final Approval approval;
-   private final List<Notice> notices;
 
-   ReviewedContent(ReviewItems items, Approval approval, List<Notice> notices) {
-      this.items = items;
+   ReviewedContent(ReviewMaterial material, Approval approval) {
+      this.material = material;
       this.approval = approval;
-      this.notices = List.copyOf(notices);
    }
 
    int pendingCount() {
-      return items.pendingCount();
+      return material.pendingCount();
    }
 
    void accept(ReviewItemKey key) {
-      items.accept(key);
+      material.accept(key);
    }
 
    void approve() {
-      int pending = items.pendingCount();
+      int pending = material.pendingCount();
       if (pending > 0) {
          throw new ApprovalRefused(pending);
       }
@@ -40,7 +36,6 @@ final class ReviewedContent {
 
    void describeTo(ProposalDescription description) {
       approval.describeTo(description);
-      items.describeTo(description);
-      notices.forEach(description::notice);
+      material.describeTo(description);
    }
 }

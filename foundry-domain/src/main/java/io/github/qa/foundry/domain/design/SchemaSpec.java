@@ -1,8 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 /**
  * What the techniques read to resolve a value, to vary it and to violate a
@@ -13,6 +13,12 @@ public record SchemaSpec(DeclaredValues declared, SchemaStructure structure, Sch
    /** A schema that declares no constraint on its values. */
    public SchemaSpec(DeclaredValues declared, SchemaStructure structure) {
       this(declared, structure, SchemaConstraints.none());
+   }
+
+   /** The names of its properties and of its items' properties, at any depth. */
+   Stream<String> fieldNames() {
+      SchemaMembers members = structure.members();
+      return Stream.concat(members.properties().fieldNames(), members.items().stream().flatMap(SchemaSpec::fieldNames));
    }
 
    /**

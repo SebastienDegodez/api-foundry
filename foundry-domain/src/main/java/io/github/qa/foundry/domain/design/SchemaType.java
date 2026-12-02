@@ -1,7 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -12,10 +13,15 @@ public record SchemaType(String name, String format) {
    private static final String OBJECT = "object";
    private static final String ARRAY = "array";
    private static final String STRING = "string";
+   private static final String INTEGER = "integer";
+   private static final String NUMBER = "number";
+   private static final String BOOLEAN = "boolean";
+   private static final Pattern INTEGER_TEXT = Pattern.compile("-?(0|[1-9][0-9]*)");
+   private static final Pattern NUMBER_TEXT = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
+   private static final Pattern BOOLEAN_TEXT = Pattern.compile("true|false");
    /** A value of another JSON type, per declared type (E1.17). */
-   private static final Map<String, String> OTHER_TYPE = Map.of(STRING, "12345", "integer", "\"not-an-integer\"",
-         "number", "\"not-a-number\"", "boolean", "\"not-a-boolean\"", OBJECT, "\"not-an-object\"", ARRAY,
-         "\"not-an-array\"");
+   private static final Map<String, String> OTHER_TYPE = Map.of(STRING, "12345", INTEGER, "\"not-an-integer\"", NUMBER,
+         "\"not-a-number\"", BOOLEAN, "\"not-a-boolean\"", OBJECT, "\"not-an-object\"", ARRAY, "\"not-an-array\"");
    /** An invalid value, per format that has one. */
    private static final Map<String, String> INVALID_FORMAT = Map.of("email", "\"claire.martin\"", "date",
          "\"not-a-date\"", "date-time", "\"not-a-date-time\"", "uuid", "\"not-a-uuid\"", "uri", "\"not a uri\"", "ipv4",
@@ -38,12 +44,34 @@ public record SchemaType(String name, String format) {
       return name == null || STRING.equals(name);
    }
 
+   /**
+    * A text value of this type as JSON: any text for a string or an untyped
+    * schema, a JSON integer, number or boolean for those types; none for an
+    * object, an array or a text that is no value of the type.
+    */
+   Optional<String> literal(String text) {
+      if (isText()) {
+         return Optional.of(JsonText.quoted(text));
+      }
+      return Optional.ofNullable(scalarPattern()).filter(pattern -> pattern.matcher(text).matches())
+            .map(pattern -> text);
+   }
+
+   private Pattern scalarPattern() {
+      return switch (name) {
+         case INTEGER -> INTEGER_TEXT;
+         case NUMBER -> NUMBER_TEXT;
+         case BOOLEAN -> BOOLEAN_TEXT;
+         default -> null;
+      };
+   }
+
    boolean isBoolean() {
-      return "boolean".equals(name);
+      return BOOLEAN.equals(name);
    }
 
    boolean isNumeric() {
-      return "integer".equals(name) || "number".equals(name);
+      return INTEGER.equals(name) || NUMBER.equals(name);
    }
 
    /**

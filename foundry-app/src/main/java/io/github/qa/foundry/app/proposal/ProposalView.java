@@ -11,11 +11,11 @@ import java.util.Optional;
 import java.util.Locale;
 
 /**
- * A proposal under review as JSON: what it could not cover, and its notices in
- * the request's language.
+ * A proposal under review as JSON: what it could not cover, its notices in the
+ * request's language and the notes on the proposal as a whole.
  */
 public record ProposalView(String proposalId, List<FileView> files, List<ItemView> items, List<GapView> uncovered,
-      int pendingCount, boolean approved, List<NoticeView> notices) {
+      int pendingCount, boolean approved, List<NoticeView> notices, List<NoteOnProposalView> notes) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -62,12 +62,17 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    public record NoticeView(String operation, String reason, String message) {
    }
 
+   /** A note on the proposal as a whole: its reason and its parameters. */
+   public record NoteOnProposalView(String reason, List<String> parameters) {
+   }
+
    static ProposalView of(ProposalReview review, HttpHeaders headers) {
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
             review.items().stream().map(ProposalView::item).toList(),
             review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
-            review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList());
+            review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList(),
+            review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList());
    }
 
    private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {

@@ -6,6 +6,7 @@ import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
+import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +24,7 @@ public final class InMemoryTeamFolder implements TeamFolder {
 
    private final Map<TeamSpaceId, TeamConfiguration> configurations = new HashMap<>();
    private final Map<TeamSpaceId, List<DictionaryName>> dictionaries = new HashMap<>();
+   private final Map<TeamSpaceId, List<TeamDictionary>> contents = new HashMap<>();
 
    /** A team space whose configuration holds this seed. */
    public void configure(TeamSpaceId teamSpaceId, String seed) {
@@ -43,6 +45,22 @@ public final class InMemoryTeamFolder implements TeamFolder {
       dictionaries.computeIfAbsent(teamSpaceId, space -> new ArrayList<>()).add(new DictionaryName(name));
    }
 
+   /** A dictionary of the team space targeting this field with these values. */
+   public void addDictionary(TeamSpaceId teamSpaceId, String name, String field, List<String> values) {
+      addDictionary(teamSpaceId, name);
+      contents.computeIfAbsent(teamSpaceId, space -> new ArrayList<>())
+            .add(new TeamDictionary(new DictionaryName(name), field, values));
+   }
+
+   /** The team changes one value of a dictionary in its repository. */
+   public void replaceDictionaryValue(TeamSpaceId teamSpaceId, String name, String before, String after) {
+      contents.get(teamSpaceId)
+            .replaceAll(dictionary -> dictionary.name().equals(new DictionaryName(name))
+                  ? new TeamDictionary(dictionary.name(), dictionary.field(),
+                        dictionary.values().stream().map(value -> value.equals(before) ? after : value).toList())
+                  : dictionary);
+   }
+
    @Override
    public TeamConfiguration configuration(TeamSpaceId teamSpaceId) {
       return configurations.getOrDefault(teamSpaceId, new TeamConfiguration(Optional.empty(), FRENCH));
@@ -51,5 +69,10 @@ public final class InMemoryTeamFolder implements TeamFolder {
    @Override
    public List<DictionaryName> dictionaries(TeamSpaceId teamSpaceId) {
       return List.copyOf(dictionaries.getOrDefault(teamSpaceId, List.of()));
+   }
+
+   @Override
+   public List<TeamDictionary> readDictionaries(TeamSpaceId teamSpaceId) {
+      return List.copyOf(contents.getOrDefault(teamSpaceId, List.of()));
    }
 }

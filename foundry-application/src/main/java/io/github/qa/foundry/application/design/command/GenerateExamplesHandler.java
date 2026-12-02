@@ -18,6 +18,7 @@ import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.domain.design.ExampleDesign;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.RestContract;
+import io.github.qa.foundry.domain.design.TeamDictionaries;
 import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -25,13 +26,15 @@ import java.util.List;
 
 /**
  * Handles {@link GenerateExamples}: requires the team space's generation
- * settings (seed, E1.7; examples mode, E1.16; language), reads the contract,
- * designs its examples with the selected techniques, each one taken from the
- * algorithm catalogue, and the value resolution of PRD §9, its generators
- * drawing from the {@link DrawSource} port keyed by the seed, writes them as
- * the API's APIExamples file and submits the file, one review item per example
- * with its values and their origins (E1.8), what no technique could cover and
- * the design notices as a proposal.
+ * settings (seed, E1.7; examples mode, E1.16; language; dictionaries, E1.1),
+ * reads the contract, designs its examples with the selected techniques, each
+ * one taken from the algorithm catalogue, and the value resolution of PRD §9,
+ * the team's dictionaries at rank 3 and its generators drawing from the
+ * {@link DrawSource} port keyed by the seed, writes them as the API's
+ * APIExamples file and submits the file, one review item per example with its
+ * values and their origins (E1.8), what no technique could cover, the design
+ * notices and a note for each dictionary whose field the contract lacks
+ * ({@code UnusedDictionary}, story #55) as a proposal.
  */
 public final class GenerateExamplesHandler {
    private final RetrieveGenerationSettingsHandler retrieveSettings;
@@ -56,8 +59,9 @@ public final class GenerateExamplesHandler {
       GenerationSettings settings = retrieveSettings.handle(new RetrieveGenerationSettings(command.teamSpaceId()));
       RestContract contract = contractReader.read(command.contract());
       ApiIdentity api = contract.api();
-      ExampleDesign design = catalog.designerFor(command.techniques()).design(contract,
-            ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws));
+      TeamDictionaries dictionaries = TeamDictionaryDrafts.dictionaries(settings, draws);
+      ExampleDesign design = catalog.designerFor(command.techniques()).design(contract, ValueResolution
+            .of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws).with(dictionaries));
       ApiSlug slug = ApiSlug.of(api);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
             apiExamplesWriter.write(api, design.examples()));
@@ -65,7 +69,8 @@ public final class GenerateExamplesHandler {
             new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(), api.version().value(),
                   slug.value(), List.of(file), design.examples().stream().map(ExampleDrafts::draft).toList(),
                   design.gaps().stream().map(GenerateExamplesHandler::draft).toList(),
-                  design.notices().stream().map(GenerateExamplesHandler::notice).toList()));
+                  design.notices().stream().map(GenerateExamplesHandler::notice).toList(),
+                  TeamDictionaryDrafts.unusedIn(dictionaries, contract)));
    }
 
    private static CoverageGapDraft draft(CoverageGap gap) {

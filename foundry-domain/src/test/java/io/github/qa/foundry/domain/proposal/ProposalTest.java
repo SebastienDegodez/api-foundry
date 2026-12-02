@@ -29,6 +29,25 @@ class ProposalTest {
          new CoverageReport(List.of()));
 
    @Test
+   void tellsTheNotesItsProducerReportsAboutTheWholeProposal() {
+      List<String> parameters = new ArrayList<>(List.of("vat-numbers.yaml", "vatNumber"));
+      ProposalNote unused = new ProposalNote("UnusedDictionary", parameters);
+      parameters.clear();
+      Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE, CONTENT, List.of(pending(READ_PASTRY)), List.of(),
+            List.of(unused));
+
+      List<ProposalNote> told = new ArrayList<>();
+      proposal.describeTo(new ProposalDescription() {
+         @Override
+         public void notes(List<ProposalNote> notes) {
+            told.addAll(notes);
+         }
+      });
+
+      assertEquals(List.of(new ProposalNote("UnusedDictionary", List.of("vat-numbers.yaml", "vatNumber"))), told);
+   }
+
+   @Test
    void refusesASubmissionWhoseItemsRepeatAKey() {
       DuplicateReviewItem refusal = assertThrows(DuplicateReviewItem.class,
             () -> submit(pending(LIST_PASTRIES), pending(READ_PASTRY), pending(READ_PASTRY)));

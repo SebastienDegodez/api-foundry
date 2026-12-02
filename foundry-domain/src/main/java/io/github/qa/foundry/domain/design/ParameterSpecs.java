@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,6 +18,11 @@ public final class ParameterSpecs {
 
    public static ParameterSpecs none() {
       return new ParameterSpecs(new LinkedHashMap<>());
+   }
+
+   Stream<String> fieldNames() {
+      return parameters.entrySet().stream()
+            .flatMap(parameter -> Stream.concat(Stream.of(parameter.getKey()), parameter.getValue().fieldNames()));
    }
 
    /**

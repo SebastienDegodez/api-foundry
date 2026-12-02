@@ -9,6 +9,7 @@ Feature: Valeurs réalistes résolues dans l'ordre du §9 et tracées à leur or
   Scenario: S1_Karim obtient le prix déclaré par le contrat plutôt qu'un prix généré, avec l'origine « contrat »
     Given l'équipe de Karim a la graine 4211
     And l'API Pastry 2.0 où « lire une pâtisserie » répond un « price » d'exemple 4.4, compris entre 0.01 et 999.99
+    And le dictionnaire « prices.csv » de l'équipe de Karim donne 9.90 pour « price »
     When Karim génère
     Then « price » vaut 4.4 dans l'exemple de « lire une pâtisserie »
     And l'origine affichée de « price » est « contrat »

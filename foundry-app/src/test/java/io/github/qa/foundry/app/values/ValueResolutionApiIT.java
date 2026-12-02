@@ -26,7 +26,9 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * of formats, patterns and bounds, the YAML writer of the examples file and the
  * {@code examples} key of {@code .foundry/config.yaml}. Their Gherkin scenarios
  * run at the use-case level in foundry-application. Team spaces are under
- * src/test/resources/team-spaces/.
+ * src/test/resources/team-spaces/; S2 has no dictionary (« sans exemple ni
+ * dictionnaire », story #16 example 2), so it runs in no-dictionary-team since
+ * payments-team's iban-fr.csv feeds rank 3 (story #55).
  */
 @QuarkusTest
 class ValueResolutionApiIT {
@@ -38,7 +40,7 @@ class ValueResolutionApiIT {
    // S2_Karim obtient sans IA un email example.com et un IBAN à clé valide des
    // générateurs — AC-02, every format of the written file
    @Test
-   @TestSecurity(user = "karim", roles = "payments-team")
+   @TestSecurity(user = "karim", roles = "no-dictionary-team")
    void S2_theWrittenFileHoldsAValueOfEachDeclaredFormatPatternAndRange() {
       JsonNode order = body(examplesFile(generate(ORDER)), "POST /orders", "request");
 
@@ -60,7 +62,7 @@ class ValueResolutionApiIT {
 
    // S2 — AC-02, the origin each value cites in the review
    @Test
-   @TestSecurity(user = "karim", roles = "payments-team")
+   @TestSecurity(user = "karim", roles = "no-dictionary-team")
    void S2_eachGeneratedValueCitesGeneratorsFormatV1() {
       generate(ORDER).then().body(
             "items.find { it.operation == 'POST /orders' }.values.find { it.path == 'request.body.payment.iban' }.origin",

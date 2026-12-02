@@ -1,13 +1,17 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.Set;
-import java.util.stream.Stream;
 
 /** The request of an operation: its parameters and its optional body schema. */
 public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) {
+   Stream<String> fieldNames() {
+      return Stream.concat(parameters.fieldNames(), body.stream().flatMap(SchemaSpec::fieldNames));
+   }
+
    /** The member of an OpenAI-compatible request that asks for a stream. */
    static final String STREAM = "stream";
 

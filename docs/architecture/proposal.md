@@ -9,7 +9,7 @@ The context records the human decision on every output of Foundry and hands out 
 A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
 
 - **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
-- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `Notice` values shown to the reviewer (story #10), and the `ApprovedSnapshot` once approved.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `Notice` values shown to the reviewer (story #10), the `ProposalNote` values its producer reports about the proposal as a whole (story #55; with the items and notices, what a person reviews), and the `ApprovedSnapshot` once approved.
 - **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
 - **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
 
@@ -39,6 +39,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ScenarioProvenance` | Value Object | the scenario an item comes from: its reference (`features/pastry.feature#commander-un-millefeuille`) and the origin of its link (`tag`, `reference`, `pattern`), as text (story #18, E1.3) |
 | `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
 | `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
+| `ProposalNote` | Value Object | what the producer reports about the proposal as a whole, not one item: a reason (`UnusedDictionary`) and its parameters as text (`vat-numbers.yaml`, `vatNumber`); the entry point picks the text (story #55, E1.8). It takes no decision and does not block approval. |
 | `CoverageGap` | Value Object | what the submitting context could not cover: `OperationKey`, field (text, empty for the whole operation), `Provenance`, reason (text, `no-constraint`) (story #12 AC-03) |
 | `CoverageReport` | Value Object | the `CoverageGap`s of a proposal, in submission order; empty when everything is covered |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
@@ -82,7 +83,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`, `GenerateExamplesFromScenarios`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `CoverageGapDraft` (empty when not given, story #12), a list of `SubmittedNotice` (empty when not given, story #10) | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`, `GenerateExamplesFromScenarios`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `CoverageGapDraft` (empty when not given, story #12), a list of `SubmittedNotice` (empty when not given, story #10), a list of `ProposalNoteDraft` (empty when not given, story #55) | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
@@ -93,6 +94,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
 | `CoverageGapDraft` | Value Object of the published contract | operation (`OperationKey`), field (text), technique (text), algorithm (`AlgorithmRef`, optional), reason (text) | a `CoverageGap` of the proposal's `CoverageReport` |
 | `SubmittedNotice` | Value Object of the published contract | operation (`OperationKey`), reason (text) | `Notice`, shown in `ProposalReview.Notices`; the entry point picks its message from the reason |
+| `ProposalNoteDraft` | Value Object of the published contract | reason (text), parameters (list of text) | `ProposalNote` |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
@@ -144,6 +146,8 @@ flowchart LR
   ReviewItem --> Provenance[Provenance: Value Object]
   Provenance --> ValueProvenance[ValueProvenance: Value Object]
   Provenance --> ItemNote[ItemNote: Value Object]
+  Proposal --> ProposalNote[ProposalNote: Value Object]
+  SubmitProposal --> ProposalNoteDraft[ProposalNoteDraft: Value Object]
   Provenance --> ScenarioProvenance[ScenarioProvenance: Value Object]
   SubmitProposal --> CoverageGapDraft[CoverageGapDraft: Value Object]
   Proposal --> CoverageReport[CoverageReport: Value Object]

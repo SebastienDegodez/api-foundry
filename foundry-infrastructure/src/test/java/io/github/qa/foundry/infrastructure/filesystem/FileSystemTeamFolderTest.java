@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
+import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
+import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +18,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The team folders of an instance, read from disk (teamcontext.md § Gateway).
@@ -81,6 +85,104 @@ class FileSystemTeamFolderTest {
 
       assertEquals(List.of(new DictionaryName("cities.yaml"), new DictionaryName("currencies.yml"),
             new DictionaryName("iban-fr.csv")), folder().dictionaries(PAYMENTS));
+   }
+
+   @Test
+   void readsACsvDictionaryWhoseHeaderNamesTheFieldAndEachLineAValue() throws IOException {
+      write(PAYMENTS, "dictionaries/pastry-names.csv",
+            "\uFEFFname\r\nMillefeuille\n\n  Eclair  \n\"Paris-Brest, \"\"le vrai\"\"\"\n");
+
+      assertEquals(List.of(new TeamDictionary(new DictionaryName("pastry-names.csv"), "name",
+            List.of("Millefeuille", "Eclair", "Paris-Brest, \"le vrai\""))), folder().readDictionaries(PAYMENTS));
+   }
+
+   @Test
+   void readsAYamlDictionaryOfOneKeyHoldingAList() throws IOException {
+      write(PAYMENTS, "dictionaries/vat-numbers.yaml", "vatNumber:\n  - FR01404833048\n  - 42\n");
+      write(PAYMENTS, "dictionaries/prices.yml", "price: [9.90, 4.4]\n");
+
+      assertEquals(List.of(new TeamDictionary(new DictionaryName("prices.yml"), "price", List.of("9.90", "4.4")),
+            new TeamDictionary(new DictionaryName("vat-numbers.yaml"), "vatNumber", List.of("FR01404833048", "42"))),
+            folder().readDictionaries(PAYMENTS));
+   }
+
+   @Test
+   void aTeamSpaceWithoutFolderHasNoDictionaryToRead() {
+      assertEquals(List.of(), folder().readDictionaries(CLAIMS));
+   }
+
+   // AC-02 on disk: a dictionary changed in the repository is read again
+   @Test
+   void aChangedDictionaryIsReadAgain() throws IOException {
+      write(PAYMENTS, "dictionaries/postal-codes-fr.csv", "postalCode\n75011\n");
+      FileSystemTeamFolder folder = folder();
+      folder.readDictionaries(PAYMENTS);
+      write(PAYMENTS, "dictionaries/postal-codes-fr.csv", "postalCode\n75011\n59140\n");
+
+      assertEquals(List.of("75011", "59140"), folder.readDictionaries(PAYMENTS).getFirst().values());
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"d.csv|name,price\\nEclair,2.5", "d.csv|name\\nEclair,2.5",
+         "d.csv|name\\nEc\"lair", "d.csv|name\\n\"Ec\"lair\"", "d.csv|name", "d.csv|' \\n '", "d.yaml|- Paris\\n- Lyon",
+         "d.yaml|city: [Paris]\\ncountry: [FR]", "d.yaml|city: Paris", "d.yaml|city:\\n  - {name: Paris}",
+         "d.yaml|city: []", "d.yaml|''", "d.yaml|city: [Paris", "d.yaml|city: [&paris Paris, *paris]",
+         "d.yaml|city: [~, null]"})
+   void aDictionaryOfAnotherShapeIsNotReadable(String file, String content) throws IOException {
+      write(PAYMENTS, "dictionaries/" + file, content.replace("\\n", "\n"));
+
+      DictionaryNotReadable refusal = assertThrows(DictionaryNotReadable.class,
+            () -> folder().readDictionaries(PAYMENTS));
+      assertEquals(new DictionaryName(file), refusal.name());
+   }
+
+   @Test
+   void theEmptyItemsOfAYamlDictionaryAreSkippedLikeBlankLines() throws IOException {
+      write(PAYMENTS, "dictionaries/cities.yaml", "city:\n  - Paris\n  - ~\n  -\n  - null\n  - Lyon\n");
+
+      assertEquals(List.of("Paris", "Lyon"), folder().readDictionaries(PAYMENTS).getFirst().values());
+   }
+
+   @Test
+   void aDictionaryThatIsNotUtf8TextIsNotReadable() throws IOException {
+      Path file = directory.resolve("payments-team/.foundry/dictionaries/cities.csv");
+      Files.createDirectories(file.getParent());
+      Files.write(file, new byte[]{'c', 'i', 't', 'y', '\n', (byte) 0xC3, (byte) 0x28, '\n'});
+
+      assertEquals(new DictionaryName("cities.csv"),
+            assertThrows(DictionaryNotReadable.class, () -> folder().readDictionaries(PAYMENTS)).name());
+   }
+
+   // §11 Isolation: a team space never reads another team's dictionary
+   @Test
+   void aDictionaryLinkedToAnotherTeamsFileIsNotReadable() throws IOException {
+      write(CLAIMS, "dictionaries/claims.csv", "claim\nC-1042\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries/claims.csv");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/dictionaries/claims.csv"));
+
+      assertEquals(new DictionaryName("claims.csv"),
+            assertThrows(DictionaryNotReadable.class, () -> folder().readDictionaries(PAYMENTS)).name());
+   }
+
+   @Test
+   void aDictionariesFolderLinkedToAnotherTeamsFolderIsNotReadable() throws IOException {
+      write(CLAIMS, "dictionaries/claims.csv", "claim\nC-1042\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/dictionaries"));
+
+      assertThrows(DictionaryNotReadable.class, () -> folder().readDictionaries(PAYMENTS));
+   }
+
+   @Test
+   void aDictionaryLinkedToAFileOfItsOwnTeamSpaceIsRead() throws IOException {
+      write(PAYMENTS, "shared/cities.csv", "city\nParis\n");
+      Path link = directory.resolve("payments-team/.foundry/dictionaries/cities.csv");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("payments-team/.foundry/shared/cities.csv"));
+
+      assertEquals(List.of("Paris"), folder().readDictionaries(PAYMENTS).getFirst().values());
    }
 
    private FileSystemTeamFolder folder() {

@@ -31,8 +31,18 @@ public final class Proposal {
     */
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
          List<ReviewItem> items, List<Notice> notices) {
+      return submit(id, teamSpaceId, content, items, notices, List.of());
+   }
+
+   /**
+    * Creates a proposal from a submission whose producer also reports these notes
+    * about the proposal as a whole (story #55).
+    */
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+         List<ReviewItem> items, List<Notice> notices, List<ProposalNote> notes) {
       return new Proposal(new ProposalIdentity(id, teamSpaceId),
-            new ReviewedContent(new ReviewItems(items), new Approval(content), notices));
+            new ReviewedContent(new ReviewMaterial(new ReviewItems(items),
+                  new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(content)));
    }
 
    /**
@@ -70,7 +80,7 @@ public final class Proposal {
       return reviewed.approvedSnapshot();
    }
 
-   /** Tells the proposal's identifier, content, items and decisions. */
+   /** Tells the proposal's identifier, content, notes, items and decisions. */
    public void describeTo(ProposalDescription description) {
       description.identifiedBy(identity.id());
       reviewed.describeTo(description);

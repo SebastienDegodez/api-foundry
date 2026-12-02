@@ -5,6 +5,7 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The design's own model of a REST contract, built only by the contract reader
@@ -14,6 +15,14 @@ public record RestContract(ApiIdentity api, ContractPaths paths) {
    /** The keys of its operations, in contract order. */
    public List<OperationKey> operationKeys() {
       return paths.operationKeys();
+   }
+
+   /**
+    * The names of every parameter and property the contract declares, in any
+    * request or response, at any depth (story #55 AC-03).
+    */
+   public Stream<String> fieldNames() {
+      return paths.operations().fieldNames();
    }
 
    /** The operation of this key, if the contract declares it. */

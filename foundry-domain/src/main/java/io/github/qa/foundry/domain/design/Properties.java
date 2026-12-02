@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.stream.Stream;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +47,11 @@ public final class Properties {
    /** The names of the required properties, in contract order. */
    List<String> required() {
       return byName.sequencedKeySet().stream().filter(required::contains).toList();
+   }
+
+   Stream<String> fieldNames() {
+      return byName.entrySet().stream()
+            .flatMap(property -> Stream.concat(Stream.of(property.getKey()), property.getValue().fieldNames()));
    }
 
    Optional<SchemaSpec> schema(String name) {
