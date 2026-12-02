@@ -38,10 +38,14 @@ describe('the example editor', () => {
     expect(other()).toBe(true);
   });
 
-  it('shows the item with the values typed in place', () => {
-    expect(asEdited(item, { 'request.body.price': '0.10' }).values.map(value => value.value))
-      .toEqual(['0.10', '"S"', '"Eclair"']);
+  it('shows only the values being edited, from their example value to the typed one', () => {
+    expect(asEdited(item, { 'request.body.price': '0.10', 'request.body.size': '"S"' }).values)
+      .toEqual([{ path: 'request.body.price', kind: 'technique', value: '0.01 → 0.10' }]);
     expect(item.values[0].value).toBe('0.01');
+  });
+
+  it('shows the item as it is while nothing changed', () => {
+    expect(asEdited(item, { 'request.body.size': '"S"' })).toBe(item);
   });
 
   it('keeps the turns of the same path on two examples apart', () => {

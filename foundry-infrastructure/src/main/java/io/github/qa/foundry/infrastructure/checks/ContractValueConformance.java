@@ -68,9 +68,10 @@ public final class ContractValueConformance implements ValueConformance {
       ValuePlace place = ValuePlace.of(edit.path().text());
       JsonNode example = example(delivery.files().stream().toList(), key);
       Optional<OpenAPI> api = delivery.contract().flatMap(this::parsed);
-      Optional<ValueSchema> root = api.filter(found -> place != null).flatMap(found -> ValueSchema.root(found,
-            key.operation().value(), place,
-            Optional.of(example.path("response").path("status")).filter(JsonNode::isValueNode).map(JsonNode::asText)));
+      Optional<ValueSchema> root = api.filter(found -> place != null)
+            .flatMap(found -> ValueSchema.root(found, key.operation().value(), place,
+                  Optional.of(example.path("response").path("status")).filter(JsonNode::isValueNode)
+                        .map(JsonNode::asText).map(String::strip).filter(code -> !code.isEmpty())));
       if (root.isEmpty()) {
          return emptied ? found(ConformanceReason.EMPTY_VALUE, "") : ConformanceFindings.none();
       }

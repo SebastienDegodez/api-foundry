@@ -195,7 +195,7 @@ class ProposalTest {
             });
 
       assertSame(required, found);
-      assertEquals(new FindingDetail(""), found.findings().get(0).detail());
+      assertEquals(new ConformanceDetail("", ""), found.findings().get(0).detail());
       assertEquals(List.of("api-pastry-2.0.yaml 1 nominal true"), asked);
       assertEquals(1, proposal.pendingCount());
    }

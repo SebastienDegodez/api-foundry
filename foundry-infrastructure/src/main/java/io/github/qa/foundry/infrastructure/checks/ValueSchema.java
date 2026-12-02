@@ -58,8 +58,9 @@ record ValueSchema(Schema<?> schema, boolean required) {
    static Optional<ApiResponse> response(Operation operation, Optional<String> status) {
       Map<String, ApiResponse> responses = Optional.<Map<String, ApiResponse>>ofNullable(operation.getResponses())
             .orElse(Map.of());
-      if (status.isPresent()) {
-         String code = status.get();
+      Optional<String> given = status.map(String::strip).filter(code -> !code.isEmpty());
+      if (given.isPresent()) {
+         String code = given.get();
          return Stream.of(code, code.charAt(0) + "XX", code.charAt(0) + "xx", DEFAULT).map(responses::get)
                .filter(found -> found != null).findFirst();
       }

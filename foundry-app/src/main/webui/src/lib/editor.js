@@ -9,10 +9,15 @@ export function changes(item, edits) {
     .map(value => [value.path, edits[value.path]]));
 }
 
-// The item as the person is editing it: its values with the text typed in
-// place, so that the class of zone 3 (price = 0.10) follows the editor.
+// The item as the person is editing it: only the values changed, each from
+// its example value to the text typed (price = 0.01 → 0.10), so that the class
+// of zone 3 follows the editor; the item as it is while nothing changed.
 export function asEdited(item, edits) {
-  return { ...item, values: item.values.map(value => ({ ...value, value: edits[value.path] ?? value.value })) };
+  const changed = changes(item, edits);
+  const edited = item.values.filter(value => value.path in changed);
+  return edited.length === 0
+    ? item
+    : { ...item, values: edited.map(value => ({ ...value, kind: 'technique', value: `${value.value} → ${changed[value.path]}` })) };
 }
 
 // The verdict of one field, as Foundry answered it: conforms, or refused

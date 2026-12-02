@@ -141,6 +141,9 @@ class ContractValueConformanceTest {
              server error:
                response:
                  status: "500"
+             no status:
+               response:
+                 status: ""
          """;
    private static final ReviewItemKey PRICE_AT_MINIMUM = key("Price at minimum");
 
@@ -174,11 +177,19 @@ class ContractValueConformanceTest {
          "request.body.pet.name       | abcdef        | TOO_LONG        | 3",
          "request.body.pet.name       | abc           | NONE            |",
          "request.body.box.width      | 0             | BELOW_MINIMUM   | 1",
-         "request.body.box.width      | ''            | REQUIRED_FIELD  |",
-         "request.body.customer       | '{\"email\": 5}' | WRONG_TYPE | string (at email)",
-         "request.body.customer       | '{}'          | REQUIRED_FIELD  | (at email)"})
+         "request.body.box.width      | ''            | REQUIRED_FIELD  |"})
    void holdsTheValueAgainstTheSchemaAtItsPath(String path, String value, ConformanceReason reason, String detail) {
       assertEquals(expected(reason, detail),
+            conformance.judge(delivery(Optional.of(CONTRACT)), PRICE_AT_MINIMUM, new ValueEdit(path, value)));
+   }
+
+   @ParameterizedTest(name = "{0} = [{1}] → {2} {3} at {4}")
+   @CsvSource(delimiter = '|', nullValues = "NONE", value = {
+         "request.body.customer | '{\"email\": 5}' | WRONG_TYPE     | string | email",
+         "request.body.customer | '{}'             | REQUIRED_FIELD |        | email"})
+   void namesWhereUnderAnObjectTypedAsJsonTheConstraintBroke(String path, String value, ConformanceReason reason,
+         String allowed, String location) {
+      assertEquals(new ConformanceFindings(List.of(new ConformanceFinding(reason, allowed, location))),
             conformance.judge(delivery(Optional.of(CONTRACT)), PRICE_AT_MINIMUM, new ValueEdit(path, value)));
    }
 
@@ -187,7 +198,8 @@ class ContractValueConformanceTest {
          "not found    | response.body.code   | 12      | NONE       |",
          "not found    | response.body.code   | many    | WRONG_TYPE | integer",
          "server error | response.body.reason | timeout | NONE       |",
-         "server error | response.body.reason | crash   | OUT_OF_ENUM | timeout"})
+         "server error | response.body.reason | crash   | OUT_OF_ENUM | timeout",
+         "no status    | response.body.size   | XL      | OUT_OF_ENUM | S, M, L"})
    void readsTheResponseOfTheStatusOfTheExampleThenItsRangeThenTheDefault(String item, String path, String value,
          ConformanceReason reason, String detail) {
       ConformanceFindings found = conformance.judge(delivery(Optional.of(CONTRACT)), key(item),

@@ -12,13 +12,26 @@ import java.util.List;
  * message in the person's language (« outside the enum S, M, L »).
  */
 public record ConformanceView(boolean conforms, List<Finding> findings) {
-   /** One broken constraint. */
-   public record Finding(String reason, String detail, String message) {
+   /**
+    * One broken constraint: its reason, what the schema allows, where under the
+    * value (empty at the value itself) and its message.
+    */
+   public record Finding(String reason, String detail, String location, String message) {
       static Finding of(ConformanceFinding finding, Language language) {
-         String reason = finding.reason().code();
-         String detail = finding.detail().value();
-         return new Finding(reason, detail, Messages.text(language, "conformance." + reason, detail).strip());
+         return new Finding(finding.reason().code(), finding.detail().allowed().value(),
+               finding.detail().location().value(), ConformanceView.message(finding, language));
       }
+   }
+
+   /**
+    * The message of a finding in the person's language: « outside the enum S, M, L
+    * », « champ obligatoire (en email) ».
+    */
+   public static String message(ConformanceFinding finding, Language language) {
+      String text = Messages
+            .text(language, "conformance." + finding.reason().code(), finding.detail().allowed().value()).strip();
+      String location = finding.detail().location().value();
+      return location.isEmpty() ? text : text + " " + Messages.text(language, "conformance.at", location);
    }
 
    static ConformanceView of(ConformanceFindings findings, Language language) {

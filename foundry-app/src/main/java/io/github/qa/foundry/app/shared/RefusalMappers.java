@@ -20,6 +20,7 @@ import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleInvalid;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
 import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
+import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
@@ -242,9 +243,7 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> correctedValueOutOfContract(CorrectedValueOutOfContract refusal, HttpHeaders headers) {
       Language language = Messages.of(headers);
-      String why = refusal
-            .findings().stream().map(finding -> Messages
-                  .text(language, "conformance." + finding.reason().code(), finding.detail().value()).strip())
+      String why = refusal.findings().stream().map(finding -> ConformanceView.message(finding, language))
             .collect(Collectors.joining("; "));
       return answer(422, Messages.refusal(headers, "CorrectedValueOutOfContract", refusal.path(), why));
    }
