@@ -5,13 +5,17 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What produced a review item: the technique, as text ({@code nominal}), the
- * versioned algorithm it ran when it has one (E1.12), and its values with their
- * origins and the notes on them (E1.8), and the scenario it comes from, if any
- * (E1.3).
+ * What produced a review item: its producer, the technique, as text
+ * ({@code nominal}), and the versioned algorithm it ran when it has one
+ * (E1.12), and its trace, its values with their origins and the notes on them
+ * (E1.8), and the scenario it comes from, if any (E1.3).
  */
-public record Provenance(String technique, Optional<AlgorithmRef> algorithm, ItemValues traced,
-      Optional<ScenarioProvenance> scenario) {
+public record Provenance(Producer producer, ItemTrace trace) {
+   public Provenance(String technique, Optional<AlgorithmRef> algorithm, ItemValues traced,
+         Optional<ScenarioProvenance> scenario) {
+      this(new Producer(technique, algorithm), new ItemTrace(traced, scenario));
+   }
+
    /** The provenance of an item no scenario produced. */
    public Provenance(String technique, Optional<AlgorithmRef> algorithm, ItemValues traced) {
       this(technique, algorithm, traced, Optional.empty());
@@ -27,11 +31,31 @@ public record Provenance(String technique, Optional<AlgorithmRef> algorithm, Ite
       this(technique, algorithm, ItemValues.none());
    }
 
+   /** The technique, as text ({@code nominal}). */
+   public String technique() {
+      return producer.technique();
+   }
+
+   /** The versioned algorithm the technique ran, when it has one (E1.12). */
+   public Optional<AlgorithmRef> algorithm() {
+      return producer.algorithm();
+   }
+
+   /** Its values with their origins, and the notes on them (E1.8). */
+   public ItemValues traced() {
+      return trace.traced();
+   }
+
+   /** The scenario the item comes from, if any (E1.3). */
+   public Optional<ScenarioProvenance> scenario() {
+      return trace.scenario();
+   }
+
    public List<ValueProvenance> values() {
-      return traced.values();
+      return trace.values();
    }
 
    public List<ItemNote> notes() {
-      return traced.notes();
+      return trace.notes();
    }
 }
