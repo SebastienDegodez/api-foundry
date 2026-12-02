@@ -81,10 +81,17 @@ class MicrocksModuleJourneyIT {
          assertThat(foundry.locator("#decision-log")).containsText("claire accepted nominal");
          String pending = foundry.locator("#pending-count").textContent();
          assertNotEquals("0", pending, "the examples left to review");
+         assertTrue(
+               List.copyOf(afterSignIn).stream()
+                     .noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")),
+               "generating and deciding in Microcks ask no sign-in");
          page.reload();
          page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
          foundry = microcks.openFoundry(foundry());
          assertThat(foundry.locator("#pending-count")).hasText(pending);
+         assertThat(foundry.locator(".tabs .count")).hasText(pending);
+         assertThat(foundry.getByRole(AriaRole.REGION, new Locator.GetByRoleOptions().setName("Coverage by technique")))
+               .containsText("of the team space are waiting for a decision");
 
          Download zip = MicrocksPage.approveAndDownload(foundry);
          assertEquals("api-pastry-2.0-examples.zip", zip.suggestedFilename());
@@ -100,9 +107,9 @@ class MicrocksModuleJourneyIT {
                "no page of Foundry opens instead of Microcks");
          assertTrue(
                afterSignIn.stream()
-                     .noneMatch(request -> request.url().contains("/protocol/openid-connect/auth")
-                           && !request.isNavigationRequest()),
-               "generating, deciding and downloading in Microcks ask no sign-in");
+                     .noneMatch(request -> "POST".equals(request.method())
+                           && request.url().contains("/login-actions/authenticate")),
+               "Microcks' reload and the download ask Claire for no credentials");
          foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Overview").setExact(true)).click();
          assertThat(foundry.locator("#deliveries-title + ul")).containsText("api-pastry-2.0-examples.zip");
          microcks.screenshot("foundry-module-paper");

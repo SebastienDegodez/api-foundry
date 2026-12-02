@@ -30,12 +30,15 @@
   let settings = $state(null);
   let screen = $state(hostPage === 'microcks' ? 'overview' : 'generate');
   let proposal = $state(null);
+  let open = $state(null);
   let decisions = $state([]);
   let refusal = $state('');
   let focusItem = $state(null);
   const api = foundry(base ?? '', () => language, () => bearerToken(session, hostPage));
   const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
-  let pending = $derived(proposal ? tally(proposal.items).pending : 0);
+  // The Review count is the team space's, the same figure as the overview's
+  // « waiting for your decision »; the proposal's own until it is known.
+  let pending = $derived(open?.pendingItems ?? (proposal ? tally(proposal.items).pending : 0));
 
   function chosenLanguage() {
     try {
@@ -76,8 +79,13 @@
     }
   }
 
+  async function summarize() {
+    open = await api.ask('/api/proposals/open').catch(() => null);
+  }
+
   async function show(shownProposal) {
     proposal = shownProposal;
+    summarize();
     const journal = await api.ask(`/api/decisions?proposal=${encodeURIComponent(shownProposal.proposalId)}`);
     decisions = journal.entries;
   }
@@ -134,6 +142,7 @@
       await speak(chosenLanguage());
       settings = await api.ask('/api/team-space');
     });
+    await summarize();
     await openLinkedProposal();
   });
 </script>
@@ -165,7 +174,7 @@
       onclick={() => (screen = 'generate')}>{label('ui.tab.generate')}</button>
     <button type="button" class="tab" aria-current={screen === 'review' || screen === 'preview' ? 'page' : undefined}
       disabled={!proposal} onclick={() => (screen = 'review')}>
-      {label('ui.tab.review')}{#if proposal}<span class="count">{pending}</span>{/if}
+      {label('ui.tab.review')}{#if proposal || open}<span class="count">{pending}</span>{/if}
     </button>
   </nav>
 
@@ -175,7 +184,7 @@
         onClear={() => (refusal = '')} />
     </div>
     {#if screen === 'overview'}
-      <Overview {api} {label} {labels} {proposal} {language} onRefusal={message => (refusal = message)} />
+      <Overview {api} {label} {labels} {proposal} {open} {language} onRefusal={message => (refusal = message)} />
     {/if}
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}

@@ -45,6 +45,8 @@ Microcks' page must load one script from Foundry, after its own: `<script type="
 - a reverse proxy in front of Microcks rewrites its `index.html` (NGINX: `sub_filter '</body>' '<script type="module" src="https://foundry.example.com/component/microcks-extension.js"></script></body>'; sub_filter_once on;`), or
 - a Microcks image built `FROM` the official one replaces its `index.html` with one that names the script.
 
+If Microcks is served with a Content Security Policy, it must allow Foundry's origin for scripts and calls: `Content-Security-Policy: script-src 'self' https://foundry.example.com; connect-src 'self' https://foundry.example.com <Keycloak origin>`. `style-src` must keep `'unsafe-inline'`: the element's shadow styles are inline.
+
 Then set `FOUNDRY_HOST_ORIGINS` to Microcks' origin, point Foundry's OIDC at Microcks' realm and add the two mappers above. The extension derives Foundry's address from its own URL, adds the entry each time Microcks draws its navigation, and gives the content area back to Microcks when another entry is clicked.
 
 ## Open Foundry from Microcks

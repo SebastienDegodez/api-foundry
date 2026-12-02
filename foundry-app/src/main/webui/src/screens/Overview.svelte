@@ -14,16 +14,19 @@
   import Coverage from './overview/Coverage.svelte';
   import OperationCoverage from './overview/OperationCoverage.svelte';
 
-  let { api, label, labels, proposal, language, onRefusal } = $props();
+  let { api, label, labels, proposal, open, language, onRefusal } = $props();
 
   let journal = $state([]);
   let contracts = $state(null);
-  let open = $state(null);
   let pending = $derived(open?.pendingItems ?? 0);
   let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
   let latest = $derived(latestEntries(journal));
   let coverage = $state(null);
+  // Coverage belongs to the proposal open in this page; without one, the zones
+  // say so, in step with the team-space figures of zones 1 and 5.
+  let noCoverage = $derived(!proposal && open?.openProposals
+    ? label('ui.overview.coverage.elsewhere', open.openProposals) : label('ui.coverage.empty'));
 
   $effect(() => {
     const shown = proposal;
@@ -43,8 +46,7 @@
   onMount(async () => {
     await Promise.all([
       api.ask('/api/decisions').then(body => { journal = body.entries; }).catch(() => { journal = []; }),
-      api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; }),
-      api.ask('/api/proposals/open').then(summary => { open = summary; }).catch(() => { open = null; })
+      api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; })
     ]);
   });
 </script>
@@ -105,11 +107,11 @@
           </tbody>
         </table>
       </section>
-      <OperationCoverage {label} {labels} {coverage} />
+      <OperationCoverage {label} {labels} {coverage} empty={noCoverage} />
     </div>
 
     <div class="side">
-      <Coverage {label} {labels} {coverage} />
+      <Coverage {label} {labels} {coverage} empty={noCoverage} />
 
       <section class="zone panel" aria-labelledby="deliveries-title">
         <h3 id="deliveries-title">{label('ui.overview.deliveries')}</h3>

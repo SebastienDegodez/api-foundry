@@ -5,7 +5,7 @@
   import { techniqueLabel } from '../../lib/labels.js';
   import { share, techniqueRows } from '../../lib/coverage.js';
 
-  let { label, labels, coverage } = $props();
+  let { label, labels, coverage, empty = undefined } = $props();
 
   let rows = $derived(coverage ? techniqueRows(coverage) : []);
 </script>
@@ -36,7 +36,7 @@
     </ul>
     <p class="hint">{label('ui.coverage.artefacts')}</p>
   {:else}
-    <p class="hint">{label('ui.coverage.empty')}</p>
+    <p class="hint">{empty ?? label('ui.coverage.empty')}</p>
   {/if}
 </section>
 

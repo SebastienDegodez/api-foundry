@@ -4,7 +4,7 @@
   // no error example covers it; the summary reads as the CLI report's (E1.6).
   import { techniqueLabel } from '../../lib/labels.js';
 
-  let { label, labels, coverage } = $props();
+  let { label, labels, coverage, empty = undefined } = $props();
 </script>
 
 <section class="zone operations" aria-labelledby="operations-coverage-title">
@@ -47,10 +47,17 @@
         {/each}
       </tbody>
     </table>
+  {:else if empty}
+    <p class="hint">{empty}</p>
   {/if}
 </section>
 
 <style>
+  .hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
   .operations {
     background: var(--surface);
     border: 1px solid var(--line);
