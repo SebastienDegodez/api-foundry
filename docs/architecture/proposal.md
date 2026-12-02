@@ -35,7 +35,9 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
 | `ProposedFile` | Value Object | repository path, content as text |
 | `ReviewItemKey` | Value Object | `OperationKey`, item name |
-| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`); a later story adds the algorithm reference and the value origins (E1.12) |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`), its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8); a later story adds the algorithm reference (E1.12) |
+| `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
+| `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
@@ -77,7 +79,9 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
-| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text) | `ReviewItemKey` (operation, item name) and `Provenance` (technique) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
+| `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
@@ -120,6 +124,8 @@ flowchart LR
   Proposal --> ApprovedSnapshot[ApprovedSnapshot: Value Object]
   ReviewItem --> ReviewItemKey[ReviewItemKey: Value Object]
   ReviewItem --> Provenance[Provenance: Value Object]
+  Provenance --> ValueProvenance[ValueProvenance: Value Object]
+  Provenance --> ItemNote[ItemNote: Value Object]
   ReviewItem --> Decision[Decision: Value Object]
   Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
   Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]

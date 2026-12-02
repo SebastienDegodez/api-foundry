@@ -18,7 +18,9 @@ Shared kernel `domain.shared`, owned jointly by every context:
 | Type | Meaning | Rule |
 | --- | --- | --- |
 | `TeamSpaceId` | The team space everything belongs to: a proposal, a team folder (§11 Isolation) | Carried by every aggregate and every use case input (CONTRIBUTING.md § Where code belongs). A slug: lower-case letters, digits and `-`, starting with a letter or a digit (`payments-team`). The entry point resolves it from the caller's identity (§ Team spaces and identity). |
-| `Seed` | The seed of a team's generations (E1.7) | Not blank; read from `.foundry/config.yaml` by Team context, drawn from by Test design's generators. |
+| `Seed` | The seed of a team's generations (E1.7) | Not blank; read from `.foundry/config.yaml` by Team context, drawn from by Test design's generators (`generators.format` v1, story #16). |
+| `ExamplesMode` | Whether a generation writes required-only or complete examples (E1.16) | One of `required-only`, `complete`; `complete` when the configuration names none; any other value is refused with `ExamplesModeNotSupported`. Read from `.foundry/config.yaml` (key `examples`) by Team context, applied by Test design. |
+| `AlgorithmRef` | A versioned algorithm of the catalogue, written `generators.format v1` (E1.12, §8) | An identifier and a version from 1. Test design cites it in the origin of every generated value. |
 | `OperationKey` | A REST operation written `VERB /path`, as APIExamples `v1alpha1` indexes it (PRD §5) | Upper-case verb, one space, the contract's path template. |
 
 The web page and the HTTP resources of `foundry-app` are entry points, not contexts: they translate input into a command or query of one context and hold no business rule.
@@ -38,9 +40,9 @@ Story #32 makes the team space a real partition without a Team spaces context: n
 graph LR
   OAS["OpenAPI document<br/>(external, read by a parser)"] -->|"Anti-Corruption Layer: ContractReader"| TD["Test design<br/>Core"]
   PR["Proposal and decision<br/>Supporting"] -->|"Open Host Service / Published Language: SubmitProposal"| TD
-  TC["Team context<br/>Supporting"] -->|"Open Host Service / Published Language: RetrieveGenerationSeed"| TD
+  TC["Team context<br/>Supporting"] -->|"Open Host Service / Published Language: RetrieveGenerationSettings"| TD
   FOLDER[".foundry/ folder<br/>(external, read from disk)"] -->|"Anti-Corruption Layer: TeamFolder"| TC
-  SK["Shared Kernel<br/>TeamSpaceId, OperationKey, Seed"] -.- TD
+  SK["Shared Kernel<br/>TeamSpaceId, OperationKey, Seed, ExamplesMode, AlgorithmRef"] -.- TD
   SK -.- PR
   SK -.- TC
 ```
@@ -50,8 +52,8 @@ Arrows point from upstream to downstream.
 | Upstream → downstream | Pattern | Why |
 | --- | --- | --- |
 | OpenAPI document → Test design | Anti-Corruption Layer | Test design is Core: no parser type enters it. The `ContractReader` gateway translates an OpenAPI 3.x document into the design's own contract model and refuses any other contract kind (E1.11). |
-| Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile` and `ReviewItemDraft`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
-| Team context → Test design | Customer/Supplier through an Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Test design (Core) needs the team's seed before it generates (E1.7). Team context publishes `RetrieveGenerationSeed` in `application.teamcontext.api`; its answer is the shared-kernel `Seed`, so no type of `domain.teamcontext` reaches Test design. |
+| Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile`, `ReviewItemDraft`, `ValueDraft` and `NoteDraft`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
+| Team context → Test design | Customer/Supplier through an Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Test design (Core) needs the team's seed, examples mode and language before it generates (E1.7, E1.16, §9). Team context publishes `RetrieveGenerationSettings` in `application.teamcontext.api`; its answer holds the shared-kernel `Seed` and `ExamplesMode` and the language as text, so no type of `domain.teamcontext` reaches Test design, which translates the language into its own `ValueLanguage`. |
 | `.foundry/` folder → Team context | Anti-Corruption Layer | The `TeamFolder` gateway translates YAML and file names into `TeamConfiguration` and `DictionaryName`; no YAML or file-system type enters the context. |
 | All contexts | Shared Kernel `domain.shared` | Isolation by team space, the REST operation key and the seed are the same concept everywhere. Changing one changes every context. |
 
@@ -61,3 +63,4 @@ Arrows point from upstream to downstream.
 | --- | --- | --- |
 | #23 EP-001-S01 — nominal examples ZIP from an OpenAPI | Test design, Proposal and decision | Contract inspection and nominal generation (Test design), the `Proposal` aggregate with acceptance and approval and the examples archive of an approved proposal (Proposal and decision). |
 | #32 EP-001-S03 — team space | Team context, Test design, shared kernel, entry point | The team folder and its configuration, seed and dictionaries (Team context); generation refused without the team's seed (Test design); `TeamSpaceId` resolved from the OIDC identity at the entry point. |
+| #16 EP-001-S04 — realistic values traced to their origin | Test design, Team context, Proposal and decision, shared kernel | The value resolution chain of PRD §9 with its origins and `generators.format` v1 drawn from the seed (Test design); the examples mode and the generation settings (Team context); the value origins shown in the review (Proposal and decision); `ExamplesMode`, `AlgorithmRef` (shared kernel). |

@@ -31,7 +31,7 @@ Trigger: another context, Test design, through the open host service `applicatio
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text)` |
+| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text, Values: list of ValueDraft (Path: text, Value: text, Origin: text), Notes: list of NoteDraft (Path: text, Reason: text))` |
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | see P4 |
 
@@ -74,7 +74,7 @@ Trigger: a person opening the proposal.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Decision: one of Pending \| Accepted)`, `PendingCount: count`, `Approved: yes/no` |
+| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote)`, `PendingCount: count`, `Approved: yes/no` |
 
 Refusal: an absent proposal returns `ProposalNotFound`.
 

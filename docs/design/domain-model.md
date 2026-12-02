@@ -230,7 +230,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples decided ([design.md](../architecture/design.md)); proposed: declared errors, boundaries, partitions, one negative example per constraint, required-only or complete; a missing declared error is reported, never invented | E1.2, E1.3, E1.8, E1.12, E1.16, E1.17 |
+| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples, value resolution with origins, `generators.format` v1 and required-only or complete examples decided ([design.md](../architecture/design.md)); proposed: declared errors, boundaries, partitions, one negative example per constraint; a missing declared error is reported, never invented | E1.2, E1.3, E1.8, E1.12, E1.16, E1.17 |
 | `GenerateLlmSimulationExamples` | Developer | `Proposal` | Examples for an OpenAI-compatible API | E1.4 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `RenderObservedCases` | Engine | `Proposal` | Observed cases as candidate examples; unstable fields as Microcks expressions; masked values replaced by synthetic values | E2.3, E2.14, E2.15 |
