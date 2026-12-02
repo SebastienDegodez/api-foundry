@@ -1,6 +1,6 @@
 # Tactical design — Proposal and decision
 
-Context: Proposal and decision (`proposal`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/proposal.md](../domain/event-model/proposal.md).
+Context: Proposal and decision (`proposal`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/proposal.md](../domain/event-model/proposal.md), an index of the features (one folder each).
 
 The context records the human decision on every output of Foundry and hands out an approved output. In story #23 that output is the examples archive: a person downloads it from an approved proposal, so the download is a query of this context. No other context reads the approved snapshot.
 

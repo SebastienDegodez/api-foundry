@@ -1,0 +1,77 @@
+# Boundary values and equivalence partitions
+
+A person selects the techniques « valeurs limites » or « partitions d'équivalence »; each example cites the versioned algorithm that produced it, and what could not be covered is reported.
+
+Contexts: [Test design](../design.md), [Proposal and decision](../proposal.md). Tactical design: [design.md](../../../architecture/design.md) § Algorithm catalogue. PRD: E1.2, E1.12, §8.
+
+```mermaid
+timeline
+  title Boundary values and equivalence partitions
+  section Command
+    LoadAlgorithmCatalog : Query at start-up, raises no event
+    GenerateExamples : with the selected techniques
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    AlgorithmCatalog : the versioned algorithms Foundry runs
+    ProposalReview : items with technique and algorithm, coverage report
+```
+
+## Load the algorithm catalogue at start-up
+
+Trigger: the application start (the composition root of `foundry-app`). A pure read of the declared algorithms: nothing is stored, no event is raised.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `LoadAlgorithmCatalog` | none |
+| Outcome | Read Model | `AlgorithmCatalog` | `Algorithms: list of AlgorithmRef` |
+
+Refusal: two declared algorithms with the same `AlgorithmRef` return the error result `DuplicateAlgorithm` with `Algorithm: AlgorithmRef`, `FirstSource: text`, `SecondSource: text`; Foundry does not start and its message names both sources (§8).
+
+Observed: the `DuplicateAlgorithm` error result, its `Algorithm`, `FirstSource` and `SecondSource`; Foundry not started.
+
+## Generate boundary values
+
+Trigger: a person asks for the examples of the loaded contract with the technique « valeurs limites » (`boundary-values`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Techniques: list of Technique?` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
+
+Rules:
+
+- `Techniques` absent or empty means the standard techniques, `nominal` then `declared-error` ([nominal examples](../nominal-examples/README.md), [declared errors](../declared-errors/README.md)). `declared-error` and `constraint-negative` select the same technique. Each selected technique runs once, in selection order, for each operation in contract order.
+- With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value takes the nominal response, an invalid value the declared validation error response.
+- A field without bound gives no example and a `CoverageGap` `no-constraint`.
+
+Refusals: an unknown technique code returns `TechniqueNotSupported`; a contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in [Inspect a contract](../contract-inspection/README.md#inspect-a-contract).
+
+Observed: `ProposalReview.Items` (`Technique` = `boundary-values`, `Algorithm` = `boundary.values v1`), the APIExamples file (each example's field value and response status), `ProposalReview.Uncovered`.
+
+## Generate equivalence partitions
+
+Trigger and steps as [Generate boundary values](#generate-boundary-values), with the technique « partitions d'équivalence » (`equivalence-partitions`).
+
+Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response.
+
+Observed: `ProposalReview.Items` (`Algorithm` = `equivalence.partitions v1`), the APIExamples file (field value and response status of each example).
+
+## Show the algorithm and the coverage report in the review
+
+Proposal and decision only gains fields, no command, event or refusal (additions, evolution rule of [proposal.md](../../../architecture/proposal.md) § Published contract):
+
+- in [Submit a proposal](../proposal-review/README.md#submit-a-proposal), each `ReviewItemDraft` may cite its `AlgorithmRef`, and a submission may carry `CoverageGapDraft`s;
+- in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review), `ProposalReview.Items[].Algorithm` and `ProposalReview.Uncovered` show them.
+
+Observed: `ProposalReview.Items[].Technique` and `.Algorithm` (`boundary.values v1`, `equivalence.partitions v1`), `ProposalReview.Uncovered` (`quantity` not covered by `boundary.values v1`).
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Load the algorithm catalogue at start-up | #12 AC-04 |
+| Generate boundary values | #12 AC-01, AC-03 |
+| Generate equivalence partitions | #12 AC-02 |
+| Show the algorithm and the coverage report in the review | #12 AC-01, AC-02, AC-03 |

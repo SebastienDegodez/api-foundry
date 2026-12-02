@@ -6,7 +6,7 @@
 - Setup, validation and placement of new code: **`CONTRIBUTING.md`**.
 - Product requirements: **`docs/PRD.md`**. It is locked (CODEOWNERS); never edit it without an explicit request.
 - Target domain model: **`docs/design/domain-model.md`**. It is a proposal: never treat it as built or decided, never cite it as a baseline.
-- Decided strategic and tactical design: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<bounded-context>.md`. Decisions: `docs/adr/decisions-index.md`, once the first ADR exists.
+- Decided strategic and tactical design: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<feature>/README.md` (indexed by `docs/domain/event-model/<bounded-context>.md`). Decisions: `docs/adr/decisions-index.md`, once the first ADR exists.
 
 ## Repository structure
 
@@ -20,6 +20,7 @@ foundry-app/             ← Quarkus composition root + ArchitectureTest
 foundry-cli/             ← CLI composition root (scaffolding)
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
+docs/domain/event-model/ ← one folder per feature, plus one index per bounded context
 scripts/mutation.sh      ← incremental core mutation gate
 skraft-config.json       ← Skraft V2 component and gate commands
 ```
@@ -51,6 +52,8 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Put adapters only in `foundry-infrastructure`; wire them only in `foundry-app` or `foundry-cli`.
 - Add a planned architecture rule to `ArchitectureTest` together with a counter-example test that fails when the rule is violated.
 - When a story makes part of the domain model proposal real, write it to `docs/architecture/` or `docs/domain/event-model/` and remove it from `docs/design/domain-model.md` in the same pull request.
+- Organise the event model by feature, never by story: one folder `docs/domain/event-model/<feature>/` named after what the feature does (`declared-errors/`, `team-dictionaries/`), holding its slices for every context it touches in `README.md`. A story extends the folder of its feature or adds a new one, with a row in `docs/domain/event-model/README.md` and in the index `docs/domain/event-model/<bounded-context>.md` of each context it touches. Name slices by what they do; never number them, never head a section with a story number. Keep issue numbers and acceptance criteria only in the folder's `Traceability` table. This overrides the Skraft solution-architect default of one event-model file per bounded context, organised per story.
+- Index features, not stories, in `docs/architecture/`: the feature table of `docs/architecture/context-map.md` gets a row per new feature, citing its PRD requirements.
 
 ## Test placement rules
 

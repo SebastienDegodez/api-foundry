@@ -115,6 +115,10 @@ Find the bounded context first in the [context map](docs/architecture/context-ma
 | User-facing text | message files of `foundry-app` and `foundry-cli`, one per language: `i18n/messages.properties` (English) and `i18n/messages_fr.properties` (French) | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). Both files hold the same keys, checked by a test. Web page labels are keys `ui.*`, served by `GET /api/messages`. A person's language is the one they chose, sent as `Accept-Language` (first supported, English otherwise); a pull request's language is its team space's. Artefacts are never translated (§11 Langues). |
 | Plugin contract | `foundry-plugin-api` | Java platform only; no domain type; semantic versioning. |
 
+## Design documents
+
+Strategic design lives in [docs/architecture/context-map.md](docs/architecture/context-map.md), tactical design in `docs/architecture/<bounded-context>.md`. The event model is organised by feature, never by story: each feature has a folder `docs/domain/event-model/<feature>/` named after what it does, whose `README.md` holds its slices (Command or Query, Domain Event, Read Model, rules, refusals, `Observed:` fields) across every context it touches, and a `Traceability` table to the issues' acceptance criteria. `docs/domain/event-model/<bounded-context>.md` is a short index of the features of that context; [docs/domain/event-model/README.md](docs/domain/event-model/README.md) lists them all. A story extends the folder of its feature, or adds one and its index rows. Slices are named by what they do, never numbered.
+
 ## Naming
 
 - Commands are imperative verbs: `GenerateExamples`, `ApproveProposal`.

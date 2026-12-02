@@ -1,0 +1,111 @@
+# Proposal review
+
+Every output of Foundry goes through a `Proposal`: a person reviews its items, accepts them, approves the whole and only then downloads the files (E1.5).
+
+Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md). PRD: E1.5, E1.10, E1.13.
+
+```mermaid
+timeline
+  title Proposal review
+  section Command
+    SubmitProposal : from Test design
+    AcceptItem : a person accepts one example
+    ApproveProposal : a person approves the whole proposal
+    RetrieveProposal : Query, raises no event
+    DownloadExamplesArchive : Query, raises no event
+  section Event
+    ProposalSubmitted
+    ProposalItemAccepted
+    ProposalApproved
+  section Read Model
+    ProposalReview : files, items, decisions, pending count, approval
+    ExamplesArchive : the ZIP of the approved files
+```
+
+## Rules
+
+- **Absent proposal.** `AcceptItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
+- **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
+
+## Submit a proposal
+
+Trigger: another context, Test design, through the open host service `application.proposal.api`. Its fields are the Published Language: plain fields, shared-kernel types and the published records `SubmittedFile`, `ReviewItemDraft` and `SubmittedNotice`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `SubmitProposal` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `ApiName: text`, `ApiVersion: text`, `FileStem: text`, `Files: list of SubmittedFile (Path: text, Content: text)`, `Items: list of ReviewItemDraft (Operation: OperationKey, ItemName: text, Technique: text, Algorithm: AlgorithmRef?, Values: list of ValueDraft (Path: text, Value: text, Origin: text), Notes: list of NoteDraft (Path: text, Reason: text))`, `Uncovered: list of CoverageGapDraft (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)?`, `Notices: list of SubmittedNotice (Operation: OperationKey, Reason: text)?`, `Notes: list of ProposalNoteDraft (Reason: text, Parameters: list of text)?` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
+
+Fields added by features: `Items[].Values` and `Items[].Notes` ([value resolution](../value-resolution/README.md)), `Items[].Algorithm` and `Uncovered` ([boundary values and partitions](../boundary-values-and-partitions/README.md)), `Notices` ([declared errors](../declared-errors/README.md)), `Notes` ([team dictionaries](../team-dictionaries/README.md)). The scenario of an item comes from [Gherkin scenarios](../gherkin-scenarios/README.md).
+
+Refusal: drafts that repeat an item key return the error result `DuplicateReviewItem`; no proposal is created and no event is raised.
+
+Observed: `ProposalSubmitted`; `ProposalReview.Items` all with `Decision` = `Pending`.
+
+## Accept an item
+
+Trigger: a person reviewing the proposal (E1.13).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey` |
+| State change | Domain Event | `ProposalItemAccepted` | `ProposalId: ProposalId`, `Item: ReviewItemKey` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
+
+Refusals: an item the proposal does not hold returns the error result `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`.
+
+Observed: `ProposalReview.Items[].Decision` = `Accepted`, `ProposalReview.PendingCount`.
+
+## Approve a proposal
+
+Trigger: a person reviewing the proposal.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ApproveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| State change | Domain Event | `ProposalApproved` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
+
+Refusal: while an item awaits a decision, approval returns the error result `ApprovalRefused` with `PendingCount: count`; its message reads « 1 exemple en attente » for one pending item. It changes no state and raises no event.
+
+Observed: `ProposalApproved`; `ProposalReview.Approved`; the `ApprovalRefused` error result, its `PendingCount` and its message.
+
+## Read a proposal for review
+
+Trigger: a person opening the proposal.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | `ProposalId: ProposalId`, `Subject: ProposalSubject`, `Files: list of ProposedFile`, `Items: list of (Item: ReviewItemKey, Technique: text, Algorithm: AlgorithmRef?, Decision: one of Pending \| Accepted, Values: list of ValueProvenance, Notes: list of ItemNote, Scenario: ScenarioProvenance?)`, `Uncovered: list of CoverageGap (Operation: OperationKey, Field: text, Technique: text, Algorithm: AlgorithmRef?, Reason: text)`, `PendingCount: count`, `Approved: yes/no`, `Notices: list of (Operation: OperationKey, Reason: text)`, `Notes: list of ProposalNote (Reason: text, Parameters: list of text)` |
+
+Fields added by features: `Items[].Algorithm` and `Uncovered` ([boundary values and partitions](../boundary-values-and-partitions/README.md)), `Items[].Values` and `Items[].Notes` ([value resolution](../value-resolution/README.md)), `Items[].Scenario` ([Gherkin scenarios](../gherkin-scenarios/README.md)), `Notices` ([declared errors](../declared-errors/README.md)), `Notes` ([team dictionaries](../team-dictionaries/README.md)).
+
+Refusal: an absent proposal returns `ProposalNotFound`.
+
+Observed: `ProposalReview.Items`, `ProposalReview.Files`, `ProposalReview.PendingCount`, `ProposalReview.Approved` (no download is offered while it is `no`); `ProposalReview.Items[].Algorithm` and `ProposalReview.Uncovered`; `ProposalReview.Items[].Scenario` (reference and link origin) for an item a Gherkin scenario produced.
+
+## Download the examples archive
+
+Trigger: a person downloading the archive of an approved proposal. A pure read of the `ApprovedSnapshot` the aggregate froze at approval: nothing is stored, no event is raised.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Prior state | Domain Event | `ProposalApproved` | see [Approve a proposal](#approve-a-proposal) |
+| Trigger | Query | `DownloadExamplesArchive` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ExamplesArchive` | `ArchiveName: ArchiveName`, `Entries: list of text`, `Content: binary content` |
+
+Refusals (neither changes state nor raises an event): an absent proposal returns `ProposalNotFound`; a found proposal with no approved snapshot returns the error result `ArchiveUnavailable`.
+
+Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamples file valid against `v1alpha1`), the `ArchiveUnavailable` error result before approval.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #55 |
+| Accept an item | #23 (E1.5, E1.13) |
+| Approve a proposal | #23 AC-02, AC-03 (E1.5) |
+| Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
+| Download the examples archive | #23 AC-02 (E1.5) |

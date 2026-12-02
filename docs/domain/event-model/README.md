@@ -1,0 +1,21 @@
+# Event model
+
+One folder per feature, named after what the feature does (never after a story or issue number). Each folder's `README.md` holds the feature's slices: for each slice its trigger (Command or Query), state change (Domain Event), outcome (Read Model), rules, refusals and the `Observed:` fields, across every bounded context the feature touches, then a traceability table to the issues' acceptance criteria.
+
+The per-context files are indexes of the features, by context: [design.md](design.md) (Test design), [proposal.md](proposal.md) (Proposal and decision), [teamcontext.md](teamcontext.md) (Team context).
+
+| Feature | Contexts |
+| --- | --- |
+| [Contract inspection](contract-inspection/README.md) | Test design |
+| [Nominal examples](nominal-examples/README.md) | Test design, Proposal and decision |
+| [Proposal review](proposal-review/README.md) | Proposal and decision |
+| [Team space](team-space/README.md) | Team context, Test design |
+| [Declared errors and constraint negatives](declared-errors/README.md) | Test design, Proposal and decision |
+| [Boundary values and equivalence partitions](boundary-values-and-partitions/README.md) | Test design, Proposal and decision |
+| [Pull request description](pull-request-description/README.md) | Proposal and decision |
+| [Value resolution](value-resolution/README.md) | Team context, Test design, Proposal and decision |
+| [Team dictionaries](team-dictionaries/README.md) | Team context, Test design, Proposal and decision |
+| [LLM simulation](llm-simulation/README.md) | Test design |
+| [Gherkin scenarios](gherkin-scenarios/README.md) | Test design, Team context, Proposal and decision |
+
+A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.
