@@ -44,3 +44,30 @@ Trigger: a person asks for the examples of the loaded contract. The caller creat
 `GenerateExamples` designs one nominal example per operation, writes them into one APIExamples `v1alpha1` file and submits that file as a `SubmittedFile` and one `ReviewItemDraft` per example through `SubmitProposal` (Proposal and decision, slice P1), passing the `ProposalId` identifier it received. `ProposalSubmitted` is raised by the `Proposal` aggregate. A contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
 
 Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `ProposalReview.Files` (one APIExamples file whose example responses conform to their operation's response schema).
+
+## Story #10 — declared errors and one negative per constraint
+
+```mermaid
+timeline
+  title Test design — story #10
+  section Command
+    GenerateExamples : submits nominal, declared-error and constraint-negative examples, and the design notices
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, notices
+```
+
+### Slice D3 — Generate the examples of declared errors and constraint negatives (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2; no new field. The design now runs the techniques `nominal` then `declared-error` ([design.md](../../architecture/design.md) § Declared errors and negatives).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse)` |
+
+`GenerateExamples` submits, besides the files and the review item drafts of D2, one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
+
+Observed: `ProposalReview.Items` (`ItemName` `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`), the examples of `ProposalReview.Files` (response status, request values), `ProposalReview.Notices` (`NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée »).

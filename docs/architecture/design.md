@@ -9,9 +9,9 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | Use case | Kind | Package | Calls | PRD |
 | --- | --- | --- | --- | --- |
 | `InspectContract` | Query | `application.design.query` | `ContractReader` | E1.1, E1.11 |
-| `GenerateExamples` | Command | `application.design.command` | `ContractReader`, `NominalExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.8 |
+| `GenerateExamples` | Command | `application.design.command` | `ContractReader`, `ExampleDesigner`, `ApiExamplesWriter`, `SubmitProposal` of `application.proposal.api` | E1.2, E1.5, E1.8, E1.17 |
 
-`GenerateExamples` changes no aggregate of its own: it submits one proposal through Proposal and decision's open host service. It translates each `Example` into a `ReviewItemDraft` (operation: its `OperationKey`, item name: the example name, technique: its `Technique` as text) and the written file into a `SubmittedFile` (repository path: the `ExamplesFileName`, content: the file text) before the call; the subject is the contract's API name and version and the `ApiSlug` text. `ReviewItemDraft` and `SubmittedFile` are the published records of `application.proposal.api` ([proposal.md](proposal.md) § Published contract): Test design uses no type of `domain.proposal`. This translation is Test design's side of the Anti-Corruption Layer ([context-map.md](context-map.md) § Relationships).
+`GenerateExamples` changes no aggregate of its own: it submits one proposal through Proposal and decision's open host service. It translates each `Example` into a `ReviewItemDraft` (operation: its `OperationKey`, item name: the example name, technique: its `Technique` as text), each `DesignNotice` into a `SubmittedNotice` (operation: its `OperationKey`, reason: its `DesignNoticeReason` as text, `NoDeclaredErrorResponse`) and the written file into a `SubmittedFile` (repository path: the `ExamplesFileName`, content: the file text) before the call; the subject is the contract's API name and version and the `ApiSlug` text. `ReviewItemDraft`, `SubmittedNotice` and `SubmittedFile` are the published records of `application.proposal.api` ([proposal.md](proposal.md) § Published contract): Test design uses no type of `domain.proposal`. This translation is Test design's side of the Anti-Corruption Layer ([context-map.md](context-map.md) § Relationships).
 
 ## Value objects
 
@@ -23,22 +23,49 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `RestContract` | API name, API version, operations, unresolved references | A first-class collection: at least one operation, operation keys unique. Built only by `ContractReader`. |
 | `ContractOperation` | `OperationKey`, parameters, optional request body, declared responses (every one the contract declares, in contract order) | Its nominal response is the first declared success response (2xx). |
 | `ResponseSpec` | status, media type, schema, declared examples | Status is kept as text, as APIExamples `v1alpha1` requires. |
-| `SchemaSpec` | type, format, enumeration, example, properties, required properties, items | What the designer reads to resolve a value; no parser type. |
+| `SchemaSpec` | type, format, pattern, enumeration, example, properties, required properties, items | What the designer reads to resolve a value and to violate a constraint; no parser type. The pattern is kept as written in the contract (#10). |
 | `UnresolvedReference` | the reference as written (`#/components/schemas/Adress`), the `OperationKey` where it appears | A reference the reader could not resolve; the contract is still read. No scenario of story #23 reads it. |
-| `Technique` | one of `nominal` | The technique that produced an example (E1.2). Later techniques (declared errors, boundaries, partitions) add values. |
+| `Technique` | one of `nominal`, `declared-error`, `constraint-negative` | The technique that produced an example (E1.2, E1.17). Later techniques (boundaries, partitions, #12) add values. |
 | `ValueOrigin` | one of `contract`, `generators.format` v1 | The origin kept for every resolved value (E1.8). |
-| `Example` | `OperationKey`, example name, request (parameters, optional body), response (status, media type, body), `Technique`, value origins | The example name is the technique's name (`nominal`): one nominal example per operation, so the name is unique within the operation. |
-| `ExampleSet` | the examples of one contract | A first-class collection: one example per operation key and technique. |
+| `ExampleKey` | `OperationKey`, example name | Identifies an example. The name is unique within the operation; each technique names its examples with its own prefix (§ Example names), so two techniques never produce the same name. |
+| `Example` | `ExampleKey`, `Technique`, request (parameters, optional body), response (status, media type, body), value origins | One example of an operation, produced by one technique. |
+| `ExampleSet` | the examples of one contract | A first-class collection: no `ExampleKey` twice. |
+| `FieldPath` | the property names from the request body root to a field (`customer.email`); empty for the body itself | Written with `.` between names. |
+| `ConstraintViolation` | `FieldPath`, the violated `Constraint` (one of `type`, `format`, `pattern`, `required`), the violating value, or none for `required` (the field is omitted) | One negative example per violation (E1.17). |
+| `DesignNotice` | `OperationKey`, `DesignNoticeReason` (one of `NoDeclaredErrorResponse`) | What the design reports instead of inventing: an operation that declares no error response gets no error example and one notice (E1.2, AC-03). The core returns the reason; the entry point picks the message (« aucune réponse d'erreur déclarée »). |
+| `ExampleDesign` | an `ExampleSet` and the `DesignNotice` values, in contract order | The outcome of one design of a contract. |
 | `ApiSlug` | the API's file-name stem, derived from the API name and version | Lower-case, words joined by `-`; for « API Pastry 2.0 » it is `api-pastry-2.0` (story #23, example 1). The scenarios pin the derivation. |
 | `ExamplesFileName` | `examples/<ApiSlug>.examples.yaml` | The output layout of PRD §10. |
 
-The technique cannot be written inside the APIExamples file: `v1alpha1` forbids extra properties on an example, its request and its response. It is carried by the example name in the file and by the review item's provenance in Proposal and decision, where the review shows it (AC-01).
+The technique cannot be written inside the APIExamples file: `v1alpha1` forbids extra properties on an example, its request and its response. It is carried by the prefix of the example name in the file (§ Example names) and by the review item's provenance in Proposal and decision, where the review shows it (story #23 AC-01, story #10 AC-01).
 
-## Domain service
+## Domain services
 
 | Domain service | Does | Rule |
 | --- | --- | --- |
-| `NominalExampleDesigner` | Designs one `nominal` example per operation of a `RestContract` and returns the `ExampleSet` | Pure and deterministic: no clock, randomness or I/O. Each value follows the resolution order of PRD §9: rank 1, the contract (a declared example of the operation or the media type, then the schema's `example`, then its first `enum` value); when the contract gives none, rank 5, `generators.format` v1 with a fixed seed until team configuration exists (E1.7). Ranks 2, 3, 4 and 6 are out of this story. The response conforms to the operation's response schema (AC-01). |
+| `ExampleDesigner` | Designs the examples of a `RestContract` with an ordered list of `ExampleTechnique` and returns the `ExampleDesign` | For each operation in contract order, each technique in list order adds its examples. The standard list is `nominal`, then `declared-error`; #12 appends `boundary.values` and `equivalence.partitions` to the list, with no other change to the designer. Pure and deterministic. |
+| `ExampleTechnique` | The extension point of the test design techniques: « design the examples of this operation », zero or more | Implemented by each technique; a technique prefixes the names of its examples (§ Example names). Pure and deterministic. |
+| `DeclaredErrorDesigner` | The `ExampleTechnique` of declared error responses (E1.2) and of the negatives they receive (E1.17) | See § Declared errors and negatives. Never adds an example for a status the operation does not declare. |
+| `NominalExampleDesigner` | The `ExampleTechnique` of the `nominal` example: one per operation; also designs the nominal `ExampleSet` of a `RestContract` alone | Pure and deterministic: no clock, randomness or I/O. Each value follows the resolution order of PRD §9: rank 1, the contract (a declared example of the operation or the media type, then the schema's `example`, then its first `enum` value); when the contract gives none, rank 5, `generators.format` v1 with a fixed seed until team configuration exists (E1.7). Ranks 2, 3, 4 and 6 are out of this story. The response conforms to the operation's response schema (AC-01). |
+
+### Declared errors and negatives (story #10)
+
+- **Error response:** a declared response whose status is three digits starting with `4` or `5`. `default` and ranges (`4XX`) are not error responses: they have no status an example can reproduce.
+- **Validation error response:** the first declared `400`, else the first declared `422`. #12 attaches its invalid partitions and out-of-bound values to the same response (PRD §8, `equivalence.partitions`).
+- **Negatives (`constraint-negative`, E1.17):** one `ConstraintViolation` per constraint of the request body schema, walked from the root through the object properties in contract order: for each field, `type` (a value of another JSON type), `format` (only for formats with a known invalid value: `email` gives `claire.martin`, `date`, `date-time`, `uuid`, `uri`, `ipv4`, `ipv6`), `pattern` (the first of `!`, `0`, `a`, empty text that the pattern does not match), then `required` for a property its object requires (the property is omitted). Each negative takes the nominal request with that one field changed, and the validation error response with its nominal payload.
+- **Declared errors (`declared-error`, E1.2):** every other error response, in contract order, gets one example: the nominal request whose path parameters (named in the `OperationKey` path template) take a value absent from the contract, and that response with its nominal payload. A string takes `unknown-<parameter>-<status>`, an integer or number `999<status>`; when that value is declared for the parameter (example or enumeration), the next candidate is taken. The status in the value keeps two error examples of one operation distinct. The validation error response gets a `declared-error` example only when the request body has no constraint to violate.
+- **Absence:** an operation without error response gets no `declared-error` and no `constraint-negative` example, and one `DesignNotice` `NoDeclaredErrorResponse` (AC-03). An operation with constraints but no validation error response gets no negative.
+- **Out of this story:** constraints of the request parameters (their location and `required` flag are not read yet); `minimum`, `maximum`, lengths (#12).
+
+### Example names
+
+| Technique | Name | Example |
+| --- | --- | --- |
+| `nominal` | `nominal` | `nominal` |
+| `declared-error` | `declared-error-<status>` | `declared-error-404` |
+| `constraint-negative` | `negative-<constraint>-<FieldPath>`, `negative-<constraint>` for the body itself | `negative-format-customer.email`, `negative-required-customer.email` |
+
+The name is the key of the example in the APIExamples file and the item name of its review item.
 
 ## Gateways
 
@@ -75,7 +102,14 @@ The research names two later consumers of contract loading. `ContractReader` car
 flowchart LR
   InspectContract[InspectContract: Query] --> ContractReader[ContractReader: Gateway]
   GenerateExamples[GenerateExamples: Command] --> ContractReader
-  GenerateExamples --> NominalExampleDesigner[NominalExampleDesigner: Domain Service]
+  GenerateExamples --> ExampleDesigner[ExampleDesigner: Domain Service]
+  ExampleDesigner --> ExampleTechnique[ExampleTechnique: Domain Service]
+  NominalExampleDesigner[NominalExampleDesigner: Domain Service] --> ExampleTechnique
+  DeclaredErrorDesigner[DeclaredErrorDesigner: Domain Service] --> ExampleTechnique
+  DeclaredErrorDesigner --> ConstraintViolation[ConstraintViolation: Value Object]
+  ConstraintViolation --> FieldPath[FieldPath: Value Object]
+  ExampleDesigner --> ExampleDesign[ExampleDesign: Value Object]
+  ExampleDesign --> DesignNotice[DesignNotice: Value Object]
   GenerateExamples --> ApiExamplesWriter[ApiExamplesWriter: Gateway]
   GenerateExamples --> SubmitProposal[SubmitProposal: Command]
   ContractReader --> RestContract[RestContract: Value Object]
@@ -84,16 +118,18 @@ flowchart LR
   RestContract --> UnresolvedReference[UnresolvedReference: Value Object]
   ContractOperation --> ResponseSpec[ResponseSpec: Value Object]
   InspectContract --> ContractOverview[ContractOverview: Read Model]
-  NominalExampleDesigner --> RestContract
-  NominalExampleDesigner --> ExampleSet[ExampleSet: Value Object]
+  ExampleDesigner --> RestContract
+  ExampleDesign --> ExampleSet[ExampleSet: Value Object]
   ExampleSet --> Example[Example: Value Object]
+  Example --> ExampleKey[ExampleKey: Value Object]
   Example --> Technique[Technique: Value Object]
   Example --> ValueOrigin[ValueOrigin: Value Object]
   ApiExamplesWriter --> ExamplesFileName[ExamplesFileName: Value Object]
   ExamplesFileName --> ApiSlug[ApiSlug: Value Object]
   GenerateExamples --> ReviewItemDraft[ReviewItemDraft: Value Object]
   GenerateExamples --> SubmittedFile[SubmittedFile: Value Object]
+  GenerateExamples --> SubmittedNotice[SubmittedNotice: Value Object]
   SubmitProposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
 ```
 
-`SubmitProposal`, its published records `ReviewItemDraft` and `SubmittedFile`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`.
+`SubmitProposal`, its published records `ReviewItemDraft`, `SubmittedFile` and `SubmittedNotice`, and `ProposalSubmitted` belong to Proposal and decision; they appear here as the call that ends `GenerateExamples`.

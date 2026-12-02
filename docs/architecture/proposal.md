@@ -9,7 +9,7 @@ The context records the human decision on every output of Foundry and hands out 
 A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
 
 - **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
-- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, and the `ApprovedSnapshot` once approved.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `Notice` values shown to the reviewer (story #10), and the `ApprovedSnapshot` once approved.
 - **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
 - **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
 
@@ -38,6 +38,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `Provenance` | Value Object | the technique that produced the item, as text (`nominal`); a later story adds the algorithm reference and the value origins (E1.12) |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
+| `Notice` | Value Object | `OperationKey`, reason as text (`NoDeclaredErrorResponse`): what the producer of the proposal reports instead of inventing an item (E1.2). It awaits no decision and is not delivered. |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
 
 These types live in `domain.proposal` and never leave the context: the published contract below has its own records.
@@ -72,12 +73,13 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft` | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `SubmittedNotice` (story #10) | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
 | `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text) | `ReviewItemKey` (operation, item name) and `Provenance` (technique) of a new `ReviewItem`, `Decision` = `Pending` |
+| `SubmittedNotice` | Value Object of the published contract | operation (`OperationKey`), reason (text) | `Notice`, shown in `ProposalReview.Notices`; the entry point picks its message from the reason |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
 
@@ -104,6 +106,8 @@ flowchart LR
   SubmitProposal[SubmitProposal: Command] --> Proposal[Proposal: Aggregate Root]
   SubmitProposal --> SubmittedFile[SubmittedFile: Value Object]
   SubmitProposal --> ReviewItemDraft[ReviewItemDraft: Value Object]
+  SubmitProposal --> SubmittedNotice[SubmittedNotice: Value Object]
+  Proposal --> Notice[Notice: Value Object]
   AcceptItem[AcceptItem: Command] --> Proposal
   ApproveProposal[ApproveProposal: Command] --> Proposal
   RetrieveProposal[RetrieveProposal: Query] --> ProposalRepository[ProposalRepository: Repository]
