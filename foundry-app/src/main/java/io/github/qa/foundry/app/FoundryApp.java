@@ -11,23 +11,28 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
+import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.DuplicateAlgorithm;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
+import io.github.qa.foundry.infrastructure.teamspace.ConfiguredPullRequestLanguages;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
-import java.util.Locale;
+import java.util.List;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Composition root of the Quarkus application: wires the use cases to the
@@ -35,6 +40,12 @@ import java.util.Locale;
  */
 @Singleton
 public class FoundryApp {
+   /**
+    * The pull request language of the default team space until story #32 reads it
+    * from {@code .foundry/config.yaml}.
+    */
+   @ConfigProperty(name = "foundry.pull-request.language", defaultValue = "en")
+   String pullRequestLanguage;
 
    @Produces
    @Singleton
@@ -103,8 +114,8 @@ public class FoundryApp {
       try {
          return new LoadAlgorithmCatalogHandler(declarations).handle(new LoadAlgorithmCatalog());
       } catch (DuplicateAlgorithm refusal) {
-         throw new IllegalStateException(Messages.text(Locale.ENGLISH, "DuplicateAlgorithm", refusal.algorithm().text(),
-               refusal.firstSource().name(), refusal.secondSource().name()), refusal);
+         throw new IllegalStateException(Messages.text(Language.ENGLISH, "DuplicateAlgorithm",
+               refusal.algorithm().text(), refusal.firstSource().name(), refusal.secondSource().name()), refusal);
       }
    }
 
@@ -130,5 +141,18 @@ public class FoundryApp {
    @Singleton
    DownloadExamplesArchiveHandler downloadExamplesArchive(ProposalRepository proposals, ArchiveWriter archiveWriter) {
       return new DownloadExamplesArchiveHandler(proposals, archiveWriter);
+   }
+
+   @Produces
+   @Singleton
+   PullRequestLanguages pullRequestLanguages() {
+      return new ConfiguredPullRequestLanguages(Language.preferredAmong(List.of(pullRequestLanguage)));
+   }
+
+   @Produces
+   @Singleton
+   PreparePullRequestDescriptionHandler preparePullRequestDescription(ProposalRepository proposals,
+         PullRequestLanguages languages) {
+      return new PreparePullRequestDescriptionHandler(proposals, languages);
    }
 }

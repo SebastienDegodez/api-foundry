@@ -4,6 +4,7 @@ import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
+import io.github.qa.foundry.domain.shared.Language;
 import jakarta.ws.rs.core.HttpHeaders;
 import java.util.List;
 import java.util.Optional;
@@ -29,9 +30,11 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
 
    /**
     * What the generation could not cover: the operation, the field (empty for the
-    * whole operation), the technique, its algorithm and the reason code.
+    * whole operation), the technique, its algorithm, the reason code and its
+    * message in the request's language.
     */
-   public record GapView(String operation, String field, String technique, String algorithm, String reason) {
+   public record GapView(String operation, String field, String technique, String algorithm, String reason,
+         String message) {
    }
 
    /**
@@ -45,12 +48,13 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
             review.items().stream().map(ProposalView::item).toList(),
-            review.uncovered().stream().map(ProposalView::gap).toList(), review.pendingCount(), review.approved(),
-            review.notices().stream().map(notice -> notice(notice, headers)).toList());
+            review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
+            review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList());
    }
 
    private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {
-      return new NoticeView(notice.operation().value(), notice.reason(), Messages.text(headers, notice.reason()));
+      return new NoticeView(notice.operation().value(), notice.reason(),
+            Messages.text(Messages.of(headers), notice.reason()));
    }
 
    private static ItemView item(ProposalReview.Item item) {
@@ -58,9 +62,9 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
             text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT));
    }
 
-   private static GapView gap(CoverageGap gap) {
+   private static GapView gap(CoverageGap gap, Language language) {
       return new GapView(gap.operation().value(), gap.field(), gap.provenance().technique(),
-            text(gap.provenance().algorithm()), gap.reason());
+            text(gap.provenance().algorithm()), gap.reason(), Messages.text(language, "gap." + gap.reason()));
    }
 
    private static String text(Optional<AlgorithmRef> algorithm) {

@@ -67,8 +67,11 @@ No event is dispatched to another context in this story.
 | `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository` | E1.5 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
+| `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `application.proposal.query` | `ProposalRepository`, `PullRequestLanguages` | E1.10, E1.21 |
 
 `DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
+
+`PreparePullRequestDescription` (story #30) describes the pull request that will carry the proposal, in the language of the proposal's team space, whoever asks: the query takes no language of the person, so a description is the same for every member of the team (§11 Langues). `PullRequestDescription` shows that `Language`, the `ProposalSubject`, the proposed files' repository paths in proposal order and the number of review items. It holds no text: the entry point writes the title and body with the message file of that language (CONTRIBUTING.md § Where code belongs, row « User-facing text »). Paths and the API name are copied as they are, never translated. Nothing is stored and no event is raised; the description becomes state of the proposal only when a story lets a person edit it (E1.10). An absent proposal returns `ProposalNotFound` (P-I4).
 
 ### Published contract `application.proposal.api`
 
@@ -102,6 +105,7 @@ One handler changes one proposal and persists it through the `UnitOfWork` port i
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
+| `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | Story #30: `infrastructure.teamspace`, one configured language (`foundry.pull-request.language`, English by default) for the single default team space. Story #32 implements the same port from the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10). **Evolution rule:** additions only; the question and its answer keep their meaning. |
 
 ## Components
 
@@ -118,6 +122,10 @@ flowchart LR
   DownloadExamplesArchive[DownloadExamplesArchive: Query] --> ProposalRepository
   DownloadExamplesArchive --> ArchiveWriter[ArchiveWriter: Gateway]
   DownloadExamplesArchive --> ArchiveName[ArchiveName: Value Object]
+  PreparePullRequestDescription[PreparePullRequestDescription: Query] --> ProposalRepository
+  PreparePullRequestDescription --> PullRequestLanguages[PullRequestLanguages: Gateway]
+  PreparePullRequestDescription --> PullRequestDescription[PullRequestDescription: Read Model]
+  PullRequestLanguages --> Language[Language: Value Object]
   SubmitProposal --> ProposalRepository
   AcceptItem --> ProposalRepository
   ApproveProposal --> ProposalRepository

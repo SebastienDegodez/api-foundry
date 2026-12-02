@@ -40,6 +40,9 @@ The `foundry-app` and `foundry-cli` modules are composition roots. The CLI modul
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use
 cases to the adapters with CDI producers. The `design` and `proposal` contexts exist in code since story #23.
+User-facing text lives in one message file per language (French, English) of `foundry-app`; the web page reads its
+labels from them in the language its user chose, and a pull request description is written in its team space's
+language (story #30).
 
 The design-technique algorithms (`boundary.values`, `equivalence.partitions`) implement the internal domain interface
 `DesignAlgorithm` and are declared explicitly in `foundry-domain`'s `META-INF/services`; `foundry-app` loads them at start-up
@@ -53,7 +56,8 @@ ArchUnit tests in `foundry-app` verify that:
 
 - the domain does not depend on application, infrastructure, either entry point, or Quarkus;
 - application code does not depend on infrastructure, either entry point, or Quarkus;
-- infrastructure does not depend on either entry point.
+- infrastructure does not depend on either entry point;
+- the domain and application do not format user-facing text (no `ResourceBundle` or `MessageFormat`): they return a reason and its parameters;
 - `java.util.ServiceLoader` is used only in `infrastructure.plugin`, where the algorithm catalogue is discovered (story #12).
 
 The test imports the domain, application, and infrastructure packages only; `foundry-app` has no dependency on `foundry-cli`, so CLI classes are not checked yet.
@@ -79,6 +83,32 @@ Adapter and API mutations are not part of this core mutation gate.
 
 The first product behaviour (story #23, nominal examples) replaced the initial `diagnostic` probes; an empty mutation
 run must fail.
+
+## Deployment
+
+Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
+
+- **Images.** `foundry-app/src/main/docker/` holds the native image (`Dockerfile.native-micro`, published by the release
+  workflow) and the JVM image (`Dockerfile.jvm`, built from the Quarkus `fast-jar`). Both run as a non-root user on
+  port 8080.
+- **Chart.** `foundry-app/src/main/helm/foundry/` is the Helm chart of Foundry, next to the module that builds the image.
+  It deploys a stateless `Deployment` (replicas and bounded CPU and memory set in its values), a `Service` with the HTTP
+  port and the OTLP reception ports 4317 (gRPC) and 4318 (HTTP), and an `Ingress` for the web page. The capture sidecar
+  (PRD N09) will have its own chart.
+- **Secrets.** The chart never creates a `Secret` and its values hold no secret value: they name an existing `Secret`
+  and its key. The pod mounts that key as a read-only file and Foundry receives only the file path
+  (`foundry.github-app.private-key-path`); the values schema refuses any other key under `githubApp`.
+- **Probes.** `foundry-app` exposes SmallRye Health. Liveness (`/q/health/live`) and readiness (`/q/health/ready`)
+  depend on Foundry alone: readiness checks only that a configured GitHub App key file is readable. Microcks
+  reachability (`foundry.microcks.url`, `GET /api/health`, short timeout) is a wellness check (`/q/health/well`): it
+  reports Microcks unreachable without ever taking Foundry out of service (PRD §11 Innocuité, NFR-003). Foundry never
+  registers anything in Microcks, so Microcks starts without Foundry.
+- Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
+  is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.
+
+Until a persistence story replaces `InMemoryProposalStore`, each replica keeps its own proposals: the chart pins a
+client to one replica (`Service` session affinity, plus the ingress controller's own affinity, set through
+`ingress.annotations` or `service.annotations` depending on the controller).
 
 ## Build baseline
 

@@ -65,8 +65,10 @@ class BoundariesPartitionsApiIT {
       JsonPath review = generated("boundary-values");
 
       Map<String, Object> quantity = review.getMap("uncovered.find { it.field == 'quantity' }");
-      assertEquals(Map.of("operation", OPERATION, "field", "quantity", "technique", "boundary-values", "algorithm",
-            "boundary.values v1", "reason", "no-constraint"), quantity);
+      assertEquals(
+            Map.of("operation", OPERATION, "field", "quantity", "technique", "boundary-values", "algorithm",
+                  "boundary.values v1", "reason", "no-constraint", "message", "aucune contrainte à faire varier"),
+            quantity);
    }
 
    @Test

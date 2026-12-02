@@ -99,3 +99,30 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 Story #12 adds fields to slices P1 and P4 only (additions, evolution rule of [proposal.md](../../architecture/proposal.md) § Published contract): each `ReviewItemDraft` may cite its `AlgorithmRef`, and a submission may carry `CoverageGapDraft`s. No new command, event or refusal.
 
 Observed: `ProposalReview.Items[].Technique` and `.Algorithm` (`boundary.values v1`, `equivalence.partitions v1`), `ProposalReview.Uncovered` (`quantity` not covered by `boundary.values v1`).
+
+## Story #30 — the pull request description in the team's language
+
+```mermaid
+timeline
+  title Proposal and decision — story #30
+  section Command
+    PreparePullRequestDescription : Query, raises no event
+  section Event
+    none : a description is read, not recorded
+  section Read Model
+    PullRequestDescription : team language, subject, file paths, item count
+```
+
+### Slice P6 — Prepare the pull request description (AC-02; E1.10, E1.21, §11 Langues)
+
+Trigger: a person preparing the pull request of a proposal. The language is the team space's, answered by the gateway `PullRequestLanguages`; the person's own language is not an input.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Prior state | Domain Event | `ProposalSubmitted` | see P1 |
+| Trigger | Query | `PreparePullRequestDescription` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `PullRequestDescription` | `Language: Language`, `Subject: ProposalSubject`, `FilePaths: list of text`, `ItemCount: count` |
+
+Refusal: an absent proposal returns `ProposalNotFound`. It changes no state and raises no event.
+
+Observed: `PullRequestDescription.Language` (the team space's, whatever the person's), `PullRequestDescription.FilePaths` (the repository paths, never translated).
