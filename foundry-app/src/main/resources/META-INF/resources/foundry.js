@@ -1,7 +1,8 @@
 // Web page of stories #23, #10 and #83: load a contract, generate its examples,
 // show the notices of the design (an operation without declared error, a stream
-// the contract does not describe), accept them, approve the proposal and download the ZIP. No business rule here: every
-// decision is the HTTP resources'.
+// the contract does not describe), accept them, approve the proposal and
+// download the ZIP. No business rule here: every decision is the HTTP
+// resources'.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
