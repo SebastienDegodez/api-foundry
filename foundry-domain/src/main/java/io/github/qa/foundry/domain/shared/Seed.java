@@ -5,4 +5,9 @@ package io.github.qa.foundry.domain.shared;
  * Shared kernel: Team context reads it, Test design's generators draw from it.
  */
 public record Seed(String value) {
+   public Seed {
+      if (value == null || value.isBlank()) {
+         throw new IllegalArgumentException("A seed is not blank");
+      }
+   }
 }

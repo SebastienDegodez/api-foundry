@@ -5,15 +5,18 @@ package io.github.qa.foundry.domain.teamcontext;
  * the file and the missing key; the entry point picks the message.
  */
 public final class SeedMissing extends RuntimeException {
+   private static final String FILE = ".foundry/config.yaml";
+   private static final String KEY = "seed";
+
    public SeedMissing() {
       super("SeedMissing");
    }
 
    public String file() {
-      return "";
+      return FILE;
    }
 
    public String key() {
-      return "";
+      return KEY;
    }
 }

@@ -1,7 +1,8 @@
 package io.github.qa.foundry.application.teamcontext.query;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
-import java.util.Optional;
+import io.github.qa.foundry.domain.shared.Seed;
+import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 
 /** Handles {@link RetrieveTeamSettings} from the team space's own folder. */
 public final class RetrieveTeamSettingsHandler {
@@ -12,6 +13,8 @@ public final class RetrieveTeamSettingsHandler {
    }
 
    public TeamSettings handle(RetrieveTeamSettings query) {
-      return new TeamSettings("", Optional.empty(), "");
+      TeamConfiguration configuration = teamFolder.configuration(query.teamSpaceId());
+      return new TeamSettings(query.teamSpaceId().value(), configuration.seed().map(Seed::value),
+            configuration.prLanguage().code());
    }
 }

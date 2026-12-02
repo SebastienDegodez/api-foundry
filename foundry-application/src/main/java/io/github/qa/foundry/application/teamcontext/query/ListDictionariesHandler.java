@@ -1,7 +1,7 @@
 package io.github.qa.foundry.application.teamcontext.query;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
-import java.util.List;
+import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 
 /** Handles {@link ListDictionaries}: reads the team space's own folder only. */
 public final class ListDictionariesHandler {
@@ -12,6 +12,7 @@ public final class ListDictionariesHandler {
    }
 
    public DictionaryList handle(ListDictionaries query) {
-      return new DictionaryList(List.of());
+      return new DictionaryList(
+            teamFolder.dictionaries(query.teamSpaceId()).stream().map(DictionaryName::value).toList());
    }
 }

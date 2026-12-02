@@ -1,6 +1,6 @@
-// Web page of story #23: load a contract, generate its nominal examples, accept
-// them, approve the proposal and download the ZIP. No business rule here: every
-// decision is the HTTP resources'.
+// Web page of stories #23 and #32: show the caller's team space, load a contract,
+// generate its nominal examples, accept them, approve the proposal and download
+// the ZIP. No business rule here: every decision is the HTTP resources'.
 const contractInput = document.getElementById('contract');
 const generateButton = document.getElementById('generate');
 const overview = document.getElementById('overview');
@@ -10,6 +10,7 @@ const pending = document.getElementById('pending');
 const approveButton = document.getElementById('approve');
 const downloadLink = document.getElementById('download');
 const refusal = document.getElementById('refusal');
+const teamSpace = document.getElementById('team-space');
 let proposalId = null;
 
 async function askFoundry(url, options) {
@@ -99,3 +100,12 @@ approveButton.addEventListener('click', async () => {
     report(error);
   }
 });
+
+(async () => {
+  try {
+    const settings = await askFoundry('/api/team-space');
+    teamSpace.textContent = `Team space: ${settings.teamSpace}`;
+  } catch (error) {
+    report(error);
+  }
+})();

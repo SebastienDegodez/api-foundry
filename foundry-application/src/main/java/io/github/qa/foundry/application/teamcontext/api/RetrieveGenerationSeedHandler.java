@@ -14,6 +14,6 @@ public final class RetrieveGenerationSeedHandler {
    }
 
    public GenerationSeed handle(RetrieveGenerationSeed query) {
-      return new GenerationSeed(null);
+      return new GenerationSeed(teamFolder.configuration(query.teamSpaceId()).generationSeed());
    }
 }

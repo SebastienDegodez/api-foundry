@@ -8,8 +8,11 @@ import java.util.Optional;
  * and the language of its pull requests (E1.7, PRD §10).
  */
 public record TeamConfiguration(Optional<Seed> seed, PrLanguage prLanguage) {
-   /** The seed a generation draws from. */
+   /**
+    * The seed a generation draws from; refused with {@link SeedMissing} when the
+    * configuration has none (E1.7).
+    */
    public Seed generationSeed() {
-      return null;
+      return seed.orElseThrow(SeedMissing::new);
    }
 }

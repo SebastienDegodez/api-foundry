@@ -6,6 +6,7 @@ import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeed;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSeedHandler;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.Example;
@@ -17,9 +18,10 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 
 /**
- * Handles {@link GenerateExamples}: reads the contract, designs one nominal
- * example per operation, writes them as the API's APIExamples file and submits
- * the file and one review item per example as a proposal.
+ * Handles {@link GenerateExamples}: requires the team space's seed (E1.7),
+ * reads the contract, designs one nominal example per operation, writes them as
+ * the API's APIExamples file and submits the file and one review item per
+ * example as a proposal.
  */
 public final class GenerateExamplesHandler {
    private final RetrieveGenerationSeedHandler retrieveSeed;
@@ -37,6 +39,9 @@ public final class GenerateExamplesHandler {
    }
 
    public void handle(GenerateExamples command) {
+      // No value is drawn from the seed until generators.format v1 exists (rank 5
+      // of PRD §9): a team space without seed is refused before anything is read.
+      retrieveSeed.handle(new RetrieveGenerationSeed(command.teamSpaceId()));
       RestContract contract = contractReader.read(command.contract());
       ApiIdentity api = contract.api();
       ExampleSet examples = designer.design(contract);
