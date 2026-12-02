@@ -2,23 +2,23 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.stream.IntStream;
 
 /**
  * Reads a pattern into the parts that write a text it matches: alternatives,
  * sequences, groups (capturing or {@code (?:)}), classes, escapes, {@code .},
- * literals, repetitions and anchors. Each choice is drawn from the random.
+ * literals, repetitions and anchors. Each choice is drawn from the field's
+ * draws.
  */
 final class PatternParser {
    private static final int LONGEST_TEXT = 10 * Repetition.LONGEST;
 
    private final PatternCursor cursor;
-   private final Random random;
+   private final Draws draws;
 
-   PatternParser(PatternCursor cursor, Random random) {
+   PatternParser(PatternCursor cursor, Draws draws) {
       this.cursor = cursor;
-      this.random = random;
+      this.draws = draws;
    }
 
    /** The whole pattern; refused when it does not end where it should. */
@@ -36,7 +36,7 @@ final class PatternParser {
       while (cursor.skip('|')) {
          branches.add(sequence());
       }
-      return text -> branches.get(random.nextInt(branches.size())).write(text);
+      return text -> draws.oneOf(branches).write(text);
    }
 
    private PatternNode sequence() {
@@ -83,7 +83,7 @@ final class PatternParser {
    }
 
    private PatternNode repeated(PatternNode atom) {
-      return Repetition.read(cursor).<PatternNode>map(repetition -> text -> IntStream.range(0, repetition.count(random))
+      return Repetition.read(cursor).<PatternNode>map(repetition -> text -> IntStream.range(0, repetition.count(draws))
             .forEach(time -> withinLongest(atom, text))).orElse(atom);
    }
 
@@ -102,6 +102,6 @@ final class PatternParser {
       if (choices.isEmpty()) {
          throw new UnsupportedPattern();
       }
-      return text -> text.append(choices.charAt(random.nextInt(choices.length())));
+      return text -> text.append(choices.charAt(draws.below(choices.length())));
    }
 }

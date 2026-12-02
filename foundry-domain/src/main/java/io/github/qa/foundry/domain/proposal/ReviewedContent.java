@@ -1,8 +1,9 @@
 package io.github.qa.foundry.domain.proposal;
 
 /**
- * The content of a proposal under review: what a person reviews, its items and
- * notes, and its approval once every item is decided (P-I1, P-I2).
+ * The content of a proposal under review: what a person reviews, its items, the
+ * notes and notices of its producer, and its approval once every item is
+ * decided (P-I1, P-I2).
  */
 final class ReviewedContent {
    private final ReviewMaterial material;

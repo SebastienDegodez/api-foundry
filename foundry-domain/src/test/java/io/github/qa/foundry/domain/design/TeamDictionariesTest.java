@@ -82,8 +82,8 @@ class TeamDictionariesTest {
       assertEquals(dictionaries(pastryNames).valueOf(first), dictionaries(pastryNames).valueOf(first));
       assertNotEquals(dictionaries(pastryNames).valueOf(first), dictionaries(pastryNames).valueOf(second));
       Set<String> drawn = IntStream.range(0, 200)
-            .mapToObj(seed -> new TeamDictionaries(new Seed("s" + seed), List.of(pastryNames)).valueOf(first)
-                  .orElseThrow().value().json())
+            .mapToObj(seed -> new TeamDictionaries(new Seed("s" + seed), List.of(pastryNames), new SeededDrawSource())
+                  .valueOf(first).orElseThrow().value().json())
             .collect(Collectors.toSet());
       assertTrue(drawn.size() > 25, "values drawn over 200 seeds: " + drawn.size());
    }
@@ -152,7 +152,7 @@ class TeamDictionariesTest {
    }
 
    private static TeamDictionaries dictionaries(ValueDictionary... dictionaries) {
-      return new TeamDictionaries(SEED, List.of(dictionaries));
+      return new TeamDictionaries(SEED, List.of(dictionaries), new SeededDrawSource());
    }
 
    private static ValueField field(String name, SchemaSpec schema) {

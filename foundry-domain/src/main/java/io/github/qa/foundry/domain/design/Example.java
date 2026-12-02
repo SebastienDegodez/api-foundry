@@ -1,15 +1,18 @@
 package io.github.qa.foundry.domain.design;
 
+import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.Optional;
 
 /**
- * One example of an operation, produced by a technique (E1.2): its key, the
- * request and response it exchanges, and its values with their origins (E1.8).
+ * One example of an operation: its key, the technique and algorithm that
+ * produced it (E1.2, E1.12), the request and response it exchanges, and its
+ * values with their origins (E1.8).
  */
-public record Example(ExampleKey key, ExampleExchange exchange, ValueTraces values) {
+public record Example(ExampleKey key, ExampleLabel label, ExampleExchange exchange, ValueTraces values) {
    /** An example whose values are not traced. */
-   public Example(ExampleKey key, ExampleExchange exchange) {
-      this(key, exchange, ValueTraces.none());
+   public Example(ExampleKey key, ExampleLabel label, ExampleExchange exchange) {
+      this(key, label, exchange, ValueTraces.none());
    }
 
    public OperationKey operation() {
@@ -17,12 +20,16 @@ public record Example(ExampleKey key, ExampleExchange exchange, ValueTraces valu
    }
 
    public Technique technique() {
-      return key.technique();
+      return label.technique();
+   }
+
+   public Optional<AlgorithmRef> algorithm() {
+      return label.algorithm();
    }
 
    /** The example's name within its operation. */
    public String name() {
-      return key.name();
+      return key.name().value();
    }
 
    public ExampleRequest request() {

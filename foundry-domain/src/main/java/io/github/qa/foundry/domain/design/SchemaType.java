@@ -2,6 +2,8 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * The data type of a schema, as OpenAPI writes it: its type ({@code object},
@@ -17,6 +19,13 @@ public record SchemaType(String name, String format) {
    private static final Pattern INTEGER_TEXT = Pattern.compile("-?(0|[1-9][0-9]*)");
    private static final Pattern NUMBER_TEXT = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
    private static final Pattern BOOLEAN_TEXT = Pattern.compile("true|false");
+   /** A value of another JSON type, per declared type (E1.17). */
+   private static final Map<String, String> OTHER_TYPE = Map.of(STRING, "12345", INTEGER, "\"not-an-integer\"", NUMBER,
+         "\"not-a-number\"", BOOLEAN, "\"not-a-boolean\"", OBJECT, "\"not-an-object\"", ARRAY, "\"not-an-array\"");
+   /** An invalid value, per format that has one. */
+   private static final Map<String, String> INVALID_FORMAT = Map.of("email", "\"claire.martin\"", "date",
+         "\"not-a-date\"", "date-time", "\"not-a-date-time\"", "uuid", "\"not-a-uuid\"", "uri", "\"not a uri\"", "ipv4",
+         "\"256.0.0.1\"", "ipv6", "\"not-an-ipv6\"");
 
    public static SchemaType of(String name) {
       return new SchemaType(name, null);
@@ -55,5 +64,29 @@ public record SchemaType(String name, String format) {
          case BOOLEAN -> BOOLEAN_TEXT;
          default -> null;
       };
+   }
+
+   boolean isBoolean() {
+      return BOOLEAN.equals(name);
+   }
+
+   boolean isNumeric() {
+      return INTEGER.equals(name) || NUMBER.equals(name);
+   }
+
+   /**
+    * One violation of each constraint it declares: its type, then its format when
+    * the format has a known invalid value (E1.17).
+    */
+   Stream<ConstraintViolation> violations(FieldPath field) {
+      return Stream
+            .of(invalid(OTHER_TYPE, name).map(value -> ConstraintViolation.replacing(field, Constraint.TYPE, value)),
+                  invalid(INVALID_FORMAT, format)
+                        .map(value -> ConstraintViolation.replacing(field, Constraint.FORMAT, value)))
+            .flatMap(Optional::stream);
+   }
+
+   private static Optional<ExampleValue> invalid(Map<String, String> values, String key) {
+      return Optional.ofNullable(key).map(values::get).map(ExampleValue::new);
    }
 }

@@ -2,7 +2,6 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.function.Function;
 
 /**
@@ -20,18 +19,18 @@ final class NamedValues {
             new NameRule(List.of("siren"), CheckDigits::siren), new NameRule(List.of("phone"), language::phone),
             new NameRule(List.of("firstname"), names::firstName), new NameRule(List.of("lastname"), names::lastName),
             new NameRule(List.of("zip", "postalcode"), language::postalCode),
-            new NameRule(List.of("country"), random -> language.country()),
-            new NameRule(List.of("currency"), random -> language.currency()));
+            new NameRule(List.of("country"), draws -> language.country()),
+            new NameRule(List.of("currency"), draws -> language.currency()));
    }
 
    /** The text for a field name in lower case, letters and digits only. */
-   Optional<String> valueOf(String normalizedName, Random random) {
+   Optional<String> valueOf(String normalizedName, Draws draws) {
       return rules.stream().filter(rule -> rule.matches(normalizedName)).findFirst()
-            .map(rule -> rule.value().apply(random));
+            .map(rule -> rule.value().apply(draws));
    }
 
    /** The words a field name contains to get the rule's value. */
-   private record NameRule(List<String> words, Function<Random, String> value) {
+   private record NameRule(List<String> words, Function<Draws, String> value) {
       boolean matches(String normalizedName) {
          return words.stream().anyMatch(normalizedName::contains);
       }

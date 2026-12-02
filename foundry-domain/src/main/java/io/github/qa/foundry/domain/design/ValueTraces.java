@@ -12,6 +12,14 @@ public record ValueTraces(List<ValueTrace> values, List<ValueNote> notes) {
       notes = List.copyOf(notes);
    }
 
+   /**
+    * Its values but those at {@code path} or within it, which the example does not
+    * keep; its notes unchanged.
+    */
+   ValueTraces without(ValuePath path) {
+      return new ValueTraces(values.stream().filter(trace -> !trace.path().isWithin(path)).toList(), notes);
+   }
+
    public static ValueTraces none() {
       return new ValueTraces(List.of(), List.of());
    }

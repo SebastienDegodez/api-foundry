@@ -7,6 +7,7 @@ import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
+import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.Proposal;
@@ -62,7 +63,7 @@ class DecisionsAreCommittedTest {
       Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE,
             new ProposedContent(
                   new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
-                  new ProposedFiles(List.of())),
+                  new ProposedFiles(List.of()), new CoverageReport(List.of())),
             List.of(ReviewItem.pending(LIST_PASTRIES, new Provenance("nominal"))));
       List<Proposal> committed = new ArrayList<>();
       ProposalRepository proposals = new ProposalRepository() {

@@ -18,7 +18,7 @@ class GenerateExamplesWalkingSkeletonIT {
    @Test
    void S1_walkingSkeleton_generatesOneNominalExamplePerOperationOfApiPastry() {
       FoundryApi.generateExamples(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT)).then().statusCode(201)
-            .contentType(ContentType.JSON).body("items", hasSize(3))
-            .body("items.technique", everyItem(equalTo("nominal")));
+            .contentType(ContentType.JSON).body("items.findAll { it.technique == 'nominal' }", hasSize(3))
+            .body("items.findAll { it.technique == 'nominal' }.itemName", everyItem(equalTo("nominal")));
    }
 }

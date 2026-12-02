@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.Optional;
-import java.util.Random;
 
 /**
  * A number or an integer that respects every declared constraint (PRD §9): its
@@ -25,7 +24,7 @@ final class NumberValues {
     * A value within the range as JSON; none for another type, an empty range or a
     * step that is not positive.
     */
-   static Optional<String> within(SchemaSpec schema, Random random) {
+   static Optional<String> within(SchemaSpec schema, Draws draws) {
       SchemaType type = schema.type();
       NumericRange range = schema.range();
       boolean integer = INTEGER.equals(type.name());
@@ -45,7 +44,7 @@ final class NumberValues {
          return Optional.empty();
       }
       BigInteger count = high.subtract(low).add(BigInteger.ONE);
-      BigInteger multiple = low.add(BigInteger.valueOf(random.nextLong()).mod(count));
+      BigInteger multiple = low.add(BigInteger.valueOf(draws.anyLong()).mod(count));
       BigDecimal value = step.multiply(new BigDecimal(multiple));
       return Optional.of(integer
             ? value.toBigInteger().toString()

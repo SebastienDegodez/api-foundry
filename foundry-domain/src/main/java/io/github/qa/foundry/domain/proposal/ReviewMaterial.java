@@ -1,16 +1,17 @@
 package io.github.qa.foundry.domain.proposal;
 
 /**
- * What a person reviews before approving: the items to decide on and the notes
- * the producer reports about the proposal as a whole, which take no decision.
+ * What a person reviews before approving: the items to decide on and what the
+ * producer reports alongside them, its notes and notices, which take no
+ * decision.
  */
 final class ReviewMaterial {
    private final ReviewItems items;
-   private final ProposalNotes notes;
+   private final ProducerReports reports;
 
-   ReviewMaterial(ReviewItems items, ProposalNotes notes) {
+   ReviewMaterial(ReviewItems items, ProducerReports reports) {
       this.items = items;
-      this.notes = notes;
+      this.reports = reports;
    }
 
    void accept(ReviewItemKey key) {
@@ -22,7 +23,8 @@ final class ReviewMaterial {
    }
 
    void describeTo(ProposalDescription description) {
-      notes.describeTo(description);
+      reports.describeNotesTo(description);
       items.describeTo(description);
+      reports.describeNoticesTo(description);
    }
 }

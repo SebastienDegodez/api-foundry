@@ -1,0 +1,30 @@
+# Foundry Helm chart
+
+Deploys Microcks Foundry beside Microcks, without depending on it (PRD §11 Déploiement, NFR-005, NFR-003).
+
+```shell
+kubectl -n foundry create secret generic foundry-oidc --from-file=client-secret=./client-secret
+kubectl -n foundry create secret generic foundry-github-app --from-file=private-key.pem=./private-key.pem
+helm install foundry foundry-app/src/main/helm/foundry --namespace foundry \
+  --set oidc.authServerUrl=https://sso.example.com/realms/foundry \
+  --set oidc.existingSecret=foundry-oidc \
+  --set githubApp.existingSecret=foundry-github-app \
+  --set microcks.url=http://microcks.microcks:8080
+```
+
+The values never hold a secret: they name existing Secrets, whose keys the pod mounts as read-only files.
+
+| Value | Default | Meaning |
+|---|---|---|
+| `oidc.authServerUrl` | (required) | Issuer URL of the OIDC provider, reachable from the pods. Its tokens carry a `groups` claim listing the caller's team spaces. |
+| `oidc.clientId` | `microcks-foundry` | Client id of Foundry at the provider. |
+| `oidc.existingSecret` | `""` | Secret holding the client secret; empty: a public client. |
+| `oidc.clientSecretKey` | `client-secret` | Key of that Secret. |
+| `teamSpaces.volume` | `{}` | Volume source of the team spaces directory (one `<team space>/.foundry/` folder each), mounted read-only, for instance `persistentVolumeClaim: {claimName: foundry-team-spaces}`; empty: an `emptyDir`. |
+| `githubApp.existingSecret` | `""` | Secret holding the GitHub App private key; empty: no key. |
+| `githubApp.privateKeyKey` | `private-key.pem` | Key of that Secret. |
+| `microcks.url` | `""` | Microcks base URL, reported by the wellness check only. |
+| `replicaCount`, `resources`, `service.*`, `ingress.*` | see `values.yaml` | Replicas, bounded CPU and memory, ports (HTTP, OTLP 4317 and 4318), ingress host and affinity. |
+
+Only the probes (`/q/health/*`) answer without a token: an anonymous browser is sent to the provider's sign-in, an
+API call needs a bearer token.

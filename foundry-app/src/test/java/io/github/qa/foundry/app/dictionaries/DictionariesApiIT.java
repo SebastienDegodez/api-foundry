@@ -27,7 +27,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 @QuarkusTest
 class DictionariesApiIT {
    private static final String PASTRY = "reference/api-pastry-2.0-dictionaries/api-pastry-2.0.yaml";
-   private static final String ORDER = "reference/order-api-1.3/order-api-1.3.yaml";
+   private static final String ORDER = "reference/order-api-1.3-values/order-api-1.3.yaml";
    private static final YAMLMapper YAML = new YAMLMapper();
 
    // S1_Claire obtient des noms de pâtisserie tirés de pastry-names.csv — AC-01,

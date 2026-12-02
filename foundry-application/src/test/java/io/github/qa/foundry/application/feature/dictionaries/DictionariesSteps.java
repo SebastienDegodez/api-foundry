@@ -8,6 +8,7 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
@@ -16,6 +17,7 @@ import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalNote;
@@ -46,7 +48,7 @@ public class DictionariesSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, (api, examples) -> api.displayName(),
-         new SubmitProposalHandler(proposals::save));
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private RestContract contract;

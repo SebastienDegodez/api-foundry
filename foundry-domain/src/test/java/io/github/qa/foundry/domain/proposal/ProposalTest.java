@@ -25,14 +25,15 @@ class ProposalTest {
    private static final ReviewItemKey LIST_PASTRIES = key("GET /pastry");
    private static final ProposedContent CONTENT = new ProposedContent(
          new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
-         new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))));
+         new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))),
+         new CoverageReport(List.of()));
 
    @Test
    void tellsTheNotesItsProducerReportsAboutTheWholeProposal() {
       List<String> parameters = new ArrayList<>(List.of("vat-numbers.yaml", "vatNumber"));
       ProposalNote unused = new ProposalNote("UnusedDictionary", parameters);
       parameters.clear();
-      Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE, CONTENT, List.of(pending(READ_PASTRY)),
+      Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE, CONTENT, List.of(pending(READ_PASTRY)), List.of(),
             List.of(unused));
 
       List<ProposalNote> told = new ArrayList<>();

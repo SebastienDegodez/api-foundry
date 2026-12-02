@@ -23,11 +23,11 @@ public final class ValueResolution {
    }
 
    /**
-    * The contract (rank 1) and {@code generators.format} v1 drawing from the
-    * team's seed (rank 5), in this mode and language.
+    * The contract (rank 1) and {@code generators.format} v1 drawing, keyed by the
+    * team's seed, from the source of draws (rank 5), in this mode and language.
     */
-   public static ValueResolution of(Seed seed, ExamplesMode mode, ValueLanguage language) {
-      return new ValueResolution(mode, List.of(new ContractValues(), new FormatGenerators(seed, language)));
+   public static ValueResolution of(Seed seed, ExamplesMode mode, ValueLanguage language, DrawSource draws) {
+      return new ValueResolution(mode, List.of(new ContractValues(), new FormatGenerators(seed, language, draws)));
    }
 
    /** The same resolution with one more source, placed by its rank. */

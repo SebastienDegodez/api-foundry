@@ -26,4 +26,7 @@ public interface ProposalDescription {
 
    default void approved(boolean approved) {
    }
+
+   default void notice(Notice notice) {
+   }
 }

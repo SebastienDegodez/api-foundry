@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.domain.proposal.CoverageGap;
 import io.github.qa.foundry.domain.proposal.Decision;
 import io.github.qa.foundry.domain.proposal.ItemNote;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -8,20 +9,32 @@ import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
+import io.github.qa.foundry.domain.shared.AlgorithmRef;
+import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Read model of a proposal under review (event model, slice P4): its files, its
- * items and the notes on the proposal as a whole.
+ * items, what the submission could not cover, the notices of its producer and
+ * its notes on the proposal as a whole.
  */
 public record ProposalReview(ProposalId proposalId, ProposalSubject subject, List<ProposedFile> files, List<Item> items,
-      List<ProposalNote> notes, int pendingCount, boolean approved) {
+      List<CoverageGap> uncovered, int pendingCount, boolean approved, List<Notice> notices, List<ProposalNote> notes) {
 
    /**
-    * One review item: its key, the technique that produced it, its decision, its
-    * values with their origins and what its producer reports about them.
+    * One review item: its key, the technique and versioned algorithm that produced
+    * it, its decision, its values with their origins and what its producer reports
+    * about them.
     */
-   public record Item(ReviewItemKey key, String technique, Decision decision, List<ValueProvenance> values,
-         List<ItemNote> notes) {
+   public record Item(ReviewItemKey key, String technique, Optional<AlgorithmRef> algorithm, Decision decision,
+         List<ValueProvenance> values, List<ItemNote> notes) {
+   }
+
+   /**
+    * What the producer of the proposal reports about one operation, as a reason
+    * ({@code NoDeclaredErrorResponse}).
+    */
+   public record Notice(OperationKey operation, String reason) {
    }
 }

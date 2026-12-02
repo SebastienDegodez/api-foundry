@@ -3,7 +3,6 @@ package io.github.qa.foundry.domain.design;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Random;
 import java.util.UUID;
 
 /**
@@ -21,32 +20,32 @@ final class FormattedValues {
       this.names = names;
    }
 
-   Optional<String> valueOf(Optional<String> format, String fieldName, Random random) {
+   Optional<String> valueOf(Optional<String> format, String fieldName, Draws draws) {
       return format.flatMap(declared -> switch (declared) {
-         case "email" -> Optional.of(names.email(random));
-         case "uuid" -> Optional.of(uuid(random));
-         case "date" -> Optional.of(date(random).toString());
-         case "date-time" -> Optional.of(dateTime(random));
-         case "uri" -> Optional.of("https://example.com/" + fieldName + "/" + (1000 + random.nextInt(9000)));
-         case "ipv4" -> Optional.of("192.0.2." + (1 + random.nextInt(254)));
+         case "email" -> Optional.of(names.email(draws));
+         case "uuid" -> Optional.of(uuid(draws));
+         case "date" -> Optional.of(date(draws).toString());
+         case "date-time" -> Optional.of(dateTime(draws));
+         case "uri" -> Optional.of("https://example.com/" + fieldName + "/" + (1000 + draws.below(9000)));
+         case "ipv4" -> Optional.of("192.0.2." + (1 + draws.below(254)));
          default -> Optional.empty();
       });
    }
 
-   /** A version 4 UUID made of the random's bits. */
-   private static String uuid(Random random) {
-      long high = (random.nextLong() & 0xFFFF_FFFF_FFFF_0FFFL) | 0x0000_0000_0000_4000L;
-      long low = (random.nextLong() & 0x3FFF_FFFF_FFFF_FFFFL) | 0x8000_0000_0000_0000L;
+   /** A version 4 UUID made of drawn bits. */
+   private static String uuid(Draws draws) {
+      long high = (draws.anyLong() & 0xFFFF_FFFF_FFFF_0FFFL) | 0x0000_0000_0000_4000L;
+      long low = (draws.anyLong() & 0x3FFF_FFFF_FFFF_FFFFL) | 0x8000_0000_0000_0000L;
       return new UUID(high, low).toString();
    }
 
-   private static LocalDate date(Random random) {
-      return DATE_WINDOW_START.plusDays(random.nextInt(DATE_WINDOW_DAYS));
+   private static LocalDate date(Draws draws) {
+      return DATE_WINDOW_START.plusDays(draws.below(DATE_WINDOW_DAYS));
    }
 
    /** A working hour of a day of the window, on a quarter hour, in UTC. */
-   private static String dateTime(Random random) {
-      LocalDate day = date(random);
-      return String.format(Locale.ROOT, "%sT%02d:%02d:00Z", day, 8 + random.nextInt(10), 15 * random.nextInt(4));
+   private static String dateTime(Draws draws) {
+      LocalDate day = date(draws);
+      return String.format(Locale.ROOT, "%sT%02d:%02d:00Z", day, 8 + draws.below(10), 15 * draws.below(4));
    }
 }

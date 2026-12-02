@@ -1,11 +1,10 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.stream.Stream;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The design's own model of a REST contract, built only by the contract reader
@@ -25,8 +24,8 @@ public record RestContract(ApiIdentity api, ContractPaths paths) {
       return paths.operations().fieldNames();
    }
 
-   /** The examples a technique designs for its operations, in contract order. */
-   public ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
-      return paths.exampleSet(technique);
+   /** What the techniques design for each operation, joined in contract order. */
+   public ExampleDesign design(Function<ContractOperation, ExampleDesign> techniques) {
+      return paths.design(techniques);
    }
 }

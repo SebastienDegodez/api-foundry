@@ -26,13 +26,23 @@ public final class Proposal {
    }
 
    /**
+    * Creates a proposal from a submission with the notices of its producer, shown
+    * to the reviewer (E1.2).
+    */
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+         List<ReviewItem> items, List<Notice> notices) {
+      return submit(id, teamSpaceId, content, items, notices, List.of());
+   }
+
+   /**
     * Creates a proposal from a submission whose producer also reports these notes
     * about the proposal as a whole (story #55).
     */
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
-         List<ReviewItem> items, List<ProposalNote> notes) {
-      return new Proposal(new ProposalIdentity(id, teamSpaceId), new ReviewedContent(
-            new ReviewMaterial(new ReviewItems(items), new ProposalNotes(notes)), new Approval(content)));
+         List<ReviewItem> items, List<Notice> notices, List<ProposalNote> notes) {
+      return new Proposal(new ProposalIdentity(id, teamSpaceId),
+            new ReviewedContent(new ReviewMaterial(new ReviewItems(items),
+                  new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(content)));
    }
 
    /**

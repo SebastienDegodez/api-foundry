@@ -2,7 +2,6 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -14,7 +13,7 @@ public record ContractPaths(ContractOperations operations, UnresolvedReferences 
       return operations.keys();
    }
 
-   ExampleSet exampleSet(Function<ContractOperation, Optional<Example>> technique) {
-      return operations.exampleSet(technique);
+   ExampleDesign design(Function<ContractOperation, ExampleDesign> techniques) {
+      return operations.design(techniques);
    }
 }

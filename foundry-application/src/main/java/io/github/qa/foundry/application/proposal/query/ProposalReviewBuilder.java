@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.proposal.query;
 
 import io.github.qa.foundry.domain.proposal.Decision;
+import io.github.qa.foundry.domain.proposal.Notice;
 import io.github.qa.foundry.domain.proposal.ProposalDescription;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalNote;
@@ -13,6 +14,7 @@ import java.util.List;
 /** Listens to what a proposal tells about itself and builds its review. */
 final class ProposalReviewBuilder implements ProposalDescription {
    private final List<ProposalReview.Item> items = new ArrayList<>();
+   private final List<ProposalReview.Notice> notices = new ArrayList<>();
    private List<ProposalNote> notes = List.of();
    private ProposalId proposalId;
    private ProposedContent content;
@@ -31,8 +33,13 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      items.add(
-            new ProposalReview.Item(key, provenance.technique(), decision, provenance.values(), provenance.notes()));
+      items.add(new ProposalReview.Item(key, provenance.technique(), provenance.algorithm(), decision,
+            provenance.values(), provenance.notes()));
+   }
+
+   @Override
+   public void notice(Notice notice) {
+      notices.add(new ProposalReview.Notice(notice.operation(), notice.reason()));
    }
 
    @Override
@@ -51,7 +58,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    }
 
    ProposalReview build() {
-      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items, notes,
-            pendingCount, approved);
+      return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items,
+            content.report().gaps(), pendingCount, approved, notices, notes);
    }
 }

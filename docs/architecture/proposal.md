@@ -9,7 +9,7 @@ The context records the human decision on every output of Foundry and hands out 
 A proposal changes state across successive commands (submit, accept each item, approve) and must refuse an approval while any item awaits a decision: that invariant spans successive changes of one identity, so `Proposal` is an aggregate (E1.5; CONTRIBUTING.md § Where code belongs).
 
 - **Root:** `Proposal`, identified by `ProposalId`, carrying `TeamSpaceId` (shared kernel) and its `ProposalSubject`.
-- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `ProposalNote` values its producer reports about the proposal as a whole (story #55; with the items, what a person reviews), and the `ApprovedSnapshot` once approved.
+- **Inside:** the `ProposedFile` values to deliver, the `ReviewItem` entities under decision, the `Notice` values shown to the reviewer (story #10), the `ProposalNote` values its producer reports about the proposal as a whole (story #55; with the items and notices, what a person reviews), and the `ApprovedSnapshot` once approved.
 - **Created by** a static factory from a submission; the caller supplies the proposal identifier (determinism: no identifier is drawn inside the domain).
 - **Consistency boundary:** one proposal; a command changes one proposal in one transaction.
 
@@ -35,12 +35,16 @@ Every command and query that names an existing proposal (`AcceptItem`, `ApproveP
 | `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
 | `ProposedFile` | Value Object | repository path, content as text |
 | `ReviewItemKey` | Value Object | `OperationKey`, item name |
-| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`), its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8); a later story adds the algorithm reference (E1.12) |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `boundary-values`), the `AlgorithmRef` it ran when it has one (`boundary.values v1`, story #12, E1.12), and its `ItemValues`: its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8) |
 | `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
 | `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
 | `ProposalNote` | Value Object | what the producer reports about the proposal as a whole, not one item: a reason (`UnusedDictionary`) and its parameters as text (`vat-numbers.yaml`, `vatNumber`); the entry point picks the text (story #55, E1.8). It takes no decision and does not block approval. |
+| `CoverageGap` | Value Object | what the submitting context could not cover: `OperationKey`, field (text, empty for the whole operation), `Provenance`, reason (text, `no-constraint`) (story #12 AC-03) |
+| `CoverageReport` | Value Object | the `CoverageGap`s of a proposal, in submission order; empty when everything is covered |
 | `Decision` | Value Object | one of `Pending`, `Accepted`; `Rejected` and `Corrected` come with their stories |
+| `ProposedContent` | Value Object | the subject, the proposed files and the `CoverageReport` shown to the person who decides |
 | `ApprovedSnapshot` | Value Object | the subject and the proposed files frozen at approval |
+| `Notice` | Value Object | `OperationKey`, reason as text (`NoDeclaredErrorResponse`, `StreamingNotDescribed` since #83): what the producer of the proposal reports instead of inventing an item (E1.2, E1.4). It awaits no decision and is not delivered. |
 | `ArchiveName` | Value Object | `<file-name stem>-examples.zip`, from the snapshot's `ProposalSubject`: `api-pastry-2.0-examples.zip` for API Pastry 2.0 (story #23, example 1) |
 
 These types live in `domain.proposal` and never leave the context: the published contract below has its own records.
@@ -66,23 +70,28 @@ No event is dispatched to another context in this story.
 | `ApproveProposal` | Command | `application.proposal.command` | `ProposalRepository` | E1.5 |
 | `RetrieveProposal` | Query, Read Model `ProposalReview` | `application.proposal.query` | `ProposalRepository` | E1.5, E1.10 |
 | `DownloadExamplesArchive` | Query, Read Model `ExamplesArchive` | `application.proposal.query` | `ProposalRepository`, `ArchiveWriter` | E1.5 |
+| `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `application.proposal.query` | `ProposalRepository`, `PullRequestLanguages` | E1.10, E1.21 |
 
-`DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
+`DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
+
+`PreparePullRequestDescription` (story #30) describes the pull request that will carry the proposal, in the language of the proposal's team space, whoever asks: the query takes no language of the person, so a description is the same for every member of the team (§11 Langues). `PullRequestDescription` shows that `Language`, the `ProposalSubject`, the proposed files' repository paths in proposal order and the number of review items. It holds no text: the entry point writes the title and body with the message file of that language (CONTRIBUTING.md § Where code belongs, row « User-facing text »). Paths and the API name are copied as they are, never translated. Nothing is stored and no event is raised; the description becomes state of the proposal only when a story lets a person edit it (E1.10). An absent proposal returns `ProposalNotFound` (P-I4).
 
 ### Published contract `application.proposal.api`
 
-The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`) only. `SubmitProposal` maps them to the domain types inside this context.
+The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`, `AlgorithmRef`) only. `SubmitProposal` maps them to the domain types inside this context.
 
 | Operation | Consumer today | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `ProposalNoteDraft` (empty by default, story #55) | none; `ProposalSubmitted` is raised |
+| `SubmitProposal` | Test design (`GenerateExamples`) | proposal identifier, `TeamSpaceId`, API name, API version, file-name stem, a list of `SubmittedFile`, a list of `ReviewItemDraft`, a list of `CoverageGapDraft` (empty when not given, story #12), a list of `SubmittedNotice` (empty when not given, story #10), a list of `ProposalNoteDraft` (empty when not given, story #55) | none; `ProposalSubmitted` is raised |
 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile` |
-| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), algorithm (`AlgorithmRef`, optional, story #12), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default) | `ReviewItemKey` (operation, item name) and `Provenance` (technique, algorithm, values, notes) of a new `ReviewItem`, `Decision` = `Pending` |
 | `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
 | `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |
+| `CoverageGapDraft` | Value Object of the published contract | operation (`OperationKey`), field (text), technique (text), algorithm (`AlgorithmRef`, optional), reason (text) | a `CoverageGap` of the proposal's `CoverageReport` |
+| `SubmittedNotice` | Value Object of the published contract | operation (`OperationKey`), reason (text) | `Notice`, shown in `ProposalReview.Notices`; the entry point picks its message from the reason |
 | `ProposalNoteDraft` | Value Object of the published contract | reason (text), parameters (list of text) | `ProposalNote` |
 
 The proposal identifier, API name, API version and file-name stem map to `ProposalId` and `ProposalSubject`. A submission whose drafts repeat a key is refused with `DuplicateReviewItem` (P-I3).
@@ -102,6 +111,7 @@ One handler changes one proposal and persists it through the `UnitOfWork` port i
 | Gateway | Layer and package | Asks | Implementation |
 | --- | --- | --- | --- |
 | `ArchiveWriter` | Application, `application.proposal.port` | « Pack these files into one archive. » Returns its content | `infrastructure.archive`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
+| `PullRequestLanguages` | Application, `application.proposal.port` | « In which language does this team space write its pull requests? » Returns a `Language` (shared kernel) for a `TeamSpaceId` | `infrastructure.teamspace.TeamFolderPullRequestLanguages` (story #32, replacing story #30's single `foundry.pull-request.language` property): the `prLanguage` key of the team space's `.foundry/config.yaml` (PRD §10), read through Team context's `TeamFolder` gateway and translated into `Language`; English when the key is absent. **Evolution rule:** additions only; the question and its answer keep their meaning. |
 
 ## Components
 
@@ -110,12 +120,18 @@ flowchart LR
   SubmitProposal[SubmitProposal: Command] --> Proposal[Proposal: Aggregate Root]
   SubmitProposal --> SubmittedFile[SubmittedFile: Value Object]
   SubmitProposal --> ReviewItemDraft[ReviewItemDraft: Value Object]
+  SubmitProposal --> SubmittedNotice[SubmittedNotice: Value Object]
+  Proposal --> Notice[Notice: Value Object]
   AcceptItem[AcceptItem: Command] --> Proposal
   ApproveProposal[ApproveProposal: Command] --> Proposal
   RetrieveProposal[RetrieveProposal: Query] --> ProposalRepository[ProposalRepository: Repository]
   DownloadExamplesArchive[DownloadExamplesArchive: Query] --> ProposalRepository
   DownloadExamplesArchive --> ArchiveWriter[ArchiveWriter: Gateway]
   DownloadExamplesArchive --> ArchiveName[ArchiveName: Value Object]
+  PreparePullRequestDescription[PreparePullRequestDescription: Query] --> ProposalRepository
+  PreparePullRequestDescription --> PullRequestLanguages[PullRequestLanguages: Gateway]
+  PreparePullRequestDescription --> PullRequestDescription[PullRequestDescription: Read Model]
+  PullRequestLanguages --> Language[Language: Value Object]
   SubmitProposal --> ProposalRepository
   AcceptItem --> ProposalRepository
   ApproveProposal --> ProposalRepository
@@ -130,6 +146,9 @@ flowchart LR
   Provenance --> ItemNote[ItemNote: Value Object]
   Proposal --> ProposalNote[ProposalNote: Value Object]
   SubmitProposal --> ProposalNoteDraft[ProposalNoteDraft: Value Object]
+  SubmitProposal --> CoverageGapDraft[CoverageGapDraft: Value Object]
+  Proposal --> CoverageReport[CoverageReport: Value Object]
+  CoverageReport --> CoverageGap[CoverageGap: Value Object]
   ReviewItem --> Decision[Decision: Value Object]
   Proposal --> ProposalSubmitted[ProposalSubmitted: Domain Event]
   Proposal --> ProposalItemAccepted[ProposalItemAccepted: Domain Event]

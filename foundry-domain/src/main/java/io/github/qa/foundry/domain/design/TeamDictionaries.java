@@ -9,17 +9,22 @@ import java.util.stream.Collectors;
 /**
  * Rank 3 of PRD §9, the team's dictionaries (E1.1, E1.8): for a field, the
  * first dictionary, in file-name order, that targets it and holds a value of
- * its type answers, origin {@code dictionary <file>}. The value is drawn from a
- * random derived from the team's seed, the dictionary and the field: the same
- * contract, dictionary and seed give the same value (E1.7). Also tells which
+ * its type answers, origin {@code dictionary <file>}. The value is drawn with
+ * draws keyed by the team's seed, the dictionary and the field: the same
+ * contract, dictionary and seed give the same value (E1.7). The draws come from
+ * the {@link DrawSource} port, never from a platform random. Also tells which
  * dictionaries target a field the contract does not have.
  */
 public final class TeamDictionaries implements ValueSource {
-   private final Seed seed;
+   private final FieldDraws draws;
    private final List<ValueDictionary> dictionaries;
 
-   public TeamDictionaries(Seed seed, List<ValueDictionary> dictionaries) {
-      this.seed = seed;
+   /**
+    * The team's dictionaries, drawing from the source of draws keyed by the team's
+    * seed.
+    */
+   public TeamDictionaries(Seed seed, List<ValueDictionary> dictionaries, DrawSource source) {
+      this.draws = new FieldDraws(seed, source);
       this.dictionaries = List.copyOf(dictionaries);
    }
 
@@ -31,8 +36,7 @@ public final class TeamDictionaries implements ValueSource {
    @Override
    public Optional<ResolvedValue> valueOf(ValueField field) {
       return dictionaries.stream().filter(dictionary -> dictionary.targets(field))
-            .flatMap(
-                  dictionary -> dictionary.valueFor(field, FieldRandom.of(seed, dictionary.source(), field)).stream())
+            .flatMap(dictionary -> dictionary.valueFor(field, draws.of(dictionary.source(), field)).stream())
             .findFirst();
    }
 
