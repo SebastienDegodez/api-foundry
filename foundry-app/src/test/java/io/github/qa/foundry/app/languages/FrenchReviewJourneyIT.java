@@ -8,6 +8,7 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import io.github.qa.foundry.app.examples.ConfigurableBrowserAdapter;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
+import io.github.qa.foundry.app.review.ReviewScreen;
 import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
 import io.quarkus.test.common.http.TestHTTPResource;
@@ -53,19 +54,23 @@ class FrenchReviewJourneyIT {
       page.getByLabel("Partitions d'équivalence").check();
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Générer les exemples")).click();
 
-      Locator boundary = page.locator("#items > li").filter(new Locator.FilterOptions()
-            .setHasText("PATCH /pastry/{name} · boundary.values price 0.01 (Valeurs limites, boundary.values v1)"));
+      Locator why = page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Pourquoi cet exemple"));
+      Locator boundary = ReviewScreen.row(page, "PATCH /pastry/{name}", "boundary.values price 0.01");
       assertThat(boundary).hasCount(1);
-      assertThat(boundary.locator(".values li").filter(new Locator.FilterOptions().setHasText("request.body.price")))
+      assertThat(boundary.locator(".technique")).hasText("Valeurs limites");
+      assertThat(boundary.locator(".algorithm")).hasText("boundary.values v1");
+      boundary.locator(".item-name").click();
+      assertThat(why.locator(".values li").filter(new Locator.FilterOptions().setHasText("request.body.price")))
             .hasText("request.body.price = 0.01 (fixé par la technique boundary.values v1)");
-      Locator getNominal = page.locator("#items > li")
-            .filter(new Locator.FilterOptions().setHasText("GET /pastry/{name} · nominal (Nominal)"));
-      assertThat(
-            getNominal.locator(".values li").filter(new Locator.FilterOptions().setHasText("request.parameters.name")))
+      Locator getNominal = ReviewScreen.row(page, "GET /pastry/{name}", "nominal");
+      assertThat(getNominal.locator(".technique")).hasText("Nominal");
+      getNominal.locator(".item-name").click();
+      assertThat(why.locator(".values li").filter(new Locator.FilterOptions().setHasText("request.parameters.name")))
             .hasText("request.parameters.name = \"Millefeuille\" (contrat)");
-      Locator patchNominal = page.locator("#items > li")
-            .filter(new Locator.FilterOptions().setHasText("PATCH /pastry/{name} · nominal (Nominal)"));
-      assertThat(patchNominal.locator(".values li").filter(new Locator.FilterOptions().setHasText("request.body.name")))
+      Locator patchNominal = ReviewScreen.row(page, "PATCH /pastry/{name}", "nominal");
+      assertThat(patchNominal.locator(".technique")).hasText("Nominal");
+      patchNominal.locator(".item-name").click();
+      assertThat(why.locator(".values li").filter(new Locator.FilterOptions().setHasText("request.body.name")))
             .containsText("(dictionnaire pastry-names.csv)");
 
       Locator notices = page.getByRole(AriaRole.LIST, new Page.GetByRoleOptions().setName("Avertissements"));

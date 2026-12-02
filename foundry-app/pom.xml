@@ -96,6 +96,13 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <!-- AC-03 of the review (E5.4): the parity journey replays the Review screen's decisions with foundry review. -->
+      <groupId>io.github.qa</groupId>
+      <artifactId>foundry-cli</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>io.quarkiverse.playwright</groupId>
       <artifactId>quarkus-playwright</artifactId>
       <version>${quarkus-playwright.version}</version>

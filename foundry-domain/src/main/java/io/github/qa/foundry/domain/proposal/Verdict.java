@@ -16,6 +16,14 @@ public record Verdict(Decision decision, DecisionReason reason) {
       return new Verdict(Decision.ACCEPTED, DecisionReason.none());
    }
 
+   /**
+    * A correction, the journal keeping the value it replaced and the new one
+    * (E5.1).
+    */
+   public static Verdict corrected(DecisionReason reason) {
+      return new Verdict(Decision.CORRECTED, reason);
+   }
+
    /** A rejection, for that reason. */
    public static Verdict rejected(DecisionReason reason) {
       return new Verdict(Decision.REJECTED, reason);
