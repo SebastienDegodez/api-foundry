@@ -6,7 +6,8 @@ info:
     for Microcks (PRD §11 Tests). The repository payments/order-api holds the contract openapi.yaml on main (the Order API
     1.3 reference contract, base64 as GitHub answers it) and its GitHub App installation (1001) may write contents and pull
     requests; the installation of payments/order-api-read-only (1002) may only read contents. The App is not installed on
-    payments/unknown-api. Every write is checked by a JS dispatcher: a token is given only for the one repository order-api
+    payments/unknown-api. The tree of main lists README.md and three contracts, openapi.yaml, orders/openapi.yaml and
+    refunds/openapi.json, beside refunds/openapi-notes.md. Every write is checked by a JS dispatcher: a token is given only for the one repository order-api
     with contents:read, or with contents:write and pull_requests:write; the tree only on the head tree of main with the one
     examples file of Order API 1.3; the commit only of that tree on the head of main, titled "foundry: examples for Order
     API 1.3"; the branch only foundry/order-api-1.3-<proposal> on that commit (foundry/order-api-1.3-taken exists already,
@@ -462,6 +463,70 @@ paths:
                     sha: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
                     tree:
                       sha: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+  /repos/{owner}/{repo}/git/trees/{tree_sha}:
+    get:
+      operationId: getTree
+      summary: Get a tree, recursively
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-files:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-files:
+            value: order-api
+      - name: tree_sha
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          order-api-files:
+            value: main
+      - name: recursive
+        in: query
+        required: false
+        schema:
+          type: string
+        examples:
+          order-api-files:
+            value: '1'
+      responses:
+        '200':
+          description: The files and folders of the branch main
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                order-api-files:
+                  value:
+                    sha: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+                    truncated: false
+                    tree:
+                    - path: README.md
+                      type: blob
+                    - path: openapi.yaml
+                      type: blob
+                    - path: orders
+                      type: tree
+                    - path: orders/openapi.yaml
+                      type: blob
+                    - path: refunds
+                      type: tree
+                    - path: refunds/openapi.json
+                      type: blob
+                    - path: refunds/openapi-notes.md
+                      type: blob
   /repos/{owner}/{repo}/git/trees:
     post:
       operationId: createTree

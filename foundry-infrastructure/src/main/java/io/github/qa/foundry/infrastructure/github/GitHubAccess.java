@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.github;
 
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import java.net.URI;
@@ -15,17 +16,19 @@ import java.time.Duration;
  */
 public final class GitHubAccess {
    private final RepositoryContracts contracts;
+   private final RepositoryContractFiles files;
    private final PullRequestForge pullRequests;
 
-   private GitHubAccess(RepositoryContracts contracts, PullRequestForge pullRequests) {
+   private GitHubAccess(RepositoryContracts contracts, RepositoryContractFiles files, PullRequestForge pullRequests) {
       this.contracts = contracts;
+      this.files = files;
       this.pullRequests = pullRequests;
    }
 
    /** No GitHub App: every read and every pull request is unavailable. */
    public static GitHubAccess none() {
       NoGitHub none = new NoGitHub();
-      return new GitHubAccess(none, none);
+      return new GitHubAccess(none, none, none);
    }
 
    /**
@@ -34,11 +37,17 @@ public final class GitHubAccess {
     */
    public static GitHubAccess of(URI api, Duration timeout, GitHubAppKey key) {
       GitHubApp app = new GitHubApp(new GitHubApi(api, timeout), key, Clock.systemUTC());
-      return new GitHubAccess(new GitHubContracts(app), new GitHubPullRequests(app));
+      GitHubContracts contracts = new GitHubContracts(app);
+      return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app));
    }
 
    public RepositoryContracts contracts() {
       return contracts;
+   }
+
+   /** The gateway that lists the files of a branch (E5.6). */
+   public RepositoryContractFiles files() {
+      return files;
    }
 
    public PullRequestForge pullRequests() {

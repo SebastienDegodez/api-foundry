@@ -7,6 +7,13 @@ import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
+import io.github.qa.foundry.application.design.query.FindRepositoryContractsHandler;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
+import io.github.qa.foundry.application.teamcontext.command.SetUpTeamSpaceHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetupHandler;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamSetups;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamMappings;
 import io.github.qa.foundry.infrastructure.gherkin.CucumberScenarioReader;
 import io.github.qa.foundry.application.design.port.AlgorithmDeclarations;
@@ -135,6 +142,38 @@ public class FoundryApp {
    @Singleton
    RetrieveTeamSettingsHandler retrieveTeamSettings(TeamFolder teamFolder) {
       return new RetrieveTeamSettingsHandler(teamFolder);
+   }
+
+   /** The first launch of each team space, in its own team folder (E5.6). */
+   @Produces
+   @Singleton
+   TeamSetups teamSetups(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamSetups(directory);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveTeamSetupHandler retrieveTeamSetup(TeamSetups setups) {
+      return new RetrieveTeamSetupHandler(setups);
+   }
+
+   @Produces
+   @Singleton
+   SetUpTeamSpaceHandler setUpTeamSpace(TeamSetups setups) {
+      return new SetUpTeamSpaceHandler(setups);
+   }
+
+   /**
+    * The contract files of a repository, readable when the team space allows it or
+    * names it at its first launch (E5.6, §11 Isolation); listed on GitHub.
+    */
+   @Produces
+   @Singleton
+   FindRepositoryContractsHandler findRepositoryContracts(GitHubAccess gitHub, TeamSetups setups,
+         @ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      RepositoryContractFiles files = new ForgeRoutes(Map.of(), Map.of(), Map.of(Forge.GITHUB, gitHub.files()));
+      return new FindRepositoryContractsHandler(files,
+            new RepositoryDeclaration(new FileSystemTeamFolder(directory), setups));
    }
 
    @Produces

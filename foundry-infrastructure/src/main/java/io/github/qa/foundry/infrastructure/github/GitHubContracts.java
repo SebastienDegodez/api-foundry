@@ -1,11 +1,14 @@
 package io.github.qa.foundry.infrastructure.github;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import java.util.List;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -21,7 +24,7 @@ import java.util.Optional;
  * that file, gives none. GitHub not answering in time, or answering an error,
  * is {@link RepositoryUnavailable}.
  */
-final class GitHubContracts implements RepositoryContracts {
+final class GitHubContracts implements RepositoryContracts, RepositoryContractFiles {
    private final GitHubApp app;
 
    GitHubContracts(GitHubApp app) {
@@ -38,6 +41,11 @@ final class GitHubContracts implements RepositoryContracts {
       } catch (GitHubUnreachable unreachable) {
          throw new RepositoryUnavailable(Forge.GITHUB, unreachable);
       }
+   }
+
+   @Override
+   public List<String> filesOn(RepositoryBranch branch) {
+      return List.of();
    }
 
    private Optional<ContractDocument> read(ContractLocation location, InstallationToken token) {
