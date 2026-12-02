@@ -11,6 +11,7 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -42,15 +43,18 @@ public class ProposalResource {
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
+   private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
-         DownloadExamplesArchiveHandler downloadArchive) {
+         DownloadExamplesArchiveHandler downloadArchive,
+         PreparePullRequestDescriptionHandler preparePullRequestDescription) {
       this.generateExamples = generateExamples;
       this.retrieveProposal = retrieveProposal;
       this.acceptItem = acceptItem;
       this.approveProposal = approveProposal;
       this.downloadArchive = downloadArchive;
+      this.preparePullRequestDescription = preparePullRequestDescription;
    }
 
    @POST
@@ -94,6 +98,12 @@ public class ProposalResource {
             .handle(new DownloadExamplesArchive(new ProposalId(id), TeamSpaces.DEFAULT));
       return RestResponse.ResponseBuilder.ok(archive.content(), "application/zip")
             .header("Content-Disposition", "attachment; filename=\"" + archive.archiveName().value() + "\"").build();
+   }
+
+   @GET
+   @Path("{id}/pull-request-description")
+   public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
+      return null;
    }
 
    private ProposalView review(ProposalId id) {
