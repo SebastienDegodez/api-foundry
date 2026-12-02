@@ -16,12 +16,13 @@ import java.util.Set;
  * techniques of those that would leave: every item but a rejected one (E1.13).
  */
 final class TechniquesByOperation implements ProposalDescription {
-   private final Map<OperationKey, Set<String>> techniques = new HashMap<>();
+   private final Map<OperationKey, Set<TechniqueCode>> techniques = new HashMap<>();
 
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
       if (decision != Decision.REJECTED) {
-         techniques.computeIfAbsent(key.operation(), operation -> new LinkedHashSet<>()).add(provenance.technique());
+         techniques.computeIfAbsent(key.operation(), operation -> new LinkedHashSet<>())
+               .add(new TechniqueCode(provenance.technique()));
       }
    }
 

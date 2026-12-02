@@ -3,8 +3,10 @@ package io.github.qa.foundry.cli;
 import io.github.qa.foundry.application.design.query.ContractOverview;
 import io.github.qa.foundry.application.proposal.api.CheckIssue;
 import io.github.qa.foundry.application.proposal.api.CheckVerdict;
+import io.github.qa.foundry.application.proposal.api.DeliveryVerdict;
 import io.github.qa.foundry.application.proposal.query.OperationCoverage;
 import io.github.qa.foundry.application.proposal.query.OperationCoverageReport;
+import io.github.qa.foundry.application.proposal.query.TechniqueCode;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.List;
@@ -26,7 +28,7 @@ record PipelineReport(Messages messages, PrintStream output, PrintStream errors)
       output.println(
             messages.text("coverage.summary", coverage.withNominal(), coverage.operationCount(), coverage.withError()));
       output.println(messages.text("checks.heading"));
-      result.verdict().checks().forEach(this::print);
+      result.delivery().verdict().checks().forEach(this::print);
    }
 
    /** What was written: exit code 0. */
@@ -36,19 +38,20 @@ record PipelineReport(Messages messages, PrintStream output, PrintStream errors)
    }
 
    /** The failed checks, named, and nothing written: exit code 2. */
-   int failed(PipelineResult result) {
-      result.verdict().checks().stream().filter(check -> FAILED.equals(check.outcome())).forEach(check -> {
-         errors.println(messages.text("report.check-failed", label(check)));
-         check.findings().forEach(finding -> errors.println("  " + finding(finding)));
-      });
+   int failed(DeliveryVerdict verdict) {
+      verdict.checks().stream().filter(check -> FAILED.equals(check.outcome())).forEach(this::printFailed);
       errors.println(messages.text("report.nothing-written"));
       return ExitCode.CHECK_FAILED;
    }
 
+   private void printFailed(CheckVerdict check) {
+      errors.println(messages.text("report.check-failed", label(check)));
+      check.findings().forEach(finding -> errors.println("  " + finding(finding)));
+   }
+
    private String line(OperationCoverage operation) {
-      String techniques = operation.techniques().isEmpty()
-            ? messages.text("coverage.no-technique")
-            : String.join(", ", operation.techniques());
+      String techniques = operation.techniques().stream().map(TechniqueCode::value)
+            .reduce((first, next) -> first + ", " + next).orElseGet(() -> messages.text("coverage.no-technique"));
       return messages.text("coverage.operation", operation.operation().value(), techniques);
    }
 

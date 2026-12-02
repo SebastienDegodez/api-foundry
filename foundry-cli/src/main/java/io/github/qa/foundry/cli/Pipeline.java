@@ -15,7 +15,6 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
 import io.github.qa.foundry.application.proposal.query.ExportDelivery;
 import io.github.qa.foundry.application.proposal.query.ExportDeliveryHandler;
-import io.github.qa.foundry.application.proposal.query.OperationCoverageReport;
 import io.github.qa.foundry.application.proposal.query.PullRequestDescriptions;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverage;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverageHandler;
@@ -26,6 +25,7 @@ import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.checks.ParsedDeliveryChecks;
 import io.github.qa.foundry.infrastructure.draws.DigestDrawSource;
@@ -49,11 +49,8 @@ import java.util.UUID;
  */
 final class Pipeline {
    private final TeamSpaceFolder folder;
-   private final InspectContractHandler inspectContract;
-   private final GenerateExamplesHandler generateExamples;
-   private final CheckDeliveryHandler checkDelivery;
-   private final ReportOperationCoverageHandler reportCoverage;
-   private final ExportDeliveryHandler exportDelivery;
+   private final Design design;
+   private final Delivery delivery;
 
    Pipeline(TeamSpaceFolder folder, ApiExamplesWriter apiExamplesWriter, ReviewPage reviewPage) {
       this.folder = folder;
@@ -64,25 +61,42 @@ final class Pipeline {
             new PullRequestDescriptions(new TeamFolderPullRequestLanguages(teamFolder),
                   new MessagesPullRequestWording(), reviewPage),
             new ParsedDeliveryChecks());
-      this.inspectContract = new InspectContractHandler(contractReader);
-      this.generateExamples = new GenerateExamplesHandler(new RetrieveGenerationSettingsHandler(teamFolder),
-            contractReader, apiExamplesWriter, new SubmitProposalHandler(new RepositoryUnitOfWork(proposals)),
-            new LoadAlgorithmCatalogHandler(new ServiceLoaderAlgorithmDeclarations())
-                  .handle(new LoadAlgorithmCatalog()),
-            new DigestDrawSource());
-      this.checkDelivery = new CheckDeliveryHandler(proposals, gate);
-      this.reportCoverage = new ReportOperationCoverageHandler(proposals);
-      this.exportDelivery = new ExportDeliveryHandler(proposals, gate, new ZipArchiveWriter());
+      this.design = new Design(new InspectContractHandler(contractReader),
+            new GenerateExamplesHandler(new RetrieveGenerationSettingsHandler(teamFolder), contractReader,
+                  apiExamplesWriter, new SubmitProposalHandler(new RepositoryUnitOfWork(proposals)),
+                  new LoadAlgorithmCatalogHandler(new ServiceLoaderAlgorithmDeclarations())
+                        .handle(new LoadAlgorithmCatalog()),
+                  new DigestDrawSource()));
+      this.delivery = new Delivery(new CheckDeliveryHandler(proposals, gate),
+            new ReportOperationCoverageHandler(proposals),
+            new ExportDeliveryHandler(proposals, gate, new ZipArchiveWriter()));
    }
 
    PipelineResult run(ContractDocument contract, List<Technique> techniques) {
       ProposalId proposal = new ProposalId(UUID.randomUUID().toString());
-      ContractOverview overview = inspectContract.handle(new InspectContract(contract));
-      generateExamples.handle(new GenerateExamples(proposal.value(), folder.teamSpace(), contract, techniques));
-      DeliveryVerdict verdict = checkDelivery.handle(new CheckDelivery(proposal.value(), folder.teamSpace()));
-      OperationCoverageReport coverage = reportCoverage
-            .handle(new ReportOperationCoverage(proposal, folder.teamSpace(), overview.operations()));
-      return new PipelineResult(overview, coverage, verdict, Optional.of(verdict).filter(DeliveryVerdict::deliverable)
-            .map(deliverable -> exportDelivery.handle(new ExportDelivery(proposal, folder.teamSpace()))));
+      ContractOverview overview = design.inspectContract().handle(new InspectContract(contract));
+      design.generateExamples()
+            .handle(new GenerateExamples(proposal.value(), folder.teamSpace(), contract, techniques));
+      return new PipelineResult(overview,
+            delivery.reportCoverage()
+                  .handle(new ReportOperationCoverage(proposal, folder.teamSpace(), overview.operations())),
+            delivery.outcome(proposal, folder.teamSpace()));
+   }
+
+   /** The use cases of Test design a run calls: inspect, then generate. */
+   private record Design(InspectContractHandler inspectContract, GenerateExamplesHandler generateExamples) {
+   }
+
+   /**
+    * The queries of Proposal and decision a run calls once the proposal exists:
+    * the checks, the coverage, the export when no check failed.
+    */
+   private record Delivery(CheckDeliveryHandler checkDelivery, ReportOperationCoverageHandler reportCoverage,
+         ExportDeliveryHandler exportDelivery) {
+      DeliveryOutcome outcome(ProposalId proposal, TeamSpaceId teamSpace) {
+         DeliveryVerdict verdict = checkDelivery.handle(new CheckDelivery(proposal.value(), teamSpace));
+         return new DeliveryOutcome(verdict, Optional.of(verdict).filter(DeliveryVerdict::deliverable)
+               .map(deliverable -> exportDelivery.handle(new ExportDelivery(proposal, teamSpace))));
+      }
    }
 }

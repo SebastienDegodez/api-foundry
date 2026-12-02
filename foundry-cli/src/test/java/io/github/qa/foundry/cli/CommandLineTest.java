@@ -55,6 +55,28 @@ class CommandLineTest {
       assertTrue(run.errors().contains(message), run.errors());
    }
 
+   static Stream<Arguments> invalidAddresses() {
+      return Stream.of(Arguments.of("review page", "--review-page-url", "not a url", "missing.yaml"),
+            Arguments.of("review page without scheme", "--review-page-url", "foundry.example.com/review",
+                  "missing.yaml"),
+            Arguments.of("Microcks", "--microcks-url", "ftp://microcks:8080", "microcks:Order API:1.0"),
+            Arguments.of("Microcks not a url", "--microcks-url", "http://", "microcks:Order API:1.0"));
+   }
+
+   // Checked before the contract is read and before Microcks is called: the
+   // contract file does not exist and no Microcks runs.
+   @ParameterizedTest(name = "{0}")
+   @MethodSource("invalidAddresses")
+   void anInvalidAddressIsAUsageErrorCheckedFirst(String which, String option, String address, String contract)
+         throws IOException {
+      Path teamSpace = ReferenceDatasets.teamSpace(workspace);
+
+      CliRun run = CliRun.of("generate", "--contract", contract, "--team-space", teamSpace.toString(), option, address);
+
+      assertEquals(64, run.exitCode(), run.errors());
+      assertTrue(run.errors().contains(option), run.errors());
+   }
+
    @Test
    void aTeamSpaceFolderNotNamedAfterATeamSpaceIsAUsageError() throws IOException {
       Path folder = Files.createDirectories(workspace.resolve("Order API"));
@@ -124,6 +146,21 @@ class CommandLineTest {
       try (var zip = new java.util.zip.ZipFile(output.resolve("order-api-1.0-examples.zip").toFile())) {
          assertTrue(zip.getEntry("examples/order-api-1.0.examples.yaml") != null);
       }
+   }
+
+   // A flag does not fail the pipeline: a login API's password is only
+   // SecretSuspected
+   @Test
+   void aFlaggedCheckKeepsTheArtefactsValid() throws IOException {
+      Path teamSpace = ReferenceDatasets.teamSpace(workspace);
+      Path output = workspace.resolve("build");
+
+      CliRun run = CliRun.of("generate", "--contract", ReferenceDatasets.contract("login-api-1.0").toString(),
+            "--team-space", teamSpace.toString(), "--output-directory", output.toString());
+
+      assertEquals(0, run.exitCode(), run.errors() + run.output());
+      assertTrue(run.output().contains("No secret : flagged"), run.output());
+      assertTrue(Files.isRegularFile(output.resolve("examples/login-api-1.0.examples.yaml")), run.output());
    }
 
    @Test

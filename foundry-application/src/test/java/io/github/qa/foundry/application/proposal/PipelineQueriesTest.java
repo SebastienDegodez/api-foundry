@@ -23,6 +23,7 @@ import io.github.qa.foundry.application.proposal.query.OperationCoverage;
 import io.github.qa.foundry.application.proposal.query.OperationCoverageReport;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverage;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverageHandler;
+import io.github.qa.foundry.application.proposal.query.TechniqueCode;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.CheckFinding;
 import io.github.qa.foundry.domain.proposal.DecisionReason;
@@ -66,8 +67,8 @@ class PipelineQueriesTest {
             .handle(new ReportOperationCoverage(PROPOSAL, PAYMENTS, List.of(CANCEL, LIST, CREATE, DELETE)));
 
       assertEquals(List.of(new OperationCoverage(CANCEL, List.of()),
-            new OperationCoverage(LIST, List.of("nominal", "boundary-values")),
-            new OperationCoverage(CREATE, List.of("constraint-negative")), new OperationCoverage(DELETE, List.of())),
+            new OperationCoverage(LIST, techniques("nominal", "boundary-values")),
+            new OperationCoverage(CREATE, techniques("constraint-negative")), new OperationCoverage(DELETE, List.of())),
             report.operations());
       assertEquals(4, report.operationCount());
       assertEquals(1, report.withNominal());
@@ -78,7 +79,7 @@ class PipelineQueriesTest {
    void eachTechniqueOfTheErrorResponsesCountsAsAnError() {
       assertEquals(List.of(true, true, false, false),
             List.of("declared-error", "constraint-negative", "nominal", "boundary-values").stream()
-                  .map(technique -> new OperationCoverage(LIST, List.of(technique)).hasError()).toList());
+                  .map(technique -> new OperationCoverage(LIST, techniques(technique)).hasError()).toList());
    }
 
    @Test
@@ -94,6 +95,8 @@ class PipelineQueriesTest {
       assertEquals(List.of(new ProposedFile("examples/order-api-1.0.examples.yaml", lines(LIST, CREATE))),
             export.files());
       assertArrayEquals("zip".getBytes(StandardCharsets.UTF_8), export.archive());
+      export.archive()[0] = 'x';
+      assertArrayEquals("zip".getBytes(StandardCharsets.UTF_8), export.archive(), "the export keeps its own bytes");
       assertThrows(ArchiveUnavailable.class, () -> proposals.find(PROPOSAL, PAYMENTS).orElseThrow().approvedSnapshot());
    }
 
@@ -108,6 +111,10 @@ class PipelineQueriesTest {
                         new ReviewItemDraft(DELETE, REJECTED.itemName().value(), "declared-error"))));
       new RejectItemHandler(proposals, proposals::save, new InMemoryDecisionJournal(), new FixedDecisionClock())
             .handle(new RejectItem(PROPOSAL, PAYMENTS, REJECTED, new Reviewer("Karim"), new DecisionReason("doublon")));
+   }
+
+   private static List<TechniqueCode> techniques(String... codes) {
+      return List.of(codes).stream().map(TechniqueCode::new).toList();
    }
 
    /** One line per operation's first item, as the rejection filter reads it. */

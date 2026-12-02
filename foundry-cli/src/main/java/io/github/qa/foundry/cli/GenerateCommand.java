@@ -6,7 +6,6 @@ import io.github.qa.foundry.application.proposal.query.ReviewPage;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Technique;
 import java.io.PrintStream;
-import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,20 +64,18 @@ final class GenerateCommand implements Callable<Integer> {
 
    @Override
    public Integer call() {
+      ReviewPage page = new ReviewPage(HttpAddress.of("--review-page-url",
+            environment.value(reviewPage, "FOUNDRY_REVIEW_PAGE_URL").orElse(DEFAULT_REVIEW_PAGE)));
+      MicrocksConnection connection = MicrocksConnection.of(environment, microcks);
       TeamSpaceFolder folder = TeamSpaceFolder.of(teamSpace);
       List<Technique> selected = techniques.stream().map(Technique::withText).toList();
       ContractDocument document = ContractSources
-            .of(contract,
-                  () -> new RetrieveImportedContractHandler(MicrocksConnection.of(environment, microcks).contracts()))
-            .read();
-      PipelineResult result = new Pipeline(folder, apiExamplesWriter,
-            new ReviewPage(
-                  URI.create(environment.value(reviewPage, "FOUNDRY_REVIEW_PAGE_URL").orElse(DEFAULT_REVIEW_PAGE))))
-            .run(document, selected);
+            .of(contract, () -> new RetrieveImportedContractHandler(connection.contracts())).read();
+      PipelineResult result = new Pipeline(folder, apiExamplesWriter, page).run(document, selected);
       PipelineReport report = new PipelineReport(messages(), output, errors);
       report.print(result);
-      return result.export().map(export -> report.written(out.write(export, outputDirectory)))
-            .orElseGet(() -> report.failed(result));
+      return result.delivery().export().map(export -> report.written(out.write(export, outputDirectory)))
+            .orElseGet(() -> report.failed(result.delivery().verdict()));
    }
 
    /** The person's language: {@code --language}, else {@code LANG}. */
