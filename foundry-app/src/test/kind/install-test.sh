@@ -84,6 +84,7 @@ echo "== AC-01: helm install foundry in ${namespace}"
 helm upgrade --install foundry "$chart" --namespace "$namespace" \
   --set image.repository="${image%:*}" --set image.tag="${image##*:}" --set image.pullPolicy=Never \
   --set ingress.className=traefik --set ingress.host="$host" \
+  --set-string 'service.annotations.traefik\.ingress\.kubernetes\.io/service\.sticky\.cookie=true' \
   --set githubApp.existingSecret=foundry-github-app \
   --set microcks.url=http://microcks.microcks.svc.cluster.local:8080 \
   --wait --timeout 5m

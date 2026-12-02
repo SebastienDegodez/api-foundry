@@ -99,7 +99,7 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
 
 Until a persistence story replaces `InMemoryProposalStore`, each replica keeps its own proposals: the chart pins a
 client to one replica (`Service` session affinity, plus the ingress controller's own affinity, set through
-`ingress.annotations`).
+`ingress.annotations` or `service.annotations` depending on the controller).
 
 ## Build baseline
 

@@ -30,18 +30,20 @@ service:
   otlpGrpcPort: 4317
   otlpHttpPort: 4318
   # Until proposals are persisted, each replica keeps its own: keep a client on
-  # one replica. The ingress controller needs its own affinity setting as well
-  # (see ingress.annotations).
+  # one replica. The ingress controller needs its own affinity setting as well,
+  # on the Ingress or on the Service depending on the controller.
   sessionAffinity: ClientIP
+  # For instance, Traefik cookie affinity:
+  #   traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+  annotations: {}
 
 ingress:
   enabled: true
   # IngressClass of the cluster's controller; empty: the default class.
   className: ""
   host: foundry.local
-  # Controller-specific settings, for instance cookie affinity:
+  # Controller-specific settings, for instance NGINX cookie affinity:
   #   nginx.ingress.kubernetes.io/affinity: cookie
-  #   traefik.ingress.kubernetes.io/service.sticky.cookie: "true" (on the Service)
   annotations: {}
   # TLS Secrets, existing ones: [{secretName: foundry-tls, hosts: [foundry.local]}]
   tls: []
