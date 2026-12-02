@@ -9,3 +9,26 @@ paths:
             application/json:
               schema:
                 type: array
+  /pastry/{name}:
+    get:
+      operationId: getPastry
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The pastry
+    patch:
+      operationId: updatePastry
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The changed pastry

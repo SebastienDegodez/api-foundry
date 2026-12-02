@@ -1,10 +1,15 @@
 package io.github.qa.foundry.application.proposal.api;
 
 import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
-import java.util.List;
 
-/** Handles {@link CheckDelivery}. */
+/**
+ * Handles {@link CheckDelivery}: the verdict of the checks of E1.10 on the
+ * proposal's delivery candidate, now; or {@link ProposalNotFound}. Nothing is
+ * stored, nothing raised.
+ */
 public final class CheckDeliveryHandler {
    private final ProposalRepository proposals;
    private final DeliveryChecks checks;
@@ -15,6 +20,8 @@ public final class CheckDeliveryHandler {
    }
 
    public DeliveryVerdict handle(CheckDelivery query) {
-      return new DeliveryVerdict(true, List.of());
+      ProposalId id = new ProposalId(query.proposalId());
+      return DeliveryVerdict.of(checks.check(
+            proposals.find(id, query.teamSpaceId()).orElseThrow(() -> new ProposalNotFound(id)).deliveryCandidate()));
    }
 }

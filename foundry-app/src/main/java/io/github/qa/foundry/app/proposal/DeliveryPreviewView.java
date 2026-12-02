@@ -27,8 +27,7 @@ public record DeliveryPreviewView(String proposalId, String api, List<FileView> 
    }
 
    static DeliveryPreviewView of(DeliveryPreview preview, Language language) {
-      return new DeliveryPreviewView(preview.proposalId().value(),
-            preview.subject() == null ? null : preview.subject().api().displayName(),
+      return new DeliveryPreviewView(preview.proposalId().value(), preview.subject().api().displayName(),
             preview.files().stream().map(DeliveryPreviewView::file).toList(),
             preview.changes().stream().map(DeliveryPreviewView::change).toList(),
             DeliveryVerdictView.of(preview.checks(), language), preview.approved());

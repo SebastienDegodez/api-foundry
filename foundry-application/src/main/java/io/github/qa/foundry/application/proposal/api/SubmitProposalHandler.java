@@ -2,6 +2,9 @@ package io.github.qa.foundry.application.proposal.api;
 
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
+import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
+import io.github.qa.foundry.domain.proposal.Severity;
+import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -41,7 +44,9 @@ public final class SubmitProposalHandler {
             new ProposedFiles(
                   command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList()),
             new CoverageReport(command.uncovered().stream().map(SubmitProposalHandler::gap).toList()));
-      unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(), content,
+      unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(),
+            new DeliveryCandidate(content,
+                  command.contract().map(contract -> new SourceContract(contract.path(), contract.content()))),
             command.items().stream().map(SubmitProposalHandler::pending).toList(),
             command.notices().stream().map(notice -> new Notice(notice.operation(), notice.reason())).toList(),
             command.notes().stream().map(note -> new ProposalNote(note.reason(), note.parameters())).toList()));
@@ -57,7 +62,8 @@ public final class SubmitProposalHandler {
                               .map(value -> new ValueProvenance(value.path(), value.value(), value.origin())).toList(),
                               draft.notes().stream().map(note -> new ItemNote(note.path(), note.reason())).toList()),
                         draft.scenario()
-                              .map(scenario -> new ScenarioProvenance(scenario.reference(), scenario.link()))));
+                              .map(scenario -> new ScenarioProvenance(scenario.reference(), scenario.link()))),
+                  draft.severity().map(Severity::named).orElse(Severity.COMPATIBLE));
    }
 
    private static CoverageGap gap(CoverageGapDraft draft) {

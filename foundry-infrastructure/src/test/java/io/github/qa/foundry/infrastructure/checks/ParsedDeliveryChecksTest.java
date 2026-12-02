@@ -115,10 +115,31 @@ class ParsedDeliveryChecksTest {
 
       assertEquals(List.of(DeliveryCheck.API_EXAMPLES_VALID),
             report.failed().stream().map(CheckResult::check).toList());
-      assertEquals(List.of("comment"),
-            report.failed().get(0).findings().stream()
-                  .filter(finding -> finding.reason() == FindingReason.UNKNOWN_PROPERTY).map(CheckFinding::detail)
-                  .distinct().toList());
+      assertEquals(List.of(new CheckFinding(FindingReason.UNKNOWN_PROPERTY, EXAMPLES_FILE, "comment")),
+            report.failed().get(0).findings());
+   }
+
+   @Test
+   void explainsAViolationInsideAnExampleByTheClosestAlternative() {
+      String examples = read("valid/api-pastry-2.0.examples.yaml").replace("      request: {}\n",
+            "      request: none\n");
+
+      CheckReport report = checks
+            .check(candidate(List.of(new ProposedFile(EXAMPLES_FILE, examples)), Optional.of(CONTRACT)));
+
+      assertEquals(
+            List.of(new CheckFinding(FindingReason.SCHEMA_VIOLATION, EXAMPLES_FILE,
+                  "/operations/GET ~1pastry/nominal/request : string found, object expected")),
+            report.failed().get(0).findings());
+   }
+
+   @Test
+   void aContractThatIsNoOpenApiDocumentIsInvalid() {
+      CheckReport report = checks.check(
+            candidate(List.of(VALID_EXAMPLES), Optional.of(new SourceContract("api-pastry-2.0.yaml", "just: text\n"))));
+
+      assertEquals(DeliveryCheck.OPENAPI_VALID, report.failed().get(0).check());
+      assertEquals(FindingReason.OPENAPI_INVALID, report.failed().get(0).findings().get(0).reason());
    }
 
    @Test

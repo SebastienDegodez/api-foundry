@@ -12,8 +12,12 @@ import java.util.List;
  * checks on the files' text.
  */
 public final class ParsedDeliveryChecks implements DeliveryChecks {
+   private final ApiExamplesSchemaCheck examples = new ApiExamplesSchemaCheck();
+
    @Override
    public CheckReport check(DeliveryCandidate candidate) {
-      return new CheckReport(List.of());
+      ParsedContract contract = ParsedContract.of(candidate.contract());
+      List<ApiExamplesFile> files = ApiExamplesFile.of(candidate.files());
+      return candidate.report(List.of(contract.validity(), examples.check(files), contract.operationKeys(files)));
    }
 }

@@ -74,8 +74,8 @@ class DeliveryChecksApiIT {
             List.of(Map.of("reason", "UnknownProperty", "path", EXAMPLES_FILE, "detail", "comment", "message",
                   EXAMPLES_FILE + " : propriété inconnue comment")),
             checks.getList("checks.find { it.check == 'api-examples-v1alpha1' }.findings"));
-      given().accept(ContentType.JSON).when().get("/api/proposals/{id}/archive", proposalId).then().statusCode(409)
-            .body("reason", equalTo("ArchiveUnavailable"));
+      given().when().get("/api/proposals/{id}/archive", proposalId).then().statusCode(409).body("reason",
+            equalTo("ArchiveUnavailable"));
    }
 
    // A generated proposal passes the five checks and is approved

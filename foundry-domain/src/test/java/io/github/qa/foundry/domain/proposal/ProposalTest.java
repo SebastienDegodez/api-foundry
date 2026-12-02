@@ -11,6 +11,7 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -129,6 +130,81 @@ class ProposalTest {
       assertTrue(proposal.sharesIdentityWith(submit(pending(LIST_PASTRIES))));
       assertFalse(proposal.sharesIdentityWith(
             Proposal.submit(new ProposalId("proposal-2"), TEAM_SPACE, CONTENT, List.of(pending(READ_PASTRY)))));
+   }
+
+   @Test
+   void refusesTheApprovalWhileACheckFailsAndChangesNothing() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.accept(READ_PASTRY);
+      CheckReport blocked = new CheckReport(
+            Arrays.stream(
+                  DeliveryCheck.values()).map(
+                        check -> check == DeliveryCheck.API_EXAMPLES_VALID
+                              ? new CheckResult(check,
+                                    List.of(new CheckFinding(FindingReason.UNKNOWN_PROPERTY, "examples/x.yaml",
+                                          "comment")))
+                              : CheckResult.passed(check))
+                  .toList());
+
+      DeliveryBlocked refusal = assertThrows(DeliveryBlocked.class, () -> proposal.approve(blocked));
+
+      assertEquals(List.of(DeliveryCheck.API_EXAMPLES_VALID),
+            refusal.failed().stream().map(CheckResult::check).toList());
+      assertThrows(ArchiveUnavailable.class, proposal::approvedSnapshot);
+   }
+
+   @Test
+   void checksThePendingItemsBeforeTheChecks() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      CheckReport blocked = new CheckReport(Arrays.stream(DeliveryCheck.values())
+            .map(check -> check == DeliveryCheck.NO_SECRET
+                  ? new CheckResult(check, List.of(new CheckFinding(FindingReason.SECRET_FOUND, "f", "private-key")))
+                  : CheckResult.passed(check))
+            .toList());
+
+      assertThrows(ApprovalRefused.class, () -> proposal.approve(blocked));
+   }
+
+   @Test
+   void keepsTheEditedDescriptionInTheApprovedSnapshotThenFreezesIt() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.accept(READ_PASTRY);
+      List<PullRequestText> told = new ArrayList<>();
+      ProposalDescription texts = new ProposalDescription() {
+         @Override
+         public void pullRequestText(PullRequestText text) {
+            told.add(text);
+         }
+      };
+      proposal.describeTo(texts);
+
+      proposal.editPullRequestDescription(new PullRequestText("first", "draft"));
+      proposal.editPullRequestDescription(new PullRequestText("foundry: examples", "reviewed"));
+      proposal.approve(ALL_PASSED);
+      proposal.describeTo(texts);
+
+      assertEquals(List.of(new PullRequestText("foundry: examples", "reviewed")), told);
+      assertEquals(Optional.of(new PullRequestText("foundry: examples", "reviewed")),
+            proposal.approvedSnapshot().description());
+      assertThrows(PullRequestDescriptionFrozen.class,
+            () -> proposal.editPullRequestDescription(new PullRequestText("late", "")));
+      assertEquals(CONTENT, proposal.deliveryCandidate().proposed());
+   }
+
+   @Test
+   void tellsTheSeverityOfEachChange() {
+      Proposal proposal = submit(ReviewItem.pending(READ_PASTRY, new Provenance("nominal"), Severity.BREAKING),
+            pending(LIST_PASTRIES));
+
+      List<String> changes = new ArrayList<>();
+      proposal.describeTo(new ProposalDescription() {
+         @Override
+         public void change(ReviewItemKey key, Severity severity) {
+            changes.add(key.operation().value() + " " + severity);
+         }
+      });
+
+      assertEquals(List.of("GET /pastry/{name} BREAKING", "GET /pastry COMPATIBLE"), changes);
    }
 
    private static Proposal submit(ReviewItem... items) {

@@ -14,12 +14,12 @@ public final class ReviewItem {
 
    /** A submitted item, awaiting a decision. */
    public static ReviewItem pending(ReviewItemKey key, Provenance provenance) {
-      return new ReviewItem(new ProposedItem(key, provenance));
+      return pending(key, provenance, Severity.COMPATIBLE);
    }
 
    /** A submitted change of that severity, awaiting a decision (E1.20). */
    public static ReviewItem pending(ReviewItemKey key, Provenance provenance, Severity severity) {
-      return pending(key, provenance);
+      return new ReviewItem(new ProposedItem(key, new ProposedChange(provenance, severity)));
    }
 
    boolean isIdentifiedBy(ReviewItemKey key) {

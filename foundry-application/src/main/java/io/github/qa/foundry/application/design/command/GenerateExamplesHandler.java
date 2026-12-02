@@ -23,6 +23,7 @@ import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Handles {@link GenerateExamples}: requires the team space's generation
@@ -70,7 +71,8 @@ public final class GenerateExamplesHandler {
                   slug.value(), List.of(file), design.examples().stream().map(ExampleDrafts::draft).toList(),
                   design.gaps().stream().map(GenerateExamplesHandler::draft).toList(),
                   design.notices().stream().map(GenerateExamplesHandler::notice).toList(),
-                  TeamDictionaryDrafts.unusedIn(dictionaries, contract)));
+                  TeamDictionaryDrafts.unusedIn(dictionaries, contract),
+                  Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
    }
 
    private static CoverageGapDraft draft(CoverageGap gap) {

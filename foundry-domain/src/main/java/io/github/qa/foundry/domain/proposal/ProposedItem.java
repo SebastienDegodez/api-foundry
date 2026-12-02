@@ -1,7 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
-/** What was submitted for a decision: the item's key and its provenance. */
-record ProposedItem(ReviewItemKey key, Provenance provenance) {
+/** What was submitted for a decision: the item's key and its change. */
+record ProposedItem(ReviewItemKey key, ProposedChange change) {
    boolean isIdentifiedBy(ReviewItemKey other) {
       return key.equals(other);
    }
@@ -11,6 +11,7 @@ record ProposedItem(ReviewItemKey key, Provenance provenance) {
    }
 
    void describeTo(ProposalDescription description, Decision decision) {
-      description.item(key, provenance, decision);
+      description.item(key, change.provenance(), decision);
+      description.change(key, change.severity());
    }
 }

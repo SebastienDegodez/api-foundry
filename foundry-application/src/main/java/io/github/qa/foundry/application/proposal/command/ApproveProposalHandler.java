@@ -2,8 +2,6 @@ package io.github.qa.foundry.application.proposal.command;
 
 import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
-import io.github.qa.foundry.domain.proposal.CheckReport;
-import java.util.List;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
@@ -26,7 +24,7 @@ public final class ApproveProposalHandler {
    public void handle(ApproveProposal command) {
       Proposal proposal = proposals.find(command.proposalId(), command.teamSpaceId())
             .orElseThrow(() -> new ProposalNotFound(command.proposalId()));
-      proposal.approve(new CheckReport(List.of()));
+      proposal.approve(checks.check(proposal.deliveryCandidate()));
       unitOfWork.commit(proposal);
    }
 }

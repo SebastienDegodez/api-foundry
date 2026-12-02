@@ -13,7 +13,21 @@ public record CheckResult(DeliveryCheck check, List<CheckFinding> findings) {
       return new CheckResult(check, List.of());
    }
 
+   /**
+    * Failed when one finding fails, flagged when its findings only flag, passed
+    * when it found nothing.
+    */
    public CheckOutcome outcome() {
-      return CheckOutcome.PASSED;
+      if (findings.stream().anyMatch(finding -> finding.reason().fails())) {
+         return CheckOutcome.FAILED;
+      }
+      if (findings.isEmpty()) {
+         return CheckOutcome.PASSED;
+      }
+      return CheckOutcome.FLAGGED;
+   }
+
+   boolean failed() {
+      return outcome() == CheckOutcome.FAILED;
    }
 }

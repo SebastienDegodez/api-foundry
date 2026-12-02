@@ -34,7 +34,14 @@ class DeliveryPreviewJourneyIT {
 
    @Test
    void clairePreviewsTheDeliveryAndRewritesItsDescription() {
-      Page page = context.newPage();
+      // A browser of her own: the language another journey chose stays in its
+      // browser's storage.
+      try (BrowserContext clairesBrowser = context.browser().newContext()) {
+         previewAndRewrite(clairesBrowser.newPage());
+      }
+   }
+
+   private void previewAndRewrite(Page page) {
       page.navigate(index.toString());
       page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();

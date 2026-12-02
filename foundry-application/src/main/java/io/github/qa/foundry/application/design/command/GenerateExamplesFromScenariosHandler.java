@@ -20,6 +20,7 @@ import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Handles {@link GenerateExamplesFromScenarios}: requires the team space's
@@ -66,6 +67,7 @@ public final class GenerateExamplesFromScenariosHandler {
             apiExamplesWriter.write(api, examples.valid()));
       submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
             api.version().value(), slug.value(), List.of(file), examples.stream().map(ExampleDrafts::draft).toList(),
-            List.of(), List.of(), TeamDictionaryDrafts.unusedIn(dictionaries, contract)));
+            List.of(), List.of(), TeamDictionaryDrafts.unusedIn(dictionaries, contract),
+            Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
    }
 }

@@ -104,6 +104,7 @@ function show(proposal) {
   review.hidden = false;
   items.replaceChildren(...proposal.items.map(item => {
     const line = document.createElement('li');
+    line.id = `${item.operation} ${item.itemName}`;
     const name = document.createElement('span');
     name.textContent = `${item.operation} · ${item.itemName} (${citation(item)})`;
     line.append(name);

@@ -16,6 +16,7 @@
 
   <properties>
     <swagger-parser.version>2.1.49</swagger-parser.version>
+    <networknt.version>3.0.6</networknt.version>
   </properties>
 
   <dependencies>
@@ -39,6 +40,12 @@
       <!-- APIExamples v1alpha1 writer and root-field check of a contract. -->
       <groupId>com.fasterxml.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
+    <dependency>
+      <!-- Delivery checks: APIExamples files against the v1alpha1 JSON schema of Microcks (E1.10). -->
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>${networknt.version}</version>
     </dependency>
     <dependency>
       <!-- Scenario reader: the Anti-Corruption Layer over Gherkin feature files (PRD 18). -->

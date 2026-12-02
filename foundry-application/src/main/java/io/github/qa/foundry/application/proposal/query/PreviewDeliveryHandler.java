@@ -2,10 +2,15 @@ package io.github.qa.foundry.application.proposal.query;
 
 import io.github.qa.foundry.application.proposal.api.DeliveryVerdict;
 import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.domain.proposal.Proposal;
+import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
-import java.util.List;
 
-/** Handles {@link PreviewDelivery}. */
+/**
+ * Handles {@link PreviewDelivery}: what approving the proposal would let out,
+ * why, and the checks of E1.10 run now; or {@link ProposalNotFound}. Nothing is
+ * stored, packed or raised.
+ */
 public final class PreviewDeliveryHandler {
    private final ProposalRepository proposals;
    private final DeliveryChecks checks;
@@ -16,7 +21,10 @@ public final class PreviewDeliveryHandler {
    }
 
    public DeliveryPreview handle(PreviewDelivery query) {
-      return new DeliveryPreview(query.proposalId(), null, List.of(), List.of(), new DeliveryVerdict(false, List.of()),
-            false);
+      Proposal proposal = proposals.find(query.proposalId(), query.teamSpaceId())
+            .orElseThrow(() -> new ProposalNotFound(query.proposalId()));
+      DeliveryPreviewBuilder preview = new DeliveryPreviewBuilder();
+      proposal.describeTo(preview);
+      return preview.build(DeliveryVerdict.of(checks.check(proposal.deliveryCandidate())));
    }
 }
