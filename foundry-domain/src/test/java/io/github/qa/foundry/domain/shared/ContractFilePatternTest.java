@@ -57,7 +57,7 @@ class ContractFilePatternTest {
          "specs/[a-c].yaml | specs/-.yaml | false", "specs/[b-c].yaml | specs/a.yaml | false",
          "specs/[a-b].yaml | specs/c.yaml | false", "specs/[ab].yaml | specs/b.yaml | true",
          "specs/[a-].yaml | specs/-.yaml | true", "specs/order* | specs/order-api | true",
-         "{a,b,c,d}/{e,f,g,h}.yaml | d/h.yaml | true"})
+         "specs/a*b | specs/ac | false", "{a,b,c,d}/{e,f,g,h}.yaml | d/h.yaml | true"})
    void wildcardsClassesEscapesAndGroupsMatchAsAGlob(String pattern, String path, boolean matches) {
       assertEquals(matches, new ContractFilePattern(pattern).matches(path));
    }
