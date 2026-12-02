@@ -1,8 +1,8 @@
 # Proposal review
 
-Every output of Foundry goes through a `Proposal`: a person reviews its items, accepts, corrects or rejects them, approves the whole and only then downloads the files (E1.5, E5.1). The Review screen of the web component and the command `foundry review` of the CLI take these decisions through the same commands (E5.4).
+Every output of Foundry goes through a `Proposal`: a person reviews its items, accepts, corrects or rejects them, approves the whole and only then downloads the files (E1.5, E5.1). A value a person edits is checked against the schema of the contract at each keystroke, and a value out of contract is never written (E5.5). The Review screen of the web component and the command `foundry review` of the CLI take these decisions through the same commands (E5.4).
 
-Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md). PRD: E1.5, E1.10, E1.13, E5.1, E5.4.
+Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md). PRD: E1.5, E1.10, E1.13, E5.1, E5.4, E5.5.
 
 ```mermaid
 timeline
@@ -12,6 +12,7 @@ timeline
     AcceptItem : a person accepts one example
     RejectItem : a person rejects one example with a reason
     CorrectItem : a person corrects one value of an example
+    ValidateEditedValue : Query, raises no event
     ApproveProposal : a person approves the whole proposal
     RetrieveProposal : Query, raises no event
     DownloadExamplesArchive : Query, raises no event
@@ -21,12 +22,13 @@ timeline
     ProposalApproved
   section Read Model
     ProposalReview : files, items, decisions, pending count, approval
+    ConformanceFindings : what the contract says of an edited value
     ExamplesArchive : the ZIP of the approved files
 ```
 
 ## Rules
 
-- **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
+- **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
 - **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
 
 ## Submit a proposal
@@ -83,9 +85,24 @@ Trigger: a person reviewing the proposal writes another value in place of one va
 | State change | Domain Event | `ProposalItemDecided` | see [Decision journal](../decision-journal/README.md#record-a-decision), `Decision` = `Corrected`, `Reason` = `<path>: <old value> → <new value>` |
 | Outcome | Read Model | `ProposalReview` | see [Read a proposal for review](#read-a-proposal-for-review) |
 
-The value changes in the item's example, in the proposed files, and in the item's values, with the origin `reviewer`. The corrected item awaits a decision again, whatever its decision was (P-I8): a person accepts the example as corrected, and only that example leaves. Refusals (none changes state, raises an event or journals a decision): a path the item does not trace returns the error result `CorrectedValueNotTraced` with the path; a path its example cannot follow (through a value that holds no member, past the end of a list) returns `CorrectedPathNotWritable`; a blank value is no correction; then those of [Accept an item](#accept-an-item).
+The value changes in the item's example, in the proposed files, and in the item's values, with the origin `reviewer`. The corrected item awaits a decision again, whatever its decision was (P-I8): a person accepts the example as corrected, and only that example leaves. Refusals (none changes state, raises an event or journals a decision): a path the item does not trace returns the error result `CorrectedValueNotTraced` with the path; a value the schema of the contract refuses at that path returns `CorrectedValueOutOfContract` with the path and its `ConformanceFindings` (E5.5, see [Validate an edited value](#validate-an-edited-value)); a path its example cannot follow (through a value that holds no member, past the end of a list) returns `CorrectedPathNotWritable`; a blank value is no correction; then those of [Accept an item](#accept-an-item).
 
 Observed: `ProposalReview.Items[].Values[]` (`Value`, `Origin` = `reviewer`), `ProposalReview.Items[].Decision` = `Pending`, `ProposalReview.Files` (the corrected example), `ProposalReview.PendingCount`.
+
+## Validate an edited value
+
+Trigger: a person editing an example on the Review screen types a value, keystroke by keystroke (E5.5): « Price at minimum » with `request.body.price` at `0.10` conforms; `request.body.size` at `XL` is outside the enum `S, M, L`; `request.body.name` emptied is a required field. A pure read: nothing is stored, no event is raised.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ValidateEditedValue` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Edit: ValueEdit (Path: text, Value: JSON text, may be empty)` |
+| Outcome | Read Model | `ConformanceFindings` | `Conforms: yes/no`, `Findings: list of ConformanceFinding (Reason: one of RequiredField \| EmptyValue \| OutOfEnum \| WrongType \| BelowMinimum \| AboveMaximum \| TooShort \| TooLong \| PatternMismatch \| FormatMismatch \| OutOfContract, Detail: text)` |
+
+The schema is the one the contract gives at that path for the item's operation: the request body, the response of the example's status, or the parameter. The value is read as `CorrectItem` writes it: JSON, or text when it is not JSON. An emptied value is `RequiredField` when the schema requires the field, else `EmptyValue`: removing a value is no correction. Without contract, or at a path the schema does not describe, a value that is not empty conforms. The Review screen asks at each keystroke and, while a value is refused, shows the reason under its field and offers neither to save the correction nor to accept the example.
+
+Refusals (neither changes state nor raises an event): a path the item does not trace returns `CorrectedValueNotTraced`; an item the proposal does not hold returns `ReviewItemNotFound`; an absent proposal returns `ProposalNotFound`.
+
+Observed: `ConformanceFindings.Conforms`, `ConformanceFindings.Findings[].Reason` and `Detail` (`OutOfEnum`, `S, M, L`).
 
 ## Approve a proposal
 
@@ -141,7 +158,8 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 | Submit a proposal | #23 (E1.5, E1.10); additions by #10, #12, #16, #18, #21, #55 |
 | Accept an item | #23 (E1.5, E1.13); reviewer added by #59; from the Review screen and the CLI by #61 AC-01, AC-03 (E5.1, E5.4) |
 | Reject an item | #59 AC-01 (E1.13); rejected examples left out of the archive by #59; from the Review screen and the CLI by #61 AC-02, AC-03 (E5.1, E5.4) |
-| Correct an item | #61 AC-02, AC-03 (E5.1, E5.4) |
+| Correct an item | #61 AC-02, AC-03 (E5.1, E5.4); a value out of contract refused by #92 AC-02, AC-03 (E5.5) |
+| Validate an edited value | #92 AC-01, AC-02, AC-03 (E5.5) |
 | Approve a proposal | #23 AC-02, AC-03 (E1.5); checks by #21 AC-02 (E1.10) |
 | Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
 | Download the examples archive | #23 AC-02 (E1.5) |
