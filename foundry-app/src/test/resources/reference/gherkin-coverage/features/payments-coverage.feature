@@ -1,6 +1,6 @@
 Feature: Couverture des scénarios de paiement
 
-  Douze scénarios : neuf tagués vers une opération du contrat Pastry Orders 1.0, trois que rien ne relie (story #62, AC-03).
+  Douze scénarios : neuf tagués vers une opération du contrat Pastry Orders 1.0, trois que rien ne relie (FR-502).
 
   @operation:GET_/pastry/{name}
   Scenario: Consulter un millefeuille

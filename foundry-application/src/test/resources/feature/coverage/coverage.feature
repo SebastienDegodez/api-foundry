@@ -2,7 +2,7 @@
 Feature: Voir la couverture par opération et par technique
 
   Claire, QA de l'équipe paiements, voit la couverture par opération et par technique avant de livrer, afin de voir
-  d'un coup d'œil ce qui reste à couvrir (story #62, EP-007-S03, FR-502). C'est la couverture des artefacts produits
+  d'un coup d'œil ce qui reste à couvrir (FR-502). C'est la couverture des artefacts produits
   par Foundry, jamais la couverture de tests d'une implémentation (E5.2, principe 7) ; les chiffres par opération sont
   ceux du rapport de la CLI.
 
