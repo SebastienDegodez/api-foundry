@@ -14,6 +14,7 @@ import io.github.qa.foundry.domain.shared.Seed;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,26 @@ class ConstraintExampleDesignerTest {
             "boundary.values limit 2 | name=\"Lea\" limit=2 tags=[\"Lea\"] | - | 200",
             "boundary.values limit 3 | name=\"Lea\" limit=3 tags=[\"Lea\"] | - | 400"), lines(design));
       assertEquals(List.of("GET /pastry name BOUNDARY_VALUES no-constraint"), gaps(design));
+   }
+
+   @Test
+   void tracesTheOtherValuesOfTheRequestButNotTheFieldItSets() {
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("limit", LIMIT);
+      parameters.put("name", NAME);
+      RequestSpec request = new RequestSpec(new ParameterSpecs(parameters),
+            Optional.of(object("quantity", LIMIT, "label", NAME)));
+
+      ExampleDesign design = designer.design(contract(new ContractOperation(ORDER, spec(request, "201", "400"))),
+            RESOLUTION);
+
+      Map<String, List<String>> traced = new LinkedHashMap<>();
+      design.examples().stream().forEach(example -> traced.put(example.name(),
+            example.values().values().stream().map(trace -> trace.path().text()).toList()));
+      assertEquals(List.of("request.parameters.name", "request.body.quantity", "request.body.label"),
+            traced.get("boundary.values limit 1"));
+      assertEquals(List.of("request.parameters.limit", "request.parameters.name", "request.body.label"),
+            traced.get("boundary.values quantity 1"));
    }
 
    @Test

@@ -29,10 +29,6 @@ public record FieldPath(List<String> names) {
       return names.isEmpty();
    }
 
-   boolean isLast() {
-      return names.size() == 1;
-   }
-
    String head() {
       return names.getFirst();
    }
