@@ -7,25 +7,32 @@
   <link rel="stylesheet" href="foundry.css">
 </head>
 <body>
+  <header class="top-bar">
+    <span class="brand">Microcks Foundry</span>
+    <label for="language" data-i18n="ui.language">Language</label>
+    <select id="language">
+      <option value="en">EN</option>
+      <option value="fr">FR</option>
+    </select>
+  </header>
   <main>
-    <h1>Microcks Foundry</h1>
     <p id="team-space" role="status"></p>
 
     <section>
-      <h2>Load</h2>
-      <label for="contract">Contract</label>
+      <h2 data-i18n="ui.load">Load</h2>
+      <label for="contract" data-i18n="ui.contract">Contract</label>
       <input id="contract" type="file" accept=".yaml,.yml,.json">
       <p id="overview" role="status"></p>
-      <button id="generate" type="button" disabled>Generate examples</button>
+      <button id="generate" type="button" disabled data-i18n="ui.generate">Generate examples</button>
     </section>
 
     <section id="review" hidden>
-      <h2>Examples</h2>
+      <h2 data-i18n="ui.examples">Examples</h2>
       <ul id="items"></ul>
       <p id="pending" role="status"></p>
       <div class="delivery">
-        <button id="approve" type="button">Approve</button>
-        <a id="download" hidden>Download ZIP</a>
+        <button id="approve" type="button" data-i18n="ui.approve">Approve</button>
+        <a id="download" hidden data-i18n="ui.download">Download ZIP</a>
       </div>
     </section>
 

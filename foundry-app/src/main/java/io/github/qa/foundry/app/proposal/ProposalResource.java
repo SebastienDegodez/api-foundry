@@ -11,6 +11,8 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ItemName;
@@ -42,17 +44,20 @@ public class ProposalResource {
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
+   private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
    private final CallerTeamSpace caller;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
-         DownloadExamplesArchiveHandler downloadArchive, CallerTeamSpace caller) {
+         DownloadExamplesArchiveHandler downloadArchive,
+         PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller) {
       this.caller = caller;
       this.generateExamples = generateExamples;
       this.retrieveProposal = retrieveProposal;
       this.acceptItem = acceptItem;
       this.approveProposal = approveProposal;
       this.downloadArchive = downloadArchive;
+      this.preparePullRequestDescription = preparePullRequestDescription;
    }
 
    @POST
@@ -97,6 +102,13 @@ public class ProposalResource {
             .handle(new DownloadExamplesArchive(new ProposalId(id), caller.teamSpaceId()));
       return RestResponse.ResponseBuilder.ok(archive.content(), "application/zip")
             .header("Content-Disposition", "attachment; filename=\"" + archive.archiveName().value() + "\"").build();
+   }
+
+   @GET
+   @Path("{id}/pull-request-description")
+   public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
+      return PullRequestDescriptionView.of(preparePullRequestDescription
+            .handle(new PreparePullRequestDescription(new ProposalId(id), caller.teamSpaceId())));
    }
 
    private ProposalView review(ProposalId id) {

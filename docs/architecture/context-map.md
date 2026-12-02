@@ -20,6 +20,7 @@ Shared kernel `domain.shared`, owned jointly by every context:
 | `TeamSpaceId` | The team space everything belongs to: a proposal, a team folder (§11 Isolation) | Carried by every aggregate and every use case input (CONTRIBUTING.md § Where code belongs). A slug: lower-case letters, digits and `-`, starting with a letter or a digit (`payments-team`). The entry point resolves it from the caller's identity (§ Team spaces and identity). |
 | `Seed` | The seed of a team's generations (E1.7) | Not blank; read from `.foundry/config.yaml` by Team context, drawn from by Test design's generators. |
 | `OperationKey` | A REST operation written `VERB /path`, as APIExamples `v1alpha1` indexes it (PRD §5) | Upper-case verb, one space, the contract's path template. |
+| `Language` | A language Foundry speaks: French or English (E1.21, §11 Langues) | Exactly the two supported languages; a person's preferred languages resolve to the first supported one, English otherwise. A person reads the UI, CLI and explanations in their own language; a team space writes its pull requests in its own. Never an input of generation: artefacts are never translated. |
 
 The web page and the HTTP resources of `foundry-app` are entry points, not contexts: they translate input into a command or query of one context and hold no business rule.
 
@@ -40,7 +41,7 @@ graph LR
   PR["Proposal and decision<br/>Supporting"] -->|"Open Host Service / Published Language: SubmitProposal"| TD
   TC["Team context<br/>Supporting"] -->|"Open Host Service / Published Language: RetrieveGenerationSeed"| TD
   FOLDER[".foundry/ folder<br/>(external, read from disk)"] -->|"Anti-Corruption Layer: TeamFolder"| TC
-  SK["Shared Kernel<br/>TeamSpaceId, OperationKey, Seed"] -.- TD
+  SK["Shared Kernel<br/>TeamSpaceId, OperationKey, Seed, Language"] -.- TD
   SK -.- PR
   SK -.- TC
 ```
@@ -53,7 +54,8 @@ Arrows point from upstream to downstream.
 | Proposal and decision → Test design | Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Proposal publishes one submission contract in `application.proposal.api`, the single entry to human decision (E1.5). Its Published Language is the `SubmitProposal` command and its own records `SubmittedFile` and `ReviewItemDraft`, made of plain fields and shared-kernel types only: no type of `domain.proposal` crosses the boundary, so Test design depends on `application.proposal.api` and `domain.shared`, never on `domain.proposal` ([proposal.md](proposal.md) § Published contract). Test design is Core, so it translates its examples into those records in its own application layer; Proposal never sees an `Example`. |
 | Team context → Test design | Customer/Supplier through an Open Host Service / Published Language, Anti-Corruption Layer on the Test design side | Test design (Core) needs the team's seed before it generates (E1.7). Team context publishes `RetrieveGenerationSeed` in `application.teamcontext.api`; its answer is the shared-kernel `Seed`, so no type of `domain.teamcontext` reaches Test design. |
 | `.foundry/` folder → Team context | Anti-Corruption Layer | The `TeamFolder` gateway translates YAML and file names into `TeamConfiguration` and `DictionaryName`; no YAML or file-system type enters the context. |
-| All contexts | Shared Kernel `domain.shared` | Isolation by team space, the REST operation key and the seed are the same concept everywhere. Changing one changes every context. |
+| `.foundry/` folder → Proposal and decision | Anti-Corruption Layer | The `PullRequestLanguages` gateway of Proposal answers from the `prLanguage` key of the team space's `.foundry/config.yaml`, read through `TeamFolder`; Proposal only sees the shared-kernel `Language`. |
+| All contexts | Shared Kernel `domain.shared` | Isolation by team space, the REST operation key, the seed and the language are the same concept everywhere. Changing any of them changes every context. |
 
 ## Context of each story
 
@@ -61,3 +63,4 @@ Arrows point from upstream to downstream.
 | --- | --- | --- |
 | #23 EP-001-S01 — nominal examples ZIP from an OpenAPI | Test design, Proposal and decision | Contract inspection and nominal generation (Test design), the `Proposal` aggregate with acceptance and approval and the examples archive of an approved proposal (Proposal and decision). |
 | #32 EP-001-S03 — team space | Team context, Test design, shared kernel, entry point | The team folder and its configuration, seed and dictionaries (Team context); generation refused without the team's seed (Test design); `TeamSpaceId` resolved from the OIDC identity at the entry point. |
+| #30 EP-001-S10 — Foundry in French or English | Proposal and decision, shared kernel | `Language` in the shared kernel; the pull request description of a proposal in the team space's language (`PreparePullRequestDescription`, gateway `PullRequestLanguages`). The entry points read the user's choice (`Accept-Language`), resolve it with `Language` and pick the message files (CONTRIBUTING.md § Where code belongs, row « User-facing text »). |
