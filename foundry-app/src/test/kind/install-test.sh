@@ -97,22 +97,22 @@ forward traefik svc/traefik 18080:80
 eventually 60 page_answers || fail "the web page does not answer through the ingress"
 through_ingress / | grep -q '<title>' || fail "the ingress does not serve the Foundry page"
 
-endpoint_ports=$(kubectl -n "$namespace" get endpointslices -l kubernetes.io/service-name=foundry \
-  -o jsonpath='{range .items[*].ports[*]}{.port}{"\n"}{end}' | sort -u | tr '\n' ' ')
+slices=$(kubectl -n "$namespace" get endpointslices -l kubernetes.io/service-name=foundry -o json)
 for port in 8080 4317 4318; do
-  [[ " $endpoint_ports" == *" $port "* ]] || fail "port $port is not routed by the Service (endpoints: $endpoint_ports)"
+  jq -e --argjson port "$port" '[.items[].ports[].port] | index($port)' <<<"$slices" >/dev/null ||
+    fail "port $port is not routed by the Service"
 done
-endpoint_count=$(kubectl -n "$namespace" get endpointslices -l kubernetes.io/service-name=foundry \
-  -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .)
-[[ "$endpoint_count" == "2" ]] || fail "expected 2 ready endpoints behind ports 4317 and 4318, found $endpoint_count"
+ready_endpoints=$(jq '[.items[].endpoints[] | select(.conditions.ready)] | length' <<<"$slices")
+[[ "$ready_endpoints" == "2" ]] || fail "expected 2 ready endpoints behind ports 4317 and 4318, found $ready_endpoints"
 
 echo "== AC-02: Foundry starts with the key of the existing Secret, shown nowhere"
 pod=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry -o jsonpath='{.items[0].metadata.name}')
 key_path=$(kubectl -n "$namespace" get pod "$pod" \
   -o jsonpath='{.spec.containers[0].env[?(@.name=="FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH")].value}')
 kubectl -n "$namespace" exec "$pod" -- test -s "$key_path" || fail "the key is not mounted at $key_path"
-[[ "$(through_ingress /q/health/ready | jq -r '.checks[] | select(.name == "github-app-key") | .status')" == "UP" ]] ||
-  fail "readiness does not report the GitHub App key"
+key_check=$(through_ingress /q/health/ready | jq -c '.checks[] | select(.name == "github-app-key")')
+[[ "$(jq -r .status <<<"$key_check")" == "UP" && "$(jq -r .data.path <<<"$key_check")" == "$key_path" ]] ||
+  fail "readiness does not report the mounted GitHub App key: $key_check"
 key_line=$(sed -n 2p "$work/private-key.pem")
 helm get values foundry --namespace "$namespace" --all -o yaml >"$work/values.yaml"
 helm get manifest foundry --namespace "$namespace" >"$work/manifest.yaml"
