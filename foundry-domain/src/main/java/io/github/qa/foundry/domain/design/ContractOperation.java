@@ -2,8 +2,8 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 
 /**
  * One operation of a REST contract: its key and what it exchanges, its request
@@ -27,7 +27,7 @@ public record ContractOperation(OperationKey operation, OperationSpec spec) {
     * request schema rejects noted {@code OutsideContract}; none without a success
     * response.
     */
-   Optional<Example> scenarioExample(String name, ScenarioTrace scenario, Map<String, String> cells,
+   Optional<Example> scenarioExample(String name, ScenarioTrace scenario, SequencedMap<String, String> cells,
          ValueResolution resolution) {
       ExampleKey key = new ExampleKey(operation, Technique.GHERKIN, name);
       ExampleValues values = new ExampleValues(operation,

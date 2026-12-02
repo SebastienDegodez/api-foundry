@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.feature.gherkintraceability;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.cucumber.datatable.DataTable;
@@ -31,6 +32,7 @@ import io.github.qa.foundry.domain.design.ScenarioReference;
 import io.github.qa.foundry.domain.design.ScenarioRows;
 import io.github.qa.foundry.domain.proposal.ItemNote;
 import io.github.qa.foundry.domain.proposal.ProposalId;
+import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ScenarioProvenance;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import io.github.qa.foundry.domain.shared.OperationKey;
@@ -114,8 +116,16 @@ public class GherkinTraceabilitySteps {
       assertEquals(reference, scenarioOf(GherkinContracts.operation(operation)).reference());
    }
 
+   /**
+    * Foundry changes a repository only through the files of a proposal: none of
+    * them may be the feature file. The bytes on disk are compared by
+    * GherkinTraceabilityApiIT.S1.
+    */
    @Then("^le fichier « ([^»]+) » n'est pas modifié$")
    public void theFeatureFileIsUnchanged(String feature) {
+      List<String> proposedPaths = review.files().stream().map(ProposedFile::path).toList();
+      assertFalse(proposedPaths.isEmpty(), "aucun fichier proposé");
+      assertFalse(proposedPaths.contains(feature), proposedPaths.toString());
       assertEquals(featureText(feature, scenarioNames), features.get(feature).content());
    }
 

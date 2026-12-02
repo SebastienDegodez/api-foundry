@@ -124,9 +124,48 @@ class ScenarioExampleDesignerTest {
                   RESOLUTION).stream().toList());
    }
 
+   @Test
+   void twoScenariosOfTheSameNameGiveTwoExamplesOfDistinctNames() {
+      Scenario first = Scenario.of(FEATURE, "Commander", List.of(), List.of(), ScenarioRows.none());
+      Scenario second = Scenario.of("features/order-flow.feature", "Commander", List.of(), List.of(),
+            ScenarioRows.none());
+      Scenario outline = outline("Commander", row("Eclair", "M"), row("Chou", "S"));
+      Scenario numbered = Scenario.of(FEATURE, "Commander 1", List.of(), List.of(), ScenarioRows.none());
+      Scenario third = Scenario.of("features/delivery.feature", "Commander", List.of(), List.of(), ScenarioRows.none());
+
+      List<Example> examples = DESIGNER.design(contract(),
+            new ScenarioCoverage(
+                  List.of(link(first, ORDER, LinkOrigin.TAG, Map.of()), link(second, ORDER, LinkOrigin.TAG, Map.of()),
+                        link(first, READ, LinkOrigin.TAG, Map.of()), link(outline, ORDER, LinkOrigin.TAG, Map.of()),
+                        link(numbered, ORDER, LinkOrigin.TAG, Map.of()), link(third, ORDER, LinkOrigin.TAG, Map.of())),
+                  List.of(), List.of()),
+            RESOLUTION).stream().toList();
+
+      assertEquals(
+            List.of("POST /orders commander", "POST /orders commander-2", "GET /pastry/{name} commander",
+                  "POST /orders commander-1", "POST /orders commander-2-2", "POST /orders commander-1-2",
+                  "POST /orders commander-3"),
+            examples.stream().map(example -> example.operation().value() + " " + example.name()).toList());
+   }
+
+   @Test
+   void aColumnNamesItsFieldByNormalizedNameForTheValueAndForTheContractCheck() {
+      SequencedMap<String, String> cells = new LinkedHashMap<>();
+      cells.put("Size", "XL");
+      cells.put("si_ze", "S");
+      Scenario outline = Scenario.of(FEATURE, "Commander", List.of(), List.of(), new ScenarioRows(List.of(cells)));
+
+      Example example = design(link(outline, ORDER, LinkOrigin.TAG, Map.of())).getFirst();
+
+      assertEquals(new ExampleValue("\"XL\""), trace(example, "request.body.size").value());
+      assertEquals(List.of(new ValueNote(new ValuePath("request.body.size"), "OutsideContract")),
+            example.values().notes());
+   }
+
    @ParameterizedTest
    @CsvSource(delimiter = '|', value = {"string|Eclair|\"Eclair\"", "integer|3|3", "integer|trois|\"trois\"",
-         "number|4.40|4.40", "boolean|true|true", "boolean|false|false", "boolean|oui|\"oui\"", "string|3|\"3\""})
+         "number|4.40|4.40", "boolean|true|true", "boolean|false|false", "boolean|oui|\"oui\"", "string|3|\"3\"",
+         "integer|+5|5", "integer|05|5", "number|.5|0.5", "number|5.|5", "integer|' 7 '|7", "number|1e3|1E+3"})
    void aCellIsWrittenAsTheJsonItsSchemaAsks(String type, String text, String json) {
       assertEquals(new ExampleValue(json), ScenarioCell.json(scalar(type), text));
    }
@@ -174,7 +213,7 @@ class ScenarioExampleDesignerTest {
    @Test
    void theGherkinSourceGivesNoValueToAnObjectAnArrayOrAnUnnamedField() {
       GherkinValues values = new GherkinValues(ScenarioReference.of(FEATURE, "Commander"),
-            Map.of("customer", "Claire", "lines", "3", "Postal_Code", "75011"));
+            cells(Map.of("customer", "Claire", "lines", "3", "Postal_Code", "75011")));
 
       assertEquals(ValueRank.GHERKIN, values.rank());
       assertEquals(Optional.empty(), values.valueOf(field("customer", SchemaType.of("object"))));

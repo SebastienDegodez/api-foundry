@@ -32,6 +32,19 @@ class ScenarioLinkerTest {
       assertEquals(FEATURE + "#" + normalized, ScenarioReference.of(FEATURE, name).text());
    }
 
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"''|scenario", "!!!|scenario", "注文する|注文する", "Заказ торта|заказ-торта"})
+   void aScenarioWithoutLatinNameKeepsItsLettersAndAnUnnamedOneIsNamedScenario(String name, String normalized) {
+      assertEquals(FEATURE + "#" + normalized, ScenarioReference.of(FEATURE, name).text());
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"features/order.feature", "#commander", "features/order.feature#",
+         "features/order.feature#!!!"})
+   void aMappingReferenceWithoutFeatureOrScenarioNamesNone(String text) {
+      assertEquals(Optional.empty(), ScenarioReference.parsed(text));
+   }
+
    @Test
    void aMappingReferenceIsParsedAndNormalized() {
       assertEquals(new ScenarioReference("features/a#b.feature", "commander-un-eclair"),

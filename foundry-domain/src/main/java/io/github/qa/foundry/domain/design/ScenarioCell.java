@@ -1,7 +1,9 @@
 package io.github.qa.foundry.domain.design;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -20,12 +22,27 @@ final class ScenarioCell {
 
    /**
     * The cell as JSON: a number or a boolean as such where the schema asks for one
-    * and the text is one, else a JSON string.
+    * and the text is one, else a JSON string. A number is written as JSON writes
+    * it: {@code +5}, {@code 05} and {@code .5} give {@code 5}, {@code 5} and
+    * {@code 0.5}.
     */
    static ExampleValue json(SchemaSpec schema, String text) {
-      boolean literal = NUMBERS.contains(schema.type().name()) && number(text).isPresent()
-            || BOOLEAN.equals(schema.type().name()) && BOOLEANS.contains(text);
-      return new ExampleValue(literal ? text : JsonText.quoted(text));
+      String type = schema.type().name();
+      if (BOOLEAN.equals(type) && BOOLEANS.contains(text)) {
+         return new ExampleValue(text);
+      }
+      return number(text).filter(number -> NUMBERS.contains(type)).map(number -> new ExampleValue(number.toString()))
+            .orElseGet(() -> new ExampleValue(JsonText.quoted(text)));
+   }
+
+   /**
+    * The text of the first cell whose normalized name is the field's
+    * ({@code Postal_Code} names {@code postalCode}), in the cells' order.
+    */
+   static Optional<String> named(SequencedMap<String, String> cells, String fieldName) {
+      String normalized = ValueField.normalized(fieldName);
+      return cells.entrySet().stream().filter(cell -> ValueField.normalized(cell.getKey()).equals(normalized))
+            .findFirst().map(Map.Entry::getValue);
    }
 
    /**

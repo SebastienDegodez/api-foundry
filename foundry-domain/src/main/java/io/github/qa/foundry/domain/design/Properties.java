@@ -42,4 +42,9 @@ public final class Properties {
    Optional<SchemaSpec> schema(String name) {
       return Optional.ofNullable(byName.get(name));
    }
+
+   /** The schemas by name, in contract order. */
+   SequencedMap<String, SchemaSpec> byName() {
+      return byName;
+   }
 }

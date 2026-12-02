@@ -3,10 +3,8 @@ package io.github.qa.foundry.infrastructure.gherkin;
 import io.cucumber.gherkin.GherkinParser;
 import io.cucumber.messages.types.Envelope;
 import io.cucumber.messages.types.Examples;
-import io.cucumber.messages.types.Feature;
 import io.cucumber.messages.types.FeatureChild;
 import io.cucumber.messages.types.GherkinDocument;
-import io.cucumber.messages.types.RuleChild;
 import io.cucumber.messages.types.Source;
 import io.cucumber.messages.types.SourceMediaType;
 import io.cucumber.messages.types.Step;
@@ -25,10 +23,11 @@ import java.util.stream.Stream;
 
 /**
  * Reads the scenarios of a feature document with {@code io.cucumber:gherkin}
- * (PRD §18). Anti-Corruption Layer: names, tags (the feature's and the
- * scenario's), step texts and {@code Examples} rows become Test design's
- * {@link Scenario} values; no Cucumber message type leaves it. The document is
- * only read. A document Gherkin cannot parse holds no scenario.
+ * (PRD §18). Anti-Corruption Layer: names, tags (the scenario's, then its
+ * rule's, then the feature's, as Gherkin inherits them), step texts and
+ * {@code Examples} rows become Test design's {@link Scenario} values; no
+ * Cucumber message type leaves it. The document is only read. A document
+ * Gherkin cannot parse holds no scenario.
  */
 public final class CucumberScenarioReader implements ScenarioReader {
    private final GherkinParser parser = GherkinParser.builder().includeSource(false).includePickles(false).build();
@@ -42,22 +41,26 @@ public final class CucumberScenarioReader implements ScenarioReader {
    }
 
    private static Stream<Scenario> scenarios(String path, GherkinDocument document) {
-      return document.getFeature().stream().flatMap(feature -> feature.getChildren().stream()
-            .flatMap(CucumberScenarioReader::scenarios).map(scenario -> scenario(path, feature, scenario)));
+      return document.getFeature().stream().flatMap(
+            feature -> feature.getChildren().stream().flatMap(child -> scenarios(path, child, feature.getTags())));
    }
 
-   private static Stream<io.cucumber.messages.types.Scenario> scenarios(FeatureChild child) {
-      return Stream.concat(child.getScenario().stream(), child.getRule().stream()
-            .flatMap(rule -> rule.getChildren().stream()).flatMap(CucumberScenarioReader::scenario));
+   /**
+    * The scenarios of a feature child: its own, or those of its rule, which
+    * inherit the rule's tags, then the feature's.
+    */
+   private static Stream<Scenario> scenarios(String path, FeatureChild child, List<Tag> featureTags) {
+      Stream<Scenario> own = child.getScenario().stream().map(scenario -> scenario(path, scenario, featureTags));
+      Stream<Scenario> ruled = child.getRule().stream()
+            .flatMap(rule -> rule.getChildren().stream().flatMap(ruleChild -> ruleChild.getScenario().stream())
+                  .map(scenario -> scenario(path, scenario,
+                        Stream.concat(rule.getTags().stream(), featureTags.stream()).toList())));
+      return Stream.concat(own, ruled);
    }
 
-   private static Stream<io.cucumber.messages.types.Scenario> scenario(RuleChild child) {
-      return child.getScenario().stream();
-   }
-
-   private static Scenario scenario(String path, Feature feature, io.cucumber.messages.types.Scenario scenario) {
-      List<String> tags = Stream.concat(scenario.getTags().stream(), feature.getTags().stream()).map(Tag::getName)
-            .toList();
+   private static Scenario scenario(String path, io.cucumber.messages.types.Scenario scenario,
+         List<Tag> inheritedTags) {
+      List<String> tags = Stream.concat(scenario.getTags().stream(), inheritedTags.stream()).map(Tag::getName).toList();
       return Scenario.of(path, scenario.getName(), tags, scenario.getSteps().stream().map(Step::getText).toList(),
             new ScenarioRows(scenario.getExamples().stream().flatMap(CucumberScenarioReader::rows).toList()));
    }

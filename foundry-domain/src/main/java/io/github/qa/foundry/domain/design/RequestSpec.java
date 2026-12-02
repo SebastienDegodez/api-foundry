@@ -1,31 +1,36 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
+import java.util.stream.Stream;
 
 /** The request of an operation: its parameters and its optional body schema. */
 public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) {
    /**
-    * A note {@code OutsideContract} for each value its schema rejects among those
-    * naming a parameter or a property of the body (E1.3).
+    * A note {@code OutsideContract} for each parameter, then each property of the
+    * body, whose schema rejects the scenario value naming it, matched by
+    * normalized name as the Gherkin source gives it its value (E1.3).
     */
-   List<ValueNote> rejected(Map<String, String> cells) {
-      return cells.entrySet().stream()
-            .flatMap(cell -> field(cell.getKey())
-                  .filter(field -> !ScenarioCell.accepted(field.schema(), cell.getValue())).stream())
+   List<ValueNote> rejected(SequencedMap<String, String> cells) {
+      Stream<RequestField> parameterFields = parameters.byName().entrySet().stream()
+            .map(parameter -> new RequestField(ValuePath.parameter(parameter.getKey()), parameter.getKey(),
+                  parameter.getValue()));
+      Stream<RequestField> bodyFields = body.stream()
+            .flatMap(schema -> schema.structure().members().properties().byName().entrySet().stream())
+            .map(property -> new RequestField(ValuePath.requestBody().property(property.getKey()), property.getKey(),
+                  property.getValue()));
+      return Stream.concat(parameterFields, bodyFields)
+            .filter(field -> ScenarioCell.named(cells, field.name())
+                  .filter(text -> !ScenarioCell.accepted(field.schema(), text)).isPresent())
             .map(field -> new ValueNote(field.path(), ValueNote.OUTSIDE_CONTRACT)).toList();
    }
 
-   /** The parameter of this name, else the body property of this name. */
-   private Optional<RequestField> field(String name) {
-      return parameters.schema(name).map(schema -> new RequestField(ValuePath.parameter(name), schema))
-            .or(() -> body.flatMap(schema -> schema.structure().members().properties().schema(name))
-                  .map(schema -> new RequestField(ValuePath.requestBody().property(name), schema)));
-   }
-
-   /** A field of the request a scenario value names: its path and its schema. */
-   private record RequestField(ValuePath path, SchemaSpec schema) {
+   /**
+    * A field of the request a scenario value may name: its path, its name and its
+    * schema.
+    */
+   private record RequestField(ValuePath path, String name, SchemaSpec schema) {
    }
 
    ExampleRequest nominalRequest(ExampleValues values) {

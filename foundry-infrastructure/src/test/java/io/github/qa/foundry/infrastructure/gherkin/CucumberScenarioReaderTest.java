@@ -57,6 +57,26 @@ class CucumberScenarioReaderTest {
    }
 
    @Test
+   void aScenarioOfARuleInheritsTheRuleTagsAndAnUnnamedScenarioIsRead() {
+      List<Scenario> scenarios = reader.read(new FeatureDocument(PATH, """
+            Feature: Pâtisseries
+
+              Scenario:
+                When Claire attend
+
+              @operation:GET_/pastry/{name}
+              Rule: Consultation
+                Scenario: Consulter un éclair
+                  When Claire consulte l'éclair
+            """));
+
+      assertEquals(List.of(Optional.empty(), Optional.of(new OperationKey("GET /pastry/{name}"))),
+            scenarios.stream().map(Scenario::taggedOperation).toList());
+      assertEquals(List.of("features/pastry.feature#scenario", "features/pastry.feature#consulter-un-eclair"),
+            scenarios.stream().map(scenario -> scenario.reference().text()).toList());
+   }
+
+   @Test
    void aDocumentGherkinCannotParseHoldsNoScenario() {
       assertEquals(List.of(), reader.read(new FeatureDocument(PATH, "pas du Gherkin\n  Scenario sans deux-points")));
    }

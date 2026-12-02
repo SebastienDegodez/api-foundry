@@ -14,6 +14,7 @@ import io.restassured.specification.RequestSpecification;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -122,6 +123,32 @@ class GherkinTraceabilityApiIT {
       List<String> names = answer.getList("proposal.items.itemName");
       assertFalse(names.contains("suivre-une-livraison"), names.toString());
       assertFalse(names.contains("annuler-la-commande"), names.toString());
+   }
+
+   // Two feature files whose scenarios share a name, an unnamed scenario, an
+   // empty file and a path sent blank: each scenario gets its own example, and
+   // nothing answers HTTP 500.
+   @Test
+   @TestSecurity(user = "claire", roles = "qa-team")
+   void sameNamedScenariosOfTwoFilesAnUnnamedOneAndAnEmptyFileEachGiveTheirOwnExample() {
+      String scenario = "Feature: Commandes\n\n  @operation:POST_/orders\n  Scenario: Commander un éclair\n"
+            + "    When Claire commande un Eclair taille M\n\n  @operation:POST_/orders\n  Scenario:\n"
+            + "    When Claire commande un Chou taille S\n";
+      JsonPath answer = given().header("Accept-Language", "fr").accept(ContentType.JSON)
+            .multiPart("contract", resource(DATASET + "pastry-orders-1.0.yaml").toFile(), "application/yaml")
+            .multiPart("features", "a.feature", scenario.getBytes(StandardCharsets.UTF_8), "text/plain")
+            .multiPart("features", "b.feature", scenario.getBytes(StandardCharsets.UTF_8), "text/plain")
+            .multiPart("features", "empty.feature", new byte[0], "text/plain")
+            .multiPart("featurePaths", "features/a.feature").multiPart("featurePaths", " ")
+            .multiPart("featurePaths", "features/empty.feature").when().post("/api/proposals/scenarios").then()
+            .statusCode(201).extract().jsonPath();
+
+      assertEquals(List.of("commander-un-eclair", "scenario", "commander-un-eclair-2", "scenario-2"),
+            answer.getList("proposal.items.itemName"));
+      assertEquals(
+            List.of("features/a.feature#commander-un-eclair", "features/a.feature#scenario",
+                  "b.feature#commander-un-eclair", "b.feature#scenario"),
+            answer.getList("proposal.items.scenario.reference"));
    }
 
    private static JsonPath generate(String feature) {

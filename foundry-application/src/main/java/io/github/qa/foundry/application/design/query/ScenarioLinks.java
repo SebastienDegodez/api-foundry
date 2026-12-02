@@ -18,7 +18,9 @@ import java.util.List;
  * Links the scenarios of the team's feature documents to the operations of a
  * contract (E1.3): reads the scenarios, asks Team context for the team's
  * mappings and translates them into Test design's own {@link ScenarioMappings}
- * (Anti-Corruption Layer), then lets the {@link ScenarioLinker} decide.
+ * (Anti-Corruption Layer), then lets the {@link ScenarioLinker} decide. A
+ * reference written without {@code feature#scenario} names no scenario and
+ * links nothing.
  */
 public final class ScenarioLinks {
    private final RetrieveGherkinMappingsHandler retrieveMappings;
@@ -34,8 +36,8 @@ public final class ScenarioLinks {
       MappedScenarios mapped = retrieveMappings.handle(new RetrieveGherkinMappings(teamSpaceId));
       ScenarioMappings mappings = new ScenarioMappings(
             mapped.references().stream()
-                  .map(mapping -> new ScenarioMappings.ReferenceMapping(ScenarioReference.parse(mapping.source()),
-                        mapping.operation()))
+                  .flatMap(mapping -> ScenarioReference.parsed(mapping.source()).stream()
+                        .map(reference -> new ScenarioMappings.ReferenceMapping(reference, mapping.operation())))
                   .toList(),
             mapped.patterns().stream()
                   .map(mapping -> new ScenarioMappings.PatternMapping(new StepPattern(mapping.source()),
