@@ -173,7 +173,9 @@ limits=$(kubectl -n "$namespace" get deployment foundry -o jsonpath='{.spec.temp
 
 forward traefik svc/traefik 18080:80
 # Story #32: the probes stay public, the page needs a team member.
-[[ "$(status_through_ingress /q/health/live)" == "200" ]] || fail "the liveness probe needs a token"
+liveness_is_public() { [[ "$(status_through_ingress /q/health/live)" == "200" ]]; }
+# The ingress route takes a few seconds to appear after the install.
+eventually 60 liveness_is_public || fail "the liveness probe needs a token"
 eventually 60 page_redirects_to_sign_in || fail "the page does not send an anonymous browser to the OIDC sign-in"
 [[ "$(status_through_ingress /api/team-space/dictionaries)" != "200" ]] || fail "the API answers without a token"
 eventually 60 page_answers || fail "the web page does not answer a team member through the ingress"
