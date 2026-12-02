@@ -45,11 +45,11 @@ public final class ParameterSpecs {
    }
 
    /**
-    * The nominal values, the parameter of that name set to the value, which is not
-    * resolved.
+    * The nominal values, the parameter of that name set to the designed value,
+    * which is not resolved but traced to its technique.
     */
-   ExampleParameters nominalValuesWith(FieldPath name, ExampleValue value, ExampleValues values) {
-      return valuesWith(name, Optional.of(value), values);
+   ExampleParameters nominalValuesWith(FieldPath name, ResolvedValue designed, ExampleValues values) {
+      return valuesWith(name, Optional.of(designed), values);
    }
 
    /** The scalar parameters, as request fields. */
@@ -60,9 +60,10 @@ public final class ParameterSpecs {
             .toList();
    }
 
-   private ExampleParameters valuesWith(FieldPath name, Optional<ExampleValue> value, ExampleValues values) {
+   private ExampleParameters valuesWith(FieldPath name, Optional<ResolvedValue> designed, ExampleValues values) {
       SequencedMap<String, ExampleValue> resolved = new LinkedHashMap<>();
-      parameters.forEach((parameter, schema) -> value.filter(given -> name.text().equals(parameter))
+      parameters.forEach((parameter, schema) -> designed.filter(given -> name.text().equals(parameter))
+            .map(given -> values.designedParameter(parameter, schema, given))
             .or(() -> values.parameter(parameter, schema)).ifPresent(found -> resolved.put(parameter, found)));
       return new ExampleParameters(resolved);
    }

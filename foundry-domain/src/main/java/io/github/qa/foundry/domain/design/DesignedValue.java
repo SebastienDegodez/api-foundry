@@ -18,6 +18,11 @@ public record DesignedValue(String caseName, PartitionedValue partitioned) {
       return partitioned.value();
    }
 
+   /** The value as the technique of {@code label} sets it, traced to it (E1.8). */
+   ResolvedValue setBy(ExampleLabel label) {
+      return new ResolvedValue(value(), ValueOrigin.setBy(label));
+   }
+
    public boolean valid() {
       return partitioned.valid();
    }

@@ -20,12 +20,14 @@ import org.junit.jupiter.api.Test;
 @TestSecurity(user = "claire", roles = "payments-team")
 class DictionariesWalkingSkeletonIT {
    private static final String PASTRY = "reference/api-pastry-2.0-dictionaries/api-pastry-2.0.yaml";
-   private static final String NAME = "items.find { it.operation == 'GET /pastry/{name}' }.values.find { it.path == 'response.body.name' }";
+   // The pastry name a request sends: the name reading a pastry answers reuses
+   // the one its path asks for, which the contract declares.
+   private static final String NAME = "items.find { it.operation == 'PATCH /pastry/{name}' }.values.find { it.path == 'request.body.name' }";
 
    // Walking skeleton of S1_Claire obtient des noms de pâtisserie tirés de
    // pastry-names.csv, avec l'origine qui nomme le fichier
    @Test
-   void S1_walkingSkeleton_theNameOfReadingAPastryComesFromPastryNamesCsv() {
+   void S1_walkingSkeleton_theNameOfChangingAPastryComesFromPastryNamesCsv() {
       given().accept(ContentType.JSON).multiPart("contract", resource(PASTRY).toFile(), "application/yaml").when()
             .post("/api/proposals").then().statusCode(201).contentType(ContentType.JSON)
             .body(NAME + ".value", oneOf("\"Millefeuille\"", "\"Eclair\"", "\"Paris-Brest\""))

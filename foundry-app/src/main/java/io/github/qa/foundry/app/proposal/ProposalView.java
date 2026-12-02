@@ -38,8 +38,11 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    public record ScenarioView(String reference, String link) {
    }
 
-   /** A value of an item: its path, its JSON text and its origin. */
-   public record ValueView(String path, String value, String origin) {
+   /**
+    * A value of an item: its path, its JSON text, its origin and that origin in
+    * the request's language.
+    */
+   public record ValueView(String path, String value, String origin, String originText) {
    }
 
    /** A note on a value of an item: its path and its reason. */
@@ -69,7 +72,7 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
    static ProposalView of(ProposalReview review, HttpHeaders headers) {
       return new ProposalView(review.proposalId().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),
-            review.items().stream().map(ProposalView::item).toList(),
+            review.items().stream().map(item -> item(item, Messages.of(headers))).toList(),
             review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
             review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList(),
             review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList());
@@ -80,10 +83,13 @@ public record ProposalView(String proposalId, List<FileView> files, List<ItemVie
             Messages.text(Messages.of(headers), notice.reason()));
    }
 
-   private static ItemView item(ProposalReview.Item item) {
+   private static ItemView item(ProposalReview.Item item, Language language) {
       return new ItemView(item.key().operation().value(), item.key().itemName().value(), item.technique(),
             text(item.algorithm()), item.decision().name().toLowerCase(Locale.ROOT),
-            item.values().stream().map(value -> new ValueView(value.path(), value.value(), value.origin())).toList(),
+            item.values().stream()
+                  .map(value -> new ValueView(value.path(), value.value(), value.origin(),
+                        OriginText.of(value.origin(), language)))
+                  .toList(),
             item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList(),
             item.scenario().map(scenario -> new ScenarioView(scenario.reference(), scenario.link())).orElse(null));
    }
