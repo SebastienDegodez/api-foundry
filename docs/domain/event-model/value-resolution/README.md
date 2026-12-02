@@ -37,7 +37,12 @@ Observed: `GenerationSettings.Seed` (the values drawn from seed 4211), `Generati
 
 ## Generate examples whose values are traced
 
-Context: Test design. Same trigger and fields as every `GenerateExamples` ([nominal](../nominal-examples/README.md), [declared errors](../declared-errors/README.md), [boundary values and partitions](../boundary-values-and-partitions/README.md), [LLM simulation](../llm-simulation/README.md)). `GenerateExamples` asks Team context for the generation settings, builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`. Error, boundary and partition examples carry their values the same way; the field a technique sets is not traced.
+Context: Test design. Same trigger and fields as every `GenerateExamples` ([nominal](../nominal-examples/README.md), [declared errors](../declared-errors/README.md), [boundary values and partitions](../boundary-values-and-partitions/README.md), [LLM simulation](../llm-simulation/README.md)). `GenerateExamples` asks Team context for the generation settings, builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`. Error, boundary and partition examples carry their values the same way; the value a technique sets on the field it varies is traced to that technique, `Origin` = `technique boundary.values v1`, in place of the value the field resolved.
+
+Rules that keep the values of one example, and the examples of one operation, together:
+
+- A response field reuses the value its request gave the field of the same name, with that value's origin, before any rank of §9: `response.body.<path>` takes `request.body.<path>`, else, for a property of the response body itself, the request parameter of that name. `GET /pastry/{name}` asked with `name` = `Millefeuille` answers `name: Millefeuille`; `PATCH /pastry/{name}` sending `name: Paris-Brest` answers `Paris-Brest`; a boundary value `price` = 0.01 is answered 0.01.
+- Each example of an operation takes its own path parameters, the key Microcks dispatches on (URI_PARTS): within one generation, a path parameter takes the first value no earlier example of its operation took, first the resolved one, then the other values of the team dictionaries that target it, in the order their draws give (`DrawSource`), then a numbered one, `Origin` = `dispatch key`: `Millefeuille-2` after the resolved text, a number from 1. A required path parameter no rank resolves is numbered after itself (`name-1`). A parameter of another type (a boolean) keeps its value. The same seed gives the same keys.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -51,6 +56,9 @@ Observed in `ProposalReview.Items[].Values`:
 
 - a field the contract declares: its value and `Origin` = `contract`;
 - a generated field: `Origin` = `generators.format v1`, an `example.com` email, an IBAN with a valid key;
+- the field a technique varies: `Origin` = `technique boundary.values v1` (or `equivalence.partitions v1`);
+- a response field named like a request field: the request's value and origin;
+- a path parameter no other example of its operation has: `Origin` = `dispatch key` when numbered;
 - only the required fields in required-only mode, every field in complete mode;
 - the same generated values for the same seed.
 
@@ -63,4 +71,4 @@ Later ranks plug into the same chain: rank 2 [Gherkin scenarios](../gherkin-scen
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Give a generation its settings | #16 AC-03, AC-04 (E1.7, E1.16) |
-| Generate examples whose values are traced | #16 AC-01 (contract value), AC-02 (generators), AC-03 (mode, example 3 for `NoRequiredField`), AC-04 (same seed) (E1.8, E1.16, §11 Reproductibilité) |
+| Generate examples whose values are traced | #16 AC-01 (contract value), AC-02 (generators), AC-03 (mode, example 3 for `NoRequiredField`), AC-04 (same seed) (E1.8, E1.16, §11 Reproductibilité); #9 review fixes: value set by the technique, response reusing the request's value, one dispatch key per example (E1.2, E1.8, E1.12, PRD §5) |

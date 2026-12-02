@@ -62,15 +62,16 @@ final class DictionaryContracts {
    }
 
    /**
-    * API Pastry 2.0: reading a pastry whose name declares no example, and whose
-    * price declares 4.4.
+    * API Pastry 2.0: reading a pastry whose name declares no example, in its path
+    * as in its response (which reuses the name the request gives), and whose price
+    * declares 4.4.
     */
    static RestContract pastryWithoutNameExample() {
       SequencedMap<String, SchemaSpec> fields = new LinkedHashMap<>();
       fields.put("name", scalar("string", null, Optional.empty()));
       fields.put("price", scalar("number", null, Optional.of("4.4")));
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
-      parameters.put("name", scalar("string", null, Optional.of("\"Millefeuille\"")));
+      parameters.put("name", scalar("string", null, Optional.empty()));
       return contract("API Pastry", "2.0", new ContractOperation(READ_PASTRY,
             new OperationSpec(new RequestSpec(new ParameterSpecs(parameters), Optional.empty()), ok(object(fields)))));
    }

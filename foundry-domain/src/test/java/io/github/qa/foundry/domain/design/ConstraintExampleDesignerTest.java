@@ -55,7 +55,7 @@ class ConstraintExampleDesignerTest {
    }
 
    @Test
-   void tracesTheOtherValuesOfTheRequestButNotTheFieldItSets() {
+   void tracesTheFieldItSetsToItsTechniqueInPlaceOfItsNominalValue() {
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
       parameters.put("limit", LIMIT);
       parameters.put("name", NAME);
@@ -66,12 +66,27 @@ class ConstraintExampleDesignerTest {
             RESOLUTION);
 
       Map<String, List<String>> traced = new LinkedHashMap<>();
-      design.examples().stream().forEach(example -> traced.put(example.name(),
-            example.values().values().stream().map(trace -> trace.path().text()).toList()));
-      assertEquals(List.of("request.parameters.name", "request.body.quantity", "request.body.label"),
-            traced.get("boundary.values limit 1"));
-      assertEquals(List.of("request.parameters.limit", "request.parameters.name", "request.body.label"),
-            traced.get("boundary.values quantity 1"));
+      design.examples().stream().forEach(example -> traced.put(example.name(), example.values().values().stream()
+            .map(trace -> trace.path().text() + "=" + trace.value().json() + " " + trace.origin().source()).toList()));
+      assertEquals(List.of("request.parameters.limit=1 technique boundary.values v1",
+            "request.parameters.name=\"Lea\" contract", "request.body.quantity=1 generators.format v1",
+            "request.body.label=\"Lea\" contract"), traced.get("boundary.values limit 1"));
+      assertEquals(
+            List.of("request.parameters.limit=1 generators.format v1", "request.parameters.name=\"Lea\" contract",
+                  "request.body.quantity=3 technique boundary.values v1", "request.body.label=\"Lea\" contract"),
+            traced.get("boundary.values quantity 3"));
+   }
+
+   @Test
+   void reportsAFieldNamedLikeAParameterOnceWhenNeitherIsCovered() {
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("name", NAME);
+      RequestSpec request = new RequestSpec(new ParameterSpecs(parameters), Optional.of(object("name", NAME)));
+
+      ExampleDesign design = designer.design(contract(new ContractOperation(ORDER, spec(request, "201", "400"))),
+            RESOLUTION);
+
+      assertEquals(List.of("POST /orders name BOUNDARY_VALUES no-constraint"), gaps(design));
    }
 
    @Test
@@ -91,7 +106,7 @@ class ConstraintExampleDesignerTest {
    }
 
    @Test
-   void inventsNoErrorResponseAndReportsTheFieldInstead() {
+   void inventsNoErrorResponseAndReportsNothingForAFieldItsValidValuesCover() {
       RequestSpec request = new RequestSpec(ParameterSpecs.none(), Optional.of(object("limit", LIMIT)));
 
       ExampleDesign design = designer.design(contract(new ContractOperation(ORDER, spec(request, "201", "404"))),
@@ -99,6 +114,16 @@ class ConstraintExampleDesignerTest {
 
       assertEquals(List.of("boundary.values limit 1 | - | {\"limit\":1} | 201",
             "boundary.values limit 2 | - | {\"limit\":2} | 201"), lines(design));
+      assertEquals(List.of(), gaps(design));
+   }
+
+   @Test
+   void reportsTheFieldWithoutErrorResponseWhenNoneOfItsValuesGivesAnExample() {
+      RequestSpec request = new RequestSpec(ParameterSpecs.none(), Optional.of(object("limit", LIMIT)));
+
+      ExampleDesign design = designer.design(contract(new ContractOperation(ORDER, spec(request, "404"))), RESOLUTION);
+
+      assertEquals(List.of(), lines(design));
       assertEquals(List.of("POST /orders limit BOUNDARY_VALUES no-error-response"), gaps(design));
    }
 

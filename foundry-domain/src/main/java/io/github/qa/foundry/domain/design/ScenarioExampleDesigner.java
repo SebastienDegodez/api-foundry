@@ -19,16 +19,17 @@ import java.util.stream.Stream;
  * outline), suffixed {@code -2}, {@code -3} when that name is already given
  * within the operation. Each example follows the value resolution with the row
  * and the step pattern's parameters added at rank 2 (PRD §9); a row value the
- * request schema rejects is noted {@code OutsideContract}. Pure and
- * deterministic.
+ * request schema rejects is noted {@code OutsideContract}; each example of an
+ * operation takes its own path parameters (PRD §5). Pure and deterministic.
  */
 public final class ScenarioExampleDesigner {
    private static final Pattern PLACEHOLDER = Pattern.compile("<([^<>]+)>");
 
    public ExampleSet design(RestContract contract, ScenarioCoverage coverage, ValueResolution resolution) {
       ExampleNames names = new ExampleNames();
+      ValueResolution design = resolution.renewed();
       return new ExampleSet(coverage.links().stream().flatMap(link -> contract.operation(link.operation()).stream()
-            .flatMap(operation -> examples(operation, link, resolution, names))).toList());
+            .flatMap(operation -> examples(operation, link, design, names))).toList());
    }
 
    private static Stream<Example> examples(ContractOperation operation, ScenarioLink link, ValueResolution resolution,

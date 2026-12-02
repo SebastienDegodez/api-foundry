@@ -53,6 +53,11 @@ public record SchemaSpec(DeclaredValues declared, SchemaDefinition definition) {
       return structure().isScalar();
    }
 
+   /** An integer or a number. */
+   boolean isNumeric() {
+      return structure().isNumeric();
+   }
+
    /** A string, or a schema that declares no type. */
    boolean isText() {
       return structure().type().isText();

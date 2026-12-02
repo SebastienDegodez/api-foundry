@@ -66,15 +66,15 @@ public record ContractOperation(OperationKey operation, OperationSpec specificat
 
    /**
     * The example of a designed value of one field, labelled and named after it,
-    * its other values resolved in the order of PRD §9; none when the operation
-    * declares no response for it.
+    * the value traced to the label's technique, its other values resolved in the
+    * order of PRD §9; none when the operation declares no response for it.
     */
    Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value,
          ValueResolution resolution) {
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
       ExampleValues values = new ExampleValues(operation, resolution);
-      return specification.exchangeWith(field, value, values)
-            .map(exchange -> new Example(key, label, exchange, field.keptFrom(values.traces())));
+      return specification.exchangeWith(field, value, value.setBy(label), values)
+            .map(exchange -> new Example(key, label, exchange, values.traces()));
    }
 
    CoverageGap gap(ExampleLabel label, RequestField field, GapReason reason) {

@@ -51,6 +51,14 @@ public record ValueField(FieldAddress address, FieldDeclaration declaration) {
       return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
    }
 
+   /**
+    * Whether it is a parameter its operation's path names, the key Microcks
+    * dispatches on: {@code name} of {@code GET /pastry/{name}} (PRD §5).
+    */
+   boolean isPathParameter() {
+      return path().isParameter() && operation().value().contains("{" + name() + "}");
+   }
+
    /** A property of this object field. */
    ValueField property(String property, SchemaSpec propertySchema, Optional<ExampleValue> declared) {
       return new ValueField(address.property(property),

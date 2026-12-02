@@ -9,8 +9,11 @@ import java.util.stream.Stream;
  * instead of inventing an example (E1.2).
  */
 public record DesignReport(List<CoverageGap> gaps, List<DesignNotice> notices) {
+   /**
+    * Each gap once: a parameter and a body field of the same name are one field.
+    */
    public DesignReport {
-      gaps = List.copyOf(gaps);
+      gaps = gaps.stream().distinct().toList();
       notices = List.copyOf(notices);
    }
 

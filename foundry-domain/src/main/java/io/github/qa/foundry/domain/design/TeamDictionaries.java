@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Rank 3 of PRD §9, the team's dictionaries (E1.1, E1.8): for a field, the
@@ -38,6 +39,17 @@ public final class TeamDictionaries implements ValueSource {
       return dictionaries.stream().filter(dictionary -> dictionary.targets(field))
             .flatMap(dictionary -> dictionary.valueFor(field, draws.of(dictionary.source(), field)).stream())
             .findFirst();
+   }
+
+   /**
+    * Every value of the dictionaries that target the field, each dictionary in the
+    * order its draws give, for a path parameter that needs another value than the
+    * first (PRD §5).
+    */
+   @Override
+   public Stream<ResolvedValue> alternativesOf(ValueField field) {
+      return dictionaries.stream().filter(dictionary -> dictionary.targets(field))
+            .flatMap(dictionary -> dictionary.valuesFor(field, draws.of(dictionary.source(), field)));
    }
 
    /** The dictionaries whose targeted field the contract does not have. */

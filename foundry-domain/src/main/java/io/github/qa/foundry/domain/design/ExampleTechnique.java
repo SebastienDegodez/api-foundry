@@ -17,6 +17,7 @@ public interface ExampleTechnique {
 
    /** What the technique designs for each operation, in contract order. */
    default ExampleDesign design(RestContract contract, ValueResolution resolution) {
-      return contract.design(operation -> design(operation, resolution));
+      ValueResolution design = resolution.renewed();
+      return contract.design(operation -> design(operation, design));
    }
 }
