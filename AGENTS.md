@@ -17,7 +17,7 @@ foundry-infrastructure/  ← adapters (Microcks, forges, parsers, persistence)
 foundry-app/             ← Quarkus composition root + ArchitectureTest
   src/main/docker/       ← container images (native, JVM)
   src/main/helm/foundry/ ← Helm chart of Foundry
-foundry-cli/             ← CLI composition root (scaffolding)
+foundry-cli/             ← CLI composition root: foundry generate, for pipelines
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
 docs/domain/event-model/ ← one folder per feature, plus one index per bounded context

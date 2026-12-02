@@ -19,5 +19,6 @@ The detailed behaviour lives in one folder per feature:
 | [Delivery preview and checks](delivery-preview/README.md) | `GenerateExamples`, `GenerateExamplesFromScenarios` submit the contract they read with the proposal, for the checks | E1.10 |
 | [Contracts imported in Microcks](microcks-contracts/README.md) | `ListImportedApis` (Query), `RetrieveImportedContract` (Query) | E1.1, §11 Tests |
 | [Contracts read in git repositories](repository-contracts/README.md) | `RetrieveRepositoryContract` (Query) | E1.1, §11 Tests |
+| [Pipeline generation](pipeline-generation/README.md) | `InspectContract` (Query), `GenerateExamples`, `RetrieveImportedContract` (Query), chained by the CLI | E1.6 |
 
 Refusals shared by every generation: `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation` ([contract inspection](contract-inspection/README.md)), `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable` (passed on from Team context). None submits a proposal.

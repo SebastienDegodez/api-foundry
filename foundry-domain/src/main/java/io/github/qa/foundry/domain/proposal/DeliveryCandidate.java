@@ -21,6 +21,16 @@ public record DeliveryCandidate(DeliveryContent content, Optional<SourceContract
    }
 
    /**
+    * The content that would leave, once the checks found no failure in it (P-I5):
+    * for a pipeline generation, which freezes nothing (E1.6). Refused with
+    * {@link DeliveryBlocked} while a check fails; a flag does not block.
+    */
+   public DeliveryContent checkedWith(DeliveryChecks checks) {
+      checks.check(this).requireDeliverable(this);
+      return content;
+   }
+
+   /**
     * The report of the checks on this candidate: the results of the format checks
     * given (OpenAPI, APIExamples schema, operation keys), then the domain's checks
     * on the text of the files and of the pull request (secrets, AI files).

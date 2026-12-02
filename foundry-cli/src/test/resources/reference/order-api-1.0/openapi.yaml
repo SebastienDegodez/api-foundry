@@ -1,0 +1,125 @@
+openapi: 3.0.3
+info:
+  title: Order API
+  version: "1.0"
+  description: >-
+    Order API 1.0 of Karim's pipeline: six operations, four of which declare an error response
+    (POST /orders a 409, the three operations on one order a 404), two none (GET /orders, POST /orders/{id}/cancel).
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOrder'
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        "409":
+          description: An order with this reference exists
+  /orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: O-2001
+    get:
+      operationId: readOrder
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        "404":
+          description: Order not found
+    put:
+      operationId: replaceOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOrder'
+      responses:
+        "200":
+          description: Order replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        "404":
+          description: Order not found
+    delete:
+      operationId: deleteOrder
+      responses:
+        "204":
+          description: Order deleted
+        "404":
+          description: Order not found
+  /orders/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: O-2001
+    post:
+      operationId: cancelOrder
+      responses:
+        "200":
+          description: Order cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+components:
+  schemas:
+    NewOrder:
+      type: object
+      required: [customerId, quantity]
+      properties:
+        customerId:
+          type: string
+          example: C-1042
+        quantity:
+          type: integer
+          example: 2
+    Order:
+      type: object
+      required: [id, customerId, quantity, status]
+      properties:
+        id:
+          type: string
+          example: O-2001
+        customerId:
+          type: string
+          example: C-1042
+        quantity:
+          type: integer
+          example: 2
+        status:
+          type: string
+          example: PLACED

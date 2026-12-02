@@ -35,7 +35,13 @@ flowchart LR
   infrastructure -.planned.-> pluginapi
 ```
 
-The `foundry-app` and `foundry-cli` modules are composition roots. The CLI module is scaffolding until its command-line behavior is implemented.
+The `foundry-app` and `foundry-cli` modules are composition roots. `foundry-cli` (story #31, E1.6) is plain Java: its
+command `foundry generate` parses its options with picocli and wires the same use cases as `foundry-app` with
+constructors, without Quarkus or CDI ([pipeline generation](docs/domain/event-model/pipeline-generation/README.md)). Its
+contract source is a file path or `microcks:<API name>:<version>`; each source is one `ContractSource` of the CLI, so a
+new scheme is one more class. Its exit code reflects only the validity of the artefacts: `0` valid (flags included),
+`2` a check of E1.10 failed, `64` a usage error, `1` a generation that cannot run. `mvn package` builds
+`foundry-cli/target/foundry-cli.jar`, runnable with `java -jar` next to its `lib/` folder.
 
 `foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and a static web page from `src/main/resources/META-INF/resources`, and wires the use

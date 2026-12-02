@@ -313,7 +313,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `GetProposal` | QA, contract owner | Diff against the repository base, beyond `RetrieveProposal` and `PreviewDelivery` ([proposal.md](../architecture/proposal.md)) | Repository | E1.10, E5.1 |
 | `ListPendingDecisions` | All | Items awaiting a decision in the space | Projection | E1.13, E5.1 |
 | `GetDecisionJournal` | All, audit | Beyond the human decisions `ListDecisions` returns ([proposal.md](../architecture/proposal.md) § Decision journal): corrections, automatic decisions, AI calls | Append-only log | E1.13, E4.3, §11 |
-| `GetCoverageReport` | CLI, QA | Coverage by operation and technique; CLI exit code | Computed from the generation in the CLI; projection for the UI | E1.6, E5.2 |
+| `GetCoverageReport` | QA | Coverage by technique for the UI (the CLI's coverage per operation and its exit code are decided by story #31: `ReportOperationCoverage` and `CheckDelivery`, [proposal.md](../architecture/proposal.md)) | Projection for the UI | E5.2 |
 | `GetTransitionCoverage` | QA | Covered transitions over possible transitions | Computed | E3.5 |
 | `GetAuditReport` | Contract owner, CLI | Explained findings, SARIF | Computed | E1.9, E1.19 |
 | `GetDelivery` | QA | PR, branch, or ZIP | Repository | E1.5 |

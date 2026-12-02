@@ -33,6 +33,10 @@ import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescrip
 import io.github.qa.foundry.application.proposal.query.PreviewDelivery;
 import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
+import io.github.qa.foundry.application.proposal.query.ReportOperationCoverage;
+import io.github.qa.foundry.application.proposal.query.ReportOperationCoverageHandler;
+import io.github.qa.foundry.application.proposal.query.ExportDelivery;
+import io.github.qa.foundry.application.proposal.query.ExportDeliveryHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.Proposal;
@@ -53,7 +57,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * One convention for an absent proposal (P-I4): every use case that names a
  * proposal refuses with ProposalNotFound. No scenario of story #23 names an
- * absent proposal; nor does story #30.
+ * absent proposal; nor does story #30, nor #31.
  */
 class AbsentProposalTest {
    private static final ProposalId ABSENT = new ProposalId("absent-proposal");
@@ -125,6 +129,13 @@ class AbsentProposalTest {
                   attempt(() -> new DownloadExamplesArchiveHandler(NO_PROPOSAL, files -> {
                      throw new AssertionError("nothing is packed for an absent proposal");
                   }).handle(new DownloadExamplesArchive(ABSENT, TEAM_SPACE)))),
+            Arguments.of("ReportOperationCoverage",
+                  attempt(() -> new ReportOperationCoverageHandler(NO_PROPOSAL).handle(
+                        new ReportOperationCoverage(ABSENT, TEAM_SPACE, List.of(new OperationKey("GET /pastry")))))),
+            Arguments.of("ExportDelivery",
+                  attempt(() -> new ExportDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES, files -> {
+                     throw new AssertionError("nothing is packed for an absent proposal");
+                  }).handle(new ExportDelivery(ABSENT, TEAM_SPACE)))),
             Arguments.of("PreparePullRequestDescription", attempt(
                   () -> new PreparePullRequestDescriptionHandler(NO_PROPOSAL, DeliveryGates.descriptions(teamSpace -> {
                      throw new AssertionError("no language is asked for an absent proposal");

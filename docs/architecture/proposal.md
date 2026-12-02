@@ -18,7 +18,7 @@ A proposal changes state across successive commands (submit, accept each item, a
 | # | Invariant | Refusal | PRD |
 | --- | --- | --- | --- |
 | P-I1 | Approval requires a decision on every review item. | `ApprovalRefused` with the count of pending items (« 1 exemple en attente ») | E1.5 |
-| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files without the examples of rejected items; the examples archive is built only from that snapshot, so nothing can be downloaded before approval and no rejected example leaves Foundry. Once approved, no item can be decided any more. | `ArchiveUnavailable` on download of a proposal without snapshot; `ProposalAlreadyApproved` on a decision after approval | E1.5, E1.13 |
+| P-I2 | Approval freezes an `ApprovedSnapshot` of the proposed files without the examples of rejected items; the examples archive is built only from that snapshot, so nothing can be downloaded before approval and no rejected example leaves Foundry. Once approved, no item can be decided any more. A pipeline generation's `ExportDelivery` (E1.6) freezes no snapshot: it hands its caller the checked candidate, never an archive of Foundry's download. | `ArchiveUnavailable` on download of a proposal without snapshot; `ProposalAlreadyApproved` on a decision after approval | E1.5, E1.13 |
 | P-I3 | Review item keys are unique within a proposal, and a decision names an item of the proposal. | `DuplicateReviewItem` on submission, `ReviewItemNotFound` on a decision | E1.5 |
 | P-I4 | A proposal is read and changed only within its own team space. | `ProposalNotFound` | §11 Isolation |
 | P-I5 | Approval runs the checks of E1.10 itself, on the `DeliveryCandidate` it builds under the aggregate's lock (files without the examples of rejected items, and the pull request text), and freezes exactly that candidate; it refuses when a check failed, so nothing is approved when a secret is found. A `CheckReport` is built only by `DeliveryCandidate.report` and is bound to that candidate: a report of another content is refused. The report names every check once, in catalogue order. | `DeliveryBlocked` with the failed checks and their findings | E1.10 |
@@ -107,6 +107,8 @@ Raised by the root after the state change; immutable records carrying identities
 | `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `application.proposal.query` | `ProposalRepository`, `DeliveryGate` | E1.10 |
 | `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `application.proposal.api` | `ProposalRepository`, `DeliveryGate` | E1.10 |
 | `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `application.proposal.command` | `ProposalRepository`, `UnitOfWork`, `DeliveryGate`, `PullRequestForge` | E1.5, E1.10 |
+| `ReportOperationCoverage` | Query, Read Model `OperationCoverageReport` | `application.proposal.query` | `ProposalRepository` | E1.6, E5.2 |
+| `ExportDelivery` | Query, Read Model `DeliveryExport` | `application.proposal.query` | `ProposalRepository`, `DeliveryGate`, `ArchiveWriter` | E1.6, E1.10 |
 
 `DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
 
@@ -115,6 +117,8 @@ Raised by the root after the state change; immutable records carrying identities
 `PreviewDelivery` (story #21) shows what an approval would let out and why: each proposed file with its added and removed lines and its diff (every file is new while Foundry does not read the target repository, so the diff is all additions), each change with its reason (the technique), its `AlgorithmRef` and its `Severity`, and the `DeliveryVerdict` of the `CheckReport` `DeliveryChecks` answers now, the same records `CheckDelivery` publishes. Nothing is stored, packed or raised. Both read the proposal's `DeliveryCandidate` through the `RejectionFilter`: what would leave, without the examples of rejected items, and only the changes of items not rejected. `ApproveProposal` gives the aggregate the `DeliveryChecks`, which it runs on the candidate it freezes, and the aggregate refuses with `DeliveryBlocked` while a check fails (P-I5), so neither the ZIP nor a later pull request can exist for it. `DeliveryGate` is the one application service every way out goes through.
 
 `OpenPullRequest` (E1.5) is the pull request way out. It asks `DeliveryGate` for the proposal's approved snapshot: the gate approves the proposal first when nobody has (the same approval as `ApproveProposal`, P-I1, P-I5, P-I6) and the handler commits it; then it gives `PullRequestForge` a `PullRequestDelivery` onto the base `RepositoryBranch` the person chose, and answers the forge's `OpenedPullRequest` (the pull request's address and branch). A failed check refuses the opening with `DeliveryBlocked` before the forge is called (P-I7). A refusal of the forge (`ForgePermissionMissing`, `ForgeRepositoryNotFound`, `PullRequestBranchExists`, `ForgeUnavailable`) leaves the proposal approved: the decision stands and the archive stays downloadable. Foundry stores nothing about the pull request: the forge refuses a branch that already exists, so a second opening of the same proposal is refused, not duplicated.
+
+`ReportOperationCoverage` and `ExportDelivery` (story #31) serve a pipeline generation, run by the CLI with no person deciding items ([pipeline generation](../domain/event-model/pipeline-generation/README.md)). `OperationCoverageReport` lists, for each operation the caller gives (the contract's, in its order), the technique codes of the items that would leave (not rejected), once each in item order; it counts the operations with a `nominal` item and those with an error item (`declared-error` or `constraint-negative`, the codes Test design publishes in `ReviewItemDraft`). `ExportDelivery` asks `DeliveryGate` for the content of the proposal's `DeliveryCandidate` once the checks found no failure in it (`DeliveryCandidate.checkedWith`, refused with `DeliveryBlocked`, P-I5) and answers its `ArchiveName`, its files and their ZIP, packed by `ArchiveWriter`. It freezes nothing and raises no event: the proposal stays unapproved, so `DownloadExamplesArchive` still answers `ArchiveUnavailable` (P-I2). What a pipeline writes stays in its own workspace; it reaches a repository or Microcks only through a step a person controls (E1.5).
 
 ### Published contract `application.proposal.api`
 
@@ -214,6 +218,11 @@ flowchart LR
   PreviewDelivery --> DeliveryPreview[DeliveryPreview: Read Model]
   CheckDelivery[CheckDelivery: Query] --> ProposalRepository
   CheckDelivery --> DeliveryGate
+  ReportOperationCoverage[ReportOperationCoverage: Query] --> ProposalRepository
+  ReportOperationCoverage --> OperationCoverageReport[OperationCoverageReport: Read Model]
+  ExportDelivery[ExportDelivery: Query] --> DeliveryGate
+  ExportDelivery --> ArchiveWriter
+  ExportDelivery --> DeliveryExport[DeliveryExport: Read Model]
   CheckDelivery --> DeliveryVerdict[DeliveryVerdict: Read Model]
   OpenPullRequest[OpenPullRequest: Command] --> ProposalRepository
   OpenPullRequest --> DeliveryGate
