@@ -26,10 +26,33 @@ export function shown(items, technique) {
   return technique ? items.filter(item => item.technique === technique) : items;
 }
 
-// The kinds of origin of an item's values (contract, dictionary, gherkin…),
-// each once, in the order of its values.
+// The order of the value sources (PRD E1.8: contract, Gherkin, dictionary,
+// memory, generators, AI), then what a technique set and what a person
+// corrected; a kind the screen does not know comes last.
+const ORIGIN_ORDER = ['contract', 'gherkin', 'dictionary', 'dispatch', 'memory', 'generator', 'ai', 'technique',
+  'reviewer'];
+
+// The kinds of origin of an item's values, each once, always in the same order
+// so that two rows read alike.
 export function originKinds(item) {
-  return [...new Set(item.values.map(value => value.kind))];
+  const rank = kind => (ORIGIN_ORDER.includes(kind) ? ORIGIN_ORDER.indexOf(kind) : ORIGIN_ORDER.length);
+  return [...new Set(item.values.map(value => value.kind))].sort((first, second) => rank(first) - rank(second));
+}
+
+// The last name of a path: price for request.body.price, name for
+// response.body[0].name.
+export function fieldOf(path) {
+  return path.split('.').pop().replace(/\[\d+]$/, '');
+}
+
+// The class an item stands for, under its technique (zone 3): the values its
+// technique set (price = 0.01), and the status it expects when it is not a
+// success (→ 404).
+export function techniqueSubtitle(item, status) {
+  const set = [...new Set(item.values.filter(value => value.kind === 'technique')
+    .map(value => `${fieldOf(value.path)} = ${value.value}`))];
+  const failure = status && !String(status).startsWith('2') ? [`→ ${status}`] : [];
+  return [...set, ...failure].join(' ');
 }
 
 // The last decision of each item in the journal, which lists the most recent
@@ -57,6 +80,16 @@ export function tally(items) {
     rejected: items.filter(item => item.decision === 'rejected').length,
     pending: items.filter(item => item.decision === 'pending').length
   };
+}
+
+// The short reasons of zone 5: the fields of the item's values grouped by
+// the kind of their origin, each field once, kinds in the order of the value
+// sources (name, price from dictionary).
+export function valuesByOrigin(item) {
+  return originKinds(item).map(kind => ({
+    kind,
+    fields: [...new Set(item.values.filter(value => value.kind === kind).map(value => fieldOf(value.path)))]
+  }));
 }
 
 // The time of a decision as the review shows it: hours and minutes on a

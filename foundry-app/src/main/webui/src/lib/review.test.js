@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, corrected, latestDecisions, numbered, originKinds, shown, tally, techniqueFilters } from './review.js';
+import { clockTime, corrected, fieldOf, latestDecisions, numbered, originKinds, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -56,5 +56,35 @@ describe('the Review screen', () => {
     const afternoon = new Date(2026, 11, 2, 14, 5).toISOString();
     expect(clockTime(afternoon, 'en')).toBe('14:05');
     expect(clockTime(afternoon, 'fr')).toBe('14:05');
+  });
+
+  it('lists the origins of an item in the order of the value sources, whatever the order of its values', () => {
+    expect(originKinds(item('GET /a', 'n', 'nominal', 'pending', ['reviewer', 'technique', 'dictionary', 'contract'])))
+      .toEqual(['contract', 'dictionary', 'technique', 'reviewer']);
+    expect(originKinds(item('GET /a', 'n', 'nominal', 'pending', ['unknown', 'gherkin']))).toEqual(['gherkin', 'unknown']);
+  });
+
+  it('names the class of an item by the values its technique set and a status that is not a success', () => {
+    const boundary = { values: [{ path: 'request.body.price', value: '0.01', kind: 'technique' },
+      { path: 'request.body.name', value: '"Eclair"', kind: 'dictionary' }] };
+    expect(techniqueSubtitle(boundary, '200')).toBe('price = 0.01');
+    expect(techniqueSubtitle({ values: [] }, '404')).toBe('→ 404');
+    expect(techniqueSubtitle({ values: [] }, null)).toBe('');
+    expect(fieldOf('response.body[0].name')).toBe('name');
+    expect(fieldOf('response.body[0]')).toBe('body');
+  });
+
+  it('names a value the technique set once, though request and response both carry it', () => {
+    const echoed = { values: [{ path: 'request.body.price', value: '999.99', kind: 'technique' },
+      { path: 'response.body.price', value: '999.99', kind: 'technique' }] };
+    expect(techniqueSubtitle(echoed, '200')).toBe('price = 999.99');
+  });
+
+  it('groups the fields of an item by the origin of their values, each field once', () => {
+    const values = [{ path: 'request.body.name', kind: 'dictionary' }, { path: 'request.body.size', kind: 'contract' },
+      { path: 'response.body.name', kind: 'dictionary' }, { path: 'request.body.price', kind: 'technique' },
+      { path: 'response.body.size', kind: 'contract' }];
+    expect(valuesByOrigin({ values })).toEqual([{ kind: 'contract', fields: ['size'] },
+      { kind: 'dictionary', fields: ['name'] }, { kind: 'technique', fields: ['price'] }]);
   });
 });

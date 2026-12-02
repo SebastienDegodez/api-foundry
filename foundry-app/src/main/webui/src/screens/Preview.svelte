@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import { proposalPath } from '../lib/foundry.js';
   import { techniqueLabel } from '../lib/labels.js';
-  import { checkLines } from '../lib/preview.js';
+  import { checkLines, fileStatus, noAi, operationCount } from '../lib/preview.js';
 
   let { api, label, labels, proposalId, approved, download, onBack, onApprove, onRefusal, onClear } = $props();
 
@@ -72,7 +72,8 @@
   {#if preview}
     <div class="chips">
       <span class="chip">{label('ui.preview.proposedBy')} <code>{algorithms.join(' · ') || '—'}</code></span>
-      <span class="chip">{label('ui.preview.decision')}</span>
+      {#if noAi(preview.checks.checks)}<span class="chip">{label('ui.preview.noAi')}</span>{/if}
+      <span class="chip decision">{label('ui.preview.decision')}</span>
     </div>
 
     <div class="top">
@@ -84,8 +85,11 @@
               <button type="button" class="file" aria-pressed={index === selectedFile}
                 onclick={() => (selectedFile = index)}>
                 <code>{candidate.path}</code>
-                <span class="lines"><span class="added-count">{label('ui.preview.lines', candidate.addedLines,
-                  candidate.removedLines)}</span></span>
+                <span class="file-line">
+                  <span class="status {fileStatus(candidate)}">{label(`ui.preview.file.${fileStatus(candidate)}`)}</span>
+                  <span class="lines"><span class="added-count">+{candidate.addedLines}</span> <span
+                    class="removed-count">−{candidate.removedLines}</span></span>
+                </span>
               </button>
             </li>
           {/each}
@@ -127,7 +131,8 @@
                   {#each check.failing as finding, index (index)}<p class="finding failed">{finding}</p>{/each}
                   {#each check.flagging as finding, index (index)}<p class="finding flagged">{finding}</p>{/each}
                 </td>
-                <td class="outcome">{label(`ui.preview.outcome.${check.outcome}`)}</td>
+                <td class="outcome">{label(`ui.preview.outcome.${check.outcome}`)}{#if check.check === 'operation-keys' && check.outcome === 'passed'}<span
+                  class="count">{' · '}{label('ui.preview.ofCount', operationCount(preview.changes), operationCount(preview.changes))}</span>{/if}</td>
               </tr>
             {/each}
           </tbody>
@@ -199,6 +204,9 @@
     gap: 0.5rem;
     margin: 0.75rem 0 1rem;
   }
+  .chip.decision {
+    border-color: var(--primary);
+  }
   .chip {
     font-size: 0.8rem;
     border: 1px solid var(--muted);
@@ -258,10 +266,35 @@
     background: var(--selected);
     border-color: var(--primary);
   }
-  .lines {
-    color: var(--accepted);
-    font-family: var(--mono);
+  .file-line {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
     font-size: 0.85rem;
+  }
+  .status {
+    font-weight: 600;
+  }
+  .status.added {
+    color: var(--accepted);
+  }
+  .status.added::before {
+    content: '✓ ';
+  }
+  .status.modified {
+    color: var(--ai);
+  }
+  .status.modified::before {
+    content: '! ';
+  }
+  .lines {
+    font-family: var(--mono);
+  }
+  .added-count {
+    color: var(--accepted);
+  }
+  .removed-count {
+    color: var(--rejected);
   }
   #preview-diff {
     max-height: 28rem;
@@ -348,6 +381,15 @@
   }
   .passed .outcome {
     color: var(--accepted);
+  }
+  .passed .outcome::before {
+    content: '✓ ';
+  }
+  .flagged .outcome::before {
+    content: '! ';
+  }
+  .failed .outcome::before {
+    content: '✕ ';
   }
   .flagged .outcome, .finding.flagged {
     color: var(--ai);

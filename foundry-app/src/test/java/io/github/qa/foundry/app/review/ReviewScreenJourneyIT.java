@@ -93,7 +93,7 @@ class ReviewScreenJourneyIT {
                .hasText("request.body.price = 0.10 (corrected by the reviewer)");
          assertThat(page
                .getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Preview · boundary.values price 0.01"))
-               .locator("pre")).containsText("\"price\": 0.10");
+               .locator("pre.example-summary")).containsText("\"price\": 0.10");
 
          minimum.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept").setExact(true)).click();
          assertThat(minimum.locator(".verdict"))

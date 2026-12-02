@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exampleOf } from './examples.js';
+import { exampleOf, exampleSummaries, exampleSummary } from './examples.js';
 
 const files = [{
   path: 'examples/api-pastry-2.0.examples.yaml',
@@ -53,5 +53,58 @@ describe('the preview of an example', () => {
   it('shows nothing for an item no file holds, or a file that is not YAML', () => {
     expect(exampleOf(files, { operation: 'GET /pastry', itemName: 'nominal' })).toBeNull();
     expect(exampleOf([{ path: 'x', content: ': : [' }], { operation: 'GET /pastry', itemName: 'nominal' })).toBeNull();
+  });
+});
+
+describe('the summary of an example', () => {
+  const content = [
+    'operations:',
+    '  PATCH /pastry/{name}:',
+    '    boundary.values price 0.01:',
+    '      request:',
+    '        parameters:',
+    '          name: Paris Brest',
+    '        body:',
+    '          price: 0.10',
+    '      response:',
+    '        status: "200"',
+    '        mediaType: application/json',
+    '        body:',
+    '          price: 0.01',
+    '  GET /pastry/{name}:',
+    '    unknown:',
+    '      response:',
+    '        status: "404"'
+  ].join('\n');
+
+  it('shows the call with its parameters in place, its body, then the answer and its body', () => {
+    const summary = exampleSummary([{ path: 'x', content }],
+      { operation: 'PATCH /pastry/{name}', itemName: 'boundary.values price 0.01' });
+    expect(summary.call).toBe('PATCH /pastry/Paris%20Brest');
+    expect(summary.requestBody).toContain('"price": 0.10');
+    expect(summary.answer).toBe('→ 200 application/json');
+    expect(summary.status).toBe('200');
+    expect(summary.responseBody).toContain('"price": 0.01');
+    expect(JSON.parse(summary.full).request.parameters.name).toBe('Paris Brest');
+  });
+
+  it('keeps a parameter it does not know and leaves out what the example lacks', () => {
+    const summary = exampleSummary([{ path: 'x', content }], { operation: 'GET /pastry/{name}', itemName: 'unknown' });
+    expect(summary.call).toBe('GET /pastry/{name}');
+    expect(summary.requestBody).toBeNull();
+    expect(summary.answer).toBe('→ 404');
+    expect(summary.responseBody).toBeNull();
+    expect(exampleSummary([{ path: 'x', content }], { operation: 'GET /pastry', itemName: 'nominal' })).toBeNull();
+  });
+});
+
+describe('the summaries of a proposal', () => {
+  it('sums up every item from the file that holds it, and none for an item no file holds', () => {
+    const summaries = exampleSummaries(files, [
+      { operation: 'PATCH /pastry/{name}', itemName: 'boundary.values price 0.01' },
+      { operation: 'GET /pastry', itemName: 'nominal' }
+    ]);
+    expect(summaries.get('PATCH /pastry/{name} boundary.values price 0.01').status).toBe('200');
+    expect(summaries.get('GET /pastry nominal')).toBeNull();
   });
 });

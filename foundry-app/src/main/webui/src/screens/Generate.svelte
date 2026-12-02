@@ -128,6 +128,16 @@
     </div>
   </div>
 
+  <section class="card later-zone">
+    <h3>{label('ui.generate.needs')} <span class="coming">{label('ui.comingNext')}</span></h3>
+    <p class="zone-hint">{label('ui.generate.needs.hint')}</p>
+  </section>
+
+  <section class="card later-zone">
+    <h3>{label('ui.generate.protocols')} <span class="coming">{label('ui.comingNext')}</span></h3>
+    <p class="zone-hint">{label('ui.generate.protocols.hint')}</p>
+  </section>
+
   <div class="settings-heading">
     <h3>{label('ui.generate.settings')}</h3>
     <button id="generate" type="button" class="primary" disabled={!ready} onclick={generate}>
@@ -149,6 +159,11 @@
       </select>
       <p id="microcks-status" class="status" role="status">{microcksStatus}</p>
       <p id="overview" class="overview" role="status">{overview}</p>
+    </section>
+
+    <section class="card later-zone">
+      <h4>{label('ui.generate.step.scenarios')} <span class="coming">{label('ui.comingNext')}</span></h4>
+      <p class="zone-hint">{label('ui.generate.step.scenarios.hint')}</p>
     </section>
 
     <section class="card">
@@ -251,8 +266,39 @@
   }
   .steps {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
+  }
+  @media (max-width: 720px) {
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .zone-hint {
+    margin: 0.4rem 0 0;
+    font-size: 0.85rem;
+  }
+  .later-zone {
+    margin-top: 1rem;
+    border-style: dashed;
+    color: var(--muted);
+  }
+  .steps .later-zone {
+    margin-top: 0;
+  }
+  .later-zone h3 {
+    font-size: 1.1rem;
+    color: var(--ink);
+  }
+  .coming {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+    border: 1px dashed var(--muted);
+    border-radius: 999px;
+    padding: 0.05rem 0.5rem;
+    margin-left: 0.4rem;
+    vertical-align: middle;
   }
   .card {
     background: var(--surface);

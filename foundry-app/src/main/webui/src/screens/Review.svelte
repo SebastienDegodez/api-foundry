@@ -6,9 +6,9 @@
   // bar (zone 6). Accept, Correct and Reject each run one use case, the same
   // one as « foundry review accept | correct | reject » (E5.4).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { clockTime, corrected, itemKey, latestDecisions, numbered, originKinds, shown, tally,
-    techniqueFilters } from '../lib/review.js';
-  import { exampleOf } from '../lib/examples.js';
+  import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, originKinds, shown, tally,
+    techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
+  import { exampleSummaries } from '../lib/examples.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onApprove,
     onPreview } = $props();
@@ -26,7 +26,8 @@
   let latest = $derived(latestDecisions(decisions));
   let counts = $derived(tally(items));
   let selected = $derived(items.find(item => itemKey(item) === selectedKey) ?? items[0]);
-  let example = $derived(selected ? exampleOf(proposal.files, selected) : null);
+  let summaries = $derived(exampleSummaries(proposal.files, items));
+  let example = $derived(selected ? summaries.get(itemKey(selected)) : null);
 
   $effect(() => {
     if (focusItem && items.some(item => itemKey(item) === focusItem)) {
@@ -113,6 +114,9 @@
               </div>
               <div class="technique-cell">
                 <span class="technique">{techniqueLabel(labels, item.technique)}</span>
+                {#if techniqueSubtitle(item, summaries.get(itemKey(item))?.status)}
+                  <span class="class-subtitle">{techniqueSubtitle(item, summaries.get(itemKey(item))?.status)}</span>
+                {/if}
                 {#if item.algorithm}<code class="algorithm">{item.algorithm}</code>{/if}
               </div>
               <div class="origins">
@@ -193,33 +197,51 @@
         </section>
       {/if}
       <section class="card">
-        <h3 id="uncovered-heading">{label('ui.uncovered')}</h3>
-        <ul id="uncovered" aria-labelledby="uncovered-heading">
-          {#each proposal.uncovered as gap, index (index)}
-            <li>{label('ui.gap', gap.operation, gap.field || label('ui.gap.operation'), citation(labels, gap), gap.message)}</li>
-          {/each}
-        </ul>
+        <details class="uncovered">
+          <summary><h3 id="uncovered-heading">{label('ui.uncovered.count', proposal.uncovered.length)}</h3></summary>
+          <ul id="uncovered" aria-labelledby="uncovered-heading">
+            {#each proposal.uncovered as gap, index (index)}
+              <li>{label('ui.gap', gap.operation, gap.field || label('ui.gap.operation'), citation(labels, gap), gap.message)}</li>
+            {/each}
+          </ul>
+        </details>
       </section>
     </div>
 
     <aside class="side">
       <section class="card" aria-labelledby="example-preview-heading">
         <h3 id="example-preview-heading">{label('ui.review.preview', selected?.itemName ?? '')}</h3>
-        <pre class="example-text">{example ?? label('ui.review.preview.none')}</pre>
+        {#if example}
+          <pre class="example-summary"><span class="call">{example.call}</span>{#if example.requestBody}{'\n'}{example.requestBody}{/if}{#if example.answer}{'\n'}<span class="answer">{example.answer}</span>{/if}{#if example.responseBody}{'\n'}{example.responseBody}{/if}</pre>
+          <details class="full">
+            <summary>{label('ui.review.preview.full')}</summary>
+            <pre class="example-full">{example.full}</pre>
+          </details>
+        {:else}
+          <p class="hint">{label('ui.review.preview.none')}</p>
+        {/if}
       </section>
       <section class="card why" aria-labelledby="why-heading">
         <h3 id="why-heading">{label('ui.review.why')}</h3>
         {#if selected}
-          <ul class="values">
-            <li>{#if selected.algorithm}<code>{selected.algorithm}</code>: {/if}{techniqueLabel(labels, selected.technique)}</li>
-            {#each selected.values as value (value.path)}
-              <li>{value.path} = {value.value} ({value.originText})</li>
+          <ul class="short">
+            <li>{#if selected.algorithm}<code>{selected.algorithm}</code>{': '}{/if}{techniqueLabel(labels, selected.technique)}</li>
+            {#each valuesByOrigin(selected) as group (group.kind)}
+              <li>{label('ui.review.valueFrom', group.fields.join(', '), label(`ui.origin.kind.${group.kind}`))}</li>
             {/each}
             {#each selected.notes as note, index (index)}
-              <li class="note">{note.path}: {label(`ui.note.${note.reason}`)}</li>
+              <li class="note">{fieldOf(note.path)}{': '}{label(`ui.note.${note.reason}`)}</li>
             {/each}
             {#if selected.scenario}<li>{label('ui.review.scenario', selected.scenario.reference)}</li>{/if}
           </ul>
+          <details class="all-values">
+            <summary>{label('ui.review.values.all', selected.values.length)}</summary>
+            <ul class="values">
+              {#each selected.values as value (value.path)}
+                <li>{value.path} = {value.value} ({value.originText})</li>
+              {/each}
+            </ul>
+          </details>
         {/if}
         <h4>{label('ui.review.sources')}</h4>
         <ol class="sources">
@@ -535,7 +557,7 @@
     font-size: 0.9rem;
     padding: 0.15rem 0;
   }
-  .example-text {
+  .example-summary, .example-full {
     font-family: var(--mono);
     font-size: 0.8rem;
     background: var(--soft);
@@ -546,7 +568,28 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .why .values {
+  .example-summary .call, .example-summary .answer {
+    font-weight: 600;
+  }
+  details summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--primary);
+    margin-top: 0.6rem;
+  }
+  details summary h3 {
+    display: inline;
+    color: var(--ink);
+  }
+  details.uncovered summary {
+    margin-top: 0;
+  }
+  .class-subtitle {
+    font-size: 0.8rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .why .short, .why .values {
     list-style: disc;
     padding-left: 1.2rem;
     font-size: 0.88rem;
@@ -554,7 +597,10 @@
     gap: 0.25rem;
     overflow-wrap: anywhere;
   }
-  .why .values .note {
+  .why .short {
+    margin-bottom: 0.25rem;
+  }
+  .why .short .note, .why .values .note {
     color: var(--ai);
   }
   .sources {
