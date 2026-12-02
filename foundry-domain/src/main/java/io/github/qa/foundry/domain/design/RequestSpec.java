@@ -3,37 +3,73 @@ package io.github.qa.foundry.domain.design;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** The request of an operation: its parameters and its optional body schema. */
 public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) {
-   /**
-    * A note {@code OutsideContract} for each parameter, then each property of the
-    * body, whose schema rejects the scenario value naming it, matched by
-    * normalized name as the Gherkin source gives it its value (E1.3).
-    */
-   List<ValueNote> rejected(SequencedMap<String, String> cells) {
-      Stream<RequestField> parameterFields = parameters.byName().entrySet().stream()
-            .map(parameter -> new RequestField(ValuePath.parameter(parameter.getKey()), parameter.getKey(),
-                  parameter.getValue()));
-      Stream<RequestField> bodyFields = body.stream()
-            .flatMap(schema -> schema.structure().members().properties().byName().entrySet().stream())
-            .map(property -> new RequestField(ValuePath.requestBody().property(property.getKey()), property.getKey(),
-                  property.getValue()));
-      return Stream.concat(parameterFields, bodyFields)
-            .filter(field -> ScenarioCell.named(cells, field.name())
-                  .filter(text -> !ScenarioCell.accepted(field.schema(), text)).isPresent())
-            .map(field -> new ValueNote(field.path(), ValueNote.OUTSIDE_CONTRACT)).toList();
-   }
-
-   /**
-    * A field of the request a scenario value may name: its path, its name and its
-    * schema.
-    */
-   private record RequestField(ValuePath path, String name, SchemaSpec schema) {
-   }
+   /** The member of an OpenAI-compatible request that asks for a stream. */
+   static final String STREAM = "stream";
 
    ExampleRequest nominalRequest(ExampleValues values) {
-      return new ExampleRequest(parameters.nominalValues(values), body.flatMap(values::requestBody));
+      return new ExampleRequest(parameters.nominalValues(values), nominalBody(values));
+   }
+
+   /**
+    * The nominal request whose path parameters take a value absent from the
+    * contract, for an error example of the response {@code status}.
+    */
+   ExampleRequest absentRequest(Set<String> pathParameters, String status, ExampleValues values) {
+      return new ExampleRequest(parameters.absentValues(pathParameters, status, values), nominalBody(values));
+   }
+
+   /**
+    * Whether its body offers a stream: a boolean property {@code stream}, the
+    * OpenAI-compatible convention (E1.4).
+    */
+   boolean offersStream() {
+      return body.filter(schema -> schema.declaresBoolean(STREAM)).isPresent();
+   }
+
+   /** One violation per constraint of the body, in contract order (E1.17). */
+   List<ConstraintViolation> violations() {
+      return body.stream().flatMap(schema -> schema.violations(FieldPath.root())).toList();
+   }
+
+   /** The nominal request with one field of its body violating its constraint. */
+   ExampleRequest violating(ConstraintViolation violation, ExampleValues values) {
+      return new ExampleRequest(parameters.nominalValues(values), violation.applyTo(nominalBody(values)));
+   }
+
+   /**
+    * The nominal request, that one field set to the value; a body field the
+    * nominal body leaves out (required-only mode) is added.
+    */
+   ExampleRequest requestWith(RequestField field, ExampleValue value, ExampleValues values) {
+      if (field.isInBody()) {
+         return new ExampleRequest(parameters.nominalValues(values), Optional
+               .of(nominalBody(values).orElse(ExampleValue.EMPTY_OBJECT).replaced(field.path(), Optional.of(value))));
+      }
+      return new ExampleRequest(parameters.nominalValuesWith(field.path(), value, values), nominalBody(values));
+   }
+
+   /** Its scalar parameters, then the scalar fields of its body. */
+   List<RequestField> fields() {
+      return Stream.concat(parameters.fields().stream(),
+            body.stream().flatMap(schema -> schema.bodyFields(FieldPath.root()).stream())).toList();
+   }
+
+   /**
+    * A note {@code OutsideContract} for each scalar parameter, then each scalar
+    * field of the body, whose schema rejects the scenario value naming it, matched
+    * by normalized name as the Gherkin source gives it its value (E1.3).
+    */
+   List<ValueNote> rejected(SequencedMap<String, String> cells) {
+      return fields().stream().filter(field -> field.rejects(cells))
+            .map(field -> new ValueNote(field.valuePath(), ValueNote.OUTSIDE_CONTRACT)).toList();
+   }
+
+   private Optional<ExampleValue> nominalBody(ExampleValues values) {
+      return body.flatMap(values::requestBody);
    }
 }

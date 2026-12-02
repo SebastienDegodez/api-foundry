@@ -30,7 +30,7 @@ class ScenarioExampleDesignerTest {
    private static final OperationKey READ = new OperationKey("GET /pastry/{name}");
    private static final OperationKey CANCEL = new OperationKey("DELETE /orders/{id}");
    private static final ValueResolution RESOLUTION = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
-         ValueLanguage.FR);
+         ValueLanguage.FR, new SeededDrawSource());
    private static final ScenarioExampleDesigner DESIGNER = new ScenarioExampleDesigner();
 
    @Test
@@ -249,10 +249,11 @@ class ScenarioExampleDesignerTest {
             new ExampleResponse("200", Optional.empty()));
       ValuePath body = new ValuePath("response.body");
 
-      assertTrue(new Example(new ExampleKey(ORDER, Technique.NOMINAL), exchange,
-            new ValueTraces(List.of(), List.of(new ValueNote(body, "NoRequiredField")))).isValid());
+      assertTrue(new Example(new ExampleKey(ORDER, new ExampleName("nominal")), ExampleLabel.of(Technique.NOMINAL),
+            exchange, new ValueTraces(List.of(), List.of(new ValueNote(body, "NoRequiredField")))).isValid());
       assertFalse(
-            new Example(new ExampleKey(ORDER, Technique.GHERKIN, "x"), exchange,
+            new Example(new ExampleKey(ORDER, new ExampleName("x")),
+                  ExampleLabel.of(new ScenarioTrace(new ScenarioReference(FEATURE, "x"), LinkOrigin.TAG)), exchange,
                   new ValueTraces(List.of(),
                         List.of(new ValueNote(body, "NoRequiredField"), new ValueNote(body, "OutsideContract"))))
                   .isValid());

@@ -9,27 +9,41 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsH
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamMappings;
 import io.github.qa.foundry.infrastructure.gherkin.CucumberScenarioReader;
+import io.github.qa.foundry.application.design.port.AlgorithmDeclarations;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
+import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalog;
+import io.github.qa.foundry.application.design.query.LoadAlgorithmCatalogHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
+import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSettingsHandler;
+import io.github.qa.foundry.domain.design.AlgorithmCatalog;
+import io.github.qa.foundry.domain.design.DuplicateAlgorithm;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
+import io.github.qa.foundry.domain.design.DrawSource;
+import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
+import io.github.qa.foundry.infrastructure.draws.DigestDrawSource;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
+import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
+import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
 import io.github.qa.foundry.infrastructure.yaml.YamlApiExamplesWriter;
+import io.quarkus.runtime.Startup;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
@@ -41,7 +55,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  */
 @Singleton
 public class FoundryApp {
-
    @Produces
    @Singleton
    ContractReader contractReader() {
@@ -52,6 +65,12 @@ public class FoundryApp {
    @Singleton
    ApiExamplesWriter apiExamplesWriter() {
       return new YamlApiExamplesWriter();
+   }
+
+   @Produces
+   @Singleton
+   DrawSource drawSource() {
+      return new DigestDrawSource();
    }
 
    @Produces
@@ -111,8 +130,33 @@ public class FoundryApp {
    @Produces
    @Singleton
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
-         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
-      return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal);
+         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
+         AlgorithmCatalog catalog, DrawSource draws) {
+      return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
+            draws);
+   }
+
+   @Produces
+   @Singleton
+   AlgorithmDeclarations algorithmDeclarations() {
+      return new ServiceLoaderAlgorithmDeclarations();
+   }
+
+   /**
+    * The algorithm catalogue, loaded when Foundry starts; two algorithms with the
+    * same identifier and version stop the start with a message naming both sources
+    * (PRD §8).
+    */
+   @Produces
+   @Singleton
+   @Startup
+   AlgorithmCatalog algorithmCatalog(AlgorithmDeclarations declarations) {
+      try {
+         return new LoadAlgorithmCatalogHandler(declarations).handle(new LoadAlgorithmCatalog());
+      } catch (DuplicateAlgorithm refusal) {
+         throw new IllegalStateException(Messages.text(Language.ENGLISH, "DuplicateAlgorithm",
+               refusal.algorithm().text(), refusal.firstSource().name(), refusal.secondSource().name()), refusal);
+      }
    }
 
    @Produces
@@ -137,9 +181,9 @@ public class FoundryApp {
    @Singleton
    GenerateExamplesFromScenariosHandler generateExamplesFromScenarios(
          RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader, ScenarioLinks scenarioLinks,
-         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal) {
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, DrawSource draws) {
       return new GenerateExamplesFromScenariosHandler(retrieveSettings, contractReader, scenarioLinks,
-            apiExamplesWriter, submitProposal);
+            apiExamplesWriter, submitProposal, draws);
    }
 
    @Produces
@@ -170,5 +214,18 @@ public class FoundryApp {
    @Singleton
    DownloadExamplesArchiveHandler downloadExamplesArchive(ProposalRepository proposals, ArchiveWriter archiveWriter) {
       return new DownloadExamplesArchiveHandler(proposals, archiveWriter);
+   }
+
+   @Produces
+   @Singleton
+   PullRequestLanguages pullRequestLanguages(TeamFolder teamFolder) {
+      return new TeamFolderPullRequestLanguages(teamFolder);
+   }
+
+   @Produces
+   @Singleton
+   PreparePullRequestDescriptionHandler preparePullRequestDescription(ProposalRepository proposals,
+         PullRequestLanguages languages) {
+      return new PreparePullRequestDescriptionHandler(proposals, languages);
    }
 }

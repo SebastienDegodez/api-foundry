@@ -45,3 +45,21 @@ main {
 #items .values .note {
   color: #8a5300;
 }
+.top-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #d0d0d0;
+}
+.brand {
+  font-weight: 700;
+  margin-right: auto;
+}
+#techniques {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border: 1px solid #d0d0d0;
+  margin: 0.5rem 0 1rem;
+}

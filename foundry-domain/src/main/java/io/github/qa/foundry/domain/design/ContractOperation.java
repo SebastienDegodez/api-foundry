@@ -4,36 +4,113 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * One operation of a REST contract: its key and what it exchanges, its request
  * and every response it declares.
  */
 public record ContractOperation(OperationKey operation, OperationSpec spec) {
+   private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
+
    /**
     * The {@code nominal} example of the operation: its request's values and its
     * first declared success response, each value resolved in the order of PRD §9
     * and traced to its origin; none without a success response.
     */
    public Optional<Example> nominalExample(ValueResolution resolution) {
-      ExampleKey key = new ExampleKey(operation, Technique.NOMINAL);
+      ExampleLabel label = ExampleLabel.of(Technique.NOMINAL);
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label));
       ExampleValues values = new ExampleValues(operation, resolution);
-      return spec.nominalExchange(values).map(exchange -> new Example(key, exchange, values.traces()));
+      return spec.nominalExchange(values).map(exchange -> new Example(key, label, exchange, values.traces()));
    }
 
    /**
-    * The example a scenario produces (E1.3): the nominal exchange with the
-    * scenario's values added at rank 2 of the resolution (PRD §9), each value the
-    * request schema rejects noted {@code OutsideContract}; none without a success
-    * response.
+    * The examples of its declared error responses and their negatives, their
+    * values resolved in the order of PRD §9; none when it declares no error
+    * response (E1.2, E1.17).
+    */
+   public Stream<Example> errorExamples(ValueResolution resolution) {
+      return spec.errorExamples(new ExampleContext(operation, resolution), pathParameters());
+   }
+
+   /** What the design reports about it: no declared error response (E1.2). */
+   Optional<DesignNotice> notice() {
+      return spec.declaresError()
+            ? Optional.empty()
+            : Optional.of(new DesignNotice(operation, DesignNoticeReason.NO_DECLARED_ERROR_RESPONSE));
+   }
+
+   /**
+    * What the techniques designed for it, less any example whose request asks for
+    * a stream it does not describe, followed by the {@code StreamingNotDescribed}
+    * notice when it offers such a stream (E1.4).
+    */
+   ExampleDesign withoutUndescribedStream(ExampleDesign design) {
+      return design.keeping(this::admits)
+            .plus(new ExampleDesign(new ExampleSet(List.of()), List.of(),
+                  Optional.of(new DesignNotice(operation, DesignNoticeReason.STREAMING_NOT_DESCRIBED))
+                        .filter(notice -> spec.streamNotDescribed()).stream().toList()));
+   }
+
+   /**
+    * Whether an example a technique designed for it may be kept: not when its
+    * request asks for a stream the operation does not describe (E1.4).
+    */
+   private boolean admits(Example example) {
+      return !(spec.streamNotDescribed() && example.request().asksForStream());
+   }
+
+   /**
+    * The example of a designed value of one field, labelled and named after it,
+    * its other values resolved in the order of PRD §9; none when the operation
+    * declares no response for it.
+    */
+   Optional<Example> exampleWith(ExampleLabel label, RequestField field, DesignedValue value,
+         ValueResolution resolution) {
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
+      ExampleValues values = new ExampleValues(operation, resolution);
+      return spec.exchangeWith(field, value, values)
+            .map(exchange -> new Example(key, label, exchange, field.keptFrom(values.traces())));
+   }
+
+   CoverageGap gap(ExampleLabel label, RequestField field, GapReason reason) {
+      return new CoverageGap(operation, field.path().text(), label, reason);
+   }
+
+   boolean declaresValidationError() {
+      return spec.declaresValidationError();
+   }
+
+   List<RequestField> fields() {
+      return spec.fields();
+   }
+
+   /**
+    * The parameters its path template names: {@code name} in
+    * {@code /pastry/{name}}.
+    */
+   private Set<String> pathParameters() {
+      return PATH_PARAMETER.matcher(operation.value()).results().map(match -> match.group(1))
+            .collect(Collectors.toUnmodifiableSet());
+   }
+
+   /**
+    * The example a scenario produces (E1.3), named {@code name}: the nominal
+    * exchange with the scenario's values added at rank 2 of the resolution (PRD
+    * §9), each value the request schema rejects noted {@code OutsideContract};
+    * none without a success response.
     */
    Optional<Example> scenarioExample(String name, ScenarioTrace scenario, SequencedMap<String, String> cells,
          ValueResolution resolution) {
-      ExampleKey key = new ExampleKey(operation, Technique.GHERKIN, name);
+      ExampleKey key = new ExampleKey(operation, new ExampleName(name));
       ExampleValues values = new ExampleValues(operation,
             resolution.with(new GherkinValues(scenario.reference(), cells)));
       List<ValueNote> rejected = spec.request().rejected(cells);
       return spec.nominalExchange(values)
-            .map(exchange -> new Example(key, exchange, values.traces().noted(rejected), Optional.of(scenario)));
+            .map(exchange -> new Example(key, ExampleLabel.of(scenario), exchange, values.traces().noted(rejected)));
    }
 }

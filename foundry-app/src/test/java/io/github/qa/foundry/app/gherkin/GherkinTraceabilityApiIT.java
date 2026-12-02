@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.equalTo;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -149,6 +150,18 @@ class GherkinTraceabilityApiIT {
             List.of("features/a.feature#commander-un-eclair", "features/a.feature#scenario",
                   "b.feature#commander-un-eclair", "b.feature#scenario"),
             answer.getList("proposal.items.scenario.reference"));
+   }
+
+   // PRD H12: the scenarios are generated only in a team space the caller
+   // belongs to.
+   @Test
+   @TestSecurity(user = "claire", roles = "qa-team")
+   void aTeamSpaceTheCallerDoesNotBelongToIsForbidden() {
+      given().header("Accept-Language", "fr").header("Foundry-Team-Space", "payments-team").accept(ContentType.JSON)
+            .multiPart("contract", resource(DATASET + "pastry-orders-1.0.yaml").toFile(), "application/yaml")
+            .multiPart("features", PASTRY_FEATURE, bytes(DATASET + PASTRY_FEATURE), "text/plain")
+            .multiPart("featurePaths", PASTRY_FEATURE).when().post("/api/proposals/scenarios").then().statusCode(403)
+            .body("reason", equalTo("NotATeamSpaceMember"));
    }
 
    private static JsonPath generate(String feature) {

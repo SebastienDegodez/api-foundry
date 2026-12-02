@@ -10,7 +10,8 @@ import io.github.qa.foundry.domain.design.ValueTraces;
 /**
  * Test design's side of the Anti-Corruption Layer with Proposal and decision:
  * an example as the published review item draft, with its values and their
- * origins (E1.8), its notes and its scenario (E1.3).
+ * origins (E1.8), its notes, the versioned algorithm that produced it (E1.12)
+ * and its scenario (E1.3).
  */
 final class ExampleDrafts {
    private ExampleDrafts() {
@@ -18,7 +19,7 @@ final class ExampleDrafts {
 
    static ReviewItemDraft draft(Example example) {
       ValueTraces traces = example.values();
-      return new ReviewItemDraft(example.operation(), example.name(), example.technique().text(),
+      return new ReviewItemDraft(example.operation(), example.name(), example.technique().text(), example.algorithm(),
             traces.values().stream()
                   .map(trace -> new ValueDraft(trace.path().text(), trace.value().json(), trace.origin().source()))
                   .toList(),

@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.gherkintraceability;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,7 +74,7 @@ public class GherkinTraceabilitySteps {
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, scenarioLinks, (api, examples) -> {
             writtenFiles.add(examples);
             return api.displayName();
-         }, new SubmitProposalHandler(proposals::save));
+         }, new SubmitProposalHandler(proposals::save), new SeededDrawSource());
    private final TraceScenariosHandler trace = new TraceScenariosHandler(contractReader, scenarioLinks);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final Map<String, FeatureDocument> features = new LinkedHashMap<>();

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  */
 class ValueResolutionTest {
    private static final ValueResolution CONTRACT_AND_GENERATORS = ValueResolution.of(new Seed("4211"),
-         ExamplesMode.COMPLETE, ValueLanguage.FR);
+         ExamplesMode.COMPLETE, ValueLanguage.FR, new SeededDrawSource());
    private static final ValueOrigin DICTIONARY = new ValueOrigin(ValueRank.DICTIONARY, "dictionary prices.csv");
 
    @Test

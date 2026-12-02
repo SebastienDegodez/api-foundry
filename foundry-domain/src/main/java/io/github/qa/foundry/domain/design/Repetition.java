@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.Optional;
-import java.util.Random;
 
 /**
  * How many times a part of a pattern repeats: {@code ?}, {@code *}, {@code +},
@@ -28,9 +27,9 @@ record Repetition(int minimum, int maximum) {
       return repetition;
    }
 
-   /** The number of times to write, drawn from the random. */
-   int count(Random random) {
-      return minimum + random.nextInt(maximum - minimum + 1);
+   /** The number of times to write, drawn from the field's draws. */
+   int count(Draws draws) {
+      return minimum + draws.below(maximum - minimum + 1);
    }
 
    private static Optional<Repetition> quantifier(PatternCursor cursor) {

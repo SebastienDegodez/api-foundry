@@ -6,6 +6,7 @@
 > Story #23 made the Test design and Proposal and decision contexts real for nominal examples and their ZIP:
 > they are decided in [context-map.md](../architecture/context-map.md), [design.md](../architecture/design.md) and
 > [proposal.md](../architecture/proposal.md), and removed from this proposal; what remains below about them is still proposed.
+> Story #12 made the algorithm catalogue of the design techniques real (`AlgorithmCatalog`, `AlgorithmRef`, rule R6 in `ArchitectureTest`).
 > Story #32 made the Team context real for the team configuration (seed, PR language) and the dictionary names, and the
 > `TeamSpaceId` partition with its OIDC identity: decided in [teamcontext.md](../architecture/teamcontext.md) and
 > [context-map.md](../architecture/context-map.md) § Team spaces and identity.
@@ -44,7 +45,7 @@ Contexts follow language and invariants, not screens (§19).
 
 | Context | Package | Type | Aggregates | Own terms | First slice |
 | --- | --- | --- | --- | --- | --- |
-| Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23: negative example, resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
+| Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23 and #10: resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
 | Divergences | `divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23: revision, file change, reason, automatic decision, pre-delivery check | T1 |
 | Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Exchange, flow, binding, path template, observed case, unbound traffic | T2 |
@@ -205,7 +206,6 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 | `Exchange` | High-volume immutable fact without lifecycle | Append-only `ExchangeLog` with retention (§11, H3) |
 | `DecisionLog` | Mirrors `Proposal` decisions | Append-only projection (E1.13) |
 | `AuditReport`, `Coverage` | Computed results | Value objects and projections |
-| `AlgorithmCatalog` | Built at startup, never changed while running | Domain object built by a factory that rejects duplicate `(id, version)` (§8) |
 | `AiEngine` | No business rule | `ValueSuggestionPort` and adapters |
 
 ## Reproducibility
@@ -230,8 +230,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples, value resolution with origins, `generators.format` v1 and required-only or complete examples decided ([design.md](../architecture/design.md)); proposed: declared errors, boundaries, partitions, one negative example per constraint; a missing declared error is reported, never invented | E1.2, E1.3, E1.8, E1.12, E1.16, E1.17 |
-| `GenerateLlmSimulationExamples` | Developer | `Proposal` | Examples for an OpenAI-compatible API | E1.4 |
+| `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `RenderObservedCases` | Engine | `Proposal` | Observed cases as candidate examples; unstable fields as Microcks expressions; masked values replaced by synthetic values | E2.3, E2.14, E2.15 |
 | `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from Gherkin or correlated sequences; each step references an operation and examples; identifiers consistent across steps | E3.1–E3.4 |
@@ -361,7 +360,7 @@ AI engines and connectors are ports, not plugins: the PRD does not require addin
 - **Initial capability:** value generators. `AlgorithmDescriptor` (id, version, technique), `ValueGenerator`, `FieldSpec` (name, path, type, format, pattern, bounds, space language, §9), and `DeterministicRandom` derived from the seed, field path, and `AlgorithmRef`. Other algorithm kinds (design techniques, audit rules) become extensible only once their contract is defined.
 - **Java platform only, no domain type exposed.** It is the only dependency allowed for `foundry-domain`, which wraps each plugin to attach its `AlgorithmRef` and value origin (E1.8, E1.12).
 - **Built-ins use the same SPI.** `generators.format` (§9) is the first client of the public contract.
-- **Startup:** the infrastructure runs `ServiceLoader`; the domain builds `AlgorithmCatalog`, which fails on a duplicate `(id, version)`. `foundry-app` and `foundry-cli` then refuse to start (§8).
+- **Startup:** decided by story #12 for the design-technique algorithms ([design.md](../architecture/design.md) § Algorithm catalogue): the infrastructure runs `ServiceLoader`, the domain builds `AlgorithmCatalog`, which fails on a duplicate `(id, version)`, and `foundry-app` refuses to start. The plugins of this API join the same catalogue once it exists.
 - **Determinism:** the SPI offers no clock and no free randomness. A conformance test kit shipped with the API checks that the same input gives the same output across runs.
 - **Versioning:** semantic versioning independent of Foundry, a prerequisite for being a Microcks v2 plugin candidate (§14).
 
@@ -413,8 +412,7 @@ These rules are planned, not yet enforced. Each one is added to `ArchitectureTes
 | R2 | `application.X` depends on `application.Y` only through `application.Y.api` (custom condition comparing context names) | Open host service; no direct access to another context's handlers or repositories |
 | R3 | An aggregate root holds no field, collection element, or constructor parameter typed as another aggregate root (marker annotation with class retention) | Reference by identity (Vernon) |
 | R4 | `plugin.api` depends only on `java..` | Stable public contract |
-| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected |
-| R6 | `ServiceLoader` is used only in `infrastructure.plugin` | Discovery is a technical detail |
+| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected; generators draw through the `DrawSource` port (ArchitectureTest) |
 | R7 | Domain events are records with immutable components | Immutable events |
 | R8 | `domain` and `application` depend only on `java..`, `io.github.qa.foundry..`, and `plugin.api` (allow-list) | Java-only core; parsers (swagger-parser, Gherkin, OpenAI, OpenTelemetry, YAML) stay in adapters |
 | R9 | `infrastructure.persistence.X` does not depend on `domain.Y` other than `shared` | Data isolation by context |

@@ -19,8 +19,11 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
 import io.github.qa.foundry.application.proposal.query.ExamplesArchive;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescription;
+import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ItemName;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
@@ -31,9 +34,12 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -51,13 +57,17 @@ public class ProposalResource {
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
+   @Context
+   HttpHeaders headers;
+   private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
    private final CallerTeamSpace caller;
    private final GenerateExamplesFromScenariosHandler generateFromScenarios;
    private final TraceScenariosHandler traceScenarios;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
-         DownloadExamplesArchiveHandler downloadArchive, CallerTeamSpace caller,
+         DownloadExamplesArchiveHandler downloadArchive,
+         PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
          GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios) {
       this.caller = caller;
       this.generateFromScenarios = generateFromScenarios;
@@ -67,14 +77,16 @@ public class ProposalResource {
       this.acceptItem = acceptItem;
       this.approveProposal = approveProposal;
       this.downloadArchive = downloadArchive;
+      this.preparePullRequestDescription = preparePullRequestDescription;
    }
 
    @POST
    @Consumes(MediaType.MULTIPART_FORM_DATA)
-   public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract) {
+   public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract,
+         @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
-      generateExamples
-            .handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract)));
+      generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract),
+            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(review(new ProposalId(proposalId))).build();
    }
@@ -84,7 +96,7 @@ public class ProposalResource {
     * the team's {@code .foundry/mappings.yaml} or their tags (E1.3), and answers
     * the proposal with the coverage of the scenarios. Each feature is named by its
     * repository path: the {@code featurePaths} field of the same rank, else its
-    * file name.
+    * file name. The caller works in a team space they belong to (PRD H12).
     */
    @POST
    @Path("scenarios")
@@ -138,7 +150,14 @@ public class ProposalResource {
             .header("Content-Disposition", "attachment; filename=\"" + archive.archiveName().value() + "\"").build();
    }
 
+   @GET
+   @Path("{id}/pull-request-description")
+   public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
+      return PullRequestDescriptionView.of(preparePullRequestDescription
+            .handle(new PreparePullRequestDescription(new ProposalId(id), caller.teamSpaceId())));
+   }
+
    private ProposalView review(ProposalId id) {
-      return ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())));
+      return ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())), headers);
    }
 }

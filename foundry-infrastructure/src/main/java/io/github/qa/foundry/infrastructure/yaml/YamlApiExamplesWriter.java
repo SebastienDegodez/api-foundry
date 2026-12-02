@@ -2,7 +2,10 @@ package io.github.qa.foundry.infrastructure.yaml;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
@@ -18,10 +21,13 @@ import java.io.UncheckedIOException;
 /**
  * Writes examples as an APIExamples {@code v1alpha1} file of Microcks: block
  * style, operations keyed {@code VERB /path}, {@code response.status} as a
- * string, keys in a fixed order, so the same examples give the same bytes.
+ * string, numbers with their exact decimals ({@code 0.00}), keys in a fixed
+ * order, so the same examples give the same bytes.
  */
 public final class YamlApiExamplesWriter implements ApiExamplesWriter {
-   private static final ObjectMapper JSON = new ObjectMapper();
+   private static final ObjectMapper JSON = JsonMapper.builder()
+         .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+         .nodeFactory(JsonNodeFactory.withExactBigDecimals(true)).build();
    private static final ObjectMapper YAML = new ObjectMapper(YAMLFactory.builder()
          .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER).enable(YAMLGenerator.Feature.MINIMIZE_QUOTES)
          .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS).build());

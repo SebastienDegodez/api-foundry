@@ -1,0 +1,23 @@
+# JVM Foundry application (Quarkus fast-jar) on a UBI 9 Java 21 runtime.
+# Build context: foundry-app/, after `mvn -pl foundry-app -am package`.
+FROM eclipse-temurin:21.0.13_9-jre-ubi9-minimal
+
+ARG VERSION=dev
+LABEL org.opencontainers.image.title="Foundry" \
+      org.opencontainers.image.description="Builds API examples, contracts and workflows" \
+      org.opencontainers.image.source="https://github.com/SebastienDegodez/microcks-foundry" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+WORKDIR /deployments
+COPY --chown=185:0 target/quarkus-app/lib/ /deployments/lib/
+COPY --chown=185:0 target/quarkus-app/*.jar /deployments/
+COPY --chown=185:0 target/quarkus-app/app/ /deployments/app/
+COPY --chown=185:0 target/quarkus-app/quarkus/ /deployments/quarkus/
+
+EXPOSE 8080
+USER 185
+
+# The heap follows the container memory limit set by the Helm chart.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-Dquarkus.http.host=0.0.0.0", \
+            "-Djava.util.logging.manager=org.jboss.logmanager.LogManager", "-jar", "/deployments/quarkus-run.jar"]

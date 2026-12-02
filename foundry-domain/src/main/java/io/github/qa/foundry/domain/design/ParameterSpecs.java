@@ -2,7 +2,10 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.Set;
 
 /** The parameters of an operation by name, in contract order. */
 public final class ParameterSpecs {
@@ -16,16 +19,45 @@ public final class ParameterSpecs {
       return new ParameterSpecs(new LinkedHashMap<>());
    }
 
-   /** The schemas by name, in contract order. */
-   SequencedMap<String, SchemaSpec> byName() {
-      return parameters;
+   /**
+    * The nominal values, where each parameter named in {@code absent} takes a
+    * value the contract does not declare for it, for an error example of the
+    * response {@code status}.
+    */
+   ExampleParameters absentValues(Set<String> absent, String status, ExampleValues values) {
+      SequencedMap<String, ExampleValue> resolved = new LinkedHashMap<>();
+      parameters.forEach((name,
+            schema) -> (absent.contains(name)
+                  ? Optional.of(schema.absentValue(name, status))
+                  : values.parameter(name, schema)).ifPresent(value -> resolved.put(name, value)));
+      return new ExampleParameters(resolved);
    }
 
    /** The parameters whose schema resolves to a value, with that value. */
    ExampleParameters nominalValues(ExampleValues values) {
+      return valuesWith(FieldPath.root(), Optional.empty(), values);
+   }
+
+   /**
+    * The nominal values, the parameter of that name set to the value, which is not
+    * resolved.
+    */
+   ExampleParameters nominalValuesWith(FieldPath name, ExampleValue value, ExampleValues values) {
+      return valuesWith(name, Optional.of(value), values);
+   }
+
+   /** The scalar parameters, as request fields. */
+   List<RequestField> fields() {
+      return parameters.entrySet().stream().filter(parameter -> parameter.getValue().isScalar())
+            .map(parameter -> new RequestField(FieldLocation.PARAMETER, FieldPath.of(parameter.getKey()),
+                  parameter.getValue()))
+            .toList();
+   }
+
+   private ExampleParameters valuesWith(FieldPath name, Optional<ExampleValue> value, ExampleValues values) {
       SequencedMap<String, ExampleValue> resolved = new LinkedHashMap<>();
-      parameters
-            .forEach((name, schema) -> values.parameter(name, schema).ifPresent(value -> resolved.put(name, value)));
+      parameters.forEach((parameter, schema) -> value.filter(given -> name.text().equals(parameter))
+            .or(() -> values.parameter(parameter, schema)).ifPresent(found -> resolved.put(parameter, found)));
       return new ExampleParameters(resolved);
    }
 }

@@ -17,6 +17,7 @@
   <properties>
     <networknt.version>3.0.6</networknt.version>
     <quarkus-playwright.version>4.0.0</quarkus-playwright.version>
+    <microcks-testcontainers.version>0.5.1</microcks-testcontainers.version>
   </properties>
 
   <dependencies>
@@ -46,6 +47,11 @@
       <!-- Stand-alone authentication (PRD H12): the token's groups name the caller's team spaces. -->
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-oidc</artifactId>
+    </dependency>
+    <dependency>
+      <!-- Liveness, readiness and wellness probes of the Helm chart (NFR-003, NFR-005). -->
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-smallrye-health</artifactId>
     </dependency>
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
@@ -84,9 +90,21 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>io.github.microcks</groupId>
+      <artifactId>microcks-testcontainers</artifactId>
+      <version>${microcks-testcontainers.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>io.quarkiverse.playwright</groupId>
       <artifactId>quarkus-playwright</artifactId>
       <version>${quarkus-playwright.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.github.microcks</groupId>
+      <artifactId>microcks-testcontainers</artifactId>
+      <version>${microcks-testcontainers.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

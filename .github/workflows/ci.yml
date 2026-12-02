@@ -29,6 +29,52 @@ jobs:
       - name: Build and test all modules
         run: mvn --batch-mode --no-transfer-progress verify
 
+  kind:
+    name: Install on kind
+    # Story #8 (NFR-005, NFR-003): the JVM image and the Helm chart, installed on an
+    # ephemeral kind cluster beside Microcks. The native image is the same chart with
+    # another image.tag; this job builds the faster JVM image.
+    runs-on: ubuntu-latest
+    env:
+      FOUNDRY_IMAGE: foundry:ci
+      KIND_CLUSTER: foundry
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.19.0
+      - name: Lint, render and check the chart
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || sudo apt-get install --yes --no-install-recommends python3-yaml
+          bash foundry-app/src/test/helm/chart-test.sh
+      - name: Build the JVM image
+        run: |
+          mvn --batch-mode --no-transfer-progress -pl foundry-app -am package -DskipTests
+          docker build --file foundry-app/src/main/docker/Dockerfile.jvm --tag "$FOUNDRY_IMAGE" foundry-app
+      - name: Create the kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: ${{ env.KIND_CLUSTER }}
+      - name: Load the image into the cluster
+        run: kind load docker-image "$FOUNDRY_IMAGE" --name "$KIND_CLUSTER"
+      - name: Install Foundry and test it
+        run: bash foundry-app/src/test/kind/install-test.sh
+      - name: Show the cluster state
+        if: failure()
+        run: |
+          kubectl get all --all-namespaces
+          kubectl -n foundry-preprod describe pods
+          kubectl -n foundry-preprod logs --selector app.kubernetes.io/name=foundry --tail=200 --prefix
+          kubectl -n oidc logs deployment/keycloak --tail=100
+
   mutation:
     name: Mutation testing (core, diff from base)
     if: github.event_name == 'pull_request'
@@ -45,6 +91,16 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Fetch the mutation plugin
+        # Maven Central sometimes answers 429 to runners; the cache restored from the
+        # verify job does not hold PIT, so fetch it with retries before mutating.
+        # The plugin is configured with skip=true, so this only resolves it.
+        run: |
+          for attempt in 1 2 3 4; do
+            mvn -B -ntp -q -U -pl foundry-domain org.pitest:pitest-maven:mutationCoverage && exit 0
+            sleep $((attempt * 30))
+          done
+          exit 1
       - name: Mutate core classes changed since the base branch
         env:
           BASE_REF: ${{ github.base_ref }}

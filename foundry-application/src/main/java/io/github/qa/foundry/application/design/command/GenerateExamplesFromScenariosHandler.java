@@ -10,6 +10,7 @@ import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.ApiSlug;
+import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.RestContract;
@@ -23,9 +24,10 @@ import java.util.List;
  * Handles {@link GenerateExamplesFromScenarios}: requires the team space's
  * generation settings, reads the contract, links the scenarios to its
  * operations, designs one example per {@code Examples} row of each linked
- * scenario with the rows as rank 2 of the value resolution (PRD §9), writes the
- * valid ones as the API's APIExamples file and submits the file and one review
- * item per example, with its scenario (E1.3), as a proposal.
+ * scenario with the rows as rank 2 of the value resolution (PRD §9), its
+ * generators drawing from the {@link DrawSource} port keyed by the seed, writes
+ * the valid ones as the API's APIExamples file and submits the file and one
+ * review item per example, with its scenario (E1.3), as a proposal.
  */
 public final class GenerateExamplesFromScenariosHandler {
    private final RetrieveGenerationSettingsHandler retrieveSettings;
@@ -33,16 +35,18 @@ public final class GenerateExamplesFromScenariosHandler {
    private final ScenarioLinks scenarioLinks;
    private final ApiExamplesWriter apiExamplesWriter;
    private final SubmitProposalHandler submitProposal;
+   private final DrawSource draws;
    private final ScenarioExampleDesigner designer = new ScenarioExampleDesigner();
 
    public GenerateExamplesFromScenariosHandler(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ScenarioLinks scenarioLinks, ApiExamplesWriter apiExamplesWriter,
-         SubmitProposalHandler submitProposal) {
+         SubmitProposalHandler submitProposal, DrawSource draws) {
       this.retrieveSettings = retrieveSettings;
       this.contractReader = contractReader;
       this.scenarioLinks = scenarioLinks;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;
+      this.draws = draws;
    }
 
    public void handle(GenerateExamplesFromScenarios command) {
@@ -51,7 +55,7 @@ public final class GenerateExamplesFromScenariosHandler {
       ApiIdentity api = contract.api();
       ExampleSet examples = designer.design(contract,
             scenarioLinks.of(command.teamSpaceId(), contract, command.features()),
-            ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language())));
+            ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws));
       ApiSlug slug = ApiSlug.of(api);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
             apiExamplesWriter.write(api, examples.valid()));

@@ -49,11 +49,115 @@ Observed: `ProposalReview.Items` (one per operation, `Technique` = `nominal`), `
 
 ### Slice D2 (extended) — Generate with the team's seed (AC-02, AC-03; E1.7)
 
-Same trigger, fields and outcome as D2. Before designing, `GenerateExamples` asks Team context for the seed of `TeamSpaceId` (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md), slice T2; since story #16 `RetrieveGenerationSettings`, slice D3).
+Same trigger, fields and outcome as D2. Before designing, `GenerateExamples` asks Team context for the seed of `TeamSpaceId` (`RetrieveGenerationSeed`, [teamcontext.md](teamcontext.md), slice T2; since story #16 `RetrieveGenerationSettings`, slice D8).
 
 Refusal: a team configuration without seed returns the error result `SeedMissing` (`File: text`, `Key: text`); no proposal is submitted and no event is raised.
 
 Observed: `ProposalReview.Files` of two generations of the same contract in the same team space, identical byte for byte (AC-02); the `SeedMissing` error result, its `File` and `Key` (AC-03).
+
+## Story #10 — declared errors and one negative per constraint
+
+```mermaid
+timeline
+  title Test design — story #10
+  section Command
+    GenerateExamples : submits nominal, declared-error and constraint-negative examples, and the design notices
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, notices
+```
+
+### Slice D3 — Generate the examples of declared errors and constraint negatives (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2, no technique selected (story #12 adds the selection, slice D5). The design now runs the techniques `nominal` then `declared-error` ([design.md](../../architecture/design.md) § Declared errors and negatives).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse)` |
+
+`GenerateExamples` submits, besides the files and the review item drafts of D2, one `SubmittedNotice` per `DesignNotice`. No error example is invented: an operation without error response gets only its nominal example and one notice.
+
+Observed: `ProposalReview.Items` (`ItemName` `declared-error-404` with `Technique` = `declared-error`; `negative-format-customer.email` and `negative-required-customer.email` with `Technique` = `constraint-negative`), the examples of `ProposalReview.Files` (response status, request values), `ProposalReview.Notices` (`NoDeclaredErrorResponse` for the operation without error response, message « aucune réponse d'erreur déclarée »).
+
+## Story #12 — boundary values and labelled equivalence partitions
+
+```mermaid
+timeline
+  title Test design — story #12
+  section Command
+    LoadAlgorithmCatalog : Query at start-up, raises no event
+    GenerateExamples : with the selected techniques
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    AlgorithmCatalog : the versioned algorithms Foundry runs
+    ProposalReview : items with technique and algorithm, coverage report
+```
+
+### Slice D4 — Load the algorithm catalogue at start-up (AC-04)
+
+Trigger: the application start (the composition root of `foundry-app`). A pure read of the declared algorithms: nothing is stored, no event is raised.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `LoadAlgorithmCatalog` | none |
+| Outcome | Read Model | `AlgorithmCatalog` | `Algorithms: list of AlgorithmRef` |
+
+Refusal: two declared algorithms with the same `AlgorithmRef` return the error result `DuplicateAlgorithm` with `Algorithm: AlgorithmRef`, `FirstSource: text`, `SecondSource: text`; Foundry does not start and its message names both sources (§8).
+
+Observed: the `DuplicateAlgorithm` error result, its `Algorithm`, `FirstSource` and `SecondSource`; Foundry not started.
+
+### Slice D5 — Generate boundary values (AC-01, AC-03)
+
+Trigger: a person asks for the examples of the loaded contract with the technique « valeurs limites ».
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Techniques: list of Technique?` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4 |
+
+`Techniques` absent or empty means the standard techniques, `nominal` then `declared-error` (stories #23 and #10, slices D2 and D3); `declared-error` and `constraint-negative` select the same technique, and each selected technique runs once, in selection order, for each operation in contract order. With `boundary-values`, each bounded field of a request gives its bounds and the values just outside them, each an example labelled `boundary.values v1`: a valid value on the nominal response, an invalid value on the declared validation error response. A field without bound gives no example and a `CoverageGap` `no-constraint`. An unknown technique code returns `TechniqueNotSupported`; a contract that is not OpenAPI 3.x returns `ContractNotSupported`, as in D1.
+
+Observed: `ProposalReview.Items` (`Technique` = `boundary-values`, `Algorithm` = `boundary.values v1`), the APIExamples file (each example's field value and response status), `ProposalReview.Uncovered`.
+
+### Slice D6 — Generate equivalence partitions (AC-02)
+
+Trigger and steps as D5, with the technique « partitions d'équivalence » (`equivalence-partitions`).
+
+Each constrained field (an enumeration, a supported format, a pattern) gives one valid representative and one invalid value, each an example labelled `equivalence.partitions v1`; the invalid value takes the declared validation error response.
+
+Observed: `ProposalReview.Items` (`Algorithm` = `equivalence.partitions v1`), the APIExamples file (field value and response status of each example).
+
+## Story #83 — simulate the LLM of an application with APIExamples
+
+```mermaid
+timeline
+  title Test design — story #83
+  section Command
+    GenerateExamples : submits the examples of an OpenAI-compatible contract and the streaming notice
+  section Event
+    ProposalSubmitted : raised by Proposal (Proposal and decision)
+  section Read Model
+    ProposalReview : items with their technique, files, notices
+```
+
+### Slice D7 — Generate the examples of an OpenAI-compatible contract (AC-01, AC-02, AC-03)
+
+Trigger: the same `GenerateExamples` command as D2 and D3, with no technique selected; no new field, no new command (E1.4). The contract is an OpenAI-compatible OpenAPI 3.x contract; the techniques are those of D3 ([design.md](../../architecture/design.md) § OpenAI-compatible contracts and streaming).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `GenerateExamples` | `ProposalId: identifier`, `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
+| State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ProposalReview` | defined in [proposal.md](proposal.md), slice P4: `Items` (with `Technique`), `Files`, `Notices: list of (Operation: OperationKey, Reason: one of NoDeclaredErrorResponse \| StreamingNotDescribed)` |
+
+Every operation of the contract gets its `nominal` example, whose values the contract declares; a declared `429` gets its `declared-error-429` example; an operation offering a stream it does not describe gets the notice `StreamingNotDescribed` and no example asking for the stream.
+
+Observed: `ProposalReview.Items` (`nominal` for `POST /chat/completions`, `POST /embeddings`, `GET /models`, `GET /models/{model}`; `declared-error-429` with `Technique` = `declared-error`), the examples of `ProposalReview.Files` (request messages and roles, response role, `finish_reason`, embedding of 1536 numbers, model `gpt-4o-mini`, status `429`), `ProposalReview.Notices` (`StreamingNotDescribed` for `POST /chat/completions`, message « réponse en streaming non prise en charge : le contrat ne décrit pas le flux »).
 
 ## Story #16 — values resolved in the order of §9, traced to their origin
 
@@ -68,9 +172,9 @@ timeline
     ProposalReview : each item's values with their origin, and its notes
 ```
 
-### Slice D3 — Generate examples whose values are traced (AC-01, AC-02, AC-03, AC-04; E1.8, E1.16, §11 Reproductibilité)
+### Slice D8 — Generate examples whose values are traced (AC-01, AC-02, AC-03, AC-04; E1.8, E1.16, §11 Reproductibilité)
 
-Same trigger and fields as D2. `GenerateExamples` asks Team context for the generation settings (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md), slice T4), builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`.
+Same trigger and fields as D2, D3, D5, D6 and D7; the error, boundary and partition examples carry their values the same way (the field a technique sets is not traced). `GenerateExamples` asks Team context for the generation settings (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md), slice T4), builds the `ValueResolution` of the team space (rank 1 contract, rank 5 `generators.format` v1 from the `Seed`, the `ExamplesMode`, the `ValueLanguage`) and designs the examples with it. Each example carries its `ValueTraces`, submitted with its `ReviewItemDraft`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
