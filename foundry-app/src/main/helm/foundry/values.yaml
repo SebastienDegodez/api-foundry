@@ -55,6 +55,29 @@ githubApp:
   # Key of the Secret holding the PEM private key.
   privateKeyKey: private-key.pem
 
+# Stand-alone authentication (PRD H12, story #32): Foundry is an OIDC client of the
+# organisation's provider. The web page signs in with the authorization-code flow,
+# the API takes bearer tokens; the token's `groups` claim lists the caller's team
+# spaces. Only the probes (/q/health/*) answer without a token.
+oidc:
+  # Issuer URL, reachable from the pods, for instance
+  # https://sso.example.com/realms/foundry. Required: Foundry does not start without it.
+  authServerUrl: ""
+  clientId: microcks-foundry
+  # Name of the existing Secret holding the client secret, mounted as a file.
+  # Empty: a public client, without secret.
+  existingSecret: ""
+  # Key of the Secret holding the client secret.
+  clientSecretKey: client-secret
+
+# Team spaces: one folder per team space, each with its .foundry/ folder (settings
+# and dictionaries), mounted read-only.
+teamSpaces:
+  # Volume source of that directory, for instance
+  #   persistentVolumeClaim: {claimName: foundry-team-spaces}
+  # Empty: an empty directory, so team spaces have no settings nor dictionaries.
+  volume: {}
+
 microcks:
   # Microcks base URL, for instance http://microcks.microcks:8080. Only the
   # wellness check (/q/health/well) uses it: probes never depend on Microcks.

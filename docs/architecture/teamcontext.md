@@ -1,0 +1,69 @@
+# Tactical design — Team context
+
+Context: Team context (`teamcontext`, Supporting). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/teamcontext.md](../domain/event-model/teamcontext.md).
+
+Team context reads what a team keeps in the `.foundry/` folder of its repository (PRD §10) and hands it to the contexts that generate. The team's folder is the source of truth: Foundry stores nothing of it, so the context holds **no aggregate and no repository**. In story #32 it reads the seed and the PR language of `.foundry/config.yaml` (E1.7) and the names of the dictionaries under `.foundry/dictionaries/` (§11 Isolation); everything it reads belongs to one team space.
+
+## Where the team folder comes from
+
+Until a story reads `.foundry/` from the forge, each team space has a local folder on the instance: `<team spaces directory>/<team space>/.foundry/`, the directory set by the configuration property `foundry.team-spaces.directory` of `foundry-app`. The `TeamFolder` gateway reads it; a later forge reader implements the same gateway. A team space without folder, or a folder without `config.yaml`, reads as a configuration without seed, in the default PR language, with no dictionary.
+
+## Value objects
+
+Immutable records, equal by value, validated in their constructor (CONTRIBUTING.md § Where code belongs).
+
+| Value object | Package | Holds | Rule it guards | PRD |
+| --- | --- | --- | --- | --- |
+| `Seed` | `domain.shared` | the seed as written in the configuration (`4211`) | Not blank. Shared kernel: Team context reads it, Test design's generators will draw from it (E1.7). | E1.7 |
+| `TeamConfiguration` | `domain.teamcontext` | an optional `Seed`, the `PrLanguage` | A generation asks it for its seed: without one it refuses with `SeedMissing`, naming the file `.foundry/config.yaml` and the key `seed` (AC-03). | E1.7, §10 |
+| `PrLanguage` | `domain.teamcontext` | one of `fr`, `en` | The languages of PRD §11 Languages; `en` when the configuration names none. Any other value is refused with `PrLanguageNotSupported`. | §11 Languages |
+| `DictionaryName` | `domain.teamcontext` | the dictionary file name (`iban-fr.csv`) | Not blank. | §10, §11 Isolation |
+
+## Use cases
+
+| Use case | Kind | Package | Calls | PRD |
+| --- | --- | --- | --- | --- |
+| `ListDictionaries` | Query, Read Model `DictionaryList` | `application.teamcontext.query` | `TeamFolder` | §11 Isolation (NFR-001) |
+| `RetrieveTeamSettings` | Query, Read Model `TeamSettings` | `application.teamcontext.query` | `TeamFolder` | E1.7, §10, §11 Languages |
+| `RetrieveGenerationSeed` | Query (published), Read Model `GenerationSeed` | `application.teamcontext.api` | `TeamFolder` | E1.7 (FR-107) |
+
+Each takes the `TeamSpaceId` of the caller and reads only that team space's folder: the content of another team space is never reachable through them (AC-01).
+
+### Published contract `application.teamcontext.api`
+
+The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »).
+
+| Operation | Consumer today | Inputs | Outputs |
+| --- | --- | --- | --- |
+| `RetrieveGenerationSeed` | Test design (`GenerateExamples`) | `TeamSpaceId` | `GenerationSeed`, a published record holding the team's `Seed` (shared kernel); refuses with `SeedMissing` (file, key) when the configuration has none |
+
+Later consumers: `generators.format` v1 (rank 5 of PRD §9) draws its values from this seed; a team-context snapshot (dictionaries rank 3, memory rank 4) extends the same package. **Evolution rule:** additions only; a reader ignores what it does not know; no field changes meaning or is removed.
+
+## Refusals
+
+| Refusal | Raised by | Reason and parameters | Message (message files of `foundry-app`) |
+| --- | --- | --- | --- |
+| `SeedMissing` | `TeamConfiguration` | file `.foundry/config.yaml`, key `seed` | « graine manquante dans .foundry/config.yaml (clé « seed ») » — story #32, example 3, with the key named (AC-03) |
+| `PrLanguageNotSupported` | `PrLanguage` | the value read | names the supported languages, `fr` and `en` |
+
+## Gateway
+
+| Gateway | Layer and package | Asks | Implementation |
+| --- | --- | --- | --- |
+| `TeamFolder` | Application, `application.teamcontext.port` | « Read the `.foundry/` folder of this team space: its configuration, the names of its dictionaries. » No file-system or YAML type in its signature. | `infrastructure.filesystem`: reads `<directory>/<team space>/.foundry/config.yaml` with Jackson YAML (keys `seed`, `prLanguage`) and lists the `.csv`, `.yaml` and `.yml` files of `dictionaries/` in name order. A team space reaches only its own folder: the `TeamSpaceId` is a slug (`domain.shared`), so no path can leave the directory. |
+
+## Components
+
+```mermaid
+flowchart LR
+  ListDictionaries[ListDictionaries: Query] --> TeamFolder[TeamFolder: Gateway]
+  RetrieveTeamSettings[RetrieveTeamSettings: Query] --> TeamFolder
+  RetrieveGenerationSeed[RetrieveGenerationSeed: Query] --> TeamFolder
+  TeamFolder --> TeamConfiguration[TeamConfiguration: Value Object]
+  TeamFolder --> DictionaryName[DictionaryName: Value Object]
+  TeamConfiguration --> Seed[Seed: Value Object]
+  TeamConfiguration --> PrLanguage[PrLanguage: Value Object]
+  ListDictionaries --> DictionaryList[DictionaryList: Read Model]
+  RetrieveTeamSettings --> TeamSettings[TeamSettings: Read Model]
+  RetrieveGenerationSeed --> GenerationSeed[GenerationSeed: Read Model]
+```

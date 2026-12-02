@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
  * foundry-application.
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class NominalExamplesApiIT {
    private static final String CONTRACT = ReferenceDatasets.PASTRY_CONTRACT;
    private static final String EXAMPLES_FILE = "examples/api-pastry-2.0.examples.yaml";

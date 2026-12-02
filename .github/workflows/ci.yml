@@ -73,6 +73,7 @@ jobs:
           kubectl get all --all-namespaces
           kubectl -n foundry-preprod describe pods
           kubectl -n foundry-preprod logs --selector app.kubernetes.io/name=foundry --tail=200 --prefix
+          kubectl -n oidc logs deployment/keycloak --tail=100
 
   mutation:
     name: Mutation testing (core, diff from base)

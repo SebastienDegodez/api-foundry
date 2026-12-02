@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import java.io.IOException;
@@ -29,6 +30,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * proven by {@link LlmSimulationMicrocksIT}.
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class LlmSimulationApiIT {
    private static final YAMLMapper YAML = new YAMLMapper();
    private static final JsonMapper JSON = new JsonMapper();

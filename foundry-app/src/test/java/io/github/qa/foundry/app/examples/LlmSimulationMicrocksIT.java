@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.microcks.testcontainers.MicrocksContainer;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
@@ -25,6 +26,7 @@ import org.testcontainers.utility.DockerImageName;
  * Needs Docker (Testcontainers).
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class LlmSimulationMicrocksIT {
    private static final DockerImageName MICROCKS = DockerImageName
          .parse("quay.io/microcks/microcks-uber:1.16.0-native");

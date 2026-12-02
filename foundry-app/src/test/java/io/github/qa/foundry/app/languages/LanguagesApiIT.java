@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
 import io.restassured.path.json.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  * language, the same files whatever the language.
  */
 @QuarkusTest
+@TestSecurity(user = "karim", roles = "payments-team")
 class LanguagesApiIT {
 
    // S2_Claire et Karim lisent le même message chacun dans sa langue
