@@ -37,4 +37,8 @@ public interface ProposalDescription {
    /** The pull request description as a person edited it (E1.10). */
    default void pullRequestText(PullRequestText text) {
    }
+
+   /** The pull request text frozen at approval, edited or generated (P-I6). */
+   default void approvedPullRequestText(PullRequestText text) {
+   }
 }

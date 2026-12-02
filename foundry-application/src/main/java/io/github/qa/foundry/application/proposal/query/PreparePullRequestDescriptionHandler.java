@@ -1,6 +1,5 @@
 package io.github.qa.foundry.application.proposal.query;
 
-import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 
@@ -11,17 +10,15 @@ import io.github.qa.foundry.domain.proposal.ProposalRepository;
  */
 public final class PreparePullRequestDescriptionHandler {
    private final ProposalRepository proposals;
-   private final PullRequestLanguages languages;
+   private final PullRequestDescriptions descriptions;
 
-   public PreparePullRequestDescriptionHandler(ProposalRepository proposals, PullRequestLanguages languages) {
+   public PreparePullRequestDescriptionHandler(ProposalRepository proposals, PullRequestDescriptions descriptions) {
       this.proposals = proposals;
-      this.languages = languages;
+      this.descriptions = descriptions;
    }
 
    public PullRequestDescription handle(PreparePullRequestDescription query) {
-      PullRequestDescriptionBuilder description = new PullRequestDescriptionBuilder();
-      proposals.find(query.proposalId(), query.teamSpaceId())
-            .orElseThrow(() -> new ProposalNotFound(query.proposalId())).describeTo(description);
-      return description.build(languages.of(query.teamSpaceId()));
+      return descriptions.describe(proposals.find(query.proposalId(), query.teamSpaceId())
+            .orElseThrow(() -> new ProposalNotFound(query.proposalId())), query.teamSpaceId());
    }
 }

@@ -31,7 +31,7 @@ record ParsedContract(Optional<SourceContract> source, Optional<SwaggerParseResu
    private static SwaggerParseResult parse(SourceContract contract) {
       ParseOptions options = new ParseOptions();
       options.setResolve(false);
-      return new OpenAPIV3Parser().readContents(contract.content(), null, options);
+      return new OpenAPIV3Parser().readContents(contract.content().value(), null, options);
    }
 
    CheckResult validity() {
@@ -72,6 +72,6 @@ record ParsedContract(Optional<SourceContract> source, Optional<SwaggerParseResu
    }
 
    private String path() {
-      return source.map(SourceContract::path).orElse(NO_CONTRACT);
+      return source.map(contract -> contract.path().value()).orElse(NO_CONTRACT);
    }
 }

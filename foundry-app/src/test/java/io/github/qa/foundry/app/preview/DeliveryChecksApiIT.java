@@ -15,7 +15,6 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
-import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -23,7 +22,6 @@ import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
@@ -49,9 +47,6 @@ class DeliveryChecksApiIT {
 
    @Inject
    SubmitProposalHandler submitProposal;
-
-   @TestHTTPResource("/")
-   URL reviewPage;
 
    // S2_Claire est bloquée quand un fichier APIExamples contient une propriété
    // inconnue — end to end, with the v1alpha1 schema of Microcks
@@ -109,8 +104,8 @@ class DeliveryChecksApiIT {
             .body("language", equalTo("fr")).body("edited", equalTo(false))
             .body("body", containsString("## Cassant (1)")).body("body", containsString("## Compatible (3)"))
             .body("body",
-                  containsString("- [DELETE /pastry/{name} · nominal](" + reviewPage + "?proposal=" + proposalId
-                        + "#DELETE%20%2Fpastry%2F%7Bname%7D%20nominal)"))
+                  containsString("- [DELETE /pastry/{name} · nominal](https://foundry.test/review?proposal="
+                        + proposalId + "#DELETE%20%2Fpastry%2F%7Bname%7D%20nominal)"))
             .body("body", containsString("- GET /pastry · nominal\n"))
             .body("body", not(containsString("[GET /pastry · nominal]")));
 

@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.languages;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -66,10 +67,10 @@ public class LanguagesSteps {
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save,
          new InMemoryDecisionJournal(), new FixedDecisionClock());
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
-         (files, rejected) -> files, new ScriptedDeliveryChecks());
+         DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription = new PreparePullRequestDescriptionHandler(
-         proposals, pullRequestLanguages);
+         proposals, DeliveryGates.descriptions(pullRequestLanguages));
 
    private TeamSpaceId teamSpace = new TeamSpaceId("default");
    private ContractDocument contract;

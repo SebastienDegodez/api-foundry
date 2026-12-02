@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.deliverypreview;
 
+import io.github.qa.foundry.application.proposal.query.DeliveryGate;
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -73,7 +75,7 @@ import java.util.stream.IntStream;
  */
 public class DeliveryPreviewSteps {
    private static final ProposalId PROPOSAL = new ProposalId("proposal-21");
-   private static final RejectionFilter KEEP_FILES = (files, rejected) -> files;
+   private static final RejectionFilter KEEP_FILES = DeliveryGates.KEEP_FILES;
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
    private static final String EXAMPLES_FILE = "examples/api-pastry-2.0.examples.yaml";
    private static final SubmittedFile PASTRY_CONTRACT = new SubmittedFile("api-pastry-2.0.yaml",
@@ -102,16 +104,16 @@ public class DeliveryPreviewSteps {
    private final SubmitProposalHandler submitProposal = new SubmitProposalHandler(unitOfWork);
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, unitOfWork,
          new InMemoryDecisionJournal(), new FixedDecisionClock());
-   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, unitOfWork, KEEP_FILES,
-         checks);
+   // payments-team writes its pull requests in French (prLanguage: fr).
+   private final DeliveryGate gate = DeliveryGates.gate(KEEP_FILES, Language.FRENCH, checks);
+   private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, unitOfWork, gate);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
-   private final PreviewDeliveryHandler previewDelivery = new PreviewDeliveryHandler(proposals, KEEP_FILES, checks);
-   private final CheckDeliveryHandler checkDelivery = new CheckDeliveryHandler(proposals, KEEP_FILES, checks);
+   private final PreviewDeliveryHandler previewDelivery = new PreviewDeliveryHandler(proposals, gate);
+   private final CheckDeliveryHandler checkDelivery = new CheckDeliveryHandler(proposals, gate);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          archiveWriter);
-   // payments-team writes its pull requests in French (prLanguage: fr).
    private final PreparePullRequestDescriptionHandler prepareDescription = new PreparePullRequestDescriptionHandler(
-         proposals, teamSpace -> Language.FRENCH);
+         proposals, DeliveryGates.descriptions(teamSpace -> Language.FRENCH));
    private final EditPullRequestDescriptionHandler editDescription = new EditPullRequestDescriptionHandler(proposals,
          unitOfWork);
 
@@ -232,16 +234,21 @@ public class DeliveryPreviewSteps {
       assertNotNull(description, "la description de PR est ouverte");
       assertEquals(List.of(SEVERITIES.get(first) + " " + firstCount, SEVERITIES.get(second) + " " + secondCount),
             description.groups().stream().map(group -> group.severity() + " " + group.changes().size()).toList());
+      assertTrue(description.text().body().value().contains("\n## " + first + " (" + firstCount + ")\n"));
+      assertTrue(description.text().body().value().contains("\n## " + second + " (" + secondCount + ")\n"));
    }
 
    @Then("^le changement cassant « ([^»]+) » a son lien de revue$")
    public void theBreakingChangeHasItsReviewLink(String operation) {
-      // The core names the breaking change by its key; the entry point turns the
-      // key into the link to its review (DeliveryChecksApiIT asserts the link).
       assertNotNull(description, "la description de PR est ouverte");
-      assertEquals(List.of(new ReviewItemKey(new OperationKey(operation), new ItemName("nominal"))),
+      ReviewItemKey breaking = new ReviewItemKey(new OperationKey(operation), new ItemName("nominal"));
+      assertEquals(List.of(breaking),
             description.groups().stream().filter(group -> group.severity() == Severity.BREAKING)
                   .flatMap(group -> group.changes().stream()).toList());
+      assertTrue(
+            description.text().body().value()
+                  .contains("](" + DeliveryGates.REVIEW_PAGE.linkTo(PROPOSAL, breaking) + ")"),
+            description.text().body().value());
    }
 
    @Then("la description est modifiable avant validation")
@@ -250,8 +257,9 @@ public class DeliveryPreviewSteps {
             "Relu par Claire : un changement cassant, trois compatibles."));
 
       PullRequestDescription edited = prepareDescription.handle(new PreparePullRequestDescription(PROPOSAL, PAYMENTS));
-      assertEquals(Optional.of(new PullRequestText("foundry: exemples API Pastry 2.0",
-            "Relu par Claire : un changement cassant, trois compatibles.")), edited.edited());
+      assertEquals(new PullRequestText("foundry: exemples API Pastry 2.0",
+            "Relu par Claire : un changement cassant, trois compatibles."), edited.text());
+      assertTrue(edited.edited());
    }
 
    // S4_Claire quitte la prévisualisation sans valider et rien n'est produit

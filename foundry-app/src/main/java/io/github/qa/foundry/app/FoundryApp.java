@@ -32,7 +32,7 @@ import io.github.qa.foundry.application.proposal.command.EditPullRequestDescript
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
 import io.github.qa.foundry.application.proposal.port.DecisionJournal;
-import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.infrastructure.checks.ParsedDeliveryChecks;
@@ -45,6 +45,10 @@ import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHa
 import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.app.shared.Messages;
+import io.github.qa.foundry.app.proposal.MessagesPullRequestWording;
+import io.github.qa.foundry.application.proposal.query.DeliveryGate;
+import io.github.qa.foundry.application.proposal.query.PullRequestDescriptions;
+import io.github.qa.foundry.application.proposal.query.ReviewPage;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.ListDictionariesHandler;
@@ -286,9 +290,32 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork,
-         RejectionFilter rejectionFilter, DeliveryChecks deliveryChecks) {
-      return new ApproveProposalHandler(proposals, unitOfWork, rejectionFilter, deliveryChecks);
+   ApproveProposalHandler approveProposal(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate) {
+      return new ApproveProposalHandler(proposals, unitOfWork, gate);
+   }
+
+   /**
+    * The address of the review page a pull request links each breaking change to
+    * (E1.20), set for the deployment by {@code foundry.review-page.url}.
+    */
+   @Produces
+   @Singleton
+   ReviewPage reviewPage(@ConfigProperty(name = "foundry.review-page.url") URI address) {
+      return new ReviewPage(address);
+   }
+
+   @Produces
+   @Singleton
+   PullRequestDescriptions pullRequestDescriptions(PullRequestLanguages languages, ReviewPage reviewPage) {
+      return new PullRequestDescriptions(languages, new MessagesPullRequestWording(), reviewPage);
+   }
+
+   /** Every way out of Foundry passes this gate (E1.10, P-I5). */
+   @Produces
+   @Singleton
+   DeliveryGate deliveryGate(RejectionFilter rejectionFilter, PullRequestDescriptions descriptions,
+         DeliveryChecks deliveryChecks) {
+      return new DeliveryGate(rejectionFilter, descriptions, deliveryChecks);
    }
 
    @Produces
@@ -305,16 +332,14 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   PreviewDeliveryHandler previewDelivery(ProposalRepository proposals, RejectionFilter rejectionFilter,
-         DeliveryChecks deliveryChecks) {
-      return new PreviewDeliveryHandler(proposals, rejectionFilter, deliveryChecks);
+   PreviewDeliveryHandler previewDelivery(ProposalRepository proposals, DeliveryGate gate) {
+      return new PreviewDeliveryHandler(proposals, gate);
    }
 
    @Produces
    @Singleton
-   CheckDeliveryHandler checkDelivery(ProposalRepository proposals, RejectionFilter rejectionFilter,
-         DeliveryChecks deliveryChecks) {
-      return new CheckDeliveryHandler(proposals, rejectionFilter, deliveryChecks);
+   CheckDeliveryHandler checkDelivery(ProposalRepository proposals, DeliveryGate gate) {
+      return new CheckDeliveryHandler(proposals, gate);
    }
 
    @Produces
@@ -338,7 +363,7 @@ public class FoundryApp {
    @Produces
    @Singleton
    PreparePullRequestDescriptionHandler preparePullRequestDescription(ProposalRepository proposals,
-         PullRequestLanguages languages) {
-      return new PreparePullRequestDescriptionHandler(proposals, languages);
+         PullRequestDescriptions descriptions) {
+      return new PreparePullRequestDescriptionHandler(proposals, descriptions);
    }
 }

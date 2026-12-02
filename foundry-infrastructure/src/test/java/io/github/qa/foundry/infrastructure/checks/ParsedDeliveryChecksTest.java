@@ -9,12 +9,14 @@ import io.github.qa.foundry.domain.proposal.CheckResult;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import io.github.qa.foundry.domain.proposal.DeliveryCheck;
+import io.github.qa.foundry.domain.proposal.DeliveryContent;
 import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.FindingReason;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ProposedFiles;
+import io.github.qa.foundry.domain.proposal.PullRequestText;
 import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.io.IOException;
@@ -194,9 +196,11 @@ class ParsedDeliveryChecksTest {
    }
 
    private static DeliveryCandidate candidate(List<ProposedFile> files, Optional<SourceContract> contract) {
-      return new DeliveryCandidate(new ProposedContent(
-            new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
-            new ProposedFiles(files), new CoverageReport(List.of())), contract);
+      return new DeliveryCandidate(
+            new DeliveryContent(new ProposedContent(
+                  new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
+                  new ProposedFiles(files), new CoverageReport(List.of())), new PullRequestText("title", "")),
+            contract);
    }
 
    private static String read(String resource) {

@@ -6,7 +6,9 @@ import java.util.Optional;
 
 /**
  * Aggregate root of Proposal and decision (E1.5): the files a person decides
- * on, item by item, before anything leaves Foundry.
+ * on, item by item, before anything leaves Foundry. Its state changes one
+ * request at a time: a decision or an edit waits for an approval in progress,
+ * then sees its outcome (P-I5, P-I6).
  */
 public final class Proposal {
    private final ProposalIdentity identity;
@@ -41,18 +43,18 @@ public final class Proposal {
     */
    public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
          List<ReviewItem> items, List<Notice> notices, List<ProposalNote> notes) {
-      return submit(id, teamSpaceId, new DeliveryCandidate(content, Optional.empty()), items, notices, notes);
+      return submit(id, teamSpaceId, new ProposedDelivery(content, Optional.empty()), items, notices, notes);
    }
 
    /**
     * Creates a proposal from a submission that gives the contract its content is
     * designed from, for the checks of E1.10.
     */
-   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, DeliveryCandidate candidate,
+   public static Proposal submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedDelivery proposed,
          List<ReviewItem> items, List<Notice> notices, List<ProposalNote> notes) {
       return new Proposal(new ProposalIdentity(id, teamSpaceId),
             new ReviewedContent(new ReviewMaterial(new ReviewItems(items),
-                  new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(candidate)));
+                  new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(proposed)));
    }
 
    /**
@@ -68,7 +70,7 @@ public final class Proposal {
    }
 
    /** How many items still await a decision. */
-   public int pendingCount() {
+   public synchronized int pendingCount() {
       return reviewed.pendingCount();
    }
 
@@ -79,39 +81,40 @@ public final class Proposal {
     *
     * @return the decision, as the journal keeps it (PRD §11 Audit)
     */
-   public ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
+   public synchronized ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
       reviewed.decide(key, ruling.verdict().decision());
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
    }
 
    /**
     * A person approves the whole proposal: refused while an item awaits a decision
-    * (P-I1), then while a check of what it delivers failed (P-I5); freezes the
-    * approved snapshot (P-I2) without the examples of the rejected items, which
-    * never leave Foundry (E1.13).
+    * (P-I1); then the checks run on what would leave (the files without the
+    * examples of the rejected items, E1.13, and the pull request text, edited or
+    * written now) and the approval freezes exactly that, refused while a check
+    * failed (P-I5).
     */
-   public void approve(RejectionFilter filter, CheckReport report) {
-      reviewed.approve(filter, report);
+   public synchronized void approve(RejectionFilter filter, PullRequestWriter writer, DeliveryChecks checks) {
+      reviewed.approve(filter, writer.write(this), checks);
    }
 
    /**
-    * What would leave Foundry, without the examples of the rejected items: what
-    * the checks of E1.10 read and the preview shows.
+    * What would leave Foundry now: what the checks of E1.10 read and the preview
+    * shows.
     */
-   public DeliveryCandidate deliveryCandidate(RejectionFilter filter) {
-      return reviewed.deliveryCandidate(filter);
+   public synchronized DeliveryCandidate deliveryCandidate(RejectionFilter filter, PullRequestWriter writer) {
+      return reviewed.deliveryCandidate(filter, writer.write(this));
    }
 
    /**
     * A person rewrites the title and body of the pull request before approval
     * (E1.10, P-I6).
     */
-   public void editPullRequestDescription(PullRequestText text) {
+   public synchronized void editPullRequestDescription(PullRequestText text) {
       reviewed.editPullRequestDescription(text);
    }
 
    /** The approved snapshot, the only source of a download (P-I2). */
-   public ApprovedSnapshot approvedSnapshot() {
+   public synchronized ApprovedSnapshot approvedSnapshot() {
       return reviewed.approvedSnapshot();
    }
 
@@ -119,12 +122,12 @@ public final class Proposal {
     * The delivery that followed the decisions: the examples archive, once the
     * proposal is approved (E1.13).
     */
-   public Optional<ArchiveName> delivery() {
+   public synchronized Optional<ArchiveName> delivery() {
       return reviewed.delivery();
    }
 
    /** Tells the proposal's identifier, content, notes, items and decisions. */
-   public void describeTo(ProposalDescription description) {
+   public synchronized void describeTo(ProposalDescription description) {
       description.identifiedBy(identity.id());
       reviewed.describeTo(description);
    }

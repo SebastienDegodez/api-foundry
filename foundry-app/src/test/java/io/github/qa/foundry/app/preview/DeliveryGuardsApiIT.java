@@ -98,7 +98,7 @@ class DeliveryGuardsApiIT {
 
       given().header("Host", "attacker.example").accept(ContentType.JSON).when()
             .get("/api/proposals/{id}/pull-request-description", proposalId).then().statusCode(200)
-            .body("body", not(containsString("](https://evil.example)")))
+            .body("body", not(containsString("· nominal](https://evil.example)")))
             .body("body", containsString("nominal\\](https://evil.example) \\[x"))
             .body("body", not(containsString("\n## Compatible (99)")))
             .body("body", not(containsString("attacker.example")))

@@ -14,11 +14,8 @@ import io.github.qa.foundry.domain.design.FeatureDocument;
 import io.github.qa.foundry.domain.design.ScenarioCoverage;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.api.CheckDelivery;
-import io.github.qa.foundry.application.proposal.api.CheckDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
-import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewDelivery;
-import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
@@ -34,7 +31,6 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ProposalId;
-import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -42,10 +38,8 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.UriInfo;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -66,30 +60,23 @@ public class ProposalResource {
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
    private final DownloadExamplesArchiveHandler downloadArchive;
-   @Context
-   HttpHeaders headers;
+   private final HttpHeaders headers;
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
    private final CallerTeamSpace caller;
    private final GenerateExamplesFromScenariosHandler generateFromScenarios;
    private final TraceScenariosHandler traceScenarios;
    private final RejectItemHandler rejectItem;
    private final CallerReviewer reviewer;
-   @Context
-   UriInfo uriInfo;
-   // Delivery preview and checks (E1.10, E1.20).
-   @Inject
-   PreviewDeliveryHandler previewDelivery;
-   @Inject
-   CheckDeliveryHandler checkDelivery;
-   @Inject
-   EditPullRequestDescriptionHandler editPullRequestDescription;
+   private final DeliveryHandlers delivery;
 
    public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
          DownloadExamplesArchiveHandler downloadArchive,
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
          GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
-         RejectItemHandler rejectItem, CallerReviewer reviewer) {
+         RejectItemHandler rejectItem, CallerReviewer reviewer, DeliveryHandlers delivery, HttpHeaders headers) {
+      this.delivery = delivery;
+      this.headers = headers;
       this.rejectItem = rejectItem;
       this.reviewer = reviewer;
       this.caller = caller;
@@ -190,10 +177,8 @@ public class ProposalResource {
    @GET
    @Path("{id}/pull-request-description")
    public PullRequestDescriptionView pullRequestDescription(@PathParam("id") String id) {
-      return PullRequestDescriptionView.of(
-            preparePullRequestDescription
-                  .handle(new PreparePullRequestDescription(new ProposalId(id), caller.teamSpaceId())),
-            id, uriInfo.getBaseUri());
+      return PullRequestDescriptionView.of(preparePullRequestDescription
+            .handle(new PreparePullRequestDescription(new ProposalId(id), caller.teamSpaceId())));
    }
 
    /**
@@ -204,7 +189,10 @@ public class ProposalResource {
    @Path("{id}/pull-request-description")
    @Consumes(MediaType.APPLICATION_JSON)
    public PullRequestDescriptionView editPullRequestDescription(@PathParam("id") String id, PullRequestTextInput text) {
-      editPullRequestDescription.handle(
+      if (text == null) {
+         throw new PullRequestTextMissing();
+      }
+      delivery.editPullRequestDescription().handle(
             new EditPullRequestDescription(new ProposalId(id), caller.teamSpaceId(), text.title(), text.body()));
       return pullRequestDescription(id);
    }
@@ -217,7 +205,7 @@ public class ProposalResource {
    @Path("{id}/preview")
    public DeliveryPreviewView preview(@PathParam("id") String id) {
       return DeliveryPreviewView.of(
-            previewDelivery.handle(new PreviewDelivery(new ProposalId(id), caller.teamSpaceId())),
+            delivery.previewDelivery().handle(new PreviewDelivery(new ProposalId(id), caller.teamSpaceId())),
             Messages.of(headers));
    }
 
@@ -225,7 +213,7 @@ public class ProposalResource {
    @GET
    @Path("{id}/checks")
    public DeliveryVerdictView checks(@PathParam("id") String id) {
-      return DeliveryVerdictView.of(checkDelivery.handle(new CheckDelivery(id, caller.teamSpaceId())),
+      return DeliveryVerdictView.of(delivery.checkDelivery().handle(new CheckDelivery(id, caller.teamSpaceId())),
             Messages.of(headers));
    }
 

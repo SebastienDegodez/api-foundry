@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
@@ -70,7 +71,8 @@ class DecisionsAreCommittedTest {
          new AcceptItemHandler(proposals, decided -> {
          }, new InMemoryDecisionJournal(), new FixedDecisionClock())
                .handle(new AcceptItem(PROPOSAL, TEAM_SPACE, LIST_PASTRIES, new Reviewer("Claire")));
-         new ApproveProposalHandler(proposals, unitOfWork, (files, rejected) -> files, new ScriptedDeliveryChecks())
+         new ApproveProposalHandler(proposals, unitOfWork,
+               DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()))
                .handle(new ApproveProposal(PROPOSAL, TEAM_SPACE));
       };
       UseCaseDecision edit = (proposals, unitOfWork,

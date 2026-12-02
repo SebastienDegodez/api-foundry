@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.nominalexamples;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -69,7 +70,7 @@ public class NominalExamplesSteps {
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save,
          new InMemoryDecisionJournal(), new FixedDecisionClock());
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
-         (files, rejected) -> files, new ScriptedDeliveryChecks());
+         DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          new FixedArchiveWriter());

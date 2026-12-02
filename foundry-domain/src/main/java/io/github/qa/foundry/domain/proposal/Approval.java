@@ -4,27 +4,32 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The approval of a proposal: what it would let out and, once approved, its
- * frozen snapshot (P-I2, P-I5, P-I6), without the examples of the rejected
- * items (E1.13).
+ * The approval of a proposal: what it would let out and, once approved, the
+ * snapshot of exactly what the checks read (P-I2, P-I5, P-I6), without the
+ * examples of the rejected items (E1.13).
  */
 final class Approval {
    private DeliveryDraft draft;
    private ApprovedSnapshot snapshot;
 
-   Approval(DeliveryCandidate candidate) {
-      this.draft = new DeliveryDraft(candidate, Optional.empty());
+   Approval(ProposedDelivery proposed) {
+      this.draft = new DeliveryDraft(proposed, Optional.empty());
    }
 
-   /** Refused while a check of what it delivers failed (P-I5). */
-   void approve(RejectionFilter filter, List<ReviewItemKey> rejected, CheckReport report) {
-      report.requireDeliverable();
-      snapshot = draft.snapshot(filter, rejected);
+   /**
+    * Runs the checks on the candidate and freezes that very candidate; refused
+    * while a check failed (P-I5).
+    */
+   void approve(RejectionFilter filter, List<ReviewItemKey> rejected, PullRequestText generated,
+         DeliveryChecks checks) {
+      DeliveryCandidate candidate = draft.candidate(filter, rejected, generated);
+      checks.check(candidate).requireDeliverable(candidate);
+      snapshot = new ApprovedSnapshot(candidate.content());
    }
 
-   /** What would leave Foundry: the candidate without the rejected examples. */
-   DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected) {
-      return draft.delivering(filter, rejected);
+   /** What would leave now: what the preview shows and the checks read. */
+   DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected, PullRequestText generated) {
+      return draft.candidate(filter, rejected, generated);
    }
 
    /** Refused once approved: the snapshot holds the description (P-I6). */
@@ -53,8 +58,12 @@ final class Approval {
    }
 
    void describeTo(ProposalDescription description) {
-      description.content(draft.candidate().proposed());
+      description.content(draft.proposed().proposed());
       description.approved(isApproved());
-      draft.description().ifPresent(description::pullRequestText);
+      if (isApproved()) {
+         description.approvedPullRequestText(snapshot.description());
+         return;
+      }
+      draft.edited().ifPresent(description::pullRequestText);
    }
 }

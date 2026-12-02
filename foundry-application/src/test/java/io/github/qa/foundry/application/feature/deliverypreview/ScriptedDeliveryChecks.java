@@ -1,6 +1,6 @@
 package io.github.qa.foundry.application.feature.deliverypreview;
 
-import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.domain.proposal.CheckFinding;
 import io.github.qa.foundry.domain.proposal.CheckReport;
 import io.github.qa.foundry.domain.proposal.CheckResult;

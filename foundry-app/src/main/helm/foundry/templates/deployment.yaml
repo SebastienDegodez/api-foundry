@@ -74,6 +74,9 @@ spec:
               value: "true"
             - name: QUARKUS_HTTP_PROXY_ALLOW_X_FORWARDED
               value: "true"
+            # A pull request links each breaking change to the review page at the ingress host (E1.20).
+            - name: FOUNDRY_REVIEW_PAGE_URL
+              value: {{ printf "%s://%s/" (ternary "https" "http" (gt (len .Values.ingress.tls) 0)) .Values.ingress.host | quote }}
             {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH

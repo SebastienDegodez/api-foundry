@@ -1,6 +1,6 @@
 package io.github.qa.foundry.infrastructure.checks;
 
-import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.domain.proposal.CheckReport;
 import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import java.util.List;
@@ -18,6 +18,7 @@ public final class ParsedDeliveryChecks implements DeliveryChecks {
    public CheckReport check(DeliveryCandidate candidate) {
       ParsedContract contract = ParsedContract.of(candidate.contract());
       List<ApiExamplesFile> files = ApiExamplesFile.of(candidate.files());
-      return candidate.report(List.of(contract.validity(), examples.check(files), contract.operationKeys(files)));
+      return candidate
+            .report(List.of(contract.validity(), examples.check(candidate.files()), contract.operationKeys(files)));
    }
 }

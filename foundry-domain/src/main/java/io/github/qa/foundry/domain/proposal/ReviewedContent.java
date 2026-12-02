@@ -27,16 +27,16 @@ final class ReviewedContent {
       material.decide(key, decision);
    }
 
-   void approve(RejectionFilter filter, CheckReport report) {
+   void approve(RejectionFilter filter, PullRequestText generated, DeliveryChecks checks) {
       int pending = material.pendingCount();
       if (pending > 0) {
          throw new ApprovalRefused(pending);
       }
-      approval.approve(filter, material.rejected(), report);
+      approval.approve(filter, material.rejected(), generated, checks);
    }
 
-   DeliveryCandidate deliveryCandidate(RejectionFilter filter) {
-      return approval.candidate(filter, material.rejected());
+   DeliveryCandidate deliveryCandidate(RejectionFilter filter, PullRequestText generated) {
+      return approval.candidate(filter, material.rejected(), generated);
    }
 
    void editPullRequestDescription(PullRequestText text) {

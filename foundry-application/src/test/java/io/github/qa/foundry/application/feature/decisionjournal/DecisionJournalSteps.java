@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.decisionjournal;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,7 +61,7 @@ public class DecisionJournalSteps {
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save, journal, clock);
    private final RejectItemHandler rejectItem = new RejectItemHandler(proposals, proposals::save, journal, clock);
    private final ApproveProposalHandler approveProposal = new ApproveProposalHandler(proposals, proposals::save,
-         new LineRejectionFilter(), new ScriptedDeliveryChecks());
+         DeliveryGates.gate(new LineRejectionFilter(), new ScriptedDeliveryChecks()));
    private final ListDecisionsHandler listDecisions = new ListDecisionsHandler(journal, proposals);
    private final DownloadExamplesArchiveHandler downloadArchive = new DownloadExamplesArchiveHandler(proposals,
          files -> files.stream().map(ProposedFile::content).collect(Collectors.joining("\n"))

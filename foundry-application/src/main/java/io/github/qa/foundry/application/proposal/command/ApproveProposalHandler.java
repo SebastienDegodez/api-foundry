@@ -1,36 +1,32 @@
 package io.github.qa.foundry.application.proposal.command;
 
-import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
+import io.github.qa.foundry.application.proposal.query.DeliveryGate;
 import io.github.qa.foundry.domain.proposal.Proposal;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
-import io.github.qa.foundry.domain.proposal.RejectionFilter;
 
 /**
- * Handles {@link ApproveProposal}: the checks of E1.10 run on what the proposal
- * would deliver, without the examples of rejected items (E1.13); the proposal
- * approves itself, or refuses while an item awaits a decision or a check failed
- * (P-I5), and is committed.
+ * Handles {@link ApproveProposal}: the proposal approves itself through the
+ * delivery gate, refused while an item awaits a decision (P-I1) or a check of
+ * what would leave fails (P-I5), freezing exactly what the checks read, and is
+ * committed.
  */
 public final class ApproveProposalHandler {
    private final ProposalRepository proposals;
    private final UnitOfWork unitOfWork;
-   private final RejectionFilter rejectionFilter;
-   private final DeliveryChecks checks;
+   private final DeliveryGate gate;
 
-   public ApproveProposalHandler(ProposalRepository proposals, UnitOfWork unitOfWork, RejectionFilter rejectionFilter,
-         DeliveryChecks checks) {
+   public ApproveProposalHandler(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate) {
       this.proposals = proposals;
       this.unitOfWork = unitOfWork;
-      this.rejectionFilter = rejectionFilter;
-      this.checks = checks;
+      this.gate = gate;
    }
 
    public void handle(ApproveProposal command) {
       Proposal proposal = proposals.find(command.proposalId(), command.teamSpaceId())
             .orElseThrow(() -> new ProposalNotFound(command.proposalId()));
-      proposal.approve(rejectionFilter, checks.check(proposal.deliveryCandidate(rejectionFilter)));
+      gate.approve(proposal, command.teamSpaceId());
       unitOfWork.commit(proposal);
    }
 }

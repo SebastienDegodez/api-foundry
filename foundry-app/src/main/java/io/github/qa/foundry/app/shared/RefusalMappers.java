@@ -3,6 +3,9 @@ package io.github.qa.foundry.app.shared;
 import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
 import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
+import io.github.qa.foundry.domain.proposal.PullRequestTitleInvalid;
+import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
+import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
 import io.github.qa.foundry.domain.shared.Language;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
@@ -140,6 +143,21 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> pullRequestTitleMissing(PullRequestTitleMissing refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "PullRequestTitleMissing"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pullRequestTitleInvalid(PullRequestTitleInvalid refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "PullRequestTitleInvalid", refusal.limit()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pullRequestBodyTooLong(PullRequestBodyTooLong refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "PullRequestBodyTooLong", refusal.limit()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pullRequestTextMissing(PullRequestTextMissing refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "PullRequestTextMissing"));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

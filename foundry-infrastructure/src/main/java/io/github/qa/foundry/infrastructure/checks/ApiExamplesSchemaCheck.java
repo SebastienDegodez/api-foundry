@@ -10,6 +10,7 @@ import io.github.qa.foundry.domain.proposal.CheckFinding;
 import io.github.qa.foundry.domain.proposal.CheckResult;
 import io.github.qa.foundry.domain.proposal.DeliveryCheck;
 import io.github.qa.foundry.domain.proposal.FindingReason;
+import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -40,13 +41,21 @@ final class ApiExamplesSchemaCheck {
       this.rootProperties = new LinkedHashSet<>(schema.getSchemaNode().path("properties").propertyNames());
    }
 
-   CheckResult check(List<ApiExamplesFile> files) {
-      return new CheckResult(DeliveryCheck.API_EXAMPLES_VALID, files.stream().flatMap(this::findings).toList());
+   /**
+    * The APIExamples files against the schema; any other delivered file fails:
+    * what no check can read does not leave Foundry.
+    */
+   CheckResult check(ProposedFiles delivered) {
+      Stream<CheckFinding> unrecognised = delivered.stream().filter(file -> !ApiExamplesFile.isApiExamples(file))
+            .map(file -> new CheckFinding(FindingReason.UNRECOGNISED_FILE, file.path(), ""));
+      return new CheckResult(DeliveryCheck.API_EXAMPLES_VALID,
+            Stream.concat(ApiExamplesFile.of(delivered).stream().flatMap(this::findings), unrecognised).toList());
    }
 
    private Stream<CheckFinding> findings(ApiExamplesFile file) {
       if (file.tree().isEmpty()) {
-         return Stream.of(new CheckFinding(FindingReason.SCHEMA_VIOLATION, file.path(), "/ : not YAML"));
+         return Stream.of(new CheckFinding(FindingReason.SCHEMA_VIOLATION, file.path(),
+               "/ : " + file.unreadable().orElse("not YAML")));
       }
       return Stream.concat(unknownRootProperties(file, file.tree().get()), schemaFindings(file));
    }

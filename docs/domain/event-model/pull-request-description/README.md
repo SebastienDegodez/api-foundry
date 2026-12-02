@@ -26,7 +26,7 @@ Trigger: a person preparing the pull request of a proposal. The language is the 
 | Trigger | Query | `PreparePullRequestDescription` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `PullRequestDescription` | `Language: Language`, `Subject: ProposalSubject`, `FilePaths: list of text`, `ItemCount: count`, `Groups: list of SeverityGroup (Severity: one of Breaking \| Compatible, Changes: list of ReviewItemKey)`, `Edited: PullRequestText (Title: text, Body: text)?` |
 
-Rules: the description counts and lists only what is delivered: a rejected item is left out (E1.13). Groups come breaking first, then compatible, an empty group left out; the severity of a change comes from its submission (`compatible` when the producer names none) until the compatibility classification of E1.14 exists. The entry point writes each group's heading (« Cassant (1) », « Compatible (3) ») and links each breaking change to its review on Foundry's web page. When a person has edited the description, `Edited` holds their text and the entry point shows it as it is.
+Rules: the description counts and lists only what is delivered: a rejected item is left out (E1.13). Groups come breaking first, then compatible, an empty group left out; the severity of a change comes from its submission (`compatible` when the producer names none) until the compatibility classification of E1.14 exists. The application writes the Markdown with the words of the team space's language: each group's heading (« Cassant (1) », « Compatible (3) ») and a link from each breaking change to its review at the review page address configured for the deployment (`foundry.review-page.url`), never the address a request named. Paths, operation keys and item names are escaped and kept on one line: they open no link and no heading. When a person has edited the description, or once the approval froze it, that text is shown as it is.
 
 Refusal: an absent proposal returns `ProposalNotFound`. It changes no state and raises no event.
 
@@ -42,7 +42,7 @@ Trigger: a person rewriting the title and body of the pull request before approv
 | State change | Domain Event | `PullRequestDescriptionEdited` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `PullRequestDescription` | see [Prepare the pull request description](#prepare-the-pull-request-description) |
 
-Rules: a blank title is refused with `PullRequestTitleMissing`. The approval freezes the edited text in the `ApprovedSnapshot` with the files (P-I2), so the pull request carries what the person reviewed; after approval the description is refused with `PullRequestDescriptionFrozen` (P-I6). An absent proposal returns `ProposalNotFound`. A refusal changes no state and raises no event.
+Rules: a blank title is refused with `PullRequestTitleMissing`; GitHub's limits hold: a title on one line of at most 256 characters (`PullRequestTitleInvalid`), a body of at most 65,536 characters (`PullRequestBodyTooLong`); a request without text is refused with `PullRequestTextMissing`. The approval freezes the text, edited or written by Foundry, in the `ApprovedSnapshot` with the files (P-I2), so the pull request carries what the person reviewed; after approval the description is refused with `PullRequestDescriptionFrozen` (P-I6). An absent proposal returns `ProposalNotFound`. A refusal changes no state and raises no event.
 
 Observed: `PullRequestDescriptionEdited`; `PullRequestDescription.Edited` (title and body as written).
 

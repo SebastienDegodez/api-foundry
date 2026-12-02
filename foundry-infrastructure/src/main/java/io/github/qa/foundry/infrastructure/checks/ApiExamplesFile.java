@@ -1,6 +1,7 @@
 package io.github.qa.foundry.infrastructure.checks;
 
 import com.fasterxml.jackson.core.JacksonException;
+import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
@@ -11,24 +12,43 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A proposed APIExamples file ({@code *.examples.yaml} or
- * {@code *.ai-examples.yaml}, PRD §10) with its YAML tree, absent when the text
- * is no YAML.
+ * A proposed APIExamples file ({@code *.examples.yaml},
+ * {@code *.ai-examples.yaml} or their {@code .yml} spelling, PRD §10) with its
+ * YAML mapping, or why it has none: no text, a root that is no mapping, a key
+ * written twice, no YAML.
  */
-record ApiExamplesFile(ProposedFile file, Optional<JsonNode> tree) {
-   private static final ObjectMapper YAML = new YAMLMapper();
-   private static final String SUFFIX = "examples.yaml";
+record ApiExamplesFile(ProposedFile file, Optional<JsonNode> tree, Optional<String> unreadable) {
+   private static final ObjectMapper YAML = YAMLMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+         .build();
+   private static final List<String> SUFFIXES = List.of(".examples.yaml", ".examples.yml", ".ai-examples.yaml",
+         ".ai-examples.yml");
+
+   /** Whether the path names an APIExamples file. */
+   static boolean isApiExamples(ProposedFile file) {
+      return SUFFIXES.stream().anyMatch(file.path()::endsWith);
+   }
 
    static List<ApiExamplesFile> of(ProposedFiles files) {
-      return files.stream().filter(file -> file.path().endsWith(SUFFIX)).map(ApiExamplesFile::read).toList();
+      return files.stream().filter(ApiExamplesFile::isApiExamples).map(ApiExamplesFile::read).toList();
    }
 
    private static ApiExamplesFile read(ProposedFile file) {
       try {
-         return new ApiExamplesFile(file, Optional.ofNullable(YAML.readTree(file.content())));
-      } catch (JacksonException unreadable) {
-         return new ApiExamplesFile(file, Optional.empty());
+         JsonNode root = YAML.readTree(file.content());
+         if (root == null || root.isMissingNode() || root.isNull()) {
+            return unreadable(file, "the file is empty");
+         }
+         if (!root.isObject()) {
+            return unreadable(file, "the root is not a mapping");
+         }
+         return new ApiExamplesFile(file, Optional.of(root), Optional.empty());
+      } catch (JacksonException notYaml) {
+         return unreadable(file, notYaml.getOriginalMessage());
       }
+   }
+
+   private static ApiExamplesFile unreadable(ProposedFile file, String why) {
+      return new ApiExamplesFile(file, Optional.empty(), Optional.of(why));
    }
 
    String path() {

@@ -30,8 +30,11 @@ class ProposalTest {
          new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
          new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))),
          new CoverageReport(List.of()));
-   private static final CheckReport ALL_PASSED = new CheckReport(
-         Arrays.stream(DeliveryCheck.values()).map(CheckResult::passed).toList());
+   private static final DeliveryChecks ALL_PASSED = candidate -> candidate.report(
+         List.of(CheckResult.passed(DeliveryCheck.OPENAPI_VALID), CheckResult.passed(DeliveryCheck.API_EXAMPLES_VALID),
+               CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM)));
+   private static final PullRequestText GENERATED = new PullRequestText("foundry: generated", "generated body");
+   private static final PullRequestWriter WRITER = proposal -> GENERATED;
    private static final DecisionStamp CLAIRE_AT_10_42 = new DecisionStamp(new Reviewer("Claire"),
          Instant.parse("2026-11-16T10:42:00Z"));
    private static final RejectionFilter KEEP_FILES = (files, rejected) -> files;
@@ -98,7 +101,7 @@ class ProposalTest {
       proposal.describeTo(before);
 
       proposal.decide(READ_PASTRY, BY_CLAIRE);
-      proposal.approve(KEEP_FILES, ALL_PASSED);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
       Description after = new Description();
       proposal.describeTo(after);
 
@@ -111,7 +114,7 @@ class ProposalTest {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.decide(READ_PASTRY, BY_CLAIRE);
 
-      proposal.approve(KEEP_FILES, ALL_PASSED);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
 
       ApprovedSnapshot snapshot = proposal.approvedSnapshot();
       assertEquals(new ArchiveName("api-pastry-2.0-examples.zip"), snapshot.archiveName());
@@ -137,7 +140,7 @@ class ProposalTest {
       proposal.decide(READ_PASTRY, BY_CLAIRE);
       Optional<ArchiveName> before = proposal.delivery();
 
-      proposal.approve(KEEP_FILES, ALL_PASSED);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
 
       assertEquals(Optional.empty(), before);
       assertEquals(Optional.of(new ArchiveName("api-pastry-2.0-examples.zip")), proposal.delivery());
@@ -174,8 +177,8 @@ class ProposalTest {
          return filtered;
       };
 
-      DeliveryCandidate checked = proposal.deliveryCandidate(filter);
-      proposal.approve(filter, ALL_PASSED);
+      DeliveryCandidate checked = proposal.deliveryCandidate(filter, WRITER);
+      proposal.approve(filter, WRITER, ALL_PASSED);
 
       assertEquals(List.of(List.of(READ_PASTRY), List.of(READ_PASTRY)), asked);
       assertEquals(filtered, checked.files());
@@ -187,7 +190,7 @@ class ProposalTest {
    void refusesADecisionOnceApproved() {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.decide(READ_PASTRY, BY_CLAIRE);
-      proposal.approve(KEEP_FILES, ALL_PASSED);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
       Ruling rejection = new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42);
 
       assertThrows(ProposalAlreadyApproved.class, () -> proposal.decide(READ_PASTRY, rejection));
@@ -229,17 +232,11 @@ class ProposalTest {
    void refusesTheApprovalWhileACheckFailsAndChangesNothing() {
       Proposal proposal = submit(pending(READ_PASTRY));
       proposal.decide(READ_PASTRY, BY_CLAIRE);
-      CheckReport blocked = new CheckReport(
-            Arrays.stream(
-                  DeliveryCheck.values()).map(
-                        check -> check == DeliveryCheck.API_EXAMPLES_VALID
-                              ? new CheckResult(check,
-                                    List.of(new CheckFinding(FindingReason.UNKNOWN_PROPERTY, "examples/x.yaml",
-                                          "comment")))
-                              : CheckResult.passed(check))
-                  .toList());
+      DeliveryChecks blocked = failing(DeliveryCheck.API_EXAMPLES_VALID,
+            new CheckFinding(FindingReason.UNKNOWN_PROPERTY, "examples/x.yaml", "comment"));
 
-      DeliveryBlocked refusal = assertThrows(DeliveryBlocked.class, () -> proposal.approve(KEEP_FILES, blocked));
+      DeliveryBlocked refusal = assertThrows(DeliveryBlocked.class,
+            () -> proposal.approve(KEEP_FILES, WRITER, blocked));
 
       assertEquals(List.of(DeliveryCheck.API_EXAMPLES_VALID),
             refusal.failed().stream().map(CheckResult::check).toList());
@@ -249,13 +246,10 @@ class ProposalTest {
    @Test
    void checksThePendingItemsBeforeTheChecks() {
       Proposal proposal = submit(pending(READ_PASTRY));
-      CheckReport blocked = new CheckReport(Arrays.stream(DeliveryCheck.values())
-            .map(check -> check == DeliveryCheck.NO_SECRET
-                  ? new CheckResult(check, List.of(new CheckFinding(FindingReason.SECRET_FOUND, "f", "private-key")))
-                  : CheckResult.passed(check))
-            .toList());
+      DeliveryChecks blocked = failing(DeliveryCheck.NO_SECRET,
+            new CheckFinding(FindingReason.SECRET_FOUND, "f", "private-key"));
 
-      assertThrows(ApprovalRefused.class, () -> proposal.approve(KEEP_FILES, blocked));
+      assertThrows(ApprovalRefused.class, () -> proposal.approve(KEEP_FILES, WRITER, blocked));
    }
 
    @Test
@@ -268,20 +262,59 @@ class ProposalTest {
          public void pullRequestText(PullRequestText text) {
             told.add(text);
          }
+
+         @Override
+         public void approvedPullRequestText(PullRequestText text) {
+            told.add(text);
+         }
       };
       proposal.describeTo(texts);
 
       proposal.editPullRequestDescription(new PullRequestText("first", "draft"));
       proposal.editPullRequestDescription(new PullRequestText("foundry: examples", "reviewed"));
-      proposal.approve(KEEP_FILES, ALL_PASSED);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
       proposal.describeTo(texts);
 
       assertEquals(List.of(new PullRequestText("foundry: examples", "reviewed")), told);
-      assertEquals(Optional.of(new PullRequestText("foundry: examples", "reviewed")),
-            proposal.approvedSnapshot().description());
+      assertEquals(new PullRequestText("foundry: examples", "reviewed"), proposal.approvedSnapshot().description());
       assertThrows(PullRequestDescriptionFrozen.class,
             () -> proposal.editPullRequestDescription(new PullRequestText("late", "")));
-      assertEquals(CONTENT, proposal.deliveryCandidate(KEEP_FILES).proposed());
+      assertEquals(CONTENT, proposal.deliveryCandidate(KEEP_FILES, WRITER).proposed());
+   }
+
+   @Test
+   void freezesTheGeneratedDescriptionWhenNobodyEditedIt() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+
+      assertEquals(GENERATED, proposal.approvedSnapshot().description());
+   }
+
+   @Test
+   void freezesExactlyTheCandidateTheChecksRead() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      List<DeliveryCandidate> checked = new ArrayList<>();
+
+      proposal.approve(KEEP_FILES, WRITER, candidate -> {
+         checked.add(candidate);
+         return ALL_PASSED.check(candidate);
+      });
+
+      assertEquals(checked.get(0).content(), proposal.approvedSnapshot().content());
+   }
+
+   @Test
+   void refusesAReportMadeForOtherContent() {
+      Proposal proposal = submit(pending(READ_PASTRY));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      DeliveryCandidate other = new DeliveryCandidate(new DeliveryContent(CONTENT, GENERATED), Optional.empty());
+
+      assertThrows(IllegalArgumentException.class,
+            () -> proposal.approve(KEEP_FILES, WRITER, candidate -> ALL_PASSED.check(other)));
+      assertThrows(ArchiveUnavailable.class, proposal::approvedSnapshot);
    }
 
    @Test
@@ -298,6 +331,15 @@ class ProposalTest {
       });
 
       assertEquals(List.of("GET /pastry/{name} BREAKING", "GET /pastry COMPATIBLE"), changes);
+   }
+
+   /** Checks where one check finds this, every other passing. */
+   private static DeliveryChecks failing(DeliveryCheck failed, CheckFinding finding) {
+      return candidate -> candidate.report(
+            List.of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.API_EXAMPLES_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM)
+                  .stream()
+                  .map(check -> check == failed ? new CheckResult(check, List.of(finding)) : CheckResult.passed(check))
+                  .toList());
    }
 
    private static Proposal submit(ReviewItem... items) {

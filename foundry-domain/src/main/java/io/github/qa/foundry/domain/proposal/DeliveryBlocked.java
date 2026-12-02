@@ -7,14 +7,14 @@ import java.util.List;
  * failed checks and their findings.
  */
 public final class DeliveryBlocked extends RuntimeException {
-   private final List<CheckResult> failed;
+   private final transient CheckResults failed;
 
-   public DeliveryBlocked(List<CheckResult> failed) {
+   DeliveryBlocked(CheckResults failed) {
       super("DeliveryBlocked");
-      this.failed = List.copyOf(failed);
+      this.failed = failed;
    }
 
    public List<CheckResult> failed() {
-      return failed;
+      return failed.asList();
    }
 }

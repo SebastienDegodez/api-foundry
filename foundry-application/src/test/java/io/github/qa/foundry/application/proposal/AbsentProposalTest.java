@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.proposal.query.DeliveryGate;
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -19,7 +21,7 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescription;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
-import io.github.qa.foundry.application.proposal.port.DeliveryChecks;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchive;
 import io.github.qa.foundry.application.proposal.query.DownloadExamplesArchiveHandler;
@@ -70,6 +72,9 @@ class AbsentProposalTest {
    private static final DeliveryChecks NOTHING_CHECKED = candidate -> {
       throw new AssertionError("nothing is checked for an absent proposal");
    };
+   private static final DeliveryGate NOTHING_LEAVES = DeliveryGates.gate((files, rejected) -> {
+      throw new AssertionError("nothing is filtered for an absent proposal");
+   }, NOTHING_CHECKED);
 
    private static final DecisionJournal NOTHING_JOURNALED = new DecisionJournal() {
       @Override
@@ -95,16 +100,16 @@ class AbsentProposalTest {
                         .handle(new RejectItem(ABSENT, TEAM_SPACE, key, new Reviewer("Karim"),
                               new DecisionReason("doublon"))))),
             Arguments.of("ApproveProposal",
-                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED, (files, rejected) -> files,
-                        NOTHING_CHECKED).handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
+                  attempt(() -> new ApproveProposalHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_LEAVES)
+                        .handle(new ApproveProposal(ABSENT, TEAM_SPACE)))),
             Arguments.of("EditPullRequestDescription",
                   attempt(() -> new EditPullRequestDescriptionHandler(NO_PROPOSAL, NOTHING_COMMITTED)
                         .handle(new EditPullRequestDescription(ABSENT, TEAM_SPACE, "foundry: examples", "")))),
             Arguments.of("PreviewDelivery",
-                  attempt(() -> new PreviewDeliveryHandler(NO_PROPOSAL, (files, rejected) -> files, NOTHING_CHECKED)
+                  attempt(() -> new PreviewDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES)
                         .handle(new PreviewDelivery(ABSENT, TEAM_SPACE)))),
             Arguments.of("CheckDelivery",
-                  attempt(() -> new CheckDeliveryHandler(NO_PROPOSAL, (files, rejected) -> files, NOTHING_CHECKED)
+                  attempt(() -> new CheckDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES)
                         .handle(new CheckDelivery(ABSENT.value(), TEAM_SPACE)))),
             Arguments.of("RetrieveProposal", attempt(
                   () -> new RetrieveProposalHandler(NO_PROPOSAL).handle(new RetrieveProposal(ABSENT, TEAM_SPACE)))),
@@ -112,10 +117,10 @@ class AbsentProposalTest {
                   attempt(() -> new DownloadExamplesArchiveHandler(NO_PROPOSAL, files -> {
                      throw new AssertionError("nothing is packed for an absent proposal");
                   }).handle(new DownloadExamplesArchive(ABSENT, TEAM_SPACE)))),
-            Arguments.of("PreparePullRequestDescription",
-                  attempt(() -> new PreparePullRequestDescriptionHandler(NO_PROPOSAL, teamSpace -> {
+            Arguments.of("PreparePullRequestDescription", attempt(
+                  () -> new PreparePullRequestDescriptionHandler(NO_PROPOSAL, DeliveryGates.descriptions(teamSpace -> {
                      throw new AssertionError("no language is asked for an absent proposal");
-                  }).handle(new PreparePullRequestDescription(ABSENT, TEAM_SPACE)))));
+                  })).handle(new PreparePullRequestDescription(ABSENT, TEAM_SPACE)))));
    }
 
    @ParameterizedTest(name = "{0}")

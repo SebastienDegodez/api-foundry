@@ -1,8 +1,9 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
+import io.github.qa.foundry.domain.proposal.PullRequestText;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
 import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
@@ -70,12 +71,12 @@ class DeliveryIntegrityTest {
       ScriptedDeliveryChecks checks = new ScriptedDeliveryChecks();
       // Another request accepts the rejected item while the checks read the
       // candidate.
-      ApproveProposalHandler approve = new ApproveProposalHandler(proposals, proposals::save, rejectionFilter,
-            candidate -> {
+      ApproveProposalHandler approve = new ApproveProposalHandler(proposals, proposals::save,
+            DeliveryGates.gate(rejectionFilter, candidate -> {
                CheckReport report = checks.check(candidate);
                acceptItem.handle(new AcceptItem(PROPOSAL, PAYMENTS, LEAKING, CLAIRE));
                return report;
-            });
+            }));
 
       approve.handle(new ApproveProposal(PROPOSAL, PAYMENTS));
 
@@ -90,12 +91,12 @@ class DeliveryIntegrityTest {
       CountDownLatch checking = new CountDownLatch(1);
       CountDownLatch edited = new CountDownLatch(1);
       ScriptedDeliveryChecks checks = new ScriptedDeliveryChecks();
-      ApproveProposalHandler approve = new ApproveProposalHandler(proposals, proposals::save, rejectionFilter,
-            candidate -> {
+      ApproveProposalHandler approve = new ApproveProposalHandler(proposals, proposals::save,
+            DeliveryGates.gate(rejectionFilter, candidate -> {
                checking.countDown();
                await(edited);
                return checks.check(candidate);
-            });
+            }));
 
       CompletableFuture<Void> approval = CompletableFuture
             .runAsync(() -> approve.handle(new ApproveProposal(PROPOSAL, PAYMENTS)));
@@ -115,8 +116,8 @@ class DeliveryIntegrityTest {
       approval.get(5, TimeUnit.SECONDS);
 
       boolean answeredOk = edit.get(5, TimeUnit.SECONDS);
-      String frozenTitle = proposals.find(PROPOSAL, PAYMENTS).orElseThrow().approvedSnapshot().description()
-            .map(text -> text.title()).orElse("");
+      String frozenTitle = proposals.find(PROPOSAL, PAYMENTS).orElseThrow().approvedSnapshot().description().title()
+            .value();
       assertEquals(answeredOk, "Relu par Claire".equals(frozenTitle),
             "edit answered " + answeredOk + ", frozen title " + frozenTitle);
    }
@@ -127,10 +128,12 @@ class DeliveryIntegrityTest {
       acceptItem.handle(new AcceptItem(PROPOSAL, PAYMENTS, NOMINAL, CLAIRE));
       rejectItem.handle(new RejectItem(PROPOSAL, PAYMENTS, LEAKING, CLAIRE, new DecisionReason("jeton")));
 
-      new ApproveProposalHandler(proposals, proposals::save, rejectionFilter, new ScriptedDeliveryChecks())
+      new ApproveProposalHandler(proposals, proposals::save,
+            DeliveryGates.gate(rejectionFilter, new ScriptedDeliveryChecks()))
             .handle(new ApproveProposal(PROPOSAL, PAYMENTS));
 
-      assertTrue(proposals.find(PROPOSAL, PAYMENTS).orElseThrow().approvedSnapshot().description().isPresent());
+      assertEquals(new PullRequestText("Examples for API Pastry 2.0", ""), new PullRequestText(
+            proposals.find(PROPOSAL, PAYMENTS).orElseThrow().approvedSnapshot().description().title().value(), ""));
    }
 
    @Test
@@ -139,7 +142,8 @@ class DeliveryIntegrityTest {
       editDescription.handle(new EditPullRequestDescription(PROPOSAL, PAYMENTS, "Examples", "token " + TOKEN));
       rejectItem.handle(new RejectItem(PROPOSAL, PAYMENTS, LEAKING, CLAIRE, new DecisionReason("jeton")));
 
-      List<CheckVerdict> failed = new CheckDeliveryHandler(proposals, rejectionFilter, new ScriptedDeliveryChecks())
+      List<CheckVerdict> failed = new CheckDeliveryHandler(proposals,
+            DeliveryGates.gate(rejectionFilter, new ScriptedDeliveryChecks()))
             .handle(new CheckDelivery(PROPOSAL.value(), PAYMENTS)).checks().stream()
             .filter(check -> check.outcome().equals("failed")).toList();
 

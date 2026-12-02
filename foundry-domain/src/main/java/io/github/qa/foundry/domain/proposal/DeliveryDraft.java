@@ -4,21 +4,19 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What an approval would let out: the delivery candidate and the pull request
- * description a person wrote, if any (E1.10).
+ * What an approval would let out: what the submission gave and the pull request
+ * text a person wrote, if any (E1.10).
  */
-record DeliveryDraft(DeliveryCandidate candidate, Optional<PullRequestText> description) {
+record DeliveryDraft(ProposedDelivery proposed, Optional<PullRequestText> edited) {
    DeliveryDraft describedAs(PullRequestText text) {
-      return new DeliveryDraft(candidate, Optional.of(text));
+      return new DeliveryDraft(proposed, Optional.of(text));
    }
 
-   /** The candidate without the examples of the rejected items (E1.13). */
-   DeliveryCandidate delivering(RejectionFilter filter, List<ReviewItemKey> rejected) {
-      return new DeliveryCandidate(candidate.proposed().delivering(filter.withoutRejected(candidate.files(), rejected)),
-            candidate.contract());
-   }
-
-   ApprovedSnapshot snapshot(RejectionFilter filter, List<ReviewItemKey> rejected) {
-      return new ApprovedSnapshot(delivering(filter, rejected).proposed(), description);
+   /**
+    * The candidate: the files without the examples of the rejected items (E1.13)
+    * and the person's text, or the generated one when nobody edited it.
+    */
+   DeliveryCandidate candidate(RejectionFilter filter, List<ReviewItemKey> rejected, PullRequestText generated) {
+      return proposed.outgoing(filter.withoutRejected(proposed.files(), rejected), edited.orElse(generated));
    }
 }

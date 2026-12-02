@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.domain.proposal.PullRequestText;
+import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
@@ -67,7 +69,7 @@ class PullRequestDescriptionTest {
                   List.of(), List.of()));
 
       PullRequestDescription description = new PreparePullRequestDescriptionHandler(proposals,
-            teamSpace -> Language.ENGLISH)
+            DeliveryGates.descriptions(teamSpace -> Language.ENGLISH))
             .handle(new PreparePullRequestDescription(new ProposalId("proposal-1"), CLAIMS_TEAM));
 
       assertEquals(Language.ENGLISH, description.language());
@@ -90,10 +92,11 @@ class PullRequestDescriptionTest {
             new Reviewer("Claire"), new DecisionReason("doublon")));
 
       PullRequestDescription description = new PreparePullRequestDescriptionHandler(proposals,
-            teamSpace -> Language.ENGLISH)
+            DeliveryGates.descriptions(teamSpace -> Language.ENGLISH))
             .handle(new PreparePullRequestDescription(new ProposalId("proposal-1"), CLAIMS_TEAM));
-      DeliveryPreview preview = new PreviewDeliveryHandler(proposals, new LineRejectionFilter(),
-            new ScriptedDeliveryChecks()).handle(new PreviewDelivery(new ProposalId("proposal-1"), CLAIMS_TEAM));
+      DeliveryPreview preview = new PreviewDeliveryHandler(proposals,
+            DeliveryGates.gate(new LineRejectionFilter(), new ScriptedDeliveryChecks()))
+            .handle(new PreviewDelivery(new ProposalId("proposal-1"), CLAIMS_TEAM));
 
       assertEquals(2, description.itemCount());
       assertEquals(List.of(Severity.COMPATIBLE),
@@ -117,7 +120,7 @@ class PullRequestDescriptionTest {
                   List.of(new SubmittedFile("examples/claims-api-1.4.examples.yaml", "examples")), List.of(), List.of(),
                   List.of(), List.of(), Optional.of(new SubmittedFile("claims-api-1.4.yaml", "openapi"))));
 
-      assertEquals(Optional.of(new SourceContract("claims-api-1.4.yaml", "openapi")),
-            submitted.get(0).deliveryCandidate((files, rejected) -> files).contract());
+      assertEquals(Optional.of(new SourceContract("claims-api-1.4.yaml", "openapi")), submitted.get(0)
+            .deliveryCandidate(DeliveryGates.KEEP_FILES, proposal -> new PullRequestText("title", "")).contract());
    }
 }

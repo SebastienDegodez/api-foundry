@@ -2,7 +2,7 @@ package io.github.qa.foundry.application.proposal.api;
 
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
-import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
+import io.github.qa.foundry.domain.proposal.ProposedDelivery;
 import io.github.qa.foundry.domain.proposal.Severity;
 import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
@@ -45,7 +45,7 @@ public final class SubmitProposalHandler {
                   command.files().stream().map(file -> new ProposedFile(file.path(), file.content())).toList()),
             new CoverageReport(command.uncovered().stream().map(SubmitProposalHandler::gap).toList()));
       unitOfWork.commit(Proposal.submit(new ProposalId(command.proposalId()), command.teamSpaceId(),
-            new DeliveryCandidate(content,
+            new ProposedDelivery(content,
                   command.contract().map(contract -> new SourceContract(contract.path(), contract.content()))),
             command.items().stream().map(SubmitProposalHandler::pending).toList(),
             command.notices().stream().map(notice -> new Notice(notice.operation(), notice.reason())).toList(),
