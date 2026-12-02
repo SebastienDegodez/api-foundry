@@ -12,6 +12,7 @@ The detailed behaviour lives in one folder per feature:
 | [Pull request description](pull-request-description/README.md) | `PreparePullRequestDescription` (Query), `EditPullRequestDescription` | `PullRequestDescriptionEdited` | E1.10, E1.20, E1.21, §11 Langues |
 | [Delivery preview and checks](delivery-preview/README.md) | `PreviewDelivery` (Query), `CheckDelivery` (Query, open host service); `ApproveProposal` refused with `DeliveryBlocked` | none | E1.10 |
 | [Pull request delivery](pull-request-delivery/README.md) | `OpenPullRequest` (approves first when needed, refused with `DeliveryBlocked`, `ForgePermissionMissing`) | `ProposalApproved` | E1.5, E1.10 |
+| [Team folder editing](team-folder-editing/README.md) | `PreviewTeamFolderChange` (Query), `OpenTeamFolderPullRequest` (refused with `TeamFolderUnchanged` and the refusals of Team context and of the forge) | none | E5.3 |
 | [Pipeline generation](pipeline-generation/README.md) | `ReportOperationCoverage` (Query), `ExportDelivery` (Query, refused with `DeliveryBlocked`) | none | E1.6, E1.10 |
 
 Features that add fields to `SubmitProposal` and `ProposalReview` (additions only, no new command or event): [declared errors](declared-errors/README.md) (notices), [boundary values and partitions](boundary-values-and-partitions/README.md) (algorithm, coverage report), [value resolution](value-resolution/README.md) (values and notes), [Gherkin scenarios](gherkin-scenarios/README.md) (scenario), [team dictionaries](team-dictionaries/README.md) (proposal notes).

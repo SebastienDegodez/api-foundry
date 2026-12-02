@@ -24,7 +24,7 @@ Trigger: a person opening the pull request from the preview or the review. The t
 | Prior state | Domain Event | `ProposalSubmitted` | see [Submit a proposal](../proposal-review/README.md#submit-a-proposal) |
 | Trigger | Command | `OpenPullRequest` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Base: RepositoryBranch (Repository: RepositoryName (Forge, Name), Branch: BranchName)` |
 | State change | Domain Event | `ProposalApproved` | `ProposalId`, `TeamSpaceId`; only when the proposal was not approved yet |
-| Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Snapshot: ApprovedSnapshot)` |
+| Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName` |
 
 Rules:
