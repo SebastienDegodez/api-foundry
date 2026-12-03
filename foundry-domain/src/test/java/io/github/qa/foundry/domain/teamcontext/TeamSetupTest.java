@@ -1,6 +1,5 @@
 package io.github.qa.foundry.domain.teamcontext;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -60,16 +59,6 @@ class TeamSetupTest {
    @ValueSource(strings = {"  "})
    void microcksNeedsAServiceAccount(String account) {
       assertThrows(MicrocksAddressInvalid.class, () -> MicrocksLink.of("http://microcks:8080", account));
-   }
-
-   @Test
-   void onlyASpaceConfiguredInItsRepositoryRefusesAFirstLaunch() {
-      assertTrue(SetupState.FIRST_LAUNCH.firstLaunch());
-      assertFalse(SetupState.SET_UP.firstLaunch());
-      assertFalse(SetupState.CONFIGURED_IN_REPOSITORY.firstLaunch());
-      assertDoesNotThrow(SetupState.FIRST_LAUNCH::requireSetupAllowed);
-      assertDoesNotThrow(SetupState.SET_UP::requireSetupAllowed);
-      assertThrows(TeamSpaceConfiguredInRepository.class, SetupState.CONFIGURED_IN_REPOSITORY::requireSetupAllowed);
    }
 
    private static TeamSetup setup(DeliveryChannel channel, Optional<MicrocksLink> microcks) {

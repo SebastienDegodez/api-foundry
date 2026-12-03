@@ -32,6 +32,8 @@ class DeliveryPreviewJourneyIT {
    @TestHTTPResource("/")
    URL index;
 
+   // Walking skeleton of S1_Claire voit les fichiers, le diff, la raison et
+   // l'algorithme de chaque changement
    @Test
    void clairePreviewsTheDeliveryAndRewritesItsDescription() {
       // A browser of her own: the language another journey chose stays in its

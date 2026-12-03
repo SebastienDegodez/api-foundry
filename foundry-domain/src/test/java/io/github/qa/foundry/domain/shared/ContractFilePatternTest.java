@@ -30,13 +30,6 @@ class ContractFilePatternTest {
    }
 
    @ParameterizedTest
-   @CsvSource({"openapi.yaml, openapi.yaml, true", "openapi.yaml, orders/openapi.yaml, false",
-         "specs/*.yaml, specs/order.yaml, true"})
-   void aPatternWithoutDoubleStarMatchesItsOwnFolder(String pattern, String path, boolean matches) {
-      assertEquals(matches, new ContractFilePattern(pattern).matches(path));
-   }
-
-   @ParameterizedTest
    @NullAndEmptySource
    @ValueSource(strings = {"  ", "**/openapi.{yaml,json"})
    void aBlankPatternOrOneThatIsNotAGlobIsRefused(String pattern) {

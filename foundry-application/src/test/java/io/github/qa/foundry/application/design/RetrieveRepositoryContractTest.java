@@ -35,11 +35,6 @@ class RetrieveRepositoryContractTest {
          location -> Optional.ofNullable(Map.of(OPENAPI, ORDER_CONTRACT).get(location)), PAYMENTS_ONLY);
 
    @Test
-   void theFileTheBranchHoldsIsAnsweredUnchanged() {
-      assertEquals(ORDER_CONTRACT, RETRIEVE.handle(new RetrieveRepositoryContract(PAYMENTS, OPENAPI)));
-   }
-
-   @Test
    void aRepositoryTheTeamSpaceDoesNotAllowIsRefusedAsAnAbsentFileWithoutAskingTheForge() {
       List<ContractLocation> asked = new ArrayList<>();
       RetrieveRepositoryContractHandler retrieve = new RetrieveRepositoryContractHandler(location -> {

@@ -13,6 +13,8 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The HTTP resource the example editor of the Review screen asks at each
@@ -58,22 +60,17 @@ class EditedValueApiIT {
             .body("files[0].content", not(containsString("XL")));
    }
 
-   // AC-03 — Champ obligatoire vidé (FR-505): name vidé → « champ obligatoire »
-   @Test
-   void AC03_anEmptiedNameIsARequiredField() {
-      validate(generated(), "request.body.name", "", "fr").statusCode(200).body("conforms", equalTo(false))
-            .body("findings[0].reason", equalTo("RequiredField"))
-            .body("findings[0].message", equalTo("champ obligatoire"));
-   }
-
-   @Test
-   void aPriceThatIsNotANumberOrBelowTheMinimumIsRefusedWithItsReason() {
-      String proposal = generated();
-
-      validate(proposal, "request.body.price", "cheap", "en").statusCode(200)
-            .body("findings[0].reason", equalTo("WrongType")).body("findings[0].detail", equalTo("number"));
-      validate(proposal, "request.body.price", "0.001", "en").statusCode(200)
-            .body("findings[0].reason", equalTo("BelowMinimum")).body("findings[0].detail", equalTo("0.01"));
+   // AC-03 — Champ obligatoire vidé (FR-505): name vidé → « champ obligatoire »;
+   // likewise a price that is not a number or is below the minimum, with its
+   // detail
+   @ParameterizedTest
+   @CsvSource({"request.body.name, '', fr, RequiredField, message, champ obligatoire",
+         "request.body.price, cheap, en, WrongType, detail, number",
+         "request.body.price, 0.001, en, BelowMinimum, detail, 0.01"})
+   void AC03_anEmptiedNameOrAPriceOutsideItsTypeOrMinimumIsRefusedWithItsReason(String path, String value,
+         String language, String reason, String finding, String expected) {
+      validate(generated(), path, value, language).statusCode(200).body("conforms", equalTo(false))
+            .body("findings[0].reason", equalTo(reason)).body("findings[0]." + finding, equalTo(expected));
    }
 
    @Test

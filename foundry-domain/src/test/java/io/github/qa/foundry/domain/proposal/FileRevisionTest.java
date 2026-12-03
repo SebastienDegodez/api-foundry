@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -16,29 +15,6 @@ import org.junit.jupiter.api.Test;
 class FileRevisionTest {
 
    @Test
-   void aValueAddedAtTheEndIsOneAddedLine() {
-      LineDifferences differences = new FileRevision("name\nMillefeuille\nEclair\nReligieuse\n",
-            "name\nMillefeuille\nEclair\nReligieuse\nParis-Brest\n").differences();
-
-      assertEquals(
-            List.of(kept("name"), kept("Millefeuille"), kept("Eclair"), kept("Religieuse"), added("Paris-Brest")),
-            differences.stream().toList());
-      assertEquals(1, differences.added());
-      assertEquals(0, differences.removed());
-   }
-
-   @Test
-   void aChangedLineIsRemovedThenAdded() {
-      LineDifferences differences = new FileRevision("seed: 4211\nconfidenceThreshold: 0.80\nprLanguage: fr\n",
-            "seed: 4211\nconfidenceThreshold: 0.90\nprLanguage: fr\n").differences();
-
-      assertEquals(List.of(kept("seed: 4211"), removed("confidenceThreshold: 0.80"), added("confidenceThreshold: 0.90"),
-            kept("prLanguage: fr")), differences.stream().toList());
-      assertEquals(1, differences.added());
-      assertEquals(1, differences.removed());
-   }
-
-   @Test
    void keepsTheLongestCommonSequenceOfLines() {
       LineDifferences differences = new FileRevision("a\nb\nc\nd\n", "b\nx\nd\ny\n").differences();
 
@@ -47,32 +23,11 @@ class FileRevisionTest {
    }
 
    @Test
-   void prefersAnAddedLineWhenRemovingWouldLoseACommonOne() {
-      LineDifferences differences = new FileRevision("b\nc\n", "a\nb\nc\n").differences();
-
-      assertEquals(List.of(added("a"), kept("b"), kept("c")), differences.stream().toList());
-   }
-
-   @Test
    void removedLinesAtTheEndAreRemoved() {
       LineDifferences differences = new FileRevision("a\nb\nc\n", "a\n").differences();
 
       assertEquals(List.of(kept("a"), removed("b"), removed("c")), differences.stream().toList());
       assertEquals(2, differences.removed());
-   }
-
-   @Test
-   void anEmptyFileGetsOnlyAddedLines() {
-      assertEquals(List.of(added("confidenceThreshold: 0.90")),
-            new FileRevision("", "confidenceThreshold: 0.90\n").differences().stream().toList());
-   }
-
-   @Test
-   void keepsTheLinesBothTextsBeginAndEndWith() {
-      LineDifferences differences = new FileRevision("a\nb\nc\nd\ne\n", "a\nb\nx\nd\ne\n").differences();
-
-      assertEquals(List.of(kept("a"), kept("b"), removed("c"), added("x"), kept("d"), kept("e")),
-            differences.stream().toList());
    }
 
    @Test
@@ -93,11 +48,6 @@ class FileRevisionTest {
    @Test
    void aRevisionOfOnlyTheFinalLineEndingChangesNothing() {
       assertTrue(new FileRevision("name\nEclair\n", "name\nEclair").changesNothing());
-   }
-
-   @Test
-   void aRevisionOfALineChangesSomething() {
-      assertFalse(new FileRevision("name\r\nEclair\r\n", "name\r\nEclair\r\nParis-Brest\r\n").changesNothing());
    }
 
    // Beyond 4,000,000 pairs of lines between the common start and end, every

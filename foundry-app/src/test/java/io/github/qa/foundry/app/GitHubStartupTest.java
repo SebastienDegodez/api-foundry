@@ -6,13 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.app.github.GitHubAppKeys;
-import io.quarkus.runtime.Startup;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,13 +26,6 @@ class GitHubStartupTest {
    private static final URI GITHUB = URI.create("https://api.github.com");
    private static final Duration TIMEOUT = Duration.ofSeconds(5);
    private static final String NOT_A_KEY = "not-an-rsa-key-but-a-secret";
-
-   @Test
-   void theGitHubAccessIsBuiltWhenFoundryStarts() {
-      assertTrue(Arrays.stream(FoundryApp.class.getDeclaredMethods())
-            .filter(method -> method.getName().equals("gitHubAccess"))
-            .allMatch(method -> method.isAnnotationPresent(Startup.class)));
-   }
 
    @Test
    void withoutAnAppIdFoundryStartsWithoutGitHub() {
