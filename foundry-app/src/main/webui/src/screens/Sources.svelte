@@ -103,10 +103,14 @@
       <form id="har-import" class="har" onsubmit={importFile}>
         <p class="har-intro">{label('ui.sources.har.intro')}</p>
         <p id="har-masking" class="masking" role="note">{label('ui.sources.har.masking')}</p>
-        <label class="har-file">{label('ui.sources.har.file')}
-          <input id="har-file" type="file" accept=".har,.json,.gz,application/json"
-            onchange={event => { harFile = event.currentTarget.files?.[0] ?? null; harImported = null; }} />
-        </label>
+        <span class="har-file">{label('ui.sources.har.file')}</span>
+        <span class="har-pick">
+          <label class="secondary pick">{label('ui.sources.har.choose')}
+            <input id="har-file" type="file" accept=".har,.json,.gz,application/json"
+              onchange={event => { harFile = event.currentTarget.files?.[0] ?? null; harImported = null; }} />
+          </label>
+          <code id="har-name">{harFile?.name ?? label('ui.sources.har.none')}</code>
+        </span>
         <button type="submit" class="primary" disabled={!harFile || harImporting}>
           {harImporting ? label('ui.sources.har.importing') : label('ui.sources.har.import')}</button>
         {#if harImported}
@@ -370,13 +374,36 @@
     padding-left: 0.6em;
   }
   .har-file {
-    display: grid;
-    gap: 0.25em;
     font-size: 0.9em;
   }
-  .har-file input {
-    font: inherit;
+  .har-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
     max-width: 100%;
+  }
+  .pick {
+    display: inline-block;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0.4em 0.9em;
+    cursor: pointer;
+  }
+  .pick:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .pick input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  #har-name {
+    color: var(--muted);
+    overflow-wrap: anywhere;
   }
   .configuration {
     margin: 0.75em 0 0;
