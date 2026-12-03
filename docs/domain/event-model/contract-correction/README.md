@@ -1,0 +1,125 @@
+# Contract correction
+
+A contract owner asks Foundry for the corrected version of a contract it audited (E1.9): Foundry proposes a patch that changes only the lines its findings point to and keeps every other line as written, `$ref`, YAML comments and `x-*` extensions included (E1.15). She previews the diff and the reason of each change, then opens the pull request into the team's repository: the primary source is the only one Foundry changes, and only through a pull request a person opens (E2.4, principle 1 of the PRD).
+
+Contexts: [Contract governance](../contract.md) (the corrections), [Test design](../design.md) (the contract as its source holds it now), [Team context](../teamcontext.md) (the repositories a team space may reach), [Proposal and decision](../proposal.md) (the preview and the pull request). Tactical design: [contract.md](../../../architecture/contract.md) § Corrections, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.9, E1.15, E2.4, E1.5, §11 Isolation, §19 (Audit des contrats, zone 4; Prévisualisation avant PR, zone 3).
+
+```mermaid
+timeline
+  title Contract correction
+  section Command
+    CorrectContract : Query of the open host service of Contract governance, raises no event
+    PreviewContractCorrection : Query, raises no event
+    OpenContractCorrectionPullRequest : opens the pull request of the corrected contract
+  section Event
+    none : the pull request is the record of the correction
+  section Read Model
+    ContractCorrection : the current and corrected text, one correction per finding
+    ContractCorrectionPreview : the file, its diff, why each change, the pull request text
+    OpenedPullRequest : the pull request address and its branch
+```
+
+## Read a contract of the team space
+
+Context: Test design. Trigger: Contract governance, before it corrects a contract it audited, through the open host service `application.design.api`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveTeamContract` | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
+| Outcome | Read Model | `LocatedTeamContract` (optional) | `Contract: TeamContract` (`Source`, `Artifact`, `Content`), `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
+
+Rules:
+
+- Microcks: the contract Microcks holds for that API now, when Microcks still names it with that artifact.
+- Git: the file at that path on the branch `main` of the team's repository, only when an administrator bound that repository to the team space (`foundry.github.team-bindings`, deny by default, §11 Isolation) and the team's contract pattern matches the path. Any other read is none, so another team's repository is never asked.
+- None when the source no longer holds it, or does not answer.
+
+## Correct an audited contract
+
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `application.contract.api`, when a person asks for the corrected version (zone 4 of the Audit screen).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `CorrectContract` | `TeamSpaceId: TeamSpaceId`, `Contract: text` (its key, `git:openapi.yaml`) |
+| Reads | Query | `RetrieveContractAudit` | the last audit of that key: its findings |
+| Reads | Query | `RetrieveTeamContract` | the contract as its source holds it now |
+| Outcome | Read Model | `ContractCorrection` | `Contract: text`, `Api: ApiIdentity`, `Source: text`, `Path: text` (the artifact), `Branch: RepositoryBranch?`, `Current: text`, `Revised: text`, `Corrections: list of FindingCorrectionView` (`Rule: text`, `Citation: text` — `audit.references v1` —, `Arguments: list of text`, `Site: text`, `Line: number`, `Outcome: text`, `Correction: text`) |
+
+Rules:
+
+- One correction per finding of the last audit, in the order of the findings. Its outcome:
+  - `corrected` — `audit.references v1`: the reference is replaced by the one component of the same kind (`#/components/schemas/…`) whose name is closest to it, at most two letters away (`Adress` → `Address`); `Correction` is the new reference. `audit.error-responses v1`: a response `400` with the description `Bad request` is added at the end of the operation's responses; `Correction` is `400`.
+  - `no-close-component` — no component of the reference's kind is at most two letters away, or two are equally close: Foundry does not guess.
+  - `layout-not-supported` — the place to change is not written in block YAML (a JSON contract, a flow mapping `{…}`): the response cannot be added without rewriting other lines.
+  - `contract-changed` — the contract no longer holds what the audit saw at that place (the reference, or the operation without client error response, at that line): it changed since the audit.
+  - `rule-not-corrected` — `audit.examples v1` and `audit.naming v1` are never corrected automatically: examples are designed by a generation, and renaming a field changes the contract for its consumers (E1.14).
+- The patch is applied to the original text, never re-serialised: a reference is replaced inside its own value, a response is inserted as new lines with the indentation and key quotes of its sibling responses. Every other line is kept byte for byte, so `$ref`, comments and `x-*` extensions are unchanged, and the line endings and the final line ending of the file are kept (E1.15).
+- The same audit and the same contract give the same correction (E1.9).
+- Nothing is written, nothing is recorded.
+
+Refusals (none changes state):
+
+- `ContractAuditNotFound`: no audit of that key in the caller's team space (§11 Isolation). HTTP 404.
+- `ContractNoLongerFound`: the source no longer holds the contract, or does not answer. HTTP 404, « run the audit again ».
+- `ContractNotReadable`: the contract as it is now cannot be read (same rules as the audit). HTTP 422.
+
+Observed: `ContractCorrection.Revised` against `.Current`, line by line; `.Corrections[].Outcome` and `.Correction`.
+
+## Preview the correction
+
+Context: Proposal and decision. Trigger: a person clicks « Preview diff and open PR » (zone 4 of the Audit screen).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `PreviewContractCorrection` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
+| Then | Query | `CorrectContract` | to Contract governance |
+| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text` |
+
+Rules:
+
+- The diff is the line difference between the current and the corrected text ([team folder editing](../team-folder-editing/README.md#preview-the-pull-request-of-a-change)): a reference corrected is one line removed and one added; a response added is its lines added, nothing removed.
+- `Deliverable` is yes only for a contract of the team's repository (`git`) that the team space allows (`repositories` of `.foundry/config.yaml`, `RepositoryAccess`) and of which at least one finding is corrected: only the primary source is changed (E2.4), and Foundry never writes to Microcks. A contract read in Microcks is previewed and its corrected text can be downloaded.
+- The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the corrected text>`: the same correction always proposes the same branch, so it opens one pull request at most. Empty when nothing is corrected.
+- Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then who asked for it.
+- Nothing is written anywhere.
+
+Refusals: those of `CorrectContract`.
+
+Observed: `ContractCorrectionPreview.AddedLines`, `.RemovedLines`, `.Diff`, `.Deliverable`, `.Branch`, `.Title`, `.Body`.
+
+## Open the pull request of the correction
+
+Context: Proposal and decision. Trigger: the person opens the pull request from the preview (« Open PR on GitHub »).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `OpenContractCorrectionPullRequest` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
+| Then | Query | `CorrectContract` | to Contract governance, again |
+| Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: the contract's repository and branch main, Head: the branch of the preview), Change: PullRequestChange (Files: the one corrected file at its path, expecting the base to hold the current text; Description: the title and body of the preview))` |
+| Outcome | Read Model | `OpenedPullRequest` | `Address: text`, `Branch: BranchName` |
+
+Rules:
+
+- The base is the repository and branch the contract was read from: the person does not choose another, so the correction lands only on the primary source (E2.4).
+- §11 Isolation: the repository must be bound to the team space by an administrator (checked when the contract is read) and allowed by its configuration (`RepositoryAccess`), else `ForgeRepositoryNotFound` before the forge is asked.
+- The contract is read and corrected again: the pull request holds what the preview showed as long as nothing changed meanwhile.
+- The base must hold the contract as Foundry read it (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
+- One file, one commit on its own branch; forge rights, branch rules and refusals are those of [pull request delivery](../pull-request-delivery/README.md).
+- No event: Foundry remembers nothing of the correction; the pull request is its record, and its merge changes the contract the next audit reads.
+
+Refusals (none writes anything):
+
+- `ContractNotInRepository`: the contract was read in Microcks: Foundry changes only the primary source, a repository, through a pull request. HTTP 409.
+- `ContractCorrectionEmpty`: no finding of the contract is corrected. HTTP 409.
+- Those of `CorrectContract`, of `RepositoryAccess` and of the forge.
+
+Observed: `OpenedPullRequest.Address` and `.Branch`; on the forge, the one file at its path with the corrected text, the commit message (the title), the branch and the pull request; on a refusal, no write sent to the forge.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Read a contract of the team space | #26 (the correction applies to the primary source only) |
+| Correct an audited contract | #26 AC-01, AC-02, AC-03 |
+| Preview the correction | #26 AC-01 (zone 4 of the Audit mock-up, zone 3 of the pull request preview) |
+| Open the pull request of the correction | #26 (delivery on the primary source only) |
