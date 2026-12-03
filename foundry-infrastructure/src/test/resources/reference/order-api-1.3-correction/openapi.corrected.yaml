@@ -1,0 +1,77 @@
+# Order API 1.3, owned by the payments team.
+# Keep these comments: they document the contract for its consumers.
+openapi: 3.0.3
+info:
+  title: Order API
+  version: "1.3"
+paths:
+  /orders:
+    # Creating an order reserves the stock.
+    post:
+      operationId: createOrder
+      x-microcks-operation:
+        delay: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customerId:
+                  $ref: 'common.yaml#/components/schemas/CustomerId'
+                shippingAddress:
+                  $ref: '#/components/schemas/Address' # where the parcel goes
+      responses:
+        '201':
+          description: Order created # with its number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                created:
+                  value:
+                    orderId: O-2001
+                    status: PLACED
+        '400':
+          description: Bad request
+  /orders/{orderId}:
+    get:
+      operationId: readOrder
+      parameters:
+        - $ref: 'common.yaml#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                placed:
+                  value:
+                    orderId: O-2001
+                    status: PLACED
+        '404':
+          $ref: 'common.yaml#/components/responses/NotFound'
+        # 410 when the order was archived.
+        '410':
+          $ref: 'common.yaml#/components/responses/Gone'
+components:
+  schemas:
+    # The postal address of a customer.
+    Address:
+      type: object
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+    Order:
+      type: object
+      properties:
+        orderId:
+          type: string
+        status:
+          type: string
