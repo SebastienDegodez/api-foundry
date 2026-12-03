@@ -1,9 +1,12 @@
 package io.github.qa.foundry.app;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.quarkus.runtime.Startup;
+import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -17,8 +20,10 @@ class ConnectorsStartupTest {
    @ParameterizedTest
    @ValueSource(strings = {"gitHubAccess", "azureDevOpsAccess", "microcksContracts"})
    void eachConnectorIsBuiltWhenFoundryStarts(String producer) {
-      assertTrue(
-            Arrays.stream(FoundryApp.class.getDeclaredMethods()).filter(method -> method.getName().equals(producer))
-                  .allMatch(method -> method.isAnnotationPresent(Startup.class)));
+      List<Method> producers = Arrays.stream(FoundryApp.class.getDeclaredMethods())
+            .filter(method -> method.getName().equals(producer)).toList();
+
+      assertFalse(producers.isEmpty());
+      assertTrue(producers.stream().allMatch(method -> method.isAnnotationPresent(Startup.class)));
    }
 }

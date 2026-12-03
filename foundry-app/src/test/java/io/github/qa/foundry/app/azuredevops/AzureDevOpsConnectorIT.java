@@ -264,7 +264,7 @@ class AzureDevOpsConnectorIT {
       assertThrows(ForgeUnavailable.class, () -> pullRequests().open(delivery(MAIN, "1a2b3c4d", otherBody)));
    }
 
-   // AC-04 — the missing right is named, nothing is written
+   // AC-04 — the missing right is named, no branch is left behind
    @Test
    void namesTheMissingRightOfATokenThatMayNeitherEvaluateNorWriteWithoutLeavingABranch() {
       long before = AzureDevOpsSimulation.settledCalls();

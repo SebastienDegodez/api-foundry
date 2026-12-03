@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import io.github.qa.foundry.application.feature.decisionjournal.FixedDecisionClock;
 import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
 import io.github.qa.foundry.application.feature.decisionjournal.LineRejectionFilter;
-import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
 import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
@@ -29,10 +28,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * The two queries of a pipeline generation on what a proposal would let out
- * (E1.6, E1.13): the coverage per operation leaves out a rejected item and
- * keeps an operation no item covers; the export leaves out the examples of a
- * rejected item, is not blocked by a flag, and freezes nothing.
+ * The coverage query of a pipeline generation on what a proposal would let out
+ * (E1.6, E1.13): it leaves out a rejected item and keeps an operation no item
+ * covers.
  */
 class PipelineQueriesTest {
    private static final ProposalId PROPOSAL = new ProposalId("proposal-pipeline-queries");
@@ -44,8 +42,6 @@ class PipelineQueriesTest {
    private static final ReviewItemKey REJECTED = new ReviewItemKey(DELETE, new ItemName("declared-error-404"));
 
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
-   private final LineRejectionFilter rejectionFilter = new LineRejectionFilter();
-   private final ScriptedDeliveryChecks checks = new ScriptedDeliveryChecks();
 
    @Test
    void theCoverageListsTheTechniquesOfTheItemsThatWouldLeaveForEachOperationGiven() {

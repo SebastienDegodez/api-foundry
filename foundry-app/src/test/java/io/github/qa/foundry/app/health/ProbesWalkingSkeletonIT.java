@@ -14,8 +14,6 @@ import org.junit.jupiter.api.Test;
  */
 @QuarkusTest
 class ProbesWalkingSkeletonIT {
-   // Walking skeleton of S1_Nadia installe Foundry par le chart et l'IHM répond
-   // par l'ingress
    // Kubernetes calls the probes without any token (story #32 keeps them public)
    @Test
    void theProbesAnswerWithoutAnIdentityWhileThePageRequiresOne() {

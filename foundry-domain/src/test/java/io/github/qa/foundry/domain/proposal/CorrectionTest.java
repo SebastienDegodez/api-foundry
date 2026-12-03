@@ -7,12 +7,10 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * A correction replaces the one value it names, whose origin becomes the
- * reviewer, and leaves every other value of the item as it is (E5.1).
+ * A correction names the path of the value it replaces and a value that is not
+ * blank (E5.1).
  */
 class CorrectionTest {
-   private final Correction correction = new Correction("request.body.price", "0.10");
-
    @ParameterizedTest
    @NullAndEmptySource
    @ValueSource(strings = " ")
