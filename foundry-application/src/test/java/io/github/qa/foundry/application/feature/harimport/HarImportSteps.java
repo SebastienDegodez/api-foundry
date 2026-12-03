@@ -32,6 +32,18 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.ServedHosts;
+import io.github.qa.foundry.application.design.api.ServedHostNames;
+import io.github.qa.foundry.application.design.command.ProposeTrafficExamples;
+import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
+import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
+import io.github.qa.foundry.application.feature.trafficreception.CandidatesEchoWriter;
+import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.traffic.port.ContractSourcesUnreachable;
+import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import java.util.Optional;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +64,7 @@ import java.util.function.Supplier;
 public class HarImportSteps {
    private static final TeamSpaceId PAYMENTS_TEAM = new TeamSpaceId("payments-team");
    private static final TeamSpaceId CLAIMS_TEAM = new TeamSpaceId("claims-team");
+   private static final TeamSpaceId BAKERY_TEAM = new TeamSpaceId("bakery-team");
    private static final ApiIdentity API_PASTRY = ApiIdentity.of("API Pastry", "2.0");
    private static final ContractDocument PASTRY_CONTRACT = new ContractDocument("API Pastry-2.0.yaml",
          "contrat API Pastry 2.0 de Microcks");
@@ -67,12 +80,14 @@ public class HarImportSteps {
          contracts);
    private final ListServedHostsHandler listServedHosts = new ListServedHostsHandler(teamContracts, servers);
    private final ImportHarFileHandler importHarFile = new ImportHarFileHandler(recordings,
-         teamSpace -> ServedHosts.named(listServedHosts.handle(new ListServedHosts(teamSpace)).hosts()), traffic,
-         traffic, traffic);
+         teamSpace -> servedHosts(listServedHosts.handle(new ListServedHosts(teamSpace))), traffic, traffic, traffic);
    private final ListObservedExchangesHandler listObservedExchanges = new ListObservedExchangesHandler(traffic, traffic,
          traffic);
    private final TrafficCandidates trafficCandidates = new TrafficCandidates(teamContracts, contractReader,
          listObservedExchanges);
+   private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
+         trafficCandidates, new CandidatesEchoWriter(),
+         new SubmitProposalHandler(new InMemoryProposalRepository()::save));
 
    private RecordedSession session;
    private Supplier<HarImportReport> importing;
@@ -90,6 +105,17 @@ public class HarImportSteps {
       servers.serveNowhere(PASTRY_CONTRACT.name());
    }
 
+   @Given("API Pastry 2.0 est importée dans Microcks depuis le dépôt « {word} », que l'administrateur lie à bakery-team")
+   public void apiPastryImportedFromBakery(String repository) {
+      contracts.importFrom(API_PASTRY, new RepositoryName(Forge.GITHUB, repository));
+      contracts.bind(BAKERY_TEAM, new RepositoryScope(Forge.GITHUB, repository));
+   }
+
+   @Given("Microcks ne répond plus à Foundry")
+   public void microcksNoLongerAnswers() {
+      contracts.stopMicrocks();
+   }
+
    @Given("le HAR « {word} » de {int} requêtes : {int} « GET \\/pastry\\/Millefeuille » vers « {word} », statut {int}, corps de réponse « {} », et {int} « GET \\/assets\\/app.js » vers « {word} »")
    public void theRecordedSession(String file, int requests, int pastryCalls, String pastryHost, int status,
          String body, int assetCalls, String assetHost) {
@@ -105,6 +131,11 @@ public class HarImportSteps {
    @Given("{int} réponse de « {word} » porte l'en-tête « {word}: {}»")
    public void aResponseCarriesTheHeader(int responses, String file, String header, String value) {
       session = session.withResponseHeader(responses, header, value.strip());
+   }
+
+   @Given("{int} requêtes de « {word} » visent « {}»")
+   public void requestsAimAt(int requests, String file, String target) {
+      session = session.withTarget(requests, target.strip());
    }
 
    @When("Claire importe « {word} » dans l'espace de payments-team")
@@ -160,6 +191,35 @@ public class HarImportSteps {
             refusal::getMessage);
    }
 
+   @Then("l'import est refusé : le paramètre d'URL « {word} » est à masquer")
+   public void theImportIsRefusedForTheQueryParameter(String parameter) {
+      HarCarriesCredentials refusal = assertThrows(HarCarriesCredentials.class, importing::get);
+      assertEquals(List.of(List.of(), List.of(parameter)), List.of(refusal.headers(), refusal.queryParameters()));
+      assertTrue(!refusal.getMessage().contains("9f86d081884c7d65"), refusal::getMessage);
+   }
+
+   @Then("l'import est refusé : les contrats de « {word} » n'ont pas pu être lus")
+   public void theImportIsRefusedForAnUnreachableSource(String source) {
+      ContractSourcesUnreachable refusal = assertThrows(ContractSourcesUnreachable.class, importing::get);
+      assertEquals(List.of(source), refusal.sources());
+   }
+
+   @Then("aucun échange importé de payments-team ne porte le paramètre d'URL « {word} », les autres paramètres restent")
+   public void noImportedExchangeCarriesTheQueryParameter(String parameter) {
+      List<ObservedExchange> exchanges = exchangesOf(PAYMENTS_TEAM);
+      assertEquals(List.of(Optional.of("lang=fr"), Optional.of("lang=fr")),
+            exchanges.stream().map(ObservedExchange::query).filter(Optional::isPresent).toList(), exchanges::toString);
+      assertTrue(exchanges.stream().noneMatch(exchange -> exchange.query().orElse("").contains(parameter)),
+            exchanges::toString);
+   }
+
+   @Then("proposer les exemples d'API Pastry 2.0 depuis payments-team est refusé : elle appartient à bakery-team")
+   public void proposingIsRefusedOwnedByBakery() {
+      ApiOwnedByAnotherTeam refusal = assertThrows(ApiOwnedByAnotherTeam.class, () -> proposeTrafficExamples
+            .handle(new ProposeTrafficExamples("traffic-api-pastry", PAYMENTS_TEAM, API_PASTRY)));
+      assertEquals(List.of(API_PASTRY, List.of(BAKERY_TEAM)), List.of(refusal.api(), refusal.owner().teams()));
+   }
+
    @Then("aucun échange importé de payments-team ne porte l'en-tête « {word} »")
    public void noImportedExchangeCarriesTheHeader(String header) {
       List<ObservedExchange> exchanges = exchangesOf(PAYMENTS_TEAM);
@@ -179,6 +239,13 @@ public class HarImportSteps {
             Map.of(operation, pastry.examples().stream().filter(
                   example -> example.operation().equals(operation) && example.technique().text().equals("traffic"))
                   .count()));
+   }
+
+   private static ServedHosts servedHosts(ServedHostNames names) {
+      if (!names.unreached().isEmpty()) {
+         throw new ContractSourcesUnreachable(names.unreached());
+      }
+      return ServedHosts.named(names.hosts());
    }
 
    private List<ObservedExchange> exchangesOf(TeamSpaceId teamSpace) {

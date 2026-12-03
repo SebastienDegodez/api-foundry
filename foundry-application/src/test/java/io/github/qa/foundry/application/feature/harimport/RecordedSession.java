@@ -74,6 +74,23 @@ record RecordedSession(List<RecordedCall> calls) {
       return new RecordedSession(changed);
    }
 
+   /** The first calls, their request aimed at that target instead of its own. */
+   RecordedSession withTarget(int count, String target) {
+      List<RecordedCall> changed = new ArrayList<>(calls);
+      String[] pathAndQuery = target.split("\\?", 2);
+      RequestTarget requestTarget = new RequestTarget(pathAndQuery[0],
+            Optional.of(pathAndQuery).filter(parts -> parts.length == 2).map(parts -> parts[1]));
+      IntStream.range(0, count).forEach(index -> {
+         Exchange exchange = changed.get(index).exchange();
+         ExchangeRequest request = exchange.request();
+         changed.set(index,
+               new RecordedCall(changed.get(index).host(), new Exchange(
+                     new ExchangeRequest(new RequestLine(request.line().method(), requestTarget), request.message()),
+                     exchange.response())));
+      });
+      return new RecordedSession(changed);
+   }
+
    private static HttpMessage with(HttpMessage message, String name, String value) {
       TreeMap<String, String> headers = new TreeMap<>(message.headers().values());
       headers.put(name.toLowerCase(Locale.ROOT), value);

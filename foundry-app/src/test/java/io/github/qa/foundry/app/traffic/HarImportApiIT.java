@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
+import io.github.qa.foundry.app.shared.MicrocksHolder;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -70,6 +71,42 @@ class HarImportApiIT {
             .statusCode(422).body("message", containsString("authorization"));
    }
 
+   // AC-03 — Données sensibles refusées, dans l'URL aussi
+   @Test
+   void AC03_aHarCarryingAnApiKeyInItsUrlIsRefusedNamingTheQueryParameterAndAMaskedOneIsDropped() {
+      int before = exchanges();
+
+      importing(pastryCall("Tartelette", "lang=fr&api_key=9f86d081884c7d65")).then().statusCode(422)
+            .body("reason", equalTo("HarCarriesCredentials"))
+            .body("message", containsString("the query parameter api_key"))
+            .body("message", not(containsString("9f86d081884c7d65")));
+      given().header("Accept-Language", "fr").contentType("application/octet-stream")
+            .body(pastryCall("Tartelette", "lang=fr&api_key=9f86d081884c7d65")).post(HAR).then().statusCode(422)
+            .body("message", containsString("le paramètre de requête api_key"));
+      assertEquals(before, exchanges());
+
+      importing(pastryCall("Tartelette", "lang=fr&api_key=REDACTED")).then().statusCode(200).body("exchanges",
+            equalTo(1));
+      given().get("/api/traffic/exchanges").then().statusCode(200)
+            .body("find { it.path == '/pastry/Tartelette' }.query", equalTo("lang=fr"));
+   }
+
+   @Test
+   void whenMicrocksDoesNotAnswerTheImportIsRefusedWith503InsteadOfIgnoringEveryCall() throws IOException {
+      int before = exchanges();
+      MicrocksHolder.pause();
+      try {
+         importing(bytes(HarImportSources.SESSION)).then().statusCode(503).header("Retry-After", "30")
+               .body("reason", equalTo("HarContractSourcesUnreachable")).body("message", containsString("microcks"));
+         given().header("Accept-Language", "fr").contentType("application/octet-stream")
+               .body(bytes(HarImportSources.SESSION)).post(HAR).then().statusCode(503)
+               .body("message", containsString("n'ont pas pu être lus"));
+      } finally {
+         MicrocksHolder.resume();
+      }
+      assertEquals(before, exchanges());
+   }
+
    @Test
    void aGzipHarIsReadAndADecompressionBombIsRefused() throws IOException {
       int before = exchanges();
@@ -106,6 +143,13 @@ class HarImportApiIT {
 
       importing(har.getBytes(StandardCharsets.UTF_8)).then().statusCode(200).body("exchanges", equalTo(1))
             .body("incomplete", equalTo(1));
+   }
+
+   private static byte[] pastryCall(String name, String query) {
+      return ("{\"log\":{\"entries\":[{\"request\":{\"method\":\"GET\",\"url\":"
+            + "\"http://api-pastry.preprod.local:8080/pastry/" + name + "?" + query + "\",\"headers\":[]},"
+            + "\"response\":{\"status\":200,\"headers\":[],\"content\":{\"mimeType\":\"application/json\","
+            + "\"text\":\"{}\"}}}]}}").getBytes(StandardCharsets.UTF_8);
    }
 
    private static Response importing(byte[] file) {

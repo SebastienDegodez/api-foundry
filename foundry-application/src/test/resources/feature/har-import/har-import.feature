@@ -63,3 +63,31 @@ Feature: Importer un fichier HAR comme trafic
     When Claire importe « pastry-session.har » dans l'espace de payments-team
     Then le rapport d'import compte 0 échanges ajoutés et 24 requêtes ignorées
     And payments-team ne voit aucun échange importé
+
+  @AC-03 @error-case
+  Scenario: S8_Une clé d'API non masquée dans l'URL refuse l'import et le message nomme le paramètre à masquer
+    Given 2 requêtes de « pastry-session.har » visent « /pastry/Millefeuille?api_key=9f86d081884c7d65 »
+    When Claire importe « pastry-session.har » dans l'espace de payments-team
+    Then l'import est refusé : le paramètre d'URL « api_key » est à masquer
+    And payments-team ne voit aucun échange importé
+
+  @AC-03 @edge-case
+  Scenario: S9_Une clé d'API masquée dans l'URL est acceptée, puis retirée de l'échange gardé
+    Given 2 requêtes de « pastry-session.har » visent « /pastry/Millefeuille?lang=fr&api_key=REDACTED »
+    When Claire importe « pastry-session.har » dans l'espace de payments-team
+    Then le rapport d'import compte 18 échanges ajoutés
+    And aucun échange importé de payments-team ne porte le paramètre d'URL « api_key », les autres paramètres restent
+
+  @error-case
+  Scenario: S10_Quand Microcks ne répond plus, l'import est refusé plutôt que de tout ignorer, et rien n'est gardé
+    Given Microcks ne répond plus à Foundry
+    When Claire importe « pastry-session.har » dans l'espace de payments-team
+    Then l'import est refusé : les contrats de « microcks » n'ont pas pu être lus
+    And payments-team ne voit aucun échange importé
+
+  @AC-01 @edge-case
+  Scenario: S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée
+    Given API Pastry 2.0 est importée dans Microcks depuis le dépôt « bakery/api-pastry », que l'administrateur lie à bakery-team
+    When Claire importe « pastry-session.har » dans l'espace de payments-team
+    Then API Pastry 2.0 a 18 candidats de la technique traffic pour « GET /pastry/{name} »
+    And proposer les exemples d'API Pastry 2.0 depuis payments-team est refusé : elle appartient à bakery-team
