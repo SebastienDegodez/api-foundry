@@ -10,3 +10,9 @@ repositories:
     - contoso/Payments/order-api
     - contoso/Payments/order-api-read-only
     - contoso/Payments/unknown-api
+# Traffic this team exports to Foundry (E2.2, E2.7): its body aliases, its retention in days.
+traffic:
+  bodyAliases:
+    response:
+      - response_body
+  retentionDays: 7
