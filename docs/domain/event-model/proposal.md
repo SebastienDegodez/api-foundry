@@ -13,6 +13,7 @@ The detailed behaviour lives in one folder per feature:
 | [Delivery preview and checks](delivery-preview/README.md) | `PreviewDelivery` (Query), `CheckDelivery` (Query, open host service); `ApproveProposal` refused with `DeliveryBlocked` | none | E1.10 |
 | [Pull request delivery](pull-request-delivery/README.md) | `OpenPullRequest` (approves first when needed, refused with `DeliveryBlocked`, `ForgePermissionMissing`) | `ProposalApproved` | E1.5, E1.10 |
 | [Team folder editing](team-folder-editing/README.md) | `PreviewTeamFolderChange` (Query), `OpenTeamFolderPullRequest` (refused with `TeamFolderUnchanged` and the refusals of Team context and of the forge) | none | E5.3 |
+| [Contract correction](contract-correction/README.md) | `PreviewContractCorrection` (Query), `OpenContractCorrectionPullRequest` (refused with `ContractNotInRepository`, `ContractCorrectionOutdated`, `ContractCorrectionEmpty` and the refusals of the forge) | none | E1.9, E1.15, E2.4 |
 | [Pipeline generation](pipeline-generation/README.md) | `ReportOperationCoverage` (Query), `ExportDelivery` (Query, refused with `DeliveryBlocked`) | none | E1.6, E1.10 |
 | [Coverage by operation and technique](coverage/README.md) | `RetrieveSourceContract` (Query), `ReportOperationCoverage` (Query), `ReportScenarioTraces` (Query) | none | E5.2 |
 | [Foundry inside Microcks](microcks-integration/README.md) | `SummarizeOpenProposals` (Query) | none | E5.6 |

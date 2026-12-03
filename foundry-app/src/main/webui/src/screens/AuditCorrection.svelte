@@ -1,0 +1,351 @@
+<script>
+  // The preview of a contract correction before its pull request (PRD §19,
+  // Prévisualisation avant PR, zones 1 to 4; E1.9, E1.15): the header with
+  // Back, the download of the corrected contract and « Open PR » (1), the one
+  // file (2), its diff cut into hunks and why each change (3), the pull request
+  // title and description (4). The pull request opens only on the repository
+  // the contract was read from, its primary source (E2.4); a contract read in
+  // Microcks is downloaded instead. Every figure comes from the HTTP resources.
+  import { forgeName } from '../lib/context.js';
+  import { correctedFileName, correctionPullRequestPath, hunkLine, hunks, proposedBy, reason }
+    from '../lib/correction.js';
+
+  let { api, label, labels, preview, onBack } = $props();
+
+  let opened = $state(null);
+  let refused = $state('');
+  let opening = $state(false);
+
+  let cut = $derived(hunks(preview.diff));
+  let reasons = $derived(preview.corrections.map(correction => reason(label, labels, correction)));
+  let forge = $derived(preview.target.forge ? forgeName(preview.target.forge) : '');
+
+  async function open() {
+    opening = true;
+    try {
+      opened = await api.post(correctionPullRequestPath(preview.contract, preview.digest), {});
+      refused = '';
+    } catch (error) {
+      refused = error.message;
+    } finally {
+      opening = false;
+    }
+  }
+
+  function download() {
+    const href = URL.createObjectURL(new Blob([preview.revised], { type: 'application/yaml' }));
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = correctedFileName(preview.path);
+    link.click();
+    URL.revokeObjectURL(href);
+  }
+</script>
+
+<section id="correction" class="correction" aria-labelledby="correction-heading">
+  <nav class="crumbs" aria-label={label('ui.preview.crumbs')}>
+    <button type="button" class="link" onclick={onBack}>{label('ui.tab.audit')}</button> / {label('ui.preview.proposed')}
+  </nav>
+  <div class="zone-header">
+    <div>
+      <h2 id="correction-heading">{label('ui.correction.heading')}</h2>
+      <p>{label('ui.correction.headingIntro')}</p>
+    </div>
+    <div class="actions">
+      <button type="button" onclick={onBack}>{label('ui.back')}</button>
+      <button type="button" onclick={download}>{label('ui.correction.download')}</button>
+      {#if preview.deliverable}
+        <button type="button" class="primary" onclick={open} disabled={opening || opened}>
+          {label('ui.correction.open', forge)}</button>
+      {/if}
+    </div>
+  </div>
+
+  <div class="chips">
+    <span class="chip">{label('ui.preview.proposedBy')} <code>{proposedBy(preview) || '—'}</code></span>
+    <span class="chip">{label('ui.preview.noAi')}</span>
+    <span class="chip decision">{label('ui.preview.decision')}</span>
+  </div>
+  <div class="chips">
+    {#if preview.target.repository}
+      <span class="chip">{label('ui.correction.target')} <code>{preview.target.repository}</code></span>
+      <span class="chip">{label('ui.correction.base')} <code>{preview.target.base}</code></span>
+      {#if preview.branch}<span class="chip">{label('ui.correction.branch')} <code>{preview.branch}</code></span>{/if}
+    {:else}
+      <span class="chip">{label('ui.correction.source')} <code>Microcks</code></span>
+    {/if}
+  </div>
+  {#if !preview.deliverable}
+    <p id="correction-not-deliverable" class="banner" role="status">{label(preview.source === 'microcks'
+      ? 'ui.correction.microcksOnly' : 'ui.correction.notDeliverable')}</p>
+  {/if}
+
+  <div class="top">
+    <section class="card files" aria-labelledby="correction-files-heading">
+      <h3 id="correction-files-heading">{label('ui.preview.files', 1)}</h3>
+      <div class="file">
+        <code>{preview.path}</code>
+        <span class="file-line">
+          <span class="status">{label('ui.preview.file.modified')}</span>
+          <span class="lines"><span class="added-count">+{preview.addedLines}</span> <span
+            class="removed-count">−{preview.removedLines}</span></span>
+        </span>
+      </div>
+    </section>
+
+    <section class="card diff" aria-labelledby="correction-diff-heading">
+      <h3 id="correction-diff-heading"><code>{preview.path}</code></h3>
+      <pre id="correction-diff">{#each cut as hunk, at (at)}<div class="hunk">{hunk.header}</div>{#each hunk.lines as line, index (index)}<div
+        class={line.kind.toLowerCase()}>{hunkLine(line)}</div>{/each}{/each}</pre>
+      <h4>{label('ui.preview.why')}</h4>
+      <ul id="correction-reasons">
+        {#each reasons as why, index (index)}
+          <li class:left={!why.corrected}><span class="message">{why.message}</span>
+            <span class="where">· {why.place} · {label('ui.correction.line', why.line)}</span>
+            <span class="outcome">{why.corrected ? '✓' : '!'} {why.outcome}</span></li>
+        {/each}
+      </ul>
+    </section>
+  </div>
+
+  <section class="card pull-request" aria-labelledby="correction-pull-request-heading">
+    <h3 id="correction-pull-request-heading">{label('ui.preview.pullRequest')}</h3>
+    <label for="correction-title">{label('ui.preview.title')}</label>
+    <input id="correction-title" type="text" readonly value={preview.title}>
+    <label for="correction-body">{label('ui.preview.description')}</label>
+    <textarea id="correction-body" rows="12" readonly value={preview.body}></textarea>
+    {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
+    {#if opened}
+      <p class="opened" role="status">{label('ui.context.opened')} <a href={opened.address}>{opened.address}</a></p>
+    {/if}
+  </section>
+</section>
+
+<style>
+  h2, h3, h4 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  .crumbs {
+    font-size: 0.85em;
+    color: var(--muted);
+    margin-bottom: 0.75em;
+  }
+  .link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .zone-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1em;
+  }
+  .zone-header h2 {
+    font-size: 1.3em;
+  }
+  .zone-header p {
+    margin: 0.2em 0 0;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: flex-start;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.5em 1em;
+    cursor: pointer;
+  }
+  .primary {
+    color: var(--primary-ink);
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .primary:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin: 0.75em 0 0;
+  }
+  .chips + .chips {
+    margin-bottom: 1em;
+  }
+  .chip {
+    font-size: 0.8em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.15em 0.7em;
+    background: var(--surface);
+  }
+  .chip.decision {
+    border-color: var(--primary);
+  }
+  .banner {
+    margin: 0 0 1em;
+    padding: 0.5em 0.75em;
+    background: var(--banner);
+    border: 1px solid var(--banner-line);
+    border-radius: 6px;
+    font-size: 0.9em;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr);
+    gap: 1em;
+    align-items: start;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1em 1.25em;
+    min-width: 0;
+  }
+  .card h3 {
+    font-size: 1.15em;
+    margin-bottom: 0.75em;
+  }
+  .card h4 {
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 1em 0 0.5em;
+  }
+  .file {
+    display: grid;
+    gap: 0.3em;
+    padding: 0.6em 0.9em;
+    border: 1px solid var(--primary);
+    border-radius: 4px;
+    background: var(--selected);
+    overflow-wrap: anywhere;
+  }
+  .file-line {
+    display: flex;
+    gap: 0.5em;
+    align-items: baseline;
+    font-size: 0.85em;
+  }
+  .status {
+    font-weight: 600;
+    color: var(--ai);
+  }
+  .status::before {
+    content: '! ';
+  }
+  .lines {
+    font-family: var(--mono);
+  }
+  .added-count {
+    color: var(--accepted);
+  }
+  .removed-count {
+    color: var(--rejected);
+  }
+  #correction-diff {
+    max-height: 28em;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.5em 0;
+    font-family: var(--mono);
+    font-size: 0.8em;
+    margin: 0;
+  }
+  #correction-diff div {
+    padding: 0 0.75em;
+    white-space: pre;
+  }
+  #correction-diff .hunk {
+    color: var(--muted);
+  }
+  #correction-diff .added {
+    background: var(--added);
+    color: var(--accepted);
+  }
+  #correction-diff .removed {
+    background: var(--removed);
+    color: var(--rejected);
+  }
+  #correction-reasons {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 0.4em;
+    font-size: 0.9em;
+  }
+  .where {
+    color: var(--muted);
+  }
+  .outcome {
+    display: block;
+    color: var(--accepted);
+  }
+  .left .outcome {
+    color: var(--ai);
+  }
+  .pull-request {
+    margin-top: 1em;
+  }
+  label {
+    display: block;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0.75em 0 0.3em;
+  }
+  input, textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+  }
+  textarea {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  .refused {
+    margin: 0.75em 0 0;
+    font-weight: 600;
+    color: var(--rejected);
+  }
+  .opened {
+    margin: 0.75em 0 0;
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .opened a {
+    color: var(--primary);
+  }
+  @media (max-width: 960px) {
+    .top {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
