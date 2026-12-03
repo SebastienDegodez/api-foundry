@@ -10,6 +10,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.query.ContractCorrections;
 import io.github.qa.foundry.application.proposal.query.ContractCorrections.PreparedCorrection;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
@@ -23,20 +24,24 @@ import io.github.qa.foundry.domain.shared.RepositoryBranch;
  * its settings do not allow is refused as one the forge does not reach
  * ({@code ForgeRepositoryNotFound}, §11 Isolation). Then the forge opens the
  * pull request of the one corrected file, on a base that must still hold the
- * contract as Foundry read it. Foundry remembers nothing: the pull request is
- * the record of the correction.
+ * contract as Foundry read it, and only once the checks of E1.10 find no
+ * failure in the corrected contract and the pull request text
+ * ({@code DeliveryBlocked}, P-I5), the checks the preview showed. Foundry
+ * remembers nothing: the pull request is the record of the correction.
  */
 public final class OpenContractCorrectionPullRequestHandler {
    private final ContractCorrections corrections;
    private final RepositoryAccess access;
    private final PullRequestForge forge;
+   private final DeliveryChecks checks;
 
    public OpenContractCorrectionPullRequestHandler(CorrectContractHandler correct,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
-         ContractCorrectionWording wording, PullRequestForge forge) {
+         ContractCorrectionWording wording, PullRequestForge forge, DeliveryChecks checks) {
       this.corrections = new ContractCorrections(correct, classify, languages, wording);
       this.access = access;
       this.forge = forge;
+      this.checks = checks;
    }
 
    public OpenedPullRequest handle(OpenContractCorrectionPullRequest command) {
@@ -52,6 +57,7 @@ public final class OpenContractCorrectionPullRequestHandler {
       if (prepared.correction().corrected() == 0) {
          throw new ContractCorrectionEmpty(command.contract());
       }
+      prepared.candidate().checkedWith(checks);
       return forge.open(PullRequestDelivery.of(base, new RevisedFile(prepared.path(), prepared.revision()),
             prepared.description()));
    }

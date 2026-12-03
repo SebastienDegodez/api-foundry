@@ -57,12 +57,16 @@ class ContractAuditJourneyIT {
          assertThat(page.locator("#ruleset")).hasText("Ruleset: foundry v1");
          runAudit(page, "Run audit");
 
-         Locator order = contract(page, "Order API 1.3", "Microcks");
+         Locator order = contract(page, "Order API 1.3", "Microcks · secondary");
          assertThat(order.locator(".errors")).hasText("✕ 2");
          assertThat(order.locator(".warnings")).hasText("! 2");
          assertThat(order.locator(".action")).hasText("Selected");
-         assertThat(contract(page, "Payment API 2.1", "Microcks").locator(".errors")).hasText("✓ 0");
-         assertThat(contract(page, "Order API 1.3", "git · openapi.yaml").locator(".errors")).hasText("✕ 6");
+         assertThat(contract(page, "Payment API 2.1", "Microcks · primary").locator(".errors")).hasText("✓ 0");
+         Locator repository = contract(page, "Order API 1.3", "git · primary");
+         assertThat(repository.locator(".errors")).hasText("✕ 6");
+         assertThat(repository.locator(".source")).hasAttribute("title", "Read from openapi.yaml");
+         assertThat(page.locator(".common-note")).hasText("common API Payment API 2.1 is a common API: no team owns"
+               + " it, so every team may change it. Check with the teams that use it.");
 
          Locator findings = page.locator("#findings");
          assertThat(findings.locator("h3")).hasText("Order API 1.3 · findings");
@@ -99,6 +103,7 @@ class ContractAuditJourneyIT {
          assertThat(page.locator("#findings h3")).hasText("Payment API 2.1 · findings");
          assertThat(page.locator("#findings tbody"))
                .hasText("No finding: this contract follows every rule of foundry v1.");
+         assertThat(page.locator("#fix")).hasCount(0);
          screenshot(page, "audit-contract-without-defect");
       }
    }

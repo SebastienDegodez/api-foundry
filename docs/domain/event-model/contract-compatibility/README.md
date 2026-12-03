@@ -2,7 +2,7 @@
 
 A contract owner never breaks a consumer without deciding it knowingly: every contract Foundry proposes is compared with the contract as it is now, each difference is classified by the versioned algorithm `diff.classifier v1` as breaking, compatible or risky for clients, and a breaking change is always shown with the major version it calls for (E1.14, E1.12).
 
-Contexts: [Contract governance](../contract.md) (the classification), [Proposal and decision](../proposal.md) (the preview that shows it, the pull request text that repeats it). Tactical design: [contract.md](../../../architecture/contract.md) § Compatibility, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.14, E1.12, §8 (`diff.classifier`), §19 (Prévisualisation avant PR, zones 2 and 3).
+Contexts: [Contract governance](../contract.md) (the classification), [Proposal and decision](../proposal.md) (the preview that shows it, the pull request text that repeats it). Tactical design: [contract.md](../../../architecture/contract.md) § Compatibility, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.14, E1.12, §8 (`diff.classifier`), §19 (Prévisualisation avant PR, zones 2 and 3; Détail d'un écart, zones 1 and 2).
 
 ```mermaid
 timeline
@@ -76,6 +76,7 @@ Context: Proposal and decision. Trigger: a person opens the preview of a contrac
 Rules:
 
 - The preview always shows the compatibility, next to the file (zone 2) and under the diff with each classified change (zone 3). A breaking change is an alert with the suggested major version; a risky change is a warning « risky for clients ».
+- The field-level differences open from the preview on a page of their own (§19, Détail d'un écart, zones 1 and 2): one block per operation, titled by the operation with the chip of its worst verdict (« POST /shipments ✕ Breaking »), its source and `diff.classifier v1`, then one row per change: the field (`request · destination.street`, `201 · status`), what the current contract says of it, what the corrected contract says (« optional » → « required »), and the verdict. The page only lays out `ContractCompatibility.Changes`: it classifies nothing.
 - The pull request body ends with the compatibility, its algorithm and the suggested version, in the team space's language, so the reviewers of the pull request read it too.
 - The classification is of the caller's own contract only: no audit, finding or contract of another team space is read (§11 Isolation).
 

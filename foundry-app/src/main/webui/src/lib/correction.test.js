@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { changedField, compatibilityChange, correctedFileName, correctionPath, correctionPullRequestPath, fixSummary,
+import { changedField, compatibilityChange, correctedFileName, correctionChecks, correctionPath, correctionPullRequestPath,
+  differenceField, differenceSides, fieldDifferences, fixSummary, verdictMark,
   hunkLine, hunks, proposedBy, reason, suggestedVersion } from './correction.js';
 
 const label = (key, ...values) => `${key}${values.length ? `(${values.join(',')})` : ''}`;
@@ -111,5 +112,78 @@ describe('the corrected version of an audited contract', () => {
       .toBe('ui.compatibility.noVersion(v1)');
     expect(suggestedVersion(label, { compatibility: 'unavailable', currentVersion: '', suggestedVersion: '' }))
       .toBe('ui.compatibility.unavailable');
+  });
+});
+
+describe('the field-level differences of a proposed contract', () => {
+  const change = (operation, part, location, kind, sign, verdict, value = '') =>
+    ({ operation, part, location, kind, value, sign, verdict });
+  const email = change('POST /orders', 'request', ['body', 'customer', 'email'], 'required', 'added', 'breaking');
+  const shipped = change('GET /orders/{orderId}', '200', ['body', 'status'], 'enum-value', 'added', 'risky', 'SHIPPED');
+  const paid = change('GET /orders/{orderId}', '200', ['body', 'status'], 'enum-value', 'removed', 'breaking', 'PAID');
+  const header = change('POST /orders', '201', ['header', 'x-request-id'], 'property', 'added', 'compatible');
+
+  it('names the field by its part: the request or the response status', () => {
+    expect(differenceField(label, email)).toBe('ui.compatibility.request · customer.email');
+    expect(differenceField(label, shipped)).toBe('200 · status');
+    expect(differenceField(label, header)).toBe('201 · ui.compatibility.header(x-request-id)');
+    expect(differenceField(label, change('POST /orders', '', [], 'operation', 'added', 'compatible')))
+      .toBe('ui.differences.operation');
+    expect(differenceField(label, change('POST /orders', '404', [], 'response', 'added', 'risky')))
+      .toBe('ui.compatibility.response(404)');
+    expect(differenceField(label, change('POST /pay', 'request', ['body', 'payment', '[oneOf]', 'Paypal'],
+      'alternative', 'added', 'compatible', 'Paypal'))).toBe('ui.compatibility.request · payment');
+  });
+
+  it('writes the fact on the side that holds it, and what holds instead on the other', () => {
+    expect(differenceSides(label, email)).toEqual({ contract: 'ui.differences.absent.required()',
+      proposed: 'ui.differences.fact.required()' });
+    expect(differenceSides(label, paid)).toEqual({ contract: 'ui.differences.fact.enum-value(PAID)',
+      proposed: 'ui.differences.absent.enum-value(PAID)' });
+  });
+
+  it('groups the rows by operation, each with its worst verdict', () => {
+    const blocks = fieldDifferences(label, { changes: [paid, email, shipped, header] });
+
+    expect(blocks.map(block => [block.operation, block.verdict, block.rows.length])).toEqual([
+      ['GET /orders/{orderId}', 'breaking', 2], ['POST /orders', 'breaking', 2]]);
+    expect(blocks[0].label).toBe('ui.compatibility.verdict.breaking');
+    expect(blocks[1].rows[1]).toEqual({ field: '201 · ui.compatibility.header(x-request-id)',
+      contract: 'ui.differences.absent.property()', proposed: 'ui.differences.fact.property()',
+      verdict: 'compatible', label: 'ui.compatibility.verdict.compatible' });
+    expect(fieldDifferences(label, { changes: [shipped, header] }).map(block => block.verdict))
+      .toEqual(['risky', 'compatible']);
+    expect(fieldDifferences(label, { changes: [] })).toEqual([]);
+    expect(fieldDifferences(label, null)).toEqual([]);
+  });
+
+  it('marks a verdict as the Audit screen marks a level', () => {
+    expect(['breaking', 'risky', 'compatible'].map(verdictMark)).toEqual(['✕', '!', '✓']);
+  });
+});
+
+describe('the checks before opening the pull request of a correction', () => {
+  it('names each check and its result, with what a check found', () => {
+    const checks = { deliverable: false, checks: [
+      { check: 'openapi-valid', outcome: 'passed', findings: [] },
+      { check: 'operation-keys', outcome: 'passed', findings: [] },
+      { check: 'api-examples-v1alpha1', outcome: 'failed', findings: [{ reason: 'UnrecognisedFile', path: 'x.yaml',
+        detail: '' }] },
+      { check: 'no-secret', outcome: 'failed', findings: [{ reason: 'SecretFound', path: 'pull-request/body',
+        detail: 'GitHub token' }] },
+      { check: 'ai-file-flagged', outcome: 'flagged', findings: [] }] };
+
+    expect(correctionChecks(label, checks)).toEqual([
+      { check: 'openapi-valid', name: 'ui.correction.check.openapi-valid', outcome: 'passed',
+        result: 'ui.preview.outcome.passed', mark: '✓', findings: [] },
+      { check: 'operation-keys', name: 'ui.correction.check.operation-keys', outcome: 'not-applicable',
+        result: 'ui.correction.check.notApplicable', mark: '–', findings: [] },
+      { check: 'api-examples-v1alpha1', name: 'ui.correction.check.api-examples-v1alpha1', outcome: 'failed',
+        result: 'ui.preview.outcome.failed', mark: '✕', findings: ['x.yaml'] },
+      { check: 'no-secret', name: 'ui.correction.check.no-secret', outcome: 'failed',
+        result: 'ui.preview.outcome.failed', mark: '✕', findings: ['pull-request/body · GitHub token'] },
+      { check: 'ai-file-flagged', name: 'ui.correction.check.ai-file-flagged', outcome: 'flagged',
+        result: 'ui.preview.outcome.flagged', mark: '!', findings: [] }]);
+    expect(correctionChecks(label, undefined)).toEqual([]);
   });
 });

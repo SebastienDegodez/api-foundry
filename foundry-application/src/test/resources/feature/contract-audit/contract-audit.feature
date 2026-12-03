@@ -143,3 +143,16 @@ Feature: Auditer son contrat
     When payments-team règle « audit.nameing » en désactivée dans .foundry/rules/audit.yaml, version 4
     Then la liste des contrats audités de payments-team nomme le jeu de règles « payments-team v2 » avec 1 règle désactivée
     And la liste des contrats audités montre Order API 1.3 de Microcks avec 2 erreurs et 1 avertissement
+
+  @rules
+  Scenario: S10_Le dépôt de l'équipe est la source primaire d'une API aussi importée dans Microcks
+    Given Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent
+    And Order API 1.3 dans le fichier « contracts/order-api.yaml » du dépôt payments/order-api de payments-team
+    And Payment API 2.1, sans défaut, importée dans Microcks
+    When Inès lance l'audit des contrats de payments-team
+    Then la liste des contrats audités donne à chaque source sa part :
+      | contrat                       | part      |
+      | microcks:Order API-1.3.yaml   | secondary |
+      | git:contracts/order-api.yaml  | primary   |
+      | microcks:Payment API-2.1.yaml | primary   |
+
