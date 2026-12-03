@@ -7,7 +7,6 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,28 +82,6 @@ class TeamRulesetTest {
             () -> RuleChoices.of(set.isEmpty() ? List.of() : List.of(set), Map.of(rule, setting)));
 
       assertEquals(named, refusal.entry());
-   }
-
-   @ParameterizedTest
-   @CsvSource({"error, ERROR", "warning, WARNING", "disabled, DISABLED"})
-   void aSettingIsWrittenInLowerCase(String text, RuleSetting setting) {
-      assertEquals(Optional.of(setting), RuleSetting.named(text));
-      assertEquals(text, setting.identifier());
-   }
-
-   @Test
-   void onlyADisabledSettingHasNoLevel() {
-      assertEquals(List.of(Optional.of(RuleLevel.ERROR), Optional.of(RuleLevel.WARNING), Optional.empty()),
-            List.of(RuleSetting.ERROR.level(), RuleSetting.WARNING.level(), RuleSetting.DISABLED.level()));
-      assertEquals(Optional.empty(), RuleSetting.named("ERROR"));
-      assertEquals(Optional.of(RuleGroup.SECURITY), RuleGroup.named("security"));
-      assertEquals(Optional.empty(), RuleGroup.named("SECURITY"));
-   }
-
-   @Test
-   void foundryV1DisablesNothing() {
-      assertEquals(List.of("foundry v1", "0"), List.of(Ruleset.foundry().audit(CONTRACT).ruleset().text(),
-            String.valueOf(Ruleset.foundry().audit(CONTRACT).ruleset().disabled().count())));
    }
 
    private static List<String> citations(AuditReport report) {

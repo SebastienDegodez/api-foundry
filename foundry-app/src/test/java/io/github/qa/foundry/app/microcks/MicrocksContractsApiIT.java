@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.microcks;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.app.shared.MicrocksHolder;
@@ -10,6 +11,7 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -33,13 +35,17 @@ class MicrocksContractsApiIT {
       ImportedContracts.microcks();
    }
 
-   // S1_Karim choisit Order API 1.3 importée dans Microcks et Foundry affiche ses
-   // 6 opérations — AC-01: Foundry shows its operations and the generation
-   // starts from this contract
+   // Walking skeleton of S1_Karim choisit Order API 1.3 importée dans Microcks et
+   // Foundry affiche ses 6 opérations — AC-01: Foundry shows its operations and
+   // the generation starts from this contract
    @Test
    void S1_theGenerationStartsFromTheContractChosenInMicrocks() {
-      given().get("/api/microcks/apis/{name}/{version}", "Order API", "1.3").then().statusCode(200).body("operations",
-            containsInAnyOrder(ORDER_OPERATIONS.toArray()));
+      given().get("/api/microcks/apis").then().statusCode(200).body("$", hasItem(Map.of("name", "Order API", "version",
+            "1.3", "owners", List.of(), "common", true, "mine", false, "changeable", true, "labels", List.of())));
+
+      given().get("/api/microcks/apis/{name}/{version}", "Order API", "1.3").then().statusCode(200)
+            .body("apiName", equalTo("Order API")).body("apiVersion", equalTo("1.3"))
+            .body("operations", containsInAnyOrder(ORDER_OPERATIONS.toArray()));
 
       given().multiPart("name", "Order API").multiPart("version", "1.3").multiPart("technique", "nominal")
             .post("/api/proposals/microcks").then().statusCode(201)

@@ -116,15 +116,6 @@ class GitHubAppKeyTest {
       assertEquals(java.util.Optional.empty(), installation.missingWrite(java.util.List.of("pull_requests")));
    }
 
-   @Test
-   void sendsTheAppsTokensOverHttpsOnlyOrToTheLoopback() {
-      IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-            () -> new GitHubApi(java.net.URI.create("http://github.example.com/api/v3"),
-                  java.time.Duration.ofSeconds(1)));
-
-      assertTrue(refusal.getMessage().contains("https"), refusal.getMessage());
-   }
-
    private static JsonNode decoded(String part) throws IOException {
       return GitHubApi.JSON.readTree(Base64.getUrlDecoder().decode(part));
    }

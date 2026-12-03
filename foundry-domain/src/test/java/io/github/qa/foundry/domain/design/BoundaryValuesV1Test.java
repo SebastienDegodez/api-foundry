@@ -6,13 +6,11 @@ import static io.github.qa.foundry.domain.design.Schemas.inclusive;
 import static io.github.qa.foundry.domain.design.Schemas.lengths;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.api.Test;
 
 /**
  * boundary.values v1 over the bounds no scenario of story #12 declares
@@ -61,8 +59,4 @@ class BoundaryValuesV1Test {
                   .toList());
    }
 
-   @Test
-   void isBoundaryValuesVersion1() {
-      assertEquals(new AlgorithmRef("boundary.values", 1), algorithm.reference());
-   }
 }

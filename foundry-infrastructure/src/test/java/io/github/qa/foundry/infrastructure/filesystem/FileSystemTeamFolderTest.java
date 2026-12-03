@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The team folders of an instance, read from disk (teamcontext.md § Gateway).
@@ -89,16 +90,10 @@ class FileSystemTeamFolderTest {
       assertEquals(new TeamConfiguration(Optional.empty(), new PrLanguage("en")), folder().configuration(PAYMENTS));
    }
 
-   @Test
-   void aSeedWrittenAsAListIsNoSeed() throws IOException {
-      write(PAYMENTS, "config.yaml", "seed:\n  - 4211\n");
-
-      assertEquals(Optional.empty(), folder().configuration(PAYMENTS).seed());
-   }
-
-   @Test
-   void anEmptyConfigurationHasNoSeed() throws IOException {
-      write(PAYMENTS, "config.yaml", "");
+   @ParameterizedTest
+   @ValueSource(strings = {"seed:\n  - 4211\n", ""})
+   void aSeedWrittenAsAListOrAnEmptyConfigurationIsNoSeed(String configuration) throws IOException {
+      write(PAYMENTS, "config.yaml", configuration);
 
       assertEquals(Optional.empty(), folder().configuration(PAYMENTS).seed());
    }

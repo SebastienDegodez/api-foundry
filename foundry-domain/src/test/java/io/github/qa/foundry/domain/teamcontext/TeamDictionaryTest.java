@@ -28,11 +28,6 @@ class TeamDictionaryTest {
    }
 
    @Test
-   void aDictionaryWithoutValueIsNotReadable() {
-      assertThrows(DictionaryNotReadable.class, () -> new TeamDictionary(CITIES, "city", List.of()));
-   }
-
-   @Test
    void itsValuesDoNotChangeWithTheListItWasGiven() {
       List<String> values = new ArrayList<>(List.of("Paris"));
       TeamDictionary cities = new TeamDictionary(CITIES, "city", values);

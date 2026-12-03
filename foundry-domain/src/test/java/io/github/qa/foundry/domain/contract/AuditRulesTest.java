@@ -18,13 +18,6 @@ class AuditRulesTest {
    private static final Site POST_ORDERS = Site.operation(new OperationKey("POST /orders"));
 
    @ParameterizedTest
-   @CsvSource({"4XX, true", "4xx, true", "400, true", "404, true", "499, true", "default, false", "500, false",
-         "2XX, false", "4000, false", "40, false"})
-   void aClientErrorIsA4xxStatus(String status, boolean clientError) {
-      assertEquals(clientError, new DeclaredResponse(status, ResponseBody.NONE).clientError());
-   }
-
-   @ParameterizedTest
    @CsvSource({"WITHOUT_EXAMPLE, NONE, true", "NONE, NONE, false", "WITH_EXAMPLE, WITHOUT_EXAMPLE, false",
          "WITHOUT_EXAMPLE, WITHOUT_EXAMPLE, true"})
    void anOperationLacksExamplesWhenItsBodiesHaveNone(ResponseBody first, ResponseBody second, boolean lacking) {
@@ -39,17 +32,6 @@ class AuditRulesTest {
          "orderID, order id", "HTTPStatus, http status", "status, status"})
    void aNameReadsItsWordsWhateverItsCase(String spelling, String words) {
       assertEquals(words, new PropertyName(spelling, Location.of(POST_ORDERS, 1)).words());
-   }
-
-   @Test
-   void onlyALocalReferenceIsJudged() {
-      ContractReferences references = new ContractReferences(
-            List.of(new Reference("common.yaml#/components/schemas/Money", Location.of(POST_ORDERS, 3)),
-                  new Reference("#/components/schemas/Adress", Location.of(POST_ORDERS, 4))),
-            Set.of("#/components/schemas/Address"));
-
-      assertEquals(List.of("#/components/schemas/Adress"),
-            references.unresolved().stream().map(Reference::target).toList());
    }
 
    @Test

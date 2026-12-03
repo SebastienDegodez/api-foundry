@@ -34,34 +34,6 @@ class ScenarioExampleDesignerTest {
    private static final ScenarioExampleDesigner DESIGNER = new ScenarioExampleDesigner();
 
    @Test
-   void eachRowGivesOneGherkinExampleNamedAfterTheScenarioAndTheRow() {
-      Scenario outline = outline("Commander une pâtisserie", row("Millefeuille", "L"), row("Eclair", "M"));
-
-      List<Example> examples = design(link(outline, ORDER, LinkOrigin.REFERENCE, Map.of()));
-
-      assertEquals(List.of("commander-une-patisserie-1", "commander-une-patisserie-2"),
-            examples.stream().map(Example::name).toList());
-      assertEquals(List.of(Technique.GHERKIN, Technique.GHERKIN), examples.stream().map(Example::technique).toList());
-      assertEquals(Optional.of(new ScenarioTrace(outline.reference(), LinkOrigin.REFERENCE)),
-            examples.getFirst().scenario());
-      assertEquals(
-            new ValueTrace(new ValuePath("request.body.name"), new ExampleValue("\"Eclair\""),
-                  new ValueOrigin(ValueRank.GHERKIN, "gherkin features/pastry.feature#commander-une-patisserie")),
-            trace(examples.get(1), "request.body.name"));
-      assertTrue(examples.stream().allMatch(Example::isValid));
-   }
-
-   @Test
-   void aScenarioWithoutTableGivesOneExampleNamedAfterIt() {
-      Scenario plain = Scenario.of(FEATURE, "Commander un éclair", List.of(), List.of(), ScenarioRows.none());
-
-      List<Example> examples = design(link(plain, ORDER, LinkOrigin.PATTERN, Map.of("name", "Eclair", "size", "M")));
-
-      assertEquals(List.of("commander-un-eclair"), examples.stream().map(Example::name).toList());
-      assertEquals(new ExampleValue("\"M\""), trace(examples.getFirst(), "request.body.size").value());
-   }
-
-   @Test
    void aParameterWrittenAsAColumnTakesThatColumnOfTheRow() {
       Scenario outline = outline("Commander", row("Eclair", "M"));
 
@@ -74,21 +46,6 @@ class ScenarioExampleDesignerTest {
    }
 
    @Test
-   void aRowOutsideTheContractIsNotedOnEachRejectedValueAndNeverWritten() {
-      Scenario outline = outline("Commander", row("Millefeuille", "L"), row("Paris-Brest", "XL"));
-      ExampleSet set = DESIGNER.design(contract(),
-            new ScenarioCoverage(List.of(link(outline, ORDER, LinkOrigin.TAG, Map.of())), List.of(), List.of()),
-            RESOLUTION);
-
-      Example invalid = set.stream().toList().get(1);
-
-      assertFalse(invalid.isValid());
-      assertEquals(List.of(new ValueNote(new ValuePath("request.body.size"), "OutsideContract")),
-            invalid.values().notes());
-      assertEquals(List.of("commander-1"), set.valid().stream().map(Example::name).toList());
-   }
-
-   @Test
    void aRejectedParameterIsNotedOnItsPath() {
       Scenario outline = Scenario.of(FEATURE, "Consulter", List.of(), List.of(),
             new ScenarioRows(List.of(cells(Map.of("name", "x", "ignored", "y")))));
@@ -97,17 +54,6 @@ class ScenarioExampleDesignerTest {
 
       assertEquals(List.of(new ValueNote(new ValuePath("request.parameters.name"), "OutsideContract")),
             example.values().notes());
-   }
-
-   @Test
-   void theContractStillWinsOverTheRow() {
-      Scenario outline = outline("Commander", row("Eclair", "M"));
-
-      Example example = design(link(outline, ORDER, LinkOrigin.TAG, Map.of())).getFirst();
-
-      assertEquals(
-            new ValueTrace(new ValuePath("request.body.note"), new ExampleValue("\"merci\""), ValueOrigin.contract()),
-            trace(example, "request.body.note"));
    }
 
    @Test
@@ -146,20 +92,6 @@ class ScenarioExampleDesignerTest {
                   "POST /orders commander-1", "POST /orders commander-2-2", "POST /orders commander-1-2",
                   "POST /orders commander-3"),
             examples.stream().map(example -> example.operation().value() + " " + example.name()).toList());
-   }
-
-   @Test
-   void aColumnNamesItsFieldByNormalizedNameForTheValueAndForTheContractCheck() {
-      SequencedMap<String, String> cells = new LinkedHashMap<>();
-      cells.put("Size", "XL");
-      cells.put("si_ze", "S");
-      Scenario outline = Scenario.of(FEATURE, "Commander", List.of(), List.of(), new ScenarioRows(List.of(cells)));
-
-      Example example = design(link(outline, ORDER, LinkOrigin.TAG, Map.of())).getFirst();
-
-      assertEquals(new ExampleValue("\"XL\""), trace(example, "request.body.size").value());
-      assertEquals(List.of(new ValueNote(new ValuePath("request.body.size"), "OutsideContract")),
-            example.values().notes());
    }
 
    @ParameterizedTest

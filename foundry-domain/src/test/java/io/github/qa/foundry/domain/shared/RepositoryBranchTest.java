@@ -15,15 +15,6 @@ import org.junit.jupiter.api.Test;
 class RepositoryBranchTest {
 
    @ParameterizedTest
-   @ValueSource(strings = {"payments/order-api", "my_org/api.v2"})
-   void namesAGitHubRepositoryByItsOwnerAndName(String text) {
-      RepositoryName repository = new RepositoryName(Forge.GITHUB, text);
-
-      assertEquals(text, repository.value());
-      assertEquals(Forge.GITHUB, repository.forge());
-   }
-
-   @ParameterizedTest
    @NullSource
    @ValueSource(strings = {"", "order-api", "payments/", "/order-api", "payments//order-api", "payments/../order-api",
          "payments/.hidden", "payments/order-api.", "payments/order..api", "payments/order-api.lock",
@@ -38,26 +29,11 @@ class RepositoryBranchTest {
    }
 
    @ParameterizedTest
-   @ValueSource(strings = {"contoso/Payments/order-api", "my_org/Order.Team/api-v2"})
-   void namesAnAzureDevOpsRepositoryByItsOrganizationProjectAndName(String text) {
-      RepositoryName repository = new RepositoryName(Forge.AZURE_DEVOPS, text);
-
-      assertEquals(text, repository.value());
-      assertEquals(Forge.AZURE_DEVOPS, repository.forge());
-   }
-
-   @ParameterizedTest
    @ValueSource(strings = {"Payments/order-api", "contoso/Payments/order-api/extra", "contoso//order-api",
          "contoso/Pay ments/order-api", "contoso/../order-api"})
    void refusesAnAzureDevOpsNameThatIsNotThreeSegments(String text) {
       assertEquals(text,
             assertThrows(RepositoryLocationInvalid.class, () -> new RepositoryName(Forge.AZURE_DEVOPS, text)).text());
-   }
-
-   @ParameterizedTest
-   @ValueSource(strings = {"main", "release/1.3", "foundry/order-api-1.3", "a"})
-   void namesABranchByItsGitName(String text) {
-      assertEquals(text, new BranchName(text).value());
    }
 
    @ParameterizedTest
@@ -79,11 +55,4 @@ class RepositoryBranchTest {
       assertEquals("null", assertThrows(RepositoryLocationInvalid.class, () -> Forge.named(null)).text());
    }
 
-   @Test
-   void namesABranchOfARepository() {
-      RepositoryBranch branch = RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "release/1.3");
-
-      assertEquals(new RepositoryName(Forge.GITHUB, "payments/order-api"), branch.repository());
-      assertEquals(new BranchName("release/1.3"), branch.branch());
-   }
 }

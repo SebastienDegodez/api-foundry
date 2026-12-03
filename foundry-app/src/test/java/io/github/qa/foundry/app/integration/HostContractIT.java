@@ -8,6 +8,8 @@ import static org.hamcrest.Matchers.nullValue;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Foundry's side of the host contract (E5.6): Microcks' page loads the web
@@ -18,17 +20,12 @@ import org.junit.jupiter.api.Test;
 @TestProfile(InMicrocks.class)
 class HostContractIT {
 
-   @Test
-   void microcksLoadsTheModuleWithoutAFoundrySession() {
-      given().header("Origin", MicrocksHost.microcks()).when().get("/component/microcks-foundry.js").then()
-            .statusCode(200).header("Access-Control-Allow-Origin", equalTo(MicrocksHost.microcks()))
-            .body(containsString("microcks-foundry"));
-   }
-
-   @Test
-   void microcksLoadsItsFoundryExtension() {
-      given().header("Origin", MicrocksHost.microcks()).when().get("/component/microcks-extension.js").then()
-            .statusCode(200).header("Access-Control-Allow-Origin", equalTo(MicrocksHost.microcks()))
+   // The web component's module and Microcks' Foundry extension
+   @ParameterizedTest
+   @ValueSource(strings = {"/component/microcks-foundry.js", "/component/microcks-extension.js"})
+   void microcksLoadsTheComponentScriptsWithoutAFoundrySession(String script) {
+      given().header("Origin", MicrocksHost.microcks()).when().get(script).then().statusCode(200)
+            .header("Access-Control-Allow-Origin", equalTo(MicrocksHost.microcks()))
             .body(containsString("microcks-foundry"));
    }
 

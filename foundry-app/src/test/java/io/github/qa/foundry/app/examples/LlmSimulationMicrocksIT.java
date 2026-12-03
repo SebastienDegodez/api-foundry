@@ -46,9 +46,10 @@ class LlmSimulationMicrocksIT {
    private static final String JSON_MEDIA_TYPE = "application/json";
    private static boolean imported;
 
-   // S1_Karim obtient un exemple nominal pour chaque opération du contrat
-   // compatible OpenAI — AC-01: Microcks serves, for every operation, the nominal
-   // answer of the model, conforming to the contract's response schema
+   // Walking skeleton of S1_Karim obtient un exemple nominal pour chaque
+   // opération du contrat compatible OpenAI — AC-01: Microcks serves, for every
+   // operation, the nominal answer of the model, conforming to the contract's
+   // response schema
    @Test
    void S1_microcksServesAChatCompletionEmbeddingsAndModelsConformingToTheContract() {
       JsonPath completion = served(CHAT_COMPLETION, "200",

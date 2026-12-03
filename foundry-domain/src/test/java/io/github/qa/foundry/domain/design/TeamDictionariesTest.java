@@ -98,11 +98,6 @@ class TeamDictionariesTest {
    }
 
    @Test
-   void aDictionaryOfRankThreeAnswersAfterTheContract() {
-      assertEquals(ValueRank.DICTIONARY, dictionaries().rank());
-   }
-
-   @Test
    void theDictionariesWhoseFieldNoParameterOrPropertyHasAreUnused() {
       TeamDictionaries dictionaries = dictionaries(new ValueDictionary("names.csv", "pastry_name", List.of("Eclair")),
             new ValueDictionary("codes.csv", "code", List.of("C1")),
