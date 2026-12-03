@@ -15,13 +15,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * must deliver the headers of a request within the read timeout of its opening,
  * and, kept alive, of the end of the previous answer, else it is closed: a
  * client that sends nothing, or a byte at a time, never holds a connection
- * longer, and no client can keep the others' Collectors out.
+ * longer, and no client can keep the others' Collectors out. The HTTP and gRPC
+ * servers share them.
  */
 final class OtlpConnections {
    private final Vertx vertx;
    private final OtlpLimits limits;
    private final ConnectionCount count;
    private final Map<HttpConnection, Long> deadlines = new ConcurrentHashMap<>();
+   private final Map<HttpConnection, Integer> requests = new ConcurrentHashMap<>();
 
    OtlpConnections(Vertx vertx, OtlpLimits limits) {
       this.vertx = vertx;
@@ -38,20 +40,27 @@ final class OtlpConnections {
       }
       connection.closeHandler(closed -> {
          count.released(address);
+         requests.remove(connection);
          Optional.ofNullable(deadlines.remove(connection)).ifPresent(vertx::cancelTimer);
       });
       awaitRequest(connection);
    }
 
    /**
-    * The headers of a request arrived: no deadline while it is read (the read
-    * timeout of its body bounds it) and answered; the next request is awaited once
-    * it is answered.
+    * The headers of a request arrived: no deadline while it, or another request of
+    * the same HTTP/2 connection, is read (the read timeout of its body bounds it)
+    * and answered; the next request is awaited once all are answered.
     */
    void requested(HttpServerRequest request) {
       HttpConnection connection = request.connection();
       Optional.ofNullable(deadlines.remove(connection)).ifPresent(vertx::cancelTimer);
-      request.response().endHandler(answered -> awaitRequest(connection));
+      requests.merge(connection, 1, Integer::sum);
+      request.response().endHandler(answered -> {
+         if (requests.merge(connection, -1, Integer::sum) <= 0) {
+            requests.remove(connection);
+            awaitRequest(connection);
+         }
+      });
    }
 
    /** The connections open now, for the tests of the bounds. */

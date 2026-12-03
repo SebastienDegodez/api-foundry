@@ -75,7 +75,7 @@ class SourcesJourneyIT {
          assertThat(listener.locator("#reception-report"))
                .hasText("5 exchanges · 2 spans ignored · 1 incomplete · kept 7 days");
          assertThat(listener.locator("#team-token")).hasText("fdy_••••••••rder");
-         assertThat(listener.locator(".protocols input:checked")).hasCount(1);
+         assertThat(listener.locator(".protocols input:checked")).hasCount(3);
          assertThat(page.locator("#collector-configuration pre"))
                .containsText("endpoint: https://foundry.preprod.local:4318");
          assertThat(page.locator("#collector-configuration pre")).containsText("x-foundry-token: ${env:FOUNDRY_TOKEN}");
@@ -106,6 +106,25 @@ class SourcesJourneyIT {
          assertThat(ReviewScreen.row(page, "GET /orders/{id}", "traffic-1")).isVisible();
          assertThat(page.locator("#items > li")).hasCount(3);
          screenshot(page, "sources-traffic-candidates-review");
+      }
+   }
+
+   // AC-03 — Collecte coupée sans effet (FR-205): the team space that
+   // switched its reception off sees it so, in English and in French
+   @Test
+   @TestSecurity(user = "nadia", roles = "paused-team")
+   void AC03_nadiaSeesThatTheReceptionOfHerTeamSpaceIsSwitchedOff() {
+      try (BrowserContext nadia = ReviewScreen.browser(context.browser())) {
+         Page page = sourcesScreen(nadia, "en");
+         assertThat(page.locator("#reception-status")).hasText("Reception switched off");
+         assertThat(page.locator("#reception-status")).hasClass(java.util.regex.Pattern.compile(".*\\boff\\b.*"));
+         assertThat(page.locator("#reception-report"))
+               .hasText("0 exchanges · 0 spans ignored · 0 incomplete · kept 7 days");
+         screenshot(page, "sources-reception-off");
+
+         Page french = sourcesScreen(nadia, "fr");
+         assertThat(french.locator("#reception-status")).hasText("Réception coupée");
+         screenshot(french, "sources-reception-off-fr");
       }
    }
 

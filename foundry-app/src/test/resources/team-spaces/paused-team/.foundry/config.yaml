@@ -1,0 +1,5 @@
+# A team space that switched its traffic reception off (E2.5).
+seed: 5
+prLanguage: en
+traffic:
+  enabled: false

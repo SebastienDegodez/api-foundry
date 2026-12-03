@@ -89,6 +89,17 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <!-- Innocuity of the reception (E2.5, NFR-003): an application instrumented with the OpenTelemetry SDK exports to Foundry. -->
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-sdk</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-exporter-otlp</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>tools.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
       <scope>test</scope>
