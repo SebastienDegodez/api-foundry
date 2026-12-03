@@ -40,7 +40,8 @@ class LeftOutContractsTest {
          new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
                new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(sources)), sources, sources,
-         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final List<String> logged = new ArrayList<>();
    private final Handler capture = new Handler() {
       @Override

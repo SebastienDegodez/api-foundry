@@ -82,18 +82,23 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    }
 
    /**
-    * The repositories of each API the active main-artifact importers name, all of
-    * them when several do: an inactive importer, or one of a secondary artifact,
+    * The repositories of each API its main-artifact importers name: the active
+    * importers' when one names a repository, all of them when several do;
+    * otherwise the switched-off importers', so that stopping the refresh of an
+    * importer never makes its API common. An importer of a secondary artifact
     * never decides an owner.
     */
    private Map<ApiIdentity, List<RepositoryName>> importerRepositories() {
-      Map<ApiIdentity, List<RepositoryName>> imported = new LinkedHashMap<>();
+      Map<ApiIdentity, List<RepositoryName>> active = new LinkedHashMap<>();
+      Map<ApiIdentity, List<RepositoryName>> inactive = new LinkedHashMap<>();
       all(number -> "/api/jobs?page=" + number + "&size=" + PAGE_SIZE).stream()
-            .filter(job -> job.path("mainArtifact").asBoolean(true) && job.path("active").asBoolean(false))
+            .filter(job -> job.path("mainArtifact").asBoolean(true))
             .forEach(job -> repositories.of(job.path("repositoryUrl").asText())
-                  .ifPresent(repository -> elements(job.path("serviceRefs")).forEach(service -> imported
-                        .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
-      return imported;
+                  .ifPresent(repository -> elements(job.path("serviceRefs"))
+                        .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
+                              .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
+      inactive.forEach(active::putIfAbsent);
+      return active;
    }
 
    private List<JsonNode> all(IntFunction<String> pages) {

@@ -92,10 +92,12 @@ public class ContractCompatibilitySteps {
          new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
                declaredFiles, new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())), sources,
-         sources, new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         sources, new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(
          new RetrieveContractAuditHandler(
-               new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)))),
+               new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+                     new RetrieveDeclaredContractFilesHandler(sources))),
          new RetrieveTeamContractHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
                sources, declaredFiles, new RepositoryDeclaration(sources), sources),
          sources, sources);

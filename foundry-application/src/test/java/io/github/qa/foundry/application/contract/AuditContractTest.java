@@ -1,5 +1,17 @@
 package io.github.qa.foundry.application.contract;
 
+import io.github.qa.foundry.domain.shared.ContractFilePattern;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.teamcontext.ContractSource;
+import io.github.qa.foundry.domain.teamcontext.DeliveryChannel;
+import io.github.qa.foundry.domain.teamcontext.DeliveryPlan;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.SetupState;
+import io.github.qa.foundry.domain.teamcontext.TeamBinding;
+import io.github.qa.foundry.domain.teamcontext.TeamSetup;
+import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -49,6 +61,22 @@ import org.junit.jupiter.api.Test;
  */
 class AuditContractTest {
    private static final TeamSpaceId PAYMENTS_TEAM = new TeamSpaceId("payments-team");
+   private static final TeamSetups NO_SETUPS = new TeamSetups() {
+      @Override
+      public io.github.qa.foundry.domain.teamcontext.SetupState state(TeamSpaceId teamSpaceId) {
+         throw new UnsupportedOperationException();
+      }
+
+      @Override
+      public Optional<io.github.qa.foundry.domain.teamcontext.TeamSetup> setup(TeamSpaceId teamSpaceId) {
+         return Optional.empty();
+      }
+
+      @Override
+      public void record(TeamSpaceId teamSpaceId, io.github.qa.foundry.domain.teamcontext.TeamSetup setup) {
+         throw new UnsupportedOperationException();
+      }
+   };
    private static final ContractOutline PAYMENT_API = new ContractOutline(ApiIdentity.of("Payment API", "2.1"),
          new OutlineBody(
                new OperationOutlines(List.of(
@@ -97,11 +125,79 @@ class AuditContractTest {
          }
       };
       RetrieveContractAuditHandler retrieve = new RetrieveContractAuditHandler(new OwnedAudits(audits,
-            new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(RepositoryOwners::none))));
+            new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(RepositoryOwners::none)),
+            new RetrieveDeclaredContractFilesHandler(NO_SETUPS)));
 
       assertEquals(audit,
             retrieve.handle(new RetrieveContractAudit(PAYMENTS_TEAM, "microcks:Payment API-2.1.yaml")).audit());
       assertThrows(ContractAuditNotFound.class,
             () -> retrieve.handle(new RetrieveContractAudit(PAYMENTS_TEAM, "git:payment-api.yaml")));
+   }
+
+   // API ownership rule: a saved audit of the team's repository stays the team's
+   // only while the administrator's binding of that repository admits it
+   @Test
+   void aGitAuditOfARepositoryNowBoundToAnotherTeamIsNoLongerShown() {
+      ContractAudit audit = new AuditContractHandler(content -> PAYMENT_API, Ruleset.foundry())
+            .handle(new AuditContract(new ContractOrigin(SourceKind.GIT, "payment-api.yaml"), "payment"));
+      ContractAudits audits = new ContractAudits() {
+         @Override
+         public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
+            throw new UnsupportedOperationException();
+         }
+
+         @Override
+         public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
+            return List.of(new ContractAudited(audit, Instant.EPOCH));
+         }
+      };
+      MicrocksContracts noMicrocks = new MicrocksContracts() {
+         @Override
+         public List<ImportedApi> importedApis() {
+            return List.of();
+         }
+
+         @Override
+         public Optional<ContractDocument> contractOf(ApiIdentity api) {
+            return Optional.empty();
+         }
+      };
+      RepositoryName repository = new RepositoryName(Forge.GITHUB, "payments/payment-api");
+      TeamSetups declared = new TeamSetups() {
+         @Override
+         public SetupState state(TeamSpaceId teamSpaceId) {
+            throw new UnsupportedOperationException();
+         }
+
+         @Override
+         public Optional<TeamSetup> setup(TeamSpaceId teamSpaceId) {
+            return Optional.of(new TeamSetup(new ContractSource(repository, new ContractFilePattern("**/*.yaml")),
+                  new DeliveryPlan(DeliveryChannel.ZIP, Optional.empty())));
+         }
+
+         @Override
+         public void record(TeamSpaceId teamSpaceId, TeamSetup setup) {
+            throw new UnsupportedOperationException();
+         }
+      };
+      OwnedAudits own = new OwnedAudits(audits,
+            new ApiOwnership(noMicrocks,
+                  new IdentifyRepositoryOwnerHandler(
+                        () -> new RepositoryOwners(List.of(binding(PAYMENTS_TEAM, "payments/*"))))),
+            new RetrieveDeclaredContractFilesHandler(declared));
+      OwnedAudits moved = new OwnedAudits(audits, new ApiOwnership(noMicrocks,
+            new IdentifyRepositoryOwnerHandler(() -> new RepositoryOwners(List.of(binding(PAYMENTS_TEAM, "payments/*"),
+                  binding(new TeamSpaceId("orders-team"), "payments/payment-api"))))),
+            new RetrieveDeclaredContractFilesHandler(declared));
+
+      assertEquals(List.of("git:payment-api.yaml"), own.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts()
+            .stream().map(summary -> summary.key()).toList());
+      assertEquals(audit, own.one(PAYMENTS_TEAM, "git:payment-api.yaml").audit());
+      assertEquals(List.of(), moved.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts());
+      assertThrows(ContractAuditNotFound.class, () -> moved.one(PAYMENTS_TEAM, "git:payment-api.yaml"));
+   }
+
+   private static TeamBinding binding(TeamSpaceId team, String pattern) {
+      return new TeamBinding(team, new RepositoryScope(Forge.GITHUB, pattern));
    }
 }

@@ -90,14 +90,17 @@ public class ContractAuditSteps {
          new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
                new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
          sources, rulesets, sources, sources,
-         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(
-         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final ListAuditRulesHandler listAuditRules = new ListAuditRulesHandler(rulesets);
    private final Map<TeamSpaceId, AuditOverview> runs = new HashMap<>();
    private RuntimeException refusal;
    private final RetrieveContractAuditHandler retrieveContractAudit = new RetrieveContractAuditHandler(
-         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
 
    private AuditOverview lastRun;
    private Findings firstFindings;

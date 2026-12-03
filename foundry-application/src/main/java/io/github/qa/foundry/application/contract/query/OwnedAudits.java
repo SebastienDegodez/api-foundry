@@ -5,6 +5,8 @@ import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.design.api.OwnedApi;
 import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFiles;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -24,17 +26,20 @@ import java.util.stream.Collectors;
  * an API Microcks no longer holds. While Microcks does not answer, the list
  * keeps the team's last audits as they were made (by then they were the
  * team's), without telling which are common; their findings fail closed
- * ({@code MicrocksUnavailable}). The audits of a contract read in the team's
- * repository are the team's: they are replaced at each audit, which reads only
- * what the team owns.
+ * ({@code MicrocksUnavailable}). An audit of a contract read in the team's
+ * declared repository is shown only while that repository's owner admits the
+ * team: a repository an administrator has since bound to another team hides it,
+ * and its findings answer {@link ContractAuditNotFound}.
  */
 public final class OwnedAudits {
    private final ContractAudits audits;
    private final ApiOwnership ownership;
+   private final RetrieveDeclaredContractFilesHandler declared;
 
-   public OwnedAudits(ContractAudits audits, ApiOwnership ownership) {
+   public OwnedAudits(ContractAudits audits, ApiOwnership ownership, RetrieveDeclaredContractFilesHandler declared) {
       this.audits = audits;
       this.ownership = ownership;
+      this.declared = declared;
    }
 
    /**
@@ -42,7 +47,9 @@ public final class OwnedAudits {
     * so.
     */
    public AuditOverview overview(TeamSpaceId teamSpaceId, List<String> unreached, List<String> unreadable) {
-      List<ContractAudited> kept = audits.of(teamSpaceId);
+      boolean repository = repositoryAdmits(teamSpaceId);
+      List<ContractAudited> kept = audits.of(teamSpaceId).stream()
+            .filter(audited -> audited.source() != SourceKind.GIT || repository).toList();
       return owners().map(
             owners -> AuditOverview.of(kept.stream().filter(audited -> shown(audited, teamSpaceId, owners)).toList(),
                   unreached, unreadable, common(owners)))
@@ -57,10 +64,22 @@ public final class OwnedAudits {
    public ContractAudited one(TeamSpaceId teamSpaceId, String contract) {
       ContractAudited audited = audits.of(teamSpaceId).stream().filter(kept -> kept.key().equals(contract)).findFirst()
             .orElseThrow(() -> new ContractAuditNotFound(contract));
+      if (audited.source() == SourceKind.GIT && !repositoryAdmits(teamSpaceId)) {
+         throw new ContractAuditNotFound(contract);
+      }
       if (audited.source() == SourceKind.MICROCKS && !ownerOf(audited).admits(teamSpaceId)) {
          throw new ContractAuditNotFound(contract);
       }
       return audited;
+   }
+
+   /**
+    * Whether the owner of the team's declared repository admits it now; no
+    * declared repository, no audit of it shown.
+    */
+   private boolean repositoryAdmits(TeamSpaceId teamSpaceId) {
+      return declared.handle(new RetrieveDeclaredContractFiles(teamSpaceId))
+            .map(files -> ownership.ofRepository(files.repository()).admits(teamSpaceId)).orElse(false);
    }
 
    private ApiOwner ownerOf(ContractAudited audited) {

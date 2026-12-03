@@ -114,15 +114,17 @@ public class ApiOwnershipSteps {
                (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save),
                new SeededDrawSource()));
    private final ListContractAuditsHandler listAudits = new ListContractAuditsHandler(
-         new OwnedAudits(sources, ownership));
+         new OwnedAudits(sources, ownership, new RetrieveDeclaredContractFilesHandler(sources)));
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
          new ListTeamContractsHandler(ownership, sources, new RetrieveDeclaredContractFilesHandler(sources),
                new RepositoryDeclaration(sources), sources, sources),
          content -> outline(outlined.get(content)),
          new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())),
-         () -> java.time.Instant.parse("2026-12-03T10:00:00Z"), sources, new OwnedAudits(sources, ownership));
+         () -> java.time.Instant.parse("2026-12-03T10:00:00Z"), sources,
+         new OwnedAudits(sources, ownership, new RetrieveDeclaredContractFilesHandler(sources)));
    private final RetrieveContractAuditHandler retrieveAudit = new RetrieveContractAuditHandler(
-         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(retrieveAudit,
          new RetrieveTeamContractHandler(ownership, sources, new RetrieveDeclaredContractFilesHandler(sources),
                new RepositoryDeclaration(sources), sources),

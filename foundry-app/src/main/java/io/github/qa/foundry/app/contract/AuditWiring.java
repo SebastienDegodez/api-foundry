@@ -75,15 +75,14 @@ public class AuditWiring {
    @Produces
    @Singleton
    AuditContractsHandler auditContracts(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
-         TeamRulesets rulesets, ContractAudits audits, ApiOwnership ownership) {
-      return new AuditContractsHandler(teamContracts, outlines, rulesets, new SystemAuditClock(), audits,
-            new OwnedAudits(audits, ownership));
+         TeamRulesets rulesets, ContractAudits audits, OwnedAudits owned) {
+      return new AuditContractsHandler(teamContracts, outlines, rulesets, new SystemAuditClock(), audits, owned);
    }
 
    @Produces
    @Singleton
-   ListContractAuditsHandler listContractAudits(ContractAudits audits, ApiOwnership ownership) {
-      return new ListContractAuditsHandler(new OwnedAudits(audits, ownership));
+   ListContractAuditsHandler listContractAudits(OwnedAudits owned) {
+      return new ListContractAuditsHandler(owned);
    }
 
    @Produces
@@ -94,7 +93,16 @@ public class AuditWiring {
 
    @Produces
    @Singleton
-   RetrieveContractAuditHandler retrieveContractAudit(ContractAudits audits, ApiOwnership ownership) {
-      return new RetrieveContractAuditHandler(new OwnedAudits(audits, ownership));
+   RetrieveContractAuditHandler retrieveContractAudit(OwnedAudits owned) {
+      return new RetrieveContractAuditHandler(owned);
+   }
+
+   /**
+    * The saved audits as the API ownership rule lets each team see them now.
+    */
+   @Produces
+   @Singleton
+   OwnedAudits ownedAudits(ContractAudits audits, ApiOwnership ownership, TeamSetups setups) {
+      return new OwnedAudits(audits, ownership, new RetrieveDeclaredContractFilesHandler(setups));
    }
 }
