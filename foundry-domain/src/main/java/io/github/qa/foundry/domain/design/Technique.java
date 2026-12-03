@@ -14,11 +14,14 @@ import java.util.Optional;
  * technique: the declared error responses, the validation one receiving the
  * negatives. {@code gherkin} is the technique of the examples a linked Gherkin
  * scenario produces (E1.3): no code selects it, the scenarios do.
+ * {@code traffic} is the technique of the candidate examples observed traffic
+ * gives (E2.3): no code selects it either, the received exchanges do.
  */
 public enum Technique {
    NOMINAL("nominal", null), DECLARED_ERROR("declared-error", null), CONSTRAINT_NEGATIVE("constraint-negative",
          null), BOUNDARY_VALUES("boundary-values", new AlgorithmRef("boundary.values", 1)), EQUIVALENCE_PARTITIONS(
-               "equivalence-partitions", new AlgorithmRef("equivalence.partitions", 1)), GHERKIN("gherkin", null);
+               "equivalence-partitions",
+               new AlgorithmRef("equivalence.partitions", 1)), GHERKIN("gherkin", null), TRAFFIC("traffic", null);
 
    private final String text;
    private final AlgorithmRef algorithm;
@@ -38,8 +41,16 @@ public enum Technique {
 
    /** The technique of that code; refused with {@link TechniqueNotSupported}. */
    public static Technique withText(String text) {
-      return Arrays.stream(values()).filter(technique -> technique != GHERKIN && technique.text.equals(text))
+      return Arrays.stream(values()).filter(technique -> technique.selectable() && technique.text.equals(text))
             .findFirst().orElseThrow(() -> new TechniqueNotSupported(text));
+   }
+
+   /**
+    * Whether a person selects it by its code: not {@code gherkin} nor
+    * {@code traffic}, which scenarios and exchanges produce.
+    */
+   private boolean selectable() {
+      return this != GHERKIN && this != TRAFFIC;
    }
 
    /** The technique's code, as the review shows it. */

@@ -1,0 +1,193 @@
+package io.github.qa.foundry.app.traffic;
+
+import com.google.protobuf.util.JsonFormat;
+import io.github.qa.foundry.app.examples.ReferenceDatasets;
+import io.opentelemetry.proto.collector.trace.v1.ExportTraceServiceRequest;
+import io.opentelemetry.proto.common.v1.AnyValue;
+import io.opentelemetry.proto.common.v1.KeyValue;
+import io.opentelemetry.proto.resource.v1.Resource;
+import io.opentelemetry.proto.trace.v1.ResourceSpans;
+import io.opentelemetry.proto.trace.v1.ScopeSpans;
+import io.opentelemetry.proto.trace.v1.Span;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.IntStream;
+import java.util.zip.GZIPOutputStream;
+
+/**
+ * What a Collector sends Foundry's OTLP receiver in the integration tests
+ * (E2.1, E2.7): the recorded pastry session of {@code pastry-session.otlp.json}
+ * (12 HTTP server spans of API Pastry, one of them without its response body,
+ * and 30 database spans), encoded in protobuf, posted with a team token.
+ */
+final class OtlpExports {
+   static final String SESSION = "reference/pastry-session/pastry-session.otlp.json";
+   static final String PAYMENTS_TOKEN = "fdy_5b0e9c71d4a2e83f2a";
+   static final String CLAIMS_TOKEN = "fdy_c1a1m5c1a1m5c1a1m5";
+   static final String AUDIT_TOKEN = "fdy_aud1taud1taud1t0rder";
+   static final String PROTOBUF = "application/x-protobuf";
+   private static final HttpClient CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+         .connectTimeout(Duration.ofSeconds(10)).build();
+
+   private OtlpExports() {
+   }
+
+   /** The recorded session as the JSON encoding of OTLP. */
+   static String sessionJson() {
+      try {
+         return Files.readString(ReferenceDatasets.path(SESSION), StandardCharsets.UTF_8);
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      }
+   }
+
+   /** The recorded session in the protobuf encoding of OTLP. */
+   static byte[] session() {
+      try {
+         ExportTraceServiceRequest.Builder request = ExportTraceServiceRequest.newBuilder();
+         JsonFormat.parser().merge(sessionJson(), request);
+         return request.build().toByteArray();
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      }
+   }
+
+   /** One HTTP server span, its response body omitted when blank. */
+   record ServerCall(String method, String path, int status, String responseBody) {
+   }
+
+   /**
+    * An export of these HTTP server calls and of that many database query spans.
+    */
+   static byte[] export(List<ServerCall> calls, int databaseQueries) {
+      ScopeSpans.Builder scope = ScopeSpans.newBuilder();
+      calls.forEach(call -> scope.addSpans(Span.newBuilder().setName(call.method() + " " + call.path())
+            .setKind(Span.SpanKind.SPAN_KIND_SERVER).addAllAttributes(attributes(call))));
+      IntStream.range(0, databaseQueries).forEach(index -> scope.addSpans(Span.newBuilder().setName("SELECT orders")
+            .setKind(Span.SpanKind.SPAN_KIND_CLIENT).addAttributes(text("db.system.name", "postgresql"))));
+      return ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder()
+                  .setResource(Resource.newBuilder().addAttributes(text("service.name", "orders-svc")))
+                  .addScopeSpans(scope))
+            .build().toByteArray();
+   }
+
+   private static List<KeyValue> attributes(ServerCall call) {
+      List<KeyValue> attributes = new java.util.ArrayList<>(
+            List.of(text("http.request.method", call.method()), text("url.path", call.path()),
+                  KeyValue.newBuilder().setKey("http.response.status_code")
+                        .setValue(AnyValue.newBuilder().setIntValue(call.status())).build(),
+                  text("http.request.header.authorization", "Bearer secret-of-ines"),
+                  text("http.response.header.content-type", "application/json")));
+      if (!call.responseBody().isBlank()) {
+         attributes.add(text("http.response.body.content", call.responseBody()));
+      }
+      return attributes;
+   }
+
+   private static KeyValue text(String key, String value) {
+      return KeyValue.newBuilder().setKey(key).setValue(AnyValue.newBuilder().setStringValue(value)).build();
+   }
+
+   static byte[] gzip(byte[] content) {
+      ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+      try (OutputStream gzip = new GZIPOutputStream(compressed)) {
+         gzip.write(content);
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      }
+      return compressed.toByteArray();
+   }
+
+   /** Posts an export with the protobuf content type and this token. */
+   static HttpResponse<String> export(int port, String token, byte[] body) {
+      return post(port, "/v1/traces", body, "Content-Type", PROTOBUF, "x-foundry-token", token);
+   }
+
+   /** Posts a body to the receiver, with these header names and values. */
+   static HttpResponse<String> post(int port, String path, byte[] body, String... headers) {
+      HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .timeout(Duration.ofSeconds(30)).POST(HttpRequest.BodyPublishers.ofByteArray(body));
+      if (headers.length > 0) {
+         request.headers(headers);
+      }
+      try {
+         return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      } catch (InterruptedException e) {
+         Thread.currentThread().interrupt();
+         throw new IllegalStateException(e);
+      }
+   }
+
+   /**
+    * The status line the receiver answers to a request that only declares its
+    * length, with this token, before any byte of its body is sent: what a client
+    * exporting too much at once, or without a token, meets.
+    */
+   static String declaredLengthAnswer(int port, String token, long length) {
+      try (Socket socket = stall(port, token, length)) {
+         return statusLine(socket);
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      }
+   }
+
+   static String declaredLengthAnswer(int port, long length) {
+      return declaredLengthAnswer(port, PAYMENTS_TOKEN, length);
+   }
+
+   /** A request that declares its length, sends ten bytes of it and stalls. */
+   static Socket stall(int port, String token, long length) throws IOException {
+      Socket socket = new Socket("localhost", port);
+      socket.setSoTimeout(10_000);
+      String head = "POST /v1/traces HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + PROTOBUF + "\r\nx-foundry-token: "
+            + token + "\r\nContent-Length: " + length + "\r\n\r\n";
+      socket.getOutputStream().write(head.getBytes(StandardCharsets.US_ASCII));
+      socket.getOutputStream().write(new byte[10]);
+      socket.getOutputStream().flush();
+      return socket;
+   }
+
+   /** A connection that sends nothing. */
+   static Socket idle(int port) throws IOException {
+      return new Socket(java.net.InetAddress.getByName("127.0.0.1"), port);
+   }
+
+   /** Whether the receiver closes that connection within this delay. */
+   static boolean closedWithin(Socket socket, int milliseconds) throws IOException {
+      socket.setSoTimeout(milliseconds);
+      try {
+         return socket.getInputStream().read() < 0;
+      } catch (java.net.SocketTimeoutException stillOpen) {
+         return false;
+      } catch (java.net.SocketException reset) {
+         return true;
+      }
+   }
+
+   /** The status line the receiver answered on that connection. */
+   static String statusLine(Socket socket) throws IOException {
+      InputStream answer = socket.getInputStream();
+      ByteArrayOutputStream line = new ByteArrayOutputStream();
+      int read = answer.read();
+      while (read >= 0 && read != '\r') {
+         line.write(read);
+         read = answer.read();
+      }
+      return line.toString(StandardCharsets.US_ASCII);
+   }
+}

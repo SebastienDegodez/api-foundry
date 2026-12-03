@@ -326,7 +326,8 @@ class DeclaredErrorDesignerTest {
    @Test
    void namesTheTechniquesAndConstraintsAsTheReviewShowsThem() {
       assertEquals(List.of("nominal", "declared-error", "constraint-negative", "boundary-values",
-            "equivalence-partitions", "gherkin"), Stream.of(Technique.values()).map(Technique::text).toList());
+            "equivalence-partitions", "gherkin", "traffic"),
+            Stream.of(Technique.values()).map(Technique::text).toList());
       assertEquals(List.of("type", "format", "pattern", "required"),
             Stream.of(Constraint.values()).map(Constraint::text).toList());
       assertEquals("customer.email", new FieldPath(List.of("customer", "email")).text());

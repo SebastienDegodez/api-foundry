@@ -34,7 +34,11 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 | `microcks.clientId` | `foundry-reader` | Read-only service account of Microcks: a client of its Keycloak realm, used with the client-credentials grant at `microcks.tokenUrl`. Foundry never writes to Microcks. |
 | `microcks.existingSecret` | `""` | Secret holding that client's secret; empty: no secret (a Microcks without Keycloak). Requires `microcks.tokenUrl`. |
 | `microcks.clientSecretKey` | `client-secret` | Key of that Secret. |
+| `otlp.maxConnections` | `1024` | Connections the OTLP receiver keeps open in all; one that sends no request's headers within the read timeout (10 s) is closed. |
+| `otlp.maxConnectionsPerAddress` | `32` | Connections from one remote address, so that one client cannot keep the other Collectors out. Behind a load balancer or a NAT where all Collectors share one address (SNAT, `externalTrafficPolicy: Cluster`), raise it up to `otlp.maxConnections`, or keep the client addresses (`externalTrafficPolicy: Local`). |
 | `replicaCount`, `resources`, `service.*`, `ingress.*` | see `values.yaml` | Replicas, bounded CPU and memory, ports (HTTP, OTLP 4317 and 4318), ingress host and affinity. |
+
+The OTLP receiver holds at most 16 MiB of exports in flight (`foundry.otlp.http.in-flight-budget`). A gzip export reserves its size plus how far it may inflate: from 256 KiB declared, about 8.25 MiB, more than half the 16 MiB budget, so such exports run one at a time (the others answered 429 and retried); batches of 2 048 spans (`send_batch_size` and `send_batch_max_size`, as the Sources screen shows) keep exports small enough to run side by side. Raise the budget with the pod's memory (`ARCHITECTURE.md` § Deployment).
 
 Only the probes (`/q/health/*`) answer without a token: an anonymous browser is sent to the provider's sign-in, an
 API call needs a bearer token.
