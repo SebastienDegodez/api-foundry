@@ -42,9 +42,12 @@ public enum Forge {
    }
 
    /**
-    * A repository name as this forge compares it: GitHub names owners and
+    * A repository name as this forge keeps it: GitHub names owners and
     * repositories regardless of case, so {@code Payments/Order-API} is
-    * {@code payments/order-api}; Azure DevOps names stay as written.
+    * {@code payments/order-api}; Azure DevOps names stay as written, as a person
+    * reads them, and its bindings still cover them whatever their case (an
+    * organization, a project and a repository are named regardless of case there
+    * too).
     */
    public String normalized(String name) {
       return this == GITHUB ? String.valueOf(name).toLowerCase(Locale.ROOT) : name;

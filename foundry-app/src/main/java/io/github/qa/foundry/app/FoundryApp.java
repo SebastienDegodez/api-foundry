@@ -187,16 +187,19 @@ public class FoundryApp {
    }
 
    /**
-    * The GitHub owners or repositories an administrator bound to each team space,
-    * set by {@code foundry.github.team-bindings} (E5.6, §11 Isolation): a team
-    * space without binding reaches no repository; they also tell the team that
-    * owns each repository, hence each API (API ownership rule).
+    * The repositories an administrator bound to each team space, set by
+    * {@code foundry.github.team-bindings} (GitHub owners or repositories) and
+    * {@code foundry.azure-devops.team-bindings} (Azure DevOps organizations,
+    * projects or repositories) (E5.6, §11 Isolation): a team space without binding
+    * reaches no repository; they also tell the team that owns each repository,
+    * hence each API (API ownership rule).
     */
    @Produces
    @Singleton
    ConfiguredTeamBindings teamBindings(
-         @ConfigProperty(name = "foundry.github.team-bindings") Optional<List<String>> entries) {
-      return new ConfiguredTeamBindings(entries.orElseGet(List::of));
+         @ConfigProperty(name = "foundry.github.team-bindings") Optional<List<String>> gitHub,
+         @ConfigProperty(name = "foundry.azure-devops.team-bindings") Optional<List<String>> azureDevOps) {
+      return new ConfiguredTeamBindings(gitHub.orElseGet(List::of), azureDevOps.orElseGet(List::of));
    }
 
    /**
@@ -306,10 +309,11 @@ public class FoundryApp {
          @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,
          @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret,
          @ConfigProperty(name = "foundry.microcks.token-url") Optional<URI> tokenUrl,
-         @ConfigProperty(name = "foundry.github.url", defaultValue = "https://api.github.com") URI gitHub) {
+         @ConfigProperty(name = "foundry.github.url", defaultValue = "https://api.github.com") URI gitHub,
+         @ConfigProperty(name = "foundry.azure-devops.url", defaultValue = "https://dev.azure.com") URI azureDevOps) {
       MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
       return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader,
-            new ImporterRepositories(gitHub))).orElseGet(NoMicrocks::new);
+            new ImporterRepositories(gitHub, azureDevOps))).orElseGet(NoMicrocks::new);
    }
 
    /**

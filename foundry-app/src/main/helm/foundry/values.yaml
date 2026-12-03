@@ -117,6 +117,12 @@ teamSpaces:
   # instance {payments-team: [payments/*], claims-team: [claims/claims-api]}.
   # Deny by default: a team space without entry reaches no repository there.
   githubBindings: {}
+  # The Azure DevOps organizations (organization/*), projects
+  # (organization/project/*) or repositories (organization/project/name) each team
+  # space may name (§11 Isolation), for instance {claims-team: [contoso/Claims/*]};
+  # on an Azure DevOps Server, its collection in place of the organization. Deny by
+  # default. Like githubBindings, they make each API its team's.
+  azureDevOpsBindings: {}
 
 # Decision journal: one file per team space, appended by Foundry under a file lock,
 # mounted writable.
