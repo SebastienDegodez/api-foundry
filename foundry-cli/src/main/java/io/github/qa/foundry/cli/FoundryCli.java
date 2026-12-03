@@ -42,8 +42,9 @@ public final class FoundryCli {
       Environment environment = new Environment(variables);
       GenerateCommand generate = new GenerateCommand(apiExamplesWriter, output, errors, environment);
       ReviewCommand review = new ReviewCommand(output, environment);
+      AuditCommand audit = new AuditCommand(output, environment);
       CommandLine foundry = new CommandLine(new FoundryCommand()).addSubcommand(generate).addSubcommand(review)
-            .setCaseInsensitiveEnumValuesAllowed(true)
+            .addSubcommand(audit).setCaseInsensitiveEnumValuesAllowed(true)
             .setOut(new PrintWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8), true))
             .setErr(new PrintWriter(new OutputStreamWriter(errors, StandardCharsets.UTF_8), true));
       foundry.setParameterExceptionHandler((refusal, unused) -> {
@@ -51,10 +52,19 @@ public final class FoundryCli {
          refusal.getCommandLine().usage(errors);
          return ExitCode.USAGE;
       });
-      foundry.setExecutionExceptionHandler((refusal, commandLine,
-            parsed) -> new Refusals(parsed.hasSubcommand() && "review".equals(parsed.subcommand().commandSpec().name())
-                  ? review.messages()
-                  : generate.messages(), errors).exitCode(refusal));
+      foundry.setExecutionExceptionHandler((refusal, commandLine, parsed) -> new Refusals(
+            messages(parsed.hasSubcommand() ? parsed.subcommand().commandSpec().name() : "", generate, review, audit),
+            errors).exitCode(refusal));
       return foundry.execute(arguments);
+   }
+
+   /** The messages of the command that ran, in the language it was asked. */
+   private static Messages messages(String command, GenerateCommand generate, ReviewCommand review,
+         AuditCommand audit) {
+      return switch (command) {
+         case "review" -> review.messages();
+         case "audit" -> audit.messages();
+         default -> generate.messages();
+      };
    }
 }

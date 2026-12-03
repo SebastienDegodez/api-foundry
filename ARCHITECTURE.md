@@ -48,9 +48,11 @@ that instance, so the CLI calls its HTTP resources (`--foundry-url` or `FOUNDRY_
 `FOUNDRY_TOKEN`, sent over HTTPS only), which run the same commands as the Review screen; `--item` is the item's number
 in the proposal, as `foundry review list` and the Review screen show it. The HTTP client of that instance,
 `FoundryInstance`, is an adapter of `foundry-infrastructure` (`infrastructure.foundry`); the CLI only translates options
-into its calls.
+into its calls. Its command `foundry audit --contract <source> [--sarif <file>]` (story #25, E1.9, E1.19) audits a contract with
+the same ruleset as the Audit screen, prints each finding and writes its SARIF 2.1.0 report; it exits `2` when a finding
+is an error, `0` otherwise.
 
-`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
+`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, outlines them for the contract audit with SnakeYAML's node tree (which keeps each node's line) and writes the audit's SARIF 2.1.0 report with Jackson (story #25), checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the
 adapters with CDI producers. The web component is written in Svelte 5 under `foundry-app/src/main/webui` and compiled by
 Vite into one ES module, `META-INF/resources/component/microcks-foundry.js`, whose styles live in the element's shadow
@@ -64,7 +66,7 @@ authentication (static code, no data) accepts only tokens whose audience names i
 cross-origin calls of the exact origins in `FOUNDRY_HOST_ORIGINS`
 ([Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract)). Maven builds it with
 frontend-maven-plugin and its own Node, and runs its Vitest tests in the `test` phase. The `design` and `proposal` contexts exist in code since story #23, the
-`teamcontext` context since story #32. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
+`teamcontext` context since story #32, the `contract` context (Contract governance: the contract audit) since story #25. `foundry-app` authenticates callers with OIDC (Quarkus OIDC) and resolves each
 request's team space from the token's `groups` claim
 ([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)); `foundry-infrastructure` reads each team
 space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`, read only: a dictionary or the

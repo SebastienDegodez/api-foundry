@@ -48,6 +48,11 @@
       <version>${networknt.version}</version>
     </dependency>
     <dependency>
+      <!-- Contract audit: the node tree of a contract, with the line of each node (E1.9, E1.19). -->
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+    </dependency>
+    <dependency>
       <!-- Microcks contracts: the JSON answers of the Microcks REST API and of its Keycloak. -->
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
