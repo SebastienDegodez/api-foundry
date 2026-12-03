@@ -36,8 +36,14 @@ import java.util.Set;
  * on port 4318 and a standard Collector in a container by the foundry-app
  * integration tests.
  */
-final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, TraceReader, ExchangeLog, TrafficClock {
-   static final Instant NOW = Instant.parse("2026-12-03T14:02:00Z");
+public final class InMemoryTraffic
+      implements
+         TrafficTokens,
+         TeamTrafficSettings,
+         TraceReader,
+         ExchangeLog,
+         TrafficClock {
+   public static final Instant NOW = Instant.parse("2026-12-03T14:02:00Z");
 
    private final Map<TrafficToken, TeamSpaceId> tokens = new HashMap<>();
    private final Map<TeamSpaceId, TrafficSettings> settings = new HashMap<>();
