@@ -50,8 +50,10 @@ class FirstLaunchIsolationIT {
       assertFalse(Files.exists(config("payments-team")));
    }
 
+   // Walking skeleton of S1_Nadia renseigne espace, contrats et livraison et
+   // l'espace payments-team est opérationnel
    @Test
-   void aRepositoryOutsideTheBindingIsRefusedAsUnknownAndNothingIsRecorded() {
+   void aRepositoryOutsideTheBindingIsRefusedAsUnknownWhileOneInsideIsRecorded() {
       RequestSpecification nadia = as(KeycloakSignIn.USER, KeycloakSignIn.PASSWORD);
 
       given().spec(nadia).queryParam("repository", "claims/claims-api").queryParam("files", "**/openapi.*")
@@ -62,6 +64,11 @@ class FirstLaunchIsolationIT {
 
       assertFalse(Files.exists(config("payments-team")));
       given().spec(nadia).get(SETUP).then().statusCode(200).body("firstLaunch", equalTo(true));
+
+      given().spec(nadia).contentType(ContentType.JSON).body(ORDER_API).put(SETUP).then().statusCode(200)
+            .body("firstLaunch", equalTo(false));
+      given().spec(nadia).get(SETUP).then().statusCode(200).body("firstLaunch", equalTo(false))
+            .body("repository", equalTo("payments/order-api")).body("delivery", equalTo("zip"));
    }
 
    @Test

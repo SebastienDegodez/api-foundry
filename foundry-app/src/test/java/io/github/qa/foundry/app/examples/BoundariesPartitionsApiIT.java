@@ -32,7 +32,8 @@ class BoundariesPartitionsApiIT {
    private static final YAMLMapper YAML = YAMLMapper.builder().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
          .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES).build();
 
-   // S1_Claire obtient chaque borne du prix et la valeur juste à l'extérieur
+   // Walking skeleton of S1_Claire obtient chaque borne du prix et la valeur juste
+   // à l'extérieur
    @Test
    void S1_theBoundsOfThePriceAndTheValuesJustOutsideAreWrittenWithTheirStatus() {
       JsonPath review = generated("boundary-values");
@@ -41,6 +42,7 @@ class BoundariesPartitionsApiIT {
       assertEquals(List.of(), ExamplesFiles.v1alpha1Errors(examplesFile));
       assertEquals(Map.of("0.01", "201", "999.99", "201", "0.00", "400", "1000.00", "400"),
             priceStatuses(examplesFile));
+      assertEquals(List.of("boundary.values v1"), review.getList("items.algorithm").stream().distinct().toList());
    }
 
    // S2_Claire obtient un seul représentant par partition de la taille

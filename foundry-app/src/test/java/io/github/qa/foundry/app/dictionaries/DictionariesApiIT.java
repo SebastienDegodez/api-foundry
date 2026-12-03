@@ -30,12 +30,17 @@ class DictionariesApiIT {
    private static final String ORDER = "reference/order-api-1.3-values/order-api-1.3.yaml";
    private static final YAMLMapper YAML = new YAMLMapper();
 
-   // S1_Claire obtient des noms de pâtisserie tirés de pastry-names.csv — AC-01,
-   // the name written in the examples file
+   // Walking skeleton of S1_Claire obtient des noms de pâtisserie tirés de
+   // pastry-names.csv, avec l'origine qui nomme le fichier — AC-01, the name
+   // written in the examples file
    @Test
    @TestSecurity(user = "claire", roles = "payments-team")
    void S1_theWrittenFileHoldsANameOfPastryNamesCsv() {
-      String file = generate(PASTRY).then().statusCode(201).extract().jsonPath().getString("files[0].content");
+      Response generated = generate(PASTRY);
+      generated.then().statusCode(201).body(
+            "items.find { it.operation == 'PATCH /pastry/{name}' }.values.find { it.path == 'request.body.name' }.origin",
+            equalTo("dictionary pastry-names.csv"));
+      String file = generated.jsonPath().getString("files[0].content");
       JsonNode pastry = YAML.readTree(file).path("operations").path("GET /pastry/{name}").path("nominal")
             .path("response").path("body");
       String name = (pastry.isString() ? YAML.readTree(pastry.asString()) : pastry).path("name").asString();

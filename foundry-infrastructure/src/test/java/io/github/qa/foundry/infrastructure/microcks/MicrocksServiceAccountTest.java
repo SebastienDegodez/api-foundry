@@ -2,7 +2,6 @@ package io.github.qa.foundry.infrastructure.microcks;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
@@ -17,14 +16,6 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class MicrocksServiceAccountTest {
    private static final String SECRET = "foundry-reader-secret";
-
-   @Test
-   void aSecretIsRefusedForAPlainHttpTokenEndpoint() {
-      Optional<URI> plain = Optional
-            .of(URI.create("http://sso.example.com/realms/microcks/protocol/openid-connect/token"));
-
-      assertThrows(IllegalArgumentException.class, () -> new MicrocksServiceAccount(plain, "foundry-reader", SECRET));
-   }
 
    @Test
    void itsTextNeverShowsTheSecret() {

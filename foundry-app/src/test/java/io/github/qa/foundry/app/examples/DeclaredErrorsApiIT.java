@@ -28,7 +28,8 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 class DeclaredErrorsApiIT {
    private static final YAMLMapper YAML = new YAMLMapper();
 
-   // S1_Claire obtient un exemple pour la réponse « non trouvée » déclarée — AC-01
+   // Walking skeleton of S1_Claire obtient un exemple pour la réponse « non
+   // trouvée » déclarée — AC-01
    @Test
    void S1_theNotFoundResponseOfApiPastryGetsADeclaredErrorExampleWithAValueAbsentFromTheContract() {
       JsonPath review = generated(ReferenceDatasets.PASTRY_CONTRACT);

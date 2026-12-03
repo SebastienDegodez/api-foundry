@@ -26,8 +26,8 @@ class NominalExamplesApiIT {
    private static final String CONTRACT = ReferenceDatasets.PASTRY_CONTRACT;
    private static final String EXAMPLES_FILE = "examples/api-pastry-2.0.examples.yaml";
 
-   // S1_Karim obtient un exemple nominal pour chaque opération du contrat — AC-01,
-   // response schema conformance
+   // Walking skeleton of S1_Karim obtient un exemple nominal pour chaque
+   // opération du contrat — AC-01, response schema conformance
    @Test
    void S1_eachNominalExampleConformsToTheResponseSchemaOfItsOperation() {
       JsonPath review = generated();

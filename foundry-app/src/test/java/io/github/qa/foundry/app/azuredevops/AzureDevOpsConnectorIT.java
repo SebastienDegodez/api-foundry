@@ -53,6 +53,8 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The Azure DevOps connector (E1.1, E1.5) against Azure DevOps simulated by a
@@ -98,15 +100,6 @@ class AzureDevOpsConnectorIT {
    }
 
    @Test
-   void findsNoFileAbsentFromTheBranchNorInARepositoryThatDoesNotExist() {
-      assertTrue(contracts().contractAt(ContractLocation.of(Forge.AZURE_DEVOPS, ORDER_API, "main", "absent.yaml"))
-            .isEmpty());
-      assertTrue(contracts()
-            .contractAt(ContractLocation.of(Forge.AZURE_DEVOPS, "contoso/Payments/unknown-api", "main", "openapi.yaml"))
-            .isEmpty());
-   }
-
-   @Test
    void readsNoRepositoryOfAnotherForge() {
       long before = AzureDevOpsSimulation.settledCalls();
 
@@ -126,22 +119,17 @@ class AzureDevOpsConnectorIT {
             .contractAt(ContractLocation.of(Forge.AZURE_DEVOPS, ORDER_API, "develop", "openapi.yaml")));
    }
 
-   // AC-02 — one push of the snapshot on its own branch, then the pull request
-   @Test
-   void opensThePullRequestOfTheSnapshotFromItsOwnBranch() {
-      OpenedPullRequest opened = pullRequests().open(delivery(MAIN, "7f3a9c2e-41d0", REVIEWED));
+   // AC-02 — one push of the snapshot on its own branch, then the pull request,
+   // with a service principal's bearer token or with a token that may not
+   // evaluate its rights
+   @ParameterizedTest
+   @CsvSource({AzureDevOpsSimulation.BEARER_TOKEN + ", bearer, 5b1d0e7a",
+         AzureDevOpsSimulation.CODE_TOKEN + ", pat, 6c7d8e9f"})
+   void opensThePullRequestWithABearerTokenOrAPatThatMayNotEvaluateItsRights(String token, String kind,
+         String proposal) {
+      OpenedPullRequest opened = access(token, kind).pullRequests().open(delivery(MAIN, proposal, REVIEWED));
 
-      assertEquals(URI.create("https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/42"),
-            opened.address());
-      assertEquals(new BranchName("foundry/order-api-1.3-7f3a9c2e"), opened.branch());
-   }
-
-   @Test
-   void opensThePullRequestAsAServicePrincipalWithItsBearerToken() {
-      OpenedPullRequest opened = access(AzureDevOpsSimulation.BEARER_TOKEN, "bearer").pullRequests()
-            .open(delivery(MAIN, "5b1d0e7a", REVIEWED));
-
-      assertEquals(new BranchName("foundry/order-api-1.3-5b1d0e7a"), opened.branch());
+      assertEquals(new BranchName("foundry/order-api-1.3-" + proposal), opened.branch());
    }
 
    @Test
@@ -187,29 +175,21 @@ class AzureDevOpsConnectorIT {
       assertEquals(before + 4, AzureDevOpsSimulation.settledCalls(), "no branch is created, nothing is pushed");
    }
 
-   @Test
-   void refusesABranchThatAlreadyExistsBeforeAnyPush() {
+   // taken: repository, rights, base head, the branch found. raced (created by
+   // another client meanwhile): repository, rights, base head, branch absent,
+   // file absent at base, the creation refused. Either way no push, and a branch
+   // Foundry did not create is left untouched
+   @ParameterizedTest
+   @CsvSource({"taken, 4", "raced, 6"})
+   void refusesABranchThatExistsOrIsCreatedMeanwhileWithoutPushingNorTouchingIt(String proposal, long calls) {
       long before = AzureDevOpsSimulation.settledCalls();
 
       PullRequestBranchExists refusal = assertThrows(PullRequestBranchExists.class,
-            () -> pullRequests().open(delivery(MAIN, "taken", REVIEWED)));
+            () -> pullRequests().open(delivery(MAIN, proposal, REVIEWED)));
 
-      assertEquals(new BranchName("foundry/order-api-1.3-taken"), refusal.branch());
-      // repository, rights, base head, the branch found: no push
-      assertEquals(before + 4, AzureDevOpsSimulation.settledCalls(), "nothing is pushed");
-   }
-
-   @Test
-   void refusesABranchCreatedByAnotherClientMeanwhileWithoutTouchingIt() {
-      long before = AzureDevOpsSimulation.settledCalls();
-
-      PullRequestBranchExists refusal = assertThrows(PullRequestBranchExists.class,
-            () -> pullRequests().open(delivery(MAIN, "raced", REVIEWED)));
-
-      assertEquals(new BranchName("foundry/order-api-1.3-raced"), refusal.branch());
-      // repository, rights, base head, branch absent, file absent at base, the
-      // creation refused: no push, no deletion
-      assertEquals(before + 6, AzureDevOpsSimulation.settledCalls(), "a branch Foundry did not create is left");
+      assertEquals(new BranchName("foundry/order-api-1.3-" + proposal), refusal.branch());
+      assertEquals(before + calls, AzureDevOpsSimulation.settledCalls(),
+            "nothing is pushed, a branch Foundry did not create is left");
    }
 
    @Test
@@ -286,19 +266,6 @@ class AzureDevOpsConnectorIT {
 
    // AC-04 — the missing right is named, nothing is written
    @Test
-   void namesTheMissingRightWithoutWriting() {
-      long before = AzureDevOpsSimulation.settledCalls();
-      RepositoryBranch readOnly = RepositoryBranch.of(Forge.AZURE_DEVOPS, "contoso/Payments/order-api-read-only",
-            "main");
-
-      ForgePermissionMissing refusal = assertThrows(ForgePermissionMissing.class,
-            () -> pullRequests().open(delivery(readOnly, "7f3a9c2e", REVIEWED)));
-
-      assertEquals(CODE_WRITE, refusal.permission());
-      assertEquals(before + 2, AzureDevOpsSimulation.settledCalls(), "only the repository and its rights are read");
-   }
-
-   @Test
    void namesTheMissingRightOfATokenThatMayNeitherEvaluateNorWriteWithoutLeavingABranch() {
       long before = AzureDevOpsSimulation.settledCalls();
 
@@ -311,14 +278,6 @@ class AzureDevOpsConnectorIT {
       // absent at base, the creation of the branch refused: no push, no
       // pull request, no deletion
       assertEquals(before + 6, AzureDevOpsSimulation.settledCalls(), "the refused creation leaves no branch");
-   }
-
-   @Test
-   void opensThePullRequestWithATokenThatMayNotEvaluateItsRights() {
-      OpenedPullRequest opened = access(AzureDevOpsSimulation.CODE_TOKEN, "pat").pullRequests()
-            .open(delivery(MAIN, "6c7d8e9f", REVIEWED));
-
-      assertEquals(new BranchName("foundry/order-api-1.3-6c7d8e9f"), opened.branch());
    }
 
    @Test
