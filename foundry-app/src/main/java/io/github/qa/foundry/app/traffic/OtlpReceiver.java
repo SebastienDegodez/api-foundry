@@ -6,6 +6,7 @@ import io.github.qa.foundry.application.traffic.command.IngestTraces;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
 import io.github.qa.foundry.application.traffic.command.TrafficTokenRefused;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
+import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
 import io.github.qa.foundry.application.traffic.port.TrafficTokens;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.quarkus.runtime.ShutdownEvent;
@@ -40,9 +41,10 @@ import org.jboss.logging.Logger;
  * address and in how long they may wait before a request
  * ({@link OtlpConnections}); it speaks HTTP/1.1 only. A body that does not
  * arrive whole within the read timeout, 408, its slot freed; a gzip body that
- * inflates past its limit, 413; a payload that is not an OTLP export, 400. The
- * body is inflated and parsed off the event loop, as it is read. It never
- * answers 500 on what a sender sent. A successful export answers an empty
+ * inflates past its limit, or an export of more spans or attributes than one
+ * may hold, 413; a payload that is not an OTLP export, 400. The body is
+ * inflated and parsed off the event loop, as it is read. It never answers 500
+ * on what a sender sent. A successful export answers an empty
  * {@code ExportTraceServiceResponse}. Every ten minutes, each team space
  * forgets the traffic its retention no longer keeps.
  */
@@ -149,7 +151,7 @@ public class OtlpReceiver {
       if (failure instanceof TrafficTokenRefused) {
          return OtlpAnswer.unauthorized();
       }
-      if (failure instanceof PayloadTooLarge) {
+      if (failure instanceof PayloadTooLarge || failure instanceof TracesTooLarge) {
          return OtlpAnswer.tooLarge();
       }
       if (failure instanceof ReadTimeout) {

@@ -34,6 +34,8 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 | `microcks.clientId` | `foundry-reader` | Read-only service account of Microcks: a client of its Keycloak realm, used with the client-credentials grant at `microcks.tokenUrl`. Foundry never writes to Microcks. |
 | `microcks.existingSecret` | `""` | Secret holding that client's secret; empty: no secret (a Microcks without Keycloak). Requires `microcks.tokenUrl`. |
 | `microcks.clientSecretKey` | `client-secret` | Key of that Secret. |
+| `otlp.maxConnections` | `1024` | Connections the OTLP receiver keeps open in all; one that sends no request's headers within the read timeout (10 s) is closed. |
+| `otlp.maxConnectionsPerAddress` | `32` | Connections from one remote address, so that one client cannot keep the other Collectors out. Behind a load balancer or a NAT where all Collectors share one address (SNAT, `externalTrafficPolicy: Cluster`), raise it up to `otlp.maxConnections`, or keep the client addresses (`externalTrafficPolicy: Local`). |
 | `replicaCount`, `resources`, `service.*`, `ingress.*` | see `values.yaml` | Replicas, bounded CPU and memory, ports (HTTP, OTLP 4317 and 4318), ingress host and affinity. |
 
 Only the probes (`/q/health/*`) answer without a token: an anonymous browser is sent to the provider's sign-in, an

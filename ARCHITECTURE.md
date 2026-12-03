@@ -207,11 +207,16 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   Secret, `foundry.traffic.tokens-path`, one `<team space>=<token>` line each; without it every export is refused
   (deny by default). `FOUNDRY_OTLP_ENDPOINT` is the address the Sources screen tells a team's Collector to export to.
   Its bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:MaxRAMPercentage=75`): 24 MiB of request and
-  inflated bytes in flight across 8 exports, 12 MiB for one team space (about three times that once parsed: some
-  72 MiB at worst); received traffic at most 1 000 receptions and 8 M characters per team space and 32 M characters
-  for all of them, each exchange counted 512 characters more for the objects holding it (32 to 64 MiB, one or two bytes
-  a character); 64 connections, 32 from one address (behind a proxy or a NAT, all its Collectors share one). That leaves
-  about 250 MiB of heap to Quarkus and the screens. Raise them with the pod's memory (`FOUNDRY_OTLP_HTTP_*`,
+  inflated bytes in flight across 8 exports, 12 MiB for one team space. Parsed as it is read, an export keeps only its
+  spans, about 45 bytes a span and 115 an attribute beyond their text, at most 20 000 spans and 100 000 attributes
+  (413 beyond): at worst some 12 MiB beyond its text for an export of tiny attributes, about 100 MiB for the exports
+  in flight together. Received traffic is at most 1 000 receptions and 8 M characters per team space and 32 M
+  characters for all of them, each exchange counted 512 characters more for the objects holding it (32 to 64 MiB, one
+  or two bytes a character). Idle connections cost little, since one that sends no request's headers within the read
+  timeout is closed: 1 024 in all, 32 from one remote address (`otlp.maxConnections`, `otlp.maxConnectionsPerAddress`
+  of the chart). Behind a load balancer or a NAT that hides the Collectors' addresses, they all share one: raise
+  `otlp.maxConnectionsPerAddress` up to `otlp.maxConnections`, or keep the client addresses
+  (`externalTrafficPolicy: Local`). That leaves about 200 MiB of heap to Quarkus and the screens. Raise them with the pod's memory (`FOUNDRY_OTLP_HTTP_*`,
   `foundry.traffic.*`). Received traffic stays in the replica's memory (for its retention, forgotten every ten
   minutes), never in a repository (§11 Données): with several replicas, a Collector reaches one
   of them, and each replica shows the traffic it received.

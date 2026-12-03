@@ -11,10 +11,11 @@ import io.smallrye.config.WithDefault;
  * than {@code max-inflation-ratio} times its size, at least 1 MiB); how many
  * exports it reads at once and the bytes they may hold together
  * ({@code in-flight-budget}, request and inflated bytes reserved before a byte
- * is read, about three times that once parsed), one team space holding at most
- * half of each; how long a request's headers, then its body, may take to arrive
- * ({@code read-timeout}); how many connections it keeps open, and from one
- * remote address ({@code max-connections-per-address}).
+ * is read; parsed as it is read, an export keeps only its spans, at most some
+ * 12 MiB beyond their text: {@code OtlpProtobufTraces}), one team space holding
+ * at most half of each; how long a request's headers, then its body, may take
+ * to arrive ({@code read-timeout}); how many connections it keeps open, and
+ * from one remote address ({@code max-connections-per-address}).
  */
 @ConfigMapping(prefix = "foundry.otlp.http")
 public interface OtlpLimits {
@@ -42,7 +43,7 @@ public interface OtlpLimits {
    @WithDefault("10")
    int readTimeoutSeconds();
 
-   @WithDefault("64")
+   @WithDefault("1024")
    int maxConnections();
 
    @WithDefault("32")

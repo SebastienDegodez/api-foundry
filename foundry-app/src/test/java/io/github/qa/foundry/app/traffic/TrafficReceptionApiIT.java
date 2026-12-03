@@ -182,9 +182,9 @@ class TrafficReceptionApiIT {
       }
    }
 
-   // M2, E2.1: connections that send no request (24 at most in tests, 12 from
-   // one address) are closed after the read timeout: they never lock the
-   // Collectors out
+   // M2, E2.1: connections that send no request (24 at most in tests) are
+   // closed after the read timeout: they never lock the Collectors out; the cap
+   // per remote address is ConnectionCountTest's
    @Test
    void idleConnectionsAreClosedAfterTheReadTimeoutAndNeverLockTheCollectorsOut() throws Exception {
       awaitConnections(0);
@@ -192,18 +192,11 @@ class TrafficReceptionApiIT {
       // before the idle timeout (4 s in tests): the read timeout closes them
       long closedBy = System.currentTimeMillis() + 3_500;
       try {
-         for (int index = 0; index < 12; index++) {
-            idle.add(OtlpExports.idle(receiver.port(), "127.0.0.2"));
-         }
-         awaitConnections(12);
-         try (java.net.Socket beyondItsAddress = OtlpExports.idle(receiver.port(), "127.0.0.2")) {
-            assertTrue(OtlpExports.closedWithin(beyondItsAddress, 1_000));
-         }
-         for (int index = 0; index < 12; index++) {
-            idle.add(OtlpExports.idle(receiver.port(), "127.0.0.3"));
+         for (int index = 0; index < 24; index++) {
+            idle.add(OtlpExports.idle(receiver.port()));
          }
          awaitConnections(24);
-         try (java.net.Socket beyondAll = OtlpExports.idle(receiver.port(), "127.0.0.4")) {
+         try (java.net.Socket beyondAll = OtlpExports.idle(receiver.port())) {
             assertTrue(OtlpExports.closedWithin(beyondAll, 1_000));
          }
 

@@ -7,7 +7,6 @@ import io.vertx.core.net.SocketAddress;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The connections of the OTLP receiver (E2.1, §11 Innocuité): at most
@@ -21,24 +20,24 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class OtlpConnections {
    private final Vertx vertx;
    private final OtlpLimits limits;
-   private final AtomicInteger open = new AtomicInteger();
-   private final Map<String, Integer> fromAddress = new ConcurrentHashMap<>();
+   private final ConnectionCount count;
    private final Map<HttpConnection, Long> deadlines = new ConcurrentHashMap<>();
 
    OtlpConnections(Vertx vertx, OtlpLimits limits) {
       this.vertx = vertx;
       this.limits = limits;
+      this.count = new ConnectionCount(limits.maxConnections(), limits.maxConnectionsPerAddress());
    }
 
    /** A connection was accepted: kept within the bounds, awaiting a request. */
    void opened(HttpConnection connection) {
       String address = address(connection);
-      if (!admitted(address)) {
+      if (!count.admitted(address)) {
          connection.close();
          return;
       }
       connection.closeHandler(closed -> {
-         release(address);
+         count.released(address);
          Optional.ofNullable(deadlines.remove(connection)).ifPresent(vertx::cancelTimer);
       });
       awaitRequest(connection);
@@ -57,24 +56,7 @@ final class OtlpConnections {
 
    /** The connections open now, for the tests of the bounds. */
    int open() {
-      return open.get();
-   }
-
-   private boolean admitted(String address) {
-      if (open.incrementAndGet() > limits.maxConnections()) {
-         open.decrementAndGet();
-         return false;
-      }
-      if (fromAddress.merge(address, 1, Integer::sum) > limits.maxConnectionsPerAddress()) {
-         release(address);
-         return false;
-      }
-      return true;
-   }
-
-   private void release(String address) {
-      fromAddress.computeIfPresent(address, (same, count) -> count == 1 ? null : count - 1);
-      open.decrementAndGet();
+      return count.open();
    }
 
    private void awaitRequest(HttpConnection connection) {

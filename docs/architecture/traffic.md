@@ -35,13 +35,13 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 
 | Port | Implementation | Does |
 | --- | --- | --- |
-| `TraceReader` | `infrastructure.otlp.OtlpProtobufTraces` | The anti-corruption layer of OTLP: an `ExportTraceServiceRequest` (classes generated from the vendored `.proto` files of OTLP v1.5.0) parsed from a stream as it is read, never held whole as bytes, into `Span` values; nesting bounded; anything else is `TracesNotReadable`. No protobuf type leaves it. |
+| `TraceReader` | `infrastructure.otlp.OtlpProtobufTraces` | The anti-corruption layer of OTLP: an `ExportTraceServiceRequest` (classes generated from the vendored `.proto` files of OTLP v1.5.0) walked from a stream as it is read, one attribute at a time, never held whole as bytes nor as protocol objects, into `Span` values; nesting bounded; anything else is `TracesNotReadable`, more than 20 000 spans or 100 000 attributes `TracesTooLarge` (413). No protobuf type leaves it. |
 | `TrafficTokens` | `infrastructure.teamspace.ConfiguredTrafficTokens` | The tokens an administrator issued, one `team-space=token` per line in the file `foundry.traffic.tokens-path` (a Kubernetes Secret); compared in constant time. No file, no token: every export is refused (deny by default). |
 | `TeamTrafficSettings` | `infrastructure.filesystem.FileSystemTeamFolder` | The key `traffic` of `.foundry/config.yaml`: `bodyAliases.request`, `bodyAliases.response`, `retentionDays`. |
 | `ExchangeLog` | `infrastructure.persistence.traffic.InMemoryExchangeLog` | The receptions of each team space in the replica's memory, at most `foundry.traffic.receptions-per-team-space` receptions and `foundry.traffic.characters-per-team-space` characters of exchanges (512 more per exchange for the objects holding it), all team spaces at most `foundry.traffic.characters-all-team-spaces`, the oldest reception forgotten first, of the team space then of the replica; the team spaces it keeps traffic for. |
 | `TrafficClock` | `infrastructure.clock.SystemTrafficClock` | The time of a reception. |
 
-The receiver itself is an entry point (`app.traffic.OtlpReceiver`): its own Vert.x HTTP server on port 4318, apart from the web page and its sign-in, which bounds what it reads before `IngestTraces` runs: its connections (`OtlpConnections`: in all, per remote address, and the time to a request's headers) and the exports it reads at once (`OtlpSlots`: in all, and half of them for one team space) ([ARCHITECTURE.md](../../ARCHITECTURE.md) § OTLP receiver).
+The receiver itself is an entry point (`app.traffic.OtlpReceiver`): its own Vert.x HTTP server on port 4318, apart from the web page and its sign-in, which bounds what it reads before `IngestTraces` runs: its connections (`OtlpConnections` and `ConnectionCount`: in all, per remote address, and the time to a request's headers) and the exports it reads at once (`OtlpSlots`: in all, and half of them for one team space) ([ARCHITECTURE.md](../../ARCHITECTURE.md) § OTLP receiver).
 
 ## Refusals
 

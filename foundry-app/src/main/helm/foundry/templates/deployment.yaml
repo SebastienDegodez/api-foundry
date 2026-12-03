@@ -136,6 +136,11 @@ spec:
             - name: FOUNDRY_MICROCKS_CLIENT_SECRET_PATH
               value: {{ printf "%s/client-secret" (include "foundry.microcksSecretDir" .) | quote }}
             {{- end }}
+            # Connections of the OTLP receiver (PRD E2.1, §11 Innocuité).
+            - name: FOUNDRY_OTLP_HTTP_MAX_CONNECTIONS
+              value: {{ .Values.otlp.maxConnections | quote }}
+            - name: FOUNDRY_OTLP_HTTP_MAX_CONNECTIONS_PER_ADDRESS
+              value: {{ .Values.otlp.maxConnectionsPerAddress | quote }}
           # Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
           startupProbe:
             httpGet:

@@ -148,6 +148,19 @@ microcks:
   # Key of the Secret holding the client secret.
   clientSecretKey: client-secret
 
+otlp:
+  # The OTLP receiver's connections (PRD E2.1, §11 Innocuité). A connection that
+  # does not send a request's headers within the read timeout (10 s) is closed,
+  # so idle connections cost little: at most maxConnections in all, and
+  # maxConnectionsPerAddress from one remote address, so that one client cannot
+  # keep the others' Collectors out. Behind a load balancer or a NAT that hides
+  # the Collectors' addresses (SNAT, externalTrafficPolicy: Cluster), they all
+  # share one or a few addresses: raise maxConnectionsPerAddress up to
+  # maxConnections (the read timeout still closes idle connections), or keep the
+  # client addresses (externalTrafficPolicy: Local).
+  maxConnections: 1024
+  maxConnectionsPerAddress: 32
+
 podAnnotations: {}
 nodeSelector: {}
 tolerations: []

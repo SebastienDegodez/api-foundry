@@ -85,6 +85,16 @@
         }
       }
     },
+    "otlp": {
+      "description": "Connections of the OTLP receiver: in all and from one remote address.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxConnections", "maxConnectionsPerAddress"],
+      "properties": {
+        "maxConnections": { "type": "integer", "minimum": 1 },
+        "maxConnectionsPerAddress": { "type": "integer", "minimum": 1 }
+      }
+    },
     "microcks": {
       "description": "Microcks and Foundry's read-only service account; names an existing Secret and its key, never a secret value.",
       "type": "object",

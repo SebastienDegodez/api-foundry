@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.google.protobuf.util.JsonFormat;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
+import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
 import io.github.qa.foundry.domain.traffic.BodyAttributes;
 import io.github.qa.foundry.domain.traffic.Exchange;
 import io.github.qa.foundry.domain.traffic.Reception;
@@ -108,6 +109,45 @@ class OtlpProtobufTracesTest {
             .toByteArray();
 
       assertThrows(TracesNotReadable.class, () -> spans(bomb));
+   }
+
+   // §11 Innocuité: an export holds at most 20 000 spans and 100 000 attributes
+   @Test
+   void readsAsManySpansAsAnExportMayHoldAndRefusesOneMore() {
+      List<Integer> kinds = java.util.Collections.nCopies(OtlpProtobufTraces.SPANS_LIMIT, 2);
+      assertEquals(OtlpProtobufTraces.SPANS_LIMIT, spans(export(kinds)).size());
+
+      List<Integer> oneMore = java.util.Collections.nCopies(OtlpProtobufTraces.SPANS_LIMIT + 1, 2);
+      TracesTooLarge refused = assertThrows(TracesTooLarge.class, () -> spans(export(oneMore)));
+      assertEquals("More than 20000 spans in one OTLP export", refused.getMessage());
+   }
+
+   @Test
+   void readsAsManyAttributesAsAnExportMayHoldAndRefusesOneMore() {
+      AnyValue value = AnyValue.newBuilder().setStringValue("v").build();
+      io.opentelemetry.proto.trace.v1.Span.Builder half = io.opentelemetry.proto.trace.v1.Span.newBuilder();
+      for (int index = 0; index < OtlpProtobufTraces.ATTRIBUTES_LIMIT / 2; index++) {
+         half.addAttributes(attribute("a" + index, value));
+      }
+      byte[] limit = ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder().addScopeSpans(ScopeSpans.newBuilder().addSpans(half))
+                  .addScopeSpans(ScopeSpans.newBuilder().addSpans(half)))
+            .build().toByteArray();
+      List<Span> read = spans(limit);
+      assertEquals(2, read.size());
+      Map<String, String> texts = new java.util.LinkedHashMap<>();
+      for (int index = 0; index < OtlpProtobufTraces.ATTRIBUTES_LIMIT / 2; index++) {
+         texts.put("a" + index, "v");
+      }
+      assertEquals(new io.github.qa.foundry.domain.traffic.SpanAttributes(texts), read.get(1).attributes());
+
+      byte[] oneMore = ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder()
+                  .addScopeSpans(ScopeSpans.newBuilder().addSpans(half).addSpans(half).addSpans(
+                        io.opentelemetry.proto.trace.v1.Span.newBuilder().addAttributes(attribute("last", value)))))
+            .build().toByteArray();
+      TracesTooLarge refused = assertThrows(TracesTooLarge.class, () -> spans(oneMore));
+      assertEquals("More than 100000 attributes in one OTLP export", refused.getMessage());
    }
 
    private static ExportTraceServiceRequest export(io.opentelemetry.proto.trace.v1.Span span) {
