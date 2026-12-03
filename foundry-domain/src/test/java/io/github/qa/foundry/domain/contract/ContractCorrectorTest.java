@@ -46,6 +46,24 @@ class ContractCorrectorTest {
    }
 
    @Test
+   void neverWeighsAPointerOfAnotherKindOrNestedInAComponent() {
+      ContractReferences references = new ContractReferences(List.of(),
+            Set.of("#/components/schemas/Address", "#/components/schema/Adress", "#/components/schemas/Adr/ess"));
+
+      assertEquals(Optional.of("#/components/schemas/Address"),
+            references.closestDeclared("#/components/schemas/Adress"));
+   }
+
+   @Test
+   void twoLettersAwayIsCloseEnoughAndThreeIsNot() {
+      ContractReferences references = new ContractReferences(List.of(), Set.of("#/components/schemas/Address"));
+
+      assertEquals(Optional.of("#/components/schemas/Address"),
+            references.closestDeclared("#/components/schemas/Adres"));
+      assertEquals(Optional.empty(), references.closestDeclared("#/components/schemas/Addr"));
+   }
+
+   @Test
    void leavesAnOperationThatDeclaredAClientErrorSinceTheAudit() {
       ContractOutline now = outline(
             List.of(new DeclaredResponse("201", ResponseBody.NONE), new DeclaredResponse("4XX", ResponseBody.NONE)),

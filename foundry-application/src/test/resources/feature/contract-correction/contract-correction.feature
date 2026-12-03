@@ -86,6 +86,7 @@ Feature: Corriger son contrat par un patch minimal
     And la configuration de payments-team qui n'autorise plus le dépôt payments/order-api
     When Inès ouvre la pull request de la correction de « git:openapi.yaml »
     Then la pull request est refusée : Foundry n'atteint pas la branche main de payments/order-api
+    And la prévisualisation de « git:openapi.yaml » corrige ses constats mais ne peut pas être livrée
     And la forge n'a rien reçu
 
   @error-case

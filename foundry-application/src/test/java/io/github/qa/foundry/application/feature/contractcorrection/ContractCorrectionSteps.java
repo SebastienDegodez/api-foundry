@@ -296,6 +296,13 @@ public class ContractCorrectionSteps {
       assertEquals(CorrectedContracts.corrected(), previewed.revised());
    }
 
+   @Then("la prévisualisation de « git:openapi.yaml » corrige ses constats mais ne peut pas être livrée")
+   public void theRepositoryPreviewIsNotDeliverable() {
+      inesAsksForTheCorrectionOf("git:openapi.yaml");
+      assertEquals(List.of(2L, false, "payments/order-api"),
+            List.of(previewed.corrected(), previewed.deliverable(), previewed.target().repository()));
+   }
+
    @Then("la forge n'a rien reçu")
    public void theForgeReceivedNothing() {
       assertEquals(List.of(), sources.opened());
