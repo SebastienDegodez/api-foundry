@@ -72,6 +72,15 @@
             "type": "array",
             "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+|\\*)$" }
           }
+        },
+        "azureDevOpsBindings": {
+          "description": "Team space to the Azure DevOps organizations (organization/*), projects (organization/project/*) or repositories (organization/project/name) it may name; deny by default.",
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" },
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/(\\*|[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+|\\*))$" }
+          }
         }
       }
     },

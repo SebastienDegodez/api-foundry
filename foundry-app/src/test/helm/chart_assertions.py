@@ -107,6 +107,8 @@ check(team_spaces.get("persistentVolumeClaim") == {"claimName": "foundry-team-sp
 check(not mounts.get("team-spaces", {}).get("readOnly"), f"team spaces mount is writable: {mounts.get('team-spaces')}")
 check(env.get("FOUNDRY_GITHUB_TEAM_BINDINGS") == "claims-team=claims/claims-api,payments-team=payments/*",
       f"team bindings (E5.6, §11 Isolation): {env.get('FOUNDRY_GITHUB_TEAM_BINDINGS')}")
+check(env.get("FOUNDRY_AZURE_DEVOPS_TEAM_BINDINGS") == "claims-team=contoso/Claims/*,payments-team=contoso/Payments/order-api",
+      f"Azure DevOps team bindings (§11 Isolation, API ownership): {env.get('FOUNDRY_AZURE_DEVOPS_TEAM_BINDINGS')}")
 check(env.get("FOUNDRY_GITHUB_APP_INSTALL_URL") == "https://github.com/apps/foundry/installations/new",
       f"GitHub App install link: {env.get('FOUNDRY_GITHUB_APP_INSTALL_URL')}")
 check(env.get("FOUNDRY_TEAM_SPACES_DIRECTORY") == mounts.get("team-spaces", {}).get("mountPath"),
@@ -140,6 +142,7 @@ check("FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH" not in no_secret_env, "no key path w
 check("FOUNDRY_GITHUB_APP_ID" not in no_secret_env, "no GitHub App without githubApp.appId")
 check("FOUNDRY_GITHUB_APP_INSTALL_URL" not in no_secret_env, "no install link by default (E5.6)")
 check("FOUNDRY_GITHUB_TEAM_BINDINGS" not in no_secret_env, "no team binding by default: deny by default (E5.6)")
+check("FOUNDRY_AZURE_DEVOPS_TEAM_BINDINGS" not in no_secret_env, "no Azure DevOps team binding by default: deny by default")
 check("FOUNDRY_AZURE_DEVOPS_TOKEN_PATH" not in no_secret_env, "no Azure DevOps token without azureDevOps.existingSecret")
 check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
 check("FOUNDRY_MICROCKS_CLIENT_SECRET_PATH" not in no_secret_env,
