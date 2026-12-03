@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.contract;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import java.util.List;
 
 /**
  * What the audit rules read of a contract (E1.9): the API it names and its
@@ -13,10 +14,15 @@ public record ContractOutline(ApiIdentity api, OutlineBody body) {
    }
 
    public ContractReferences references() {
-      return body.terms().references();
+      return body.facts().terms().references();
    }
 
    public PropertyNames names() {
-      return body.terms().names();
+      return body.facts().terms().names();
+   }
+
+   /** The places of the marks of this kind (E1.18). */
+   public List<Location> marked(MarkKind kind) {
+      return body.facts().marks().of(kind);
    }
 }

@@ -4,6 +4,8 @@ import io.github.qa.foundry.application.contract.port.AuditClock;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.teamcontext.api.AuditRuleChoices;
+import io.github.qa.foundry.application.teamcontext.port.TeamAuditRules;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
@@ -47,7 +49,8 @@ final class InMemorySources
          TeamBindings,
          ContractOutlines,
          ContractAudits,
-         AuditClock {
+         AuditClock,
+         TeamAuditRules {
    static final Instant NOW = Instant.parse("2026-12-03T14:02:00Z");
    private static final String BROKEN = "openapi: 3.0.3 # broken";
 
@@ -58,6 +61,7 @@ final class InMemorySources
    private final Map<String, ContractOutline> outlines = new HashMap<>();
    private final Map<TeamSpaceId, Map<String, ContractAudited>> audits = new HashMap<>();
    private final List<RepositoryName> read = new ArrayList<>();
+   private final Map<TeamSpaceId, AuditRuleChoices> rules = new HashMap<>();
    private boolean microcksStopped;
 
    void importApi(ApiIdentity api, String artifact, String content, ContractOutline outline) {
@@ -81,6 +85,32 @@ final class InMemorySources
    /** A contract whose outline fails with an unexpected error. */
    void importBroken(ApiIdentity api, String artifact) {
       imported.put(api, new ContractDocument(artifact, BROKEN));
+   }
+
+   /**
+    * The team sets this rule at this level in its
+    * {@code .foundry/rules/audit.yaml}.
+    */
+   void setRule(TeamSpaceId teamSpaceId, String rule, String level, int version) {
+      AuditRuleChoices chosen = rules.getOrDefault(teamSpaceId, new AuditRuleChoices(version, List.of(), Map.of()));
+      Map<String, String> levels = new HashMap<>(chosen.levels());
+      levels.put(rule, level);
+      rules.put(teamSpaceId, new AuditRuleChoices(version, chosen.sets(), levels));
+   }
+
+   /**
+    * The team turns on this set of rules in its {@code .foundry/rules/audit.yaml}.
+    */
+   void enableSet(TeamSpaceId teamSpaceId, String set, int version) {
+      AuditRuleChoices chosen = rules.getOrDefault(teamSpaceId, new AuditRuleChoices(version, List.of(), Map.of()));
+      List<String> sets = new ArrayList<>(chosen.sets());
+      sets.add(set);
+      rules.put(teamSpaceId, new AuditRuleChoices(version, sets, chosen.levels()));
+   }
+
+   @Override
+   public Optional<AuditRuleChoices> read(TeamSpaceId teamSpaceId) {
+      return Optional.ofNullable(rules.get(teamSpaceId));
    }
 
    void unbind(TeamSpaceId teamSpaceId) {

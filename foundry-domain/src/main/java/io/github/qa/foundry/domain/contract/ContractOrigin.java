@@ -11,4 +11,12 @@ public record ContractOrigin(SourceKind source, String artifact) {
          throw new IllegalArgumentException("A contract origin names its artifact");
       }
    }
+
+   /**
+    * The key of the contract in its team space:
+    * {@code microcks:Order API-1.3.yaml}, {@code git:openapi.yaml}.
+    */
+   public String key() {
+      return source.identifier() + ":" + artifact;
+   }
 }

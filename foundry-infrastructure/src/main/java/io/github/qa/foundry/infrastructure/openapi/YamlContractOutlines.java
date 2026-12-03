@@ -1,16 +1,24 @@
 package io.github.qa.foundry.infrastructure.openapi;
 
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
+import io.github.qa.foundry.application.contract.port.ContractNotReadable.Reason;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
+import io.github.qa.foundry.domain.contract.ContractMark;
+import io.github.qa.foundry.domain.contract.ContractMarks;
 import io.github.qa.foundry.domain.contract.ContractOutline;
 import io.github.qa.foundry.domain.contract.ContractReferences;
 import io.github.qa.foundry.domain.contract.ContractTerms;
 import io.github.qa.foundry.domain.contract.DeclaredResponse;
 import io.github.qa.foundry.domain.contract.DeclaredResponses;
 import io.github.qa.foundry.domain.contract.Location;
+import io.github.qa.foundry.domain.contract.MarkKind;
+import io.github.qa.foundry.domain.contract.OperationDeclaration;
 import io.github.qa.foundry.domain.contract.OperationOutline;
 import io.github.qa.foundry.domain.contract.OperationOutlines;
+import io.github.qa.foundry.domain.contract.OperationTrait;
+import io.github.qa.foundry.domain.contract.OperationTraits;
 import io.github.qa.foundry.domain.contract.OutlineBody;
+import io.github.qa.foundry.domain.contract.OutlineFacts;
 import io.github.qa.foundry.domain.contract.PropertyName;
 import io.github.qa.foundry.domain.contract.PropertyNames;
 import io.github.qa.foundry.domain.contract.Reference;
@@ -21,6 +29,7 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -28,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.error.YAMLException;
@@ -43,14 +53,20 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
  * each node, and translates it into a {@link ContractOutline}. Collects each
  * operation's responses, every {@code $ref} with its line, every JSON pointer
  * the document declares, and the names of parameters (headers aside) and of
- * schema properties; never the content of an example. Reads only: no rule is
- * applied here. A document that would make the walk loop or grow beyond its own
- * text — a recursive anchor, an alias bomb — and a key written twice in one
- * mapping are not readable: they are refused, never walked.
+ * schema properties; never the content of an example. For the security rules
+ * (E1.18) it also collects each operation's traits — no security requirement
+ * applies, a numeric path identifier, a method that changes state — and the
+ * marks of the document: open or unbounded schemas, servers over plain HTTP or
+ * without description. Reads only: no rule is applied here. A document that
+ * would make the walk loop or grow beyond its own text — a recursive anchor, an
+ * alias bomb — and a key written twice in one mapping (under {@code example} or
+ * {@code examples} aside, an example's own value) are not readable: they are
+ * refused with their reason, never walked.
  */
 public final class YamlContractOutlines implements ContractOutlines {
    private static final Set<String> METHODS = Set.of("get", "put", "post", "delete", "options", "head", "patch",
          "trace");
+   private static final Set<String> CHANGES_STATE = Set.of("post", "put", "patch", "delete");
    private static final int CODE_POINT_LIMIT = 8 * 1024 * 1024;
    private static final int ALIAS_LIMIT = 10;
    private static final int EXHAUSTED = 0;
@@ -73,19 +89,33 @@ public final class YamlContractOutlines implements ContractOutlines {
    }
 
    private static ContractOutline outlined(String content) {
+      if (content.codePointCount(0, content.length()) > CODE_POINT_LIMIT) {
+         throw new ContractNotReadable(Reason.TOO_LARGE);
+      }
       MappingNode root = mapping(document(content)).orElseThrow(ContractNotReadable::new);
       requireOpenApi3(root);
       Walk walk = new Walk(content.length() + NODE_ALLOWANCE);
       walk.visit(root, List.of());
-      return new ContractOutline(identity(root), new OutlineBody(new OperationOutlines(walk.operations),
-            new ContractTerms(new ContractReferences(walk.references, walk.declared), new PropertyNames(walk.names))));
+      walk.servers();
+      return new ContractOutline(identity(root),
+            new OutlineBody(new OperationOutlines(walk.operations),
+                  new OutlineFacts(new ContractTerms(new ContractReferences(walk.references, walk.declared),
+                        new PropertyNames(walk.names)), new ContractMarks(walk.marks))));
    }
 
    private static Node document(String content) {
       try {
          return compose(content);
       } catch (YAMLException notYaml) {
+         refuseAliases(notYaml);
          return json(content, notYaml);
+      }
+   }
+
+   /** SnakeYAML refuses more collection aliases than the limit before any walk. */
+   private static void refuseAliases(YAMLException refused) {
+      if (String.valueOf(refused.getMessage()).contains("aliases")) {
+         throw new ContractNotReadable(Reason.ALIASES, refused);
       }
    }
 
@@ -100,6 +130,7 @@ public final class YamlContractOutlines implements ContractOutlines {
       try {
          return compose(content.replace('\t', ' '));
       } catch (YAMLException notJson) {
+         refuseAliases(notJson);
          throw new ContractNotReadable(notJson);
       }
    }
@@ -155,6 +186,7 @@ public final class YamlContractOutlines implements ContractOutlines {
       private final List<Reference> references = new ArrayList<>();
       private final Set<String> declared = new LinkedHashSet<>();
       private final List<PropertyName> names = new ArrayList<>();
+      private final List<ContractMark> marks = new ArrayList<>();
       private final Set<Node> ancestry = Collections.newSetFromMap(new IdentityHashMap<>());
       private MappingNode root;
       private int budget;
@@ -179,9 +211,10 @@ public final class YamlContractOutlines implements ContractOutlines {
 
       private void visitMapping(MappingNode mapping, List<String> path) {
          enter(mapping);
-         requireUniqueKeys(mapping);
+         requireUniqueKeys(mapping, path);
          parameter(mapping, path);
          operation(mapping, path);
+         schema(mapping, path);
          for (NodeTuple tuple : mapping.getValue()) {
             String key = text(tuple.getKeyNode());
             List<String> inner = append(path, key);
@@ -198,7 +231,7 @@ public final class YamlContractOutlines implements ContractOutlines {
       private void enter(Node collection) {
          budget -= Math.max(1, size(collection));
          if (budget < EXHAUSTED || !ancestry.add(collection)) {
-            throw new ContractNotReadable();
+            throw new ContractNotReadable(Reason.ALIASES);
          }
       }
 
@@ -207,13 +240,68 @@ public final class YamlContractOutlines implements ContractOutlines {
                .orElseGet(() -> ((SequenceNode) collection).getValue().size());
       }
 
-      /** {@code post:} written twice in one path item would be outlined twice. */
-      private static void requireUniqueKeys(MappingNode mapping) {
+      /**
+       * {@code post:} written twice in one path item would be outlined twice. Under
+       * {@code example} or {@code examples}, a mapping is a payload, which may
+       * legally repeat a key: it is not checked.
+       */
+      private static void requireUniqueKeys(MappingNode mapping, List<String> path) {
+         if (path.contains("example") || path.contains("examples")) {
+            return;
+         }
          Set<String> keys = new HashSet<>();
          mapping.getValue().stream().map(NodeTuple::getKeyNode).flatMap(key -> scalar(key).stream())
                .filter(key -> !keys.add(key)).findFirst().ifPresent(duplicated -> {
-                  throw new ContractNotReadable();
+                  throw new ContractNotReadable(Reason.DUPLICATE_KEY);
                });
+      }
+
+      /**
+       * What the security rules read of a schema (E1.18): it accepts any extra
+       * property, or it is a string without {@code maxLength}, {@code enum},
+       * {@code const} nor {@code format}, or an array without {@code maxItems}.
+       */
+      private void schema(MappingNode mapping, List<String> path) {
+         site(path).ifPresent(site -> {
+            if (scalar(value(mapping, "additionalProperties")).filter("true"::equals).isPresent()) {
+               marks.add(new ContractMark(MarkKind.OPEN_SCHEMA, Location.of(site, line(mapping))));
+            }
+            if (unbounded(mapping)) {
+               marks.add(new ContractMark(MarkKind.UNBOUNDED_SCHEMA, Location.of(site, line(mapping))));
+            }
+         });
+      }
+
+      private static boolean unbounded(MappingNode mapping) {
+         Optional<String> type = scalar(value(mapping, "type"));
+         boolean string = type.filter("string"::equals).isPresent()
+               && Stream.of("maxLength", "enum", "const", "format").allMatch(key -> value(mapping, key) == null);
+         boolean array = type.filter("array"::equals).isPresent() && value(mapping, "maxItems") == null;
+         return string || array;
+      }
+
+      /**
+       * The servers of the document (E1.18): one reached over plain {@code http://},
+       * one without description.
+       */
+      void servers() {
+         Optional<Node> declared = Optional.ofNullable(value(root, "servers"));
+         List<Node> items = declared.filter(SequenceNode.class::isInstance)
+               .map(node -> ((SequenceNode) node).getValue()).orElseGet(List::of);
+         for (int index = 0; index < items.size(); index++) {
+            server(items.get(index), Location.of(Site.component("#/servers/" + index), line(items.get(index))));
+         }
+      }
+
+      private void server(Node item, Location location) {
+         Optional<MappingNode> server = mapping(item);
+         if (server.flatMap(node -> scalar(value(node, "url")))
+               .filter(url -> url.toLowerCase(Locale.ROOT).startsWith("http://")).isPresent()) {
+            marks.add(new ContractMark(MarkKind.PLAIN_HTTP_SERVER, location));
+         }
+         if (server.flatMap(node -> scalar(value(node, "description"))).filter(text -> !text.isBlank()).isEmpty()) {
+            marks.add(new ContractMark(MarkKind.UNDESCRIBED_SERVER, location));
+         }
       }
 
       private void entry(NodeTuple tuple, String key, List<String> path, List<String> inner) {
@@ -258,7 +346,49 @@ public final class YamlContractOutlines implements ContractOutlines {
          Site site = operationSite(path.get(1), path.get(2));
          List<DeclaredResponse> responses = mapping(value(mapping, "responses"))
                .map(declared -> declared.getValue().stream().map(Walk::response).toList()).orElseGet(List::of);
-         operations.add(new OperationOutline(Location.of(site, line(keyOf(path))), new DeclaredResponses(responses)));
+         operations.add(new OperationOutline(Location.of(site, line(keyOf(path))),
+               new OperationDeclaration(new DeclaredResponses(responses), traits(mapping, path))));
+      }
+
+      /**
+       * What the security rules read of an operation (E1.18): no security requirement
+       * applies to it (its own {@code security}, else the document's; none, an empty
+       * list or an empty requirement {@code {}}), a path parameter of type integer, a
+       * method that changes state.
+       */
+      private OperationTraits traits(MappingNode operation, List<String> path) {
+         Set<OperationTrait> traits = EnumSet.noneOf(OperationTrait.class);
+         Node security = Optional.ofNullable(value(operation, "security")).orElseGet(() -> value(root, "security"));
+         if (unsecured(security)) {
+            traits.add(OperationTrait.UNSECURED);
+         }
+         if (Stream.of(operation, pathItem(path.get(1))).anyMatch(Walk::numericIdentifier)) {
+            traits.add(OperationTrait.NUMERIC_IDENTIFIER);
+         }
+         if (CHANGES_STATE.contains(path.get(2))) {
+            traits.add(OperationTrait.CHANGES_STATE);
+         }
+         return new OperationTraits(traits);
+      }
+
+      private static boolean unsecured(Node security) {
+         List<Node> requirements = Optional.ofNullable(security).filter(SequenceNode.class::isInstance)
+               .map(node -> ((SequenceNode) node).getValue()).orElseGet(List::of);
+         return requirements.isEmpty() || requirements.stream()
+               .anyMatch(requirement -> mapping(requirement).map(node -> node.getValue().isEmpty()).orElse(true));
+      }
+
+      private MappingNode pathItem(String pathTemplate) {
+         return mapping(value(root, "paths")).flatMap(paths -> mapping(value(paths, pathTemplate))).orElseThrow();
+      }
+
+      private static boolean numericIdentifier(MappingNode owner) {
+         List<Node> parameters = Optional.ofNullable(value(owner, "parameters")).filter(SequenceNode.class::isInstance)
+               .map(node -> ((SequenceNode) node).getValue()).orElseGet(List::of);
+         return parameters.stream().flatMap(parameter -> mapping(parameter).stream())
+               .filter(parameter -> scalar(value(parameter, "in")).filter("path"::equals).isPresent())
+               .flatMap(parameter -> mapping(value(parameter, "schema")).stream())
+               .anyMatch(schema -> scalar(value(schema, "type")).filter("integer"::equals).isPresent());
       }
 
       private Node keyOf(List<String> path) {

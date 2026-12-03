@@ -5,7 +5,9 @@ Feature: Auditer son contrat
   qui expliquent chaque constat, afin de corriger les défauts de son contrat avant qu'ils ne gênent ses consommateurs
   (E1.9). Les constats d'un contrat s'exportent en SARIF 2.1.0, lisible par l'onglet de revue de code (E1.19). L'audit
   lit les contrats de l'équipe dans Microcks et dans son dépôt, sans jamais les modifier. Le rapport SARIF lui-même est
-  validé contre son schéma par les tests de foundry-infrastructure, et l'écran Audit par ceux de foundry-app.
+  validé contre son schéma par les tests de foundry-infrastructure, et l'écran Audit par ceux de foundry-app. Chaque
+  équipe règle ses règles dans .foundry/rules/audit.yaml : erreur, avertissement ou désactivée, et active si elle veut le
+  jeu « security » inspiré de l'OWASP API Top 10 (E1.18) ; sans ce fichier, elle audite avec « foundry v1 ».
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Une référence vers un schéma inexistant donne une erreur qui nomme la référence et l'opération
@@ -75,6 +77,7 @@ Feature: Auditer son contrat
     When Inès lance l'audit des contrats de payments-team
     Then la liste des contrats audités montre Payment API 2.1 de Microcks avec 0 erreur et 0 avertissement
     And la liste des contrats audités de payments-team compte 1 contrat
+    And l'audit signale « microcks:Broken API-1.0.yaml » écarté de l'audit
 
   @isolation
   Scenario: S9_Un dépôt que l'administrateur ne lie plus à l'équipe ne laisse aucun audit
@@ -93,3 +96,39 @@ Feature: Auditer son contrat
     And Inès relance l'audit des contrats de payments-team
     Then l'audit signale Microcks injoignable
     And la liste des contrats audités montre Order API 1.3 de Microcks avec 2 erreurs et 2 avertissements
+
+  @AC-01 @team-rules
+  Scenario: S11_La même règle donne une erreur chez payments-team et un avertissement chez claims-team
+    Given Order API 1.3 dans le fichier « contracts/order-api.yaml » du dépôt payments/order-api de payments-team
+    And le même contrat dans le fichier « contracts/order-api.yaml » du dépôt claims/order-api de claims-team
+    And payments-team règle « audit.error-responses » en erreur dans .foundry/rules/audit.yaml, version 3
+    And claims-team règle « audit.error-responses » en avertissement dans .foundry/rules/audit.yaml, version 1
+    When Inès lance l'audit des contrats de payments-team
+    And Karim lance l'audit des contrats de claims-team
+    Then payments-team voit la règle « audit.error-responses v1 » en erreur, avec le jeu de règles « payments-team v3 »
+    And claims-team voit la règle « audit.error-responses v1 » en avertissement, avec le jeu de règles « claims-team v1 »
+
+  @AC-02 @team-rules
+  Scenario: S12_Le jeu sécurité cite la catégorie OWASP d'une opération sans schéma de sécurité
+    Given Claims API 0.9 importée dans Microcks, dont l'opération GET /claims/{claimId} ne déclare aucun schéma de sécurité
+    And payments-team active le jeu « security » dans .foundry/rules/audit.yaml, version 1
+    When Inès lance l'audit des contrats de payments-team
+    Then une erreur de la règle « security.authentication v1 » cite « API2:2023 » à l'opération « GET /claims/{claimId} »
+    And le jeu de règles de payments-team couvre les 10 catégories de l'OWASP API Top 10, de API1:2023 à API10:2023
+
+  @AC-03 @team-rules
+  Scenario: S13_Une règle désactivée ne donne aucun constat et l'audit compte les règles désactivées
+    Given Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent
+    And payments-team règle « audit.naming » en désactivée dans .foundry/rules/audit.yaml, version 2
+    When Inès lance l'audit des contrats de payments-team
+    Then l'audit d'Order API 1.3 ne donne aucun constat de la règle « audit.naming »
+    And l'audit indique 1 règle désactivée
+    And la liste des contrats audités montre Order API 1.3 de Microcks avec 2 erreurs et 1 avertissement
+
+  @error-case @team-rules
+  Scenario: S14_Une règle inconnue dans la configuration de l'équipe est refusée en la nommant
+    Given Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent
+    And payments-team règle « audit.nameing » en désactivée dans .foundry/rules/audit.yaml, version 2
+    When Inès tente l'audit des contrats de payments-team
+    Then l'audit est refusé en nommant « audit.nameing »
+    And l'audit de « microcks:Order API-1.3.yaml » est introuvable pour payments-team

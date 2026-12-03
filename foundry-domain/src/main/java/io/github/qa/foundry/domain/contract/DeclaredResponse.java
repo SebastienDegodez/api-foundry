@@ -16,6 +16,14 @@ public record DeclaredResponse(String status, ResponseBody body) {
    }
 
    /**
+    * Whether it answers this status ({@code 403}): written as is, or as its range
+    * ({@code 4XX}, {@code 4xx}).
+    */
+   public boolean answers(String answered) {
+      return status.equals(answered) || status.equalsIgnoreCase(answered.charAt(0) + "XX");
+   }
+
+   /**
     * A client error: {@code 4XX}, or {@code 400} to {@code 499}; never
     * {@code default}.
     */

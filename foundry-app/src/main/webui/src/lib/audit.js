@@ -3,6 +3,7 @@
 // judges a contract itself.
 
 export const AUDITS = '/api/audits';
+export const RULES = `${AUDITS}/rules`;
 
 export function findingsPath(key) {
   return `${AUDITS}/findings?contract=${encodeURIComponent(key)}`;
@@ -81,4 +82,27 @@ export function messageParts(labels, finding) {
 // Zone 3: why the rule matters, then the rule and its version.
 export function explanation(label, finding) {
   return label('ui.audit.why', label(`ui.audit.why.${finding.rule}`), finding.citation);
+}
+
+// Zone 1: how many rules the team disabled (« 1 rule disabled »), none when
+// it disabled none (E1.18).
+export function disabledText(label, overview) {
+  const count = overview?.disabledRules?.length ?? 0;
+  if (count === 0) {
+    return null;
+  }
+  return count === 1 ? label('ui.audit.disabled') : label('ui.audit.disabledMany', count);
+}
+
+// Context, zone 2: a rule's level as the Audit screen marks it (✕ Error,
+// ! Warning, – Disabled).
+export function settingMark(setting) {
+  return { error: '✕', warning: '!', disabled: '–' }[setting] ?? '';
+}
+
+// Context, zone 2: what a rule checks, with the OWASP category of a security
+// rule (« Authentication missing · API2:2023 »).
+export function ruleTitle(label, rule) {
+  const title = label(`ui.audit.title.${rule.rule}`);
+  return rule.category ? `${title} · ${rule.category}` : title;
 }

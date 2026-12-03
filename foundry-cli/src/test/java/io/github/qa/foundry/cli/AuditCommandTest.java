@@ -67,4 +67,16 @@ class AuditCommandTest {
       assertEquals("the contract is not an OpenAPI 3.x document in YAML or JSON" + System.lineSeparator(),
             run.errors());
    }
+
+   @Test
+   void aContractRefusedBeforeBeingReadSaysWhyInsteadOfNotOpenApi() throws IOException {
+      Path twice = Files.writeString(directory.resolve("twice.yaml"),
+            "openapi: 3.0.3\ninfo: {title: Twice, version: '1'}\npaths:\n  /a:\n    get: {}\n    get: {}\n");
+
+      CliRun run = CliRun.in(Map.of("LANG", "fr_FR.UTF-8"), "audit", "--contract", twice.toString());
+
+      assertEquals(1, run.exitCode());
+      assertEquals("le contrat est refusé avant d'être lu : il écrit deux fois la même clé dans un même objet"
+            + " (hors exemple)" + System.lineSeparator(), run.errors());
+   }
 }

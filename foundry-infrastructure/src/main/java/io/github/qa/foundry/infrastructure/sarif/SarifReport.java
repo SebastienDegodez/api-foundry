@@ -9,6 +9,7 @@ import io.github.qa.foundry.domain.contract.ContractAudit;
 import io.github.qa.foundry.domain.contract.Finding;
 import io.github.qa.foundry.domain.contract.Location;
 import io.github.qa.foundry.domain.contract.RuleCitation;
+import io.github.qa.foundry.domain.contract.RuleFamily;
 import io.github.qa.foundry.domain.contract.SiteKind;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -47,7 +48,10 @@ public final class SarifReport {
       ObjectNode driver = run.putObject("tool").putObject("driver");
       driver.put("name", TOOL);
       driver.put("informationUri", INFORMATION);
-      driver.putObject("properties").put("ruleset", audit.report().ruleset().text());
+      ObjectNode ruleset = driver.putObject("properties");
+      ruleset.put("ruleset", audit.report().ruleset().text());
+      ArrayNode disabled = ruleset.putArray("disabledRules");
+      audit.report().ruleset().disabled().values().forEach(rule -> disabled.add(rule.text()));
       ArrayNode descriptors = driver.putArray("rules");
       rules.forEach(rule -> descriptor(descriptors.addObject(), rule));
       ArrayNode results = run.putArray("results");
@@ -76,6 +80,9 @@ public final class SarifReport {
       result.putObject("message").put("text",
             wording.message(citation.rule().identity(), finding.observation().arguments().values()) + ". "
                   + wording.explanation(citation.rule().identity()) + " (" + citation.rule().identity().text() + ")");
+      if (citation.rule().family() == RuleFamily.SECURITY) {
+         result.putObject("properties").put("owaspCategory", finding.observation().arguments().values().getFirst());
+      }
       ArrayNode locations = result.putArray("locations");
       finding.observation().locations().values()
             .forEach(location -> location(locations.addObject(), location, artifact));

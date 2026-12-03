@@ -3,39 +3,50 @@ package io.github.qa.foundry.app.contract;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
+import io.github.qa.foundry.application.contract.query.ListAuditRulesHandler;
 import io.github.qa.foundry.application.contract.query.ListContractAuditsHandler;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
+import io.github.qa.foundry.application.contract.query.TeamRulesets;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAuditRuleChoicesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
-import io.github.qa.foundry.domain.contract.Ruleset;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.infrastructure.clock.SystemAuditClock;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamAuditRules;
 import io.github.qa.foundry.infrastructure.forge.ForgeRoutes;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractOutlines;
 import io.github.qa.foundry.infrastructure.persistence.contract.InMemoryContractAudits;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
+import java.nio.file.Path;
 import java.util.Map;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Composition root of the contract audit (E1.9, E1.19): Contract governance's
  * use cases wired to Test design's open host service {@code ListTeamContracts}
  * (Microcks, then the team's GitHub repository an administrator bound to it),
- * the YAML outline reader, the built-in ruleset {@code foundry v1} and the
- * audits kept in the replica's memory.
+ * the YAML outline reader, the ruleset of each team space (its
+ * {@code .foundry/rules/audit.yaml}, else {@code foundry v1}) and the audits
+ * kept in the replica's memory.
  */
 @Singleton
 public class AuditWiring {
+   /**
+    * The ruleset of each team space: its own {@code .foundry/rules/audit.yaml}
+    * under {@code foundry.team-spaces.directory}, read at each audit, or
+    * {@code foundry v1} without it (E1.18).
+    */
    @Produces
    @Singleton
-   Ruleset ruleset() {
-      return Ruleset.foundry();
+   TeamRulesets teamRulesets(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new TeamRulesets(new RetrieveAuditRuleChoicesHandler(new FileSystemTeamAuditRules(directory)));
    }
 
    @Produces
@@ -62,14 +73,20 @@ public class AuditWiring {
    @Produces
    @Singleton
    AuditContractsHandler auditContracts(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
-         Ruleset ruleset, ContractAudits audits) {
-      return new AuditContractsHandler(teamContracts, outlines, ruleset, new SystemAuditClock(), audits);
+         TeamRulesets rulesets, ContractAudits audits) {
+      return new AuditContractsHandler(teamContracts, outlines, rulesets, new SystemAuditClock(), audits);
    }
 
    @Produces
    @Singleton
-   ListContractAuditsHandler listContractAudits(ContractAudits audits, Ruleset ruleset) {
-      return new ListContractAuditsHandler(audits, ruleset);
+   ListContractAuditsHandler listContractAudits(ContractAudits audits, TeamRulesets rulesets) {
+      return new ListContractAuditsHandler(audits, rulesets);
+   }
+
+   @Produces
+   @Singleton
+   ListAuditRulesHandler listAuditRules(TeamRulesets rulesets) {
+      return new ListAuditRulesHandler(rulesets);
    }
 
    @Produces

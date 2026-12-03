@@ -1,5 +1,6 @@
 <script>
   // The Context screen (PRD §19, Contexte; E5.3): the header (zone 1), the
+  // audit rules of the team with their levels (zone 2, E1.18), the
   // dictionaries of the team (zone 3) and its confidence threshold (zone 6).
   // An edit is never written by Foundry: it is previewed as the pull request
   // it would open (the zones 2 to 4 of Prévisualisation avant PR), then opened
@@ -8,6 +9,7 @@
   import { onMount } from 'svelte';
   import { chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount }
     from '../lib/context.js';
+  import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear } = $props();
 
@@ -21,6 +23,7 @@
   let base = $state('main');
   let opened = $state(null);
   let refused = $state(null);
+  let rules = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
 
@@ -94,7 +97,18 @@
     }
   }
 
-  onMount(load);
+  async function loadRules() {
+    try {
+      rules = await api.ask(RULES);
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
+  onMount(() => {
+    load();
+    loadRules();
+  });
 </script>
 
 <section id="context" class="context" aria-labelledby="context-heading">
@@ -102,6 +116,37 @@
     <h2 id="context-heading">{label('ui.context')}</h2>
     <p>{label('ui.context.intro')}</p>
   </div>
+
+  {#if rules}
+    <section id="audit-rules" class="card algorithms" aria-labelledby="rules-heading">
+      <div class="rules-header">
+        <h3 id="rules-heading">{label('ui.context.rules.title')}</h3>
+        <span class="ruleset">{label('ui.context.rules.ruleset', rules.ruleset)}</span>
+      </div>
+      <p class="intro">{label('ui.context.rules.intro')}</p>
+      <table aria-labelledby="rules-heading">
+        <thead>
+          <tr>
+            <th scope="col">{label('ui.context.rules.column.rule')}</th>
+            <th scope="col">{label('ui.context.rules.column.what')}</th>
+            <th scope="col">{label('ui.context.rules.column.version')}</th>
+            <th scope="col">{label('ui.context.rules.column.level')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each rules.rules as rule (rule.rule)}
+            <tr class="rule {rule.setting}">
+              <td class="rule-name"><code>{rule.rule}</code></td>
+              <td>{ruleTitle(label, rule)}</td>
+              <td class="version">v{rule.version}</td>
+              <td class="level"><span class="setting {rule.setting}">{settingMark(rule.setting)}
+                {label(`ui.context.rules.level.${rule.setting}`)}</span></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </section>
+  {/if}
 
   {#if folder}
     <div class="columns">
@@ -250,6 +295,54 @@
   }
   .zone-header p {
     margin: 0.2em 0 0;
+  }
+  .algorithms {
+    margin-bottom: 1em;
+  }
+  .rules-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5em 1em;
+  }
+  .rules-header h3 {
+    margin-bottom: 0.4em;
+  }
+  .ruleset {
+    font-size: 0.85em;
+    padding: 0.2em 0.7em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+  }
+  .intro {
+    margin: 0 0 0.75em;
+    color: var(--muted);
+    font-size: 0.95em;
+  }
+  .rule-name code {
+    font-size: 0.9em;
+  }
+  .version {
+    color: var(--muted);
+  }
+  .level {
+    white-space: nowrap;
+  }
+  .setting {
+    font-weight: 600;
+  }
+  .setting.error {
+    color: var(--rejected);
+  }
+  .setting.warning {
+    color: var(--ai);
+  }
+  .setting.disabled {
+    color: var(--muted);
+  }
+  tr.disabled td:not(.level) {
+    color: var(--muted);
   }
   .columns {
     display: grid;
