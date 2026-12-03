@@ -1,0 +1,61 @@
+package io.github.qa.foundry.app.contract;
+
+import io.github.qa.foundry.app.shared.Messages;
+import io.github.qa.foundry.application.contract.api.ContractCorrection;
+import io.github.qa.foundry.application.contract.api.FindingCorrectionView;
+import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
+import io.github.qa.foundry.domain.shared.Language;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * The words of the pull request of a contract correction, read from the message
+ * file of the team space's language (E1.9, E1.21): each change explained
+ * finding by finding with the rule's own message, then the findings left as
+ * they are and why.
+ */
+final class MessagesContractCorrectionWording implements ContractCorrectionWording {
+   @Override
+   public String title(Language language, String path) {
+      return Messages.text(language, "pr.correction.title", path);
+   }
+
+   @Override
+   public String body(Language language, String author, ContractCorrection correction) {
+      List<String> lines = new ArrayList<>();
+      lines.add(Messages.text(language, "pr.correction.intro", correction.path(), author));
+      section(lines, language, "pr.correction.corrected", correction, FindingCorrectionView::corrected);
+      section(lines, language, "pr.correction.left", correction, Predicate.not(FindingCorrectionView::corrected));
+      lines.add("");
+      lines.add(Messages.text(language, "pr.correction.outro"));
+      return String.join("\n", lines);
+   }
+
+   private static void section(List<String> lines, Language language, String heading, ContractCorrection correction,
+         Predicate<FindingCorrectionView> kept) {
+      List<FindingCorrectionView> items = correction.corrections().stream().filter(kept).toList();
+      if (items.isEmpty()) {
+         return;
+      }
+      lines.add("");
+      lines.add(Messages.text(language, heading));
+      items.forEach(item -> lines.add(Messages.text(language, "pr.correction.item", String.valueOf(item.line()),
+            Messages.text(language, "ui.audit.rule." + item.rule(), item.arguments().toArray()), place(language, item),
+            outcome(language, item), item.citation())));
+   }
+
+   private static String place(Language language, FindingCorrectionView item) {
+      if (item.places() > 1) {
+         return Messages.text(language, "ui.audit.where.operations", item.places());
+      }
+      return item.site();
+   }
+
+   private static String outcome(Language language, FindingCorrectionView item) {
+      if (item.corrected()) {
+         return Messages.text(language, "ui.correction.change." + item.rule(), item.correction());
+      }
+      return Messages.text(language, "ui.correction.reason." + item.outcome());
+   }
+}
