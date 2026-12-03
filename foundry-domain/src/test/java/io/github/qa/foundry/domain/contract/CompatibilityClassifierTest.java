@@ -92,9 +92,10 @@ class CompatibilityClassifierTest {
    void theTypeOfANewRequestPropertyDoesNotMakeItBreaking() {
       ShapeFact property = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.PROPERTY));
       ShapeFact type = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.TYPE, "object"));
+      ShapeFact typed = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.TYPED));
 
       CompatibilityReport report = classifier.classify(shape("1.3.0", new ShapeFacts(List.of())),
-            shape("1.3.0", new ShapeFacts(List.of(property, type))));
+            shape("1.3.0", new ShapeFacts(List.of(property, type, typed))));
 
       assertEquals(
             List.of(new ClassifiedChange(new ContractChange(property, ChangeSign.ADDED), ChangeVerdict.COMPATIBLE)),
@@ -261,6 +262,31 @@ class CompatibilityClassifierTest {
 
       assertEquals(
             List.of(new ClassifiedChange(new ContractChange(streetRequired, ChangeSign.ADDED), ChangeVerdict.BREAKING),
+                  new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY)),
+            report.changes().values());
+   }
+
+   // Under a reference resolved, a field required through required properties
+   // and array items is listed; one required in an alternative is not
+   @Test
+   void aFieldRequiredAllTheWayDownIsListedButNotOneOfAnAlternative() {
+      ShapeFact unresolved = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.UNRESOLVED, "#/components/schemas/Lne"));
+      FactPlace tags = REQUEST_FIELD.then("tags");
+      FactPlace name = tags.then("[]").then("name");
+      FactPlace card = REQUEST_FIELD.alternative("oneOf", "Card");
+      ShapeFact tagsRequired = new ShapeFact(tags, Facet.of(FacetKind.REQUIRED));
+      ShapeFact nameRequired = new ShapeFact(name, Facet.of(FacetKind.REQUIRED));
+      ShapeContract resolved = new ShapeContract(new ShapeFact(tags, Facet.of(FacetKind.PROPERTY)), tagsRequired,
+            new ShapeFact(name, Facet.of(FacetKind.PROPERTY)), nameRequired,
+            new ShapeFact(card, new Facet(FacetKind.ALTERNATIVE, "Card")),
+            new ShapeFact(card.then("number"), Facet.of(FacetKind.PROPERTY)),
+            new ShapeFact(card.then("number"), Facet.of(FacetKind.REQUIRED)));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract(unresolved).shape(), resolved.shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(tagsRequired, ChangeSign.ADDED), ChangeVerdict.BREAKING),
+                  new ClassifiedChange(new ContractChange(nameRequired, ChangeSign.ADDED), ChangeVerdict.BREAKING),
                   new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY)),
             report.changes().values());
    }

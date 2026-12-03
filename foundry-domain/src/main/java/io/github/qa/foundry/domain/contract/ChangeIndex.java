@@ -49,11 +49,9 @@ public final class ChangeIndex {
     * object breaks no client that leaves the object out).
     */
    private boolean decisive(ContractChange holder, ContractChange change) {
-      int from = holder.fact().place().segments().size();
-      int to = change.fact().place().segments().size();
       return holder.fact().facet().kind().holdsEitherSign() && change.fact().facet().kind() == FacetKind.REQUIRED
-            && change.verdict() == ChangeVerdict.BREAKING && change.fact().place().enclosing().stream().skip(from)
-                  .limit(Math.max(0, to - from - 1)).allMatch(place -> requiredHere(change.sign(), place));
+            && change.verdict() == ChangeVerdict.BREAKING && change.fact().place().enclosing().stream()
+                  .skip(holder.fact().place().segments().size()).allMatch(place -> requiredHere(change.sign(), place));
    }
 
    /**
