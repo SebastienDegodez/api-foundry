@@ -49,7 +49,8 @@ public final class AlgorithmCatalog {
     * The technique of a code: a catalogue technique runs its algorithm, the others
     * run none; refused with {@link AlgorithmNotFound} when its algorithm is not
     * declared, with {@link TechniqueNotSupported} for {@code gherkin}, which the
-    * scenarios run (E1.3).
+    * scenarios run (E1.3), and for {@code traffic}, which the exchanges run
+    * (E2.3).
     */
    public ExampleTechnique techniqueFor(Technique technique) {
       return switch (technique) {
@@ -57,7 +58,7 @@ public final class AlgorithmCatalog {
          case DECLARED_ERROR, CONSTRAINT_NEGATIVE -> new DeclaredErrorDesigner();
          case BOUNDARY_VALUES, EQUIVALENCE_PARTITIONS ->
             new ConstraintExampleDesigner(ExampleLabel.of(technique), algorithm(technique.algorithm().orElseThrow()));
-         case GHERKIN -> throw new TechniqueNotSupported(technique.text());
+         case GHERKIN, TRAFFIC -> throw new TechniqueNotSupported(technique.text());
       };
    }
 

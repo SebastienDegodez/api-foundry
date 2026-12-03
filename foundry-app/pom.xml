@@ -83,6 +83,12 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <!-- OTLP reception tests: the recorded traces of the JSON encoding of OTLP sent as protobuf (E2.1, E2.7). -->
+      <groupId>com.google.protobuf</groupId>
+      <artifactId>protobuf-java-util</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>tools.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
       <scope>test</scope>

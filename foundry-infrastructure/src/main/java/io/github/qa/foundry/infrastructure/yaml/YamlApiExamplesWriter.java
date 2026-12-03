@@ -81,11 +81,15 @@ public final class YamlApiExamplesWriter implements ApiExamplesWriter {
       return node;
    }
 
+   /**
+    * The value as JSON; a body observed in traffic that its media type calls JSON
+    * but is not, as the text it was (E2.3).
+    */
    private static JsonNode tree(ExampleValue value) {
       try {
          return JSON.readTree(value.json());
-      } catch (JsonProcessingException unreadable) {
-         throw new UncheckedIOException(unreadable);
+      } catch (JsonProcessingException notJson) {
+         return JSON.getNodeFactory().textNode(value.json());
       }
    }
 }

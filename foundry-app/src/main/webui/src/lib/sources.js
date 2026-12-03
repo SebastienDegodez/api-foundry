@@ -1,0 +1,56 @@
+// What the Sources screen shows of the traffic listener (PRD §19, Sources,
+// zones 3 and 4; E2.1, E2.2, E2.3, E2.7), read from the HTTP resources: the
+// page writes what Foundry returns, it never judges traffic itself.
+
+export const TRAFFIC = '/api/traffic';
+export const CANDIDATES = `${TRAFFIC}/candidates`;
+
+// Zone 3: « Receiving » once an export arrived within the retention, else
+// « Waiting for traffic ».
+export function receptionStatus(label, listener) {
+  return listener?.receiving
+    ? { kind: 'receiving', text: label('ui.sources.receiving') }
+    : { kind: 'waiting', text: label('ui.sources.waiting') };
+}
+
+// Zone 3: the reception report, « 12 exchanges · 30 spans ignored · 1
+// incomplete · kept 7 days ».
+export function receptionReport(label, listener) {
+  return [label('ui.sources.report.exchanges', listener.exchanges),
+    label('ui.sources.report.ignored', listener.ignoredSpans),
+    label('ui.sources.report.incomplete', listener.incomplete),
+    label('ui.sources.report.retention', listener.retentionDays)].join(' · ');
+}
+
+// Zone 3: the aliases a team configured, after OpenTelemetry's own body
+// attributes (E2.2).
+export function aliases(listener) {
+  const standard = ['http.request.body.content', 'http.response.body.content'];
+  return [...listener.requestBodyAttributes, ...listener.responseBodyAttributes]
+    .filter(name => !standard.includes(name));
+}
+
+// Zone 4: the export a standard Collector needs, its token read from its
+// environment, never written in the page (E2.1, E2.7); masking stays with the
+// sender (E2.2).
+export function collectorConfiguration(endpoint) {
+  return [
+    'exporters:',
+    '  otlphttp/foundry:',
+    `    endpoint: ${endpoint}`,
+    '    headers:',
+    '      x-foundry-token: ${env:FOUNDRY_TOKEN}',
+    '',
+    'processors:',
+    '  attributes/mask:',
+    '    actions:',
+    '      - key: http.request.header.authorization',
+    '        action: delete'
+  ].join('\n');
+}
+
+// Zone 3: what traffic gave one API, « 12 candidates on 1 operation ».
+export function candidatesText(label, api) {
+  return label(api.operations === 1 ? 'ui.sources.candidates.one' : 'ui.sources.candidates.many',
+    api.candidates, api.operations);
+}

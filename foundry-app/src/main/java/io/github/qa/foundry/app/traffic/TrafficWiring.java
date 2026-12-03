@@ -1,0 +1,102 @@
+package io.github.qa.foundry.app.traffic;
+
+import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
+import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
+import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
+import io.github.qa.foundry.application.design.port.ContractReader;
+import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandler;
+import io.github.qa.foundry.application.design.query.TrafficCandidates;
+import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
+import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
+import io.github.qa.foundry.application.traffic.port.ExchangeLog;
+import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
+import io.github.qa.foundry.application.traffic.port.TrafficClock;
+import io.github.qa.foundry.application.traffic.port.TrafficTokens;
+import io.github.qa.foundry.application.traffic.query.SummarizeTrafficReceptionHandler;
+import io.github.qa.foundry.infrastructure.clock.SystemTrafficClock;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
+import io.github.qa.foundry.infrastructure.otlp.OtlpProtobufTraces;
+import io.github.qa.foundry.infrastructure.persistence.traffic.InMemoryExchangeLog;
+import io.github.qa.foundry.infrastructure.teamspace.ConfiguredTrafficTokens;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
+import java.nio.file.Path;
+import java.util.Optional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+/**
+ * Composition root of the traffic reception (E2.1, E2.2, E2.3, E2.7): Traffic
+ * observation's use cases wired to the administrator's token file, the teams'
+ * {@code .foundry/config.yaml}, the OTLP protobuf reader and the exchange log
+ * kept in the replica's memory; Test design's candidates wired to its open host
+ * service {@code ListTeamContracts} and to the proposal's
+ * {@code SubmitProposal}.
+ */
+@Singleton
+public class TrafficWiring {
+   @Produces
+   @Singleton
+   TrafficTokens trafficTokens(@ConfigProperty(name = "foundry.traffic.tokens-path") Optional<Path> file) {
+      return ConfiguredTrafficTokens.read(file);
+   }
+
+   @Produces
+   @Singleton
+   TeamTrafficSettings teamTrafficSettings(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamFolder(directory);
+   }
+
+   @Produces
+   @Singleton
+   ExchangeLog exchangeLog(@ConfigProperty(name = "foundry.traffic.receptions-per-team-space") int limit) {
+      return new InMemoryExchangeLog(limit);
+   }
+
+   @Produces
+   @Singleton
+   TrafficClock trafficClock() {
+      return new SystemTrafficClock();
+   }
+
+   @Produces
+   @Singleton
+   IngestTracesHandler ingestTraces(TrafficTokens tokens, TeamTrafficSettings settings, ExchangeLog log,
+         TrafficClock clock) {
+      return new IngestTracesHandler(tokens, settings, new OtlpProtobufTraces(), log, clock);
+   }
+
+   @Produces
+   @Singleton
+   ListObservedExchangesHandler listObservedExchanges(ExchangeLog log, TeamTrafficSettings settings,
+         TrafficClock clock) {
+      return new ListObservedExchangesHandler(log, settings, clock);
+   }
+
+   @Produces
+   @Singleton
+   SummarizeTrafficReceptionHandler summarizeTrafficReception(ExchangeLog log, TeamTrafficSettings settings,
+         TrafficTokens tokens, TrafficClock clock) {
+      return new SummarizeTrafficReceptionHandler(log, settings, tokens, clock);
+   }
+
+   @Produces
+   @Singleton
+   TrafficCandidates trafficCandidates(ListTeamContractsHandler teamContracts, ContractReader contractReader,
+         ListObservedExchangesHandler observedExchanges) {
+      return new TrafficCandidates(teamContracts, contractReader, observedExchanges);
+   }
+
+   @Produces
+   @Singleton
+   ListTrafficCandidatesHandler listTrafficCandidates(TrafficCandidates candidates) {
+      return new ListTrafficCandidatesHandler(candidates);
+   }
+
+   @Produces
+   @Singleton
+   ProposeTrafficExamplesHandler proposeTrafficExamples(TrafficCandidates candidates, ApiExamplesWriter writer,
+         SubmitProposalHandler submitProposal) {
+      return new ProposeTrafficExamplesHandler(candidates, writer, submitProposal);
+   }
+}

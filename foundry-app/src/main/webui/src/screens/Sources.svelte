@@ -1,0 +1,302 @@
+<script>
+  // The Sources screen (PRD §19, Sources), zone by zone: the header (1), the
+  // traffic listener with its protocols, the team token masked, the body
+  // attributes it reads, its reception report and the candidate examples each
+  // API received (3; E2.1, E2.2, E2.3, E2.7), and the configuration of a
+  // standard Collector (4). Zones 2 (contracts and traffic mapping) and 5
+  // (repositories) come with the binding of each flow to its contract (E2.4).
+  // Every figure comes from the HTTP resources.
+  import { onMount } from 'svelte';
+  import { CANDIDATES, TRAFFIC, aliases, candidatesText, collectorConfiguration, receptionReport, receptionStatus }
+    from '../lib/sources.js';
+
+  let { api, label, onOpened, onRefusal, onClear } = $props();
+
+  let listener = $state(null);
+  let candidates = $state(null);
+  let opening = $state(null);
+  let status = $derived(receptionStatus(label, listener));
+
+  async function load() {
+    listener = await api.ask(TRAFFIC);
+    candidates = await api.ask(CANDIDATES);
+  }
+
+  async function open(candidate) {
+    opening = `${candidate.apiName} ${candidate.apiVersion}`;
+    try {
+      onOpened(await api.post(CANDIDATES, { apiName: candidate.apiName, apiVersion: candidate.apiVersion }));
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    } finally {
+      opening = null;
+    }
+  }
+
+  onMount(() => load().catch(error => onRefusal(error.message)));
+</script>
+
+<section id="sources" class="sources" aria-label={label('ui.tab.sources')}>
+  <header class="zone heading">
+    <h2>{label('ui.sources.title')}</h2>
+    <p>{label('ui.sources.intro')}</p>
+  </header>
+
+  <div class="columns">
+    <section id="traffic-listener" class="zone card" aria-labelledby="traffic-listener-title">
+      <h3 id="traffic-listener-title">{label('ui.sources.listener')}</h3>
+      <p id="reception-status" class="status {status.kind}" role="status"><span class="dot" aria-hidden="true"></span>
+        {status.text}</p>
+      <ul class="protocols">
+        {#each listener?.protocols ?? [] as protocol (protocol.name)}
+          <li>
+            <label>
+              <input type="checkbox" checked={protocol.received} disabled />
+              <span class="protocol-name">{label(`ui.sources.protocol.${protocol.name}`)}</span>
+            </label>
+            <code class="address">{protocol.address}</code>
+          </li>
+        {/each}
+      </ul>
+
+      <h4>{label('ui.sources.token')}</h4>
+      <p class="token">
+        <code id="team-token">{listener?.maskedToken ?? label('ui.sources.noToken')}</code>
+        <button type="button" class="secondary" disabled title={label('ui.sources.rotateByAdministrator')}>
+          {label('ui.sources.rotate')}</button>
+      </p>
+
+      <h4>{label('ui.sources.bodyAttributes')}</h4>
+      <p class="attributes"><code>http.request.body.content</code>, <code>http.response.body.content</code></p>
+      {#if listener && aliases(listener).length > 0}
+        <p id="aliases" class="aliases">{label('ui.sources.aliases')}
+          {#each aliases(listener) as alias, index (alias)}{#if index > 0}, {/if}<code>{alias}</code>{/each}</p>
+      {/if}
+
+      <h4>{label('ui.sources.reception')}</h4>
+      <p id="reception-report" class="report">{listener ? receptionReport(label, listener) : '—'}</p>
+
+      <h4>{label('ui.sources.candidates')}</h4>
+      {#if candidates}
+      <ul id="traffic-candidates" class="candidates">
+        {#each candidates.apis as candidate (`${candidate.apiName} ${candidate.apiVersion}`)}
+          <li class="candidate">
+            <span class="api-cell"><span class="chip">REST</span><span class="api">{candidate.apiName}
+              {candidate.apiVersion}</span></span>
+            <span class="count">{candidatesText(label, candidate)}</span>
+            {#if candidate.common}
+              <span class="common" role="note">{label('ui.sources.common')}</span>
+            {/if}
+            <button type="button" class="primary" disabled={opening !== null}
+              aria-label={label('ui.sources.openCandidatesOf', `${candidate.apiName} ${candidate.apiVersion}`)}
+              onclick={() => open(candidate)}>{label('ui.sources.openCandidates')}</button>
+          </li>
+        {:else}
+          <li class="empty">{label('ui.sources.noCandidate')}</li>
+        {/each}
+      </ul>
+      {/if}
+    </section>
+
+    <section id="collector-configuration" class="zone card" aria-labelledby="collector-title">
+      <h3 id="collector-title">{label('ui.sources.collector')}</h3>
+      <p>{label('ui.sources.collector.intro')}</p>
+      <pre class="configuration"><code>{collectorConfiguration(listener?.endpoint ?? '')}</code></pre>
+      <h4>{label('ui.sources.guardrails')}</h4>
+      <label class="guardrail">
+        <input type="checkbox" checked disabled />
+        {label('ui.sources.guardrail.serverSpans')}
+      </label>
+    </section>
+  </div>
+</section>
+
+<style>
+  h2, h3, h4 {
+    margin: 0;
+  }
+  code, pre {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .heading {
+    margin-bottom: 1em;
+  }
+  .heading h2 {
+    font-size: 1.3em;
+  }
+  .heading p {
+    margin: 0.15em 0 0;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 1em;
+    align-items: start;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    min-width: 0;
+  }
+  .card h3 {
+    font-size: 1.25em;
+    margin-bottom: 0.5em;
+  }
+  .card h4 {
+    margin: 1.25em 0 0.4em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .status {
+    margin: 0 0 0.75em;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .status .dot {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .status.receiving {
+    color: var(--rejected);
+  }
+  .status.waiting {
+    color: var(--muted);
+  }
+  .protocols {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .protocols label, .guardrail {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  input[type='checkbox'] {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .address {
+    display: block;
+    margin-left: 1.6em;
+    color: var(--muted);
+  }
+  .token {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0.4em 0.9em;
+    cursor: pointer;
+  }
+  .secondary {
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 0.85em;
+  }
+  .secondary:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .primary {
+    color: var(--primary-ink);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+    font-size: 0.85em;
+  }
+  .primary:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+  .attributes, .aliases, .report {
+    margin: 0 0 0.3em;
+  }
+  .aliases {
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .aliases code {
+    color: var(--ink);
+  }
+  .candidates {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .candidate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.75em;
+  }
+  .candidate .count {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .api-cell {
+    white-space: nowrap;
+  }
+  .chip {
+    background: var(--rest);
+    color: var(--on-chip);
+    font-family: var(--mono);
+    font-size: 0.8em;
+    font-weight: 600;
+    padding: 0.3em 0.45em;
+    border-radius: 3px 0 0 3px;
+  }
+  .api {
+    background: var(--soft);
+    font-family: var(--mono);
+    font-size: 0.8em;
+    padding: 0.3em 0.45em;
+    border-radius: 0 3px 3px 0;
+  }
+  .common {
+    font-size: 0.8em;
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+  }
+  .empty {
+    color: var(--muted);
+  }
+  .configuration {
+    margin: 0.75em 0 0;
+    padding: 0.9em 1em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  @media (max-width: 760px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
