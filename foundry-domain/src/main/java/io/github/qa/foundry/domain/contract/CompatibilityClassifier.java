@@ -21,16 +21,16 @@ public final class CompatibilityClassifier {
    public static final AlgorithmRef ALGORITHM = new AlgorithmRef("diff.classifier", 1);
 
    public CompatibilityReport classify(ContractShape current, ContractShape proposed) {
-      List<ContractChange> changes = Stream
-            .concat(changes(current.facts().missingFrom(proposed.facts()), ChangeSign.REMOVED),
-                  changes(proposed.facts().missingFrom(current.facts()), ChangeSign.ADDED))
-            .toList();
+      ShapeFacts before = new ImplicitAlternatives(proposed.facts()).aligned(current.facts());
+      ShapeFacts after = new ImplicitAlternatives(current.facts()).aligned(proposed.facts());
+      List<ContractChange> changes = Stream.concat(changes(before.missingFrom(after), ChangeSign.REMOVED),
+            changes(after.missingFrom(before), ChangeSign.ADDED)).toList();
       ChangeIndex index = ChangeIndex.of(changes);
       return new CompatibilityReport(new ClassifiedChanges(changes.stream().filter(change -> !index.held(change))
             .map(change -> new ClassifiedChange(change, index.verdict(change))).toList()), current.version());
    }
 
    private static Stream<ContractChange> changes(List<ShapeFact> facts, ChangeSign sign) {
-      return facts.stream().map(fact -> new ContractChange(fact, sign));
+      return facts.stream().filter(fact -> fact.facet().kind().compared()).map(fact -> new ContractChange(fact, sign));
    }
 }

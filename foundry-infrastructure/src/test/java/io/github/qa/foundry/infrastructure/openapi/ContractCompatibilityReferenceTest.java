@@ -234,6 +234,51 @@ class ContractCompatibilityReferenceTest {
             rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(proposed))));
    }
 
+   // Wrapping a schema in a oneOf keeps it as the alternative of its name: only
+   // the new alternative is a change, risky in a response, compatible in a request
+   @Test
+   void aSchemaWrappedInAOneOfOnlyAddsTheNewAlternative() {
+      String current = read(DATASET + "openapi.yaml");
+      String proposed = current.replace(
+            "              schema:\n                $ref: '#/components/schemas/Order'\n  /orders/{orderId}",
+            "              schema:\n                oneOf:\n                  - $ref: '#/components/schemas/Order'\n"
+                  + "                  - $ref: '#/components/schemas/Customer'\n  /orders/{orderId}")
+            .replace("            schema:\n              $ref: '#/components/schemas/OrderCreation'\n",
+                  "            schema:\n              anyOf:\n                - $ref: '#/components/schemas/OrderCreation'\n"
+                        + "                - $ref: '#/components/schemas/Customer'\n");
+
+      CompatibilityReport report = new CompatibilityClassifier().classify(shapes.shape(current),
+            shapes.shape(proposed));
+
+      assertEquals(List.of("risky", "1.4.0"), verdict(report));
+      assertEquals(
+            List.of(List.of("POST /orders", "201", "body.oneOf Customer", "alternative", "Customer", "added", "risky"),
+                  List.of("POST /orders", "request", "body.anyOf Customer", "alternative", "Customer", "added",
+                        "compatible")),
+            rows(report));
+   }
+
+   // A property whose reference names nothing is still a property: removing it
+   // from a response, or adding it as required to a request, breaks
+   @Test
+   void aPropertyWithAReferenceToNothingIsStillClassified() {
+      String current = read(DATASET + "openapi.yaml").replace("        status:\n          type: string\n",
+            "        customer:\n          $ref: '#/components/schemas/Custmer'\n        status:\n          type: string\n");
+      String withoutCustomer = read(DATASET + "openapi.yaml");
+      String phoneRequired = withoutCustomer
+            .replace("      required: [id, email]", "      required: [id, email, phone]")
+            .replace("          format: email\n",
+                  "          format: email\n        phone:\n          $ref: '#/components/schemas/Phnoe'\n");
+
+      assertEquals(
+            List.of(List.of("POST /orders", "201", "body.customer", "property", "", "removed", "breaking"),
+                  List.of("GET /orders/{orderId}", "200", "body.customer", "property", "", "removed", "breaking")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(withoutCustomer))));
+      assertEquals(
+            List.of(List.of("POST /orders", "request", "body.customer.phone", "property", "", "added", "breaking")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(withoutCustomer), shapes.shape(phoneRequired))));
+   }
+
    // An alternative holds its own facts: PayPal accepted by a request, though it
    // requires an email, and PayPal no longer answered, are compatible
    @Test

@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.contract;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -8,44 +9,50 @@ import java.util.stream.Stream;
 /**
  * The changes of a classification by sign and place (E1.14), so that the
  * changes that may hold one are found among those at the places enclosing it,
- * never by comparing every change with every other.
+ * never by comparing every change with every other. A change is held by a
+ * change that is listed itself: a field required under a reference resolved is
+ * listed, though the property it belongs to is held by the reference.
  */
-public record ChangeIndex(Map<ChangeSign, Map<FactPlace, List<ContractChange>>> changes) {
+public final class ChangeIndex {
+   private final Map<ChangeSign, Map<FactPlace, List<ContractChange>>> changes;
+   private final Map<ContractChange, Boolean> held = new HashMap<>();
+
+   private ChangeIndex(Map<ChangeSign, Map<FactPlace, List<ContractChange>>> changes) {
+      this.changes = changes;
+   }
+
    public static ChangeIndex of(List<ContractChange> changes) {
       return new ChangeIndex(changes.stream().collect(
             Collectors.groupingBy(ContractChange::sign, Collectors.groupingBy(change -> change.fact().place()))));
    }
 
-   /** Whether another change holds this one. */
+   /** Whether a change that is listed holds this one. */
    public boolean held(ContractChange change) {
-      return change.fact().place().enclosing().stream()
+      Boolean known = held.get(change);
+      if (known != null) {
+         return known;
+      }
+      boolean holdsIt = change.fact().place().enclosing().stream()
             .flatMap(place -> Stream.of(ChangeSign.values()).flatMap(sign -> at(sign, place).stream()))
-            .anyMatch(holder -> holder.holds(change));
+            .anyMatch(holder -> holder.holds(change) && !held(holder));
+      held.put(change, holdsIt);
+      return holdsIt;
    }
 
    /**
     * Its verdict: its own, or the one of the fact it holds at its own place that
     * decides it (a type added where there was none constrains a request, one more
-    * widens it), then the worst of that and of the required flags it holds: at its
-    * own place (a property added as required to a request breaks its clients, the
-    * type of a new property does not), or anywhere under it for a reference
-    * resolved (a shape that now requires a field of a request breaks its clients).
+    * widens it), then the worst of that and of the required flag it holds at its
+    * own place: a property added as required to a request breaks its clients, the
+    * type of a new property does not.
     */
    public ChangeVerdict verdict(ContractChange change) {
-      List<ContractChange> held = heldBy(change);
-      ChangeVerdict own = held.stream()
+      List<ContractChange> heldHere = at(change.sign(), change.fact().place()).stream().filter(change::holds).toList();
+      ChangeVerdict own = heldHere.stream()
             .filter(fact -> change.fact().facet().kind().decidedBy(fact.fact().facet().kind()))
             .map(ContractChange::verdict).findFirst().orElse(change.verdict());
-      return held.stream().filter(fact -> fact.fact().facet().kind() == FacetKind.REQUIRED).map(ContractChange::verdict)
-            .reduce(own, ChangeVerdict::worst);
-   }
-
-   private List<ContractChange> heldBy(ContractChange change) {
-      if (change.fact().facet().kind().holdsEitherSign()) {
-         return changes.values().stream().flatMap(places -> places.values().stream()).flatMap(List::stream)
-               .filter(change::holds).toList();
-      }
-      return at(change.sign(), change.fact().place()).stream().filter(change::holds).toList();
+      return heldHere.stream().filter(fact -> fact.fact().facet().kind() == FacetKind.REQUIRED)
+            .map(ContractChange::verdict).reduce(own, ChangeVerdict::worst);
    }
 
    private List<ContractChange> at(ChangeSign sign, FactPlace place) {

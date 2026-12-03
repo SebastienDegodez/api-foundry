@@ -45,7 +45,21 @@ public enum FacetKind {
     * A local reference that names nothing: resolving it gives the place a shape
     * its consumers never saw, risky for them; breaking one breaks the contract.
     */
-   UNRESOLVED(new SignVerdicts(RISKY, BREAKING), new SignVerdicts(RISKY, BREAKING));
+   UNRESOLVED(new SignVerdicts(RISKY, BREAKING), new SignVerdicts(RISKY, BREAKING)),
+   /**
+    * The schema a place references, by name: never compared itself (a schema
+    * renamed is the same shape), it names the alternative a schema referenced
+    * alone stands for beside a {@code oneOf} or an {@code anyOf}.
+    */
+   NAMED(new SignVerdicts(COMPATIBLE, COMPATIBLE), new SignVerdicts(COMPATIBLE, COMPATIBLE));
+
+   /**
+    * The kinds a place holds for its owner (the operation, the response, the
+    * parameter, the body, the property and whether it is required), not for the
+    * schema at that place.
+    */
+   private static final Set<FacetKind> OWNED = EnumSet.of(OPERATION, RESPONSE, PARAMETER, BODY, PROPERTY, REQUIRED,
+         ALTERNATIVE);
 
    /** The kinds that hold every fact under their place. */
    private static final Set<FacetKind> HOLDERS = EnumSet.of(OPERATION, RESPONSE, PARAMETER, BODY, PROPERTY,
@@ -78,12 +92,32 @@ public enum FacetKind {
    }
 
    /**
+    * Whether a fact of this kind holds a fact of the other kind at its very place:
+    * an unresolved reference holds the shape it gives, never the property, the
+    * parameter, the body, the alternative or the other reference at its place,
+    * which hold it: no two changes ever hold each other.
+    */
+   public boolean holdsAtItsPlace(FacetKind other) {
+      return this != UNRESOLVED || !HOLDERS.contains(other) && other != UNRESOLVED;
+   }
+
+   /**
     * Whether a fact of this kind holds the other one whatever its sign: the shape
     * an unresolved reference gives once resolved is added as the reference is
     * removed.
     */
    public boolean holdsEitherSign() {
       return this == UNRESOLVED;
+   }
+
+   /** Whether a change of a fact of this kind is classified: a name is not. */
+   public boolean compared() {
+      return this != NAMED;
+   }
+
+   /** Whether a fact of this kind at a place says what the schema there is. */
+   public boolean ofTheSchema() {
+      return !OWNED.contains(this);
    }
 
    /**

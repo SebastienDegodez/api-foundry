@@ -63,6 +63,20 @@ public record FactPlace(List<String> segments) {
             .toList();
    }
 
+   /**
+    * The place this one is directly under; the operation's own place for itself.
+    */
+   public FactPlace parent() {
+      return new FactPlace(segments.subList(0, Math.max(1, segments.size() - 1)));
+   }
+
+   /** This place, under {@code from}, moved under {@code to}. */
+   public FactPlace relocated(FactPlace from, FactPlace to) {
+      List<String> moved = new ArrayList<>(to.segments);
+      moved.addAll(segments.subList(from.segments.size(), segments.size()));
+      return new FactPlace(moved);
+   }
+
    /** The operation, written {@code VERB /path}. */
    public String operation() {
       return segments.getFirst();

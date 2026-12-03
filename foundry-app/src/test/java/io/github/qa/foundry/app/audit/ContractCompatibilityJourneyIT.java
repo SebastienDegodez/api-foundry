@@ -56,9 +56,9 @@ class ContractCompatibilityJourneyIT {
             .body("compatibility.compatibility", equalTo("breaking"))
             .body("compatibility.currentVersion", equalTo("1.3.0"))
             .body("compatibility.suggestedVersion", equalTo("2.0.0"))
-            .body("compatibility.changes.verdict", contains("breaking"))
-            .body("compatibility.changes.kind", contains("unresolved"))
-            .body("compatibility.changes[0].location", contains("body", "destination")).body("body",
+            .body("compatibility.changes.verdict", contains("breaking", "breaking", "risky"))
+            .body("compatibility.changes.kind", contains("required", "required", "unresolved"))
+            .body("compatibility.changes[0].location", contains("body", "destination", "street")).body("body",
                   containsLine("Compatibility (diff.classifier v1): Breaking, version `1.3.0` → `2.0.0` suggested."));
    }
 
@@ -72,9 +72,11 @@ class ContractCompatibilityJourneyIT {
          assertThat(page.locator("#compatibility-alert")).containsText("✕ Breaking · version 1.3.0 → 2.0.0 suggested");
          assertThat(page.locator("#file-compatibility")).hasText("Breaking · version 1.3.0 → 2.0.0 suggested");
          assertThat(page.locator("#correction .chip").first()).containsText("diff.classifier v1");
-         assertThat(page.locator("#compatibility-changes li .message")).hasText(new String[]{
-               "destination now resolved (#/components/schemas/Adress named nothing): check its consumers"});
-         assertThat(page.locator("#compatibility-changes li .change-verdict")).hasText(new String[]{"✕ Breaking"});
+         assertThat(page.locator("#compatibility-changes li .message"))
+               .hasText(new String[]{"destination.street now required", "destination.city now required",
+                     "destination now resolved (#/components/schemas/Adress named nothing): check its consumers"});
+         assertThat(page.locator("#compatibility-changes li .change-verdict"))
+               .hasText(new String[]{"✕ Breaking", "✕ Breaking", "! Risky for clients"});
          assertThat(page.locator("#compatibility-changes li .where").first()).hasText("· POST /shipments · request");
          screenshot(page, "contract-compatibility-breaking");
       }
@@ -87,8 +89,8 @@ class ContractCompatibilityJourneyIT {
          Page page = preview(ines, "fr", "Lancer l'audit", "Prévisualiser le diff et ouvrir la PR");
 
          assertThat(page.locator("#compatibility-alert")).containsText("✕ Cassant · version 1.3.0 → 2.0.0 suggérée");
-         assertThat(page.locator("#compatibility-changes li .message").first()).hasText(
-               "destination désormais résolu (#/components/schemas/Adress ne désignait rien) : vérifiez ses consommateurs");
+         assertThat(page.locator("#compatibility-changes li .message").first())
+               .hasText("destination.street devient requis");
          screenshot(page, "contract-compatibility-breaking-fr");
       }
    }

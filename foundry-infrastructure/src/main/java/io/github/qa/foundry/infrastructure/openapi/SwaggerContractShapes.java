@@ -271,8 +271,7 @@ public final class SwaggerContractShapes implements ContractShapes {
          List<Schema> listed = members(alternatives);
          for (int rank = 0; rank < listed.size(); rank++) {
             Schema<?> alternative = listed.get(rank);
-            String name = Optional.ofNullable(alternative.get$ref())
-                  .map(reference -> reference.substring(reference.lastIndexOf('/') + 1)).orElse("#" + rank);
+            String name = Optional.ofNullable(alternative.get$ref()).map(Walk::named).orElse("#" + rank);
             FactPlace own = place.then(keyword + " " + name);
             facts(new ShapeFact(own, new Facet(FacetKind.ALTERNATIVE, name)));
             schema(own, alternative, Set.of());
@@ -294,7 +293,11 @@ public final class SwaggerContractShapes implements ContractShapes {
          if (target.isEmpty() && reference.startsWith("#")) {
             facts(new ShapeFact(place, new Facet(FacetKind.UNRESOLVED, reference)));
          }
-         if (target.isEmpty() || following.contains(reference)) {
+         if (target.isEmpty()) {
+            return;
+         }
+         facts(new ShapeFact(place, new Facet(FacetKind.NAMED, named(reference))));
+         if (following.contains(reference)) {
             return;
          }
          if (following.size() >= DEPTH_LIMIT) {
@@ -325,6 +328,11 @@ public final class SwaggerContractShapes implements ContractShapes {
             throw new ContractNotReadable(Reason.TOO_LARGE);
          }
          facts.add(fact);
+      }
+
+      /** The name a reference gives its schema: {@code Order}. */
+      private static String named(String reference) {
+         return reference.substring(reference.lastIndexOf('/') + 1);
       }
 
       private static List<Schema> members(List<Schema> members) {

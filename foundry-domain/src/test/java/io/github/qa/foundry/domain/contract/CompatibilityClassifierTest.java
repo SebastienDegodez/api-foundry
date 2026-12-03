@@ -151,12 +151,82 @@ class CompatibilityClassifierTest {
             new ShapeContract(elsewhere).shape());
 
       assertEquals(
-            List.of(new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.BREAKING)),
+            List.of(new ClassifiedChange(new ContractChange(required, ChangeSign.ADDED), ChangeVerdict.BREAKING),
+                  new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY)),
             report.changes().values());
       assertEquals(
             List.of(new ClassifiedChange(new ContractChange(elsewhere, ChangeSign.ADDED), ChangeVerdict.BREAKING),
                   new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY)),
             unrelated.changes().values());
+   }
+
+   // A property and the reference at its place never hold each other: the
+   // property removed or added is listed, with its unresolved reference
+   @Test
+   void aPropertyWithAnUnresolvedReferenceIsListedRemovedOrAdded() {
+      FactPlace customer = RESPONSE_FIELD.parent().then("customer");
+      ShapeFact property = new ShapeFact(customer, Facet.of(FacetKind.PROPERTY));
+      ShapeFact unresolved = new ShapeFact(customer, new Facet(FacetKind.UNRESOLVED, "#/components/schemas/Custmer"));
+      ShapeFact phone = new ShapeFact(REQUEST_FIELD.then("phone"), Facet.of(FacetKind.PROPERTY));
+      ShapeFact required = new ShapeFact(REQUEST_FIELD.then("phone"), Facet.of(FacetKind.REQUIRED));
+      ShapeFact dangling = new ShapeFact(REQUEST_FIELD.then("phone"),
+            new Facet(FacetKind.UNRESOLVED, "#/components/schemas/Phnoe"));
+
+      CompatibilityReport removed = classifier.classify(new ShapeContract(property, unresolved).shape(),
+            new ShapeContract().shape());
+      CompatibilityReport added = classifier.classify(new ShapeContract().shape(),
+            new ShapeContract(phone, required, dangling).shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(property, ChangeSign.REMOVED), ChangeVerdict.BREAKING)),
+            removed.changes().values());
+      assertEquals(List.of(new ClassifiedChange(new ContractChange(phone, ChangeSign.ADDED), ChangeVerdict.BREAKING)),
+            added.changes().values());
+   }
+
+   @Test
+   void twoUnresolvedReferencesAtOnePlaceAreBothListed() {
+      ShapeFact before = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.UNRESOLVED, "#/components/schemas/A"));
+      ShapeFact after = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.UNRESOLVED, "#/components/schemas/B"));
+
+      assertEquals(2, classifier.classify(new ShapeContract(before).shape(), new ShapeContract(after).shape()).changes()
+            .values().size());
+   }
+
+   // $ref Order compared with oneOf [Order, Customer] is the alternative Order:
+   // wrapping it adds Customer and removes nothing; the name is never compared
+   @Test
+   void aSchemaReferencedAloneIsTheAlternativeOfItsName() {
+      FactPlace body = CREATE.response("201").then("body");
+      ShapeFact owner = new ShapeFact(body, Facet.of(FacetKind.BODY));
+      List<ShapeFact> plain = List.of(owner, new ShapeFact(body, new Facet(FacetKind.NAMED, "Order")),
+            new ShapeFact(body, Facet.of(FacetKind.TYPED)),
+            new ShapeFact(body.then("id"), Facet.of(FacetKind.PROPERTY)));
+      FactPlace order = body.then("oneOf Order");
+      FactPlace other = body.then("oneOf Customer");
+      ShapeFact customer = new ShapeFact(other, new Facet(FacetKind.ALTERNATIVE, "Customer"));
+      List<ShapeFact> wrapped = List.of(owner, new ShapeFact(order, new Facet(FacetKind.ALTERNATIVE, "Order")),
+            new ShapeFact(order, new Facet(FacetKind.NAMED, "Order")), new ShapeFact(order, Facet.of(FacetKind.TYPED)),
+            new ShapeFact(order.then("id"), Facet.of(FacetKind.PROPERTY)), customer,
+            new ShapeFact(other, new Facet(FacetKind.NAMED, "Customer")),
+            new ShapeFact(other.then("email"), Facet.of(FacetKind.PROPERTY)));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract(plain).shape(),
+            new ShapeContract(wrapped).shape());
+      CompatibilityReport renamed = classifier.classify(new ShapeContract(plain).shape(),
+            new ShapeContract(plain.stream()
+                  .map(fact -> fact.facet().kind() == FacetKind.NAMED
+                        ? new ShapeFact(body, new Facet(FacetKind.NAMED, "Purchase"))
+                        : fact)
+                  .toList()).shape());
+
+      assertEquals(List.of(new ClassifiedChange(new ContractChange(customer, ChangeSign.ADDED), ChangeVerdict.RISKY)),
+            report.changes().values());
+      assertEquals(Compatibility.UNCHANGED, renamed.compatibility());
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(customer, ChangeSign.REMOVED), ChangeVerdict.COMPATIBLE)),
+            classifier.classify(new ShapeContract(wrapped).shape(), new ShapeContract(plain).shape()).changes()
+                  .values());
    }
 
    @Test
