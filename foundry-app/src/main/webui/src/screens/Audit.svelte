@@ -9,7 +9,7 @@
   // contract as a minimal patch (E1.9, E1.15), previewed before its pull
   // request. Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
-  import { AUDITS, RULES, disabledText, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceText, tally,
+  import { AUDITS, RULES, disabledText, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceFile, sourceText, tally,
     where } from '../lib/audit.js';
   import { correctionPath, fixSummary } from '../lib/correction.js';
   import AuditCorrection from './AuditCorrection.svelte';
@@ -123,7 +123,8 @@
               {contract.apiVersion}</span>{#if contract.common}<span class="common" role="note"
                 title={label('ui.ownership.commonWarning', `${contract.apiName} ${contract.apiVersion}`)}>
                 {label('ui.ownership.commonChip')}</span>{/if}</td>
-            <td class="source">{sourceText(label, contract)}</td>
+            <td class="source" title={sourceFile(contract) ? label('ui.audit.sourceFile', sourceFile(contract))
+              : undefined}>{sourceText(label, contract, overview.contracts)}</td>
             <td class="errors"><span class="tally {errors.kind}">{errors.mark} {errors.count}</span></td>
             <td class="warnings"><span class="tally {warnings.kind}">{warnings.mark} {warnings.count}</span></td>
             <td class="when">{lastAudit(label, contract.auditedAt)}</td>
@@ -133,7 +134,7 @@
               {:else}
                 <a href={`#${encodeURIComponent(contract.key)}`}
                   aria-label={label('ui.audit.openContract', `${contract.apiName} ${contract.apiVersion}`,
-                    sourceText(label, contract))}
+                    sourceText(label, contract, overview.contracts))}
                   onclick={event => { event.preventDefault(); open(contract.key); }}>{label('ui.audit.open')}</a>
               {/if}
             </td>
@@ -143,10 +144,14 @@
         {/each}
       </tbody>
     </table>
+    {#each (overview?.contracts ?? []).filter(contract => contract.common) as contract (contract.key)}
+      <p class="common-note" role="note"><span class="common">{label('ui.ownership.commonChip')}</span>
+        {label('ui.ownership.commonWarning', `${contract.apiName} ${contract.apiVersion}`)}</p>
+    {/each}
   </section>
 
   {#if audit}
-    <div class="columns">
+    <div class="columns" class:alone={audit.findings.length === 0}>
       <section id="findings" class="zone card findings" aria-labelledby="findings-title">
         <div class="findings-header">
           <h3 id="findings-title">{label('ui.audit.findings', `${audit.apiName} ${audit.apiVersion}`)}</h3>
@@ -180,6 +185,7 @@
         </table>
       </section>
 
+      {#if audit.findings.length}
       <section id="fix" class="zone card fix" aria-labelledby="fix-title">
         <h3 id="fix-title">{label('ui.correction.title')}</h3>
         <p class="intro">{label('ui.correction.intro')}</p>
@@ -203,6 +209,7 @@
         {/if}
         {#if uncorrectable}<p class="hint" role="status">{uncorrectable}</p>{/if}
       </section>
+      {/if}
     </div>
   {/if}
 </section>
@@ -368,6 +375,17 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     gap: 1em;
     align-items: start;
+  }
+  .columns.alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .common-note {
+    margin: 0.75em 0.75em 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .common-note .common {
+    margin: 0 0.4em 0 0;
   }
   .findings-header {
     display: flex;

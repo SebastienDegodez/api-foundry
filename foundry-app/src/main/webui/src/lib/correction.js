@@ -137,3 +137,66 @@ export function suggestedVersion(label, compatibility) {
     ? label('ui.compatibility.version', compatibility.currentVersion, compatibility.suggestedVersion)
     : label('ui.compatibility.noVersion', compatibility.currentVersion);
 }
+
+const SEVERITY = ['compatible', 'risky', 'breaking'];
+
+// The mark of a verdict, as the Audit screen marks a level: ✕ breaking,
+// ! risky for clients, ✓ compatible.
+export function verdictMark(verdict) {
+  return { breaking: '✕', risky: '!' }[verdict] ?? '✓';
+}
+
+// The field of one row of the field-level differences (PRD §19, Détail d'un
+// écart, zone 2): « request · customer.email », « 201 · status »,
+// « response 201 » for a response itself, « operation » for the operation.
+export function differenceField(label, change) {
+  if (change.kind === 'operation') {
+    return label('ui.differences.operation');
+  }
+  if (change.kind === 'response') {
+    return label('ui.compatibility.response', change.part);
+  }
+  const location = change.kind === 'alternative' ? change.location.slice(0, -2) : change.location;
+  const part = change.part === 'request' ? label('ui.compatibility.request') : change.part;
+  return [part, changedField(label, location)].filter(Boolean).join(' · ');
+}
+
+// What the current and the proposed contract say of that field: the fact the
+// change is about on the side that holds it (« required », « enum value
+// SHIPPED »), what holds instead on the other side (« optional »).
+export function differenceSides(label, change) {
+  const fact = label(`ui.differences.fact.${change.kind}`, change.value);
+  const absent = label(`ui.differences.absent.${change.kind}`, change.value);
+  return change.sign === 'removed' ? { contract: fact, proposed: absent } : { contract: absent, proposed: fact };
+}
+
+// Zone 1 and 2 of the field-level differences: one block per operation, in
+// the order of the classification, with its worst verdict for the chip next to
+// its title (« POST /orders ✕ Breaking ») and one row per classified change.
+export function fieldDifferences(label, compatibility) {
+  const operations = new Map();
+  for (const change of compatibility?.changes ?? []) {
+    const rows = operations.get(change.operation) ?? [];
+    rows.push({ field: differenceField(label, change), ...differenceSides(label, change), verdict: change.verdict,
+      label: label(`ui.compatibility.verdict.${change.verdict}`) });
+    operations.set(change.operation, rows);
+  }
+  return [...operations].map(([operation, rows]) => {
+    const verdict = rows.map(row => row.verdict).reduce((worst, next) =>
+      (SEVERITY.indexOf(next) > SEVERITY.indexOf(worst) ? next : worst));
+    return { operation, verdict, label: label(`ui.compatibility.verdict.${verdict}`), rows };
+  });
+}
+
+// Zone 5 of the preview, « Checks before opening »: the checks of E1.10 run on
+// the fixed contract and the pull request text, each with its result and, when
+// it did not pass, what it found.
+export function correctionChecks(label, checks) {
+  return (checks?.checks ?? []).map(check => ({
+    check: check.check,
+    name: label(`ui.correction.check.${check.check}`),
+    outcome: check.outcome,
+    result: label(`ui.preview.outcome.${check.outcome}`),
+    findings: check.findings.map(finding => [finding.path, finding.detail].filter(Boolean).join(' · '))
+  }));
+}

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { auditCount, disabledText, explanation, findingsPath, lastAudit, messageParts, ruleTitle, sarifPath,
-  settingMark, sourceText, tally, where } from './audit.js';
+  settingMark, sourceFile, sourceText, tally, where } from './audit.js';
 import { labelOf } from './labels.js';
 
 const labels = {
-  'ui.audit.source.microcks': 'Microcks',
-  'ui.audit.source.git': 'git · {0}',
+  'ui.audit.source.kind.microcks': 'Microcks',
+  'ui.audit.source.kind.git': 'git',
+  'ui.audit.role.primary': 'primary',
+  'ui.audit.role.secondary': 'secondary',
+  'ui.audit.role.noMicrocksCopy': 'no Microcks copy',
   'ui.audit.today': 'today {0}',
   'ui.audit.yesterday': 'yesterday',
   'ui.audit.where.operations': '{0} operations',
@@ -31,10 +34,24 @@ describe('the Audit screen', () => {
     expect(auditCount(null)).toBe(0);
   });
 
-  it('names where a contract was read', () => {
-    expect(sourceText(label, { source: 'microcks', artifact: 'Order API-1.3.yaml' })).toBe('Microcks');
-    expect(sourceText(label, { source: 'git', artifact: 'contracts/order-api.yaml' }))
-      .toBe('git · contracts/order-api.yaml');
+  it('names where a contract was read and whether it is the primary source', () => {
+    const microcks = { key: 'microcks:Order API-1.3.yaml', source: 'microcks', artifact: 'Order API-1.3.yaml',
+      apiName: 'Order API', apiVersion: '1.3' };
+    const git = { key: 'git:openapi.yaml', source: 'git', artifact: 'openapi.yaml', apiName: 'Order API',
+      apiVersion: '1.3' };
+    const other = { key: 'git:claims.yaml', source: 'git', artifact: 'claims.yaml', apiName: 'Claims API',
+      apiVersion: '1.3' };
+    const otherVersion = { ...git, key: 'git:v2.yaml', apiVersion: '2.0' };
+    const contracts = [microcks, git, other, otherVersion];
+
+    expect(sourceText(label, microcks, contracts)).toBe('Microcks · secondary');
+    expect(sourceText(label, git, contracts)).toBe('git · primary');
+    expect(sourceText(label, other, contracts)).toBe('git · no Microcks copy');
+    expect(sourceText(label, otherVersion, contracts)).toBe('git · no Microcks copy');
+    expect(sourceText(label, microcks, [microcks, other])).toBe('Microcks · primary');
+    expect(sourceText(label, microcks)).toBe('Microcks · primary');
+    expect(sourceFile(git)).toBe('openapi.yaml');
+    expect(sourceFile(microcks)).toBe('');
   });
 
   it('marks errors with ✕, warnings with ! and none with ✓', () => {

@@ -294,6 +294,10 @@
     font-size: 15px;
     line-height: 1.5;
   }
+  /* Inside Microcks, the page is the host's: no background of its own. */
+  :host([host='microcks']) {
+    background: transparent;
+  }
   .foundry {
     max-width: 76em;
     margin: 0 auto;

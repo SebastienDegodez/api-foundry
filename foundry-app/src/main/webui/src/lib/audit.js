@@ -18,10 +18,30 @@ export function auditCount(overview) {
   return (overview?.contracts ?? []).reduce((sum, contract) => sum + contract.errors + contract.warnings, 0);
 }
 
-// Zone 2: where a contract was read, « Microcks » or « git · openapi.yaml ».
-export function sourceText(label, contract) {
-  return contract.source === 'microcks' ? label('ui.audit.source.microcks')
-    : label(`ui.audit.source.${contract.source}`, contract.artifact);
+// Zone 2: where a contract was read and its part (E2.4): « Microcks ·
+// primary », « git · primary », « Microcks · secondary », « git · no Microcks
+// copy ». When an API is both in Microcks and in git, the team's repository is
+// its primary source, the one Foundry changes through a pull request, and the
+// Microcks copy its secondary; a copy alone is its own primary source, and a
+// file of git without a copy in Microcks says so.
+export function sourceText(label, contract, contracts = []) {
+  return `${label(`ui.audit.source.kind.${contract.source}`)} · ${label(`ui.audit.role.${sourceRole(contract, contracts)}`)}`;
+}
+
+export function sourceRole(contract, contracts = []) {
+  const sameApi = other => other.key !== contract.key && other.apiName === contract.apiName
+    && other.apiVersion === contract.apiVersion;
+  const inMicrocks = contracts.some(other => sameApi(other) && other.source === 'microcks');
+  const inRepository = contracts.some(other => sameApi(other) && other.source !== 'microcks');
+  if (contract.source === 'microcks') {
+    return inRepository ? 'secondary' : 'primary';
+  }
+  return inMicrocks ? 'primary' : 'noMicrocksCopy';
+}
+
+// Zone 2: the file a contract was read from, for its tooltip: none for Microcks.
+export function sourceFile(contract) {
+  return contract.source === 'microcks' ? '' : contract.artifact;
 }
 
 // Zone 2: a count of errors or warnings, ✕ or ! when some, ✓ when none.

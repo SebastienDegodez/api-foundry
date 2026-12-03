@@ -47,3 +47,31 @@
   --foundry-added: #1f3a2a;
   --foundry-removed: #4a2326;
 }
+
+/*
+ * Inside Microcks in dark mode (host="microcks"), Foundry draws on the host's
+ * own surfaces rather than a lighter panel of its own: Microcks v2 (Deep Ink)
+ * gives them as --surface, --border, --text…; a host without them keeps the
+ * Deep Ink values above. Light already blends: Paper is the host's palette.
+ */
+.dark microcks-foundry[host='microcks'],
+:root[data-theme='dark'] microcks-foundry[host='microcks'] {
+  --foundry-ink: var(--text, #e8edf4);
+  --foundry-muted: var(--text-muted, #a9b4c4);
+  --foundry-line: var(--border, #43526a);
+  --foundry-surface: var(--surface, #2e3b4d);
+  --foundry-page: var(--canvas, #263140);
+  --foundry-soft: var(--raised, #34435a);
+  --foundry-primary: var(--action, #5aa9f0);
+  --foundry-primary-ink: var(--on-action, #0f1722);
+  --foundry-selected: var(--selected, #2b4a6e);
+  --foundry-accepted: var(--success, #6cc98a);
+  --foundry-rejected: var(--danger, #ff8a80);
+  --foundry-ai: var(--warning, #e3b341);
+  --foundry-rest: var(--proto-rest, #9ccc4a);
+  --foundry-banner: var(--info-tint, #233b5a);
+  --foundry-banner-line: var(--border-strong, #3d5f8a);
+  --foundry-on-chip: var(--on-proto, #0f1722);
+  --foundry-added: var(--success-tint, #1f3a2a);
+  --foundry-removed: var(--danger-tint, #4a2326);
+}
