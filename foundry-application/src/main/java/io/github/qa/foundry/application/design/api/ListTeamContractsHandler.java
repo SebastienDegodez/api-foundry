@@ -11,10 +11,9 @@ import io.github.qa.foundry.application.teamcontext.api.DeclaredContractFiles;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFiles;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
-import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.design.ContractPath;
-import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ApiOwner;
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -26,7 +25,9 @@ import java.util.stream.Stream;
 /**
  * Handles {@link ListTeamContracts}: every REST API Microcks imported, then the
  * files of the team's repository, on its branch {@value #MAIN}, that the
- * pattern of its first launch matches (E1.1, E1.9). Reads only. A repository an
+ * pattern of its first launch matches (E1.1, E1.9), each with the team spaces
+ * it belongs to ({@link ApiOwnership}). Every team reads every API: whoever
+ * changes or audits one filters on its owner. Reads only. A repository an
  * administrator did not bind to the team space is never asked: it reads as no
  * git contract (§11 Isolation). A source that does not answer is reported
  * unreached; the other is still read.
@@ -34,14 +35,17 @@ import java.util.stream.Stream;
 public final class ListTeamContractsHandler {
    static final String MAIN = "main";
 
+   private final ApiOwnership ownership;
    private final MicrocksContracts microcks;
    private final RetrieveDeclaredContractFilesHandler declaredFiles;
    private final RepositoryDeclaration declaration;
    private final RepositoryContractFiles files;
    private final RepositoryContracts repositories;
 
-   public ListTeamContractsHandler(MicrocksContracts microcks, RetrieveDeclaredContractFilesHandler declaredFiles,
-         RepositoryDeclaration declaration, RepositoryContractFiles files, RepositoryContracts repositories) {
+   public ListTeamContractsHandler(ApiOwnership ownership, MicrocksContracts microcks,
+         RetrieveDeclaredContractFilesHandler declaredFiles, RepositoryDeclaration declaration,
+         RepositoryContractFiles files, RepositoryContracts repositories) {
+      this.ownership = ownership;
       this.microcks = microcks;
       this.declaredFiles = declaredFiles;
       this.declaration = declaration;
@@ -66,13 +70,13 @@ public final class ListTeamContractsHandler {
    }
 
    private List<TeamContract> inMicrocks() {
-      return microcks.importedApis().stream().flatMap(this::importedContract)
-            .map(document -> new TeamContract(TeamContract.MICROCKS, document.name(), document.content())).toList();
+      return ownership.imported().stream().flatMap(this::importedContract).toList();
    }
 
-   private Stream<ContractDocument> importedContract(ApiIdentity api) {
+   private Stream<TeamContract> importedContract(OwnedApi api) {
       try {
-         return microcks.contractOf(api).stream();
+         return microcks.contractOf(api.api()).stream().map(
+               document -> new TeamContract(TeamContract.MICROCKS, document.name(), document.content(), api.owner()));
       } catch (ContractNotSupported notOpenApi) {
          return Stream.empty();
       }
@@ -88,11 +92,12 @@ public final class ListTeamContractsHandler {
       RepositoryBranch branch = new RepositoryBranch(declared.repository(), new BranchName(MAIN));
       return files.filesOn(branch).map(RepositoryFiles::paths).orElseGet(List::of).stream()
             .filter(declared.files()::matches)
-            .flatMap(path -> read(new ContractLocation(branch, new ContractPath(path))).stream());
+            .flatMap(path -> read(new ContractLocation(branch, new ContractPath(path)),
+                  ownership.ofRepository(declared.repository())).stream());
    }
 
-   private Optional<TeamContract> read(ContractLocation location) {
+   private Optional<TeamContract> read(ContractLocation location, ApiOwner owner) {
       return repositories.contractAt(location)
-            .map(document -> new TeamContract(TeamContract.GIT, location.path().value(), document.content()));
+            .map(document -> new TeamContract(TeamContract.GIT, location.path().value(), document.content(), owner));
    }
 }

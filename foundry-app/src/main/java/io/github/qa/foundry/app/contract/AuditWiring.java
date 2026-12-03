@@ -1,5 +1,7 @@
 package io.github.qa.foundry.app.contract;
 
+import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
@@ -63,9 +65,9 @@ public class AuditWiring {
 
    @Produces
    @Singleton
-   ListTeamContractsHandler listTeamContracts(MicrocksContracts microcks, TeamSetups setups, TeamBindings bindings,
-         GitHubAccess gitHub, RepositoryContracts repositories) {
-      return new ListTeamContractsHandler(microcks, new RetrieveDeclaredContractFilesHandler(setups),
+   ListTeamContractsHandler listTeamContracts(ApiOwnership ownership, MicrocksContracts microcks, TeamSetups setups,
+         TeamBindings bindings, GitHubAccess gitHub, RepositoryContracts repositories) {
+      return new ListTeamContractsHandler(ownership, microcks, new RetrieveDeclaredContractFilesHandler(setups),
             new RepositoryDeclaration(bindings),
             new ForgeRoutes(Map.of(), Map.of(), Map.of(Forge.GITHUB, gitHub.files())), repositories);
    }
@@ -73,14 +75,15 @@ public class AuditWiring {
    @Produces
    @Singleton
    AuditContractsHandler auditContracts(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
-         TeamRulesets rulesets, ContractAudits audits) {
-      return new AuditContractsHandler(teamContracts, outlines, rulesets, new SystemAuditClock(), audits);
+         TeamRulesets rulesets, ContractAudits audits, ApiOwnership ownership) {
+      return new AuditContractsHandler(teamContracts, outlines, rulesets, new SystemAuditClock(), audits,
+            new CommonApis(ownership));
    }
 
    @Produces
    @Singleton
-   ListContractAuditsHandler listContractAudits(ContractAudits audits) {
-      return new ListContractAuditsHandler(audits);
+   ListContractAuditsHandler listContractAudits(ContractAudits audits, ApiOwnership ownership) {
+      return new ListContractAuditsHandler(audits, new CommonApis(ownership));
    }
 
    @Produces

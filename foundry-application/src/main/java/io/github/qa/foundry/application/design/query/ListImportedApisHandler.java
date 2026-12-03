@@ -1,19 +1,20 @@
 package io.github.qa.foundry.application.design.query;
 
-import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 
 /**
- * Handles {@link ListImportedApis}: the REST APIs Microcks has imported, or
- * {@code MicrocksUnavailable} when it does not answer (E1.1).
+ * Handles {@link ListImportedApis}: every REST API Microcks has imported, each
+ * with its owner and labels, since every team reads every API (API ownership
+ * rule), or {@code MicrocksUnavailable} when it does not answer (E1.1).
  */
 public final class ListImportedApisHandler {
-   private final MicrocksContracts microcks;
+   private final ApiOwnership ownership;
 
-   public ListImportedApisHandler(MicrocksContracts microcks) {
-      this.microcks = microcks;
+   public ListImportedApisHandler(ApiOwnership ownership) {
+      this.ownership = ownership;
    }
 
    public ImportedApis handle(ListImportedApis query) {
-      return new ImportedApis(microcks.importedApis());
+      return new ImportedApis(ownership.imported());
    }
 }

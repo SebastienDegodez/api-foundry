@@ -5,6 +5,7 @@ import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
 import io.github.qa.foundry.application.contract.query.AuditOverview;
+import io.github.qa.foundry.application.contract.query.CommonApis;
 import io.github.qa.foundry.application.contract.query.TeamRulesets;
 import io.github.qa.foundry.application.design.api.ListTeamContracts;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
@@ -25,7 +26,9 @@ import java.util.stream.Stream;
 
 /**
  * Handles {@link AuditContracts}: each contract Test design finds for the team
- * space, outlined then audited by the team's ruleset (E1.18), its
+ * space whose API the team may change, its own or a common one (API ownership
+ * rule: the audit of another team's API is that team's alone, §11 Isolation),
+ * outlined then audited by the team's ruleset (E1.18), its
  * {@code ContractAudited} recorded at the same time for all; answers the team
  * space's audits (E1.9). A contract that cannot be read or audited is left out,
  * logged with its key and listed as unreadable in the answer; the others are
@@ -39,14 +42,16 @@ public final class AuditContractsHandler {
    private final TeamRulesets rulesets;
    private final AuditClock clock;
    private final ContractAudits audits;
+   private final CommonApis common;
 
    public AuditContractsHandler(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
-         TeamRulesets rulesets, AuditClock clock, ContractAudits audits) {
+         TeamRulesets rulesets, AuditClock clock, ContractAudits audits, CommonApis common) {
       this.teamContracts = teamContracts;
       this.outlines = outlines;
       this.rulesets = rulesets;
       this.clock = clock;
       this.audits = audits;
+      this.common = common;
    }
 
    public AuditOverview handle(AuditContracts command) {
@@ -55,10 +60,11 @@ public final class AuditContractsHandler {
       Instant now = clock.now();
       List<String> unreadable = new ArrayList<>();
       List<ContractAudited> audited = contracts.contracts().stream()
+            .filter(contract -> contract.owner().admits(command.teamSpaceId()))
             .flatMap(contract -> audited(contract, ruleset, now, unreadable).stream()).toList();
       answered(contracts).forEach(source -> audits.replace(command.teamSpaceId(), source,
             audited.stream().filter(audit -> audit.source() == source).toList()));
-      return AuditOverview.of(audits.of(command.teamSpaceId()), contracts.unreached(), unreadable);
+      return AuditOverview.of(audits.of(command.teamSpaceId()), contracts.unreached(), unreadable, common.identities());
    }
 
    /**

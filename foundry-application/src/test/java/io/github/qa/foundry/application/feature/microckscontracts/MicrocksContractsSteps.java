@@ -1,5 +1,9 @@
 package io.github.qa.foundry.application.feature.microckscontracts;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.OwnedApi;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -59,7 +63,8 @@ public class MicrocksContractsSteps {
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryTeamFolder teamFolder = new InMemoryTeamFolder();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
-   private final ListImportedApisHandler listImportedApis = new ListImportedApisHandler(microcks);
+   private final ListImportedApisHandler listImportedApis = new ListImportedApisHandler(
+         new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(RepositoryOwners::none)));
    private final RetrieveImportedContractHandler retrieveImportedContract = new RetrieveImportedContractHandler(
          microcks);
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);
@@ -90,7 +95,7 @@ public class MicrocksContractsSteps {
 
    @When("^Karim choisit « ([^»]+) » parmi les API de Microcks comme contrat d'entrée$")
    public void karimChoosesAnImportedApi(String api) {
-      ApiIdentity listed = listImportedApis.handle(new ListImportedApis()).apis().stream()
+      ApiIdentity listed = listImportedApis.handle(new ListImportedApis()).apis().stream().map(OwnedApi::api)
             .filter(candidate -> candidate.displayName().equals(api)).findFirst()
             .orElseThrow(() -> new AssertionError(api + " est proposée parmi les API de Microcks"));
       chosen = retrieveImportedContract.handle(new RetrieveImportedContract(listed));

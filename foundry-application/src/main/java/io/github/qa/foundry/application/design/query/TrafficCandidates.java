@@ -19,6 +19,7 @@ import io.github.qa.foundry.domain.design.ObservedRequest;
 import io.github.qa.foundry.domain.design.ObservedResponse;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ApiOwner;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -31,7 +32,8 @@ import java.util.Optional;
  * observation (E2.3): the exchanges a team space keeps, read through
  * {@code ListObservedExchanges} and translated into Test design's own
  * {@link ObservedCall} values, become the candidate examples of each contract
- * of the team space ({@code ListTeamContracts}) whose operations they match. An
+ * of the team space ({@code ListTeamContracts}) whose operations they match,
+ * whichever team owns it: every team sees every API (API ownership rule). An
  * API its repository holds is read from there first; a contract Foundry cannot
  * read is left out. Reads only.
  */
@@ -62,7 +64,7 @@ public final class TrafficCandidates {
       contracts.contracts().stream()
             .sorted(Comparator.comparing(contract -> !ApiTrafficCandidates.GIT.equals(contract.source())))
             .flatMap(contract -> read(contract).stream())
-            .map(read -> new ApiTrafficCandidates(read.api(), read.source(), read.document(),
+            .map(read -> new ApiTrafficCandidates(read.api(), read.source(), read.owner(), read.document(),
                   calls.candidatesFor(read.contract())))
             .forEach(candidates -> byApi.putIfAbsent(candidates.api(), candidates));
       return new TrafficCandidateList(
@@ -74,7 +76,7 @@ public final class TrafficCandidates {
       ContractDocument document = new ContractDocument(contract.artifact(), contract.content());
       try {
          RestContract rest = contractReader.read(document);
-         return Optional.of(new ReadContract(rest.api(), contract.source(), document, rest));
+         return Optional.of(new ReadContract(rest.api(), contract.source(), contract.owner(), document, rest));
       } catch (RuntimeException unreadable) {
          return Optional.empty();
       }
@@ -95,6 +97,7 @@ public final class TrafficCandidates {
       return content.map(text -> new ObservedBody(text, type));
    }
 
-   private record ReadContract(ApiIdentity api, String source, ContractDocument document, RestContract contract) {
+   private record ReadContract(ApiIdentity api, String source, ApiOwner owner, ContractDocument document,
+         RestContract contract) {
    }
 }

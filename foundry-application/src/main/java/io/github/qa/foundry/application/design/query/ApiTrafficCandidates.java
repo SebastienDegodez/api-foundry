@@ -3,20 +3,16 @@ package io.github.qa.foundry.application.design.query;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ApiOwner;
 
 /**
- * The candidate examples observed traffic gives one API of the team space
- * (E2.3): the contract they are attached to, where it was read
- * ({@code microcks} or {@code git}) and whether the team space owns it: an API
- * of a repository its administrator bound to it is its own. Any other API's
- * owner is unknown to Foundry until ownership is decided across team spaces:
- * its candidates are shown, never proposed.
+ * The candidate examples observed traffic gives one API (E2.3): where its
+ * contract was read ({@code microcks} or {@code git}), the team spaces it
+ * belongs to (API ownership rule), the contract they are attached to and the
+ * candidates. Every team sees them; only a team the owner admits, its own or
+ * any for a common API, proposes them.
  */
-public record ApiTrafficCandidates(ApiIdentity api, String source, ContractDocument contract, ExampleSet examples) {
+public record ApiTrafficCandidates(ApiIdentity api, String source, ApiOwner owner, ContractDocument contract,
+      ExampleSet examples) {
    public static final String GIT = "git";
-
-   /** Read from a repository bound to the team space: the team's own API. */
-   public boolean owned() {
-      return GIT.equals(source);
-   }
 }

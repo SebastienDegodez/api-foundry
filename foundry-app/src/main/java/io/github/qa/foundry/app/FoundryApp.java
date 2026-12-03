@@ -1,5 +1,10 @@
 package io.github.qa.foundry.app;
 
+import io.github.qa.foundry.infrastructure.microcks.ImporterRepositories;
+import io.github.qa.foundry.application.design.command.ProposeImportedApiExamplesHandler;
+import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.app.proposal.MessagesTeamFolderWording;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
@@ -180,12 +185,24 @@ public class FoundryApp {
    /**
     * The GitHub owners or repositories an administrator bound to each team space,
     * set by {@code foundry.github.team-bindings} (E5.6, §11 Isolation): a team
-    * space without binding reaches no repository.
+    * space without binding reaches no repository; they also tell the team that
+    * owns each repository, hence each API (API ownership rule).
     */
    @Produces
    @Singleton
-   TeamBindings teamBindings(@ConfigProperty(name = "foundry.github.team-bindings") Optional<List<String>> entries) {
+   ConfiguredTeamBindings teamBindings(
+         @ConfigProperty(name = "foundry.github.team-bindings") Optional<List<String>> entries) {
       return new ConfiguredTeamBindings(entries.orElseGet(List::of));
+   }
+
+   /**
+    * The API ownership rule: an API belongs to the team bound to the repository of
+    * its Microcks importer; without one, it is common.
+    */
+   @Produces
+   @Singleton
+   ApiOwnership apiOwnership(MicrocksContracts microcks, InstanceBindings bindings) {
+      return new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(bindings));
    }
 
    /** Who set up each team space, and when, beside the decisions (§11 Audit). */
@@ -246,10 +263,11 @@ public class FoundryApp {
          @ConfigProperty(name = "foundry.microcks.timeout", defaultValue = "2s") Duration timeout,
          @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,
          @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret,
-         @ConfigProperty(name = "foundry.microcks.token-url") Optional<URI> tokenUrl) {
+         @ConfigProperty(name = "foundry.microcks.token-url") Optional<URI> tokenUrl,
+         @ConfigProperty(name = "foundry.github.url", defaultValue = "https://api.github.com") URI gitHub) {
       MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
-      return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader))
-            .orElseGet(NoMicrocks::new);
+      return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader,
+            new ImporterRepositories(gitHub))).orElseGet(NoMicrocks::new);
    }
 
    /**
@@ -340,8 +358,15 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   ListImportedApisHandler listImportedApis(MicrocksContracts microcks) {
-      return new ListImportedApisHandler(microcks);
+   ListImportedApisHandler listImportedApis(ApiOwnership ownership) {
+      return new ListImportedApisHandler(ownership);
+   }
+
+   @Produces
+   @Singleton
+   ProposeImportedApiExamplesHandler proposeImportedApiExamples(ApiOwnership ownership,
+         RetrieveImportedContractHandler contracts, GenerateExamplesHandler generateExamples) {
+      return new ProposeImportedApiExamplesHandler(ownership, contracts, generateExamples);
    }
 
    @Produces

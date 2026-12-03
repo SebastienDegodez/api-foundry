@@ -20,8 +20,8 @@ import java.util.Optional;
  * one review item per candidate attached to its operation, a candidate without
  * response body noted {@code IncompleteExchange} (E2.3, E1.5). Refused with
  * {@link TrafficCandidatesNotFound} when no exchange matches the API, and with
- * {@link TrafficApiOwnerUnknown} for an API no repository bound to the team
- * space holds: Foundry cannot tell yet whether another team owns it.
+ * {@code ApiOwnedByAnotherTeam} for an API of another team: only its own team,
+ * or any team for a common API, proposes its examples (API ownership rule).
  */
 public final class ProposeTrafficExamplesHandler {
    private final TrafficCandidates candidates;
@@ -39,9 +39,7 @@ public final class ProposeTrafficExamplesHandler {
       ApiTrafficCandidates api = candidates.of(command.teamSpaceId()).apis().stream()
             .filter(candidates -> candidates.api().equals(command.api())).findFirst()
             .orElseThrow(() -> new TrafficCandidatesNotFound(command.api()));
-      if (!api.owned()) {
-         throw new TrafficApiOwnerUnknown(api.api());
-      }
+      api.owner().requireChangeBy(command.teamSpaceId(), api.api());
       ApiIdentity identity = api.api();
       ApiSlug slug = ApiSlug.of(identity);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),

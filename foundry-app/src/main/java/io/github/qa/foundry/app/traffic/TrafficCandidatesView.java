@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.traffic;
 import io.github.qa.foundry.application.design.query.ApiTrafficCandidates;
 import io.github.qa.foundry.application.design.query.TrafficCandidateList;
 import io.github.qa.foundry.domain.design.Example;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 
 /**
@@ -11,21 +12,24 @@ import java.util.List;
  */
 public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unreached) {
    /**
-    * One API: where its contract was read, whether its owner is unknown (not in a
-    * repository bound to the team space: shown, never proposed), how many
-    * candidates on how many operations, how many incomplete.
+    * One API: where its contract was read, the team spaces it belongs to (none:
+    * common), whether the caller's team may propose its candidates (its own or a
+    * common API: another team's are shown, never proposed), how many candidates on
+    * how many operations, how many incomplete.
     */
-   public record ApiCandidates(String apiName, String apiVersion, String source, boolean ownerUnknown, long candidates,
-         long operations, long incomplete) {
+   public record ApiCandidates(String apiName, String apiVersion, String source, List<String> owners, boolean common,
+         boolean changeable, long candidates, long operations, long incomplete) {
    }
 
-   static TrafficCandidatesView of(TrafficCandidateList list) {
-      return new TrafficCandidatesView(list.apis().stream().map(TrafficCandidatesView::api).toList(), list.unreached());
+   static TrafficCandidatesView of(TrafficCandidateList list, TeamSpaceId caller) {
+      return new TrafficCandidatesView(list.apis().stream().map(api -> api(api, caller)).toList(), list.unreached());
    }
 
-   private static ApiCandidates api(ApiTrafficCandidates api) {
-      return new ApiCandidates(api.api().name().value(), api.api().version().value(), api.source(), !api.owned(),
-            api.examples().stream().count(), api.examples().stream().map(Example::operation).distinct().count(),
+   private static ApiCandidates api(ApiTrafficCandidates api, TeamSpaceId caller) {
+      return new ApiCandidates(api.api().name().value(), api.api().version().value(), api.source(),
+            api.owner().teams().stream().map(TeamSpaceId::value).toList(), api.owner().isCommon(),
+            api.owner().admits(caller), api.examples().stream().count(),
+            api.examples().stream().map(Example::operation).distinct().count(),
             api.examples().stream().filter(example -> !example.values().notes().isEmpty()).count());
    }
 }

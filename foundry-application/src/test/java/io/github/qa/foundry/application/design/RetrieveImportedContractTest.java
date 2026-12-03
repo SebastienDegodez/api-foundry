@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.design;
 
+import io.github.qa.foundry.application.design.port.ImportedApi;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -43,8 +44,8 @@ class RetrieveImportedContractTest {
 
    private record Imported(Map<ApiIdentity, ContractDocument> contracts) implements MicrocksContracts {
       @Override
-      public List<ApiIdentity> importedApis() {
-         return List.copyOf(contracts.keySet());
+      public List<ImportedApi> importedApis() {
+         return contracts.keySet().stream().map(ImportedApi::of).toList();
       }
 
       @Override

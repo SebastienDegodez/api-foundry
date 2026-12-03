@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.contract;
 
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
@@ -38,9 +39,9 @@ public class ContractCorrectionWiring {
 
    @Produces
    @Singleton
-   RetrieveTeamContractHandler retrieveTeamContract(MicrocksContracts microcks, TeamSetups setups,
-         TeamBindings bindings, RepositoryContracts repositories) {
-      return new RetrieveTeamContractHandler(microcks, new RetrieveDeclaredContractFilesHandler(setups),
+   RetrieveTeamContractHandler retrieveTeamContract(ApiOwnership ownership, MicrocksContracts microcks,
+         TeamSetups setups, TeamBindings bindings, RepositoryContracts repositories) {
+      return new RetrieveTeamContractHandler(ownership, microcks, new RetrieveDeclaredContractFilesHandler(setups),
             new RepositoryDeclaration(bindings), repositories);
    }
 

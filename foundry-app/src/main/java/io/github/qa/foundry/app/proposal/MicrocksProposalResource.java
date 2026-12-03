@@ -1,13 +1,10 @@
 package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
-import io.github.qa.foundry.application.design.command.GenerateExamples;
-import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
-import io.github.qa.foundry.application.design.query.RetrieveImportedContract;
-import io.github.qa.foundry.application.design.query.RetrieveImportedContractHandler;
+import io.github.qa.foundry.application.design.command.ProposeImportedApiExamples;
+import io.github.qa.foundry.application.design.command.ProposeImportedApiExamplesHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
-import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Technique;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -26,24 +23,23 @@ import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestResponse;
 
 /**
- * Generates the examples of an API Microcks has imported (E1.1): its contract
- * is read from Microcks, then generated from like an uploaded file, in the
- * caller's team space.
+ * Generates the examples of an API Microcks has imported (E1.1), when it is the
+ * caller's team's own or common (API ownership rule, 403
+ * {@code ApiOwnedByAnotherTeam} otherwise): its contract is read from Microcks,
+ * then generated from like an uploaded file, in the caller's team space.
  */
 @Path("/api/proposals/microcks")
 @Produces(MediaType.APPLICATION_JSON)
 public class MicrocksProposalResource {
-   private final RetrieveImportedContractHandler retrieveImportedContract;
-   private final GenerateExamplesHandler generateExamples;
+   private final ProposeImportedApiExamplesHandler proposeExamples;
    private final RetrieveProposalHandler retrieveProposal;
    private final CallerTeamSpace caller;
    @Context
    HttpHeaders headers;
 
-   public MicrocksProposalResource(RetrieveImportedContractHandler retrieveImportedContract,
-         GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal, CallerTeamSpace caller) {
-      this.retrieveImportedContract = retrieveImportedContract;
-      this.generateExamples = generateExamples;
+   public MicrocksProposalResource(ProposeImportedApiExamplesHandler proposeExamples,
+         RetrieveProposalHandler retrieveProposal, CallerTeamSpace caller) {
+      this.proposeExamples = proposeExamples;
       this.retrieveProposal = retrieveProposal;
       this.caller = caller;
    }
@@ -54,10 +50,9 @@ public class MicrocksProposalResource {
          @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
       ProposalId id = new ProposalId(proposalId);
-      ContractDocument contract = retrieveImportedContract
-            .handle(new RetrieveImportedContract(ApiIdentity.of(name, version)));
-      generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), contract,
-            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
+      proposeExamples
+            .handle(new ProposeImportedApiExamples(proposalId, caller.teamSpaceId(), ApiIdentity.of(name, version),
+                  Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())), headers))
             .build();

@@ -24,4 +24,12 @@ public record RepositoryScope(Forge forge, String pattern) {
       return repository.forge() == forge && (repository.value().equals(pattern)
             || pattern.endsWith(EVERY) && repository.value().startsWith(pattern.substring(0, pattern.length() - 1)));
    }
+
+   /**
+    * How narrowly the scope names a repository: one repository by name is the
+    * narrowest; between two prefixes, the longer is narrower.
+    */
+   int narrowness() {
+      return pattern.endsWith(EVERY) ? pattern.length() : Integer.MAX_VALUE;
+   }
 }

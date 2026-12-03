@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.contractaudit;
 
+import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.application.contract.command.AuditContracts;
@@ -34,9 +37,10 @@ class LeftOutContractsTest {
 
    private final InMemorySources sources = new InMemorySources();
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
-         new ListTeamContractsHandler(sources, new RetrieveDeclaredContractFilesHandler(sources),
-               new RepositoryDeclaration(sources), sources, sources),
-         sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(sources)), sources, sources);
+         new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
+               new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
+         sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(sources)), sources, sources,
+         new CommonApis(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
    private final List<String> logged = new ArrayList<>();
    private final Handler capture = new Handler() {
       @Override
