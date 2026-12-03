@@ -50,7 +50,7 @@ Contexts follow language and invariants, not screens (§19).
 | Divergences | `divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23 and #21: revision, file change against a repository base, automatic decision | T1 |
 | Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Exchange, flow, binding, path template, observed case, unbound traffic | T2 |
-| Contract governance | `contract` | Supporting | `ManagedApi` | Contract revision, primary and secondary source, audit finding, rule level, breaking change, minimal patch | T1 |
+| Contract governance | `contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Proposed: contract revision, primary and secondary source, team rule level, breaking change, minimal patch | T1 |
 | Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Proposed: memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
 | Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
 | Team spaces | `space` | Generic | `TeamSpace`; `AiProviderCatalog` (T4) | Team space, export token, enabled AI provider, retention | T1 (minimal) |
@@ -244,7 +244,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `RegisterManagedApi` | Developer, contract owner | `ManagedApi` | API attached to the space with its primary source | E1.1, E2.4 |
 | `DesignatePrimarySource` | Contract owner | `ManagedApi` | Primary source changed; the other becomes secondary and is never modified | E2.4 |
 | `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added | E2.13 |
-| `AuditContract` | Contract owner, CLI | none (domain service) | Explained findings under team rules and levels; SARIF report | E1.9, E1.18, E1.19 |
+| `AuditContract` | Contract owner, CLI | none (domain service) | Team rules and levels (the built-in ruleset `foundry v1`, its explained findings and the SARIF report are decided: `AuditContracts`, `AuditContract`, [contract.md](../architecture/contract.md)) | E1.18 |
 | `ProposeAuditFix` | Contract owner | `Proposal` | Corrected contract as a minimal patch | E1.9, E1.15 |
 | `ConsolidateContractFromTraffic` | Developer | `Proposal` | OpenAPI consolidated when no contract exists | E2.4 |
 | `ProposeContractLinks` | Engine | `Proposal` | `links` deduced from traffic | E3.7 |
@@ -314,7 +314,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `GetDecisionJournal` | All, audit | Beyond the human decisions `ListDecisions` returns, corrections included ([proposal.md](../architecture/proposal.md) § Decision journal): automatic decisions, AI calls | Append-only log | E1.13, E4.3, §11 |
 | `GetCoverageReport` | QA | Coverage by technique for the UI (the CLI's coverage per operation and its exit code are decided by story #31: `ReportOperationCoverage` and `CheckDelivery`, [proposal.md](../architecture/proposal.md)) | Projection for the UI | E5.2 |
 | `GetTransitionCoverage` | QA | Covered transitions over possible transitions | Computed | E3.5 |
-| `GetAuditReport` | Contract owner, CLI | Explained findings, SARIF | Computed | E1.9, E1.19 |
 | `GetDelivery` | QA | PR, branch, or ZIP | Repository | E1.5 |
 | `GetTeamContext` | QA | Algorithms and versions, dictionaries, memory, skills | Snapshot, catalog, repository | E4.1, E4.2, E5.3 |
 | `GetTeamSpace`, `ListAiProviders` | Platform, team | Settings, enabled providers | Repository | E4.5 |

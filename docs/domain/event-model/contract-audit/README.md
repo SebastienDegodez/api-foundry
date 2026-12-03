@@ -1,0 +1,107 @@
+# Contract audit
+
+A contract owner audits the contracts of her team space with deterministic, versioned rules: each finding names its rule and version, the place it points to, and why it is a problem (E1.9); the findings of one contract export as a SARIF 2.1.0 report a code review tool reads (E1.19). The audit reads contracts only: it never changes a contract nor writes to Microcks or a forge.
+
+Contexts: [Contract governance](../contract.md) (the audit), [Test design](../design.md) (the contracts of a team space), [Team context](../teamcontext.md) (the team's contract files). Tactical design: [contract.md](../../../architecture/contract.md). PRD: E1.9, E1.19, E1.6, §11 Isolation, §19 (Audit des contrats, zones 1 to 3).
+
+```mermaid
+timeline
+  title Contract audit
+  section Command
+    AuditContracts : Contract governance, for the caller's team space
+    AuditContract : Query, one contract text, the CLI
+  section Event
+    ContractAudited : one per contract, the last one kept per contract key
+  section Read Model
+    AuditOverview : zone 2, the audited contracts and their counts
+    ContractAudited : zone 3, the findings of one contract
+    SARIF report : the findings of one contract, for code review tools
+```
+
+## Collect the contracts of a team space
+
+Trigger: Contract governance asks Test design for the contracts it may audit. A read of Microcks and of the team's repository, through Test design's open host service.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListTeamContracts` (`application.design.api`) | `TeamSpaceId: TeamSpaceId` |
+| Reads | Query | `RetrieveDeclaredContractFiles` (`application.teamcontext.api`) | `TeamSpaceId` → optional `DeclaredContractFiles`: `Repository: RepositoryName`, `Files: ContractFilePattern` (the first launch's choice) |
+| Outcome | Read Model | `TeamContracts` | `Contracts: list of TeamContract` (`Source: microcks or git`, `Artifact: text`, `Content: text`), `Unreached: list of text` (the sources that did not answer: `microcks`, `git`) |
+
+Rules:
+
+- Microcks: every REST API Microcks imported, its main contract as Microcks holds it (the [Microcks contracts](../microcks-contracts/README.md) gateway); the artifact is the name Microcks gives the contract.
+- Git: the files of the team's repository, on its branch `main`, that the team's contract pattern matches (the [first launch](../first-launch/README.md) choice), each read with the [repository contracts](../repository-contracts/README.md) gateway; the artifact is the file's path. A repository an administrator did not bind to the team space is never asked (`foundry.github.team-bindings`, deny by default, §11 Isolation): it reads as no git contract.
+- A source that does not answer is listed in `Unreached`; the other source's contracts are still audited.
+
+## Audit the contracts of a team space
+
+Trigger: the person clicks « Run audit » (zone 1).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `AuditContracts` | `TeamSpaceId: TeamSpaceId` |
+| Reads | Query | `ListTeamContracts` | as above |
+| State change | Domain Event | `ContractAudited` (one per contract) | `Audit: ContractAudit` (`Contract: AuditedContract` — `Api: ApiIdentity`, `Origin: ContractOrigin` —, `Report: AuditReport` — `Ruleset: RuleIdentity`, `Findings: list of Finding`), `AuditedAt: time` |
+| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`foundry v1`), `Contracts: list of AuditSummary` (`Key`, `ApiName`, `ApiVersion`, `Source`, `Artifact`, `Errors: count`, `Warnings: count`, `AuditedAt: time`), `Unreached: list of text` |
+
+Rules:
+
+- Each contract is outlined by the `ContractOutlines` gateway, then audited by the ruleset `foundry v1`: `audit.references v1` (validity, error), `audit.error-responses v1` (error responses, error), `audit.examples v1` (examples, warning), `audit.naming v1` (naming, warning) ([contract.md](../../../architecture/contract.md) § Rules and ruleset).
+- A finding is a `RuleCitation` (rule, version, family, level) and an `Observation` (arguments, locations). Findings come in ruleset order, then in contract order.
+- The same contract and the same ruleset give the same findings (deterministic, E1.9).
+- The last audit of a contract replaces its previous one; audits are kept per team space (§11 Isolation), in the replica's memory.
+- A contract that is not an OpenAPI 3.x document in YAML or JSON is left out of the audit (`ContractNotReadable`): the other contracts are audited.
+
+## List the audited contracts
+
+Trigger: the person opens the Audit screen (zone 2).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListContractAudits` | `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `AuditOverview` | as above, `Unreached` empty |
+
+Observed: `Errors` and `Warnings` per contract; `AuditedAt`.
+
+## Read the findings of a contract
+
+Trigger: the person opens one contract of the list (zone 3).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveContractAudit` | `TeamSpaceId: TeamSpaceId`, `Contract: text` (its key) |
+| Outcome | Read Model | `ContractAudited` | as above |
+
+The entry point writes each finding in the person's language: the rule's message filled with its arguments (« Unresolved reference #/components/schemas/Adress »), the place (`POST /orders`, or « 3 operations »), the level, and why the rule matters with the rule and its version (« audit.references v1 »).
+
+Refusals (none changes state or raises an event):
+
+- `ContractAuditNotFound`: no audit of that key in the caller's team space. HTTP 404.
+
+Observed: every finding's rule, version, family, level, arguments, locations.
+
+## Export the findings as SARIF
+
+Trigger: the person downloads the report of the contract shown (zone 3), or the CLI audits a contract (`foundry audit --contract order-api.yaml --sarif order-api.sarif`).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `RetrieveContractAudit` (web page), `AuditContract` (CLI: `Contract: text`) | |
+| Outcome | Read Model | SARIF 2.1.0 report | one run of the tool `Microcks Foundry`; one `result` per finding (`ruleId`, `level`, `message`, one location per `Location`: the artifact and the line, the site as logical location); one rule per rule cited, with its version and explanation |
+
+Rules:
+
+- The report is valid against the SARIF 2.1.0 schema; a contract without defect gives a run with no result.
+- The report is in English, whatever the person's language: it is an artefact (§11 Langues).
+- `foundry audit` exits `2` when a finding is an error, `0` otherwise, `64` on a usage error, `1` when the contract cannot be read.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Collect the contracts of a team space | #25 (zone 2 of the Audit mock-up, « contracts found in Microcks and in git ») |
+| Audit the contracts of a team space | #25 AC-01, AC-02 |
+| List the audited contracts | #25 (zone 2) |
+| Read the findings of a contract | #25 AC-01, AC-02 (zone 3) |
+| Export the findings as SARIF | #25 AC-03 (example 3, audit in CI) |

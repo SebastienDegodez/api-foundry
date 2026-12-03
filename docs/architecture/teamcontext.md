@@ -48,6 +48,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `RetrieveTeamSetup` | Query, Read Model `SetupOverview` | `application.teamcontext.query` | `TeamSetups` | E5.6 |
 | `SetUpTeamSpace` | Command, Domain Event `TeamSpaceSetUp` (recorded in the team folder), Read Model `SetupOverview` | `application.teamcontext.command` | `TeamSetups`, `TeamBindings`, `SetupJournal` | E5.6, §10, §11 Isolation, §11 Audit |
 | `RepositoryDeclaration` | Query (published): whether a team space may read a repository at its first launch, only one an administrator bound to it | `application.teamcontext.api` | `TeamBindings` | E5.6, §11 Isolation |
+| `RetrieveDeclaredContractFiles` | Query (published to Test design), answers an optional `DeclaredContractFiles`: the `RepositoryName` and `ContractFilePattern` of the team's first launch | `application.teamcontext.api` | `TeamSetups` | E1.9, E5.6 |
 | `RetrieveTeamFolder` | Query, Read Model `TeamFolderOverview` | `application.teamcontext.query` | `TeamFolder`, `TeamFolderFiles`, `TeamRepositories` | E5.3, §11 Isolation |
 | `ReviseTeamFolder` | Query (published), Read Model `TeamFolderRevision` | `application.teamcontext.api` | `TeamFolder`, `TeamFolderFiles` | E5.3, §10 |
 
