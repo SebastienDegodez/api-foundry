@@ -24,9 +24,22 @@ public record Exchange(ExchangeRequest request, ExchangeResponse response) {
       return Stream.concat(request.message().exposedCredentials(), response.message().exposedCredentials());
    }
 
-   /** The same exchange without its credential headers (§11 Données, E2.17). */
+   /**
+    * The names of the credential parameters its request's query carries unmasked
+    * (§11 Données, E2.17).
+    */
+   Stream<String> exposedQueryCredentials() {
+      return request.line().target().exposedCredentials();
+   }
+
+   /**
+    * The same exchange without its credential headers and query parameters (§11
+    * Données, E2.17).
+    */
    Exchange withoutCredentials() {
-      return new Exchange(new ExchangeRequest(request.line(), request.message().withoutCredentials()),
+      return new Exchange(
+            new ExchangeRequest(new RequestLine(request.line().method(), request.line().target().withoutCredentials()),
+                  request.message().withoutCredentials()),
             new ExchangeResponse(response.status(), response.message().withoutCredentials()));
    }
 }

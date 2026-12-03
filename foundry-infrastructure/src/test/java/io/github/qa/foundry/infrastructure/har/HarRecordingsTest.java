@@ -33,7 +33,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class HarRecordingsTest {
    private static final int ENTRIES = 2_000;
    private static final int BODY = 256;
-   private final HarRecordings reader = new HarRecordings(ENTRIES, BODY, 8 * 1024 * 1024);
+   private final HarRecordings reader = new HarRecordings(ENTRIES, BODY);
 
    @Test
    void theReferenceSessionGives24CallsOf18ToApiPastryAnd6ToItsCdn() throws IOException {
@@ -73,7 +73,7 @@ class HarRecordingsTest {
    void theAuthorizationHeadersOfTheSessionWithATokenAreExposed() throws IOException {
       Recording recording = reader.recording(reference("pastry-session-with-token.har"));
 
-      assertEquals(List.of("authorization"), recording.exposedCredentials().names());
+      assertEquals(List.of("authorization"), recording.exposedCredentials().headers());
    }
 
    @Test
@@ -118,13 +118,13 @@ class HarRecordingsTest {
 
    @Test
    void moreEntriesThanTheBoundAreRefused() {
-      HarRecordings small = new HarRecordings(2, BODY, 1024 * 1024);
+      HarRecordings small = new HarRecordings(2, BODY);
       String entry = entry("GET", "http://api.local/a", 200, "", "");
 
       assertEquals(2, small.recording(har(entry, entry)).calls().size());
       RecordingTooLarge refusal = assertThrows(RecordingTooLarge.class,
             () -> small.recording(har(entry, entry, entry)));
-      assertEquals(2, refusal.entryLimit());
+      assertEquals(List.of(RecordingTooLarge.Bound.ENTRIES, 2L), List.of(refusal.bound(), refusal.limit()));
    }
 
    @ParameterizedTest
@@ -151,6 +151,55 @@ class HarRecordingsTest {
 
       assertEquals(List.of(), recording.calls());
       assertEquals(1, recording.ignored().count());
+   }
+
+   @Test
+   void anEntryFullOfFieldsNoExchangeNeedsIsWalkedWithoutBeingHeld() {
+      String flat = "{\"_x\":[" + String.join(",", java.util.Collections.nCopies(400_000, "{}")) + "],"
+            + "\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\",\"headers\":[],\"extra\":["
+            + String.join(",", java.util.Collections.nCopies(100_000, "[1,{\"a\":[]}]")) + "]},"
+            + "\"response\":{\"status\":200,\"headers\":{\"not\":\"an array\"},\"content\":{\"text\":{\"nested\":1}}}}";
+      Runtime runtime = Runtime.getRuntime();
+      System.gc();
+      long before = runtime.totalMemory() - runtime.freeMemory();
+
+      Recording recording = reader.recording(har(flat));
+
+      long held = runtime.totalMemory() - runtime.freeMemory() - before;
+      assertEquals(1, recording.calls().size());
+      assertEquals(Optional.empty(), recording.calls().get(0).exchange().response().message().body());
+      assertTrue(held < 64L * 1024 * 1024, "held " + held + " bytes");
+   }
+
+   @Test
+   void atMost512HeadersOfAMessageAreRead() {
+      String headers = String.join(",", java.util.stream.IntStream.range(0, 600)
+            .mapToObj(index -> "{\"name\":\"x-h" + index + "\",\"value\":\"v\"}").toList());
+      String entry = "{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\",\"headers\":[" + headers
+            + "]},\"response\":{\"status\":200,\"headers\":[]}}";
+
+      Recording recording = reader.recording(har(entry));
+
+      assertEquals(HarRecordings.MOST_HEADERS,
+            recording.calls().get(0).exchange().request().message().headers().values().size());
+   }
+
+   @Test
+   void aValueLongerThanAnyBodyRefusesTheFileAsTooLarge() {
+      String entry = "{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\"},\"response\":{\"status\":200,"
+            + "\"content\":{\"text\":\"" + "z".repeat(HarRecordings.MOST_VALUE_CHARACTERS + 1) + "\"}}}";
+
+      RecordingTooLarge refusal = assertThrows(RecordingTooLarge.class, () -> reader.recording(har(entry)));
+      assertEquals(RecordingTooLarge.Bound.VALUE_CHARACTERS, refusal.bound());
+   }
+
+   @Test
+   void aScalarWhereAnObjectIsExpectedGivesNoCall() {
+      Recording recording = reader.recording(har("1", "{\"request\":3,\"response\":[1]}",
+            "{\"request\":{\"method\":{\"a\":1},\"url\":\"http://api.local/a\",\"headers\":3,"
+                  + "\"postData\":2},\"response\":{\"status\":\"200\",\"content\":3}}"));
+
+      assertEquals(3, recording.ignored().count());
    }
 
    private static String entry(String method, String url, int status, String requestBody, String responseBody) {

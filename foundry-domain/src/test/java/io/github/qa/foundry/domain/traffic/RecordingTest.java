@@ -30,14 +30,16 @@ class RecordingTest {
          "authorization|{removed}|false", "authorization|FILTERED|false", "authorization|Bearer redacted-token|true",
          "proxy-authorization|Basic Zm9vOmJhcg==|true", "cookie|SESSION=8f14e45f|true", "cookie|***|false",
          "set-cookie|SESSION=8f14e45f; HttpOnly|true", "x-api-key|k-123456|true", "x-auth-token|t0k3n|true",
-         "x-foundry-token|fdy_5b0e9c71d4a2e83f2a|true", "accept|application/json|false",
-         "x-request-id|4bf92f3577b34da6|false"})
+         "x-foundry-token|fdy_5b0e9c71d4a2e83f2a|true", "x-csrf-token|c5f3a9|true",
+         "x-amz-security-token|IQoJb3JpZ2luX2Vj|true", "api-key|k-1|true", "ocp-apim-subscription-key|0a1b2c|true",
+         "x-goog-api-key|AIzaSy0|true", "authorization|'***, ***'|false", "authorization|'***, Bearer eyJ0'|true",
+         "accept|application/json|false", "x-request-id|4bf92f3577b34da6|false"})
    void aCredentialHeaderIsExposedUnlessItsValueIsMasked(String name, String value, boolean exposed) {
       Recording recording = new Recording(List.of(call("api-pastry.preprod.local", Map.of(name, value), Map.of())),
             new IgnoredEntries(0));
 
       assertEquals(exposed, recording.exposedCredentials().any());
-      assertEquals(exposed ? List.of(name) : List.of(), recording.exposedCredentials().names());
+      assertEquals(exposed ? List.of(name) : List.of(), recording.exposedCredentials().headers());
    }
 
    @Test
@@ -47,7 +49,7 @@ class RecordingTest {
                   Map.of("set-cookie", "SESSION=1")),
             call("cdn.preprod.local", Map.of("authorization", "Bearer d.e.f"), Map.of())), new IgnoredEntries(0));
 
-      assertEquals(List.of("authorization", "set-cookie", "x-api-key"), recording.exposedCredentials().names());
+      assertEquals(List.of("authorization", "set-cookie", "x-api-key"), recording.exposedCredentials().headers());
    }
 
    @Test
@@ -82,12 +84,50 @@ class RecordingTest {
       assertEquals(1, imported.ignored().count());
    }
 
+   @ParameterizedTest(name = "?{0}: exposed {1}, kept {2}")
+   @CsvSource(delimiter = '|', value = {"api_key=k-123&size=S|api_key|size=S",
+         "size=S&Access_Token=eyJ0|access_token|size=S",
+         "X-Amz-Signature=3f2a&X-Amz-Credential=AKIA%2F1|x-amz-credential,x-amz-signature|''",
+         "token=%2A%2A%2A&size=S|''|size=S", "key=&sig=xxxx|''|''", "code=redacted|''|''",
+         "size=S&keyword=k|''|size=S&keyword=k", "apikey=1&apikey=***|apikey|''",
+         "%ZZ=1&signature=%ZZ|signature|%ZZ=1"})
+   void aCredentialQueryParameterIsExposedUnlessMaskedAndNeverKept(String query, String exposed, String kept) {
+      Recording recording = new Recording(List.of(call("api-pastry.preprod.local", "/pastry?" + query)),
+            new IgnoredEntries(0));
+
+      assertEquals(exposed.isEmpty() ? List.of() : List.of(exposed.split(",")),
+            recording.exposedCredentials().queryParameters());
+      assertEquals(!exposed.isEmpty(), recording.exposedCredentials().any());
+      assertEquals(kept.isEmpty() ? Optional.empty() : Optional.of(kept),
+            recording.within(PASTRY).exchanges().stream().findFirst().orElseThrow().request().line().target().query());
+   }
+
+   @Test
+   void aQueryWithoutCredentialIsKeptAsItIs() {
+      RecordingImport imported = new Recording(List.of(call("api-pastry.preprod.local", "/pastry")),
+            new IgnoredEntries(0)).within(PASTRY);
+
+      assertEquals(Optional.empty(),
+            imported.exchanges().stream().findFirst().orElseThrow().request().line().target().query());
+   }
+
    @Test
    void aHostNameIsLowerCaseAndNeverBlank() {
       assertEquals(new HostName("api-pastry.preprod.local"), new HostName(" API-Pastry.Preprod.Local "));
       assertThrows(IllegalArgumentException.class, () -> new HostName("  "));
       assertTrue(PASTRY.serves(new HostName("api-pastry.preprod.local")));
       assertEquals(1, PASTRY.hosts().size());
+   }
+
+   private static RecordedCall call(String host, String target) {
+      int question = target.indexOf('?');
+      RecordedCall call = call(host, Map.of(), Map.of());
+      return new RecordedCall(call.host(),
+            new Exchange(new ExchangeRequest(
+                  new RequestLine(new HttpMethod("GET"),
+                        new RequestTarget(question < 0 ? target : target.substring(0, question),
+                              question < 0 ? Optional.empty() : Optional.of(target.substring(question + 1)))),
+                  call.exchange().request().message()), call.exchange().response()));
    }
 
    private static RecordedCall call(String host, Map<String, String> request, Map<String, String> response) {

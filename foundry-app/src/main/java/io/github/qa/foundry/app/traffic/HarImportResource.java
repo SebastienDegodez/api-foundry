@@ -3,9 +3,11 @@ package io.github.qa.foundry.app.traffic;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.app.shared.Refusal;
+import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.application.traffic.command.HarCarriesCredentials;
 import io.github.qa.foundry.application.traffic.command.ImportHarFile;
 import io.github.qa.foundry.application.traffic.command.ImportHarFileHandler;
+import io.github.qa.foundry.application.traffic.port.ContractSourcesUnreachable;
 import io.github.qa.foundry.application.traffic.port.RecordingNotReadable;
 import io.github.qa.foundry.application.traffic.port.RecordingTooLarge;
 import jakarta.ws.rs.Consumes;
@@ -17,6 +19,8 @@ import jakarta.ws.rs.core.MediaType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.Semaphore;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jboss.resteasy.reactive.RestResponse;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -78,7 +82,13 @@ public class HarImportResource {
 
    @ServerExceptionMapper
    public RestResponse<Refusal> carriesCredentials(HarCarriesCredentials refusal, HttpHeaders headers) {
-      return answer(422, Messages.refusal(headers, "HarCarriesCredentials", String.join(", ", refusal.headers())));
+      Language language = Messages.of(headers);
+      String credentials = Stream
+            .concat(refusal.headers().stream().map(name -> Messages.text(language, "HarCredential.header", name)),
+                  refusal.queryParameters().stream()
+                        .map(name -> Messages.text(language, "HarCredential.queryParameter", name)))
+            .collect(Collectors.joining(", "));
+      return answer(422, Messages.refusal(headers, "HarCarriesCredentials", credentials));
    }
 
    @ServerExceptionMapper
@@ -98,13 +108,25 @@ public class HarImportResource {
 
    @ServerExceptionMapper
    public RestResponse<Refusal> tooManyEntries(RecordingTooLarge refusal, HttpHeaders headers) {
-      return answer(413, Messages.refusal(headers, "HarTooManyEntries", String.valueOf(refusal.entryLimit())));
+      String reason = switch (refusal.bound()) {
+         case ENTRIES -> "HarTooManyEntries";
+         case VALUE_CHARACTERS -> "HarValueTooLong";
+         case TOKENS -> "HarTooManyTokens";
+      };
+      return answer(413, Messages.refusal(headers, reason, String.valueOf(refusal.limit())));
    }
 
    @ServerExceptionMapper
    public RestResponse<Refusal> tooLarge(PayloadTooLarge refusal, HttpHeaders headers) {
       return answer(413, Messages.refusal(headers, "HarTooLarge", String.valueOf(limits.maxFileSize() / MEBIBYTE),
             String.valueOf(limits.maxInflatedSize() / MEBIBYTE)));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> sourcesUnreachable(ContractSourcesUnreachable refusal, HttpHeaders headers) {
+      return RestResponse.ResponseBuilder.<Refusal>create(503).header("Retry-After", "30")
+            .entity(Messages.refusal(headers, "HarContractSourcesUnreachable", String.join(", ", refusal.sources())))
+            .type(MediaType.APPLICATION_JSON_TYPE).build();
    }
 
    @ServerExceptionMapper

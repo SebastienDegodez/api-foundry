@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.traffic;
 import io.github.qa.foundry.application.design.api.ListServedHosts;
 import io.github.qa.foundry.application.design.api.ListServedHostsHandler;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
+import io.github.qa.foundry.application.design.api.ServedHostNames;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
@@ -14,6 +15,7 @@ import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHand
 import io.github.qa.foundry.application.traffic.command.ImportHarFileHandler;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
 import io.github.qa.foundry.application.traffic.command.KeepQueuedTracesHandler;
+import io.github.qa.foundry.application.traffic.port.ContractSourcesUnreachable;
 import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.application.traffic.port.TrafficClock;
@@ -145,9 +147,18 @@ public class TrafficWiring {
    @Singleton
    ImportHarFileHandler importHarFile(HarLimits limits, ListServedHostsHandler servedHosts,
          TeamTrafficSettings settings, ExchangeLog log, TrafficClock clock) {
-      return new ImportHarFileHandler(
-            new HarRecordings(limits.maxEntries(), limits.maxBodyCharacters(), limits.maxInflatedSize()),
-            teamSpace -> ServedHosts.named(servedHosts.handle(new ListServedHosts(teamSpace)).hosts()), settings, log,
-            clock);
+      return new ImportHarFileHandler(new HarRecordings(limits.maxEntries(), limits.maxBodyCharacters()),
+            teamSpace -> servedHosts(servedHosts.handle(new ListServedHosts(teamSpace))), settings, log, clock);
+   }
+
+   /**
+    * Translates Test design's answer into Traffic observation's: the hosts, or the
+    * refusal of a source that did not answer.
+    */
+   static ServedHosts servedHosts(ServedHostNames names) {
+      if (!names.unreached().isEmpty()) {
+         throw new ContractSourcesUnreachable(names.unreached());
+      }
+      return ServedHosts.named(names.hosts());
    }
 }

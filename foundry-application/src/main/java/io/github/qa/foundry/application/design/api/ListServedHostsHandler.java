@@ -10,8 +10,8 @@ import java.util.stream.Collectors;
 /**
  * Handles {@link ListServedHosts}: the hosts the servers of every contract of
  * the team space name ({@link ListTeamContractsHandler}), whichever team owns
- * its API, lower-case, sorted, without duplicates (E2.17). A source that does
- * not answer gives no host. Reads only.
+ * its API, lower-case, sorted, without duplicates (E2.17), and the sources that
+ * did not answer. Reads only.
  */
 public final class ListServedHostsHandler {
    private final ListTeamContractsHandler teamContracts;
@@ -23,10 +23,11 @@ public final class ListServedHostsHandler {
    }
 
    public ServedHostNames handle(ListServedHosts query) {
-      return new ServedHostNames(List.copyOf(teamContracts.handle(new ListTeamContracts(query.teamSpaceId()))
-            .contracts().stream()
-            .flatMap(
+      TeamContracts contracts = teamContracts.handle(new ListTeamContracts(query.teamSpaceId()));
+      return new ServedHostNames(
+            List.copyOf(contracts.contracts().stream().flatMap(
                   contract -> servers.hostsOf(new ContractDocument(contract.artifact(), contract.content())).stream())
-            .map(host -> host.toLowerCase(Locale.ROOT)).collect(Collectors.toCollection(TreeSet::new))));
+                  .map(host -> host.toLowerCase(Locale.ROOT)).collect(Collectors.toCollection(TreeSet::new))),
+            contracts.unreached());
    }
 }
