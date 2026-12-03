@@ -18,10 +18,30 @@ export function auditCount(overview) {
   return (overview?.contracts ?? []).reduce((sum, contract) => sum + contract.errors + contract.warnings, 0);
 }
 
-// Zone 2: where a contract was read, « Microcks » or « git · openapi.yaml ».
+// Zone 2: where a contract was read and the part Foundry gives its source
+// among the sources of its API (E2.4): « Microcks · primary », « git ·
+// primary », « Microcks · secondary », « git · no Microcks copy »; a file the
+// CLI was given plays no part and is named by its path.
 export function sourceText(label, contract) {
-  return contract.source === 'microcks' ? label('ui.audit.source.microcks')
-    : label(`ui.audit.source.${contract.source}`, contract.artifact);
+  const kind = label(`ui.audit.source.kind.${contract.source}`);
+  return contract.role ? `${kind} · ${label(`ui.audit.role.${contract.role}`)}` : `${kind} · ${contract.artifact}`;
+}
+
+// Zone 2: the note under the list for its common APIs, one line for all of
+// them, none without.
+export function commonNote(label, contracts) {
+  const common = (contracts ?? []).filter(contract => contract.common)
+    .map(contract => `${contract.apiName} ${contract.apiVersion}`);
+  if (common.length === 0) {
+    return null;
+  }
+  return common.length === 1 ? label('ui.ownership.commonWarning', common[0])
+    : label('ui.audit.commonMany', common.join(', '));
+}
+
+// Zone 2: the file a contract was read from, for its tooltip: none for Microcks.
+export function sourceFile(contract) {
+  return contract.source === 'microcks' ? '' : contract.artifact;
 }
 
 // Zone 2: a count of errors or warnings, ✕ or ! when some, ✓ when none.

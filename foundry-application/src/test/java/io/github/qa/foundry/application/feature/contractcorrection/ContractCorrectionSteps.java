@@ -29,6 +29,8 @@ import io.github.qa.foundry.application.contract.command.AuditContracts;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
+import io.github.qa.foundry.application.proposal.api.CheckVerdict;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
 import io.github.qa.foundry.application.proposal.command.ContractCorrectionOutdated;
@@ -37,6 +39,7 @@ import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionP
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.query.ContractCorrectionPreview;
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.DiffLine;
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.LineKind;
@@ -54,6 +57,12 @@ import io.github.qa.foundry.domain.contract.ResponseAddition;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.domain.proposal.BlobId;
+import io.github.qa.foundry.domain.proposal.CheckFinding;
+import io.github.qa.foundry.domain.proposal.CheckReport;
+import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
+import io.github.qa.foundry.domain.proposal.DeliveryCheck;
+import io.github.qa.foundry.domain.proposal.FindingReason;
+import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.Reviewer;
@@ -112,10 +121,15 @@ public class ContractCorrectionSteps {
    private final ContractCorrectionWording wording = new PlainWording();
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
-         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording);
+         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, this::checked);
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
+         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources,
+         this::checked);
 
+   private final ScriptedDeliveryChecks deliveryChecks = new ScriptedDeliveryChecks();
+
+   private DeliveryCandidate checkedCandidate;
+   private OpenedPullRequest opened;
    private String original;
    private ContractCorrectionPreview previewed;
    private List<?> readBeforeKarim;
@@ -200,7 +214,7 @@ public class ContractCorrectionSteps {
    @When("Inès ouvre la pull request qu'elle a prévisualisée")
    public void inesOpensThePullRequestSheReviewed() {
       try {
-         openPullRequest.handle(
+         opened = openPullRequest.handle(
                new OpenContractCorrectionPullRequest(PAYMENTS_TEAM, previewed.contract(), previewed.digest(), INES));
       } catch (RuntimeException refused) {
          refusal = refused;
@@ -310,6 +324,8 @@ public class ContractCorrectionSteps {
       inesAsksForTheCorrectionOf("git:" + FILE);
       assertEquals(previewed.branch(), delivery.branch().value());
       assertEquals(previewed.title(), delivery.description().title().value());
+      assertEquals(List.of("https://github.com/payments/order-api/pull/1", delivery.branch().value()),
+            List.of(opened.address().toString(), opened.branch().value()));
    }
 
    @Then("la forge n'écrit que si main contient encore « openapi.yaml » tel que Foundry l'a lu")
@@ -406,5 +422,51 @@ public class ContractCorrectionSteps {
             ContractCompatibility compatibility) {
          return correction.corrected() + " findings corrected for " + author;
       }
+   }
+
+   @Then("la prévisualisation montre les {int} contrôles de livraison passés, dans l'ordre du catalogue")
+   public void theChecksPassed(int count) {
+      assertEquals(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "no-secret", "ai-file-flagged"),
+            previewed.checks().checks().stream().map(CheckVerdict::check).toList());
+      assertEquals(List.of(count, 0),
+            List.of(
+                  (int) previewed.checks().checks().stream().filter(check -> check.outcome().equals("passed")).count(),
+                  previewed.checks().checks().stream().mapToInt(check -> check.findings().size()).sum()));
+      assertTrue(previewed.checks().deliverable());
+   }
+
+   @Then("les contrôles ont lu « openapi.yaml » corrigé comme contrat, aucun fichier d'exemples, et le titre et la description de la pull request")
+   public void theChecksReadTheCorrectedContract() {
+      assertEquals(List.of(), checkedCandidate.files().paths());
+      assertEquals("openapi", checkedCandidate.proposed().subject().fileStem().value());
+      assertEquals(List.of(FILE, previewed.revised()), checkedCandidate.contract()
+            .map(contract -> List.of(contract.path().value(), contract.content().value())).orElseThrow());
+      assertEquals(List.of(previewed.title(), previewed.body()),
+            List.of(checkedCandidate.content().description().title().value(),
+                  checkedCandidate.content().description().body().value()));
+   }
+
+   private CheckReport checked(DeliveryCandidate candidate) {
+      checkedCandidate = candidate;
+      return deliveryChecks.check(candidate);
+   }
+
+   @Given("un contrat corrigé que le contrôle « OpenAPI valide » refuse")
+   public void aCorrectedContractTheOpenApiCheckRefuses() {
+      deliveryChecks.finds(DeliveryCheck.OPENAPI_VALID,
+            new CheckFinding(FindingReason.OPENAPI_INVALID, FILE, "paths./orders.post: responses missing"));
+   }
+
+   @Then("la prévisualisation montre le contrôle « {word} » en échec et ne peut pas être livrée")
+   public void thePreviewShowsTheFailedCheck(String check) {
+      assertEquals(List.of(check), previewed.checks().checks().stream()
+            .filter(verdict -> verdict.outcome().equals("failed")).map(CheckVerdict::check).toList());
+      assertFalse(previewed.checks().deliverable());
+   }
+
+   @Then("la pull request est refusée : le contrôle « {word} » est en échec")
+   public void thePullRequestIsRefusedOnAFailedCheck(String check) {
+      assertEquals(List.of(check),
+            ((DeliveryBlocked) refusal).failed().stream().map(result -> result.check().code()).toList());
    }
 }

@@ -212,6 +212,15 @@ public class ContractAuditSteps {
             List.of(summary.errors(), summary.warnings(), summary.auditedAt()));
    }
 
+   @Then("la liste des contrats audités donne à chaque source sa part :")
+   public void eachSourcePlaysItsPart(DataTable table) {
+      AuditOverview listed = listContractAudits.handle(new ListContractAudits(PAYMENTS_TEAM));
+      Map<String, String> roles = listed.contracts().stream()
+            .collect(Collectors.toMap(AuditSummary::key, AuditSummary::role));
+      assertEquals(table.asMaps().stream().collect(Collectors.toMap(row -> row.get("contrat"), row -> row.get("part"))),
+            roles);
+   }
+
    @Then("le rapport contient {int} constats, chacun dans l'artefact « contracts\\/order-api.yaml » à ces lignes :")
    public void theReportKeepsEachLocation(int count, DataTable table) {
       Findings findings = exported.audit().report().findings();

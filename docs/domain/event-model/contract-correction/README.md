@@ -2,7 +2,7 @@
 
 A contract owner asks Foundry for the corrected version of a contract it audited (E1.9): Foundry proposes a patch that changes only the lines its findings point to and keeps every other line as written, `$ref`, YAML comments and `x-*` extensions included (E1.15). She previews the diff and the reason of each change, then opens the pull request into the team's repository: the primary source is the only one Foundry changes, and only through a pull request a person opens (E2.4, principle 1 of the PRD).
 
-Contexts: [Contract governance](../contract.md) (the corrections), [Test design](../design.md) (the contract as its source holds it now), [Team context](../teamcontext.md) (the repositories a team space may reach), [Proposal and decision](../proposal.md) (the preview and the pull request). Tactical design: [contract.md](../../../architecture/contract.md) § Corrections, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.9, E1.15, E2.4, E1.5, §11 Isolation, §19 (Audit des contrats, zone 4; Prévisualisation avant PR, zone 3).
+Contexts: [Contract governance](../contract.md) (the corrections), [Test design](../design.md) (the contract as its source holds it now), [Team context](../teamcontext.md) (the repositories a team space may reach), [Proposal and decision](../proposal.md) (the preview and the pull request). Tactical design: [contract.md](../../../architecture/contract.md) § Corrections, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.9, E1.15, E2.4, E1.5, §11 Isolation, §19 (Audit des contrats, zone 4; Prévisualisation avant PR, zones 3 and 5).
 
 ```mermaid
 timeline
@@ -74,7 +74,8 @@ Context: Proposal and decision. Trigger: a person clicks « Preview diff and ope
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewContractCorrection` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance |
-| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text`, `Digest: text` (the SHA-256 of `Revised`), `Compatibility: ContractCompatibility` ([contract compatibility](../contract-compatibility/README.md#show-the-compatibility-in-the-preview)) |
+| Then | Gateway | `DeliveryChecks` | `Candidate: DeliveryCandidate` (no file; the corrected text as its contract; the title and body) |
+| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text`, `Digest: text` (the SHA-256 of `Revised`), `Compatibility: ContractCompatibility` ([contract compatibility](../contract-compatibility/README.md#show-the-compatibility-in-the-preview)), `Checks: DeliveryVerdict` (`Deliverable: yes/no`, `Checks: list of (Check: code, Outcome: passed \| flagged \| failed, Findings)`) |
 
 Rules:
 
@@ -82,11 +83,12 @@ Rules:
 - `Deliverable` is yes only for a contract of the team's repository (`git`) that the team space allows (`repositories` of `.foundry/config.yaml`, `RepositoryAccess`) and of which at least one finding is corrected: only the primary source is changed (E2.4), and Foundry never writes to Microcks. A contract read in Microcks is previewed and its corrected text can be downloaded.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the corrected text>`: the same correction always proposes the same branch, so it opens one pull request at most. Empty when nothing is corrected.
 - Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then the compatibility of the corrected contract (E1.14), then who asked for it.
+- The checks of E1.10 run as before any delivery (zone 5 of the pull request preview, « Checks before opening »): the corrected text is read as the contract of the delivery (OpenAPI still valid, operation keys), the title and body are searched for secrets; no APIExamples file leaves with a correction, so none is listed, and the contract is never taken for an unrecognised file. The card shows only for a deliverable correction (a contract read in Microcks is downloaded, never opened as a pull request). The checks that read only APIExamples files have nothing to read and show « Not applicable ». The pull request opens only when no check fails (below).
 - Nothing is written anywhere.
 
 Refusals: those of `CorrectContract`.
 
-Observed: `ContractCorrectionPreview.AddedLines`, `.RemovedLines`, `.Diff`, `.Deliverable`, `.Branch`, `.Title`, `.Body`.
+Observed: `ContractCorrectionPreview.AddedLines`, `.RemovedLines`, `.Diff`, `.Deliverable`, `.Branch`, `.Title`, `.Body`, `.Checks`.
 
 ## Open the pull request of the correction
 
@@ -96,6 +98,7 @@ Context: Proposal and decision. Trigger: the person opens the pull request from 
 | --- | --- | --- | --- |
 | Trigger | Command | `OpenContractCorrectionPullRequest` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Previewed: text` (the `Digest` of the preview the person read), `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance, again |
+| Then | Gateway | `DeliveryChecks` | the same candidate as the preview; a failed check refuses with `DeliveryBlocked` (HTTP 409, P-I5) |
 | Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: the contract's repository and branch main, Head: the branch of the preview), Change: PullRequestChange (Files: the one corrected file at its path, expecting the base to hold the current text; Description: the title and body of the preview))` |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text`, `Branch: BranchName` |
 
@@ -123,5 +126,5 @@ Observed: `OpenedPullRequest.Address` and `.Branch`; on the forge, the one file 
 | --- | --- |
 | Read a contract of the team space | #26 (the correction applies to the primary source only) |
 | Correct an audited contract | #26 AC-01, AC-02, AC-03 |
-| Preview the correction | #26 AC-01 (zone 4 of the Audit mock-up, zone 3 of the pull request preview) |
+| Preview the correction | #26 AC-01 (zone 4 of the Audit mock-up, zones 3 and 5 of the pull request preview) |
 | Open the pull request of the correction | #26 (delivery on the primary source only) |

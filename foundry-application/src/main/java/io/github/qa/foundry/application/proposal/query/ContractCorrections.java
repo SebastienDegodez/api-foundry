@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
 
 import io.github.qa.foundry.application.contract.api.ClassifyCompatibility;
 import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
@@ -13,9 +15,17 @@ import io.github.qa.foundry.application.contract.api.CorrectContract;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
+import io.github.qa.foundry.domain.proposal.CoverageReport;
+import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
+import io.github.qa.foundry.domain.proposal.DeliveryContent;
 import io.github.qa.foundry.domain.proposal.DocumentPath;
 import io.github.qa.foundry.domain.proposal.FileRevision;
+import io.github.qa.foundry.domain.proposal.FileStem;
+import io.github.qa.foundry.domain.proposal.ProposalSubject;
+import io.github.qa.foundry.domain.proposal.ProposedContent;
+import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
+import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -71,5 +81,25 @@ public final class ContractCorrections {
    /** A contract correction ready for its preview or its pull request. */
    public record PreparedCorrection(ContractCorrection correction, ContractCompatibility compatibility,
          DocumentPath path, FileRevision revision, PullRequestText description) {
+      /**
+       * What the checks of E1.10 read before the pull request opens: the corrected
+       * text as the contract of the delivery (OpenAPI validity, operation keys), the
+       * title and body (secrets). No APIExamples file leaves with a correction, so
+       * none is listed, and the contract is never taken for an unrecognised file. The
+       * preview shows the report; the pull request opens only on one without failure.
+       */
+      public DeliveryCandidate candidate() {
+         ProposedContent content = new ProposedContent(new ProposalSubject(correction.api(), fileStem()),
+               new ProposedFiles(List.of()), new CoverageReport(List.of()));
+         return new DeliveryCandidate(new DeliveryContent(content, description),
+               Optional.of(new SourceContract(correction.path(), correction.revised())));
+      }
+
+      /** The file name without its folders nor its extension: {@code order-api}. */
+      private FileStem fileStem() {
+         String name = correction.path().substring(correction.path().lastIndexOf('/') + 1);
+         int extension = name.lastIndexOf('.');
+         return new FileStem(extension > 0 ? name.substring(0, extension) : name);
+      }
    }
 }

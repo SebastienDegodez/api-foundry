@@ -8,22 +8,30 @@
   // a breaking change is an alert, a risky one a warning, each with the
   // suggested version. The pull request opens only on the repository
   // the contract was read from, its primary source (E2.4); a contract read in
-  // Microcks is downloaded instead. Every figure comes from the HTTP resources.
+  // Microcks is downloaded instead. The actions stay at the top right, and the
+  // pull request once opened is linked right under them. The checks of E1.10 on
+  // the fixed contract and the pull request text sit next to the pull request
+  // (zone 5), and the field-level differences of the compatibility open on a
+  // page of their own (Détail d'un écart, zones 1 and 2). Every figure comes
+  // from the HTTP resources.
   import { forgeName } from '../lib/context.js';
-  import { compatibilityChange, correctedFileName, correctionPullRequestPath, hunkLine, hunks, proposedBy, reason,
-    suggestedVersion } from '../lib/correction.js';
+  import { compatibilityChange, correctedFileName, correctionChecks, correctionPullRequestPath, hunkLine, hunks,
+    proposedBy, reason, suggestedVersion } from '../lib/correction.js';
+  import CompatibilityDifferences from './CompatibilityDifferences.svelte';
 
   let { api, label, labels, preview, onBack } = $props();
 
   let opened = $state(null);
   let refused = $state('');
   let opening = $state(false);
+  let view = $state('changes');
 
   let cut = $derived(hunks(preview.diff));
   let reasons = $derived(preview.corrections.map(correction => reason(label, labels, correction)));
   let compatibility = $derived(preview.compatibility);
   let changes = $derived(compatibility.changes.map(change => compatibilityChange(label, change)));
   let version = $derived(suggestedVersion(label, compatibility));
+  let checks = $derived(correctionChecks(label, preview.checks));
   let forge = $derived(preview.target.forge ? forgeName(preview.target.forge) : '');
 
   async function open() {
@@ -48,6 +56,9 @@
   }
 </script>
 
+{#if view === 'differences'}
+<CompatibilityDifferences {label} {preview} onBack={() => (view = 'changes')} onAudit={onBack} />
+{:else}
 <section id="correction" class="correction" aria-labelledby="correction-heading">
   <nav class="crumbs" aria-label={label('ui.preview.crumbs')}>
     <button type="button" class="link" onclick={onBack}>{label('ui.tab.audit')}</button> / {label('ui.preview.proposed')}
@@ -61,11 +72,15 @@
       <button type="button" onclick={onBack}>{label('ui.back')}</button>
       <button type="button" onclick={download}>{label('ui.correction.download')}</button>
       {#if preview.deliverable}
-        <button type="button" class="primary" onclick={open} disabled={opening || opened}>
+        <button type="button" class="primary" onclick={open} disabled={opening || opened || !preview.checks?.deliverable}>
           {label('ui.correction.open', forge)}</button>
       {/if}
     </div>
   </div>
+  {#if opened}
+    <p class="opened" role="status">{label('ui.correction.opened')} <a href={opened.address}>{opened.address}</a></p>
+  {/if}
+  {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
 
   <div class="chips">
     <span class="chip">{label('ui.preview.proposedBy')} <code>{proposedBy(preview) || '—'}</code></span>
@@ -108,6 +123,8 @@
         </span>
         <span id="file-compatibility" class="verdict {compatibility.compatibility}">{label(
           `ui.compatibility.verdict.${compatibility.compatibility}`)} · {version}</span>
+        {#if changes.length}<button type="button" class="link small" onclick={() => (view = 'differences')}>{label(
+          'ui.correction.differencesLink')}</button>{/if}
       </div>
     </section>
 
@@ -125,7 +142,9 @@
       </ul>
       <h4 id="compatibility-heading">{label('ui.compatibility.title')} · <code>{compatibility.algorithm}</code></h4>
       <p id="compatibility-verdict" class="verdict {compatibility.compatibility}">{label(
-        `ui.compatibility.verdict.${compatibility.compatibility}`)} · {version}</p>
+        `ui.compatibility.verdict.${compatibility.compatibility}`)} · {version}
+        {#if changes.length}<button id="differences-link" type="button" class="link" onclick={() => (view = 'differences')}
+          >{label('ui.correction.differencesLink')}</button>{/if}</p>
       {#if changes.length}
         <ul id="compatibility-changes">
           {#each changes as change, index (index)}
@@ -141,18 +160,38 @@
     </section>
   </div>
 
-  <section class="card pull-request" aria-labelledby="correction-pull-request-heading">
-    <h3 id="correction-pull-request-heading">{label('ui.preview.pullRequest')}</h3>
-    <label for="correction-title">{label('ui.preview.title')}</label>
-    <input id="correction-title" type="text" readonly value={preview.title}>
-    <label for="correction-body">{label('ui.preview.description')}</label>
-    <textarea id="correction-body" rows="12" readonly value={preview.body}></textarea>
-    {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
-    {#if opened}
-      <p class="opened" role="status">{label('ui.context.opened')} <a href={opened.address}>{opened.address}</a></p>
+  <div class="bottom" class:alone={!preview.deliverable}>
+    <section class="card pull-request" aria-labelledby="correction-pull-request-heading">
+      <h3 id="correction-pull-request-heading">{label('ui.preview.pullRequest')}</h3>
+      <label for="correction-title">{label('ui.preview.title')}</label>
+      <input id="correction-title" type="text" readonly value={preview.title}>
+      <label for="correction-body">{label('ui.preview.description')}</label>
+      <textarea id="correction-body" rows="12" readonly value={preview.body}></textarea>
+    </section>
+
+    {#if preview.deliverable}
+    <section class="card checks" aria-labelledby="correction-checks-heading">
+      <h3 id="correction-checks-heading">{label('ui.correction.checks')}</h3>
+      <table id="correction-checks" aria-labelledby="correction-checks-heading">
+        <thead>
+          <tr><th scope="col">{label('ui.preview.check')}</th><th scope="col">{label('ui.preview.result')}</th></tr>
+        </thead>
+        <tbody>
+          {#each checks as check (check.check)}
+            <tr class={check.outcome}>
+              <td>{check.name}
+                {#each check.findings as finding, index (index)}<p class="finding">{finding}</p>{/each}</td>
+              <td class="outcome">{check.mark} {check.result}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="hint">{label('ui.correction.checks.hint')}</p>
+    </section>
     {/if}
-  </section>
+  </div>
 </section>
+{/if}
 
 <style>
   h2, h3, h4 {
@@ -177,10 +216,10 @@
     cursor: pointer;
   }
   .zone-header {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 1em;
+    align-items: start;
   }
   .zone-header h2 {
     font-size: 1.3em;
@@ -191,6 +230,7 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.5em;
     align-items: flex-start;
   }
@@ -337,8 +377,67 @@
   .left .outcome {
     color: var(--ai);
   }
-  .pull-request {
+  .bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1em;
+    align-items: start;
     margin-top: 1em;
+  }
+  .small {
+    font-size: 0.85em;
+    justify-self: start;
+  }
+  #differences-link {
+    margin-left: 0.5em;
+    font-weight: 500;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.5em 0.75em 0.75em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.75em 0.75em 0.75em 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .checks .outcome {
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--accepted);
+  }
+  .checks .failed .outcome, .finding {
+    color: var(--rejected);
+  }
+  .bottom.alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checks .not-applicable .outcome {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .checks .flagged .outcome {
+    color: var(--ai);
+  }
+  .finding {
+    margin: 0.2em 0 0;
+    font-size: 0.85em;
+  }
+  .hint {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    color: var(--muted);
   }
   .alert {
     margin: 0 0 1em;
@@ -422,14 +521,18 @@
   }
   .opened {
     margin: 0.75em 0 0;
+    padding: 0.6em 0.9em;
     font-weight: 600;
     color: var(--accepted);
+    background: var(--added);
+    border: 1px solid currentColor;
+    border-radius: 6px;
   }
   .opened a {
     color: var(--primary);
   }
   @media (max-width: 960px) {
-    .top {
+    .top, .bottom, .zone-header {
       grid-template-columns: 1fr;
     }
   }

@@ -82,6 +82,30 @@ class ContractCompatibilityJourneyIT {
       }
    }
 
+   // AC-01 field by field (PRD §19, Détail d'un écart, zones 1 and 2): the
+   // operation with its « ✕ Breaking » chip, then each field with what the
+   // current and the fixed contract say of it, and its impact
+   @Test
+   void AC01_inesReadsTheBreakingChangesFieldByField() {
+      try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
+         Page page = preview(ines, "en", "Run audit", "Preview diff and open PR");
+         page.locator("#differences-link").click();
+
+         Locator operation = page.locator("#differences article");
+         assertThat(operation).hasCount(1);
+         assertThat(operation.locator(".operation-name")).hasText("POST /shipments");
+         assertThat(operation.locator(".verdict-chip")).hasText("✕ Breaking");
+         assertThat(operation.locator(".field")).hasText(
+               new String[]{"request · destination.street", "request · destination.city", "request · destination"});
+         assertThat(operation.locator(".contract")).hasText(
+               new String[]{"optional", "optional", "points to #/components/schemas/Adress, which names nothing"});
+         assertThat(operation.locator(".proposed")).hasText(new String[]{"required", "required", "resolved"});
+         assertThat(operation.locator(".impact"))
+               .hasText(new String[]{"✕ Breaking", "✕ Breaking", "! Risky for clients"});
+         screenshot(page, "contract-compatibility-differences");
+      }
+   }
+
    // E1.21: the alert in French
    @Test
    void theCompatibilitySpeaksFrench() {
@@ -92,6 +116,12 @@ class ContractCompatibilityJourneyIT {
          assertThat(page.locator("#compatibility-changes li .message").first())
                .hasText("destination.street devient requis");
          screenshot(page, "contract-compatibility-breaking-fr");
+
+         page.locator("#differences-link").click();
+         assertThat(page.locator("#differences .verdict-chip")).hasText("✕ Cassant");
+         assertThat(page.locator("#differences th"))
+               .hasText(new String[]{"Champ", "Contrat actuel", "Contrat corrigé", "Impact"});
+         assertThat(page.locator("#differences .contract").first()).hasText("facultatif");
       }
    }
 

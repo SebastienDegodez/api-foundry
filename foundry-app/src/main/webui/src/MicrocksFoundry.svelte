@@ -1,5 +1,5 @@
 <svelte:options customElement={{ tag: 'microcks-foundry', props: { base: { attribute: 'base', type: 'String' },
-  host: { attribute: 'host', type: 'String' } } }} />
+  host: { attribute: 'host', type: 'String', reflect: true } } }} />
 
 <script>
   // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
@@ -293,6 +293,10 @@
     font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     font-size: 15px;
     line-height: 1.5;
+  }
+  /* Inside Microcks, the page is the host's: no background of its own. */
+  :host([host='microcks']) {
+    background: transparent;
   }
   .foundry {
     max-width: 76em;
