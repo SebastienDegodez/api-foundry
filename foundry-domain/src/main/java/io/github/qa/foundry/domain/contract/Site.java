@@ -24,8 +24,4 @@ public record Site(String name, SiteKind kind) {
    public static Site component(String pointer) {
       return new Site(pointer, SiteKind.COMPONENT);
    }
-
-   public boolean isOperation() {
-      return kind == SiteKind.OPERATION;
-   }
 }
