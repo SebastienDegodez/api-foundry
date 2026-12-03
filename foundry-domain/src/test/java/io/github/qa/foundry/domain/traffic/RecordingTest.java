@@ -1,0 +1,103 @@
+package io.github.qa.foundry.domain.traffic;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The rules of a recording no acceptance criterion spells out value by value
+ * (E2.17, §11 Données): which headers carry a credential, when a value is
+ * masked, and which calls a recording keeps.
+ */
+class RecordingTest {
+   private static final ServedHosts PASTRY = ServedHosts.named(List.of("API-Pastry.preprod.local", " "));
+
+   @ParameterizedTest(name = "{0}: «{1}» exposed: {2}")
+   @CsvSource(delimiter = '|', value = {"authorization|Bearer eyJhbGciOiJIUzI1NiJ9.e30.c2VjcmV0|true",
+         "authorization|Basic Y2xhaXJlOnNlY3JldA==|true", "authorization|eyJhbGciOiJIUzI1NiJ9|true",
+         "authorization|Bearer|false", "authorization|''|false", "authorization|Bearer ********|false",
+         "authorization|•••••••• |false", "authorization|xxxxXXXX|false", "authorization|Bearer ####.##|false",
+         "authorization|[REDACTED]|false", "authorization|Bearer <masked>|false", "authorization|(hidden)|false",
+         "authorization|{removed}|false", "authorization|FILTERED|false", "authorization|Bearer redacted-token|true",
+         "proxy-authorization|Basic Zm9vOmJhcg==|true", "cookie|SESSION=8f14e45f|true", "cookie|***|false",
+         "set-cookie|SESSION=8f14e45f; HttpOnly|true", "x-api-key|k-123456|true", "x-auth-token|t0k3n|true",
+         "x-foundry-token|fdy_5b0e9c71d4a2e83f2a|true", "accept|application/json|false",
+         "x-request-id|4bf92f3577b34da6|false"})
+   void aCredentialHeaderIsExposedUnlessItsValueIsMasked(String name, String value, boolean exposed) {
+      Recording recording = new Recording(List.of(call("api-pastry.preprod.local", Map.of(name, value), Map.of())),
+            new IgnoredEntries(0));
+
+      assertEquals(exposed, recording.exposedCredentials().any());
+      assertEquals(exposed ? List.of(name) : List.of(), recording.exposedCredentials().names());
+   }
+
+   @Test
+   void theExposedHeadersOfRequestsAndResponsesAreNamedOnceSorted() {
+      Recording recording = new Recording(List.of(
+            call("api-pastry.preprod.local", Map.of("x-api-key", "k-1", "authorization", "Bearer a.b.c"),
+                  Map.of("set-cookie", "SESSION=1")),
+            call("cdn.preprod.local", Map.of("authorization", "Bearer d.e.f"), Map.of())), new IgnoredEntries(0));
+
+      assertEquals(List.of("authorization", "set-cookie", "x-api-key"), recording.exposedCredentials().names());
+   }
+
+   @Test
+   void onlyTheCallsToAServedHostAreKeptWithoutTheirCredentialHeaders() {
+      Recording recording = new Recording(
+            List.of(
+                  call("api-pastry.preprod.local", Map.of("authorization", "Bearer ***", "accept", "application/json"),
+                        Map.of("set-cookie", "[REDACTED]", "content-type", "application/json")),
+                  call("cdn.preprod.local", Map.of(), Map.of()), call("API-PASTRY.preprod.local", Map.of(), Map.of())),
+            new IgnoredEntries(2));
+
+      RecordingImport imported = recording.within(PASTRY);
+
+      assertEquals(2, imported.exchanges().count());
+      assertEquals(3, imported.ignored().count());
+      assertTrue(imported.any());
+      Exchange kept = imported.exchanges().stream().findFirst().orElseThrow();
+      assertEquals(Map.of("accept", "application/json"), kept.request().message().headers().values());
+      assertEquals(Map.of("content-type", "application/json"), kept.response().message().headers().values());
+      assertEquals(kept.request().line(), recording.calls().get(0).exchange().request().line());
+      assertEquals(Optional.of(new MessageBody("{}")), kept.response().message().body());
+      assertEquals(new Reception(imported.exchanges(), new IgnoredSpans(0)).ignored(), imported.reception().ignored());
+      assertEquals(2, imported.reception().exchanges().count());
+   }
+
+   @Test
+   void aRecordingWithoutCallInScopeGivesNothing() {
+      RecordingImport imported = new Recording(List.of(call("cdn.preprod.local", Map.of(), Map.of())),
+            new IgnoredEntries(0)).within(new ServedHosts(java.util.Set.of()));
+
+      assertFalse(imported.any());
+      assertEquals(1, imported.ignored().count());
+   }
+
+   @Test
+   void aHostNameIsLowerCaseAndNeverBlank() {
+      assertEquals(new HostName("api-pastry.preprod.local"), new HostName(" API-Pastry.Preprod.Local "));
+      assertThrows(IllegalArgumentException.class, () -> new HostName("  "));
+      assertTrue(PASTRY.serves(new HostName("api-pastry.preprod.local")));
+      assertEquals(1, PASTRY.hosts().size());
+   }
+
+   private static RecordedCall call(String host, Map<String, String> request, Map<String, String> response) {
+      return new RecordedCall(new HostName(host),
+            new Exchange(
+                  new ExchangeRequest(
+                        new RequestLine(new HttpMethod("GET"),
+                              new RequestTarget("/pastry/Millefeuille", Optional.empty())),
+                        new HttpMessage(new Headers(new TreeMap<>(request)), Optional.empty())),
+                  new ExchangeResponse(new StatusCode(200),
+                        new HttpMessage(new Headers(new TreeMap<>(response)), Optional.of(new MessageBody("{}"))))));
+   }
+}
