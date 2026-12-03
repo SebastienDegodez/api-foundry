@@ -1,0 +1,734 @@
+# APIExamples of the simulated Azure DevOps: the requests and answers of the simulated Azure DevOps, imported as a secondary
+# artifact over azure-devops-rest-api.yaml, which holds no example and no dispatcher.
+#
+# The endpoints of the Azure DevOps REST API Foundry calls, with the answers of a simulated Azure DevOps, for Microcks
+# (PRD §11 Tests). Organization contoso, project Payments (9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b). The repository
+# order-api (3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b) holds the contract openapi.yaml on main (the Order API 1.3
+# reference contract), its main branch is at 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e; Foundry's identity may create
+# branches and contribute to pull requests there. On order-api-read-only (7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e) it may
+# not create a branch. unknown-api does not exist. Three tokens are known: the personal access token foundry-azure-
+# devops-pat (Code (Read & Write)), the bearer token foundry-azure-devops-bearer (a service principal, same rights)
+# and the personal access token foundry-azure-devops-read-pat (Code (Read) only: reads, every write and every
+# evaluation refused with 401). The personal access token foundry-azure-devops-code-pat has Code (Read & Write)
+# without the scope of security evaluations (401 there); foundry-azure-devops-expired-pat is no longer accepted: every
+# request gets the 203 sign-in page. Every request carries X-TFS-FedAuthRedirect: Suppress. Every request is checked
+# by a JS dispatcher: the rights evaluated are exactly Create branch (16) and Contribute to pull requests (16384) on
+# repoV2/<project id>/<repository id>; the branch foundry/order-api-1.3-<proposal> is only created at
+# 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e (refused for -raced, created meanwhile, and -guarded, by a branch policy),
+# then the push moves it from 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e, with one commit titled "foundry: examples for
+# Order API 1.3" that adds the examples file of Order API 1.3 (and edits openapi.yaml when it is delivered);
+# foundry/order-api-1.3-taken exists already, a branch policy refuses the push onto foundry/order-api-1.3-blocked
+# (deleted then from 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e), foundry/order-api-1.3-moved is moved by someone else
+# before the push; the pull request only from such a branch onto main, titled "foundry: examples for Order API 1.3"
+# with the description "Exemples relus par Karim." (from foundry/order-api-1.3-unopened an active pull request exists
+# already, the branch is then deleted from the pushed commit 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b; from
+# foundry/order-api-1.3-vanished the branch is gone, and its deletion is refused). A change of the team folder (E5.3)
+# is taken only as .foundry/config.yaml edited to the threshold 0.90 on a branch foundry/config-<hash> from that base,
+# in a commit and a pull request titled "Modifier .foundry/config.yaml" with the description "Modifié dans Foundry par
+# claire : 1 ligne ajoutée, 1 retirée."; at the base, .foundry/config.yaml is blob 91ed9b8 and
+# .foundry/dictionaries/pastry-names.csv another blob than Foundry's copy. Anything else is refused.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Azure DevOps REST API
+  version: '7.1'
+operations:
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/items:
+    order-api-contract:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: order-api
+          path: /openapi.yaml
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          objectId: c2f1e0d9b8a7968574635241302f1e0d9c8b7a69
+          gitObjectType: blob
+          commitId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+          path: /openapi.yaml
+          content: "openapi: 3.0.3\ninfo:\n  title: Order API\n  version: \"1.3\"\n  description: Order API 1.3 with its six\
+            \ operations, imported in Microcks before Foundry reads it.\npaths:\n  /orders:\n    post:\n      operationId:\
+            \ createOrder\n      requestBody:\n        required: true\n        content:\n          application/json:\n   \
+            \         schema:\n              $ref: '#/components/schemas/NewOrder'\n      responses:\n        \"201\":\n \
+            \         description: Order created\n          content:\n            application/json:\n              schema:\n\
+            \                $ref: '#/components/schemas/Order'\n    get:\n      operationId: listOrders\n      responses:\n\
+            \        \"200\":\n          description: Orders\n          content:\n            application/json:\n        \
+            \      schema:\n                type: array\n                items:\n                  $ref: '#/components/schemas/Order'\n\
+            \  /orders/{id}:\n    parameters:\n      - name: id\n        in: path\n        required: true\n        schema:\n\
+            \          type: string\n    get:\n      operationId: readOrder\n      responses:\n        \"200\":\n        \
+            \  description: Order\n          content:\n            application/json:\n              schema:\n            \
+            \    $ref: '#/components/schemas/Order'\n    put:\n      operationId: replaceOrder\n      requestBody:\n     \
+            \   required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/NewOrder'\n\
+            \      responses:\n        \"200\":\n          description: Order replaced\n          content:\n            application/json:\n\
+            \              schema:\n                $ref: '#/components/schemas/Order'\n    delete:\n      operationId: deleteOrder\n\
+            \      responses:\n        \"204\":\n          description: Order deleted\n  /orders/{id}/cancel:\n    parameters:\n\
+            \      - name: id\n        in: path\n        required: true\n        schema:\n          type: string\n    post:\n\
+            \      operationId: cancelOrder\n      responses:\n        \"200\":\n          description: Order cancelled\n\
+            \          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Order'\n\
+            components:\n  schemas:\n    NewOrder:\n      type: object\n      required: [customerId, quantity]\n      properties:\n\
+            \        customerId:\n          type: string\n          example: C-1042\n        quantity:\n          type: integer\n\
+            \          example: 2\n    Order:\n      type: object\n      required: [id, customerId, quantity, status]\n  \
+            \    properties:\n        id:\n          type: string\n          example: O-2001\n        customerId:\n      \
+            \    type: string\n          example: C-1042\n        quantity:\n          type: integer\n          example: 2\n\
+            \        status:\n          type: string\n          example: PLACED\n"
+    contract-at-base:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          path: /openapi.yaml
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          objectId: c2f1e0d9b8a7968574635241302f1e0d9c8b7a69
+          gitObjectType: blob
+          commitId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+          path: /openapi.yaml
+          content: "openapi: 3.0.3\ninfo:\n  title: Order API\n  version: \"1.3\"\n  description: Order API 1.3 with its six\
+            \ operations, imported in Microcks before Foundry reads it.\npaths:\n  /orders:\n    post:\n      operationId:\
+            \ createOrder\n      requestBody:\n        required: true\n        content:\n          application/json:\n   \
+            \         schema:\n              $ref: '#/components/schemas/NewOrder'\n      responses:\n        \"201\":\n \
+            \         description: Order created\n          content:\n            application/json:\n              schema:\n\
+            \                $ref: '#/components/schemas/Order'\n    get:\n      operationId: listOrders\n      responses:\n\
+            \        \"200\":\n          description: Orders\n          content:\n            application/json:\n        \
+            \      schema:\n                type: array\n                items:\n                  $ref: '#/components/schemas/Order'\n\
+            \  /orders/{id}:\n    parameters:\n      - name: id\n        in: path\n        required: true\n        schema:\n\
+            \          type: string\n    get:\n      operationId: readOrder\n      responses:\n        \"200\":\n        \
+            \  description: Order\n          content:\n            application/json:\n              schema:\n            \
+            \    $ref: '#/components/schemas/Order'\n    put:\n      operationId: replaceOrder\n      requestBody:\n     \
+            \   required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/NewOrder'\n\
+            \      responses:\n        \"200\":\n          description: Order replaced\n          content:\n            application/json:\n\
+            \              schema:\n                $ref: '#/components/schemas/Order'\n    delete:\n      operationId: deleteOrder\n\
+            \      responses:\n        \"204\":\n          description: Order deleted\n  /orders/{id}/cancel:\n    parameters:\n\
+            \      - name: id\n        in: path\n        required: true\n        schema:\n          type: string\n    post:\n\
+            \      operationId: cancelOrder\n      responses:\n        \"200\":\n          description: Order cancelled\n\
+            \          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Order'\n\
+            components:\n  schemas:\n    NewOrder:\n      type: object\n      required: [customerId, quantity]\n      properties:\n\
+            \        customerId:\n          type: string\n          example: C-1042\n        quantity:\n          type: integer\n\
+            \          example: 2\n    Order:\n      type: object\n      required: [id, customerId, quantity, status]\n  \
+            \    properties:\n        id:\n          type: string\n          example: O-2001\n        customerId:\n      \
+            \    type: string\n          example: C-1042\n        quantity:\n          type: integer\n          example: 2\n\
+            \        status:\n          type: string\n          example: PLACED\n"
+    absent-file:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          path: /absent.yaml
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF401174: The item could not be found in the repository at the specified version.'
+          typeName: Microsoft.TeamFoundation.Git.Server.GitException
+          typeKey: GitException
+          errorCode: 0
+          eventId: 3000
+          code: TF401174
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected-item:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected item request
+    signin:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+    config-at-base:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          path: /.foundry/config.yaml
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          objectId: 91ed9b86a6a8d733d71c703a472336c544df5d42
+          gitObjectType: blob
+          commitId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+          path: /.foundry/config.yaml
+    stale-dictionary-at-base:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          path: /.foundry/dictionaries/pastry-names.csv
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          objectId: e3b9f0c1d2a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8
+          gitObjectType: blob
+          commitId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+          path: /.foundry/dictionaries/pastry-names.csv
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}:
+    order-api:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          name: order-api
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          defaultBranch: refs/heads/main
+          webUrl: https://dev.azure.com/contoso/Payments/_git/order-api
+    order-api-read-only:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: order-api-read-only
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e
+          name: order-api-read-only
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          defaultBranch: refs/heads/main
+          webUrl: https://dev.azure.com/contoso/Payments/_git/order-api-read-only
+    unknown-repository:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: unknown-api
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF401019: The Git repository with name or identifier unknown-api does not exist or you do not have permissions
+            for the operation you are attempting.'
+          typeName: Microsoft.TeamFoundation.Git.Server.GitException
+          typeKey: GitException
+          errorCode: 0
+          eventId: 3000
+          code: TF401019
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: order-api
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected-repository:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected repository request
+    signin:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+  POST /{organization}/_apis/security/permissionevaluationbatch:
+    order-api-rights:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          alwaysAllowAdministrators: false
+          evaluations:
+          - securityNamespaceId: 2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87
+            token: repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+            permissions: 16
+            value: true
+          - securityNamespaceId: 2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87
+            token: repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+            permissions: 16384
+            value: true
+    read-only-rights:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          alwaysAllowAdministrators: false
+          evaluations:
+          - securityNamespaceId: 2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87
+            token: repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e
+            permissions: 16
+            value: false
+          - securityNamespaceId: 2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87
+            token: repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e
+            permissions: 16384
+            value: true
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    out-of-scope:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: 'TF400813: The user is not authorized to access this resource: the token lacks the scope vso.security_manage.'
+    unexpected-evaluation:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected evaluation
+    signin:
+      request:
+        parameters:
+          organization: contoso
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    main:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          filter: heads/main
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 2
+          value:
+          - name: refs/heads/main-legacy
+            objectId: f0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d
+          - name: refs/heads/main
+            objectId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+    develop:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          filter: heads/develop
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 0
+          value: []
+    taken:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          filter: heads/foundry/order-api-1.3-taken
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-taken
+            objectId: a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
+    free:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          filter: heads/foundry/order-api-1.3-7f3a9c2e
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 0
+          value: []
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected-refs:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected refs request
+    signin:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+  POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    created:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-7f3a9c2e
+            oldObjectId: '0000000000000000000000000000000000000000'
+            newObjectId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+            success: true
+            updateStatus: succeeded
+    create-raced:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-raced
+            oldObjectId: '0000000000000000000000000000000000000000'
+            newObjectId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+            success: false
+            updateStatus: staleOldObjectId
+    create-guarded:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-guarded
+            oldObjectId: '0000000000000000000000000000000000000000'
+            newObjectId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+            success: false
+            updateStatus: rejectedByPolicy
+    deleted-unopened:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-unopened
+            oldObjectId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+            newObjectId: '0000000000000000000000000000000000000000'
+            success: true
+            updateStatus: succeeded
+    deleted-blocked:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-blocked
+            oldObjectId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+            newObjectId: '0000000000000000000000000000000000000000'
+            success: true
+            updateStatus: succeeded
+    delete-stale:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 1
+          value:
+          - name: refs/heads/foundry/order-api-1.3-vanished
+            oldObjectId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+            newObjectId: '0000000000000000000000000000000000000000'
+            success: false
+            updateStatus: staleOldObjectId
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected-update:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected ref update
+    signin:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+  POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pushes:
+    order-api-push:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          pushId: 85
+          commits:
+          - commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+            comment: 'foundry: examples for Order API 1.3'
+            parents:
+            - 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+          refUpdates:
+          - repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+            name: refs/heads/foundry/order-api-1.3-7f3a9c2e
+            oldObjectId: 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+            newObjectId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    branch-moved:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF401028: The reference refs/heads/foundry/order-api-1.3-moved has already been updated by another client,
+            so you cannot update it. Please try again.'
+          typeName: Microsoft.TeamFoundation.Git.Server.GitException
+          typeKey: GitException
+          errorCode: 0
+          eventId: 3000
+          code: TF401028
+    policy-refused:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF402455: Pushes to this branch are not permitted; you must use a pull request to update this branch.'
+          typeName: Microsoft.TeamFoundation.Git.Server.GitException
+          typeKey: GitException
+          errorCode: 0
+          eventId: 3000
+          code: TF402455
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected-push:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected push
+    signin:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+  POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    order-api-pull-request:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          pullRequestId: 42
+          status: active
+          title: 'foundry: examples for Order API 1.3'
+          description: Exemples relus par Karim.
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          repository:
+            id: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+            name: order-api
+            webUrl: https://dev.azure.com/contoso/Payments/_git/order-api
+    active-pull-request:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF401179: An active pull request for the source and target branch already exists.'
+          typeName: Microsoft.TeamFoundation.Git.Server.GitException
+          typeKey: GitException
+          errorCode: 0
+          eventId: 3000
+          code: TF401179
+    branch-vanished:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          $id: '1'
+          innerException: null
+          message: 'TF401398: The pull request cannot be activated because the source and/or the target branch no longer exists,
+            or the requested refs are not branches'
+          typeName: Microsoft.TeamFoundation.Git.Server.GitException
+          typeKey: GitException
+          errorCode: 0
+          eventId: 3000
+          code: TF401398
+    unauthorized:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+    unexpected-pull-request:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected pull request
+    signin:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+      response:
+        status: '203'
+        mediaType: text/html
+        body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>

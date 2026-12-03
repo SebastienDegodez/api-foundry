@@ -30,6 +30,11 @@ public final class SharedMicrocks {
    private static final String JVM_OPTIONS = "-XX:AOTCache=/deployments/app.aot -Xms64m -Xmx512m"
          + " -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC";
    private static final long NATIVE_MEMORY = 768L * 1024 * 1024;
+   /**
+    * The largest artifact Microcks takes: GitHub's official description is 11 MB,
+    * above its default limit.
+    */
+   private static final String UPLOAD_LIMIT = "50MB";
 
    private final String endpoint;
    private final String containerId;
@@ -50,7 +55,9 @@ public final class SharedMicrocks {
 
    /** A Microcks on the JVM image, its heap capped. */
    public static MicrocksContainer jvm() {
-      return new MicrocksContainer(JVM_IMAGE).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS);
+      return new MicrocksContainer(JVM_IMAGE).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS)
+            .withEnv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UPLOAD_LIMIT)
+            .withEnv("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UPLOAD_LIMIT);
    }
 
    /** A Microcks on the native image, its memory capped. */
