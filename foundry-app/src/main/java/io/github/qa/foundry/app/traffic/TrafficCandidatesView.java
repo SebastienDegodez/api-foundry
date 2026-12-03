@@ -11,10 +11,11 @@ import java.util.List;
  */
 public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unreached) {
    /**
-    * One API: where its contract was read, whether it is common, how many
+    * One API: where its contract was read, whether its owner is unknown (not in a
+    * repository bound to the team space: shown, never proposed), how many
     * candidates on how many operations, how many incomplete.
     */
-   public record ApiCandidates(String apiName, String apiVersion, String source, boolean common, long candidates,
+   public record ApiCandidates(String apiName, String apiVersion, String source, boolean ownerUnknown, long candidates,
          long operations, long incomplete) {
    }
 
@@ -23,7 +24,7 @@ public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unrea
    }
 
    private static ApiCandidates api(ApiTrafficCandidates api) {
-      return new ApiCandidates(api.api().name().value(), api.api().version().value(), api.source(), api.common(),
+      return new ApiCandidates(api.api().name().value(), api.api().version().value(), api.source(), !api.owned(),
             api.examples().stream().count(), api.examples().stream().map(Example::operation).distinct().count(),
             api.examples().stream().filter(example -> !example.values().notes().isEmpty()).count());
    }

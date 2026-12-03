@@ -6,7 +6,8 @@ import io.vertx.core.http.HttpServerRequest;
 /**
  * An answer of the OTLP receiver: its status, and a short text for the
  * Collector's log, or the empty {@code ExportTraceServiceResponse} of an
- * accepted export.
+ * accepted export. An answer sent before the request was read whole closes the
+ * connection, so that the rest of it is never read.
  */
 record OtlpAnswer(int status, String text) {
    static final String RETRY_AFTER_SECONDS = "1";
@@ -27,6 +28,14 @@ record OtlpAnswer(int status, String text) {
       return new OtlpAnswer(404, "Foundry receives OTLP traces on POST /v1/traces");
    }
 
+   static OtlpAnswer timeout() {
+      return new OtlpAnswer(408, "The export did not arrive in time");
+   }
+
+   static OtlpAnswer lengthRequired() {
+      return new OtlpAnswer(411, "Foundry reads an export whose Content-Length is declared");
+   }
+
    static OtlpAnswer tooLarge() {
       return new OtlpAnswer(413, "The export is larger than Foundry reads");
    }
@@ -43,13 +52,12 @@ record OtlpAnswer(int status, String text) {
       return new OtlpAnswer(503, "Foundry could not keep the export: retry");
    }
 
-   /** The answer to a request whose body could not be read. */
-   static OtlpAnswer of(Throwable failure) {
-      return failure instanceof PayloadTooLarge ? tooLarge() : badRequest("The export could not be read");
-   }
-
    void send(HttpServerRequest request) {
-      var response = request.response().setStatusCode(status);
+      var response = request.response();
+      if (response.ended() || response.closed()) {
+         return;
+      }
+      response.setStatusCode(status);
       if (status == 429 || status == 503) {
          response.putHeader("Retry-After", RETRY_AFTER_SECONDS);
       }
@@ -57,8 +65,13 @@ record OtlpAnswer(int status, String text) {
          response.putHeader("Content-Type", "application/x-protobuf").end(Buffer.buffer());
          return;
       }
-      response.putHeader("Content-Type", "text/plain; charset=utf-8").end(text).onComplete(sent -> {
-         if (status == 413) {
+      boolean unread = !request.isEnded();
+      response.putHeader("Content-Type", "text/plain; charset=utf-8");
+      if (unread) {
+         response.putHeader("Connection", "close");
+      }
+      response.end(text).onComplete(sent -> {
+         if (unread) {
             request.connection().close();
          }
       });

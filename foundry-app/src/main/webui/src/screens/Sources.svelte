@@ -85,12 +85,15 @@
             <span class="api-cell"><span class="chip">REST</span><span class="api">{candidate.apiName}
               {candidate.apiVersion}</span></span>
             <span class="count">{candidatesText(label, candidate)}</span>
-            {#if candidate.common}
-              <span class="common" role="note">{label('ui.sources.common')}</span>
+            {#if candidate.ownerUnknown}
+              <span class="common owner-unknown" role="note"
+                title={label('ui.sources.ownerUnknownOf', `${candidate.apiName} ${candidate.apiVersion}`)}>
+                {label('ui.sources.ownerUnknown')}</span>
+            {:else}
+              <button type="button" class="primary" disabled={opening !== null}
+                aria-label={label('ui.sources.openCandidatesOf', `${candidate.apiName} ${candidate.apiVersion}`)}
+                onclick={() => open(candidate)}>{label('ui.sources.openCandidates')}</button>
             {/if}
-            <button type="button" class="primary" disabled={opening !== null}
-              aria-label={label('ui.sources.openCandidatesOf', `${candidate.apiName} ${candidate.apiVersion}`)}
-              onclick={() => open(candidate)}>{label('ui.sources.openCandidates')}</button>
           </li>
         {:else}
           <li class="empty">{label('ui.sources.noCandidate')}</li>

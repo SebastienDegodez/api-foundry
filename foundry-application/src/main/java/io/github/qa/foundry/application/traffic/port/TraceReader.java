@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.traffic.port;
 
 import io.github.qa.foundry.domain.traffic.Span;
+import java.io.InputStream;
 import java.util.List;
 
 /**
@@ -10,5 +11,9 @@ import java.util.List;
  * {@link TracesNotReadable}.
  */
 public interface TraceReader {
-   List<Span> spans(byte[] payload);
+   /**
+    * The spans of the export this stream holds, read as it comes: the caller
+    * bounds the stream (E2.1).
+    */
+   List<Span> spans(InputStream payload);
 }

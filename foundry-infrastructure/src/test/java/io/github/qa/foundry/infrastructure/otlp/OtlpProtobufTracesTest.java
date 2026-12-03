@@ -40,7 +40,7 @@ class OtlpProtobufTracesTest {
 
    @Test
    void theRecordedSessionGivesTwelveServerSpansAndThirtyDatabaseSpans() throws Exception {
-      List<Span> spans = reader.spans(PastrySession.payload());
+      List<Span> spans = spans(PastrySession.payload());
 
       Map<SpanKind, Long> kinds = spans.stream().collect(Collectors.groupingBy(Span::kind, Collectors.counting()));
       assertEquals(Map.of(SpanKind.SERVER, 12L, SpanKind.CLIENT, 30L), kinds);
@@ -77,7 +77,7 @@ class OtlpProtobufTracesTest {
                   attribute("nested", AnyValue.newBuilder().setKvlistValue(KeyValueList.getDefaultInstance()).build()))
             .addAttributes(attribute("url.path", AnyValue.newBuilder().setStringValue("/second").build())).build());
 
-      Exchange exchange = new Spans(reader.spans(request.toByteArray())).receive(BodyAttributes.standard()).exchanges()
+      Exchange exchange = new Spans(spans(request.toByteArray())).receive(BodyAttributes.standard()).exchanges()
             .stream().findFirst().orElseThrow();
 
       assertEquals("/pastry", exchange.request().line().target().path());
@@ -86,7 +86,7 @@ class OtlpProtobufTracesTest {
 
    @Test
    void readsEveryKindOfSpan() {
-      List<SpanKind> kinds = reader.spans(export(List.of(0, 1, 2, 3, 4, 5, 9))).stream().map(Span::kind).toList();
+      List<SpanKind> kinds = spans(export(List.of(0, 1, 2, 3, 4, 5, 9))).stream().map(Span::kind).toList();
 
       assertEquals(List.of(SpanKind.UNSPECIFIED, SpanKind.INTERNAL, SpanKind.SERVER, SpanKind.CLIENT, SpanKind.PRODUCER,
             SpanKind.CONSUMER, SpanKind.UNSPECIFIED), kinds);
@@ -94,8 +94,7 @@ class OtlpProtobufTracesTest {
 
    @Test
    void refusesWhatIsNotAnOtlpExport() {
-      assertThrows(TracesNotReadable.class,
-            () -> reader.spans("{\"resourceSpans\": []}".getBytes(StandardCharsets.UTF_8)));
+      assertThrows(TracesNotReadable.class, () -> spans("{\"resourceSpans\": []}".getBytes(StandardCharsets.UTF_8)));
    }
 
    @Test
@@ -108,7 +107,7 @@ class OtlpProtobufTracesTest {
             io.opentelemetry.proto.trace.v1.Span.newBuilder().addAttributes(attribute("deep", nested)).build())
             .toByteArray();
 
-      assertThrows(TracesNotReadable.class, () -> reader.spans(bomb));
+      assertThrows(TracesNotReadable.class, () -> spans(bomb));
    }
 
    private static ExportTraceServiceRequest export(io.opentelemetry.proto.trace.v1.Span span) {
@@ -128,6 +127,10 @@ class OtlpProtobufTracesTest {
    }
 
    /** The recorded session, read from the JSON encoding of OTLP. */
+   private List<Span> spans(byte[] payload) {
+      return reader.spans(new java.io.ByteArrayInputStream(payload));
+   }
+
    static final class PastrySession {
       private PastrySession() {
       }

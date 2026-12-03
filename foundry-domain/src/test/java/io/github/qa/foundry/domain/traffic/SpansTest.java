@@ -52,6 +52,19 @@ class SpansTest {
    }
 
    @Test
+   void headerNamesAreLowerCasedTheFirstInNameOrderKept() {
+      Map<String, String> attributes = new HashMap<>(READ);
+      attributes.putAll(Map.of("http.request.header.Accept", "text/plain", "http.request.header.accept",
+            "application/json", "http.request.header.X-Request-Id", "42"));
+
+      Exchange exchange = new Span(SpanKind.SERVER, new SpanAttributes(attributes)).exchange(BodyAttributes.standard())
+            .orElseThrow();
+
+      assertEquals(Map.of("accept", "text/plain", "x-request-id", "42"),
+            exchange.request().message().headers().values());
+   }
+
+   @Test
    void theExchangeKeepsQueryHeadersAndTheFirstBodyAttributeThatCarriesOne() {
       Map<String, String> attributes = new HashMap<>(READ);
       attributes.putAll(Map.of("url.query", "size=S", "http.request.header.accept", "application/json",
@@ -120,6 +133,7 @@ class SpansTest {
       assertEquals("fdy_••••••••3f2a", token.masked());
       assertEquals("fdy_••••••••3f2a", token.toString());
       assertEquals("••••••••3f2a", new TrafficToken("5b0e9c71d4a2e83f2a").masked());
+      assertEquals("••••••••cret", new TrafficToken("almost_the_whole_secret").masked());
    }
 
    @ParameterizedTest(name = "«{0}»")

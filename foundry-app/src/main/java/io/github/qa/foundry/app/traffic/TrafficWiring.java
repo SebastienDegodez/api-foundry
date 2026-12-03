@@ -8,6 +8,7 @@ import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandle
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
+import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHandler;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
 import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
@@ -49,14 +50,21 @@ public class TrafficWiring {
 
    @Produces
    @Singleton
-   ExchangeLog exchangeLog(@ConfigProperty(name = "foundry.traffic.receptions-per-team-space") int limit) {
-      return new InMemoryExchangeLog(limit);
+   ExchangeLog exchangeLog(@ConfigProperty(name = "foundry.traffic.receptions-per-team-space") int receptions,
+         @ConfigProperty(name = "foundry.traffic.characters-per-team-space") long characters) {
+      return new InMemoryExchangeLog(receptions, characters);
    }
 
    @Produces
    @Singleton
    TrafficClock trafficClock() {
       return new SystemTrafficClock();
+   }
+
+   @Produces
+   @Singleton
+   ForgetExpiredTrafficHandler forgetExpiredTraffic(TeamTrafficSettings settings, ExchangeLog log, TrafficClock clock) {
+      return new ForgetExpiredTrafficHandler(settings, log, clock);
    }
 
    @Produces

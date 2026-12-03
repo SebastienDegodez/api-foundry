@@ -1,8 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Optional;
@@ -31,8 +29,8 @@ public record OperationTemplate(OperationKey operation) {
 
    private static PathValues values(String[] template, String[] concrete) {
       SequencedMap<String, String> values = new LinkedHashMap<>();
-      IntStream.range(0, template.length).filter(index -> PARAMETER.matcher(template[index]).matches()).forEach(
-            index -> values.put(name(template[index]), URLDecoder.decode(concrete[index], StandardCharsets.UTF_8)));
+      IntStream.range(0, template.length).filter(index -> PARAMETER.matcher(template[index]).matches())
+            .forEach(index -> values.put(name(template[index]), PercentDecoding.segment(concrete[index])));
       return new PathValues(values);
    }
 

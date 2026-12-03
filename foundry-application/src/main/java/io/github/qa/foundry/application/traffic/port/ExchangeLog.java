@@ -4,6 +4,7 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
 import io.github.qa.foundry.domain.traffic.TrafficHistory;
 import java.time.Instant;
+import java.util.Set;
 
 /**
  * The traffic each team space received, append-only and kept apart per team
@@ -17,4 +18,7 @@ public interface ExchangeLog {
 
    /** Forgets the team space's receptions older than that moment (§11 Données). */
    void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept);
+
+   /** The team spaces it keeps traffic for. */
+   Set<TeamSpaceId> teamSpaces();
 }

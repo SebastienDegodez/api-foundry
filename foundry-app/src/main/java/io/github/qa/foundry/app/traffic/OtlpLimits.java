@@ -4,9 +4,15 @@ import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
 /**
- * The bounds of the OTLP receiver (E2.1, §11 Innocuité): its port and host, the
- * largest request it reads and how far a gzip request may inflate, and how many
- * exports it receives at once.
+ * The bounds of the OTLP receiver (E2.1, §11 Innocuité), sized for the chart's
+ * 512 MiB pod (a heap of 384 MiB): its port and host; the largest request it
+ * reads ({@code max-request-size}, a declared {@code Content-Length}) and how
+ * far one gzip request may inflate ({@code max-decompressed-size}, and no more
+ * than {@code max-inflation-ratio} times its size, at least 1 MiB); how many
+ * exports it reads at once and the bytes they may hold together
+ * ({@code in-flight-budget}, request and inflated bytes reserved before a byte
+ * is read, about three times that once parsed); how long a request may take to
+ * arrive whole ({@code read-timeout}) and how many connections it keeps open.
  */
 @ConfigMapping(prefix = "foundry.otlp.http")
 public interface OtlpLimits {
@@ -19,9 +25,21 @@ public interface OtlpLimits {
    @WithDefault("4194304")
    int maxRequestSize();
 
-   @WithDefault("16777216")
+   @WithDefault("8388608")
    int maxDecompressedSize();
+
+   @WithDefault("32")
+   int maxInflationRatio();
 
    @WithDefault("8")
    int concurrentExports();
+
+   @WithDefault("25165824")
+   long inFlightBudget();
+
+   @WithDefault("10")
+   int readTimeoutSeconds();
+
+   @WithDefault("64")
+   int maxConnections();
 }

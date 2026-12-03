@@ -12,6 +12,10 @@ import io.github.qa.foundry.domain.traffic.Span;
 import io.github.qa.foundry.domain.traffic.TrafficHistory;
 import io.github.qa.foundry.domain.traffic.TrafficSettings;
 import io.github.qa.foundry.domain.traffic.TrafficToken;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * In-memory doubles of the gateways of the OTLP reception: the administrator's
@@ -46,10 +51,10 @@ final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, Trace
    }
 
    /** A payload the trace reader reads as these spans. */
-   byte[] payload(List<Span> spans) {
+   InputStream payload(List<Span> spans) {
       String name = "export-" + payloads.size();
       payloads.put(name, List.copyOf(spans));
-      return name.getBytes(StandardCharsets.UTF_8);
+      return new ByteArrayInputStream(name.getBytes(StandardCharsets.UTF_8));
    }
 
    void travelTo(Instant moment) {
@@ -73,8 +78,8 @@ final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, Trace
    }
 
    @Override
-   public List<Span> spans(byte[] payload) {
-      return Optional.ofNullable(payloads.get(new String(payload, StandardCharsets.UTF_8)))
+   public List<Span> spans(InputStream payload) {
+      return Optional.ofNullable(payloads.get(name(payload)))
             .orElseThrow(() -> new TracesNotReadable(new IllegalArgumentException("unknown payload")));
    }
 
@@ -91,6 +96,19 @@ final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, Trace
    @Override
    public void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept) {
       log.getOrDefault(teamSpaceId, new ArrayList<>()).removeIf(traffic -> traffic.receivedAt().isBefore(oldestKept));
+   }
+
+   @Override
+   public Set<TeamSpaceId> teamSpaces() {
+      return Set.copyOf(log.keySet());
+   }
+
+   private static String name(InputStream payload) {
+      try {
+         return new String(payload.readAllBytes(), StandardCharsets.UTF_8);
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
    }
 
    @Override

@@ -75,6 +75,29 @@ class ObservedCallsTest {
       assertEquals(Technique.TRAFFIC, calls.candidatesFor(PASTRY).stream().findFirst().orElseThrow().technique());
    }
 
+   @ParameterizedTest(name = "{0} ? {1} → {2}")
+   @CsvSource(delimiter = '|', value = {"/pastry/50%|q=50%|name=\"50%\" q=\"50%\"",
+         "/pastry/%zz|q=%zz&r=%|name=\"%zz\" q=\"%zz\" r=\"%\"",
+         "/pastry/a+b|q=a+b&r=a%2Bb|name=\"a+b\" q=\"a b\" r=\"a+b\"",
+         "/pastry/caf%C3%A9%|q=%C3%28|name=\"café%\" q=\"%C3%28\""})
+   void aBadEscapeIsKeptAsObservedAndAPlusIsASpaceOnlyInTheQuery(String path, String query, String expected) {
+      Example candidate = calls(call("GET", path, query, Optional.of("{}"))).candidatesFor(PASTRY).stream().findFirst()
+            .orElseThrow();
+
+      assertEquals(expected, parameters(candidate));
+   }
+
+   @Test
+   void aContractReceivesAtMostAHundredCandidatesTheFirstReceived() {
+      ObservedCalls calls = new ObservedCalls(java.util.stream.IntStream.rangeClosed(1, 101)
+            .mapToObj(index -> call("GET", "/pastry/p" + index, "", Optional.of("{}"))).toList());
+
+      List<Example> candidates = calls.candidatesFor(PASTRY).stream().toList();
+
+      assertEquals(List.of(100, "name=\"p1\"", "name=\"p100\""),
+            List.of(candidates.size(), parameters(candidates.get(0)), parameters(candidates.get(99))));
+   }
+
    private static String parameters(Example example) {
       StringBuilder text = new StringBuilder();
       example.request().parameters()

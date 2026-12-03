@@ -2,6 +2,7 @@ package io.github.qa.foundry.infrastructure.otlp;
 
 import com.google.protobuf.CodedInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import io.github.qa.foundry.application.traffic.port.TraceReader;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.domain.traffic.Span;
@@ -24,19 +25,21 @@ import java.util.stream.Collectors;
  * array of scalars is joined with {@code ", "} (the HTTP header attributes),
  * any other nested value and the protocol's own identifiers are left out.
  * Refuses a payload that is not such an export, or nests deeper than
- * {@value #NESTING_LIMIT} levels, with {@link TracesNotReadable}.
+ * {@value #NESTING_LIMIT} levels, with {@link TracesNotReadable}. Reads the
+ * stream as it comes, without holding the whole export as bytes: the caller
+ * bounds the stream.
  */
 public final class OtlpProtobufTraces implements TraceReader {
    static final int NESTING_LIMIT = 32;
    private static final String JOINED = ", ";
 
    @Override
-   public List<Span> spans(byte[] payload) {
+   public List<Span> spans(InputStream payload) {
       return request(payload).getResourceSpansList().stream().flatMap(resource -> resource.getScopeSpansList().stream())
             .flatMap(scope -> scope.getSpansList().stream()).map(OtlpProtobufTraces::span).toList();
    }
 
-   private static ExportTraceServiceRequest request(byte[] payload) {
+   private static ExportTraceServiceRequest request(InputStream payload) {
       try {
          CodedInputStream input = CodedInputStream.newInstance(payload);
          input.setRecursionLimit(NESTING_LIMIT);

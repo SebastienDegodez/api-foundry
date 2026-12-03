@@ -12,6 +12,7 @@ import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamples;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
+import io.github.qa.foundry.application.design.command.TrafficApiOwnerUnknown;
 import io.github.qa.foundry.application.design.command.TrafficCandidatesNotFound;
 import io.github.qa.foundry.application.design.query.ApiTrafficCandidates;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidates;
@@ -29,6 +30,8 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContract
 import io.github.qa.foundry.application.traffic.api.ListObservedExchanges;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
 import io.github.qa.foundry.application.traffic.api.ObservedExchange;
+import io.github.qa.foundry.application.traffic.command.ForgetExpiredTraffic;
+import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHandler;
 import io.github.qa.foundry.application.traffic.command.IngestTraces;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
 import io.github.qa.foundry.application.traffic.command.ReceptionReport;
@@ -39,7 +42,6 @@ import io.github.qa.foundry.application.traffic.query.TrafficReceptionSummary;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.ProposalId;
-import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
@@ -87,6 +89,8 @@ public class TrafficReceptionSteps {
    private final InMemoryContracts contracts = new InMemoryContracts();
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
+   private final ForgetExpiredTrafficHandler forgetExpiredTraffic = new ForgetExpiredTrafficHandler(traffic, traffic,
+         traffic);
    private final IngestTracesHandler ingestTraces = new IngestTracesHandler(traffic, traffic, traffic, traffic,
          traffic);
    private final ListObservedExchangesHandler listObservedExchanges = new ListObservedExchangesHandler(traffic, traffic,
@@ -148,7 +152,7 @@ public class TrafficReceptionSteps {
 
    @When("un Collector exporte avec le jeton « {word} » une lecture de Millefeuille")
    public void aCollectorExportsWithAnUnknownToken(String token) {
-      byte[] payload = traffic.payload(List.of(ObservedSpans.millefeuilleRead()));
+      java.io.InputStream payload = traffic.payload(List.of(ObservedSpans.millefeuilleRead()));
       refusedExport = () -> ingestTraces.handle(new IngestTraces(token, payload));
    }
 
@@ -297,17 +301,31 @@ public class TrafficReceptionSteps {
             || content.contains(secret) || content.contains("4bf92f3577b34da6") || content.contains("/orders/42")));
    }
 
-   @Then("la proposition d'API Pastry 2.0 porte l'avertissement « API commune » pour API Pastry 2.0")
-   public void theProposalWarnsTheApiIsCommon() {
-      assertEquals(List.of(new ProposalNote("CommonApi", List.of("API Pastry", "2.0"))), proposal.notes());
-      assertTrue(openedCandidates.stream().allMatch(ApiTrafficCandidates::common));
+   @When("Karim tente d'ouvrir les candidats d'API Pastry 2.0")
+   public void karimTriesToOpenTheCandidates() {
+      openedCandidates = listTrafficCandidates.handle(new ListTrafficCandidates(PAYMENTS_TEAM)).apis();
+      refusedOpening = () -> proposeTrafficExamples
+            .handle(new ProposeTrafficExamples("traffic-api-pastry", PAYMENTS_TEAM, API_PASTRY));
+   }
+
+   @Then("Order API 1.3 et API Pastry 2.0 ont des candidats, leur propriétaire inconnu")
+   public void bothApisHaveCandidatesOfUnknownOwner() {
+      assertEquals(List.of(List.of(ApiIdentity.of("Order API", "1.3"), false), List.of(API_PASTRY, false)),
+            openedCandidates.stream().map(candidates -> List.<Object>of(candidates.api(), candidates.owned()))
+                  .toList());
+   }
+
+   @Then("l'ouverture est refusée : le propriétaire d'API Pastry 2.0 est inconnu")
+   public void theOpeningIsRefusedOwnerUnknown() {
+      TrafficApiOwnerUnknown refusal = assertThrows(TrafficApiOwnerUnknown.class, refusedOpening::run);
+      assertEquals(API_PASTRY, refusal.api());
    }
 
    @Then("seule API Pastry 2.0 a des candidats, lue dans le fichier « {word} » du dépôt de payments-team")
    public void onlyApiPastryHasCandidatesReadFromTheRepository(String file) {
-      assertEquals(List.of(List.of(API_PASTRY, "git", file, false)),
+      assertEquals(List.of(List.of(API_PASTRY, "git", file, true)),
             openedCandidates.stream().map(candidates -> List.<Object>of(candidates.api(), candidates.source(),
-                  candidates.contract().name(), candidates.common())).toList());
+                  candidates.contract().name(), candidates.owned())).toList());
    }
 
    @Then("la proposition d'API Pastry 2.0 ne porte aucun avertissement")
@@ -320,6 +338,17 @@ public class TrafficReceptionSteps {
       assertEquals(12, traffic.history(PAYMENTS_TEAM).exchanges().count());
       assertEquals(Optional.of(InMemoryTraffic.NOW), traffic.history(PAYMENTS_TEAM)
             .keptSince(InMemoryTraffic.NOW.minus(Duration.ofDays(days + 1L))).lastReceivedAt());
+   }
+
+   @When("Foundry oublie le trafic expiré, sans nouvel export")
+   public void foundryForgetsExpiredTraffic() {
+      forgetExpiredTraffic.handle(new ForgetExpiredTraffic());
+   }
+
+   @Then("le journal de payments-team ne garde que les {int} lectures d'hier")
+   public void theLogKeepsOnlyYesterday(int reads) {
+      assertEquals(List.of(reads, 1),
+            List.of(traffic.history(PAYMENTS_TEAM).exchanges().count(), traffic.teamSpaces().size()));
    }
 
    @Then("l'export est refusé pour jeton inconnu")

@@ -10,6 +10,7 @@ public record TrafficToken(String value) {
    private static final int LEAST_LENGTH = 16;
    private static final int SHOWN_END = 4;
    private static final String HIDDEN = "••••••••";
+   private static final String PREFIX = "fdy_";
 
    public TrafficToken {
       if (value == null || value.length() < LEAST_LENGTH || value.chars().anyMatch(Character::isWhitespace)) {
@@ -18,11 +19,12 @@ public record TrafficToken(String value) {
    }
 
    /**
-    * The token as a person may see it: its prefix up to its first {@code _}, then
-    * hidden characters and its last four ({@code fdy_••••••••3f2a}).
+    * The token as a person may see it: Foundry's prefix {@code fdy_} when it has
+    * it, then hidden characters and its last four ({@code fdy_••••••••3f2a});
+    * nothing else of it, whatever it holds ({@code ••••••••3f2a}).
     */
    public String masked() {
-      return value.substring(0, value.indexOf('_') + 1) + HIDDEN + value.substring(value.length() - SHOWN_END);
+      return (value.startsWith(PREFIX) ? PREFIX : "") + HIDDEN + value.substring(value.length() - SHOWN_END);
    }
 
    @Override

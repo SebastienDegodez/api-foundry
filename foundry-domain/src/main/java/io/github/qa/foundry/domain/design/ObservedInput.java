@@ -1,7 +1,5 @@
 package io.github.qa.foundry.domain.design;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Optional;
@@ -15,7 +13,10 @@ public record ObservedInput(String query, Optional<ObservedBody> body) {
    private static final String PAIRS = "&";
    private static final String EQUALS = "=";
 
-   /** Its query parameters by name, decoded, each written as a JSON string. */
+   /**
+    * Its query parameters by name, decoded leniently ({@code +} a space, a bad
+    * escape kept as written), each written as a JSON string.
+    */
    SequencedMap<String, ExampleValue> queryParameters() {
       SequencedMap<String, ExampleValue> parameters = new LinkedHashMap<>();
       Arrays.stream(query.split(PAIRS)).filter(pair -> !pair.isEmpty()).map(pair -> pair.split(EQUALS, 2))
@@ -25,6 +26,6 @@ public record ObservedInput(String query, Optional<ObservedBody> body) {
    }
 
    private static String decoded(String text) {
-      return URLDecoder.decode(text, StandardCharsets.UTF_8);
+      return PercentDecoding.query(text);
    }
 }

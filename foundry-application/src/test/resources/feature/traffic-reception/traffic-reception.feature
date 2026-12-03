@@ -50,15 +50,16 @@ Feature: Transformer un trafic OTLP en exemples candidats
     And aucun fichier proposé ne contient « authorization » ni « secret-of-karim »
 
   @ownership
-  Scenario: S5_Une API que seul Microcks connaît est proposée comme API commune
+  Scenario: S5_Une API hors des dépôts liés à l'équipe a un propriétaire inconnu : ses candidats sont montrés, jamais proposés
     Given Order API 1.3, avec « GET /orders/{id} », importée dans Microcks
     And API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », importée seulement dans Microcks
     And payments-team a reçu ces échanges, chacun avec l'en-tête de requête « authorization: Bearer secret-of-karim » :
       | requête                  | statut | corps de réponse                    |
       | GET /orders/42           | 200    | {"id":42}                           |
       | GET /pastry/Millefeuille | 200    | {"name":"Millefeuille","price":4.5} |
-    When Karim ouvre les candidats d'API Pastry 2.0
-    Then la proposition d'API Pastry 2.0 porte l'avertissement « API commune » pour API Pastry 2.0
+    When Karim tente d'ouvrir les candidats d'API Pastry 2.0
+    Then Order API 1.3 et API Pastry 2.0 ont des candidats, leur propriétaire inconnu
+    And l'ouverture est refusée : le propriétaire d'API Pastry 2.0 est inconnu
 
   @ownership
   Scenario: S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement
@@ -97,3 +98,10 @@ Feature: Transformer un trafic OTLP en exemples candidats
     Then payments-team voit 12 échanges
     And le rapport de réception de payments-team compte 12 échanges, 30 spans ignorés et une rétention de 7 jours
     And le journal de payments-team ne garde plus les lectures d'il y a 8 jours
+
+  @retention
+  Scenario: S10_Le trafic expiré est oublié même sans nouvel export
+    Given payments-team a reçu 3 lectures de Millefeuille il y a 8 jours
+    And payments-team a reçu 2 lectures de Millefeuille il y a 1 jours
+    When Foundry oublie le trafic expiré, sans nouvel export
+    Then le journal de payments-team ne garde que les 2 lectures d'hier

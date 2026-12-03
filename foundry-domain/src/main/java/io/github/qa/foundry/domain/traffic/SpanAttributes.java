@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.traffic;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -51,10 +52,16 @@ public final class SpanAttributes {
             body.stream().flatMap(name -> value(name).stream()).findFirst().map(MessageBody::new));
    }
 
+   /**
+    * The headers of one side by lower-case name; two attributes that differ only
+    * by case keep the value of the first in name order ({@code Accept} before
+    * {@code accept}).
+    */
    private Headers headers(String prefix) {
-      return new Headers(new TreeMap<>(
-            attributes.entrySet().stream().filter(attribute -> attribute.getKey().startsWith(prefix)).collect(
-                  Collectors.toMap(attribute -> attribute.getKey().substring(prefix.length()), Map.Entry::getValue))));
+      return new Headers(attributes.entrySet().stream().filter(attribute -> attribute.getKey().startsWith(prefix))
+            .sorted(Map.Entry.comparingByKey()).collect(
+                  Collectors.toMap(attribute -> attribute.getKey().substring(prefix.length()).toLowerCase(Locale.ROOT),
+                        Map.Entry::getValue, (first, second) -> first, TreeMap::new)));
    }
 
    private Optional<String> value(String name) {
