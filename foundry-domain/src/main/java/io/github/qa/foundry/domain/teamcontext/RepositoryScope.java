@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.teamcontext;
 
 import io.github.qa.foundry.domain.shared.Forge;
-import io.github.qa.foundry.domain.shared.GitNames;
 import io.github.qa.foundry.domain.shared.RepositoryName;
 import java.util.Locale;
 
@@ -12,20 +11,24 @@ import java.util.Locale;
  * ({@code payments/*}, an Azure DevOps organization {@code contoso/*} or
  * project {@code contoso/Payments/*}). Refused with
  * {@code RepositoryLocationInvalid} unless the repository, or the prefix, is
- * made of git names. Kept as its forge compares names: on GitHub, in lower
- * case. Both forges name repositories regardless of case, so a scope covers a
- * repository of its forge whatever their case: {@code Payments/*} covers
- * {@code payments/order-api}, {@code Contoso/*} covers
- * {@code contoso/Payments/order-api}. It never covers a repository of another
- * forge, whatever its segments.
+ * made of git names, as many as its forge names a repository by (a prefix:
+ * fewer, so never {@code owner/name/*} on GitHub nor
+ * {@code organization/project} without {@code /*} on Azure DevOps). Kept as its
+ * forge compares names: on GitHub, in lower case. Both forges name repositories
+ * regardless of case, so a scope covers a repository of its forge whatever
+ * their case: {@code Payments/*} covers {@code payments/order-api},
+ * {@code Contoso/*} covers {@code contoso/Payments/order-api}. It never covers
+ * a repository of another forge, whatever its segments.
  */
 public record RepositoryScope(Forge forge, String pattern) {
    private static final String EVERY = "/*";
 
    public RepositoryScope {
       String named = String.valueOf(pattern);
-      GitNames.segments(named.endsWith(EVERY) ? named.substring(0, named.length() - EVERY.length()) : named, 1);
-      pattern = forge.normalized(named);
+      if (named.endsWith(EVERY)) {
+         forge.requirePrefix(named.substring(0, named.length() - EVERY.length()));
+      }
+      pattern = named.endsWith(EVERY) ? forge.normalized(named) : new RepositoryName(forge, named).value();
    }
 
    /** Whether this repository is one of the scope's, whatever their case. */

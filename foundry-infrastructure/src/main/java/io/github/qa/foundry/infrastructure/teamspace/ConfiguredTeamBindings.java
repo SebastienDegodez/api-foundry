@@ -3,6 +3,7 @@ package io.github.qa.foundry.infrastructure.teamspace;
 import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
 import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.BoundRepositories;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
@@ -23,8 +24,10 @@ import java.util.stream.Stream;
  * {@code <team space>=<organization>/*},
  * {@code <team space>=<organization>/<project>/*} or
  * {@code <team space>=<organization>/<project>/<repository>} entries,
- * {@code claims-team=contoso/Claims/*}. A malformed entry stops the start,
- * naming its setting; a team space without entry is bound to nothing.
+ * {@code claims-team=contoso/Claims/*}. A malformed entry (no team space, no
+ * git names, or as many segments as its forge does not name a repository by)
+ * stops the start, naming its setting; a team space without entry is bound to
+ * nothing.
  */
 public final class ConfiguredTeamBindings implements TeamBindings, InstanceBindings {
    private final List<TeamBinding> entries;
@@ -62,12 +65,22 @@ public final class ConfiguredTeamBindings implements TeamBindings, InstanceBindi
    private static TeamBinding binding(String entry, Forge forge) {
       int equals = entry.indexOf('=');
       if (equals <= 0) {
-         throw new IllegalArgumentException(forge == Forge.GITHUB
-               ? "foundry.github.team-bindings: each entry is <team space>=<owner>/* or <owner>/<repository>: " + entry
-               : "foundry.azure-devops.team-bindings: each entry is <team space>=<organization>/*, "
-                     + "<organization>/<project>/* or <organization>/<project>/<repository>: " + entry);
+         throw malformed(entry, forge, null);
       }
-      return new TeamBinding(new TeamSpaceId(entry.substring(0, equals).trim()),
-            new RepositoryScope(forge, entry.substring(equals + 1).trim()));
+      try {
+         return new TeamBinding(new TeamSpaceId(entry.substring(0, equals).trim()),
+               new RepositoryScope(forge, entry.substring(equals + 1).trim()));
+      } catch (RepositoryLocationInvalid invalid) {
+         throw malformed(entry, forge, invalid);
+      }
+   }
+
+   /** A malformed entry, naming its setting and the forms it takes. */
+   private static IllegalArgumentException malformed(String entry, Forge forge, RuntimeException cause) {
+      return new IllegalArgumentException(forge == Forge.GITHUB
+            ? "foundry.github.team-bindings: each entry is <team space>=<owner>/* or <owner>/<repository>: " + entry
+            : "foundry.azure-devops.team-bindings: each entry is <team space>=<organization>/*, "
+                  + "<organization>/<project>/* or <organization>/<project>/<repository>: " + entry,
+            cause);
    }
 }

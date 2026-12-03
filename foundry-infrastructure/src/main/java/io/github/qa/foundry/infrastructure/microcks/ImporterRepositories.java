@@ -4,11 +4,14 @@ import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 import io.github.qa.foundry.domain.shared.RepositoryName;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The GitHub repository a Microcks importer reads its artifact from, told from
@@ -21,9 +24,13 @@ import java.util.Optional;
  * of its web host ({@code /owner/name/...}, {@code /raw/owner/name/...}); the
  * Azure DevOps repository of an Azure DevOps file
  * ({@link AzureDevOpsImporterRepositories}). Hosts are read in lower case,
- * {@code www.} dropped, the scheme's default port written or not. Each URL
- * names a repository of its own forge only. Any other URL (GitLab, a plain HTTP
- * server) names no repository Foundry knows: the API is common.
+ * {@code www.} dropped, the scheme's default port written or not. The path is
+ * normalized first, as the forge resolves it when Microcks fetches the file: a
+ * {@code .} or {@code ..} segment left over, written or percent-encoded, names
+ * no repository; each segment is percent-decoded apart, so an encoded {@code /}
+ * stays inside its segment (and is no git name). Each URL names a repository of
+ * its own forge only. Any other URL (GitLab, a plain HTTP server) names no
+ * repository Foundry knows: the API is common.
  */
 public final class ImporterRepositories {
    private static final String GITHUB_COM = "github.com";
@@ -33,6 +40,7 @@ public final class ImporterRepositories {
    private static final String REPOS = "repos";
    private static final String RAW = "raw";
    private static final String GIT = ".git";
+   private static final Set<String> DOT_SEGMENTS = Set.of(".", "..");
 
    private final URI api;
    private final AzureDevOpsImporterRepositories azureDevOps;
@@ -50,9 +58,9 @@ public final class ImporterRepositories {
    /** The repository of this importer URL; empty for any other URL. */
    public Optional<RepositoryName> of(String repositoryUrl) {
       try {
-         URI url = URI.create(repositoryUrl.strip());
+         URI url = URI.create(repositoryUrl.strip()).normalize();
          String host = host(url);
-         List<String> segments = segments(String.valueOf(url.getPath()));
+         List<String> segments = segments(url);
          if (host.equals(GITHUB_COM) || host.equals(RAW_GITHUB)) {
             return repository(segments, 0);
          }
@@ -60,8 +68,9 @@ public final class ImporterRepositories {
          if (onAzureDevOps.isPresent()) {
             return onAzureDevOps;
          }
-         if (underApi(url)) {
-            return apiRepository(segments(url.getPath().substring(apiPath().length())));
+         Optional<List<String>> underApi = sameHost(url) ? under(segments, segments(api)) : Optional.empty();
+         if (underApi.isPresent()) {
+            return apiRepository(underApi.get());
          }
          if (onEnterpriseWeb(url)) {
             return repository(segments, segments.getFirst().equals(RAW) ? 1 : 0);
@@ -72,8 +81,22 @@ public final class ImporterRepositories {
       }
    }
 
-   private boolean underApi(URI url) {
-      return sameHost(url) && String.valueOf(url.getPath()).startsWith(apiPath() + "/");
+   /**
+    * Why this importer URL names no repository, for a person: never the URL
+    * itself, which may carry a token, only its host.
+    */
+   public String unnamedReason(String repositoryUrl) {
+      try {
+         URI url = URI.create(repositoryUrl.strip());
+         String host = host(url);
+         boolean forge = host.equals(GITHUB_COM) || host.equals(RAW_GITHUB) || sameHost(url) || azureDevOps.hosts(url);
+         return forge
+               ? "its path on " + host + " names no repository Foundry can bind (a . or .. segment, an encoded /, "
+                     + "a repository id, a name with a space or another character git refuses)"
+               : "its host " + host + " is neither GitHub nor Azure DevOps";
+      } catch (IllegalArgumentException unreadable) {
+         return "its URL is not readable";
+      }
    }
 
    private boolean onEnterpriseWeb(URI url) {
@@ -120,7 +143,23 @@ public final class ImporterRepositories {
             segments.get(first) + "/" + (name.endsWith(GIT) ? name.substring(0, name.length() - GIT.length()) : name)));
    }
 
-   static List<String> segments(String path) {
-      return Arrays.stream(path.split("/")).filter(segment -> !segment.isEmpty()).toList();
+   /**
+    * The segments of this URL's path, each percent-decoded apart; refused with
+    * {@link IllegalArgumentException} when one is {@code .} or {@code ..}.
+    */
+   static List<String> segments(URI url) {
+      List<String> segments = Arrays.stream(String.valueOf(url.getRawPath()).split("/"))
+            .filter(segment -> !segment.isEmpty())
+            .map(segment -> URLDecoder.decode(segment.replace("+", "%2B"), StandardCharsets.UTF_8)).toList();
+      if (segments.stream().anyMatch(DOT_SEGMENTS::contains)) {
+         throw new IllegalArgumentException("a dot segment in the path");
+      }
+      return segments;
+   }
+
+   /** The segments after this base, when they start with it and go further. */
+   static Optional<List<String>> under(List<String> segments, List<String> base) {
+      return Optional.of(segments).filter(all -> all.size() > base.size() && all.subList(0, base.size()).equals(base))
+            .map(all -> all.subList(base.size(), all.size()));
    }
 }

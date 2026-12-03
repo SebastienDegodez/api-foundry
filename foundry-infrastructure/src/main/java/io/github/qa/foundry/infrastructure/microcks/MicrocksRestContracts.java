@@ -17,6 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 import java.util.stream.StreamSupport;
 
@@ -32,6 +34,7 @@ import java.util.stream.StreamSupport;
  * {@code metadata.labels}, as {@code key=value} (API ownership rule).
  */
 public final class MicrocksRestContracts implements MicrocksContracts {
+   private static final System.Logger LOG = System.getLogger(MicrocksRestContracts.class.getName());
    private static final int PAGE_SIZE = 100;
    private static final String REST = "REST";
    private static final String OPEN_API = "OPEN_API_SPEC";
@@ -40,6 +43,7 @@ public final class MicrocksRestContracts implements MicrocksContracts {
 
    private final MicrocksReads reads;
    private final ImporterRepositories repositories;
+   private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
    public MicrocksRestContracts(URI microcks, Duration timeout, MicrocksServiceAccount serviceAccount) {
       this(microcks, timeout, serviceAccount, new ImporterRepositories(GITHUB_API, AZURE_DEVOPS));
@@ -94,12 +98,27 @@ public final class MicrocksRestContracts implements MicrocksContracts {
       Map<ApiIdentity, List<RepositoryName>> inactive = new LinkedHashMap<>();
       all(number -> "/api/jobs?page=" + number + "&size=" + PAGE_SIZE).stream()
             .filter(job -> job.path("mainArtifact").asBoolean(true))
-            .forEach(job -> repositories.of(job.path("repositoryUrl").asText())
-                  .ifPresent(repository -> elements(job.path("serviceRefs"))
-                        .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
-                              .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
+            .forEach(job -> named(job).ifPresent(repository -> elements(job.path("serviceRefs"))
+                  .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
+                        .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
       inactive.forEach(active::putIfAbsent);
       return active;
+   }
+
+   /**
+    * The repository this importer job names; when it names none, a warning once
+    * per importer (its name and why, never its URL), since its APIs are then
+    * common.
+    */
+   private Optional<RepositoryName> named(JsonNode job) {
+      String url = job.path("repositoryUrl").asText();
+      Optional<RepositoryName> named = repositories.of(url);
+      String importer = job.path("name").asText();
+      if (named.isEmpty() && !url.isBlank() && warned.add(job.path("id").asText(importer) + "\n" + url)) {
+         LOG.log(System.Logger.Level.WARNING, "The Microcks importer " + importer + " names no repository: "
+               + repositories.unnamedReason(url) + ". The APIs it imports are common (API ownership rule).");
+      }
+      return named;
    }
 
    private List<JsonNode> all(IntFunction<String> pages) {

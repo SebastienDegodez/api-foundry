@@ -1,6 +1,8 @@
 package io.github.qa.foundry.infrastructure.microcks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryName;
@@ -8,6 +10,7 @@ import java.net.URI;
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The repository a Microcks importer reads, told from its URL (API ownership
@@ -95,6 +98,66 @@ class ImporterRepositoriesTest {
          "https://dev.azure.com/payments/order-api/_git/order-api, AZURE_DEVOPS, payments/order-api/order-api"})
    void eachUrlNamesARepositoryOfItsOwnForge(String url, Forge forge, String repository) {
       assertEquals(Optional.of(new RepositoryName(forge, repository)), GITHUB_COM.of(url));
+   }
+
+   // The forge resolves . and .. when Microcks fetches the file: a team must
+   // not name its own repository in a URL that fetches another team's file.
+   // Each segment is decoded apart, so an encoded / stays in one segment
+   @ParameterizedTest
+   @ValueSource(strings = {
+         "https://dev.azure.com/a-org/p/_apis/git/repositories/r/../../../../../contoso/Payments/_apis/git/repositories/order-api/items?path=/openapi.yaml",
+         "https://dev.azure.com/a-org/p/_git/r/%2E%2E/%2E%2E/%2E%2E/%2E%2E/contoso/Payments/_git/order-api",
+         "https://dev.azure.com/../a-org/p/_git/r", "https://dev.azure.com/contoso/Payments/_git/order%2Fapi",
+         "https://dev.azure.com/contoso%2FPayments/x/_git/order-api",
+         "https://contoso.visualstudio.com/Payments/_git/r/../../../../Other/_git/order-api",
+         "https://raw.githubusercontent.com/a-team/r/../../../payments/order-api/main/openapi.yaml",
+         "https://github.com/a-team/%2E%2E/payments/order-api/raw/main/openapi.yaml",
+         "https://github.com/../a-team/r/raw/main/openapi.yaml",
+         "https://api.github.com/repos/a-team/r/contents/../../../../../repos/payments/order-api/contents/openapi.yaml",
+         "https://github.com/payments%2Forder-api/x/raw/main/openapi.yaml",
+         "https://github.com/payments/order%2Fapi/raw/main/openapi.yaml"})
+   void aDotSegmentOrAnEncodedSlashNamesNoRepository(String url) {
+      assertEquals(Optional.empty(), GITHUB_COM.of(url));
+      assertEquals(Optional.empty(), AZURE_DEVOPS_SERVER.of(url));
+   }
+
+   // A dot segment that normalization resolves for good leaves the repository
+   // the forge fetches from, whatever the URL starts with
+   @ParameterizedTest
+   @CsvSource({
+         "https://dev.azure.com/a-org/p/_git/r/./../../../../contoso/Payments/_git/order-api?path=/openapi.yaml, AZURE_DEVOPS, contoso/Payments/order-api",
+         "https://raw.githubusercontent.com/a-team/r/../../payments/order-api/main/openapi.yaml, GITHUB, payments/order-api",
+         "https://dev.azure.com/contoso/Payments/./_git/other/../order-api?path=/openapi.yaml, AZURE_DEVOPS, contoso/Payments/order-api",
+         "https://github.com/payments/./order-api/raw/main/openapi.yaml, GITHUB, payments/order-api",
+         "https://github.example/api/v3/repos/x/../payments/order-api/contents/openapi.yaml, GITHUB, payments/order-api"})
+   void aResolvedPathNamesTheRepositoryTheForgeFetches(String url, Forge forge, String repository) {
+      assertEquals(Optional.of(new RepositoryName(forge, repository)), ENTERPRISE.of(url));
+   }
+
+   // A repository given by its id says nothing of who holds it: with an
+   // organization bound to a team, it would give that team any repository
+   @ParameterizedTest
+   @ValueSource(strings = {
+         "https://dev.azure.com/contoso/Payments/_apis/git/repositories/3411ebc1-d5aa-464f-9615-0b527bc66719/items?path=/openapi.yaml",
+         "https://dev.azure.com/contoso/Payments/_git/3411EBC1-D5AA-464F-9615-0B527BC66719"})
+   void aRepositoryGivenByItsIdNamesNone(String url) {
+      assertEquals(Optional.empty(), GITHUB_COM.of(url));
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {
+         "https://gitlab.com/payments/order-api/-/raw/main/openapi.yaml?private_token=secret | its host gitlab.com is neither GitHub nor Azure DevOps",
+         "https://dev.azure.com/contoso/Payments%20Team/_git/order-api?token=secret | its path on dev.azure.com names no repository",
+         "https://raw.githubusercontent.com/a/../../b | its path on raw.githubusercontent.com names no repository",
+         "https://api.github.com/users/payments | its path on api.github.com names no repository",
+         "https://tfs.example.com/tfs/C/P/_git/r%20x | its path on tfs.example.com names no repository",
+         "https://contoso.visualstudio.com/P/_git/r%20x | its path on contoso.visualstudio.com names no repository",
+         "not a url at all | its URL is not readable"})
+   void saysWhyAnImporterNamesNoRepositoryWithoutItsUrl(String url, String reason) {
+      String said = AZURE_DEVOPS_SERVER.unnamedReason(url);
+
+      assertTrue(said.startsWith(reason), said);
+      assertFalse(said.contains("secret"), said);
    }
 
    @ParameterizedTest

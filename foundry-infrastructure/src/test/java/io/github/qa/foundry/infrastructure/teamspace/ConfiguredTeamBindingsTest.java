@@ -3,6 +3,7 @@ package io.github.qa.foundry.infrastructure.teamspace;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import io.github.qa.foundry.domain.shared.ApiOwner;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -55,9 +56,14 @@ class ConfiguredTeamBindingsTest {
    }
 
    @ParameterizedTest
-   @ValueSource(strings = {"payments-team=*", "payments-team=../*", "payments-team="})
-   void anEntryWhoseScopeIsNotGitNamesStopsTheStart(String entry) {
-      assertThrows(RepositoryLocationInvalid.class, () -> new ConfiguredTeamBindings(List.of(entry)));
+   @ValueSource(strings = {"payments-team=*", "payments-team=../*", "payments-team=",
+         "payments-team=payments/order-api/extra", "payments-team=payments"})
+   void anEntryWhoseScopeIsNotAGitHubScopeStopsTheStartNamingItsSetting(String entry) {
+      IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
+            () -> new ConfiguredTeamBindings(List.of(entry)));
+
+      assertTrue(refusal.getMessage().startsWith("foundry.github.team-bindings"), refusal.getMessage());
+      assertInstanceOf(RepositoryLocationInvalid.class, refusal.getCause());
    }
 
    // The administrator binds Azure DevOps repositories apart
@@ -83,8 +89,17 @@ class ConfiguredTeamBindingsTest {
             () -> new ConfiguredTeamBindings(List.of(), List.of("contoso/*")));
 
       assertTrue(refusal.getMessage().startsWith("foundry.azure-devops.team-bindings"), refusal.getMessage());
-      assertThrows(RepositoryLocationInvalid.class,
-            () -> new ConfiguredTeamBindings(List.of(), List.of("claims-team=contoso/../*")));
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"claims-team=contoso/../*", "claims-team=contoso/Claims", "claims-team=contoso",
+         "claims-team=contoso/Claims/claims-api/*"})
+   void anEntryWhoseScopeIsNotAnAzureDevOpsScopeStopsTheStartNamingItsSetting(String entry) {
+      IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
+            () -> new ConfiguredTeamBindings(List.of(), List.of(entry)));
+
+      assertTrue(refusal.getMessage().startsWith("foundry.azure-devops.team-bindings"), refusal.getMessage());
+      assertInstanceOf(RepositoryLocationInvalid.class, refusal.getCause());
    }
 
    private static RepositoryName azureDevOps(String repository) {

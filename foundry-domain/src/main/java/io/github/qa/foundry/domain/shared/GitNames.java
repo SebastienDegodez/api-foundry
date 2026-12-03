@@ -33,6 +33,14 @@ public final class GitNames {
       named(text, segments -> segments == count);
    }
 
+   /**
+    * Refuses, with {@link RepositoryLocationInvalid}, a text that is not between
+    * that least and that most segments of git names.
+    */
+   public static void between(String text, int least, int most) {
+      named(text, count -> count >= least && count <= most);
+   }
+
    private static void named(String text, IntPredicate counted) {
       String[] segments = String.valueOf(text).split("/", -1);
       boolean named = text != null && counted.test(segments.length)

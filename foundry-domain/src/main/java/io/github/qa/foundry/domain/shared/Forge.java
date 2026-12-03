@@ -53,6 +53,16 @@ public enum Forge {
       return this == GITHUB ? String.valueOf(name).toLowerCase(Locale.ROOT) : name;
    }
 
+   /**
+    * Refuses, with {@link RepositoryLocationInvalid}, a text that is not the start
+    * of this forge's repository names: at least one segment, fewer than a
+    * repository has ({@code owner} on GitHub; {@code organization} or
+    * {@code organization/project} on Azure DevOps).
+    */
+   public void requirePrefix(String text) {
+      GitNames.between(text, 1, segments - 1);
+   }
+
    int segments() {
       return segments;
    }

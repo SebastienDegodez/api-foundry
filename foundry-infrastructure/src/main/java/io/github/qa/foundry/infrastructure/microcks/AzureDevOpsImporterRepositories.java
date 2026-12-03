@@ -5,6 +5,7 @@ import io.github.qa.foundry.domain.shared.RepositoryName;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -20,9 +21,11 @@ import java.util.stream.Stream;
  * ({@code foundry.azure-devops.url}, {@code https://server/tfs}:
  * {@code /tfs/collection/project/_git/name}, the collection read as the
  * organization). Names are percent-decoded; a name that is not a git name (a
- * project with a space) names no repository. A repository given by its id, or
- * by the short form {@code /organization/_git/name}, names no repository
- * either: the API is common.
+ * project with a space) names no repository. A repository given by its id (a
+ * UUID, which says nothing of the organization or project holding it), or by
+ * the short form {@code /organization/_git/name}, names no repository either:
+ * the API is common. The path is normalized and checked as
+ * {@link ImporterRepositories} says.
  */
 final class AzureDevOpsImporterRepositories {
    private static final String DEV_AZURE = "dev.azure.com";
@@ -30,6 +33,8 @@ final class AzureDevOpsImporterRepositories {
    private static final String DEFAULT_COLLECTION = "DefaultCollection";
    private static final String GIT = "_git";
    private static final List<String> API = List.of("_apis", "git", "repositories");
+   private static final Pattern UUID = Pattern
+         .compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
    private final URI server;
 
@@ -40,7 +45,7 @@ final class AzureDevOpsImporterRepositories {
    /** The repository of this importer URL; empty for any other URL. */
    Optional<RepositoryName> of(URI url) {
       String host = ImporterRepositories.host(url);
-      List<String> segments = ImporterRepositories.segments(String.valueOf(url.getPath()));
+      List<String> segments = ImporterRepositories.segments(url);
       if (host.equals(DEV_AZURE)) {
          return repository(segments);
       }
@@ -48,21 +53,19 @@ final class AzureDevOpsImporterRepositories {
          return repository(Stream.concat(Stream.of(host.substring(0, host.length() - VISUAL_STUDIO.length())),
                segments.stream().dropWhile(DEFAULT_COLLECTION::equalsIgnoreCase)).toList());
       }
-      if (underServer(url)) {
-         return repository(ImporterRepositories.segments(url.getPath().substring(serverPath().length())));
-      }
-      return Optional.empty();
+      return onServer(url).flatMap(onIt -> ImporterRepositories.under(segments, ImporterRepositories.segments(server)))
+            .flatMap(AzureDevOpsImporterRepositories::repository);
    }
 
-   private boolean underServer(URI url) {
-      return ImporterRepositories.host(url).equals(ImporterRepositories.host(server))
-            && ImporterRepositories.port(url) == ImporterRepositories.port(server)
-            && String.valueOf(url.getPath()).startsWith(serverPath() + "/");
+   /** Whether this URL is on a host of Azure DevOps Foundry reads. */
+   boolean hosts(URI url) {
+      String host = ImporterRepositories.host(url);
+      return host.equals(DEV_AZURE) || host.endsWith(VISUAL_STUDIO) || onServer(url).isPresent();
    }
 
-   private String serverPath() {
-      String path = String.valueOf(server.getPath());
-      return path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+   private Optional<URI> onServer(URI url) {
+      return Optional.of(url).filter(onIt -> ImporterRepositories.host(onIt).equals(ImporterRepositories.host(server))
+            && ImporterRepositories.port(onIt) == ImporterRepositories.port(server));
    }
 
    /**
@@ -71,10 +74,10 @@ final class AzureDevOpsImporterRepositories {
     */
    private static Optional<RepositoryName> repository(List<String> segments) {
       if (segments.size() >= 4 && segments.get(2).equalsIgnoreCase(GIT)) {
-         return Optional.of(named(segments, 3));
+         return named(segments, 3);
       }
       if (segments.size() >= 6 && marked(segments)) {
-         return Optional.of(named(segments, 5));
+         return named(segments, 5);
       }
       return Optional.empty();
    }
@@ -83,7 +86,10 @@ final class AzureDevOpsImporterRepositories {
       return IntStream.range(0, API.size()).allMatch(index -> segments.get(2 + index).equalsIgnoreCase(API.get(index)));
    }
 
-   private static RepositoryName named(List<String> segments, int name) {
-      return new RepositoryName(Forge.AZURE_DEVOPS, segments.get(0) + "/" + segments.get(1) + "/" + segments.get(name));
+   /** The repository by its name; none when it is given by its id. */
+   private static Optional<RepositoryName> named(List<String> segments, int name) {
+      return Optional.of(segments.get(name)).filter(named -> !UUID.matcher(named).matches()).map(
+            named -> new RepositoryName(Forge.AZURE_DEVOPS, segments.get(0) + "/" + segments.get(1) + "/" + named));
    }
+
 }
