@@ -152,6 +152,9 @@ spec:
               value: {{ .Values.otlp.maxConnections | quote }}
             - name: FOUNDRY_OTLP_HTTP_MAX_CONNECTIONS_PER_ADDRESS
               value: {{ .Values.otlp.maxConnectionsPerAddress | quote }}
+            # The queue between the reception of exports and their keeping (PRD E2.1, §11 Scalabilité).
+            - name: FOUNDRY_TRAFFIC_QUEUE_SPANS
+              value: {{ .Values.traffic.queueSpans | quote }}
           # Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
           startupProbe:
             httpGet:
