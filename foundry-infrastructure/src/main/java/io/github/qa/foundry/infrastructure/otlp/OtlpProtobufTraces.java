@@ -2,7 +2,6 @@ package io.github.qa.foundry.infrastructure.otlp;
 
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.WireFormat;
-import io.github.qa.foundry.application.traffic.port.TraceReader;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
 import io.github.qa.foundry.domain.traffic.Span;
@@ -36,7 +35,7 @@ import java.util.StringJoiner;
  * {@link TracesTooLarge}. Refuses a payload that is not such an export with
  * {@link TracesNotReadable}. The caller bounds the stream.
  */
-public final class OtlpProtobufTraces implements TraceReader {
+public final class OtlpProtobufTraces {
    static final int LEAST = 4_096;
    static final int BYTES_PER_SPAN = 48;
    static final int BYTES_PER_ATTRIBUTE = 24;
@@ -55,7 +54,7 @@ public final class OtlpProtobufTraces implements TraceReader {
    private static final int ARRAY_VALUE = tag(5, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int ELEMENT = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
 
-   @Override
+   /** The spans of the protobuf export this stream holds, read as it comes. */
    public List<Span> spans(InputStream payload) {
       try {
          Read read = new Read(CodedInputStream.newInstance(payload));
@@ -219,7 +218,8 @@ public final class OtlpProtobufTraces implements TraceReader {
       return field << 3 | wireType;
    }
 
-   private static SpanKind kind(int kind) {
+   /** The span kind of its number in OTLP; unspecified for any other. */
+   static SpanKind kind(int kind) {
       return switch (kind) {
          case 1 -> SpanKind.INTERNAL;
          case 2 -> SpanKind.SERVER;

@@ -2,12 +2,14 @@ package io.github.qa.foundry.application.feature.trafficreception;
 
 import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
+import io.github.qa.foundry.application.traffic.port.TraceEncoding;
 import io.github.qa.foundry.application.traffic.port.TraceReader;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TrafficClock;
 import io.github.qa.foundry.application.traffic.port.TrafficTokens;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
+import io.github.qa.foundry.domain.traffic.ReceptionSwitch;
 import io.github.qa.foundry.domain.traffic.Span;
 import io.github.qa.foundry.domain.traffic.TrafficHistory;
 import io.github.qa.foundry.domain.traffic.TrafficSettings;
@@ -28,7 +30,8 @@ import java.util.Set;
 /**
  * In-memory doubles of the gateways of the OTLP reception: the administrator's
  * tokens, the teams' traffic settings, the exchange log and the clock; the
- * trace reader answers the spans a scenario prepared for a payload. The OTLP
+ * trace reader answers the spans a scenario prepared for a payload, in the
+ * encoding it was prepared in, and counts the payloads it read. The OTLP
  * protobuf reader is proven by the foundry-infrastructure tests, the reception
  * on port 4318 and a standard Collector in a container by the foundry-app
  * integration tests.
@@ -39,6 +42,9 @@ final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, Trace
    private final Map<TrafficToken, TeamSpaceId> tokens = new HashMap<>();
    private final Map<TeamSpaceId, TrafficSettings> settings = new HashMap<>();
    private final Map<String, List<Span>> payloads = new HashMap<>();
+   private final Map<String, TraceEncoding> encodings = new HashMap<>();
+   private final Map<TeamSpaceId, ReceptionSwitch> switches = new HashMap<>();
+   private int read;
    private final Map<TeamSpaceId, List<ReceivedTraffic>> log = new HashMap<>();
    private Instant now = NOW;
 
@@ -50,11 +56,26 @@ final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, Trace
       settings.put(teamSpaceId, teamSettings);
    }
 
-   /** A payload the trace reader reads as these spans. */
+   /** A protobuf payload the trace reader reads as these spans. */
    InputStream payload(List<Span> spans) {
+      return payload(TraceEncoding.PROTOBUF, spans);
+   }
+
+   /** A payload the trace reader reads as these spans in this encoding only. */
+   InputStream payload(TraceEncoding encoding, List<Span> spans) {
       String name = "export-" + payloads.size();
       payloads.put(name, List.copyOf(spans));
+      encodings.put(name, encoding);
       return new ByteArrayInputStream(name.getBytes(StandardCharsets.UTF_8));
+   }
+
+   void switchOff(TeamSpaceId teamSpaceId) {
+      switches.put(teamSpaceId, ReceptionSwitch.OFF);
+   }
+
+   /** How many payloads the trace reader read. */
+   int read() {
+      return read;
    }
 
    void travelTo(Instant moment) {
@@ -78,9 +99,16 @@ final class InMemoryTraffic implements TrafficTokens, TeamTrafficSettings, Trace
    }
 
    @Override
-   public List<Span> spans(InputStream payload) {
-      return Optional.ofNullable(payloads.get(name(payload)))
-            .orElseThrow(() -> new TracesNotReadable(new IllegalArgumentException("unknown payload")));
+   public ReceptionSwitch receptionOf(TeamSpaceId teamSpaceId) {
+      return switches.getOrDefault(teamSpaceId, ReceptionSwitch.ON);
+   }
+
+   @Override
+   public List<Span> spans(TraceEncoding encoding, InputStream payload) {
+      read++;
+      String name = name(payload);
+      return Optional.ofNullable(payloads.get(name)).filter(spans -> encodings.get(name) == encoding)
+            .orElseThrow(() -> new TracesNotReadable(new IllegalArgumentException("not a payload of " + encoding)));
    }
 
    @Override

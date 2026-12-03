@@ -72,18 +72,24 @@ request's team space from the token's `groups` claim
 space's `.foundry/` folder under the directory set by `foundry.team-spaces.directory`, read only: a dictionary or the
 confidence threshold edited on the Context screen leaves as a pull request a person opens, never as a write to that
 folder (E5.3).
-`foundry-app` also runs Foundry's **OTLP receiver** (story #34, E2.1, E2.7, `app.traffic.OtlpReceiver`): a Vert.x HTTP
-server of its own on `foundry.otlp.http.port` (4318), apart from the web page and its OIDC sign-in, answering
-`POST /v1/traces` in the protobuf encoding of OTLP, plain or gzip, as a standard Collector's `otlphttp` exporter sends
-it; the header `x-foundry-token` designates the team space. Its input is untrusted: before a byte of the body is
-read it requires a declared `Content-Length` (411) within `max-request-size` (4 MiB, 413), the media type and encoding
-(415) and a token an administrator issued (401); then each export takes one of `concurrent-exports` slots and reserves
-its request and inflation bytes against `in-flight-budget`, one team space holding at most half of each (429 with
-`Retry-After` beyond). The body is read into one array within `read-timeout-seconds` (408, its slot freed), then
-inflated (at most 32 times its size, 8 MiB) and parsed as a stream off the event loop. Connections are capped in all
-(`max-connections`) and per remote address (`max-connections-per-address`), and one that does not deliver a request's
-headers within `read-timeout-seconds` of opening, or of its previous answer, is closed; it speaks HTTP/1.1 only. It
-never answers 500 on what a sender sent. `foundry-infrastructure` generates the OTLP messages from the vendored `.proto` files of OTLP v1.5.0
+`foundry-app` also runs Foundry's **OTLP receiver** (stories #34 and #86, E2.1, E2.5, E2.7, `app.traffic.OtlpReceiver`): two
+Vert.x servers of its own, apart from the web page and its OIDC sign-in. On `foundry.otlp.http.port` (4318), HTTP/1.1
+only, it answers `POST /v1/traces` in the protobuf or the JSON encoding of OTLP, plain or gzip, as a standard
+Collector's `otlphttp` exporter sends it; on `foundry.otlp.grpc.port` (4317), HTTP/2 without TLS, the gRPC method
+`TraceService/Export` as its `otlp` exporter calls it, framed by hand (`OtlpGrpc`) rather than through a gRPC stack, so
+that the same bounds apply before a byte of the message is read. The header `x-foundry-token` designates the team
+space. Its input is untrusted, the same bounds for both servers, which share them: before a byte of the body is
+read it requires a declared `Content-Length`, or a gRPC message length, (411) within `max-request-size` (4 MiB, 413
+or `RESOURCE_EXHAUSTED`), the media type and encoding (415) and a token an administrator issued (401); then each export
+takes one of `concurrent-exports` slots and reserves its request and inflation bytes against `in-flight-budget`, one
+team space holding at most half of each (429 with `Retry-After`, or `UNAVAILABLE` with a `RetryInfo`, beyond). The
+body is read into one array within `read-timeout-seconds` (408, its slot freed), then inflated (at most 32 times its
+size, 8 MiB) and parsed as a stream off the event loop, its spans queued in a bounded queue of
+`foundry.traffic.queue-spans` (8 192; 429 when full) and kept off the event loop once answered, its slot held until
+then; a team space whose `.foundry/config.yaml` sets `traffic.enabled: false` is refused 503 with a delay past a
+Collector's retries. Connections are capped in all (`max-connections`) and per remote address
+(`max-connections-per-address`), both ports together, and one that does not deliver a request's headers within
+`read-timeout-seconds` of opening, or of its last answer, is closed. It never answers 500 on what a sender sent. `foundry-infrastructure` generates the OTLP messages from the vendored `.proto` files of OTLP v1.5.0
 (`src/main/proto`, Apache 2.0) with protobuf-maven-plugin and the protobuf-java of the Quarkus platform; no protobuf
 type leaves its `infrastructure.otlp` adapter ([traffic.md](docs/architecture/traffic.md)).
 User-facing text lives in one message file per language (French, English) of `foundry-app`; the web page reads its
@@ -204,12 +210,14 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   an unknown token kind or a plain HTTP URL stops the start; an Azure DevOps that does not answer is reported as
   « Azure DevOps indisponible ». The composition root routes each repository to the adapter of its forge
   (`infrastructure.forge.ForgeRoutes`).
-- **Traffic reception (E2.1, E2.7).** The OTLP receiver listens on port 4318 of the pod (`FOUNDRY_OTLP_HTTP_PORT`),
-  the chart's OTLP HTTP port; gRPC (4317) is not received yet. The team tokens are a file mounted from an existing
+- **Traffic reception (E2.1, E2.5, E2.7).** The OTLP receiver listens on ports 4318 (HTTP, `FOUNDRY_OTLP_HTTP_PORT`)
+  and 4317 (gRPC, `FOUNDRY_OTLP_GRPC_PORT`) of the pod, the chart's OTLP ports. The team tokens are a file mounted from an existing
   Secret, `foundry.traffic.tokens-path`, one `<team space>=<token>` line each; without it every export is refused
   (deny by default). `FOUNDRY_OTLP_ENDPOINT` is the address the Sources screen tells a team's Collector to export to.
   Its bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:MaxRAMPercentage=75`): 16 MiB of request and
-  inflated bytes in flight across 8 exports, 8 MiB for one team space (a team space reading none may always read one).
+  inflated bytes in flight across 8 exports, 8 MiB for one team space (a team space reading none may always read one),
+  an export's bytes held until its spans leave the queue between reception and keeping, so that the budget bounds the
+  queue too (8 192 spans at most).
   Parsed as it is read, an export keeps only its spans, about 45 bytes a span and 115 an attribute or array element
   beyond their text, at most 4 096 of each plus one span per 48 bytes and one attribute per 24 bytes read (413
   beyond; a Collector's default batch of 8 192 spans of 15 attributes stays well within, and the Sources screen's

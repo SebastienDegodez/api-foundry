@@ -187,6 +187,13 @@
   .status.waiting {
     color: var(--muted);
   }
+  .status.off {
+    color: var(--muted);
+  }
+  .status.off .dot {
+    background: transparent;
+    border: 0.125em solid currentColor;
+  }
   .protocols {
     list-style: none;
     margin: 0;

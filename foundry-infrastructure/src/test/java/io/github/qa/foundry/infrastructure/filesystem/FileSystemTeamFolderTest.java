@@ -344,6 +344,26 @@ class FileSystemTeamFolderTest {
       assertEquals(1, folder().settingsOf(CLAIMS).retention().days());
    }
 
+   @Test
+   void enabledFalseSwitchesTheReceptionOffAndAnythingElseLeavesItOn() throws IOException {
+      write(PAYMENTS, "config.yaml", "traffic:\n  enabled: false\n");
+      write(CLAIMS, "config.yaml", "traffic:\n  enabled: \"false\"\n");
+
+      assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.OFF, folder().receptionOf(PAYMENTS));
+      assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(CLAIMS));
+      assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON,
+            folder().receptionOf(new TeamSpaceId("unknown-team")));
+   }
+
+   @Test
+   void enabledTrueOrNoTrafficKeyLeavesTheReceptionOn() throws IOException {
+      write(PAYMENTS, "config.yaml", "traffic:\n  enabled: true\n");
+      write(CLAIMS, "config.yaml", "seed: 42\n");
+
+      assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(PAYMENTS));
+      assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(CLAIMS));
+   }
+
    private FileSystemTeamFolder folder() {
       return new FileSystemTeamFolder(directory);
    }

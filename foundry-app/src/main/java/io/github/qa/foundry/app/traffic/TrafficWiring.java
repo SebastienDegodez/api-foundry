@@ -10,16 +10,21 @@ import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
 import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHandler;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
+import io.github.qa.foundry.application.traffic.command.KeepQueuedTracesHandler;
 import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.application.traffic.port.TrafficClock;
+import io.github.qa.foundry.application.traffic.port.TrafficQueue;
 import io.github.qa.foundry.application.traffic.port.TrafficTokens;
 import io.github.qa.foundry.application.traffic.query.SummarizeTrafficReceptionHandler;
 import io.github.qa.foundry.infrastructure.clock.SystemTrafficClock;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
-import io.github.qa.foundry.infrastructure.otlp.OtlpProtobufTraces;
+import io.github.qa.foundry.infrastructure.otlp.OtlpTraces;
 import io.github.qa.foundry.infrastructure.persistence.traffic.InMemoryExchangeLog;
+import io.github.qa.foundry.infrastructure.persistence.traffic.InMemoryTrafficQueue;
 import io.github.qa.foundry.infrastructure.teamspace.ConfiguredTrafficTokens;
+import io.github.qa.foundry.domain.traffic.QueueCapacity;
+import io.github.qa.foundry.domain.traffic.SpanCount;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
@@ -29,8 +34,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 /**
  * Composition root of the traffic reception (E2.1, E2.2, E2.3, E2.7): Traffic
  * observation's use cases wired to the administrator's token file, the teams'
- * {@code .foundry/config.yaml}, the OTLP protobuf reader and the exchange log
- * kept in the replica's memory; Test design's candidates wired to its open host
+ * {@code .foundry/config.yaml}, the OTLP readers of protobuf and JSON, the
+ * bounded queue between reception and keeping and the exchange log, both kept
+ * in the replica's memory; Test design's candidates wired to its open host
  * service {@code ListTeamContracts} and to the proposal's
  * {@code SubmitProposal}.
  */
@@ -70,9 +76,21 @@ public class TrafficWiring {
 
    @Produces
    @Singleton
-   IngestTracesHandler ingestTraces(TrafficTokens tokens, TeamTrafficSettings settings, ExchangeLog log,
+   TrafficQueue trafficQueue(@ConfigProperty(name = "foundry.traffic.queue-spans") int spans) {
+      return new InMemoryTrafficQueue(new QueueCapacity(new SpanCount(spans)));
+   }
+
+   @Produces
+   @Singleton
+   IngestTracesHandler ingestTraces(TrafficTokens tokens, TeamTrafficSettings settings, TrafficQueue queue) {
+      return new IngestTracesHandler(tokens, settings, new OtlpTraces(), queue);
+   }
+
+   @Produces
+   @Singleton
+   KeepQueuedTracesHandler keepQueuedTraces(TrafficQueue queue, TeamTrafficSettings settings, ExchangeLog log,
          TrafficClock clock) {
-      return new IngestTracesHandler(tokens, settings, new OtlpProtobufTraces(), log, clock);
+      return new KeepQueuedTracesHandler(queue, settings, log, clock);
    }
 
    @Produces

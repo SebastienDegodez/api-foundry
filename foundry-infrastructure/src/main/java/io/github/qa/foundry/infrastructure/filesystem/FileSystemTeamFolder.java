@@ -27,6 +27,7 @@ import com.fasterxml.jackson.databind.node.MissingNode;
 import io.github.qa.foundry.application.teamcontext.port.TeamRepositories;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.domain.traffic.BodyAttributes;
+import io.github.qa.foundry.domain.traffic.ReceptionSwitch;
 import io.github.qa.foundry.domain.traffic.RetentionPeriod;
 import io.github.qa.foundry.domain.traffic.TrafficSettings;
 import io.github.qa.foundry.domain.shared.Forge;
@@ -114,6 +115,22 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
             days.canConvertToLong() && days.isIntegralNumber() && days.asLong() >= 1
                   ? RetentionPeriod.ofDays(days.asLong())
                   : RetentionPeriod.defaultPeriod());
+   }
+
+   /**
+    * Whether the team space receives traffic (E2.5): {@code traffic: {enabled:
+    * false}} in its {@code config.yaml} switches its reception off; anything else,
+    * or nothing, leaves it on.
+    */
+   @Override
+   public ReceptionSwitch receptionOf(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return ReceptionSwitch.ON;
+      }
+      JsonNode enabled = Optional.ofNullable(read(file)).map(configuration -> configuration.path("traffic"))
+            .orElse(MissingNode.getInstance()).path("enabled");
+      return enabled.isBoolean() && !enabled.booleanValue() ? ReceptionSwitch.OFF : ReceptionSwitch.ON;
    }
 
    private static List<String> texts(JsonNode names) {

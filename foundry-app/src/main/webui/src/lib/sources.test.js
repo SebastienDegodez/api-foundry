@@ -5,6 +5,7 @@ import { labelOf } from './labels.js';
 const labels = {
   'ui.sources.receiving': 'Receiving',
   'ui.sources.waiting': 'Waiting for traffic',
+  'ui.sources.switchedOff': 'Reception switched off',
   'ui.sources.report.exchanges': '{0} exchanges',
   'ui.sources.report.ignored': '{0} spans ignored',
   'ui.sources.report.incomplete': '{0} incomplete',
@@ -25,6 +26,12 @@ describe('the Sources screen', () => {
     expect(receptionStatus(label, { ...listener, receiving: false }))
       .toEqual({ kind: 'waiting', text: 'Waiting for traffic' });
     expect(receptionStatus(label, null).kind).toBe('waiting');
+  });
+
+  it('says when the team switched its reception off, received traffic or not', () => {
+    expect(receptionStatus(label, { ...listener, switchedOff: true }))
+      .toEqual({ kind: 'off', text: 'Reception switched off' });
+    expect(receptionStatus(label, { ...listener, receiving: false, switchedOff: true }).kind).toBe('off');
   });
 
   it('writes the reception report', () => {
