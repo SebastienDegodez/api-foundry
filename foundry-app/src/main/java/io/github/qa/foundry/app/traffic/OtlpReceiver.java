@@ -7,12 +7,12 @@ import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
 import io.github.qa.foundry.application.traffic.command.TrafficTokenRefused;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TrafficTokens;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpClosedException;
-import io.vertx.core.http.HttpConnection;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpServer;
 import io.vertx.core.http.HttpServerOptions;
@@ -22,8 +22,6 @@ import jakarta.inject.Singleton;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 import org.jboss.logging.Logger;
 
 /**
@@ -36,8 +34,11 @@ import org.jboss.logging.Logger;
  * ({@link OtlpLimits}): before a byte of the body is read, another path, 404;
  * another media type or encoding, 415; no declared {@code Content-Length}, 411;
  * one over the limit, 413; no token or one no administrator issued, 401; more
- * exports at once than allowed, or more bytes than the in-flight budget, 429
- * with {@code Retry-After}, so that the Collector retries. A body that does not
+ * exports at once than allowed, or more bytes than the in-flight budget, in all
+ * or for one team space ({@link OtlpSlots}), 429 with {@code Retry-After}, so
+ * that the Collector retries. Its connections are bounded in number, per remote
+ * address and in how long they may wait before a request
+ * ({@link OtlpConnections}); it speaks HTTP/1.1 only. A body that does not
  * arrive whole within the read timeout, 408, its slot freed; a gzip body that
  * inflates past its limit, 413; a payload that is not an OTLP export, 400. The
  * body is inflated and parsed off the event loop, as it is read. It never
@@ -58,9 +59,8 @@ public class OtlpReceiver {
    private final ForgetExpiredTrafficHandler forgetExpiredTraffic;
    private final TrafficTokens tokens;
    private final OtlpLimits limits;
-   private final AtomicInteger exporting = new AtomicInteger();
-   private final AtomicLong reserved = new AtomicLong();
-   private final AtomicInteger connections = new AtomicInteger();
+   private final OtlpSlots slots;
+   private final OtlpConnections connections;
    private volatile HttpServer server;
    private volatile long housekeeping = -1;
 
@@ -71,12 +71,14 @@ public class OtlpReceiver {
       this.forgetExpiredTraffic = forgetExpiredTraffic;
       this.tokens = tokens;
       this.limits = limits;
+      this.slots = new OtlpSlots(limits);
+      this.connections = new OtlpConnections(vertx, limits);
    }
 
    void start(@Observes StartupEvent started) throws Exception {
       HttpServerOptions options = new HttpServerOptions().setIdleTimeout(2 * limits.readTimeoutSeconds())
-            .setIdleTimeoutUnit(TimeUnit.SECONDS);
-      server = vertx.createHttpServer(options).connectionHandler(this::connected).requestHandler(this::receive)
+            .setIdleTimeoutUnit(TimeUnit.SECONDS).setHttp2ClearTextEnabled(false);
+      server = vertx.createHttpServer(options).connectionHandler(connections::opened).requestHandler(this::receive)
             .listen(limits.port(), limits.host()).toCompletionStage().toCompletableFuture().get(30, TimeUnit.SECONDS);
       housekeeping = vertx.setPeriodic(FORGET_EVERY_MILLISECONDS, tick -> forget());
       LOG.infof("OTLP receiver listening on %s:%d%s", limits.host(), server.actualPort(), TRACES);
@@ -94,51 +96,36 @@ public class OtlpReceiver {
 
    /** The exports being read now, for the tests of the slots. */
    int exporting() {
-      return exporting.get();
+      return slots.exporting();
    }
 
-   private void connected(HttpConnection connection) {
-      if (connections.incrementAndGet() > limits.maxConnections()) {
-         connections.decrementAndGet();
-         connection.close();
-         return;
-      }
-      connection.closeHandler(closed -> connections.decrementAndGet());
+   /** The connections open now, for the tests of the connections. */
+   int connections() {
+      return connections.open();
    }
 
    private void receive(HttpServerRequest request) {
+      connections.requested(request);
       Optional<OtlpAnswer> refused = OtlpRequest.refusal(request, limits, tokens);
       if (refused.isPresent()) {
          refused.get().send(request);
          return;
       }
+      Optional<TeamSpaceId> teamSpace = OtlpRequest.teamSpace(request, tokens);
+      if (teamSpace.isEmpty()) {
+         OtlpAnswer.unauthorized().send(request);
+         return;
+      }
       long reservation = OtlpRequest.reservation(request, limits);
-      if (!takeSlot(reservation)) {
+      if (!slots.take(teamSpace.get(), reservation)) {
          OtlpAnswer.busy().send(request);
          return;
       }
       OtlpRequest.body(vertx, request, limits).compose(body -> ingest(request, body))
             .recover(failure -> Future.succeededFuture(answer(failure))).onComplete(done -> {
-               releaseSlot(reservation);
+               slots.release(teamSpace.get(), reservation);
                done.result().send(request);
             });
-   }
-
-   private boolean takeSlot(long reservation) {
-      if (exporting.incrementAndGet() > limits.concurrentExports()) {
-         exporting.decrementAndGet();
-         return false;
-      }
-      if (reserved.addAndGet(reservation) > limits.inFlightBudget()) {
-         releaseSlot(reservation);
-         return false;
-      }
-      return true;
-   }
-
-   private void releaseSlot(long reservation) {
-      reserved.addAndGet(-reservation);
-      exporting.decrementAndGet();
    }
 
    private Future<OtlpAnswer> ingest(HttpServerRequest request, byte[] body) {

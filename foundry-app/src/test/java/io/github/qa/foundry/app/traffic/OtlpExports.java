@@ -162,6 +162,24 @@ final class OtlpExports {
       return socket;
    }
 
+   /** A connection from this local address that sends nothing. */
+   static Socket idle(int port, String localAddress) throws IOException {
+      return new Socket(java.net.InetAddress.getByName("127.0.0.1"), port, java.net.InetAddress.getByName(localAddress),
+            0);
+   }
+
+   /** Whether the receiver closes that connection within this delay. */
+   static boolean closedWithin(Socket socket, int milliseconds) throws IOException {
+      socket.setSoTimeout(milliseconds);
+      try {
+         return socket.getInputStream().read() < 0;
+      } catch (java.net.SocketTimeoutException stillOpen) {
+         return false;
+      } catch (java.net.SocketException reset) {
+         return true;
+      }
+   }
+
    /** The status line the receiver answered on that connection. */
    static String statusLine(Socket socket) throws IOException {
       InputStream answer = socket.getInputStream();

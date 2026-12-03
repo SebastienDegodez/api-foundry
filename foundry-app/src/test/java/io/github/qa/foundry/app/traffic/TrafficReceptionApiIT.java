@@ -153,19 +153,22 @@ class TrafficReceptionApiIT {
    }
 
    // M1, E2.1: exports that stall hold the in-flight budget only until the
-   // read timeout (2 s in tests): answered 408, their slots freed
+   // read timeout (2 s in tests): answered 408, their slots freed; one team
+   // space holds at most half the budget, another team's Collector still gets in
    @Test
-   void stalledExportsHoldTheBudgetOnlyUntilTheReadTimeout() throws Exception {
+   void stalledExportsHoldTheBudgetOnlyUntilTheReadTimeoutAndOnlyHalfOfIt() throws Exception {
       List<java.net.Socket> stalled = new java.util.ArrayList<>();
       try {
-         for (int index = 0; index < 6; index++) {
+         for (int index = 0; index < 3; index++) {
             stalled.add(OtlpExports.stall(receiver.port(), OtlpExports.PAYMENTS_TOKEN, 4L * 1024 * 1024));
          }
-         awaitExporting(6);
+         awaitExporting(3);
 
          HttpResponse<String> busy = export(OtlpExports.session());
          assertEquals(429, busy.statusCode());
          assertEquals(java.util.Optional.of("1"), busy.headers().firstValue("Retry-After"));
+         assertEquals(200,
+               OtlpExports.export(receiver.port(), OtlpExports.CLAIMS_TOKEN, OtlpExports.session()).statusCode());
 
          for (java.net.Socket socket : stalled) {
             assertEquals("HTTP/1.1 408 Request Timeout", OtlpExports.statusLine(socket));
@@ -177,6 +180,51 @@ class TrafficReceptionApiIT {
             socket.close();
          }
       }
+   }
+
+   // M2, E2.1: connections that send no request (24 at most in tests, 12 from
+   // one address) are closed after the read timeout: they never lock the
+   // Collectors out
+   @Test
+   void idleConnectionsAreClosedAfterTheReadTimeoutAndNeverLockTheCollectorsOut() throws Exception {
+      awaitConnections(0);
+      List<java.net.Socket> idle = new java.util.ArrayList<>();
+      // before the idle timeout (4 s in tests): the read timeout closes them
+      long closedBy = System.currentTimeMillis() + 3_500;
+      try {
+         for (int index = 0; index < 12; index++) {
+            idle.add(OtlpExports.idle(receiver.port(), "127.0.0.2"));
+         }
+         awaitConnections(12);
+         try (java.net.Socket beyondItsAddress = OtlpExports.idle(receiver.port(), "127.0.0.2")) {
+            assertTrue(OtlpExports.closedWithin(beyondItsAddress, 1_000));
+         }
+         for (int index = 0; index < 12; index++) {
+            idle.add(OtlpExports.idle(receiver.port(), "127.0.0.3"));
+         }
+         awaitConnections(24);
+         try (java.net.Socket beyondAll = OtlpExports.idle(receiver.port(), "127.0.0.4")) {
+            assertTrue(OtlpExports.closedWithin(beyondAll, 1_000));
+         }
+
+         for (java.net.Socket socket : idle) {
+            assertTrue(OtlpExports.closedWithin(socket, (int) Math.max(1, closedBy - System.currentTimeMillis())));
+         }
+         awaitConnections(0);
+         assertEquals(200, export(OtlpExports.session()).statusCode());
+      } finally {
+         for (java.net.Socket socket : idle) {
+            socket.close();
+         }
+      }
+   }
+
+   private void awaitConnections(int expected) throws InterruptedException {
+      java.time.Instant deadline = java.time.Instant.now().plusSeconds(5);
+      while (receiver.connections() != expected && java.time.Instant.now().isBefore(deadline)) {
+         Thread.sleep(50);
+      }
+      assertEquals(expected, receiver.connections());
    }
 
    private void awaitExporting(int expected) throws InterruptedException {

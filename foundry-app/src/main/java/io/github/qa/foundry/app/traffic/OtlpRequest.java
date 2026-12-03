@@ -1,6 +1,7 @@
 package io.github.qa.foundry.app.traffic;
 
 import io.github.qa.foundry.application.traffic.port.TrafficTokens;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.TrafficToken;
 import io.github.qa.foundry.domain.traffic.TrafficTokenInvalid;
 import io.vertx.core.Future;
@@ -44,7 +45,7 @@ final class OtlpRequest {
       if (declaredLength(request) > limits.maxRequestSize()) {
          return Optional.of(OtlpAnswer.tooLarge());
       }
-      if (!issued(request.getHeader(OtlpReceiver.TOKEN_HEADER), tokens)) {
+      if (teamSpace(request, tokens).isEmpty()) {
          return Optional.of(OtlpAnswer.unauthorized());
       }
       return Optional.empty();
@@ -103,11 +104,15 @@ final class OtlpRequest {
       return gzip ? new Bounded(new GZIPInputStream(raw), inflationLimit) : raw;
    }
 
-   private static boolean issued(String token, TrafficTokens tokens) {
+   /**
+    * The team space the request's token designates; none for a token not issued.
+    */
+   static Optional<TeamSpaceId> teamSpace(HttpServerRequest request, TrafficTokens tokens) {
+      String token = request.getHeader(OtlpReceiver.TOKEN_HEADER);
       try {
-         return token != null && tokens.teamSpaceOf(new TrafficToken(token)).isPresent();
+         return token == null ? Optional.empty() : tokens.teamSpaceOf(new TrafficToken(token));
       } catch (TrafficTokenInvalid notAToken) {
-         return false;
+         return Optional.empty();
       }
    }
 
