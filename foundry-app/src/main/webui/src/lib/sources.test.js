@@ -40,6 +40,7 @@ describe('the Sources screen', () => {
     expect(configuration).toContain('    endpoint: https://foundry.preprod.local:4318');
     expect(configuration).toContain('x-foundry-token: ${env:FOUNDRY_TOKEN}');
     expect(configuration).toContain('- key: http.request.header.authorization');
+    expect(configuration).toContain('  batch:\n    send_batch_size: 2048\n    send_batch_max_size: 2048');
   });
 
   it('counts the candidates of an API', () => {

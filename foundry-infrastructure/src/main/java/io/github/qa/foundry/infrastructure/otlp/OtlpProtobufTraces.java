@@ -1,58 +1,64 @@
 package io.github.qa.foundry.infrastructure.otlp;
 
 import com.google.protobuf.CodedInputStream;
-import com.google.protobuf.ExtensionRegistryLite;
 import com.google.protobuf.WireFormat;
-import java.io.IOException;
-import java.io.InputStream;
 import io.github.qa.foundry.application.traffic.port.TraceReader;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
 import io.github.qa.foundry.domain.traffic.Span;
 import io.github.qa.foundry.domain.traffic.SpanAttributes;
 import io.github.qa.foundry.domain.traffic.SpanKind;
-import io.opentelemetry.proto.common.v1.AnyValue;
-import io.opentelemetry.proto.common.v1.KeyValue;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.StringJoiner;
 
 /**
  * Reads an OTLP trace export in its protobuf encoding,
- * {@code ExportTraceServiceRequest} of the OpenTelemetry protocol, whose
- * classes are generated from its {@code .proto} files (E2.1). Anti-Corruption
- * Layer: each span leaves as its kind and its attributes written as text; an
- * array of scalars is joined with {@code ", "} (the HTTP header attributes),
- * any other nested value and the protocol's own identifiers are left out.
- * Refuses a payload that is not such an export, or nests deeper than
- * {@value #NESTING_LIMIT} levels, with {@link TracesNotReadable}; one holding
- * more than {@value #SPANS_LIMIT} spans or {@value #ATTRIBUTES_LIMIT}
- * attributes with {@link TracesTooLarge} (§11 Innocuité). Reads the stream as
- * it comes, one attribute at a time, never holding the whole export nor a whole
- * span as protocol objects: what it keeps is what it answers, about 45 bytes a
- * span and 115 an attribute beyond their text, at most some 12 MiB for an
- * export of tiny attributes. The caller bounds the stream.
+ * {@code ExportTraceServiceRequest} of the OpenTelemetry protocol (E2.1), whose
+ * field numbers are those of its {@code .proto} files. Anti-Corruption Layer:
+ * each span leaves as its kind and its attributes written as text; an array of
+ * scalars is joined with {@code ", "} (the HTTP header attributes), any other
+ * nested value and the protocol's own identifiers are left out. Walks the
+ * stream as it comes, field by field, never holding the export, a span nor an
+ * attribute as protocol objects, and skips what it leaves out without reading
+ * it: what it keeps is what it answers, about 45 bytes a span and 115 an
+ * attribute or array element beyond their text. Their number is bounded by the
+ * bytes read (§11 Innocuité): at most {@value #LEAST} plus one span per
+ * {@value #BYTES_PER_SPAN} bytes and one attribute or array element per
+ * {@value #BYTES_PER_ATTRIBUTE} bytes, which any real export stays well within
+ * (a Collector's batch of 8 192 spans of 15 attributes among them), so that an
+ * export of tiny attributes weighs at most about six times its bytes; beyond,
+ * {@link TracesTooLarge}. Refuses a payload that is not such an export with
+ * {@link TracesNotReadable}. The caller bounds the stream.
  */
 public final class OtlpProtobufTraces implements TraceReader {
-   static final int NESTING_LIMIT = 32;
-   static final int SPANS_LIMIT = 20_000;
-   static final int ATTRIBUTES_LIMIT = 100_000;
+   static final int LEAST = 4_096;
+   static final int BYTES_PER_SPAN = 48;
+   static final int BYTES_PER_ATTRIBUTE = 24;
    private static final String JOINED = ", ";
    private static final int RESOURCE_SPANS = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int SCOPE_SPANS = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int SPAN = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int KIND = tag(6, WireFormat.WIRETYPE_VARINT);
    private static final int ATTRIBUTE = tag(9, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int KEY = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int VALUE = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int STRING_VALUE = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int BOOL_VALUE = tag(2, WireFormat.WIRETYPE_VARINT);
+   private static final int INT_VALUE = tag(3, WireFormat.WIRETYPE_VARINT);
+   private static final int DOUBLE_VALUE = tag(4, WireFormat.WIRETYPE_FIXED64);
+   private static final int ARRAY_VALUE = tag(5, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int ELEMENT = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
 
    @Override
    public List<Span> spans(InputStream payload) {
       try {
-         CodedInputStream input = CodedInputStream.newInstance(payload);
-         input.setRecursionLimit(NESTING_LIMIT);
-         Read read = new Read(input);
+         Read read = new Read(CodedInputStream.newInstance(payload));
          read.fields(RESOURCE_SPANS, () -> read.fields(SCOPE_SPANS, () -> read.fields(SPAN, read::span)));
          return read.spans();
       } catch (IOException notAnExport) {
@@ -71,7 +77,7 @@ public final class OtlpProtobufTraces implements TraceReader {
    private static final class Read {
       private final CodedInputStream input;
       private final List<Span> spans = new ArrayList<>();
-      private int attributes;
+      private long attributes;
 
       Read(CodedInputStream input) {
          this.input = input;
@@ -82,11 +88,9 @@ public final class OtlpProtobufTraces implements TraceReader {
       }
 
       void fields(int tag, Fields nested) throws IOException {
-         for (int read = input.readTag(); read != 0; read = input.readTag()) {
+         for (int read = next(); read != 0; read = next()) {
             if (read == tag) {
-               int outer = input.pushLimit(input.readRawVarint32());
-               nested.read();
-               input.popLimit(outer);
+               nested(nested);
                continue;
             }
             input.skipField(read);
@@ -94,18 +98,18 @@ public final class OtlpProtobufTraces implements TraceReader {
       }
 
       void span() throws IOException {
-         if (spans.size() == SPANS_LIMIT) {
-            throw new TracesTooLarge("spans", SPANS_LIMIT);
+         if (spans.size() >= LEAST + input.getTotalBytesRead() / BYTES_PER_SPAN) {
+            throw new TracesTooLarge("spans");
          }
          int kind = 0;
          Map<String, String> texts = new LinkedHashMap<>();
-         for (int read = input.readTag(); read != 0; read = input.readTag()) {
+         for (int read = next(); read != 0; read = next()) {
             if (read == KIND) {
                kind = input.readEnum();
                continue;
             }
             if (read == ATTRIBUTE) {
-               attribute(input.readMessage(KeyValue.parser(), ExtensionRegistryLite.getEmptyRegistry()), texts);
+               nested(() -> attribute(texts));
                continue;
             }
             input.skipField(read);
@@ -113,12 +117,98 @@ public final class OtlpProtobufTraces implements TraceReader {
          spans.add(new Span(kind(kind), new SpanAttributes(texts)));
       }
 
-      private void attribute(KeyValue attribute, Map<String, String> texts) {
-         attributes++;
-         if (attributes > ATTRIBUTES_LIMIT) {
-            throw new TracesTooLarge("attributes", ATTRIBUTES_LIMIT);
+      private void attribute(Map<String, String> texts) throws IOException {
+         counted();
+         String key = "";
+         Optional<String> text = Optional.empty();
+         for (int read = next(); read != 0; read = next()) {
+            if (read == KEY) {
+               key = input.readStringRequireUtf8();
+               continue;
+            }
+            if (read == VALUE) {
+               text = value(true);
+               continue;
+            }
+            input.skipField(read);
          }
-         text(attribute.getValue()).ifPresent(text -> texts.putIfAbsent(attribute.getKey(), text));
+         String name = key;
+         text.ifPresent(value -> texts.putIfAbsent(name, value));
+      }
+
+      /**
+       * The text of an {@code AnyValue}; an array's only at the attribute's level.
+       */
+      private Optional<String> value(boolean arrays) throws IOException {
+         int outer = input.pushLimit(input.readRawVarint32());
+         Optional<String> text = Optional.empty();
+         for (int read = next(); read != 0; read = next()) {
+            if (read == ARRAY_VALUE && arrays) {
+               text = Optional.of(array());
+               continue;
+            }
+            text = scalar(read);
+            if (text.isEmpty()) {
+               input.skipField(read);
+            }
+         }
+         input.popLimit(outer);
+         return text;
+      }
+
+      private Optional<String> scalar(int read) throws IOException {
+         if (read == STRING_VALUE) {
+            return Optional.of(input.readStringRequireUtf8());
+         }
+         if (read == BOOL_VALUE) {
+            return Optional.of(String.valueOf(input.readBool()));
+         }
+         if (read == INT_VALUE) {
+            return Optional.of(String.valueOf(input.readInt64()));
+         }
+         if (read == DOUBLE_VALUE) {
+            return Optional.of(String.valueOf(input.readDouble()));
+         }
+         return Optional.empty();
+      }
+
+      /** The scalar elements of an array joined, each element counted. */
+      private String array() throws IOException {
+         StringJoiner joined = new StringJoiner(JOINED);
+         int outer = input.pushLimit(input.readRawVarint32());
+         for (int read = next(); read != 0; read = next()) {
+            if (read == ELEMENT) {
+               counted();
+               value(false).ifPresent(joined::add);
+               continue;
+            }
+            input.skipField(read);
+         }
+         input.popLimit(outer);
+         return joined.toString();
+      }
+
+      private void counted() {
+         attributes++;
+         if (attributes > LEAST + input.getTotalBytesRead() / BYTES_PER_ATTRIBUTE) {
+            throw new TracesTooLarge("attributes");
+         }
+      }
+
+      private void nested(Fields nested) throws IOException {
+         int outer = input.pushLimit(input.readRawVarint32());
+         nested.read();
+         input.popLimit(outer);
+      }
+
+      /** The next tag, none at the end; OTLP has no group, whose tags are refused. */
+      private int next() throws IOException {
+         int read = input.readTag();
+         int wireType = WireFormat.getTagWireType(read);
+         if (read != 0 && (wireType == WireFormat.WIRETYPE_START_GROUP || wireType == WireFormat.WIRETYPE_END_GROUP)) {
+            throw new IOException("A group in an OTLP export");
+         }
+         return read;
       }
    }
 
@@ -135,19 +225,6 @@ public final class OtlpProtobufTraces implements TraceReader {
          case 4 -> SpanKind.PRODUCER;
          case 5 -> SpanKind.CONSUMER;
          default -> SpanKind.UNSPECIFIED;
-      };
-   }
-
-   private static Optional<String> text(AnyValue value) {
-      return switch (value.getValueCase()) {
-         case STRING_VALUE -> Optional.of(value.getStringValue());
-         case INT_VALUE -> Optional.of(String.valueOf(value.getIntValue()));
-         case BOOL_VALUE -> Optional.of(String.valueOf(value.getBoolValue()));
-         case DOUBLE_VALUE -> Optional.of(String.valueOf(value.getDoubleValue()));
-         case ARRAY_VALUE -> Optional.of(value.getArrayValue().getValuesList().stream()
-               .filter(element -> element.getValueCase() != AnyValue.ValueCase.ARRAY_VALUE)
-               .flatMap(element -> text(element).stream()).collect(Collectors.joining(JOINED)));
-         default -> Optional.empty();
       };
    }
 }

@@ -159,10 +159,10 @@ class TrafficReceptionApiIT {
    void stalledExportsHoldTheBudgetOnlyUntilTheReadTimeoutAndOnlyHalfOfIt() throws Exception {
       List<java.net.Socket> stalled = new java.util.ArrayList<>();
       try {
-         for (int index = 0; index < 3; index++) {
+         for (int index = 0; index < 2; index++) {
             stalled.add(OtlpExports.stall(receiver.port(), OtlpExports.PAYMENTS_TOKEN, 4L * 1024 * 1024));
          }
-         awaitExporting(3);
+         awaitExporting(2);
 
          HttpResponse<String> busy = export(OtlpExports.session());
          assertEquals(429, busy.statusCode());

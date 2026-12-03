@@ -206,17 +206,19 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   the chart's OTLP HTTP port; gRPC (4317) is not received yet. The team tokens are a file mounted from an existing
   Secret, `foundry.traffic.tokens-path`, one `<team space>=<token>` line each; without it every export is refused
   (deny by default). `FOUNDRY_OTLP_ENDPOINT` is the address the Sources screen tells a team's Collector to export to.
-  Its bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:MaxRAMPercentage=75`): 24 MiB of request and
-  inflated bytes in flight across 8 exports, 12 MiB for one team space. Parsed as it is read, an export keeps only its
-  spans, about 45 bytes a span and 115 an attribute beyond their text, at most 20 000 spans and 100 000 attributes
-  (413 beyond): at worst some 12 MiB beyond its text for an export of tiny attributes, about 100 MiB for the exports
-  in flight together. Received traffic is at most 1 000 receptions and 8 M characters per team space and 32 M
+  Its bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:MaxRAMPercentage=75`): 16 MiB of request and
+  inflated bytes in flight across 8 exports, 8 MiB for one team space (a team space reading none may always read one).
+  Parsed as it is read, an export keeps only its spans, about 45 bytes a span and 115 an attribute or array element
+  beyond their text, at most 4 096 of each plus one span per 48 bytes and one attribute per 24 bytes read (413
+  beyond; a Collector's default batch of 8 192 spans of 15 attributes stays well within, and the Sources screen's
+  configuration batches by 2 048 spans): about six times its bytes beyond its text at worst, some 60 MiB for the
+  largest export, about 130 MiB for the exports in flight together, text included. Received traffic is at most 1 000 receptions and 8 M characters per team space and 32 M
   characters for all of them, each exchange counted 512 characters more for the objects holding it (32 to 64 MiB, one
   or two bytes a character). Idle connections cost little, since one that sends no request's headers within the read
   timeout is closed: 1 024 in all, 32 from one remote address (`otlp.maxConnections`, `otlp.maxConnectionsPerAddress`
   of the chart). Behind a load balancer or a NAT that hides the Collectors' addresses, they all share one: raise
   `otlp.maxConnectionsPerAddress` up to `otlp.maxConnections`, or keep the client addresses
-  (`externalTrafficPolicy: Local`). That leaves about 200 MiB of heap to Quarkus and the screens. Raise them with the pod's memory (`FOUNDRY_OTLP_HTTP_*`,
+  (`externalTrafficPolicy: Local`). That leaves about 190 MiB of heap to Quarkus and the screens. Raise them with the pod's memory (`FOUNDRY_OTLP_HTTP_*`,
   `foundry.traffic.*`). Received traffic stays in the replica's memory (for its retention, forgotten every ten
   minutes), never in a repository (§11 Données): with several replicas, a Collector reaches one
   of them, and each replica shows the traffic it received.

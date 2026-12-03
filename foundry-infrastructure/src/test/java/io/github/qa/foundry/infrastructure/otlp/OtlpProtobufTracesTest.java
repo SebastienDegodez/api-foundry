@@ -10,6 +10,7 @@ import io.github.qa.foundry.domain.traffic.BodyAttributes;
 import io.github.qa.foundry.domain.traffic.Exchange;
 import io.github.qa.foundry.domain.traffic.Reception;
 import io.github.qa.foundry.domain.traffic.Span;
+import io.github.qa.foundry.domain.traffic.SpanAttributes;
 import io.github.qa.foundry.domain.traffic.SpanKind;
 import io.github.qa.foundry.domain.traffic.Spans;
 import io.opentelemetry.proto.collector.trace.v1.ExportTraceServiceRequest;
@@ -99,55 +100,93 @@ class OtlpProtobufTracesTest {
    }
 
    @Test
-   void refusesAnExportNestedTooDeep() {
+   void refusesAGroupAndAnUnmatchedEndOfGroup() {
+      assertThrows(TracesNotReadable.class, () -> spans(new byte[]{0x0C}));
+      byte[] endInASpan = ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder().addScopeSpans(
+                  ScopeSpans.newBuilder().addSpans(io.opentelemetry.proto.trace.v1.Span.newBuilder().setKindValue(2))))
+            .build().toByteArray();
+      // the span's kind field (0x30 0x02) becomes the end of a group (0x34 0x02)
+      endInASpan[endInASpan.length - 2] = 0x34;
+      assertThrows(TracesNotReadable.class, () -> spans(endInASpan));
+   }
+
+   // An array nested in an array is skipped, never read: however deep, no
+   // recursion
+   @Test
+   void skipsAnArrayNestedInAnArrayHoweverDeep() {
       AnyValue nested = AnyValue.newBuilder().setStringValue("bottom").build();
-      for (int depth = 0; depth < OtlpProtobufTraces.NESTING_LIMIT; depth++) {
+      for (int depth = 0; depth < 500; depth++) {
          nested = AnyValue.newBuilder().setArrayValue(ArrayValue.newBuilder().addValues(nested)).build();
       }
-      byte[] bomb = export(
-            io.opentelemetry.proto.trace.v1.Span.newBuilder().addAttributes(attribute("deep", nested)).build())
+      AnyValue deep = AnyValue.newBuilder()
+            .setArrayValue(ArrayValue.newBuilder().addValues(AnyValue.newBuilder().setIntValue(7)).addValues(nested))
+            .build();
+      byte[] export = export(
+            io.opentelemetry.proto.trace.v1.Span.newBuilder().addAttributes(attribute("deep", deep)).build())
             .toByteArray();
 
-      assertThrows(TracesNotReadable.class, () -> spans(bomb));
+      assertEquals(new SpanAttributes(Map.of("deep", "7")), spans(export).get(0).attributes());
    }
 
-   // §11 Innocuité: an export holds at most 20 000 spans and 100 000 attributes
+   // §11 Innocuité, AC-01: a Collector's default batch, 8 192 spans of 15
+   // attributes, is read whole
    @Test
-   void readsAsManySpansAsAnExportMayHoldAndRefusesOneMore() {
-      List<Integer> kinds = java.util.Collections.nCopies(OtlpProtobufTraces.SPANS_LIMIT, 2);
-      assertEquals(OtlpProtobufTraces.SPANS_LIMIT, spans(export(kinds)).size());
+   void readsADefaultCollectorBatch() {
+      ScopeSpans.Builder scope = ScopeSpans.newBuilder();
+      List<String> names = List.of("http.request.method", "url.path", "url.query", "url.scheme",
+            "http.response.status_code", "server.address", "server.port", "client.address", "user_agent.original",
+            "http.route", "network.protocol.version", "http.request.header.accept", "http.request.header.content-type",
+            "http.response.header.content-type", "http.request.body.size");
+      for (int index = 0; index < 8_192; index++) {
+         io.opentelemetry.proto.trace.v1.Span.Builder span = io.opentelemetry.proto.trace.v1.Span.newBuilder()
+               .setKindValue(2).setName("GET");
+         for (String name : names) {
+            span.addAttributes(attribute(name, AnyValue.newBuilder().setStringValue("x").build()));
+         }
+         scope.addSpans(span);
+      }
+      byte[] batch = ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder().addScopeSpans(scope)).build().toByteArray();
 
-      List<Integer> oneMore = java.util.Collections.nCopies(OtlpProtobufTraces.SPANS_LIMIT + 1, 2);
-      TracesTooLarge refused = assertThrows(TracesTooLarge.class, () -> spans(export(oneMore)));
-      assertEquals("More than 20000 spans in one OTLP export", refused.getMessage());
+      assertEquals(8_192, spans(batch).size());
+   }
+
+   // §11 Innocuité: spans and attributes bounded by the bytes read
+   @Test
+   void refusesMoreSpansThanItsBytesAllow() {
+      assertEquals(OtlpProtobufTraces.LEAST,
+            spans(export(java.util.Collections.nCopies(OtlpProtobufTraces.LEAST, 2))).size());
+
+      byte[] empty = export(java.util.Collections.nCopies(200_000, 2));
+      TracesTooLarge refused = assertThrows(TracesTooLarge.class, () -> spans(empty));
+      assertEquals("Too many spans for the bytes of one OTLP export", refused.getMessage());
    }
 
    @Test
-   void readsAsManyAttributesAsAnExportMayHoldAndRefusesOneMore() {
+   void refusesMoreAttributesThanItsBytesAllow() {
       AnyValue value = AnyValue.newBuilder().setStringValue("v").build();
-      io.opentelemetry.proto.trace.v1.Span.Builder half = io.opentelemetry.proto.trace.v1.Span.newBuilder();
-      for (int index = 0; index < OtlpProtobufTraces.ATTRIBUTES_LIMIT / 2; index++) {
-         half.addAttributes(attribute("a" + index, value));
+      io.opentelemetry.proto.trace.v1.Span.Builder tiny = io.opentelemetry.proto.trace.v1.Span.newBuilder();
+      for (int index = 0; index < 300_000; index++) {
+         tiny.addAttributes(attribute("k", value));
       }
-      byte[] limit = ExportTraceServiceRequest.newBuilder()
-            .addResourceSpans(ResourceSpans.newBuilder().addScopeSpans(ScopeSpans.newBuilder().addSpans(half))
-                  .addScopeSpans(ScopeSpans.newBuilder().addSpans(half)))
-            .build().toByteArray();
-      List<Span> read = spans(limit);
-      assertEquals(2, read.size());
-      Map<String, String> texts = new java.util.LinkedHashMap<>();
-      for (int index = 0; index < OtlpProtobufTraces.ATTRIBUTES_LIMIT / 2; index++) {
-         texts.put("a" + index, "v");
-      }
-      assertEquals(new io.github.qa.foundry.domain.traffic.SpanAttributes(texts), read.get(1).attributes());
+      byte[] export = export(tiny.build()).toByteArray();
 
-      byte[] oneMore = ExportTraceServiceRequest.newBuilder()
-            .addResourceSpans(ResourceSpans.newBuilder()
-                  .addScopeSpans(ScopeSpans.newBuilder().addSpans(half).addSpans(half).addSpans(
-                        io.opentelemetry.proto.trace.v1.Span.newBuilder().addAttributes(attribute("last", value)))))
-            .build().toByteArray();
-      TracesTooLarge refused = assertThrows(TracesTooLarge.class, () -> spans(oneMore));
-      assertEquals("More than 100000 attributes in one OTLP export", refused.getMessage());
+      TracesTooLarge refused = assertThrows(TracesTooLarge.class, () -> spans(export));
+      assertEquals("Too many attributes for the bytes of one OTLP export", refused.getMessage());
+   }
+
+   @Test
+   void countsTheElementsOfAnArrayAsAttributes() {
+      ArrayValue.Builder elements = ArrayValue.newBuilder();
+      for (int index = 0; index < 300_000; index++) {
+         elements.addValues(AnyValue.newBuilder().setStringValue("v"));
+      }
+      byte[] export = export(io.opentelemetry.proto.trace.v1.Span.newBuilder()
+            .addAttributes(attribute("huge", AnyValue.newBuilder().setArrayValue(elements).build())).build())
+            .toByteArray();
+
+      assertThrows(TracesTooLarge.class, () -> spans(export));
    }
 
    private static ExportTraceServiceRequest export(io.opentelemetry.proto.trace.v1.Span span) {

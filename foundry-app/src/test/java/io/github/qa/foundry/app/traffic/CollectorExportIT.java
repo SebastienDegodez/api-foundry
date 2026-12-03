@@ -42,6 +42,9 @@ class CollectorExportIT {
                http:
                  endpoint: 0.0.0.0:4318
          processors:
+           batch:
+             send_batch_size: 2048
+             send_batch_max_size: 2048
            attributes/mask:
              actions:
                - key: http.request.header.authorization
@@ -55,7 +58,7 @@ class CollectorExportIT {
            pipelines:
              traces:
                receivers: [otlp]
-               processors: [attributes/mask]
+               processors: [batch, attributes/mask]
                exporters: [otlphttp/foundry]
          """;
 
