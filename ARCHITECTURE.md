@@ -165,7 +165,9 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   reports Microcks unreachable without ever taking Foundry out of service (PRD §11 Innocuité, NFR-003). Foundry never
   registers anything in Microcks, so Microcks starts without Foundry.
 - **Microcks contracts (E1.1).** Foundry reads the APIs Microcks already imported through its REST API, with `GET`
-  requests only, as a read-only service account: `microcks.clientId` (`foundry-reader` by default), whose secret is the
+  requests only (`/api/services`, `/api/resources/…`, and `/api/jobs` for the repository each API is imported from:
+  the API ownership rule gives an API to the team bound to that repository, §11 Isolation), as a read-only service
+  account: `microcks.clientId` (`foundry-reader` by default), whose secret is the
   key `microcks.clientSecretKey` of the existing Secret `microcks.existingSecret`. When Keycloak protects Microcks,
   Foundry takes a client-credentials token at `microcks.tokenUrl`, set explicitly and never learned from Microcks
   (HTTPS whenever a secret is set). A

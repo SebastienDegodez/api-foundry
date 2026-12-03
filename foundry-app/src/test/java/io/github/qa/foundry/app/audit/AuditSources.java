@@ -24,7 +24,7 @@ public final class AuditSources implements QuarkusTestResourceLifecycleManager {
    static final String ORDER_CONTRACT = "reference/order-api-1.3-audit/order-api.yaml";
    static final String PAYMENT_CONTRACT = "reference/payment-api-2.1-audit/payment-api.yaml";
    static final String ORDER_METADATA = "reference/order-api-1.3-audit/order-api-metadata.yaml";
-   static final String SHOP_CONTRACT = "reference/shop-api-1.0/shop-api-1.0.yaml";
+   static final String SHOP_CONTRACT = "reference/shop-api-1.0-ownership/shop-api-1.0.yaml";
    static final String ORDER_IMPORTER = "https://raw.githubusercontent.com/payments/order-api/main/order-api.yaml";
    static final String SHOP_IMPORTER = "https://github.com/shop/shop-api/raw/main/shop-api-1.0.yaml";
 

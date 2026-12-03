@@ -9,6 +9,7 @@ The detailed behaviour lives in one folder per feature:
 | --- | --- | --- | --- |
 | [Contract audit](contract-audit/README.md) | `AuditContracts` (Command, event `ContractAudited`), `ListContractAudits`, `RetrieveContractAudit`, `AuditContract` (Queries) | `AuditOverview`, `ContractAudited`, SARIF report | E1.9, E1.19 |
 | [Contract correction](contract-correction/README.md) | `CorrectContract` (Query of the open host service `application.contract.api`) | `ContractCorrection` | E1.9, E1.15 |
+| [API ownership](api-ownership/README.md) | `AuditContracts` audits only the team's own and the common APIs; `CorrectContract` refuses another team's (`ApiOwnedByAnotherTeam`) | `AuditOverview` (`Common` per contract) | §11 Isolation, E1.9 |
 | [Contract compatibility](contract-compatibility/README.md) | `ClassifyCompatibility` (Query of the open host service `application.contract.api`) | `ContractCompatibility` | E1.14, E1.12 |
 | [Team audit rules](team-audit-rules/README.md) | `AuditContracts` and `ListContractAudits` with the team ruleset, `ListAuditRules` (Query) | `AuditOverview` (ruleset, disabled rules, unreadable contracts), `AuditRuleList` | E1.18, FR-118 |
 

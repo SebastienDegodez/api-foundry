@@ -87,7 +87,7 @@ Rules:
 - An exchange matches the operation whose method and path template it fits: segment by segment, a `{name}` takes one non-empty segment, URL-decoded. When several fit, the one with the fewest parameters wins (`/pastry/today` before `/pastry/{name}`).
 - Each exchange that matches becomes one example of the technique `traffic` (« Observed traffic »), named `traffic-1`, `traffic-2`… per API in the order received: its path parameters and query as observed, its request body when there is one, its response status and body (JSON when the content type says so, else text). The request headers are never copied (the authorization the sender left, among others).
 - An incomplete exchange gives an example noted `IncompleteExchange` on its response body.
-- Ownership (API ownership rule): an API read from the team's bound repository belongs to the team and is read from there first. Any other API (one only Microcks holds) may belong to another team through its administrator's binding, which Foundry does not decide yet: its candidates are listed with « owner unknown », never proposed. An API with no candidate is not listed; a contract Foundry cannot read is left out.
+- Ownership ([API ownership](../api-ownership/README.md)): every API some call matches is listed, whichever team owns it, with its owner. Only the team that owns it, or any team for a common API (no repository, or one bound to no team), proposes its candidates; another team's API is shown, never proposed. An API read from the team's bound repository is read from there first. An API with no candidate is not listed; a contract Foundry cannot read is left out.
 - A contract receives at most 100 candidates, the first received (`ObservedCalls.CANDIDATE_LIMIT`), so that a review stays readable until deduplication (E2.16).
 - Paths and queries are percent-decoded leniently: a bad escape (`%zz`, `50%`, a trailing `%`) or bytes that are not UTF-8 are kept as observed, a `+` is itself in a path and a space in a query. Header names are lower-cased.
 
@@ -102,7 +102,7 @@ Trigger: the person clicks « Open candidates » on one API (zone 3).
 | State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | the examples file of the API, one review item per candidate, the contract |
 | Outcome | Read Model | the proposal under review | the Review screen |
 
-Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate, HTTP 404. `TrafficApiOwnerUnknown`: the API is in no repository bound to the team space, so another team may own it, HTTP 409; the Sources screen offers no « Open candidates » for it.
+Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate, HTTP 404. `ApiOwnedByAnotherTeam`: the API belongs to another team ([API ownership](../api-ownership/README.md)), HTTP 403; the Sources screen shows « belongs to <team> » and disables « Open candidates » for it.
 
 ## Traceability
 
@@ -112,4 +112,4 @@ Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate, HTTP 4
 | Read the traffic listener of a team space | #34 AC-01, AC-02, AC-03 (zone 3 of the Sources mock-up) |
 | List the exchanges of a team space | #34 AC-01, retention |
 | List the candidates of each API | #34 AC-04 |
-| Open the candidates of an API for review | #34 AC-04, API ownership (owner unknown) |
+| Open the candidates of an API for review | #34 AC-04, API ownership (Sebastien 2026-12-03: another team's API is shown, never proposed; a common API is proposed by any team) |

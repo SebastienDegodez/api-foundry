@@ -1,0 +1,109 @@
+# API ownership
+
+The repository belongs to the team: an administrator binds each repository to a team space (`foundry.github.team-bindings`, Helm `teamSpaces.githubBindings`, §11 Isolation). An API belongs to the team space bound to the repository its Microcks importer reads. Every team reads every API; only the team that owns it changes it — correcting its contract, proposing its examples (generated or from traffic), opening its pull request — and only that team sees its audit. An API imported without a repository, or from a repository no team is bound to, is **common**: every team reads and changes it, warned that it is common. Microcks labels only filter the lists.
+
+Contexts: [Team context](../teamcontext.md) (who owns a repository), [Test design](../design.md) (the owner of each API, the examples it proposes), [Contract governance](../contract.md) (the audit and the correction), [Traffic observation](../traffic.md) (through the candidates Test design draws from it). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md), [design.md](../../../architecture/design.md), [contract.md](../../../architecture/contract.md). PRD: §11 Isolation, E1.1, E1.5, E1.9, E2.3, E5.6.
+
+```mermaid
+timeline
+  title API ownership
+  section Query
+    IdentifyRepositoryOwner : Team context, the team of a repository
+    ListImportedApis : Test design, every API with its owner and labels
+  section Command
+    ProposeImportedApiExamples : refused for another team's API
+    ProposeTrafficExamples : refused for another team's API
+    AuditContracts : audits only the team's own and the common APIs
+    CorrectContract : refused once the API is another team's
+  section Read Model
+    OwnedApi : API, owner (teams or common), labels
+    AuditOverview : each row marked common or not
+```
+
+## Tell the owner of a repository
+
+Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `IdentifyRepositoryOwner` | `Repository: RepositoryName?` |
+| Reads | Gateway | `InstanceBindings` | every binding of the instance: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
+| Outcome | Read Model | `ApiOwner` (shared kernel) | `Teams: list of TeamSpaceId` — empty: common |
+
+Rules:
+
+- The narrowest binding wins: a repository bound by name (`payments/order-api`) belongs to that team even when another team holds its owner (`payments/*`). Two teams bound as narrowly both own it (an administrator's overlap; both may change the API).
+- No repository, or no binding naming it: common. Deny by default still holds for reading a repository (`RepositoryDeclaration`): ownership unlocks no read.
+
+## Tell the owner of each API
+
+Context: Test design (`ApiOwnership`, `application.design.api`). Trigger: any list or change of an API.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListImportedApis` | — |
+| Reads | Gateway | `MicrocksContracts.importedApis` | `ImportedApi`: `Api: ApiIdentity`, `Repository: RepositoryName?` (the repository of its main artifact's importer), `Labels: list of text` (`key=value`) |
+| Reads | Query | `IdentifyRepositoryOwner` | as above |
+| Outcome | Read Model | `ImportedApis` | `Apis: list of OwnedApi` (`Api: ApiIdentity`, `Owner: ApiOwner`, `Labels: list of text`) |
+
+Rules:
+
+- Every REST API Microcks imported is listed, whatever its owner: every team reads every API.
+- The repository is read from Microcks' importer jobs (`GET /api/jobs`: `repositoryUrl`, `serviceRefs`), only a job of a main artifact: a job of a secondary artifact (an APIExamples or APIMetadata file another team adds) never decides the owner. The URL names a GitHub repository in the forms GitHub gives a file (`raw.githubusercontent.com/owner/name/…`, `github.com/owner/name/raw|blob/…`, the REST API `…/repos/owner/name/contents/…` of `foundry.github.url`, a GitHub Enterprise Server's web host); any other URL names none: the API is common.
+- A contract read in the team's bound repository belongs to the team that repository is bound to (the same rule): `TeamContract.Owner`.
+- Labels are the service's Microcks `metadata.labels`; they never decide anything.
+
+Observed: per API, its owner teams, `common`, `mine`, `changeable` for the caller's team, its labels (`GET /api/microcks/apis`).
+
+## Propose the examples of an API
+
+Trigger: the person generates the examples of an API Microcks imported (Generate screen), or opens its traffic candidates (Sources screen).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProposeImportedApiExamples` | `ProposalId: text`, `TeamSpaceId: TeamSpaceId`, `Api: ApiIdentity`, `Techniques: list of Technique` |
+| Trigger | Command | `ProposeTrafficExamples` | as in [Traffic reception](../traffic-reception/README.md) |
+| Reads | Query | `ListImportedApis` / `ListTeamContracts` | the API's owner |
+| Outcome | Command | `GenerateExamples` → `SubmitProposal` | the proposal, as before |
+
+Refusals (no state change, no event):
+
+- `ApiOwnedByAnotherTeam` (`Api: ApiIdentity`, `Owner: ApiOwner`): the API belongs to another team. HTTP 403, « Shop API 1.0 belongs to the team shop-team: only its team changes it » (FR: « Shop API 1.0 appartient à l'équipe shop-team : seule son équipe la modifie »). The screens disable the action and say so beside the API before any call.
+- A common API is proposed by any team; the screens warn « Payment API 2.1 is a common API: no team owns it, so every team may change it ».
+
+## Audit and correct only one's own and the common APIs
+
+Context: Contract governance. Trigger: « Run audit », the Audit list, « Corrected version ».
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `AuditContracts` | `TeamSpaceId` |
+| Reads | Query | `ListTeamContracts` | each `TeamContract` with its `Owner` |
+| State change | Domain Event | `ContractAudited` | only for the contracts whose owner admits the team (its own, or common) |
+| Outcome | Read Model | `AuditOverview` | each `AuditSummary` with `Common: yes/no` (a Microcks contract whose API no team owns) |
+| Trigger | Query | `CorrectContract` | refused with `ApiOwnedByAnotherTeam` when the contract, read again, is no longer the team's (an importer moved it since the audit) |
+
+Rules:
+
+- Another team's API is never audited for this team: its audit does not exist here, so reading it answers `ContractAuditNotFound` (404), as for any audit of another team space.
+- The common marks are read from Microcks when the list is read; a Microcks that does not answer leaves the audits listed without the mark.
+- The preview, the compatibility check and the pull request of a correction all go through `CorrectContract`: none of them reaches another team's API.
+
+## Filter the lists
+
+Trigger: the Generate screen's list of the APIs of Microcks, the Sources screen's candidates.
+
+Rules (the page applies them to what Foundry answers; it never decides an owner):
+
+- « My APIs » (default): the APIs the team may change, its own and the common ones, so a common API is never hidden. « Common APIs »: those no team owns. « All APIs ». « Label `key=value` »: one per Microcks label the listed APIs carry.
+- Another team's API shows « belongs to shop-team » and its actions disabled; a common API shows « common API » and its warning.
+
+## Traceability
+
+| Slice | Request and acceptance criteria |
+| --- | --- |
+| Tell the owner of a repository | Sebastien, 2026-12-03: « Le repos est à l'équipe » (api-ownership.feature S6) |
+| Tell the owner of each API | Sebastien, 2026-12-03: every team sees every API (S1, S6) |
+| Propose the examples of an API | only the owner modifies; a common API by all, with a warning (S2, S3; traffic-reception.feature S5) |
+| Audit and correct only one's own and the common APIs | the audit visible to its owner only (S4, S5) |
+| Filter the lists | the label only filters: « My APIs », by label, « All » |

@@ -50,7 +50,7 @@ class ApiOwnershipJourneyIT {
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = generateScreen(ines, "en");
          Locator apis = page.locator("#microcks-api option");
-         assertThat(apis).hasText(new String[]{"Choose an API", "Order API 1.3"},
+         assertThat(apis).hasText(new String[]{"Choose an API", "Order API 1.3", "Payment API 2.1 · common API"},
                new LocatorAssertions.HasTextOptions().setTimeout(30_000));
          screenshot(page, "api-ownership-my-apis");
 

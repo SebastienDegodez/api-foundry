@@ -25,9 +25,10 @@ import org.junit.jupiter.api.Test;
  * (E2.3; FR-203), with real Microcks in a container and its GitHub simulation:
  * Order API 1.3 lives in the repository payments/order-api the administrator
  * binds to audit-team, so audit-team owns it and opens its candidates as a
- * proposal; Payment API 2.1 lives in Microcks only, its owner unknown to
- * Foundry: its candidates are shown, and proposing them is refused. Needs
- * Docker (Testcontainers).
+ * proposal; Payment API 2.1 lives in Microcks only, so it is common and any
+ * team opens its candidates; Shop API 1.0 is imported from shop/shop-api, bound
+ * to shop-team: its candidates are shown, and opening them is refused (API
+ * ownership rule). Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = OwnedApiSources.class, restrictToAnnotatedClass = true)
@@ -39,7 +40,7 @@ class TrafficCandidatesApiIT {
          new ServerCall("GET", "/orders/A-1002", 200, "{\"orderId\":\"A-1002\",\"status\":\"SHIPPED\"}"),
          new ServerCall("GET", "/orders/A-1003", 200, ""),
          new ServerCall("GET", "/payments/P-9", 200, "{\"paymentId\":\"P-9\"}"),
-         new ServerCall("POST", "/orders", 201, "{\"orderId\":\"S-1\"}"));
+         new ServerCall("POST", "/baskets", 201, "{\"orderId\":\"S-1\"}"));
 
    @Inject
    OtlpReceiver receiver;
