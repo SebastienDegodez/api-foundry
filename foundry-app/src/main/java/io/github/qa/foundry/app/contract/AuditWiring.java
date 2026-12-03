@@ -1,6 +1,6 @@
 package io.github.qa.foundry.app.contract;
 
-import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
@@ -77,13 +77,13 @@ public class AuditWiring {
    AuditContractsHandler auditContracts(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
          TeamRulesets rulesets, ContractAudits audits, ApiOwnership ownership) {
       return new AuditContractsHandler(teamContracts, outlines, rulesets, new SystemAuditClock(), audits,
-            new CommonApis(ownership));
+            new OwnedAudits(audits, ownership));
    }
 
    @Produces
    @Singleton
    ListContractAuditsHandler listContractAudits(ContractAudits audits, ApiOwnership ownership) {
-      return new ListContractAuditsHandler(audits, new CommonApis(ownership));
+      return new ListContractAuditsHandler(new OwnedAudits(audits, ownership));
    }
 
    @Produces
@@ -94,7 +94,7 @@ public class AuditWiring {
 
    @Produces
    @Singleton
-   RetrieveContractAuditHandler retrieveContractAudit(ContractAudits audits) {
-      return new RetrieveContractAuditHandler(audits);
+   RetrieveContractAuditHandler retrieveContractAudit(ContractAudits audits, ApiOwnership ownership) {
+      return new RetrieveContractAuditHandler(new OwnedAudits(audits, ownership));
    }
 }

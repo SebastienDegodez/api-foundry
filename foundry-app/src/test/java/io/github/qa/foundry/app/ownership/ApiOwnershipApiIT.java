@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.ownership;
 
+import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -61,6 +62,19 @@ class ApiOwnershipApiIT {
             .post("/api/proposals/microcks").then().statusCode(201);
       given().header(TEAM_SPACE, "audit-team").formParam("name", "Payment API").formParam("version", "2.1")
             .post("/api/proposals/microcks").then().statusCode(201);
+   }
+
+   // Proposal routes of a contract the team brings: an uploaded file of
+   // another team's API is refused like its Microcks import
+   @Test
+   void anUploadedContractOfAnotherTeamsApiGivesNoExamples() {
+      given().header(TEAM_SPACE, "audit-team")
+            .multiPart("contract", ReferenceDatasets.path(AuditSources.SHOP_CONTRACT).toFile(), "application/yaml")
+            .post("/api/proposals").then().statusCode(403).body("reason", equalTo("ApiOwnedByAnotherTeam"))
+            .body("message", equalTo("Shop API 1.0 belongs to the team shop-team: only its team changes it"));
+      given().header(TEAM_SPACE, "shop-team")
+            .multiPart("contract", ReferenceDatasets.path(AuditSources.SHOP_CONTRACT).toFile(), "application/yaml")
+            .post("/api/proposals").then().statusCode(201);
    }
 
    // AC-04: the audit of an API is its team's alone; a common API's, every team's

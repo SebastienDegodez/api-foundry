@@ -24,6 +24,7 @@ import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
 import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
@@ -86,6 +87,13 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> apiOwnedByAnotherTeam(ApiOwnedByAnotherTeam refusal, HttpHeaders headers) {
       return answer(403, Messages.refusal(headers, "ApiOwnedByAnotherTeam", refusal.api().displayName(),
+            refusal.owner().teams().stream().map(TeamSpaceId::value).collect(Collectors.joining(", "))));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> repositoryOwnedByAnotherTeam(RepositoryOwnedByAnotherTeam refusal,
+         HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "RepositoryOwnedByAnotherTeam", refusal.repository().value(),
             refusal.owner().teams().stream().map(TeamSpaceId::value).collect(Collectors.joining(", "))));
    }
 

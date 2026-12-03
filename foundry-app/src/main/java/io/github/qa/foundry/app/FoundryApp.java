@@ -5,6 +5,10 @@ import io.github.qa.foundry.application.design.command.ProposeImportedApiExample
 import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
+import io.github.qa.foundry.application.design.api.ApiChangeRights;
+import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
+import io.github.qa.foundry.application.design.command.ProposeScenarioExamplesHandler;
+import io.github.qa.foundry.application.design.command.ProposeRepositoryContractExamplesHandler;
 import io.github.qa.foundry.app.proposal.MessagesTeamFolderWording;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
@@ -201,8 +205,46 @@ public class FoundryApp {
     */
    @Produces
    @Singleton
-   ApiOwnership apiOwnership(MicrocksContracts microcks, InstanceBindings bindings) {
-      return new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(bindings));
+   ApiOwnership apiOwnership(MicrocksContracts microcks, IdentifyRepositoryOwnerHandler owners) {
+      return new ApiOwnership(microcks, owners);
+   }
+
+   /** The team an administrator bound each repository to (API ownership rule). */
+   @Produces
+   @Singleton
+   IdentifyRepositoryOwnerHandler identifyRepositoryOwner(InstanceBindings bindings) {
+      return new IdentifyRepositoryOwnerHandler(bindings);
+   }
+
+   /**
+    * Whether a team may propose examples of a contract it brings, when Microcks
+    * holds its API (API ownership rule).
+    */
+   @Produces
+   @Singleton
+   ApiChangeRights apiChangeRights(ApiOwnership ownership, ContractReader contractReader) {
+      return new ApiChangeRights(ownership, contractReader);
+   }
+
+   @Produces
+   @Singleton
+   ProposeContractExamplesHandler proposeContractExamples(ApiChangeRights rights,
+         GenerateExamplesHandler generateExamples) {
+      return new ProposeContractExamplesHandler(rights, generateExamples);
+   }
+
+   @Produces
+   @Singleton
+   ProposeScenarioExamplesHandler proposeScenarioExamples(ApiChangeRights rights,
+         GenerateExamplesFromScenariosHandler generateExamples) {
+      return new ProposeScenarioExamplesHandler(rights, generateExamples);
+   }
+
+   @Produces
+   @Singleton
+   ProposeRepositoryContractExamplesHandler proposeRepositoryContractExamples(IdentifyRepositoryOwnerHandler owners,
+         RetrieveRepositoryContractHandler contracts, ProposeContractExamplesHandler proposeExamples) {
+      return new ProposeRepositoryContractExamplesHandler(owners, contracts, proposeExamples);
    }
 
    /** Who set up each team space, and when, beside the decisions (§11 Audit). */
@@ -352,8 +394,8 @@ public class FoundryApp {
    @Produces
    @Singleton
    OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
-         PullRequestForge forge, RepositoryAccess access) {
-      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access);
+         PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners) {
+      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners);
    }
 
    @Produces

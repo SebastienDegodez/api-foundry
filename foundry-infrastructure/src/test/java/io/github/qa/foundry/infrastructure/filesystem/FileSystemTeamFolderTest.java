@@ -57,8 +57,10 @@ class FileSystemTeamFolderTest {
       AllowedRepositories allowed = folder().repositories(PAYMENTS);
 
       assertTrue(allowed.allows(new RepositoryName(Forge.AZURE_DEVOPS, "contoso/Payments/order-api")));
-      assertFalse(allowed.allows(new RepositoryName(Forge.GITHUB, "Payments/order-api")));
+      assertFalse(allowed.allows(new RepositoryName(Forge.GITHUB, "contoso/order-api")));
       assertTrue(allowed.allows(new RepositoryName(Forge.GITHUB, "payments/order-api")));
+      // GitHub names repositories regardless of case (API ownership rule)
+      assertTrue(allowed.allows(new RepositoryName(Forge.GITHUB, "Payments/Order-API")));
    }
 
    @Test

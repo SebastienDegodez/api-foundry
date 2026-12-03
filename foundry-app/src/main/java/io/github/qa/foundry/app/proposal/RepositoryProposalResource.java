@@ -1,13 +1,10 @@
 package io.github.qa.foundry.app.proposal;
 
+import io.github.qa.foundry.application.design.command.ProposeRepositoryContractExamples;
+import io.github.qa.foundry.application.design.command.ProposeRepositoryContractExamplesHandler;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
-import io.github.qa.foundry.application.design.command.GenerateExamples;
-import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
-import io.github.qa.foundry.application.design.query.RetrieveRepositoryContract;
-import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
-import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.Forge;
 import jakarta.ws.rs.DefaultValue;
@@ -29,22 +26,22 @@ import org.jboss.resteasy.reactive.RestResponse;
 
 /**
  * Generates the examples of a contract file read on a branch of a git
- * repository (E1.1), like an uploaded file, in the caller's team space.
+ * repository (E1.1), like an uploaded file, in the caller's team space; a
+ * repository an administrator bound to another team is refused (API ownership
+ * rule).
  */
 @Path("/api/proposals/repository")
 @Produces(MediaType.APPLICATION_JSON)
 public class RepositoryProposalResource {
-   private final RetrieveRepositoryContractHandler retrieveRepositoryContract;
-   private final GenerateExamplesHandler generateExamples;
+   private final ProposeRepositoryContractExamplesHandler proposeExamples;
    private final RetrieveProposalHandler retrieveProposal;
    private final CallerTeamSpace caller;
    @Context
    HttpHeaders headers;
 
-   public RepositoryProposalResource(RetrieveRepositoryContractHandler retrieveRepositoryContract,
-         GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal, CallerTeamSpace caller) {
-      this.retrieveRepositoryContract = retrieveRepositoryContract;
-      this.generateExamples = generateExamples;
+   public RepositoryProposalResource(ProposeRepositoryContractExamplesHandler proposeExamples,
+         RetrieveProposalHandler retrieveProposal, CallerTeamSpace caller) {
+      this.proposeExamples = proposeExamples;
       this.retrieveProposal = retrieveProposal;
       this.caller = caller;
    }
@@ -55,9 +52,8 @@ public class RepositoryProposalResource {
          @RestForm("repository") String repository, @RestForm("branch") String branch, @RestForm("path") String path,
          @RestForm("technique") List<String> techniques) {
       String proposalId = UUID.randomUUID().toString();
-      ContractDocument contract = retrieveRepositoryContract.handle(new RetrieveRepositoryContract(caller.teamSpaceId(),
-            ContractLocation.of(Forge.named(forge), repository, branch, path)));
-      generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), contract,
+      proposeExamples.handle(new ProposeRepositoryContractExamples(proposalId, caller.teamSpaceId(),
+            ContractLocation.of(Forge.named(forge), repository, branch, path),
             Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(ProposalView.of(
