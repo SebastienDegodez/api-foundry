@@ -203,7 +203,11 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   description over Azure DevOps' 4,000 characters is refused before anything is written. A missing or empty token file,
   an unknown token kind or a plain HTTP URL stops the start; an Azure DevOps that does not answer is reported as
   « Azure DevOps indisponible ». The composition root routes each repository to the adapter of its forge
-  (`infrastructure.forge.ForgeRoutes`).
+  (`infrastructure.forge.ForgeRoutes`). An administrator binds Azure DevOps organizations, projects or repositories to
+  team spaces with `teamSpaces.azureDevOpsBindings` (`foundry.azure-devops.team-bindings`), as GitHub ones with
+  `teamSpaces.githubBindings`: an API whose Microcks importer reads a bound Azure DevOps repository (`dev.azure.com`,
+  `organization.visualstudio.com` or the Azure DevOps Server of `azureDevOps.apiUrl`) belongs to that team, its names
+  compared regardless of case; an importer of any other host (GitLab, a plain HTTP server) leaves its API common.
 - **Traffic reception (E2.1, E2.7).** The OTLP receiver listens on port 4318 of the pod (`FOUNDRY_OTLP_HTTP_PORT`),
   the chart's OTLP HTTP port; gRPC (4317) is not received yet. The team tokens are a file mounted from an existing
   Secret, `foundry.traffic.tokens-path`, one `<team space>=<token>` line each; without it every export is refused
