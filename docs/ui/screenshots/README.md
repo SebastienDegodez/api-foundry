@@ -12,15 +12,31 @@ Recorded from `ContractAuditJourneyIT`, `ContractCorrectionJourneyIT`, `TeamAudi
 
 | Screen | Shows |
 | --- | --- |
-| `v2-audit-contracts` | Audit list of `audit-team` (ruleset foundry v1): Order API 1.3 in Microcks and in git, Payment API 2.1 marked *common API*; the findings of Order API 1.3 and the Fix it card. |
+| `v2-audit-contracts` | Audit list of `audit-team` (ruleset foundry v1): Order API 1.3 in git (*git · primary*) and in Microcks (*Microcks · secondary*), Payment API 2.1 (*Microcks · primary*) marked *common API* with its warning written under the list; the findings of Order API 1.3 and the Fix it card. |
 | `v2-audit-contracts-fr` | The same audit in French. |
-| `v2-audit-common-api` | API ownership in the audit list: own contracts next to the common Payment API 2.1, opened: no finding, nothing to fix. |
+| `v2-audit-common-api` | API ownership in the audit list: own contracts next to the common Payment API 2.1, opened: no finding, so no Fix it card. |
 | `v2-audit-team-rules` | `payments-team` audits with its own ruleset `payments-team v3`: 1 rule disabled, OWASP security findings (API2:2023, API4:2023, API6:2023); every API is common to this team. |
 | `v2-audit-team-rules-claims` | `claims-team v1` reads the same contract: the missing 4xx response is a warning, not an error. |
 | `v2-audit-team-rules-context` | Context tab, Audit rules: the 14 rules of `payments-team v3` with their level, `audit.naming` disabled. |
 | `v2-audit-team-rules-context-fr` | The same rules in French. |
 | `v2-audit-correction-preview` | Correction preview of Order API 1.3 read in Microcks: diff of the finding lines only, why each change, compatibility *Risky for clients* 1.3 → 1.4, download only (not deliverable). |
 | `v2-audit-correction-preview-fr` | The same preview in French. |
-| `v2-audit-correction-pull-request` | The git contract `payments/order-api` corrected (+12 −0, six 400 responses) and its pull request opened on GitHub (#44). |
+| `v2-audit-correction-pull-request` | The git contract `payments/order-api` corrected (+12 −0, six 400 responses): actions at the top right, the pull request opened on GitHub (#44) linked right under them, the pull request text next to *Checks before opening* (the checks of E1.10 on the fixed contract and the pull request text). |
 | `v2-audit-compatibility-breaking` | Contract compatibility: the correction of Shipping API 1.3.0 is *Breaking* (diff.classifier v1), alert and major version 2.0.0 suggested, with why each change breaks. |
 | `v2-audit-compatibility-breaking-fr` | The breaking-change alert in French. |
+| `v2-audit-divergences` | Field-level differences of the Shipping API 1.3.0 correction, opened from the preview: *POST /shipments ✕ Breaking*, then field, current contract, fixed contract and impact, row by row (diff.classifier v1). |
+| `v2-audit-divergences-fr` | The field-level differences in French. |
+
+In dark mode, the element draws on the Microcks v2 surfaces (`--surface`, `--border`, `--text`…) and leaves the page
+background to the shell.
+
+### Side by side with the mock-ups
+
+Mock-up on the left, the light screen on the right (Microcks sidebar cropped).
+
+| Comparison | Mock-up → screen |
+| --- | --- |
+| `v2-compare-audit.png` | `docs/ui/Audit.png` → `v2-audit-contracts-light.png` |
+| `v2-compare-divergence.png` | `docs/ui/Divergence.png`, zones 1 and 2 → `v2-audit-divergences-light.png` |
+| `v2-compare-pr-preview.png` | `docs/ui/PRPreview.png` → `v2-audit-correction-pull-request-light.png` |
+
