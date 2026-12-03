@@ -39,6 +39,7 @@ import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionP
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.query.ContractCorrectionPreview;
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.DiffLine;
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.LineKind;
@@ -128,6 +129,7 @@ public class ContractCorrectionSteps {
    private final ScriptedDeliveryChecks deliveryChecks = new ScriptedDeliveryChecks();
 
    private DeliveryCandidate checkedCandidate;
+   private OpenedPullRequest opened;
    private String original;
    private ContractCorrectionPreview previewed;
    private List<?> readBeforeKarim;
@@ -212,7 +214,7 @@ public class ContractCorrectionSteps {
    @When("Inès ouvre la pull request qu'elle a prévisualisée")
    public void inesOpensThePullRequestSheReviewed() {
       try {
-         openPullRequest.handle(
+         opened = openPullRequest.handle(
                new OpenContractCorrectionPullRequest(PAYMENTS_TEAM, previewed.contract(), previewed.digest(), INES));
       } catch (RuntimeException refused) {
          refusal = refused;
@@ -322,6 +324,8 @@ public class ContractCorrectionSteps {
       inesAsksForTheCorrectionOf("git:" + FILE);
       assertEquals(previewed.branch(), delivery.branch().value());
       assertEquals(previewed.title(), delivery.description().title().value());
+      assertEquals(List.of("https://github.com/payments/order-api/pull/1", delivery.branch().value()),
+            List.of(opened.address().toString(), opened.branch().value()));
    }
 
    @Then("la forge n'écrit que si main contient encore « openapi.yaml » tel que Foundry l'a lu")
@@ -434,6 +438,7 @@ public class ContractCorrectionSteps {
    @Then("les contrôles ont lu « openapi.yaml » corrigé comme contrat, aucun fichier d'exemples, et le titre et la description de la pull request")
    public void theChecksReadTheCorrectedContract() {
       assertEquals(List.of(), checkedCandidate.files().paths());
+      assertEquals("openapi", checkedCandidate.proposed().subject().fileStem().value());
       assertEquals(List.of(FILE, previewed.revised()), checkedCandidate.contract()
             .map(contract -> List.of(contract.path().value(), contract.content().value())).orElseThrow());
       assertEquals(List.of(previewed.title(), previewed.body()),
