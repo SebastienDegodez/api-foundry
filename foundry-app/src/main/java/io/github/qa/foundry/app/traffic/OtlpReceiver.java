@@ -11,6 +11,7 @@ import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
+import io.vertx.core.http.HttpClosedException;
 import io.vertx.core.http.HttpConnection;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpServer;
@@ -73,7 +74,7 @@ public class OtlpReceiver {
    }
 
    void start(@Observes StartupEvent started) throws Exception {
-      HttpServerOptions options = new HttpServerOptions().setIdleTimeout(limits.readTimeoutSeconds())
+      HttpServerOptions options = new HttpServerOptions().setIdleTimeout(2 * limits.readTimeoutSeconds())
             .setIdleTimeoutUnit(TimeUnit.SECONDS);
       server = vertx.createHttpServer(options).connectionHandler(this::connected).requestHandler(this::receive)
             .listen(limits.port(), limits.host()).toCompletionStage().toCompletableFuture().get(30, TimeUnit.SECONDS);
@@ -165,6 +166,9 @@ public class OtlpReceiver {
          return OtlpAnswer.tooLarge();
       }
       if (failure instanceof ReadTimeout) {
+         return OtlpAnswer.timeout();
+      }
+      if (failure instanceof HttpClosedException) {
          return OtlpAnswer.timeout();
       }
       if (failure instanceof TracesNotReadable || failure instanceof IOException) {

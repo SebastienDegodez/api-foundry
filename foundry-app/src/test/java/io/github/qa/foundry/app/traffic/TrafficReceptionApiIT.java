@@ -119,17 +119,72 @@ class TrafficReceptionApiIT {
                   "Content-Encoding", "gzip", "x-foundry-token", OtlpExports.PAYMENTS_TOKEN).statusCode());
    }
 
-   // Untrusted input: over 4 MiB declared, or a gzip that inflates over 16 MiB,
-   // is refused 413 before it is read whole
+   // Untrusted input: over 4 MiB declared, or a valid export whose gzip
+   // inflates past 32 times its size (at least 1 MiB, at most 8 MiB), is refused
+   // 413 before it is read whole
    @Test
    void anExportTooLargeOrAGzipBombIsRefused413() {
       assertEquals("HTTP/1.1 413 Request Entity Too Large",
             OtlpExports.declaredLengthAnswer(receiver.port(), 5L * 1024 * 1024));
 
-      byte[] bomb = OtlpExports.gzip(new byte[17 * 1024 * 1024]);
-      assertTrue(bomb.length < 4 * 1024 * 1024);
+      byte[] bomb = OtlpExports.gzip(OtlpExports
+            .export(List.of(new OtlpExports.ServerCall("GET", "/pastry/Baba", 200, "a".repeat(9 * 1024 * 1024))), 0));
+      assertTrue(bomb.length < 64 * 1024);
       assertEquals(413, OtlpExports.post(receiver.port(), "/v1/traces", bomb, "Content-Type", OtlpExports.PROTOBUF,
             "Content-Encoding", "gzip", "x-foundry-token", OtlpExports.PAYMENTS_TOKEN).statusCode());
+   }
+
+   // Untrusted input: the token is checked before a byte of the body is read,
+   // and an export must declare its length
+   @Test
+   void anUnknownTokenIsRefusedBeforeTheBodyAndAnExportWithoutLengthIs411() throws Exception {
+      assertEquals("HTTP/1.1 401 Unauthorized",
+            OtlpExports.declaredLengthAnswer(receiver.port(), "fdy_unknown0000000000", 1_000_000));
+
+      HttpResponse<String> chunked = java.net.http.HttpClient.newHttpClient().send(
+            java.net.http.HttpRequest
+                  .newBuilder(java.net.URI.create("http://localhost:" + receiver.port() + "/v1/traces"))
+                  .header("Content-Type", OtlpExports.PROTOBUF).header("x-foundry-token", OtlpExports.PAYMENTS_TOKEN)
+                  .POST(java.net.http.HttpRequest.BodyPublishers
+                        .ofInputStream(() -> new java.io.ByteArrayInputStream(OtlpExports.session())))
+                  .build(),
+            HttpResponse.BodyHandlers.ofString());
+      assertEquals(411, chunked.statusCode());
+   }
+
+   // M1, E2.1: exports that stall hold the in-flight budget only until the
+   // read timeout (2 s in tests): answered 408, their slots freed
+   @Test
+   void stalledExportsHoldTheBudgetOnlyUntilTheReadTimeout() throws Exception {
+      List<java.net.Socket> stalled = new java.util.ArrayList<>();
+      try {
+         for (int index = 0; index < 6; index++) {
+            stalled.add(OtlpExports.stall(receiver.port(), OtlpExports.PAYMENTS_TOKEN, 4L * 1024 * 1024));
+         }
+         awaitExporting(6);
+
+         HttpResponse<String> busy = export(OtlpExports.session());
+         assertEquals(429, busy.statusCode());
+         assertEquals(java.util.Optional.of("1"), busy.headers().firstValue("Retry-After"));
+
+         for (java.net.Socket socket : stalled) {
+            assertEquals("HTTP/1.1 408 Request Timeout", OtlpExports.statusLine(socket));
+         }
+         awaitExporting(0);
+         assertEquals(200, export(OtlpExports.session()).statusCode());
+      } finally {
+         for (java.net.Socket socket : stalled) {
+            socket.close();
+         }
+      }
+   }
+
+   private void awaitExporting(int expected) throws InterruptedException {
+      java.time.Instant deadline = java.time.Instant.now().plusSeconds(5);
+      while (receiver.exporting() != expected && java.time.Instant.now().isBefore(deadline)) {
+         Thread.sleep(50);
+      }
+      assertEquals(expected, receiver.exporting());
    }
 
    // E2.3: no API of payments-team without Microcks: the exchanges stay

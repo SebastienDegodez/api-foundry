@@ -75,9 +75,12 @@ folder (E5.3).
 `foundry-app` also runs Foundry's **OTLP receiver** (story #34, E2.1, E2.7, `app.traffic.OtlpReceiver`): a Vert.x HTTP
 server of its own on `foundry.otlp.http.port` (4318), apart from the web page and its OIDC sign-in, answering
 `POST /v1/traces` in the protobuf encoding of OTLP, plain or gzip, as a standard Collector's `otlphttp` exporter sends
-it; the header `x-foundry-token` designates the team space. Its input is untrusted: it bounds the request
-(`max-request-size`, 4 MiB) and the inflated gzip (`max-decompressed-size`, 16 MiB) before reading further (413), the
-media type and encoding (415), the concurrent exports (429 with `Retry-After`), and never answers 500 on what a sender
+it; the header `x-foundry-token` designates the team space. Its input is untrusted: before a byte of the body is
+read it requires a declared `Content-Length` (411) within `max-request-size` (4 MiB, 413), the media type and encoding
+(415) and a token an administrator issued (401); then each export takes one of `concurrent-exports` slots and reserves
+its request and inflation bytes against `in-flight-budget` (429 with `Retry-After` beyond). The body is read into one
+array within `read-timeout-seconds` (408, its slot freed), then inflated (at most 32 times its size, 8 MiB) and parsed
+as a stream off the event loop; connections are capped and idle ones closed. It never answers 500 on what a sender
 sent. `foundry-infrastructure` generates the OTLP messages from the vendored `.proto` files of OTLP v1.5.0
 (`src/main/proto`, Apache 2.0) with protobuf-maven-plugin and the protobuf-java of the Quarkus platform; no protobuf
 type leaves its `infrastructure.otlp` adapter ([traffic.md](docs/architecture/traffic.md)).
@@ -201,8 +204,11 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   the chart's OTLP HTTP port; gRPC (4317) is not received yet. The team tokens are a file mounted from an existing
   Secret, `foundry.traffic.tokens-path`, one `<team space>=<token>` line each; without it every export is refused
   (deny by default). `FOUNDRY_OTLP_ENDPOINT` is the address the Sources screen tells a team's Collector to export to.
-  Received traffic stays in the replica's memory (at most `foundry.traffic.receptions-per-team-space` receptions per
-  team space, for its retention), never in a repository (§11 Données): with several replicas, a Collector reaches one
+  Its bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:MaxRAMPercentage=75`): 24 MiB of request and
+  inflated bytes in flight across 8 exports (about three times that once parsed), and per team space at most 1 000
+  receptions and 8 M characters of exchanges; raise them with the pod's memory (`FOUNDRY_OTLP_HTTP_*`,
+  `foundry.traffic.*`). Received traffic stays in the replica's memory (for its retention, forgotten every ten
+  minutes), never in a repository (§11 Données): with several replicas, a Collector reaches one
   of them, and each replica shows the traffic it received.
 - Health checks are entry points of `foundry-app` (`app.health`); what they probe outside the process (a file, Microcks)
   is read by plain-Java probes of `foundry-infrastructure`. They involve no bounded context.

@@ -7,6 +7,6 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Read Models | PRD |
 | --- | --- | --- | --- |
-| [Traffic reception](traffic-reception/README.md) | `IngestTraces` (Command, event `TrafficReceived`), `SummarizeTrafficReception` (Query), `ListObservedExchanges` (Query of the open host service `application.traffic.api`) | `ReceptionReport`, `TrafficReceptionSummary`, `ObservedExchange` | E2.1, E2.2, E2.7, H3 |
+| [Traffic reception](traffic-reception/README.md) | `IngestTraces` (Command, event `TrafficReceived`), `ForgetExpiredTraffic` (Command), `SummarizeTrafficReception` (Query), `ListObservedExchanges` (Query of the open host service `application.traffic.api`) | `ReceptionReport`, `TrafficReceptionSummary`, `ObservedExchange` | E2.1, E2.2, E2.7, H3 |
 
 Refusals: `TrafficTokenRefused`, `TracesNotReadable`; none changes state or raises an event.

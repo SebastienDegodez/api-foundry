@@ -68,7 +68,7 @@ Event model: [Traffic reception](../domain/event-model/traffic-reception/README.
 
 Test design is Traffic observation's customer (E2.3): it reads the exchanges of a team space through `ListObservedExchanges` and translates each `ObservedExchange` into its own `ObservedCall` (`ObservedRequest`: `CallTarget` and `ObservedInput`; `ObservedResponse`), so no type of `domain.traffic` enters the Core. `ObservedCalls.candidatesFor(RestContract)` matches each call against the contract's operations (`OperationTemplates`: segment by segment, a `{name}` takes one non-empty segment, URL-decoded; the template with the fewest parameters wins) and answers an `ExampleSet` of the technique `traffic`, its examples named `traffic-1`, `traffic-2`… (`CandidateNumbers`) in the order received. The request headers are never copied into an example. A call whose response has no body gives an example noted `IncompleteExchange` on its response body.
 
-`TrafficCandidates` reads the contracts of the team space (`ListTeamContracts`), those of its bound repository first, one per `ApiIdentity`, and keeps the APIs some call matches. An API only Microcks holds is a common API (API ownership rule, every team may change it): `ProposeTrafficExamples` submits its proposal with the note on the proposal `CommonApi` (name, version). The technique `traffic` is never selected by a code (`Technique.withText`): only traffic produces it.
+`TrafficCandidates` reads the contracts of the team space (`ListTeamContracts`), those of its bound repository first, one per `ApiIdentity`, and keeps the APIs some call matches, at most 100 candidates each (`ObservedCalls.CANDIDATE_LIMIT`). An API of a repository bound to the team space is the team's own (`ApiTrafficCandidates.owned()`); any other API may belong to another team, which Foundry does not decide yet: `ProposeTrafficExamples` refuses it with `TrafficApiOwnerUnknown`. Paths and queries are percent-decoded leniently (`PercentDecoding`): a bad escape stays as observed, a `+` is a space only in a query. The technique `traffic` is never selected by a code (`Technique.withText`): only traffic produces it.
 
 ## Value objects
 
@@ -262,6 +262,7 @@ Stories #10 (declared errors, negatives per constraint) and #12 (boundary values
 | `RepositoryLocationInvalid` | `RepositoryName`, `BranchName` (shared kernel), `ContractPath` | HTTP 400, naming the text refused. |
 | `DuplicateAlgorithm` | `AlgorithmCatalog` | Names the `AlgorithmRef` and both sources; Foundry does not start (§8, story #12 AC-04). The composition root writes the text from the message files. |
 | `AlgorithmNotFound` | `AlgorithmCatalog` | Names the `AlgorithmRef` a technique needs and no declared algorithm provides. |
+| `TrafficApiOwnerUnknown` | `ProposeTrafficExamples`, for an API in no repository bound to the team space | HTTP 409, with the API name and version. « the owner of {0} is unknown: its repository is not bound to this team space, so Foundry does not propose its examples ». |
 | `TrafficCandidatesNotFound` | `ProposeTrafficExamples`, when traffic gave the API no candidate | HTTP 404, with the API name and version. « traffic gave no candidate for {0} »; French text « le trafic n'a donné aucun candidat pour {0} ». |
 
 ## Components

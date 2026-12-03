@@ -9,6 +9,7 @@ timeline
   title Traffic reception
   section Command
     IngestTraces : OTLP export, POST /v1/traces, x-foundry-token
+    ForgetExpiredTraffic : every ten minutes
     ProposeTrafficExamples : « Open candidates », one API
   section Event
     TrafficReceived : the exchanges and ignored spans of one export, kept per team space
@@ -25,19 +26,19 @@ Trigger: a Collector's `otlphttp` exporter posts `ExportTraceServiceRequest` in 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `IngestTraces` (`application.traffic.command`) | `Token: text`, `Payload: bytes` (the protobuf export, inflated) |
+| Trigger | Command | `IngestTraces` (`application.traffic.command`) | `Token: text`, `Payload: stream` (the protobuf export, inflated as it is read) |
 | Reads | Port | `TrafficTokens`, `TraceReader`, `TeamTrafficSettings`, `TrafficClock` | the team space of the token; the spans of the payload; the body aliases and the retention of `.foundry/config.yaml` |
 | State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `ExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, `IgnoredSpans: count`) |
 | Outcome | Read Model | `ReceptionReport` | `Exchanges: count`, `IgnoredSpans: count`, `Incomplete: count` |
 
 Rules:
 
-- The token is checked before the payload is read; tokens are compared in constant time and never written whole: `fdy_••••••••3f2a` (E2.7).
+- The receiver resolves the token before it takes a slot or reads a byte of the body, and the command checks it again; tokens are compared in constant time and never written whole: Foundry's prefix `fdy_`, when the token has it, then `••••••••` and its last four characters (`fdy_••••••••3f2a`), nothing else of it (E2.7).
 - A span is an exchange when it is a `SERVER` span carrying `http.request.method`, `url.path` and `http.response.status_code` (a status from 100 to 599); every other span is ignored and counted (E2.2). Only the stable names of the OpenTelemetry HTTP semantic conventions are read.
 - The request and response read: `url.query`, the `http.request.header.*` and `http.response.header.*` attributes (an array joined by `, `), the bodies from `http.request.body.content` and `http.response.body.content`, then the aliases the team declares in `.foundry/config.yaml` (`traffic.bodyAliases.request`, `traffic.bodyAliases.response`), in that order. A blank value reads as absent.
 - An exchange is incomplete when its response carries no body; it is kept and counted (E2.2).
-- Retention: `traffic.retentionDays` of `.foundry/config.yaml`, 7 days by default; each export forgets the receptions older than it (H3). A team space keeps at most `foundry.traffic.receptions-per-team-space` receptions (1 000), the oldest forgotten first.
-- Untrusted input (E2.1): over `foundry.otlp.http.max-request-size` (4 MiB) declared or read, or a gzip inflating over `max-decompressed-size` (16 MiB), 413 before the rest is read; protobuf nesting is bounded. More than `concurrent-exports` (8) exports at once, 429 with `Retry-After`, which a Collector retries. Never a 500 on what a sender sent.
+- Retention: `traffic.retentionDays` of `.foundry/config.yaml`, 7 days by default; each export forgets the receptions older than it, and every ten minutes each team space forgets them even without an export (`ForgetExpiredTraffic`, H3). A team space keeps at most `foundry.traffic.receptions-per-team-space` receptions (1 000) and `foundry.traffic.characters-per-team-space` characters of exchanges (8 M: method, path, query, headers, bodies), the oldest forgotten first; the last reception is kept even alone over the bound.
+- Untrusted input (E2.1), bounds sized for the chart's 512 MiB pod (`ARCHITECTURE.md` § Deployment): before a byte of the body is read, the request must declare a `Content-Length` (411 otherwise) within `foundry.otlp.http.max-request-size` (4 MiB, 413) and carry an issued token (401); then it takes one of `concurrent-exports` slots (8) and reserves its bytes (request, plus its inflation limit when gzip) against `in-flight-budget` (24 MiB), else 429 with `Retry-After`, which a Collector retries. The body is read into one array of the declared length within `read-timeout-seconds` (10; 408 otherwise, its slot freed), then inflated and parsed as a stream off the event loop: a gzip body may inflate to `max-inflation-ratio` (32) times its size, at least 1 MiB and at most `max-decompressed-size` (8 MiB), 413 beyond; protobuf nesting is bounded. Connections beyond `max-connections` (64) are closed, idle ones after twice the read timeout. Never a 500 on what a sender sent.
 
 Refusals (none changes state or raises an event):
 
@@ -45,7 +46,7 @@ Refusals (none changes state or raises an event):
 | --- | --- | --- |
 | `TrafficTokenRefused` | no token, or one no administrator issued | 401 |
 | `TracesNotReadable` | the payload is not an OTLP trace export | 400 |
-| (receiver) | another path or method; another media type or encoding; too large; too many at once | 404, 415, 413, 429 |
+| (receiver) | another path or method; another media type or encoding; no declared length; too large; too slow; too many at once | 404, 415, 411, 413, 408, 429 |
 
 Observed: `Exchanges`, `IgnoredSpans`, `Incomplete` per export.
 
@@ -86,7 +87,9 @@ Rules:
 - An exchange matches the operation whose method and path template it fits: segment by segment, a `{name}` takes one non-empty segment, URL-decoded. When several fit, the one with the fewest parameters wins (`/pastry/today` before `/pastry/{name}`).
 - Each exchange that matches becomes one example of the technique `traffic` (« Observed traffic »), named `traffic-1`, `traffic-2`… per API in the order received: its path parameters and query as observed, its request body when there is one, its response status and body (JSON when the content type says so, else text). The request headers are never copied (the authorization the sender left, among others).
 - An incomplete exchange gives an example noted `IncompleteExchange` on its response body.
-- Ownership (API ownership rule): an API read from the team's bound repository belongs to the team and is read from there first; an API only Microcks holds is common, and its candidates say so. An API with no candidate is not listed; a contract Foundry cannot read is left out.
+- Ownership (API ownership rule): an API read from the team's bound repository belongs to the team and is read from there first. Any other API (one only Microcks holds) may belong to another team through its administrator's binding, which Foundry does not decide yet: its candidates are listed with « owner unknown », never proposed. An API with no candidate is not listed; a contract Foundry cannot read is left out.
+- A contract receives at most 100 candidates, the first received (`ObservedCalls.CANDIDATE_LIMIT`), so that a review stays readable until deduplication (E2.16).
+- Paths and queries are percent-decoded leniently: a bad escape (`%zz`, `50%`, a trailing `%`) or bytes that are not UTF-8 are kept as observed, a `+` is itself in a path and a space in a query. Header names are lower-cased.
 
 ## Open the candidates of an API for review
 
@@ -96,10 +99,10 @@ Trigger: the person clicks « Open candidates » on one API (zone 3).
 | --- | --- | --- | --- |
 | Trigger | Command | `ProposeTrafficExamples` (`application.design.command`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `ListTrafficCandidates` | as above |
-| State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | the examples file of the API, one review item per candidate, the contract, a note `CommonApi` (name, version) for a common API |
+| State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | the examples file of the API, one review item per candidate, the contract |
 | Outcome | Read Model | the proposal under review | the Review screen |
 
-Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate. HTTP 404.
+Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate, HTTP 404. `TrafficApiOwnerUnknown`: the API is in no repository bound to the team space, so another team may own it, HTTP 409; the Sources screen offers no « Open candidates » for it.
 
 ## Traceability
 
@@ -109,4 +112,4 @@ Refusals: `TrafficCandidatesNotFound`: traffic gave the API no candidate. HTTP 4
 | Read the traffic listener of a team space | #34 AC-01, AC-02, AC-03 (zone 3 of the Sources mock-up) |
 | List the exchanges of a team space | #34 AC-01, retention |
 | List the candidates of each API | #34 AC-04 |
-| Open the candidates of an API for review | #34 AC-04, API ownership (common API) |
+| Open the candidates of an API for review | #34 AC-04, API ownership (owner unknown) |
