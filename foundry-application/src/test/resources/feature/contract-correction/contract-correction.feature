@@ -106,3 +106,11 @@ Feature: Corriger son contrat par un patch minimal
     When Inès ouvre la pull request qu'elle a prévisualisée
     Then la pull request est refusée : la correction a changé depuis sa prévisualisation
     And la forge n'a rien reçu
+
+  @checks
+  Scenario: S9_La prévisualisation montre les contrôles avant ouverture, lus sur le contrat corrigé
+    Given Order API 1.3 dans « openapi.yaml » du dépôt payments/order-api de payments-team, avec son extension x-microcks-operation, ses quatre $ref vers common.yaml, la référence mal orthographiée et la création de commande sans réponse 4xx
+    And l'audit des contrats de payments-team
+    When Inès demande la correction de « git:openapi.yaml »
+    Then la prévisualisation montre les 5 contrôles de livraison passés, dans l'ordre du catalogue
+    And les contrôles ont lu le seul fichier « openapi.yaml » corrigé, comme contrat, et le titre et la description de la pull request

@@ -29,6 +29,8 @@ import io.github.qa.foundry.application.contract.command.AuditContracts;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
+import io.github.qa.foundry.application.proposal.api.CheckVerdict;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
 import io.github.qa.foundry.application.proposal.command.ContractCorrectionOutdated;
@@ -54,6 +56,8 @@ import io.github.qa.foundry.domain.contract.ResponseAddition;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.domain.proposal.BlobId;
+import io.github.qa.foundry.domain.proposal.CheckReport;
+import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.Reviewer;
@@ -112,10 +116,13 @@ public class ContractCorrectionSteps {
    private final ContractCorrectionWording wording = new PlainWording();
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
-         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording);
+         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, this::checked);
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
          correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
 
+   private final ScriptedDeliveryChecks deliveryChecks = new ScriptedDeliveryChecks();
+
+   private DeliveryCandidate checkedCandidate;
    private String original;
    private ContractCorrectionPreview previewed;
    private List<?> readBeforeKarim;
@@ -406,5 +413,32 @@ public class ContractCorrectionSteps {
             ContractCompatibility compatibility) {
          return correction.corrected() + " findings corrected for " + author;
       }
+   }
+
+   @Then("la prévisualisation montre les {int} contrôles de livraison passés, dans l'ordre du catalogue")
+   public void theChecksPassed(int count) {
+      assertEquals(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "no-secret", "ai-file-flagged"),
+            previewed.checks().checks().stream().map(CheckVerdict::check).toList());
+      assertEquals(List.of(count, 0),
+            List.of(
+                  (int) previewed.checks().checks().stream().filter(check -> check.outcome().equals("passed")).count(),
+                  previewed.checks().checks().stream().mapToInt(check -> check.findings().size()).sum()));
+      assertTrue(previewed.checks().deliverable());
+   }
+
+   @Then("les contrôles ont lu le seul fichier « openapi.yaml » corrigé, comme contrat, et le titre et la description de la pull request")
+   public void theChecksReadTheCorrectedContract() {
+      assertEquals(List.of(FILE), checkedCandidate.files().paths());
+      assertEquals(List.of(previewed.revised()), checkedCandidate.files().stream().map(ProposedFile::content).toList());
+      assertEquals(List.of(FILE, previewed.revised()), checkedCandidate.contract()
+            .map(contract -> List.of(contract.path().value(), contract.content().value())).orElseThrow());
+      assertEquals(List.of(previewed.title(), previewed.body()),
+            List.of(checkedCandidate.content().description().title().value(),
+                  checkedCandidate.content().description().body().value()));
+   }
+
+   private CheckReport checked(DeliveryCandidate candidate) {
+      checkedCandidate = candidate;
+      return deliveryChecks.check(candidate);
    }
 }

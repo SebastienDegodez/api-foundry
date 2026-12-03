@@ -18,6 +18,7 @@ import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractShapes;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractEditor;
 import jakarta.enterprise.inject.Produces;
@@ -31,7 +32,8 @@ import jakarta.inject.Singleton;
  * design's {@code RetrieveTeamContract} (Microcks, then the team's repository
  * an administrator bound to it), the YAML outline reader and the YAML editor;
  * Proposal and decision's preview and pull request wired to the team space's
- * allowed repositories, its pull request language and the forge.
+ * allowed repositories, its pull request language, the checks of E1.10 and the
+ * forge.
  */
 @Singleton
 public class ContractCorrectionWiring {
@@ -66,9 +68,10 @@ public class ContractCorrectionWiring {
    @Produces
    @Singleton
    PreviewContractCorrectionHandler previewContractCorrection(CorrectContractHandler correct,
-         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages) {
+         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
+         DeliveryChecks checks) {
       return new PreviewContractCorrectionHandler(correct, classify, access, languages,
-            new MessagesContractCorrectionWording());
+            new MessagesContractCorrectionWording(), checks);
    }
 
    @Produces
