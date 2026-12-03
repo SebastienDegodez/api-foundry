@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.microcks.testcontainers.MicrocksContainer;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
+import io.github.qa.foundry.app.shared.SharedMicrocks;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -37,7 +37,7 @@ class MicrocksContractsConnectorIT {
    // AC-03 — Le connecteur est prouvé contre un vrai Microcks
    @Test
    void theContractReadIsTheOneImportedAndNothingIsWrittenToMicrocks() throws IOException {
-      MicrocksContainer microcks = ImportedContracts.microcks();
+      SharedMicrocks microcks = ImportedContracts.microcks();
       URI url = URI.create(microcks.getHttpEndpoint());
       String servicesBefore = read(url, "/api/services?page=0&size=200");
       MicrocksRestContracts connector = new MicrocksRestContracts(url, TIMEOUT, READER);

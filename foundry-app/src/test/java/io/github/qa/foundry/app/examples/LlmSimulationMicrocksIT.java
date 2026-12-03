@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.microcks.testcontainers.MicrocksContainer;
 import io.github.qa.foundry.app.shared.MicrocksHolder;
+import io.github.qa.foundry.app.shared.SharedMicrocks;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -153,8 +153,8 @@ class LlmSimulationMicrocksIT {
     * {@code @BeforeAll}: Foundry answers only an authenticated team member, and
     * {@code @TestSecurity} holds for test methods.
     */
-   private static synchronized MicrocksContainer microcks() {
-      MicrocksContainer microcks = MicrocksHolder.microcks();
+   private static synchronized SharedMicrocks microcks() {
+      SharedMicrocks microcks = MicrocksHolder.microcks();
       if (!imported) {
          JsonPath review = FoundryApi.generateExamples(ReferenceDatasets.path(ReferenceDatasets.OPENAI_CONTRACT)).then()
                .statusCode(201).extract().jsonPath();

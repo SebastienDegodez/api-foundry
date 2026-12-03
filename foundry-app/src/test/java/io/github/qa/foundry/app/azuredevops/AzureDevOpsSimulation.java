@@ -1,6 +1,8 @@
 package io.github.qa.foundry.app.azuredevops;
 
-import io.github.microcks.testcontainers.MicrocksContainer;
+import io.github.qa.foundry.app.shared.MicrocksHolder;
+import io.github.qa.foundry.app.shared.SharedContainers;
+import io.github.qa.foundry.app.shared.SharedMicrocks;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -11,7 +13,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * Azure DevOps simulated by a real Microcks in a container (PRD §11 Tests): the
@@ -20,8 +21,10 @@ import org.testcontainers.utility.DockerImageName;
  * Foundry is pointed at its mock as its Azure DevOps URL, with the personal
  * access token {@value #WRITE_TOKEN} in a file. No hand-made HTTP server: every
  * answer is Microcks', and JS dispatchers check every request Foundry sends
- * (its token, path, query and body). Its own Microcks, on the JVM image: the JS
- * dispatchers of the native image crash it.
+ * (its token, path, query and body). Imported once per test JVM into the shared
+ * open Microcks ({@link MicrocksHolder}, JVM image: the JS dispatchers of the
+ * native image crash it), under its own service name; its dispatchers keep no
+ * state.
  */
 public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycleManager {
    public static final String SERVICE = "Azure DevOps REST API";
@@ -46,9 +49,6 @@ public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycle
     * its sign-in page, 203 in HTML.
     */
    public static final String EXPIRED_TOKEN = "foundry-azure-devops-expired-pat";
-   private static final MicrocksContainer MICROCKS = new MicrocksContainer(DockerImageName
-         .parse("microcks/microcks-uber:1.16.0").asCompatibleSubstituteFor("quay.io/microcks/microcks-uber"));
-   private static boolean imported;
 
    @Override
    public Map<String, String> start() {
@@ -58,24 +58,20 @@ public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycle
 
    @Override
    public void stop() {
-      // The shared Microcks keeps running for the JVM.
+      // The shared Microcks keeps running for the JVM; Ryuk removes it at exit.
    }
 
    /** The simulated Azure DevOps base URL, its description imported once. */
-   public static synchronized URI url() {
-      MicrocksContainer microcks = MICROCKS;
-      if (!microcks.isRunning()) {
-         microcks.start();
-      }
-      if (!imported) {
+   public static URI url() {
+      SharedMicrocks microcks = MicrocksHolder.microcks();
+      SharedContainers.once("azure-devops-simulation.imported", () -> {
          try {
             microcks
                   .importAsMainArtifact(Path.of("src/test/resources/azure-devops/azure-devops-rest-api.yaml").toFile());
          } catch (Exception e) {
             throw new IllegalStateException("import the Azure DevOps simulation into Microcks", e);
          }
-         imported = true;
-      }
+      });
       // Microcks names the API in the path with « + » between words.
       return URI.create(microcks.getRestMockEndpoint(SERVICE, VERSION).replace(" ", "+"));
    }
@@ -111,7 +107,7 @@ public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycle
 
    private static long calls() {
       url();
-      Long count = MICROCKS.getServiceInvocationsCount(SERVICE, VERSION);
+      Long count = MicrocksHolder.microcks().getServiceInvocationsCount(SERVICE, VERSION);
       return count == null ? 0 : count;
    }
 
