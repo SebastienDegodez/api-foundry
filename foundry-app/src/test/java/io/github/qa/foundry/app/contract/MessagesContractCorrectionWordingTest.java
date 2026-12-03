@@ -58,6 +58,18 @@ class MessagesContractCorrectionWordingTest {
             body.lines().toList().get(2));
    }
 
+   @Test
+   void saysWhenTheCompatibilityCouldNotBeClassified() {
+      ContractCorrection correction = new ContractCorrection("git:openapi.yaml", ApiIdentity.of("Order API", "1.3"),
+            "git", "openapi.yaml", Optional.empty(), "", "", List.of());
+
+      String body = wording.body(Language.ENGLISH, "ines", correction,
+            new ContractCompatibility("diff.classifier v1", "unavailable", "", "", List.of()));
+
+      assertEquals("Compatibility (diff.classifier v1): not classified, the contract could not be compared. Check its "
+            + "consumers before merging.", body.lines().toList().get(2));
+   }
+
    private static ContractCompatibility compatibility(String current, String suggested) {
       return new ContractCompatibility("diff.classifier v1", "breaking", current, suggested, List.of());
    }

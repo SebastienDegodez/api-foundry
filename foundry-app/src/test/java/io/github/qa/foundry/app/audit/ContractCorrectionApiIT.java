@@ -67,13 +67,13 @@ class ContractCorrectionApiIT {
             diff.get(diff.indexOf(line("ADDED", "        \"400\":")) - 1).get("text"),
             "the response is added after the last line of the operation's responses");
 
-      assertEquals(List.of("diff.classifier v1", "risky", "1.3", "1.4"),
+      assertEquals(List.of("diff.classifier v1", "breaking", "1.3", "2.0"),
             List.of(preview.getString("compatibility.algorithm"), preview.getString("compatibility.compatibility"),
                   preview.getString("compatibility.currentVersion"),
                   preview.getString("compatibility.suggestedVersion")),
-            "E1.14: a response the clients do not know yet is risky for them");
+            "E1.14: the shipping address, free while its reference pointed nowhere, is now an object");
       assertEquals(
-            List.of("400 response added risky", "shippingAddress type added compatible",
+            List.of("shippingAddress type added breaking", "400 response added risky",
                   "street property added compatible", "city property added compatible"),
             preview.getList("compatibility.changes.collect { (it.location ? it.location.last() : it.part) + ' ' + "
                   + "it.kind + ' ' + it.sign + ' ' + it.verdict }"));

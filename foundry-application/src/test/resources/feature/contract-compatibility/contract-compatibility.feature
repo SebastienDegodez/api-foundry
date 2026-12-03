@@ -78,6 +78,14 @@ Feature: Être alerté d'un changement cassant
     Then « diff.classifier v1 » marque le contrat cassant
     And aucune version n'est suggérée à la place de « v1 »
 
+  @error-case
+  Scenario: S9_Un contrat trop grand pour être comparé est signalé non classé, sans bloquer la prévisualisation
+    Given la version que Foundry propose est trop grande pour être comparée
+    When Inès ouvre la prévisualisation de « git:openapi.yaml »
+    Then « diff.classifier v1 » marque le contrat non classé
+    And aucun changement n'est listé
+    And aucune version n'est suggérée
+
   @delivery
   Scenario: S8_La pull request reprend la compatibilité que la prévisualisation montre
     Given la version que Foundry propose retire PAID de l'enum status

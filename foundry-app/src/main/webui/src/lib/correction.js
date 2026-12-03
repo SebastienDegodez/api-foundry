@@ -119,6 +119,9 @@ export function compatibilityChange(label, change) {
 // The version line of the compatibility: « version 1.3.0 → 2.0.0 suggested »,
 // or why none is suggested.
 export function suggestedVersion(label, compatibility) {
+  if (compatibility.compatibility === 'unavailable') {
+    return label('ui.compatibility.unavailable');
+  }
   return compatibility.suggestedVersion
     ? label('ui.compatibility.version', compatibility.currentVersion, compatibility.suggestedVersion)
     : label('ui.compatibility.noVersion', compatibility.currentVersion);

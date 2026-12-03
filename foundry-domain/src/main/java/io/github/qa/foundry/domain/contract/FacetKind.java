@@ -13,9 +13,10 @@ import java.util.Set;
  * {@code diff.classifier
  * v1} (E1.14, PRD §8): the verdict of the fact removed and added, in a request
  * and in a response. Removing what a consumer relies on breaks it; a request
- * that now requires a field breaks the clients that do not send it; a response
- * that may now answer a value or a status clients do not know is risky for
- * them.
+ * that now requires a field, or constrains a value it left free (a type, an
+ * enumeration), breaks the clients that do not send it; a response that may now
+ * answer a value, a type, a null, an alternative or a status clients do not
+ * know is risky for them.
  */
 public enum FacetKind {
    OPERATION(new SignVerdicts(BREAKING, COMPATIBLE), new SignVerdicts(BREAKING, COMPATIBLE)), RESPONSE(
@@ -23,11 +24,17 @@ public enum FacetKind {
          new SignVerdicts(BREAKING, RISKY)), PARAMETER(new SignVerdicts(BREAKING, COMPATIBLE),
                new SignVerdicts(BREAKING, COMPATIBLE)), PROPERTY(new SignVerdicts(BREAKING, COMPATIBLE),
                      new SignVerdicts(BREAKING, COMPATIBLE)), REQUIRED(new SignVerdicts(COMPATIBLE, BREAKING),
-                           new SignVerdicts(BREAKING, COMPATIBLE)), TYPE(new SignVerdicts(BREAKING, COMPATIBLE),
-                                 new SignVerdicts(BREAKING, COMPATIBLE)), ENUM_VALUE(
-                                       new SignVerdicts(BREAKING, COMPATIBLE), new SignVerdicts(BREAKING, RISKY));
+                           new SignVerdicts(BREAKING, COMPATIBLE)), TYPE(new SignVerdicts(BREAKING, BREAKING),
+                                 new SignVerdicts(BREAKING, RISKY)), NULLABLE(new SignVerdicts(BREAKING, COMPATIBLE),
+                                       new SignVerdicts(COMPATIBLE, RISKY)), ENUMERATION(
+                                             new SignVerdicts(COMPATIBLE, BREAKING),
+                                             new SignVerdicts(RISKY, COMPATIBLE)), ENUM_VALUE(
+                                                   new SignVerdicts(BREAKING, COMPATIBLE),
+                                                   new SignVerdicts(BREAKING, RISKY)), ALTERNATIVE(
+                                                         new SignVerdicts(BREAKING, COMPATIBLE),
+                                                         new SignVerdicts(COMPATIBLE, RISKY));
 
-   /** The kinds that hold the facts under their place. */
+   /** The kinds that hold every fact under their place. */
    private static final Set<FacetKind> HOLDERS = EnumSet.of(OPERATION, RESPONSE, PARAMETER, PROPERTY);
 
    private final SignVerdicts request;
@@ -46,11 +53,12 @@ public enum FacetKind {
    }
 
    /**
-    * Whether a fact of this kind holds the facts under its place: an operation, a
-    * response, a parameter or a property.
+    * Whether a fact of this kind holds a fact of the other kind under its place:
+    * an operation, a response, a parameter or a property holds every fact under
+    * it; an enumeration holds its values.
     */
-   public boolean holds() {
-      return HOLDERS.contains(this);
+   public boolean holds(FacetKind other) {
+      return HOLDERS.contains(this) || this == ENUMERATION && other == ENUM_VALUE;
    }
 
    /** The kind as written: {@code enum-value}. */

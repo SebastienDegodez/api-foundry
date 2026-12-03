@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.contract;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Where a fact of a contract's shape sits (E1.14): the operation
@@ -54,6 +55,12 @@ public record FactPlace(List<String> segments) {
          return MessageFlow.REQUEST;
       }
       return MessageFlow.RESPONSE;
+   }
+
+   /** This place and every place that starts it, the shortest first. */
+   public List<FactPlace> enclosing() {
+      return IntStream.rangeClosed(1, segments.size()).mapToObj(length -> new FactPlace(segments.subList(0, length)))
+            .toList();
    }
 
    /** The operation, written {@code VERB /path}. */

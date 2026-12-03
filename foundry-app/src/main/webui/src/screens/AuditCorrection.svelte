@@ -84,6 +84,9 @@
   {#if compatibility.compatibility === 'breaking'}
     <p id="compatibility-alert" class="alert breaking" role="alert"><strong>✕ {label('ui.compatibility.verdict.breaking')}
       · {version}</strong> {label('ui.compatibility.alert.breaking')}</p>
+  {:else if compatibility.compatibility === 'unavailable'}
+    <p id="compatibility-alert" class="alert risky" role="status"><strong>! {label(
+      'ui.compatibility.verdict.unavailable')}</strong> {version}</p>
   {:else if compatibility.compatibility === 'risky'}
     <p id="compatibility-alert" class="alert risky" role="status"><strong>! {label('ui.compatibility.verdict.risky')}
       · {version}</strong> {label('ui.compatibility.alert.risky')}</p>
@@ -132,7 +135,7 @@
                 {change.label}</span></li>
           {/each}
         </ul>
-      {:else}
+      {:else if compatibility.compatibility !== 'unavailable'}
         <p id="compatibility-none" class="where">{label('ui.compatibility.none')}</p>
       {/if}
     </section>
@@ -361,6 +364,9 @@
     color: var(--rejected);
   }
   .verdict.risky {
+    color: var(--ai);
+  }
+  .verdict.unavailable {
     color: var(--ai);
   }
   .verdict.unchanged {

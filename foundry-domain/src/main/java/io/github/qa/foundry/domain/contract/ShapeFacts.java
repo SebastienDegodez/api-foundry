@@ -1,7 +1,9 @@
 package io.github.qa.foundry.domain.contract;
 
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The facts of a contract's shape, each once, in the order of the contract
@@ -14,6 +16,7 @@ public record ShapeFacts(List<ShapeFact> values) {
 
    /** The facts of this shape the other one no longer holds, in this order. */
    public List<ShapeFact> missingFrom(ShapeFacts other) {
-      return values.stream().filter(fact -> !other.values.contains(fact)).toList();
+      Set<ShapeFact> held = new HashSet<>(other.values);
+      return values.stream().filter(fact -> !held.contains(fact)).toList();
    }
 }

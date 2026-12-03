@@ -82,7 +82,7 @@ final class OrderShapes {
       }
 
       private void creation(List<ShapeFact> facts, FactPlace body) {
-         facts.add(valued(body, FacetKind.TYPE, "object"));
+         facts.addAll(List.of(fact(body, FacetKind.REQUIRED), valued(body, FacetKind.TYPE, "object")));
          FactPlace customer = body.then("customer");
          facts.addAll(List.of(fact(customer, FacetKind.PROPERTY), fact(customer, FacetKind.REQUIRED),
                valued(customer, FacetKind.TYPE, "object")));
@@ -105,7 +105,8 @@ final class OrderShapes {
          facts.add(valued(body, FacetKind.TYPE, "object"));
          facts.addAll(List.of(fact(body.then("orderId"), FacetKind.PROPERTY),
                valued(body.then("orderId"), FacetKind.TYPE, "string"), fact(body.then("status"), FacetKind.PROPERTY),
-               valued(body.then("status"), FacetKind.TYPE, "string")));
+               valued(body.then("status"), FacetKind.TYPE, "string"),
+               fact(body.then("status"), FacetKind.ENUMERATION)));
          statuses.forEach(status -> facts.add(valued(body.then("status"), FacetKind.ENUM_VALUE, status)));
       }
    }

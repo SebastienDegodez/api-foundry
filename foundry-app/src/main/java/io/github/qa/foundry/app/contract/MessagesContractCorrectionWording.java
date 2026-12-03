@@ -46,6 +46,9 @@ final class MessagesContractCorrectionWording implements ContractCorrectionWordi
     * code.
     */
    private static String compatibility(Language language, ContractCompatibility compatibility) {
+      if (compatibility.compatibility().equals("unavailable")) {
+         return Messages.text(language, "pr.correction.compatibility.unavailable", compatibility.algorithm());
+      }
       String verdict = Messages.text(language, "ui.compatibility.verdict." + compatibility.compatibility());
       if (compatibility.suggestedVersion().isEmpty()) {
          return Messages.text(language, "pr.correction.compatibility.noVersion", compatibility.algorithm(), verdict,

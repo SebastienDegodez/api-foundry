@@ -2,17 +2,20 @@ package io.github.qa.foundry.infrastructure.openapi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.domain.contract.ClassifiedChange;
 import io.github.qa.foundry.domain.contract.CompatibilityClassifier;
 import io.github.qa.foundry.domain.contract.CompatibilityReport;
 import io.github.qa.foundry.domain.contract.ContractVersion;
+import io.github.qa.foundry.domain.contract.FacetKind;
 import io.github.qa.foundry.domain.contract.FactPlace;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -85,16 +88,18 @@ class ContractCompatibilityReferenceTest {
       assertEquals(List.of(), rows(report));
    }
 
-   // The correction of the audit: the reference now resolves, the 400 is new
+   // The correction of the audit: the reference now resolves to an object, so a
+   // request that sent anything is now constrained; the 400 is new
    @Test
-   void theCorrectionOfTheAuditIsRiskyForClients() {
+   void theCorrectionOfTheAuditConstrainsTheRequestAndAddsAResponse() {
       String dataset = "src/test/resources/reference/order-api-1.3-correction/";
       CompatibilityReport report = new CompatibilityClassifier().classify(shapes.shape(read(dataset + "openapi.yaml")),
             shapes.shape(read(dataset + "openapi.corrected.yaml")));
 
-      assertEquals(List.of("risky", "1.4"), verdict(report));
-      assertEquals(List.of(List.of("POST /orders", "400", "", "response", "", "added", "risky"),
-            List.of("POST /orders", "request", "body.shippingAddress", "type", "object", "added", "compatible"),
+      assertEquals(List.of("breaking", "2.0"), verdict(report));
+      assertEquals(List.of(
+            List.of("POST /orders", "request", "body.shippingAddress", "type", "object", "added", "breaking"),
+            List.of("POST /orders", "400", "", "response", "", "added", "risky"),
             List.of("POST /orders", "request", "body.shippingAddress.street", "property", "", "added", "compatible"),
             List.of("POST /orders", "request", "body.shippingAddress.city", "property", "", "added", "compatible")),
             rows(report));
@@ -165,6 +170,149 @@ class ContractCompatibilityReferenceTest {
             shapes.shape(current).facts().values().stream()
                   .anyMatch(fact -> String.join(".", fact.place().location()).equals("body.[].children")
                         && fact.facet().value().equals("array")));
+   }
+
+   // allOf overlay: a member that only lists required names requires the
+   // properties of the referenced schema
+   @Test
+   void aFieldRequiredByAnAllOfOverlayIsRequired() {
+      CompatibilityReport report = new CompatibilityClassifier().classify(
+            shapes.shape(read(DATASET + "email-optional.yaml")),
+            shapes.shape(read(DATASET + "email-required-by-overlay.yaml")));
+
+      assertEquals(
+            List.of(List.of("POST /orders", "request", "body.customer.email", "required", "", "added", "breaking")),
+            rows(report));
+      assertEquals(List.of(),
+            rows(new CompatibilityClassifier().classify(shapes.shape(read(DATASET + "openapi.yaml")),
+                  shapes.shape(read(DATASET + "email-required-by-overlay.yaml").replace("required: [id]",
+                        "required: [id, email]")))));
+   }
+
+   @Test
+   void aResponseFieldThatMayNowBeNullIsRiskyForClients() {
+      CompatibilityReport report = classify("status-nullable.yaml");
+
+      assertEquals(List.of("risky", "1.4.0"), verdict(report));
+      assertEquals(
+            List.of(List.of("POST /orders", "201", "body.status", "nullable", "", "added", "risky"),
+                  List.of("GET /orders/{orderId}", "200", "body.status", "nullable", "", "added", "risky")),
+            rows(report));
+      String openApi31 = read(DATASET + "openapi.yaml").replace("openapi: 3.0.3", "openapi: 3.1.0");
+      assertEquals(rows(report), rows(new CompatibilityClassifier().classify(shapes.shape(openApi31), shapes.shape(
+            openApi31.replace("status:\n          type: string", "status:\n          type: [string, 'null']")))));
+   }
+
+   @Test
+   void aRequestBodyThatBecomesRequiredBreaksItsClients() {
+      CompatibilityReport report = new CompatibilityClassifier()
+            .classify(shapes.shape(read(DATASET + "body-optional.yaml")), shapes.shape(read(DATASET + "openapi.yaml")));
+
+      assertEquals(List.of(List.of("POST /orders", "request", "body", "required", "", "added", "breaking")),
+            rows(report));
+   }
+
+   @Test
+   void anEnumerationOnAFreeRequestFieldBreaksAndAnAlternativeAddedToAResponseIsRisky() {
+      String current = read(DATASET + "openapi.yaml");
+      String proposed = current
+            .replace("        id:\n          type: string\n",
+                  "        id:\n          type: string\n          enum: [C-1, C-2]\n")
+            .replace("              schema:\n                $ref: '#/components/schemas/Order'\n  /orders/{orderId}",
+                  "              schema:\n                oneOf:\n                  - $ref: '#/components/schemas/Order'\n"
+                        + "                  - $ref: '#/components/schemas/Customer'\n  /orders/{orderId}");
+
+      assertEquals(
+            List.of(List.of("POST /orders", "request", "body.customer.id", "enumeration", "", "added", "breaking"),
+                  List.of("POST /orders", "201", "body", "alternative", "#/components/schemas/Order", "added", "risky"),
+                  List.of("POST /orders", "201", "body", "alternative", "#/components/schemas/Customer", "added",
+                        "risky"),
+                  List.of("POST /orders", "201", "body.id", "property", "", "added", "compatible"),
+                  List.of("POST /orders", "201", "body.email", "property", "", "added", "compatible")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(proposed))));
+   }
+
+   // A schema referenced twice at every level doubles at each: its shape is
+   // refused as too large, fast, never expanded
+   @Test
+   void anExponentialChainOfReferencesIsRefusedAsTooLarge() {
+      StringBuilder schemas = new StringBuilder();
+      for (int level = 0; level < 30; level++) {
+         schemas.append("    S").append(level).append(":\n      type: object\n      properties:\n")
+               .append("        left:\n          $ref: '#/components/schemas/S").append(level + 1).append("'\n")
+               .append("        right:\n          $ref: '#/components/schemas/S").append(level + 1).append("'\n");
+      }
+      String contract = """
+            openapi: 3.0.3
+            info: {title: Tree, version: 1.0.0}
+            paths:
+              /trees:
+                get:
+                  responses:
+                    '200':
+                      description: Tree
+                      content:
+                        application/json:
+                          schema:
+                            $ref: '#/components/schemas/S0'
+            components:
+              schemas:
+            """ + schemas;
+
+      ContractNotReadable refused = assertTimeoutPreemptively(Duration.ofSeconds(10),
+            () -> assertThrows(ContractNotReadable.class, () -> shapes.shape(contract)));
+      assertEquals(ContractNotReadable.Reason.TOO_LARGE, refused.reason());
+   }
+
+   @Test
+   void aDeepChainOfReferencesIsRefusedNotOverflowed() {
+      StringBuilder schemas = new StringBuilder();
+      for (int level = 0; level < 5_000; level++) {
+         schemas.append("    S").append(level).append(":\n      allOf:\n        - $ref: '#/components/schemas/S")
+               .append(level + 1).append("'\n");
+      }
+      String contract = """
+            openapi: 3.0.3
+            info: {title: Chain, version: 1.0.0}
+            paths:
+              /chains:
+                get:
+                  responses:
+                    '200':
+                      description: Chain
+                      content:
+                        application/json:
+                          schema:
+                            $ref: '#/components/schemas/S0'
+            components:
+              schemas:
+            """ + schemas;
+
+      assertEquals(ContractNotReadable.Reason.TOO_LARGE,
+            assertThrows(ContractNotReadable.class, () -> shapes.shape(contract)).reason());
+   }
+
+   @Test
+   void parametersOfAnotherFileKeepTheirOwnPlace() {
+      String contract = """
+            openapi: 3.0.3
+            info: {title: Ping, version: 1.0.0}
+            paths:
+              /ping:
+                get:
+                  parameters:
+                    - $ref: 'common.yaml#/components/parameters/Limit'
+                    - $ref: 'common.yaml#/components/parameters/Offset'
+                  responses:
+                    '204':
+                      description: Pong
+            """;
+
+      assertEquals(
+            List.of(List.of("$ref", "./common.yaml#/components/parameters/Limit"),
+                  List.of("$ref", "./common.yaml#/components/parameters/Offset")),
+            shapes.shape(contract).facts().values().stream().filter(fact -> fact.facet().kind() == FacetKind.PARAMETER)
+                  .map(fact -> fact.place().location()).toList());
    }
 
    @Test

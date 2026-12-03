@@ -3,8 +3,10 @@ package io.github.qa.foundry.infrastructure.openapi;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
+import io.github.qa.foundry.application.contract.port.ContractNotReadable.Reason;
 import io.github.qa.foundry.application.contract.port.ContractShapes;
 import io.github.qa.foundry.domain.contract.ContractShape;
 import io.github.qa.foundry.domain.contract.ContractVersion;
@@ -27,6 +29,7 @@ import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
+import org.yaml.snakeyaml.LoaderOptions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -34,6 +37,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Reads the shape of an OpenAPI 3.x contract with swagger-parser (E1.14,
@@ -42,27 +48,49 @@ import java.util.Optional;
  * compares. The parser resolves no reference, so a contract never makes Foundry
  * fetch a file or a URL: a local reference ({@code #/components/…}) is followed
  * here, a reference to another file or one already being followed (a recursive
- * schema) is left as it is.
+ * schema) is left as it is. A contract whose shape would hold more facts than
+ * four per character of its text (a schema referenced again and again, a
+ * reference chain deeper than its budget) is refused as too large: its shape is
+ * never expanded without bound.
  */
 public final class SwaggerContractShapes implements ContractShapes {
-   private static final ObjectMapper ROOT_READER = new YAMLMapper();
+   /** The largest text read, as the audit reads it. */
+   private static final int CODE_POINT_LIMIT = 8 * 1024 * 1024;
+   /** The facts a shape may hold per character of its text, and at least. */
+   private static final int FACTS_PER_CHARACTER = 4;
+   private static final int FACT_ALLOWANCE = 10_000;
+   /** The deepest place a shape holds. */
+   private static final int DEPTH_LIMIT = 64;
+   private static final ObjectMapper ROOT_READER = new YAMLMapper(
+         YAMLFactory.builder().loaderOptions(loaderOptions()).build());
    private static final String SCHEMAS = "#/components/schemas/";
    private static final String PARAMETERS = "#/components/parameters/";
    private static final String BODIES = "#/components/requestBodies/";
    private static final String RESPONSES = "#/components/responses/";
    private static final String HEADERS = "#/components/headers/";
+   private static final String NULL = "null";
 
    @Override
    public ContractShape shape(String content) {
+      if (content.codePointCount(0, content.length()) > CODE_POINT_LIMIT) {
+         throw new ContractNotReadable(Reason.TOO_LARGE);
+      }
       if (!isOpenApi3(content)) {
          throw new ContractNotReadable();
       }
-      ParseOptions options = new ParseOptions();
-      options.setResolve(false);
-      OpenAPI api = Optional.ofNullable(new OpenAPIV3Parser().readContents(content, null, options).getOpenAPI())
-            .orElseThrow(ContractNotReadable::new);
-      String version = Optional.ofNullable(api.getInfo()).map(info -> info.getVersion()).orElse("");
-      return new ContractShape(new ContractVersion(version), new ShapeFacts(new Walk(api).facts()));
+      try {
+         ParseOptions options = new ParseOptions();
+         options.setResolve(false);
+         OpenAPI api = Optional.ofNullable(new OpenAPIV3Parser().readContents(content, null, options).getOpenAPI())
+               .orElseThrow(ContractNotReadable::new);
+         String version = Optional.ofNullable(api.getInfo()).map(info -> info.getVersion()).orElse("");
+         long budget = (long) FACTS_PER_CHARACTER * content.length() + FACT_ALLOWANCE;
+         return new ContractShape(new ContractVersion(version), new ShapeFacts(new Walk(api, budget).facts()));
+      } catch (ContractNotReadable refused) {
+         throw refused;
+      } catch (RuntimeException | StackOverflowError unreadable) {
+         throw new ContractNotReadable(unreadable);
+      }
    }
 
    private static boolean isOpenApi3(String content) {
@@ -74,16 +102,24 @@ public final class SwaggerContractShapes implements ContractShapes {
       }
    }
 
+   private static LoaderOptions loaderOptions() {
+      LoaderOptions options = new LoaderOptions();
+      options.setCodePointLimit(CODE_POINT_LIMIT);
+      return options;
+   }
+
    /** One reading of a contract: the facts, in the order of the contract. */
    private static final class Walk {
       private final OpenAPI api;
       private final Components components;
+      private final long budget;
       private final List<ShapeFact> facts = new ArrayList<>();
       private final Deque<String> following = new ArrayDeque<>();
 
-      Walk(OpenAPI api) {
+      Walk(OpenAPI api, long budget) {
          this.api = api;
          this.components = Optional.ofNullable(api.getComponents()).orElseGet(Components::new);
+         this.budget = budget;
       }
 
       List<ShapeFact> facts() {
@@ -98,18 +134,34 @@ public final class SwaggerContractShapes implements ContractShapes {
 
       private void operation(FactPlace place, PathItem item, Operation operation) {
          add(place, FacetKind.OPERATION);
-         Map<String, Parameter> parameters = new LinkedHashMap<>();
+         Map<List<String>, Parameter> parameters = new LinkedHashMap<>();
          List.of(Optional.ofNullable(item.getParameters()), Optional.ofNullable(operation.getParameters()))
-               .forEach(declared -> declared.orElse(List.of()).stream().map(this::parameter)
-                     .forEach(parameter -> parameters.put(parameter.getIn() + " " + parameter.getName(), parameter)));
-         parameters.values()
-               .forEach(parameter -> declared(
-                     place.request().then(String.valueOf(parameter.getIn())).then(String.valueOf(parameter.getName())),
-                     parameter.getRequired(), parameter.getSchema()));
-         Optional.ofNullable(operation.getRequestBody()).map(this::body)
-               .ifPresent(body -> content(place.request().then("body"), body.getContent()));
+               .forEach(declared -> declared.orElse(List.of())
+                     .forEach(parameter -> parameters.put(parameterPlace(parameter), parameter(parameter))));
+         parameters.forEach((segments, parameter) -> declared(
+               segments.stream().reduce(place.request(), FactPlace::then, (first, second) -> second),
+               parameter.getRequired(), parameter.getSchema()));
+         Optional.ofNullable(operation.getRequestBody()).map(this::body).ifPresent(body -> {
+            FactPlace requested = place.request().then("body");
+            if (Boolean.TRUE.equals(body.getRequired())) {
+               add(requested, FacetKind.REQUIRED);
+            }
+            content(requested, body.getContent());
+         });
          Optional.ofNullable(operation.getResponses()).ifPresent(
                responses -> responses.forEach((status, response) -> response(place.response(status), response)));
+      }
+
+      /**
+       * Where a parameter sits: its place and name ({@code query}, {@code limit}); a
+       * reference to another file is its own place, never followed.
+       */
+      private List<String> parameterPlace(Parameter declared) {
+         Parameter parameter = parameter(declared);
+         if (parameter.getIn() == null || parameter.getName() == null) {
+            return List.of("$ref", String.valueOf(declared.get$ref()));
+         }
+         return List.of(parameter.getIn(), parameter.getName());
       }
 
       private void response(FactPlace place, ApiResponse declared) {
@@ -127,7 +179,7 @@ public final class SwaggerContractShapes implements ContractShapes {
          if (Boolean.TRUE.equals(required)) {
             add(place, FacetKind.REQUIRED);
          }
-         schema(place, schema);
+         schema(place, schema, Set.of());
       }
 
       private Parameter parameter(Parameter declared) {
@@ -140,53 +192,119 @@ public final class SwaggerContractShapes implements ContractShapes {
 
       private void content(FactPlace place, Content content) {
          Optional.ofNullable(content).flatMap(media -> media.values().stream().findFirst()).map(MediaType::getSchema)
-               .ifPresent(schema -> schema(place, schema));
+               .ifPresent(schema -> schema(place, schema, Set.of()));
       }
 
-      private void schema(FactPlace place, Schema<?> schema) {
+      /**
+       * The facts of a schema at its place; {@code required} names the properties the
+       * schema holding this one through {@code allOf} requires.
+       */
+      private void schema(FactPlace place, Schema<?> schema, Set<String> required) {
          if (schema == null) {
             return;
          }
+         if (place.segments().size() > DEPTH_LIMIT) {
+            throw new ContractNotReadable(Reason.TOO_LARGE);
+         }
          if (schema.get$ref() != null) {
-            reference(place, schema.get$ref());
+            reference(place, schema.get$ref(), required);
             return;
          }
-         types(schema).forEach(type -> facts.add(new ShapeFact(place, new Facet(FacetKind.TYPE, type))));
-         Optional.ofNullable(schema.getEnum()).orElse(List.of()).forEach(
-               value -> facts.add(new ShapeFact(place, new Facet(FacetKind.ENUM_VALUE, String.valueOf(value)))));
-         List<String> required = Optional.ofNullable(schema.getRequired()).orElse(List.of());
+         Set<String> requiredHere = Stream.concat(
+               Stream.concat(required.stream(), Optional.ofNullable(schema.getRequired()).orElse(List.of()).stream()),
+               members(schema.getAllOf()).stream().flatMap(this::requiredOf)).collect(Collectors.toSet());
+         types(schema).forEach(type -> add(place, type));
+         Optional.ofNullable(schema.getEnum()).ifPresent(values -> {
+            add(place, FacetKind.ENUMERATION);
+            values.forEach(
+                  value -> facts(new ShapeFact(place, new Facet(FacetKind.ENUM_VALUE, String.valueOf(value)))));
+         });
          Optional.ofNullable(schema.getProperties()).ifPresent(properties -> properties.forEach((name, property) -> {
             add(place.then(name), FacetKind.PROPERTY);
-            if (required.contains(name)) {
+            if (requiredHere.contains(name)) {
                add(place.then(name), FacetKind.REQUIRED);
             }
-            schema(place.then(name), property);
+            schema(place.then(name), property, Set.of());
          }));
-         schema(place.then("[]"), schema.getItems());
-         List.of(Optional.ofNullable(schema.getAllOf()), Optional.ofNullable(schema.getOneOf()),
-               Optional.ofNullable(schema.getAnyOf()))
-               .forEach(members -> members.orElse(List.of()).forEach(member -> schema(place, member)));
+         schema(place.then("[]"), schema.getItems(), Set.of());
+         members(schema.getAllOf()).forEach(member -> schema(place, member, requiredHere));
+         alternatives(place, schema.getOneOf());
+         alternatives(place, schema.getAnyOf());
       }
 
-      private void reference(FactPlace place, String reference) {
+      /**
+       * Each alternative of {@code oneOf} or {@code anyOf}, named by its reference or
+       * its rank.
+       */
+      private void alternatives(FactPlace place, List<Schema> alternatives) {
+         List<Schema> listed = members(alternatives);
+         for (int rank = 0; rank < listed.size(); rank++) {
+            Schema<?> alternative = listed.get(rank);
+            String name = Optional.ofNullable(alternative.get$ref()).orElse("#" + rank);
+            facts(new ShapeFact(place, new Facet(FacetKind.ALTERNATIVE, name)));
+            schema(place, alternative, Set.of());
+         }
+      }
+
+      /**
+       * The properties a member of {@code allOf} requires, through its reference too.
+       */
+      private Stream<String> requiredOf(Schema<?> member) {
+         Schema<?> resolved = Optional.ofNullable(member.get$ref())
+               .flatMap(reference -> local(reference, SCHEMAS, components.getSchemas())).map(Schema.class::cast)
+               .orElse(member);
+         return Optional.ofNullable(resolved.getRequired()).orElse(List.of()).stream();
+      }
+
+      private void reference(FactPlace place, String reference, Set<String> required) {
          Optional<Schema> target = local(reference, SCHEMAS, components.getSchemas());
          if (target.isEmpty() || following.contains(reference)) {
             return;
          }
+         if (following.size() >= DEPTH_LIMIT) {
+            throw new ContractNotReadable(Reason.TOO_LARGE);
+         }
          following.push(reference);
-         schema(place, target.get());
+         schema(place, target.get(), required);
          following.pop();
       }
 
       private void add(FactPlace place, FacetKind kind) {
-         facts.add(new ShapeFact(place, Facet.of(kind)));
+         facts(new ShapeFact(place, Facet.of(kind)));
+      }
+
+      /**
+       * A type; {@code null} (3.1) or {@code nullable} (3.0) is the nullable fact.
+       */
+      private void add(FactPlace place, String type) {
+         if (NULL.equals(type)) {
+            add(place, FacetKind.NULLABLE);
+            return;
+         }
+         facts(new ShapeFact(place, new Facet(FacetKind.TYPE, type)));
+      }
+
+      private void facts(ShapeFact fact) {
+         if (facts.size() >= budget) {
+            throw new ContractNotReadable(Reason.TOO_LARGE);
+         }
+         facts.add(fact);
+      }
+
+      private static List<Schema> members(List<Schema> members) {
+         return Optional.ofNullable(members).orElse(List.of());
       }
 
       private static List<String> types(Schema<?> schema) {
+         List<String> types = new ArrayList<>();
          if (schema.getTypes() != null) {
-            return List.copyOf(schema.getTypes());
+            types.addAll(schema.getTypes());
          }
-         return Optional.ofNullable(schema.getType()).map(List::of).orElse(List.of());
+         Optional.ofNullable(schema.getType()).filter(type -> !types.contains(type)).ifPresent(types::add);
+         if (Boolean.TRUE.equals(schema.getNullable())) {
+            types.add(NULL);
+         }
+         return types;
       }
 
       /**

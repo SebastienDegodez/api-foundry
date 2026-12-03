@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.contract.port.AuditClock;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
+import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractShapes;
 import io.github.qa.foundry.application.contract.port.EditedContract;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
@@ -79,6 +80,7 @@ public final class CorrectionSources
    private final Map<String, ContractOutline> outlines = new HashMap<>();
    private final Map<String, String> revisions = new HashMap<>();
    private final Map<String, ContractShape> shapes = new HashMap<>();
+   private final List<String> unreadable = new ArrayList<>();
    private final Map<TeamSpaceId, Map<String, ContractAudited>> audits = new HashMap<>();
    private final List<RepositoryName> read = new ArrayList<>();
    private final List<List<ContractEdit>> edits = new ArrayList<>();
@@ -101,6 +103,11 @@ public final class CorrectionSources
    /** The text the editor answers for this content. */
    public void revise(String content, String revised) {
       revisions.put(content, revised);
+   }
+
+   /** A content the shape reader cannot read. */
+   public void unreadable(String content) {
+      unreadable.add(content);
    }
 
    /** The shape the shape reader answers for this content. */
@@ -216,6 +223,9 @@ public final class CorrectionSources
 
    @Override
    public ContractShape shape(String content) {
+      if (unreadable.contains(content)) {
+         throw new ContractNotReadable(ContractNotReadable.Reason.TOO_LARGE);
+      }
       return shapes.getOrDefault(content, new ContractShape(new ContractVersion(""), new ShapeFacts(List.of())));
    }
 

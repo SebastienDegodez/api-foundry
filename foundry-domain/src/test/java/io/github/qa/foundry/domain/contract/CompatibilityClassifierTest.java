@@ -29,9 +29,15 @@ class CompatibilityClassifierTest {
          "PROPERTY, REQUEST, ADDED, COMPATIBLE", "PROPERTY, RESPONSE, REMOVED, BREAKING",
          "REQUIRED, REQUEST, REMOVED, COMPATIBLE", "REQUIRED, REQUEST, ADDED, BREAKING",
          "REQUIRED, RESPONSE, REMOVED, BREAKING", "REQUIRED, RESPONSE, ADDED, COMPATIBLE",
-         "TYPE, REQUEST, REMOVED, BREAKING", "TYPE, RESPONSE, ADDED, COMPATIBLE",
+         "TYPE, REQUEST, REMOVED, BREAKING", "TYPE, REQUEST, ADDED, BREAKING", "TYPE, RESPONSE, REMOVED, BREAKING",
+         "TYPE, RESPONSE, ADDED, RISKY", "NULLABLE, REQUEST, REMOVED, BREAKING", "NULLABLE, REQUEST, ADDED, COMPATIBLE",
+         "NULLABLE, RESPONSE, REMOVED, COMPATIBLE", "NULLABLE, RESPONSE, ADDED, RISKY",
+         "ENUMERATION, REQUEST, REMOVED, COMPATIBLE", "ENUMERATION, REQUEST, ADDED, BREAKING",
+         "ENUMERATION, RESPONSE, REMOVED, RISKY", "ENUMERATION, RESPONSE, ADDED, COMPATIBLE",
          "ENUM_VALUE, REQUEST, REMOVED, BREAKING", "ENUM_VALUE, REQUEST, ADDED, COMPATIBLE",
-         "ENUM_VALUE, RESPONSE, REMOVED, BREAKING", "ENUM_VALUE, RESPONSE, ADDED, RISKY"})
+         "ENUM_VALUE, RESPONSE, REMOVED, BREAKING", "ENUM_VALUE, RESPONSE, ADDED, RISKY",
+         "ALTERNATIVE, REQUEST, REMOVED, BREAKING", "ALTERNATIVE, REQUEST, ADDED, COMPATIBLE",
+         "ALTERNATIVE, RESPONSE, REMOVED, COMPATIBLE", "ALTERNATIVE, RESPONSE, ADDED, RISKY"})
    void eachFactIsClassifiedByItsKindItsFlowAndItsSign(FacetKind kind, MessageFlow flow, ChangeSign sign,
          ChangeVerdict verdict) {
       ShapeFact fact = new ShapeFact(place(flow), new Facet(kind, "PAID"));
@@ -58,6 +64,34 @@ class CompatibilityClassifierTest {
 
       assertEquals(
             List.of(new ClassifiedChange(new ContractChange(property, ChangeSign.REMOVED), ChangeVerdict.BREAKING)),
+            report.changes().values());
+   }
+
+   @Test
+   void anEnumerationAddedToARequestHoldsItsValuesButNotItsType() {
+      ShapeFact enumeration = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.ENUMERATION));
+      ShapeFact value = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.ENUM_VALUE, "GOLD"));
+      ShapeFact type = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.TYPE, "string"));
+
+      CompatibilityReport report = classifier.classify(shape("1.3.0", new ShapeFacts(List.of())),
+            shape("1.3.0", new ShapeFacts(List.of(enumeration, value, type))));
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(enumeration, ChangeSign.ADDED), ChangeVerdict.BREAKING),
+                  new ClassifiedChange(new ContractChange(type, ChangeSign.ADDED), ChangeVerdict.BREAKING)),
+            report.changes().values());
+   }
+
+   @Test
+   void theTypeOfANewRequestPropertyDoesNotMakeItBreaking() {
+      ShapeFact property = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.PROPERTY));
+      ShapeFact type = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.TYPE, "object"));
+
+      CompatibilityReport report = classifier.classify(shape("1.3.0", new ShapeFacts(List.of())),
+            shape("1.3.0", new ShapeFacts(List.of(property, type))));
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(property, ChangeSign.ADDED), ChangeVerdict.COMPATIBLE)),
             report.changes().values());
    }
 

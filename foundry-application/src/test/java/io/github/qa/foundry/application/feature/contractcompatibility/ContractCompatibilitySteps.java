@@ -156,6 +156,23 @@ public class ContractCompatibilitySteps {
             new OpenContractCorrectionPullRequest(PAYMENTS_TEAM, previewed.contract(), previewed.digest(), INES));
    }
 
+   @Given("la version que Foundry propose est trop grande pour être comparée")
+   public void foundryProposesATooLargeContract() {
+      proposes(Variant.PAID_REMOVED);
+      sources.unreadable(Variant.PAID_REMOVED.text(version));
+   }
+
+   @Then("« diff.classifier v1 » marque le contrat non classé")
+   public void theClassifierCouldNotClassify() {
+      assertEquals(List.of("diff.classifier v1", "unavailable"),
+            List.of(compatibility().algorithm(), compatibility().compatibility()));
+   }
+
+   @Then("aucune version n'est suggérée")
+   public void noVersionAtAll() {
+      assertEquals(List.of("", ""), List.of(compatibility().currentVersion(), compatibility().suggestedVersion()));
+   }
+
    @Then("« diff.classifier v1 » marque le contrat {word}")
    public void theClassifierMarksTheContract(String compatibility) {
       assertEquals(List.of("diff.classifier v1", COMPATIBILITIES.get(compatibility)),

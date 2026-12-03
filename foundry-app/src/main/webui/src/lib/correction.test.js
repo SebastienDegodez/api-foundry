@@ -100,5 +100,7 @@ describe('the corrected version of an audited contract', () => {
       .toBe('ui.compatibility.version(1.3.0,2.0.0)');
     expect(suggestedVersion(label, { currentVersion: 'v1', suggestedVersion: '' }))
       .toBe('ui.compatibility.noVersion(v1)');
+    expect(suggestedVersion(label, { compatibility: 'unavailable', currentVersion: '', suggestedVersion: '' }))
+      .toBe('ui.compatibility.unavailable');
   });
 });

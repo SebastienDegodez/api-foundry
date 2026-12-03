@@ -11,8 +11,10 @@ import java.util.stream.Stream;
  * current shape the proposed one no longer holds is removed, a new fact added.
  * An operation, a response, a parameter or a property removed or added holds
  * the facts under it: they are not listed again, and the verdict of the change
- * is the worst of its own and of the facts at its own place (a property added
- * as required to a request breaks its clients). Pure and deterministic.
+ * is the worst of its own and of its required flag (a property added as
+ * required to a request breaks its clients). The changes that may hold one are
+ * looked up by place ({@link ChangeIndex}), so a large contract is classified
+ * in time proportional to its changes. Pure and deterministic.
  */
 public final class CompatibilityClassifier {
    /** The algorithm and its version, as every classification cites it. */
@@ -23,18 +25,12 @@ public final class CompatibilityClassifier {
             .concat(changes(current.facts().missingFrom(proposed.facts()), ChangeSign.REMOVED),
                   changes(proposed.facts().missingFrom(current.facts()), ChangeSign.ADDED))
             .toList();
-      return new CompatibilityReport(new ClassifiedChanges(
-            changes.stream().filter(change -> changes.stream().noneMatch(holder -> holder.holds(change)))
-                  .map(change -> classified(change, changes)).toList()),
-            current.version());
+      ChangeIndex index = ChangeIndex.of(changes);
+      return new CompatibilityReport(new ClassifiedChanges(changes.stream().filter(change -> !index.held(change))
+            .map(change -> new ClassifiedChange(change, index.verdict(change))).toList()), current.version());
    }
 
    private static Stream<ContractChange> changes(List<ShapeFact> facts, ChangeSign sign) {
       return facts.stream().map(fact -> new ContractChange(fact, sign));
-   }
-
-   private static ClassifiedChange classified(ContractChange change, List<ContractChange> changes) {
-      return new ClassifiedChange(change, changes.stream().filter(change::holds).filter(change::beside)
-            .map(ContractChange::verdict).reduce(change.verdict(), ChangeVerdict::worst));
    }
 }

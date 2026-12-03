@@ -24,9 +24,9 @@ Context: Contract governance. Trigger: Proposal and decision, through the open h
 | --- | --- | --- | --- |
 | Trigger | Query | `ClassifyCompatibility` | `Current: text`, `Proposed: text` (two contract texts) |
 | Reads | Gateway | `ContractShapes` | each text read into a `ContractShape`: its `info.version` and the facts of its shape |
-| Outcome | Read Model | `ContractCompatibility` | `Algorithm: text` (`diff.classifier v1`), `Compatibility: one of unchanged \| compatible \| risky \| breaking`, `CurrentVersion: text`, `SuggestedVersion: text` (empty when the version is not numbered), `Changes: list of CompatibilityChangeView (Operation: text, Part: text — request, or the response status —, Location: list of text, Kind: text, Value: text, Sign: removed \| added, Verdict: compatible \| risky \| breaking)` |
+| Outcome | Read Model | `ContractCompatibility` | `Algorithm: text` (`diff.classifier v1`), `Compatibility: one of unchanged \| compatible \| risky \| breaking \| unavailable`, `CurrentVersion: text`, `SuggestedVersion: text` (empty when the version is not numbered), `Changes: list of CompatibilityChangeView (Operation: text, Part: text — request, or the response status —, Location: list of text, Kind: text, Value: text, Sign: removed \| added, Verdict: compatible \| risky \| breaking)` |
 
-The shape of a contract is the set of facts a consumer relies on, read from the contract's own text: for each operation, its existence, its parameters (by place and name) and whether each is required, its request body, and each response status with its headers and body. In each schema: its type, each enum value, each property and whether it is required, the items of an array, the members of `allOf`, `oneOf` and `anyOf`. A local reference (`#/components/…`) is followed; a reference to another file is not (it needs that file), and neither is a reference already being followed (a recursive schema).
+The shape of a contract is the set of facts a consumer relies on, read from the contract's own text: for each operation, its existence, its parameters (by place and name) and whether each is required, its request body, and each response status with its headers and body. In each schema: its type, whether it may be null (`nullable: true`, or `null` among the types of OpenAPI 3.1), whether it is restricted to an enumeration and each value, each property and whether it is required (also when a member of `allOf` requires it), the items of an array, the members of `allOf`, and each alternative of `oneOf` and `anyOf` (named by its reference, or by its rank) with its members. Whether the request body is required. A local reference (`#/components/…`) is followed; a reference to another file is not (it needs that file), and neither is a reference already being followed (a recursive schema).
 
 Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that the proposed one no longer holds (removed) or a new fact (added). A request is what a client sends; a response what it receives:
 
@@ -35,19 +35,28 @@ Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that
 | Operation | breaking | compatible |
 | Response status | breaking | risky for clients |
 | Parameter or property | breaking | compatible |
-| Required, in a request | compatible | breaking |
+| Required (a parameter, a property, a request body), in a request | compatible | breaking |
 | Required, in a response | breaking | compatible |
+| Type, in a request | breaking | breaking (a value left free is now constrained) |
+| Type, in a response | breaking | risky for clients |
+| Nullable, in a request | breaking | compatible |
+| Nullable, in a response | compatible | risky for clients |
+| Enumeration (the field is restricted to a list), in a request | compatible | breaking |
+| Enumeration, in a response | risky for clients | compatible |
 | Enum value, in a request | breaking | compatible |
 | Enum value, in a response | breaking | risky for clients |
-| Type | breaking | compatible |
+| Alternative of `oneOf` or `anyOf`, in a request | breaking | compatible |
+| Alternative, in a response | compatible | risky for clients |
 
-- One change per difference a person reads: a removed or added operation, response, parameter or property holds every fact under it, so its required flag, type and enum values are not listed again. Its verdict is the worst of its own and of the facts at its own place: a property added as required to a request is one change, breaking.
+- One change per difference a person reads: a removed or added operation, response, parameter or property holds every fact under it, so its required flag, type and enum values are not listed again; an enumeration holds its values. Its verdict is the worst of its own and of its required flag: a property added as required to a request is one change, breaking; the type of a new property does not make it breaking.
 - The contract's compatibility is its worst change, `risky` above `compatible`; `unchanged` when the shapes are the same (a description, an example or a comment changed).
 - The suggested version follows the contract's own numbering (one to three numbers): a breaking change calls for the next major version (`1.3.0` → `2.0.0`, `1.3` → `2.0`), a compatible or risky one for the next minor version (`1.3.0` → `1.4.0`), an unchanged shape for the next patch (`1.3.0` → `1.3.1`). A version that is not numbered (`v1`, `1.3.0-beta`) gets no suggestion.
 - Changes come breaking first, then risky, then compatible; removed before added; in the order of the contract.
 - The same two texts give the same classification (E1.12): nothing random, nothing recorded.
 
-Refusal: `ContractNotReadable` when one of the texts is not an OpenAPI 3.x document (HTTP 422, as the correction).
+A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 8 MiB, as for the audit.
+
+Unavailable: when one of the texts is not an OpenAPI 3.x document or is too large, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
 
 Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[].Verdict`.
 
