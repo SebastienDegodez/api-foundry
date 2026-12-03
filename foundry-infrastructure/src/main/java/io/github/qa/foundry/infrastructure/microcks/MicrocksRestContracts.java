@@ -82,9 +82,9 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    }
 
    /**
-    * The repositories of each API the active main-artifact importers name, all
-    * of them when several do: an inactive importer, or one of a secondary
-    * artifact, never decides an owner.
+    * The repositories of each API the active main-artifact importers name, all of
+    * them when several do: an inactive importer, or one of a secondary artifact,
+    * never decides an owner.
     */
    private Map<ApiIdentity, List<RepositoryName>> importerRepositories() {
       Map<ApiIdentity, List<RepositoryName>> imported = new LinkedHashMap<>();

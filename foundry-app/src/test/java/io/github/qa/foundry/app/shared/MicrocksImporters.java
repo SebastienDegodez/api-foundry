@@ -63,7 +63,9 @@ public final class MicrocksImporters {
       }
    }
 
-   /** How an importer imports: active or not, the main artifact or a secondary one. */
+   /**
+    * How an importer imports: active or not, the main artifact or a secondary one.
+    */
    public enum Importer {
       ACTIVE_MAIN(true, true), INACTIVE_MAIN(false, true), ACTIVE_SECONDARY(true, false);
 

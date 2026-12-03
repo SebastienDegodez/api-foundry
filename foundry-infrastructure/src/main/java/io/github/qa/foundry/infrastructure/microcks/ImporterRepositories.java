@@ -69,13 +69,17 @@ public final class ImporterRepositories {
       return host(url).equals(host(api)) && port(url) == port(api);
    }
 
-   /** The host in lower case, {@code www.github.com} read as {@code github.com}. */
+   /**
+    * The host in lower case, {@code www.github.com} read as {@code github.com}.
+    */
    private static String host(URI url) {
       String host = String.valueOf(url.getHost()).toLowerCase(Locale.ROOT);
       return host.startsWith(WWW) ? host.substring(WWW.length()) : host;
    }
 
-   /** The port, the scheme's default when none is written ({@code :443} for https). */
+   /**
+    * The port, the scheme's default when none is written ({@code :443} for https).
+    */
    private static int port(URI url) {
       return url.getPort() >= 0 ? url.getPort() : "http".equalsIgnoreCase(url.getScheme()) ? 80 : 443;
    }

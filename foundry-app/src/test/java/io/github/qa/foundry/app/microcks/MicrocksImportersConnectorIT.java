@@ -43,10 +43,10 @@ class MicrocksImportersConnectorIT {
             "Shop API", "1.0", ACTIVE_MAIN);
       MicrocksImporters.declare(url, "https://github.com/Partners/Shop-API/raw/main/shop-api-1.0.yaml", "Shop API",
             "1.0", ACTIVE_MAIN);
-      MicrocksImporters.declare(url, "https://github.com/other/shop-api/raw/main/shop-api-1.0.yaml", "Shop API",
-            "1.0", INACTIVE_MAIN);
-      MicrocksImporters.declare(url, "https://github.com/extras/shop-api/raw/main/shop-api-metadata.yaml",
-            "Shop API", "1.0", ACTIVE_SECONDARY);
+      MicrocksImporters.declare(url, "https://github.com/other/shop-api/raw/main/shop-api-1.0.yaml", "Shop API", "1.0",
+            INACTIVE_MAIN);
+      MicrocksImporters.declare(url, "https://github.com/extras/shop-api/raw/main/shop-api-metadata.yaml", "Shop API",
+            "1.0", ACTIVE_SECONDARY);
 
       ImportedApi shop = new MicrocksRestContracts(URI.create(url), Duration.ofSeconds(5),
             MicrocksServiceAccount.anonymous()).importedApis().stream().filter(api -> api.api().equals(SHOP))
