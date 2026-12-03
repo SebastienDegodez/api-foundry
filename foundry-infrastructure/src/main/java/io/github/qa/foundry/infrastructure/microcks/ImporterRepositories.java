@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * The GitHub repository a Microcks importer reads its artifact from, told from
@@ -40,7 +39,6 @@ public final class ImporterRepositories {
    private static final String REPOS = "repos";
    private static final String RAW = "raw";
    private static final String GIT = ".git";
-   private static final Set<String> DOT_SEGMENTS = Set.of(".", "..");
 
    private final URI api;
    private final AzureDevOpsImporterRepositories azureDevOps;
@@ -151,10 +149,19 @@ public final class ImporterRepositories {
       List<String> segments = Arrays.stream(String.valueOf(url.getRawPath()).split("/"))
             .filter(segment -> !segment.isEmpty())
             .map(segment -> URLDecoder.decode(segment.replace("+", "%2B"), StandardCharsets.UTF_8)).toList();
-      if (segments.stream().anyMatch(DOT_SEGMENTS::contains)) {
-         throw new IllegalArgumentException("a dot segment in the path");
+      if (segments.stream().anyMatch(ImporterRepositories::unsafe)) {
+         throw new IllegalArgumentException("a dot segment or a separator in the path");
       }
       return segments;
+   }
+
+   /**
+    * A segment a server could read as a step out of its place: {@code .}, anything
+    * starting with {@code ..} ({@code ..;}, {@code ..\}), or holding a decoded
+    * {@code /} or {@code \}.
+    */
+   private static boolean unsafe(String segment) {
+      return segment.equals(".") || segment.startsWith("..") || segment.contains("/") || segment.contains("\\");
    }
 
    /** The segments after this base, when they start with it and go further. */

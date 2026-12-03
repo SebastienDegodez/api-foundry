@@ -115,7 +115,15 @@ class ImporterRepositoriesTest {
          "https://github.com/../a-team/r/raw/main/openapi.yaml",
          "https://api.github.com/repos/a-team/r/contents/../../../../../repos/payments/order-api/contents/openapi.yaml",
          "https://github.com/payments%2Forder-api/x/raw/main/openapi.yaml",
-         "https://github.com/payments/order%2Fapi/raw/main/openapi.yaml"})
+         "https://github.com/payments/order%2Fapi/raw/main/openapi.yaml",
+         "https://dev.azure.com/contoso/Payments/_apis/git/repositories/order-api/items%2F..%2F..%2Fevil?path=/openapi.yaml",
+         "https://dev.azure.com/contoso/Payments/_git/order-api/..;/other",
+         "https://dev.azure.com/contoso/Payments/_git/order-api/..%5C..%5Cother",
+         "https://contoso.visualstudio.com/Payments/_git/order-api/x%5Cy",
+         "https://github.com/payments/order-api/raw/main/..;/openapi.yaml",
+         "https://raw.githubusercontent.com/payments/order-api/main%2F..%2F..%2Fother/openapi.yaml",
+         "https://api.github.com/repos/payments/order-api/contents/..%5Cevil",
+         "https://github.com/payments/order-api/raw/main/.../openapi.yaml"})
    void aDotSegmentOrAnEncodedSlashNamesNoRepository(String url) {
       assertEquals(Optional.empty(), GITHUB_COM.of(url));
       assertEquals(Optional.empty(), AZURE_DEVOPS_SERVER.of(url));

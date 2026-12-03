@@ -113,7 +113,7 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    private Optional<RepositoryName> named(JsonNode job) {
       String url = job.path("repositoryUrl").asText();
       Optional<RepositoryName> named = repositories.of(url);
-      String importer = job.path("name").asText();
+      String importer = LoggedText.printable(job.path("name").asText());
       if (named.isEmpty() && !url.isBlank() && warned.add(job.path("id").asText(importer) + "\n" + url)) {
          LOG.log(System.Logger.Level.WARNING, "The Microcks importer " + importer + " names no repository: "
                + repositories.unnamedReason(url) + ". The APIs it imports are common (API ownership rule).");
