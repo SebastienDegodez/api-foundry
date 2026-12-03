@@ -1,12 +1,15 @@
 package io.github.qa.foundry.app.traffic;
 
+import io.vertx.core.Handler;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpConnection;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.net.SocketAddress;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The connections of the OTLP receiver (E2.1, §11 Innocuité): at most
@@ -24,6 +27,7 @@ final class OtlpConnections {
    private final ConnectionCount count;
    private final Map<HttpConnection, Long> deadlines = new ConcurrentHashMap<>();
    private final Map<HttpConnection, Integer> requests = new ConcurrentHashMap<>();
+   private final Set<HttpConnection> live = ConcurrentHashMap.newKeySet();
 
    OtlpConnections(Vertx vertx, OtlpLimits limits) {
       this.vertx = vertx;
@@ -38,7 +42,9 @@ final class OtlpConnections {
          connection.close();
          return;
       }
+      live.add(connection);
       connection.closeHandler(closed -> {
+         live.remove(connection);
          count.released(address);
          requests.remove(connection);
          Optional.ofNullable(deadlines.remove(connection)).ifPresent(vertx::cancelTimer);
@@ -49,18 +55,28 @@ final class OtlpConnections {
    /**
     * The headers of a request arrived: no deadline while it, or another request of
     * the same HTTP/2 connection, is read (the read timeout of its body bounds it)
-    * and answered; the next request is awaited once all are answered.
+    * and answered; the next request is awaited once all are answered or closed,
+    * each counted out once: a stream its client resets is never answered, and must
+    * not keep its connection from its deadline.
     */
    void requested(HttpServerRequest request) {
       HttpConnection connection = request.connection();
       Optional.ofNullable(deadlines.remove(connection)).ifPresent(vertx::cancelTimer);
       requests.merge(connection, 1, Integer::sum);
-      request.response().endHandler(answered -> {
-         if (requests.merge(connection, -1, Integer::sum) <= 0) {
-            requests.remove(connection);
-            awaitRequest(connection);
+      AtomicBoolean counted = new AtomicBoolean();
+      Handler<Void> finished = over -> {
+         if (counted.compareAndSet(false, true)) {
+            finished(connection);
          }
-      });
+      };
+      request.response().endHandler(finished).closeHandler(finished);
+   }
+
+   private void finished(HttpConnection connection) {
+      Integer left = requests.computeIfPresent(connection, (same, count) -> count <= 1 ? null : count - 1);
+      if (left == null && live.contains(connection)) {
+         awaitRequest(connection);
+      }
    }
 
    /** The connections open now, for the tests of the bounds. */

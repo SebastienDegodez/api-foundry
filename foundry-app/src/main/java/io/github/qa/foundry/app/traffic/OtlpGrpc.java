@@ -29,8 +29,11 @@ final class OtlpGrpc {
    private OtlpGrpc() {
    }
 
-   /** The prefix of the one message of a call: compressed or not, its length. */
-   record Frame(boolean compressed, long length, Buffer rest) {
+   /**
+    * The prefix of the one message of a call: compressed or not, its length, the
+    * bytes read past it, and when the read timeout of the whole call ends.
+    */
+   record Frame(boolean compressed, long length, Buffer rest, long deadlineMilliseconds) {
    }
 
    /**
@@ -82,13 +85,15 @@ final class OtlpGrpc {
    static Future<Frame> prefix(Vertx vertx, HttpServerRequest request, OtlpLimits limits) {
       Promise<Frame> read = Promise.promise();
       Buffer head = Buffer.buffer();
-      long timer = vertx.setTimer(limits.readTimeoutSeconds() * 1000L, late -> read.tryFail(new ReadTimeout()));
+      long timeout = limits.readTimeoutSeconds() * 1000L;
+      long deadline = System.currentTimeMillis() + timeout;
+      long timer = vertx.setTimer(timeout, late -> read.tryFail(new ReadTimeout()));
       request.handler(chunk -> {
          head.appendBuffer(chunk);
          if (head.length() >= PREFIX && !read.future().isComplete()) {
             request.pause();
             read.tryComplete(
-                  new Frame(head.getByte(0) != 0, head.getUnsignedInt(1), head.slice(PREFIX, head.length())));
+                  new Frame(head.getByte(0) != 0, head.getUnsignedInt(1), head.slice(PREFIX, head.length()), deadline));
          }
       });
       request.exceptionHandler(read::tryFail);
@@ -97,15 +102,16 @@ final class OtlpGrpc {
    }
 
    /**
-    * The message, read into one array of its length within the read timeout; fails
-    * with {@link NotOneMessage} when the call holds less or more than that one
-    * message.
+    * The message, read into one array of its length within what is left of the
+    * call's read timeout, which its prefix started; fails with
+    * {@link NotOneMessage} when the call holds less or more than that one message.
     */
-   static Future<byte[]> message(Vertx vertx, HttpServerRequest request, Frame frame, OtlpLimits limits) {
+   static Future<byte[]> message(Vertx vertx, HttpServerRequest request, Frame frame) {
       Promise<byte[]> read = Promise.promise();
       byte[] message = new byte[(int) frame.length()];
       int[] received = {0};
-      long timer = vertx.setTimer(limits.readTimeoutSeconds() * 1000L, late -> read.tryFail(new ReadTimeout()));
+      long timer = vertx.setTimer(Math.max(1, frame.deadlineMilliseconds() - System.currentTimeMillis()),
+            late -> read.tryFail(new ReadTimeout()));
       io.vertx.core.Handler<Buffer> append = chunk -> {
          if (received[0] + chunk.length() > message.length) {
             read.tryFail(new NotOneMessage());

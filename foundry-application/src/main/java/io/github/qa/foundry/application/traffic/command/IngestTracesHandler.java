@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * Handles {@link IngestTraces}: the token designates the team space, refused
  * with {@link TrafficTokenRefused} before the export is read (E2.7); a team
- * space that switched its reception off refuses it unread with
+ * space that switched its reception off refuses it unparsed with
  * {@link TrafficReceptionSwitchedOff} (E2.5); the spans read in the export's
  * encoding (E2.1) enter the bounded queue between reception and keeping, or the
  * export is refused with {@link TrafficQueueFull} and nothing of it is kept

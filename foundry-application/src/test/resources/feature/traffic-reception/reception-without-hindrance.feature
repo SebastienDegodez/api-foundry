@@ -64,3 +64,12 @@ Feature: Recevoir l'OTLP en gRPC et en JSON sans gêner l'émetteur
     And le récepteur de payments-team se montre coupé
     When le Collector de claims-team exporte 1 lecture d'Eclair
     Then l'export est mis en file
+
+  @AC-02 @edge-case
+  Scenario: S17_Dès que la file n'est pas vide, le premier export d'une équipe ne dépasse pas non plus la moitié de la file
+    Given la file de réception tient déjà 100 spans de claims-team
+    When le Collector de payments-team exporte 1001 lectures d'Eclair
+    Then l'export est refusé temporairement, avec un délai de reprise de 1 seconde
+    When le Collector de payments-team exporte 1000 lectures d'Eclair
+    Then l'export est mis en file
+    And la file de réception tient 1100 spans

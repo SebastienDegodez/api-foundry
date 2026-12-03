@@ -9,14 +9,14 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  */
 public record QueueCapacity(SpanCount spans) {
    /**
-    * Whether an export of these spans enters the queue for this team space: its
-    * spans fit under the capacity with all those queued, and under half of it with
-    * those its team space queued, so that one team cannot keep the others out (§11
-    * Isolation). An empty queue takes any one export, however large, so that no
-    * export waits forever; a team space with nothing queued is held only to the
-    * bound of all.
+    * Whether an export of these spans enters the queue for this team space. An
+    * empty queue takes any one export, however large, so that no export waits
+    * forever; otherwise its spans must fit under the capacity with all those
+    * queued, and under half of it with those its team space queued, its first
+    * export too, so that one team cannot keep the others out (§11 Isolation).
     */
    public boolean admits(QueuedSpans queued, TeamSpaceId teamSpaceId, SpanCount arriving) {
-      return queued.all().takes(arriving, spans) && queued.of(teamSpaceId).takes(arriving, spans.half());
+      return queued.all().isNone()
+            || queued.all().plus(arriving).within(spans) && queued.of(teamSpaceId).plus(arriving).within(spans.half());
    }
 }

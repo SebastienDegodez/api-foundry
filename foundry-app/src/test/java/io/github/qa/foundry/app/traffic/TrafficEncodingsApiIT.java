@@ -19,6 +19,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -145,6 +148,47 @@ class TrafficEncodingsApiIT {
                   "Content-Type", "application/grpc", "x-foundry-token", OtlpExports.PAYMENTS_TOKEN).statusCode());
    }
 
+   // Untrusted gRPC input, §11 Innocuité: a client that opens a call, sends part
+   // of
+   // its message and resets it, then keeps its connection alive with PINGs, still
+   // has it closed once
+   // the read timeout (2 s in tests) passes without a request, before the idle
+   // timeout (4 s) would
+   @Test
+   void aConnectionWhoseCallWasResetIsClosedAfterTheReadTimeoutDespiteItsPings() throws Exception {
+      java.util.concurrent.CompletableFuture<Instant> closed = new java.util.concurrent.CompletableFuture<>();
+      io.vertx.core.http.HttpConnection[] opened = new io.vertx.core.http.HttpConnection[1];
+      io.vertx.core.http.HttpClient client = vertx
+            .httpClientBuilder().with(new io.vertx.core.http.HttpClientOptions()
+                  .setProtocolVersion(io.vertx.core.http.HttpVersion.HTTP_2).setHttp2ClearTextUpgrade(false))
+            .withConnectHandler(connection -> {
+               opened[0] = connection;
+               connection.closeHandler(gone -> closed.complete(Instant.now()));
+            }).build();
+      long pings = -1;
+      try {
+         io.vertx.core.http.HttpClientRequest call = client
+               .request(new io.vertx.core.http.RequestOptions().setMethod(io.vertx.core.http.HttpMethod.POST)
+                     .setHost("localhost").setPort(receiver.grpcPort()).setURI(GrpcExports.EXPORT))
+               .toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
+         call.putHeader("content-type", "application/grpc").putHeader("x-foundry-token", OtlpExports.PAYMENTS_TOKEN);
+         call.setChunked(true);
+         call.write(GrpcExports.framed(false, 1_000, new byte[10])).toCompletionStage().toCompletableFuture().get(10,
+               TimeUnit.SECONDS);
+         Thread.sleep(200);
+         Instant reset = Instant.now();
+         call.reset();
+         pings = vertx.setPeriodic(300, tick -> opened[0].ping(Buffer.buffer("12345678")));
+
+         Instant gone = closed.get(10, TimeUnit.SECONDS);
+         assertTrue(Duration.between(reset, gone).compareTo(Duration.ofMillis(3_500)) < 0,
+               "closed " + Duration.between(reset, gone) + " after the reset");
+      } finally {
+         vertx.cancelTimer(pings);
+         client.close();
+      }
+   }
+
    // Untrusted JSON input: what is not an OTLP export 400, a gzip bomb 413
    @Test
    void untrustedJsonIsRefusedWithoutA500() {
@@ -175,7 +219,7 @@ class TrafficEncodingsApiIT {
       }
    }
 
-   private static boolean contains(byte[] bytes, byte[] part) {
+   static boolean contains(byte[] bytes, byte[] part) {
       for (int start = 0; start + part.length <= bytes.length; start++) {
          if (Arrays.equals(Arrays.copyOfRange(bytes, start, start + part.length), part)) {
             return true;

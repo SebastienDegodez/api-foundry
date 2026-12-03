@@ -4,8 +4,8 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.time.Duration;
 
 /**
- * Refusal: the team space switched its reception off (E2.5). The export is not
- * read and nothing of it is kept. Its {@link #retryAfter()}, an hour, is past
+ * Refusal: the team space switched its reception off (E2.5). Its payload is not
+ * parsed and nothing of it is kept. Its {@link #retryAfter()}, an hour, is past
  * the five minutes a Collector retries by default, so that it drops the export
  * rather than resend it.
  */

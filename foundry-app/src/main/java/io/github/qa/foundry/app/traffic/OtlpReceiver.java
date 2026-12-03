@@ -26,6 +26,7 @@ import io.vertx.core.http.Http2Settings;
 import io.vertx.core.http.HttpServer;
 import io.vertx.core.http.HttpServerOptions;
 import io.vertx.core.http.HttpServerRequest;
+import io.vertx.core.http.StreamResetException;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Singleton;
 import java.io.IOException;
@@ -207,7 +208,7 @@ public class OtlpReceiver {
             return;
          }
          Export export = new Export(teamSpace.get(), reservation, token, TraceEncoding.PROTOBUF);
-         OtlpGrpc.message(vertx, request, frame, limits)
+         OtlpGrpc.message(vertx, request, frame)
                .compose(message -> ingest(export, message, frame.compressed(), OtlpGrpc.inflationLimit(frame, limits)))
                .onComplete(done -> answered(export, done).sendGrpc(request));
       });
@@ -280,7 +281,11 @@ public class OtlpReceiver {
       if (failure instanceof PayloadTooLarge || failure instanceof TracesTooLarge) {
          return OtlpAnswer.tooLarge();
       }
-      if (failure instanceof ReadTimeout || failure instanceof HttpClosedException) {
+      if (failure instanceof ReadTimeout) {
+         return OtlpAnswer.timeout();
+      }
+      if (failure instanceof HttpClosedException || failure instanceof StreamResetException) {
+         LOG.debug("OTLP export closed or reset by its sender", failure);
          return OtlpAnswer.timeout();
       }
       if (failure instanceof OtlpGrpc.NotOneMessage) {

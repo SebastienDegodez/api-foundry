@@ -26,11 +26,8 @@ public record SpanCount(int value) {
       return value == 0;
    }
 
-   /**
-    * Whether the spans arriving still fit under the bound with these: always when
-    * these are none, so that what arrives is never refused for its size alone.
-    */
-   public boolean takes(SpanCount arriving, SpanCount bound) {
-      return isNone() || (long) value + arriving.value <= bound.value;
+   /** Whether these spans stay within the bound. */
+   public boolean within(SpanCount bound) {
+      return value <= bound.value;
    }
 }

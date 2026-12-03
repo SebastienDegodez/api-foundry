@@ -55,6 +55,9 @@ class ReceptionInnocuityIT {
    @Inject
    OtlpReceiver receiver;
 
+   @Inject
+   io.vertx.core.Vertx vertx;
+
    // AC-03 — Collecte coupée sans effet (FR-205, NFR-003)
    @Test
    void AC03_theResponseTimesOfTheObservedApplicationStayTheSameWithFoundryReceivingOrSwitchedOff() throws Exception {
@@ -71,6 +74,26 @@ class ReceptionInnocuityIT {
       assertEquals(List.of(false), switchedOff.results().stream().distinct().toList());
       JsonPath listener = given().get("/api/traffic").then().statusCode(200).extract().jsonPath();
       assertEquals(List.of(true, 0), List.of(listener.getBoolean("switchedOff"), listener.getInt("exchanges")));
+   }
+
+   // AC-03 — Collecte coupée sans effet: Foundry itself answers the
+   // switched-off team space's Collector at once, never holding its exports
+   @Test
+   void AC03_foundryAnswersTheExportsOfASwitchedOffTeamSpaceQuickly() {
+      byte[] session = OtlpExports.session();
+      List<Long> answered = new ArrayList<>();
+      for (int index = 0; index < 20; index++) {
+         long start = System.nanoTime();
+         assertEquals(503, OtlpExports.export(receiver.port(), PAUSED_TOKEN, session).statusCode());
+         answered.add(System.nanoTime() - start);
+         start = System.nanoTime();
+         assertEquals(GrpcExports.UNAVAILABLE,
+               GrpcExports.export(vertx, receiver.grpcPort(), PAUSED_TOKEN, GrpcExports.framed(session)).grpcStatus());
+         answered.add(System.nanoTime() - start);
+      }
+      answered.sort(Long::compare);
+      Duration percentile95 = Duration.ofNanos(answered.get(answered.size() * 95 / 100));
+      assertTrue(percentile95.compareTo(TOLERANCE) < 0, "p95 of Foundry's refusals: " + percentile95);
    }
 
    /**
