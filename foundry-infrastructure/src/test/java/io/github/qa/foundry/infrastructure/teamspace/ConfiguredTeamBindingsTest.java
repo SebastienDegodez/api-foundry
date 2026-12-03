@@ -1,5 +1,7 @@
 package io.github.qa.foundry.infrastructure.teamspace;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import io.github.qa.foundry.domain.shared.ApiOwner;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,6 +29,16 @@ class ConfiguredTeamBindingsTest {
       assertFalse(bindings.repositoriesOf(PAYMENTS).covers(github("claims/claims-api")));
       assertTrue(bindings.repositoriesOf(CLAIMS).covers(github("claims/claims-api")));
       assertFalse(bindings.repositoriesOf(CLAIMS).covers(github("claims/other")));
+   }
+
+   @Test
+   void eachRepositoryBelongsToTheTeamOfItsNarrowestBinding() {
+      ConfiguredTeamBindings bindings = new ConfiguredTeamBindings(
+            List.of("payments-team=payments/*", "claims-team=payments/claims-api"));
+
+      assertEquals(ApiOwner.of(List.of(PAYMENTS)), bindings.owners().ownerOf(github("payments/order-api")));
+      assertEquals(ApiOwner.of(List.of(CLAIMS)), bindings.owners().ownerOf(github("payments/claims-api")));
+      assertEquals(ApiOwner.common(), bindings.owners().ownerOf(github("billing/invoice-api")));
    }
 
    @Test

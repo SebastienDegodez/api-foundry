@@ -61,7 +61,9 @@ class SourcesJourneyIT {
    }
 
    // AC-01 to AC-03: zone 3, the listener, its token and its report; zone 4,
-   // the configuration of a standard Collector
+   // the configuration of a standard Collector; API ownership rule: the team's
+   // own APIs first, a common API proposed with a warning, another team's API
+   // read only
    @Test
    void AC01_AC03_inesReadsThatTheListenerReceivesAndItsReport() {
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
@@ -71,17 +73,23 @@ class SourcesJourneyIT {
          Locator listener = page.locator("#traffic-listener");
          assertThat(listener.locator("#reception-status")).hasText("Receiving");
          assertThat(listener.locator("#reception-report"))
-               .hasText("4 exchanges · 2 spans ignored · 1 incomplete · kept 7 days");
+               .hasText("5 exchanges · 2 spans ignored · 1 incomplete · kept 7 days");
          assertThat(listener.locator("#team-token")).hasText("fdy_••••••••rder");
          assertThat(listener.locator(".protocols input:checked")).hasCount(1);
          assertThat(page.locator("#collector-configuration pre"))
                .containsText("endpoint: https://foundry.preprod.local:4318");
          assertThat(page.locator("#collector-configuration pre")).containsText("x-foundry-token: ${env:FOUNDRY_TOKEN}");
          assertThat(candidate(page, "Order API 1.3").locator(".count")).hasText("3 candidates on 1 operation");
-         assertThat(candidate(page, "Payment API 2.1").locator(".owner-unknown"))
-               .hasText("owner unknown: not in a repository of this team space, shown only");
-         assertThat(candidate(page, "Payment API 2.1").getByRole(AriaRole.BUTTON)).hasCount(0);
+         assertThat(candidate(page, "Payment API 2.1").locator(".ownership")).hasText("common API");
+         assertThat(candidate(page, "Shop API 1.0")).hasCount(0);
          screenshot(page, "sources");
+
+         page.locator("#candidates-filter").selectOption("all");
+         assertThat(candidate(page, "Payment API 2.1").locator(".ownership")).hasText("common API");
+         assertThat(candidate(page, "Payment API 2.1").getByRole(AriaRole.BUTTON)).isEnabled();
+         assertThat(candidate(page, "Shop API 1.0").locator(".ownership")).hasText("belongs to shop-team");
+         assertThat(candidate(page, "Shop API 1.0").getByRole(AriaRole.BUTTON)).isDisabled();
+         screenshot(page, "sources-all-apis");
       }
    }
 
@@ -109,10 +117,11 @@ class SourcesJourneyIT {
 
          assertThat(page.locator("#reception-status")).hasText("Réception en cours");
          assertThat(page.locator("#reception-report"))
-               .hasText("4 échanges · 2 spans ignorés · 1 incomplets · conservés 7 jours");
+               .hasText("5 échanges · 2 spans ignorés · 1 incomplets · conservés 7 jours");
          assertThat(candidate(page, "Order API 1.3").locator(".count")).hasText("3 candidats sur 1 opération");
-         assertThat(candidate(page, "Payment API 2.1").locator(".owner-unknown"))
-               .hasText("propriétaire inconnu : hors des dépôts de cet espace, seulement montrée");
+         page.locator("#candidates-filter").selectOption("all");
+         assertThat(candidate(page, "Payment API 2.1").locator(".ownership")).hasText("API commune");
+         assertThat(candidate(page, "Shop API 1.0").locator(".ownership")).hasText("appartient à shop-team");
          screenshot(page, "sources-fr");
       }
    }

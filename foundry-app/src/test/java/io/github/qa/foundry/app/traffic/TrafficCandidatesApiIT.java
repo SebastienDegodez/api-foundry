@@ -2,6 +2,7 @@ package io.github.qa.foundry.app.traffic;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
@@ -37,26 +38,31 @@ class TrafficCandidatesApiIT {
          new ServerCall("GET", "/orders/A-1001", 200, "{\"orderId\":\"A-1001\",\"status\":\"PAID\"}"),
          new ServerCall("GET", "/orders/A-1002", 200, "{\"orderId\":\"A-1002\",\"status\":\"SHIPPED\"}"),
          new ServerCall("GET", "/orders/A-1003", 200, ""),
-         new ServerCall("GET", "/payments/P-9", 200, "{\"paymentId\":\"P-9\"}"));
+         new ServerCall("GET", "/payments/P-9", 200, "{\"paymentId\":\"P-9\"}"),
+         new ServerCall("POST", "/orders", 201, "{\"orderId\":\"S-1\"}"));
 
    @Inject
    OtlpReceiver receiver;
 
-   // AC-04 — Exemples candidats, on an API the team owns, and an API whose owner
-   // is unknown
+   // AC-04 — Exemples candidats, on an API the team owns; API ownership rule: a
+   // common API is proposed by any team, another team's API is only shown
    @Test
-   void AC04_theExchangesOfAnOwnedApiBecomeAProposalAndThoseOfAnApiOfUnknownOwnerAreOnlyShown() {
+   void AC04_theExchangesOfAnOwnedOrCommonApiBecomeAProposalAndThoseOfAnotherTeamsApiAreOnlyShown() {
       assertEquals(200,
             OtlpExports.export(receiver.port(), OtlpExports.AUDIT_TOKEN, OtlpExports.export(CALLS, 2)).statusCode());
 
       given().get("/api/traffic/candidates").then().statusCode(200)
             .body("apis.find { it.apiName == 'Order API' }.source", equalTo("git"))
-            .body("apis.find { it.apiName == 'Order API' }.ownerUnknown", equalTo(false))
+            .body("apis.find { it.apiName == 'Order API' }.owners", contains("audit-team"))
+            .body("apis.find { it.apiName == 'Order API' }.changeable", equalTo(true))
             .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(3))
             .body("apis.find { it.apiName == 'Order API' }.operations", equalTo(1))
             .body("apis.find { it.apiName == 'Order API' }.incomplete", equalTo(1))
-            .body("apis.find { it.apiName == 'Payment API' }.ownerUnknown", equalTo(true))
-            .body("apis.find { it.apiName == 'Payment API' }.candidates", equalTo(1));
+            .body("apis.find { it.apiName == 'Payment API' }.common", equalTo(true))
+            .body("apis.find { it.apiName == 'Payment API' }.changeable", equalTo(true))
+            .body("apis.find { it.apiName == 'Payment API' }.candidates", equalTo(1))
+            .body("apis.find { it.apiName == 'Shop API' }.owners", contains("shop-team"))
+            .body("apis.find { it.apiName == 'Shop API' }.changeable", equalTo(false));
 
       JsonPath proposal = given().contentType("application/json")
             .body(Map.of("apiName", "Order API", "apiVersion", "1.3")).post("/api/traffic/candidates").then()
@@ -70,8 +76,9 @@ class TrafficCandidatesApiIT {
       assertEquals(List.of("IncompleteExchange"), reasons);
 
       given().contentType("application/json").body(Map.of("apiName", "Payment API", "apiVersion", "2.1"))
-            .post("/api/traffic/candidates").then().statusCode(409).body("message",
-                  equalTo("the owner of Payment API 2.1 is unknown: its repository is not bound to this team space, so"
-                        + " Foundry does not propose its examples"));
+            .post("/api/traffic/candidates").then().statusCode(201);
+      given().contentType("application/json").body(Map.of("apiName", "Shop API", "apiVersion", "1.0"))
+            .post("/api/traffic/candidates").then().statusCode(403).body("reason", equalTo("ApiOwnedByAnotherTeam"))
+            .body("message", equalTo("Shop API 1.0 belongs to the team shop-team: only its team changes it"));
    }
 }

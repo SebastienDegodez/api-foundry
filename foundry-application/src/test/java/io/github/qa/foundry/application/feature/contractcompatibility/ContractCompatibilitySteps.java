@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.contractcompatibility;
 
+import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.cucumber.datatable.DataTable;
@@ -86,13 +89,15 @@ public class ContractCompatibilitySteps {
    private final CorrectionSources sources = new CorrectionSources();
    private final RetrieveDeclaredContractFilesHandler declaredFiles = new RetrieveDeclaredContractFilesHandler(sources);
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
-         new ListTeamContractsHandler(sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
+         new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
+               declaredFiles, new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())), sources,
-         sources);
+         sources, new CommonApis(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(
          new RetrieveContractAuditHandler(sources),
-         new RetrieveTeamContractHandler(sources, declaredFiles, new RepositoryDeclaration(sources), sources), sources,
-         sources);
+         new RetrieveTeamContractHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+         sources, sources);
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final ContractCorrectionWording wording = new CompatibilityWording();
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,

@@ -37,7 +37,8 @@ class MicrocksStartupTest {
       IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
             () -> new FoundryApp().microcksContracts(Optional.of("https://microcks.example.com"), Duration.ofSeconds(2),
                   "foundry-reader", Optional.of(secret),
-                  Optional.of(URI.create("http://sso.example.com/realms/microcks/protocol/openid-connect/token"))));
+                  Optional.of(URI.create("http://sso.example.com/realms/microcks/protocol/openid-connect/token")),
+                  URI.create("https://api.github.com")));
 
       assertTrue(refusal.getMessage().contains("https"), refusal.getMessage());
       assertFalse(refusal.getMessage().contains(SECRET), refusal.getMessage());

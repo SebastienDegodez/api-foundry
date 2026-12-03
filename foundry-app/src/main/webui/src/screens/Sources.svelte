@@ -7,6 +7,7 @@
   // (repositories) come with the binding of each flow to its contract (E2.4).
   // Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
+  import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
   import { CANDIDATES, TRAFFIC, aliases, candidatesText, collectorConfiguration, receptionReport, receptionStatus }
     from '../lib/sources.js';
 
@@ -15,6 +16,8 @@
   let listener = $state(null);
   let candidates = $state(null);
   let opening = $state(null);
+  let filter = $state(MINE);
+  let shown = $derived(filtered(candidates?.apis ?? [], filter));
   let status = $derived(receptionStatus(label, listener));
 
   async function load() {
@@ -79,24 +82,32 @@
 
       <h4>{label('ui.sources.candidates')}</h4>
       {#if candidates}
+      <label class="filter">{label('ui.ownership.filter')}
+        <select id="candidates-filter" bind:value={filter}>
+          {#each filters(label, candidates.apis) as option (option.value)}
+            <option value={option.value}>{option.text}</option>
+          {/each}
+        </select>
+      </label>
       <ul id="traffic-candidates" class="candidates">
-        {#each candidates.apis as candidate (`${candidate.apiName} ${candidate.apiVersion}`)}
+        {#each shown as candidate (`${candidate.apiName} ${candidate.apiVersion}`)}
+          {@const owned = ownership(label, candidate)}
           <li class="candidate">
             <span class="api-cell"><span class="chip">REST</span><span class="api">{candidate.apiName}
               {candidate.apiVersion}</span></span>
             <span class="count">{candidatesText(label, candidate)}</span>
-            {#if candidate.ownerUnknown}
-              <span class="common owner-unknown" role="note"
-                title={label('ui.sources.ownerUnknownOf', `${candidate.apiName} ${candidate.apiVersion}`)}>
-                {label('ui.sources.ownerUnknown')}</span>
-            {:else}
-              <button type="button" class="primary" disabled={opening !== null}
-                aria-label={label('ui.sources.openCandidatesOf', `${candidate.apiName} ${candidate.apiVersion}`)}
-                onclick={() => open(candidate)}>{label('ui.sources.openCandidates')}</button>
+            {#if owned.chip}
+              <span class="{owned.kind === 'common' ? 'common' : 'other'} ownership" role="note"
+                title={owned.title}>{owned.chip}</span>
             {/if}
+            <button type="button" class="primary" disabled={opening !== null || !candidate.changeable}
+              title={owned.kind === 'other' ? owned.title : ''}
+              aria-label={label('ui.sources.openCandidatesOf', `${candidate.apiName} ${candidate.apiVersion}`)}
+              onclick={() => open(candidate)}>{label('ui.sources.openCandidates')}</button>
           </li>
         {:else}
-          <li class="empty">{label('ui.sources.noCandidate')}</li>
+          <li class="empty">{candidates.apis.length > 0 ? label('ui.ownership.none')
+            : label('ui.sources.noCandidate')}</li>
         {/each}
       </ul>
       {/if}
@@ -277,6 +288,18 @@
     font-size: 0.8em;
     padding: 0.3em 0.45em;
     border-radius: 0 3px 3px 0;
+  }
+  .filter {
+    display: block;
+    margin: 0.3em 0 0.5em;
+    font-size: 0.9em;
+  }
+  .other {
+    font-size: 0.8em;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
   }
   .common {
     font-size: 0.8em;

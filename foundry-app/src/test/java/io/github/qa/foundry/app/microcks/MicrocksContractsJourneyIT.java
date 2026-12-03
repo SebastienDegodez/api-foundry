@@ -45,7 +45,8 @@ class MicrocksContractsJourneyIT {
    void karimPicksAnApiImportedInMicrocksAndGeneratesFromIt() {
       Page page = context.newPage();
       page.navigate(index.toString());
-      page.getByLabel("API imported in Microcks").selectOption(new SelectOption().setLabel("Order API 1.3"));
+      page.getByLabel("API imported in Microcks")
+            .selectOption(new SelectOption().setLabel("Order API 1.3 · common API"));
 
       assertThat(page.locator("#overview")).hasText("Order API 1.3: 6 operations");
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();

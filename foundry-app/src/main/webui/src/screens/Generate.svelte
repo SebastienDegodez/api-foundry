@@ -2,6 +2,10 @@
   // The Generate screen (PRD §19, Générer): pick a contract from a file or
   // among the APIs imported in Microcks (zone 4), the techniques (zone 6), see
   // the same run as a pipeline command (zone 7) and generate the proposal.
+  // Every API of Microcks is listed, each with its owner (API ownership rule):
+  // the filter shows the team's own first; another team's API is read only.
+  import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
+
   let { api, label, labels, settings, onGenerated, onRefusal, onClear } = $props();
 
   const TECHNIQUES = [
@@ -17,6 +21,10 @@
   let microcksStatus = $state('');
   let chosenApi = $state(null);
   let chosenIndex = $state('');
+  let filter = $state(MINE);
+  let shownApis = $derived(filtered(microcksApis, filter));
+  let chosenOwnership = $derived(chosenApi ? ownership(label, chosenApi) : null);
+  let changeable = $derived(!chosenApi || chosenApi.changeable);
   let overview = $state('');
   let ready = $state(false);
   let techniques = $state(TECHNIQUES.map(technique => ({ ...technique })));
@@ -70,7 +78,7 @@
 
   async function chooseMicrocksApi() {
     ready = false;
-    chosenApi = microcksApis[Number(chosenIndex)] ?? null;
+    chosenApi = shownApis[Number(chosenIndex)] ?? null;
     if (chosenIndex === '' || !chosenApi) {
       chosenApi = null;
       overview = '';
@@ -140,7 +148,8 @@
 
   <div class="settings-heading">
     <h3>{label('ui.generate.settings')}</h3>
-    <button id="generate" type="button" class="primary" disabled={!ready} onclick={generate}>
+    <button id="generate" type="button" class="primary" disabled={!ready || !changeable}
+      title={changeable ? '' : chosenOwnership?.title} onclick={generate}>
       {label('ui.generate')}
     </button>
   </div>
@@ -150,13 +159,29 @@
       <h4 id="step-contract">{label('ui.generate.step.contract')}</h4>
       <label for="contract">{label('ui.contract')}</label>
       <input id="contract" bind:this={contractInput} type="file" accept=".yaml,.yml,.json" onchange={loadFile}>
+      <label for="microcks-filter">{label('ui.ownership.filter')}</label>
+      <select id="microcks-filter" bind:value={filter}
+        onchange={() => { chosenIndex = ''; chooseMicrocksApi(); }}>
+        {#each filters(label, microcksApis) as option (option.value)}
+          <option value={option.value}>{option.text}</option>
+        {/each}
+      </select>
       <label for="microcks-api">{label('ui.microcks.api')}</label>
       <select id="microcks-api" bind:value={chosenIndex} onchange={chooseMicrocksApi}>
         <option value="">{label('ui.microcks.choose')}</option>
-        {#each microcksApis as importedApi, index (index)}
-          <option value={String(index)}>{importedApi.name} {importedApi.version}</option>
+        {#each shownApis as importedApi, index (`${importedApi.name} ${importedApi.version}`)}
+          {@const owned = ownership(label, importedApi)}
+          <option value={String(index)}>{importedApi.name} {importedApi.version}{owned.chip ? ` · ${owned.chip}` : ''}</option>
         {/each}
       </select>
+      {#if microcksApis.length > 0 && shownApis.length === 0}
+        <p id="microcks-empty" class="status">{label('ui.ownership.none')}</p>
+      {/if}
+      {#if chosenOwnership?.kind === 'common'}
+        <p id="api-ownership" class="ownership common" role="note">{chosenOwnership.title}</p>
+      {:else if chosenOwnership?.kind === 'other'}
+        <p id="api-ownership" class="ownership other" role="note">{chosenOwnership.title}</p>
+      {/if}
       <p id="microcks-status" class="status" role="status">{microcksStatus}</p>
       <p id="overview" class="overview" role="status">{overview}</p>
     </section>
@@ -196,6 +221,21 @@
 </section>
 
 <style>
+  .ownership {
+    margin: 0.4em 0;
+    padding: 0.4em 0.6em;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  .ownership.common {
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+  }
+  .ownership.other {
+    color: var(--muted);
+    border: 1px solid var(--line);
+    background: var(--soft);
+  }
   h2, h3, h4 {
     margin: 0;
   }
