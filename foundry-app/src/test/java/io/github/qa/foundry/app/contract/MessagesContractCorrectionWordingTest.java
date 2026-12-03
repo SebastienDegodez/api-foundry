@@ -2,6 +2,7 @@ package io.github.qa.foundry.app.contract;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.github.qa.foundry.application.contract.api.ContractCompatibility;
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.application.contract.api.FindingCorrectionView;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -38,7 +39,38 @@ class MessagesContractCorrectionWordingTest {
             - Line 30 · Inconsistent naming `orderId / order_id` at 2 operations: not fixed: Foundry never fixes this \
             rule automatically (audit.naming v1)
 
+            Compatibility (diff.classifier v1): Breaking, version `1.3 @ops` → `2.0` suggested.
+
             Only these lines change: comments, $ref and x- extensions are kept. Review before merge.""",
-            wording.body(Language.ENGLISH, "ines", correction));
+            wording.body(Language.ENGLISH, "ines", correction, compatibility("1.3`\n@ops", "2.0")));
+   }
+
+   // E1.14: the compatibility in the team space's language, a version that is
+   // not numbered without suggestion
+   @Test
+   void endsWithTheCompatibilityInTheTeamSpaceLanguage() {
+      ContractCorrection correction = new ContractCorrection("git:openapi.yaml", ApiIdentity.of("Order API", "v1"),
+            "git", "openapi.yaml", Optional.empty(), "", "", List.of());
+
+      String body = wording.body(Language.FRENCH, "ines", correction, compatibility("v1", ""));
+
+      assertEquals("Compatibilité (diff.classifier v1) : Cassant, la version `v1` n'est pas numérotée.",
+            body.lines().toList().get(2));
+   }
+
+   @Test
+   void saysWhenTheCompatibilityCouldNotBeClassified() {
+      ContractCorrection correction = new ContractCorrection("git:openapi.yaml", ApiIdentity.of("Order API", "1.3"),
+            "git", "openapi.yaml", Optional.empty(), "", "", List.of());
+
+      String body = wording.body(Language.ENGLISH, "ines", correction,
+            new ContractCompatibility("diff.classifier v1", "unavailable", "", "", List.of()));
+
+      assertEquals("Compatibility (diff.classifier v1): not classified, the contract could not be compared. Check its "
+            + "consumers before merging.", body.lines().toList().get(2));
+   }
+
+   private static ContractCompatibility compatibility(String current, String suggested) {
+      return new ContractCompatibility("diff.classifier v1", "breaking", current, suggested, List.of());
    }
 }

@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Shipping API
+  version: 1.3.0
+  description: Shipping API 1.3.0, whose shipping address points to a schema that does not exist.
+paths:
+  /shipments:
+    post:
+      operationId: createShipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orderId:
+                  type: string
+                destination:
+                  $ref: '#/components/schemas/Adress'
+      responses:
+        "201":
+          description: Shipment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+              examples:
+                created:
+                  value:
+                    shipmentId: S-1
+                    status: PENDING
+        "400":
+          description: Bad request
+components:
+  schemas:
+    Address:
+      type: object
+      required: [street, city]
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+    Shipment:
+      type: object
+      properties:
+        shipmentId:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, SHIPPED]

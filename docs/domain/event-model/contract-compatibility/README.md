@@ -1,0 +1,89 @@
+# Contract compatibility
+
+A contract owner never breaks a consumer without deciding it knowingly: every contract Foundry proposes is compared with the contract as it is now, each difference is classified by the versioned algorithm `diff.classifier v1` as breaking, compatible or risky for clients, and a breaking change is always shown with the major version it calls for (E1.14, E1.12).
+
+Contexts: [Contract governance](../contract.md) (the classification), [Proposal and decision](../proposal.md) (the preview that shows it, the pull request text that repeats it). Tactical design: [contract.md](../../../architecture/contract.md) § Compatibility, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.14, E1.12, §8 (`diff.classifier`), §19 (Prévisualisation avant PR, zones 2 and 3).
+
+```mermaid
+timeline
+  title Contract compatibility
+  section Command
+    ClassifyCompatibility : Query of the open host service of Contract governance, raises no event
+    PreviewContractCorrection : Query, now carries the compatibility of the proposed contract
+  section Event
+    none : a classification is read, never recorded
+  section Read Model
+    ContractCompatibility : the overall verdict, the current and the suggested version, each classified change
+```
+
+## Classify a proposed contract
+
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `application.contract.api`, whenever it shows a contract Foundry proposes next to the contract it replaces.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ClassifyCompatibility` | `Current: text`, `Proposed: text` (two contract texts) |
+| Reads | Gateway | `ContractShapes` | each text read into a `ContractShape`: its `info.version` and the facts of its shape |
+| Outcome | Read Model | `ContractCompatibility` | `Algorithm: text` (`diff.classifier v1`), `Compatibility: one of unchanged \| compatible \| risky \| breaking \| unavailable`, `CurrentVersion: text`, `SuggestedVersion: text` (empty when the version is not numbered), `Changes: list of CompatibilityChangeView (Operation: text, Part: text — request, or the response status —, Location: list of text, Kind: text, Value: text, Sign: removed \| added, Verdict: compatible \| risky \| breaking)` |
+
+The shape of a contract is the set of facts a consumer relies on, read from the contract's own text: for each operation, its existence, its parameters (by place and name) and whether each is required, its request body, and each response status with its headers and body. In each schema: its type, whether it may be null (`nullable: true`, or `null` among the types of OpenAPI 3.1), whether it is restricted to an enumeration and each value, each property and whether it is required (also when a member of `allOf` requires it), the items of an array, the members of `allOf`, and each alternative of `oneOf` and `anyOf` (named by the schema it references, or by its rank), at a place of its own with its members. Whether the request body is required. Whether there is a request or response body at all. A local reference (`#/components/…`) is followed, and one that names nothing is a fact of its own (unresolved); a reference to another file is not (it needs that file), and neither is a reference already being followed (a recursive schema).
+
+Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that the proposed one no longer holds (removed) or a new fact (added). A request is what a client sends; a response what it receives:
+
+| Fact | Removed | Added |
+| --- | --- | --- |
+| Operation | breaking | compatible |
+| Response status | breaking | risky for clients |
+| Parameter or property | breaking | compatible |
+| Request or response body (declared at all) | breaking | compatible |
+| Required (a parameter, a property, a request body), in a request | compatible | breaking |
+| Required, in a response | breaking | compatible |
+| Type, in a request: one type among others (a 3.1 type list) | breaking (narrower) | compatible (wider) |
+| Type, in a request: the first or the last type (typed at all) | compatible (a value is now free) | breaking (a value left free is now constrained) |
+| Type, in a response | breaking | risky for clients |
+| Nullable, in a request | breaking | compatible |
+| Nullable, in a response | compatible | risky for clients |
+| Enumeration (the field is restricted to a list), in a request | compatible | breaking |
+| Enumeration, in a response | risky for clients | compatible |
+| Enum value, in a request | breaking | compatible |
+| Enum value, in a response | breaking | risky for clients |
+| Alternative of `oneOf` or `anyOf`, in a request | breaking | compatible |
+| Alternative, in a response | compatible | risky for clients |
+| Local reference that names nothing (unresolved) | risky for clients (now resolved: check the consumers) | breaking |
+
+- One change per difference a person reads: a removed or added operation, response, parameter, body, property or alternative holds every fact under it, so its required flag, type and enum values are not listed again; an enumeration holds its values. Each alternative has a place of its own (`payment` › `[oneOf]` › `Paypal`, a marker segment as `[]` marks the items of an array), so PayPal added to a request is one compatible change though it requires an email. A reference resolved holds the shape it now gives, of either sign: the audit's fix of a misspelt reference is one risky change, not the whole schema it reaches, but a field that shape requires in a request is listed beside it, breaking (it names why), when every property between the reference and that field is required too: a field required inside an optional object breaks no client that leaves the object out. It never holds the property, parameter, body, alternative or other reference at its own place: a property removed or added with a reference to nothing is listed. A schema referenced alone (`$ref: Order`) compared with a `oneOf` or `anyOf` is the alternative of its name (`Order`): wrapping it adds the other alternatives and removes nothing, and a type the wrapper repeats (`type: object` beside the `oneOf`) is no change either. Other wrappings (an inline schema, an `allOf`, a schema referenced alone beside alternatives it does not name) are still compared fact by fact: their facts move place, so they show as removed and added. The name of a referenced schema is never compared itself. Its verdict is the worst of its own and of its required flag: a property added as required to a request is one change, breaking; the type of a new property does not make it breaking.
+- The contract's compatibility is its worst change, `risky` above `compatible`; `unchanged` when the shapes are the same (a description, an example or a comment changed).
+- The suggested version follows the contract's own numbering (one to three numbers): a breaking change calls for the next major version (`1.3.0` → `2.0.0`, `1.3` → `2.0`), a compatible or risky one for the next minor version (`1.3.0` → `1.4.0`), an unchanged shape for the next patch (`1.3.0` → `1.3.1`). A version that is not numbered (`v1`, `1.3.0-beta`) gets no suggestion.
+- Changes come breaking first, then risky, then compatible; removed before added; in the order of the contract.
+- The same two texts give the same classification (E1.12): nothing random, nothing recorded.
+
+A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or more than 250,000 facts whatever its length (`foundry.compatibility.max-facts`), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 3 MiB, the most swagger-parser reads (its `maxYamlCodePoints`), though the audit reads up to 8 MiB.
+
+Unavailable: when one of the texts is not an OpenAPI 3.x document or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
+
+Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[].Verdict`.
+
+## Show the compatibility in the preview
+
+Context: Proposal and decision. Trigger: a person opens the preview of a contract Foundry proposes ([preview the correction](../contract-correction/README.md#preview-the-correction)).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `PreviewContractCorrection` | unchanged |
+| Then | Query | `ClassifyCompatibility` | the current and the corrected text, to Contract governance |
+| Outcome | Read Model | `ContractCorrectionPreview` | adds `Compatibility: ContractCompatibility` |
+
+Rules:
+
+- The preview always shows the compatibility, next to the file (zone 2) and under the diff with each classified change (zone 3). A breaking change is an alert with the suggested major version; a risky change is a warning « risky for clients ».
+- The pull request body ends with the compatibility, its algorithm and the suggested version, in the team space's language, so the reviewers of the pull request read it too.
+- The classification is of the caller's own contract only: no audit, finding or contract of another team space is read (§11 Isolation).
+
+Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull request body.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
+| Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
