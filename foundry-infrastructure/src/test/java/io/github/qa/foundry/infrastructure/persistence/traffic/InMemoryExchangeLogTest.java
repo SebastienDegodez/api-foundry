@@ -32,7 +32,7 @@ class InMemoryExchangeLogTest {
 
    @Test
    void keepsEachTeamSpaceApartForgetsTheOldestBeyondItsLimitAndBeforeARetention() {
-      InMemoryExchangeLog log = new InMemoryExchangeLog(2, 1_000);
+      InMemoryExchangeLog log = new InMemoryExchangeLog(2, 1_000, 10_000);
       log.append(PAYMENTS, received(NOW.minusSeconds(30), 1, List.of()));
       log.append(PAYMENTS, received(NOW.minusSeconds(20), 2, List.of()));
       log.append(PAYMENTS, received(NOW.minusSeconds(10), 3, List.of()));
@@ -48,15 +48,26 @@ class InMemoryExchangeLogTest {
    }
 
    @Test
-   void countsTheCharactersOfEachExchange() {
+   void countsTheCharactersOfEachExchangeAndWhatHoldsIt() {
       // GET + /pastry/Baba + size=S + accept application/json + {} → 3 + 12 + 6 + 22
-      // + 2
-      assertEquals(45, InMemoryExchangeLog.characters(received(NOW, 0, List.of(exchange("{}")))));
+      // + 2, plus 512 for the objects holding the exchange
+      assertEquals(557, InMemoryExchangeLog.characters(received(NOW, 0, List.of(exchange("{}")))));
+      assertEquals(1114, InMemoryExchangeLog.characters(received(NOW, 0, List.of(exchange("{}"), exchange("{}")))));
+      assertEquals(0, InMemoryExchangeLog.characters(received(NOW, 0, List.of())));
+   }
+
+   @Test
+   void tinyExchangesCostWhatHoldsThemSoATeamSpaceCannotKeepCountlessOnes() {
+      InMemoryExchangeLog log = new InMemoryExchangeLog(1_000, 5_000, 1_000_000);
+      for (int second = 0; second < 20; second++) {
+         log.append(PAYMENTS, received(NOW.plusSeconds(second), 1, List.of(exchange(""))));
+      }
+      assertEquals(9, log.history(PAYMENTS).ignoredCount());
    }
 
    @Test
    void forgetsTheOldestPastItsCharactersButKeepsTheLastReceptionAlone() {
-      InMemoryExchangeLog log = new InMemoryExchangeLog(10, 100);
+      InMemoryExchangeLog log = new InMemoryExchangeLog(10, 1_200, 10_000);
       log.append(PAYMENTS, received(NOW.minusSeconds(30), 1, List.of(exchange("{}"))));
       log.append(PAYMENTS, received(NOW.minusSeconds(20), 2, List.of(exchange("{}"))));
       assertEquals(3, log.history(PAYMENTS).ignoredCount());
@@ -64,11 +75,37 @@ class InMemoryExchangeLogTest {
       log.append(PAYMENTS, received(NOW.minusSeconds(10), 4, List.of(exchange("{}"))));
       assertEquals(6, log.history(PAYMENTS).ignoredCount());
 
-      log.append(PAYMENTS, received(NOW, 8, List.of(exchange("x".repeat(200)))));
+      log.append(PAYMENTS, received(NOW, 8, List.of(exchange("x".repeat(1_000)))));
       assertEquals(8, log.history(PAYMENTS).ignoredCount());
       log.forgetBefore(PAYMENTS, NOW.minusSeconds(1));
       log.append(PAYMENTS, received(NOW, 16, List.of(exchange("{}"))));
       assertEquals(16, log.history(PAYMENTS).ignoredCount());
+   }
+
+   @Test
+   void forgetsTheOldestReceptionOfTheReplicaPastTheCharactersOfAllTeamSpaces() {
+      InMemoryExchangeLog log = new InMemoryExchangeLog(10, 10_000, 1_700);
+      log.append(PAYMENTS, received(NOW.minusSeconds(30), 1, List.of(exchange("{}"))));
+      log.append(CLAIMS, received(NOW.minusSeconds(20), 2, List.of(exchange("{}"))));
+      log.append(PAYMENTS, received(NOW.minusSeconds(10), 4, List.of(exchange("{}"))));
+      assertEquals(5, log.history(PAYMENTS).ignoredCount());
+      assertEquals(2, log.history(CLAIMS).ignoredCount());
+
+      log.append(PAYMENTS, received(NOW, 8, List.of(exchange("{}"))));
+      assertEquals(Set.of(PAYMENTS, CLAIMS), log.teamSpaces());
+      assertEquals(12, log.history(PAYMENTS).ignoredCount());
+      assertEquals(2, log.history(CLAIMS).ignoredCount());
+
+      log.append(CLAIMS, received(NOW.plusSeconds(10), 16, List.of(exchange("x".repeat(2_000)))));
+      assertEquals(Set.of(CLAIMS), log.teamSpaces());
+      assertEquals(16, log.history(CLAIMS).ignoredCount());
+
+      log.forgetBefore(CLAIMS, NOW.plusSeconds(20));
+      log.append(PAYMENTS, received(NOW.plusSeconds(20), 32, List.of(exchange("{}"))));
+      log.append(CLAIMS, received(NOW.plusSeconds(30), 64, List.of(exchange("{}"))));
+      log.append(PAYMENTS, received(NOW.plusSeconds(40), 128, List.of(exchange("{}"))));
+      assertEquals(160, log.history(PAYMENTS).ignoredCount());
+      assertEquals(64, log.history(CLAIMS).ignoredCount());
    }
 
    private static Exchange exchange(String body) {

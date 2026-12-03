@@ -9,57 +9,67 @@ import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
 import io.github.qa.foundry.domain.traffic.TrafficHistory;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The exchange log kept in the replica's memory, one log per team space (§11
- * Isolation), never written to disk nor to a repository (§11 Données). Each
- * team space keeps at most {@code receptions} receptions and at most
- * {@code characters} characters of exchanges (method, path, query, header names
- * and values, bodies), the oldest forgotten first, so that a Collector cannot
- * exhaust the replica's memory (§11 Innocuité). The last reception is kept even
- * alone over the bound: the receiver already bounds one export.
+ * Isolation), never written to disk nor to a repository (§11 Données). What a
+ * reception costs is counted in characters: those of its exchanges (method,
+ * path, query, header names and values, bodies) plus {@link #EXCHANGE_OVERHEAD}
+ * for each exchange, the objects that hold it, so that many tiny exchanges cost
+ * what they weigh. Each team space keeps at most {@code receptions} receptions
+ * and {@code characters} characters, and all team spaces together at most
+ * {@code allCharacters}, the oldest reception forgotten first, of the team
+ * space then of the replica, so that no Collector, nor all of them, can exhaust
+ * the replica's memory (§11 Innocuité). The last reception is kept even alone
+ * over the bound: the receiver already bounds one export.
  */
 public final class InMemoryExchangeLog implements ExchangeLog {
-   private final Map<TeamSpaceId, TeamLog> logs = new ConcurrentHashMap<>();
+   /** The characters an exchange costs beyond its text: the objects holding it. */
+   static final long EXCHANGE_OVERHEAD = 512;
+
+   private final Teams teams = new Teams();
    private final Bounds bounds;
 
-   public InMemoryExchangeLog(int receptions, long characters) {
-      this.bounds = new Bounds(receptions, characters);
+   public InMemoryExchangeLog(int receptions, long characters, long allCharacters) {
+      this.bounds = new Bounds(receptions, characters, allCharacters);
    }
 
    @Override
    public void append(TeamSpaceId teamSpaceId, ReceivedTraffic traffic) {
-      logs.compute(teamSpaceId, (team, log) -> (log == null ? new TeamLog() : log).appended(traffic, bounds));
+      teams.append(teamSpaceId, new Kept(traffic, characters(traffic)), bounds);
    }
 
    @Override
    public TrafficHistory history(TeamSpaceId teamSpaceId) {
-      TeamLog log = logs.get(teamSpaceId);
-      return log == null ? TrafficHistory.empty() : new TrafficHistory(log.receptions());
+      List<ReceivedTraffic> receptions = teams.receptions(teamSpaceId);
+      return receptions.isEmpty() ? TrafficHistory.empty() : new TrafficHistory(receptions);
    }
 
    @Override
    public void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept) {
-      logs.computeIfPresent(teamSpaceId, (team, log) -> log.forgotten(oldestKept));
+      teams.forgetBefore(teamSpaceId, oldestKept);
    }
 
    @Override
    public Set<TeamSpaceId> teamSpaces() {
-      return Set.copyOf(logs.keySet());
+      return teams.teamSpaces();
    }
 
-   /** The characters one reception holds, what its bound counts. */
+   /** The characters one reception costs, what its bounds count. */
    static long characters(ReceivedTraffic traffic) {
       return traffic.reception().exchanges().stream().mapToLong(InMemoryExchangeLog::characters).sum();
    }
 
    private static long characters(Exchange exchange) {
-      return exchange.request().line().method().value().length() + exchange.request().line().target().path().length()
+      return EXCHANGE_OVERHEAD + exchange.request().line().method().value().length()
+            + exchange.request().line().target().path().length()
             + exchange.request().line().target().query().map(String::length).orElse(0)
             + characters(exchange.request().message()) + characters(exchange.response().message());
    }
@@ -70,33 +80,103 @@ public final class InMemoryExchangeLog implements ExchangeLog {
             + message.body().map(MessageBody::content).map(String::length).orElse(0);
    }
 
-   private record Bounds(int receptions, long characters) {
+   private record Bounds(int receptions, long characters, long allCharacters) {
    }
 
    private record Kept(ReceivedTraffic traffic, long characters) {
+   }
+
+   /** The logs of every team space and the characters they cost together. */
+   private static final class Teams {
+      private final Map<TeamSpaceId, TeamLog> logs = new HashMap<>();
+      private long characters;
+
+      synchronized void append(TeamSpaceId teamSpaceId, Kept entry, Bounds bounds) {
+         TeamLog log = logs.computeIfAbsent(teamSpaceId, team -> new TeamLog());
+         characters += entry.characters() - log.appended(entry, bounds);
+         while (characters > bounds.allCharacters()) {
+            Optional<TeamSpaceId> oldest = oldestBut(entry);
+            if (oldest.isEmpty()) {
+               return;
+            }
+            characters -= logs.get(oldest.get()).forgetOldest();
+            logs.values().removeIf(TeamLog::isEmpty);
+         }
+      }
+
+      synchronized List<ReceivedTraffic> receptions(TeamSpaceId teamSpaceId) {
+         TeamLog log = logs.get(teamSpaceId);
+         return log == null ? List.of() : log.receptions();
+      }
+
+      synchronized void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept) {
+         TeamLog log = logs.get(teamSpaceId);
+         if (log == null) {
+            return;
+         }
+         characters -= log.forgotten(oldestKept);
+         logs.values().removeIf(TeamLog::isEmpty);
+      }
+
+      synchronized Set<TeamSpaceId> teamSpaces() {
+         return Set.copyOf(logs.keySet());
+      }
+
+      /**
+       * The team space whose oldest reception is the oldest of all, but the one just
+       * kept.
+       */
+      private Optional<TeamSpaceId> oldestBut(Kept justKept) {
+         return logs.entrySet().stream().filter(team -> team.getValue().oldest() != justKept)
+               .min(Comparator.comparing(team -> team.getValue().oldest().traffic().receivedAt()))
+               .map(Map.Entry::getKey);
+      }
    }
 
    private static final class TeamLog {
       private final Deque<Kept> kept = new ArrayDeque<>();
       private long characters;
 
-      synchronized TeamLog appended(ReceivedTraffic traffic, Bounds bounds) {
-         Kept entry = new Kept(traffic, characters(traffic));
+      /**
+       * Keeps the entry within the team space's bounds; answers the characters
+       * forgotten.
+       */
+      long appended(Kept entry, Bounds bounds) {
          kept.addLast(entry);
          characters += entry.characters();
+         long forgotten = 0;
          while (kept.size() > 1 && (kept.size() > bounds.receptions() || characters > bounds.characters())) {
-            characters -= kept.removeFirst().characters();
+            forgotten += forgetOldest();
          }
-         return this;
+         return forgotten;
       }
 
-      synchronized TeamLog forgotten(Instant oldestKept) {
+      long forgetOldest() {
+         long forgotten = kept.removeFirst().characters();
+         characters -= forgotten;
+         return forgotten;
+      }
+
+      /**
+       * Forgets the receptions before {@code oldestKept}; answers the characters
+       * forgotten.
+       */
+      long forgotten(Instant oldestKept) {
+         long before = characters;
          kept.removeIf(entry -> entry.traffic().receivedAt().isBefore(oldestKept));
          characters = kept.stream().mapToLong(Kept::characters).sum();
-         return kept.isEmpty() ? null : this;
+         return before - characters;
       }
 
-      synchronized List<ReceivedTraffic> receptions() {
+      Kept oldest() {
+         return kept.peekFirst();
+      }
+
+      boolean isEmpty() {
+         return kept.isEmpty();
+      }
+
+      List<ReceivedTraffic> receptions() {
          return kept.stream().map(Kept::traffic).toList();
       }
    }

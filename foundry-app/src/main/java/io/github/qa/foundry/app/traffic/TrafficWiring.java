@@ -51,8 +51,9 @@ public class TrafficWiring {
    @Produces
    @Singleton
    ExchangeLog exchangeLog(@ConfigProperty(name = "foundry.traffic.receptions-per-team-space") int receptions,
-         @ConfigProperty(name = "foundry.traffic.characters-per-team-space") long characters) {
-      return new InMemoryExchangeLog(receptions, characters);
+         @ConfigProperty(name = "foundry.traffic.characters-per-team-space") long characters,
+         @ConfigProperty(name = "foundry.traffic.characters-all-team-spaces") long allCharacters) {
+      return new InMemoryExchangeLog(receptions, characters, allCharacters);
    }
 
    @Produces
