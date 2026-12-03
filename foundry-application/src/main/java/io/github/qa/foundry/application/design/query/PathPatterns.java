@@ -56,11 +56,9 @@ public final class PathPatterns {
             .map(exchange -> new ObservedPath(exchange.path())).toList());
       PathDecisions decisions = new PathDecisions(decided.stream().map(PathPatternDecided::decision).toList());
       return new PathPatternList(PathNamingV1.REFERENCE,
-            paths.grouped(naming, decisions).stream().limit(0)
-                  .map(group -> new ObservedPathPattern(group.decided().pattern(), group.decided().status(),
-                        group.calls(), group.observed(OBSERVED_SHOWN)))
-                  .toList(),
-            decided.reversed().subList(0, 0));
+            paths.grouped(naming, decisions).stream().map(group -> new ObservedPathPattern(group.decided().pattern(),
+                  group.decided().status(), group.calls(), group.observed(OBSERVED_SHOWN))).toList(),
+            decided.reversed());
    }
 
    private NamingDictionaries dictionaries(TeamSpaceId teamSpaceId) {
