@@ -32,6 +32,7 @@ Context: Team context. Trigger: Test design, through the open host service `appl
 
 Rules:
 
+- GitHub names owners and repositories regardless of case: a binding, an allowed repository and an importer URL are compared in lower case (`Payments/*` covers `payments/order-api`). Azure DevOps names stay as written.
 - The narrowest binding wins: a repository bound by name (`payments/order-api`) belongs to that team even when another team holds its owner (`payments/*`). Two teams bound as narrowly both own it (an administrator's overlap; both may change the API).
 - No repository, or no binding naming it: common. Deny by default still holds for reading a repository (`RepositoryDeclaration`): ownership unlocks no read.
 
@@ -49,7 +50,7 @@ Context: Test design (`ApiOwnership`, `application.design.api`). Trigger: any li
 Rules:
 
 - Every REST API Microcks imported is listed, whatever its owner: every team reads every API.
-- The repository is read from Microcks' importer jobs (`GET /api/jobs`: `repositoryUrl`, `serviceRefs`), only a job of a main artifact: a job of a secondary artifact (an APIExamples or APIMetadata file another team adds) never decides the owner. The URL names a GitHub repository in the forms GitHub gives a file (`raw.githubusercontent.com/owner/name/…`, `github.com/owner/name/raw|blob/…`, the REST API `…/repos/owner/name/contents/…` of `foundry.github.url`, a GitHub Enterprise Server's web host); any other URL names none: the API is common.
+- The repository is read from Microcks' importer jobs (`GET /api/jobs`: `repositoryUrl`, `serviceRefs`, `active`), only an active job of a main artifact: an inactive job, or a job of a secondary artifact (an APIExamples or APIMetadata file another team adds), never decides the owner. When several active main-artifact importers name the API, every team that owns one of their repositories owns it (as for two equally narrow bindings); it is common only when none of their repositories is bound. The URL names a GitHub repository in the forms GitHub gives a file (`www.github.com` read as `github.com`, the scheme's default port written or not) (`raw.githubusercontent.com/owner/name/…`, `github.com/owner/name/raw|blob/…`, the REST API `…/repos/owner/name/contents/…` of `foundry.github.url`, a GitHub Enterprise Server's web host); any other URL names none: the API is common.
 - A contract read in the team's bound repository belongs to the team that repository is bound to (the same rule): `TeamContract.Owner`.
 - Labels are the service's Microcks `metadata.labels`; they never decide anything.
 
@@ -63,13 +64,31 @@ Trigger: the person generates the examples of an API Microcks imported (Generate
 | --- | --- | --- | --- |
 | Trigger | Command | `ProposeImportedApiExamples` | `ProposalId: text`, `TeamSpaceId: TeamSpaceId`, `Api: ApiIdentity`, `Techniques: list of Technique` |
 | Trigger | Command | `ProposeTrafficExamples` | as in [Traffic reception](../traffic-reception/README.md) |
+| Trigger | Command | `GenerateExamples` through `ProposeContractExamples` | an uploaded contract (E1.1): checked against the owner Microcks gives its API |
+| Trigger | Command | `GenerateExamplesFromScenarios` through `ProposeScenarioExamples` | a contract and its Gherkin scenarios (E1.3): same check |
+| Trigger | Command | `ProposeRepositoryContractExamples` | `ProposalId`, `TeamSpaceId`, `Location: ContractLocation`, `Techniques`: the contract a repository branch holds, checked against the owner of the repository |
 | Reads | Query | `ListImportedApis` / `ListTeamContracts` | the API's owner |
 | Outcome | Command | `GenerateExamples` → `SubmitProposal` | the proposal, as before |
 
 Refusals (no state change, no event):
 
+- `RepositoryOwnedByAnotherTeam` (`Repository: RepositoryName`, `Owner: ApiOwner`): the repository is bound to another team, whatever the asking team's own settings list. HTTP 403, « The repository payments/order-api belongs to the team orders-team: only its team proposes examples of its contracts and opens pull requests onto it » (FR: « Le dépôt payments/order-api appartient à l'équipe orders-team : seule son équipe propose les exemples de ses contrats et y ouvre des pull requests »). A repository the team's settings do not list is still refused first, as absent (§11 Isolation).
+
 - `ApiOwnedByAnotherTeam` (`Api: ApiIdentity`, `Owner: ApiOwner`): the API belongs to another team. HTTP 403, « Shop API 1.0 belongs to the team shop-team: only its team changes it » (FR: « Shop API 1.0 appartient à l'équipe shop-team : seule son équipe la modifie »). The screens disable the action and say so beside the API before any call.
+- A contract the team brings whose API Microcks does not hold is the team's own file. A Microcks that does not answer does not stop a file from being proposed (Foundry works without Microcks, E1.1); the pull request is checked against the repository's owner anyway.
 - A common API is proposed by any team; the screens warn « Payment API 2.1 is a common API: no team owns it, so every team may change it ».
+
+## Open a pull request only onto one's own or an unbound repository
+
+Context: Proposal and decision. Trigger: « Open PR ».
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `OpenPullRequest` | `ProposalId`, `TeamSpaceId`, `Base: RepositoryBranch` |
+| Reads | Query | `IdentifyRepositoryOwner` | the owner of the base repository |
+| Outcome | Domain Event | the pull request opened, as before | only when the owner admits the team |
+
+Refusals: a repository the team's settings do not list, `ForgeRepositoryNotFound` (as before); then a repository bound to another team, `RepositoryOwnedByAnotherTeam` (403); nothing is approved.
 
 ## Audit and correct only one's own and the common APIs
 
@@ -86,7 +105,8 @@ Context: Contract governance. Trigger: « Run audit », the Audit list, « Corre
 Rules:
 
 - Another team's API is never audited for this team: its audit does not exist here, so reading it answers `ContractAuditNotFound` (404), as for any audit of another team space.
-- The common marks are read from Microcks when the list is read; a Microcks that does not answer leaves the audits listed without the mark.
+- The saved audits are checked again each time they are read (`OwnedAudits`): an audit of a Microcks API is listed, and its findings read, only while its current owner admits the team. An API whose importer moved to another team, or that Microcks no longer holds, stops showing its audit; its findings answer `ContractAuditNotFound` (404), and the correction is refused the same way.
+- While Microcks does not answer, the list keeps the team's last audits (made when they were the team's) without the common marks; their findings fail closed (`MicrocksUnavailable`, 503).
 - The preview, the compatibility check and the pull request of a correction all go through `CorrectContract`: none of them reaches another team's API.
 
 ## Filter the lists
@@ -103,7 +123,8 @@ Rules (the page applies them to what Foundry answers; it never decides an owner)
 | Slice | Request and acceptance criteria |
 | --- | --- |
 | Tell the owner of a repository | Sebastien, 2026-12-03: « Le repos est à l'équipe » (api-ownership.feature S6) |
-| Tell the owner of each API | Sebastien, 2026-12-03: every team sees every API (S1, S6) |
-| Propose the examples of an API | only the owner modifies; a common API by all, with a warning (S2, S3; traffic-reception.feature S5) |
+| Tell the owner of each API | Sebastien, 2026-12-03: every team sees every API (S1, S6, S9) |
+| Propose the examples of an API | only the owner modifies; a common API by all, with a warning (S2, S3, S7, S8; traffic-reception.feature S5; github-repositories.feature S8, S9) |
+| Open a pull request only onto one's own or an unbound repository | github-repositories.feature S7 |
 | Audit and correct only one's own and the common APIs | the audit visible to its owner only (S4, S5) |
 | Filter the lists | the label only filters: « My APIs », by label, « All » |
