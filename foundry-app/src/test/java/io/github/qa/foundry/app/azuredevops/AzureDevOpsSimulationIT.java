@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * The simulated Azure DevOps checks what it is sent (PRD §11 Tests): each JS
- * dispatcher of {@code azure-devops-rest-api.yaml} accepts the request Foundry
+ * dispatcher of {@code azure-devops-metadata.yaml} accepts the request Foundry
  * sends and refuses it once broken (another token, path, query or body, or
  * without {@code X-TFS-FedAuthRedirect: Suppress}), so an accepted answer in
  * the connector tests proves what Foundry sent. Needs Docker (Testcontainers).
