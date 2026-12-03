@@ -1,0 +1,4 @@
+# The audit rules of claims-team (E1.18): a missing 4xx response is only a warning.
+version: 1
+levels:
+  audit.error-responses: warning

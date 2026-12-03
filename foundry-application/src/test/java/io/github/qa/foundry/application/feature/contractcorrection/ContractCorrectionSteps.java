@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.contractcorrection;
 
+import io.github.qa.foundry.application.contract.query.TeamRulesets;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAuditRuleChoicesHandler;
+
 import static io.github.qa.foundry.application.feature.contractcorrection.CorrectedContracts.ADDRESS;
 import static io.github.qa.foundry.application.feature.contractcorrection.CorrectedContracts.ADRESS;
 import static io.github.qa.foundry.application.feature.contractcorrection.CorrectedContracts.ORDER_API;
@@ -43,7 +46,6 @@ import io.github.qa.foundry.domain.contract.Location;
 import io.github.qa.foundry.domain.contract.Reference;
 import io.github.qa.foundry.domain.contract.ReferenceReplacement;
 import io.github.qa.foundry.domain.contract.ResponseAddition;
-import io.github.qa.foundry.domain.contract.Ruleset;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.domain.proposal.BlobId;
@@ -91,7 +93,8 @@ public class ContractCorrectionSteps {
    private final RetrieveDeclaredContractFilesHandler declaredFiles = new RetrieveDeclaredContractFilesHandler(sources);
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
          new ListTeamContractsHandler(sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
-         sources, Ruleset.foundry(), sources, sources);
+         sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())), sources,
+         sources);
    private final CorrectContractHandler correctContract = new CorrectContractHandler(
          new RetrieveContractAuditHandler(sources),
          new RetrieveTeamContractHandler(sources, declaredFiles, new RepositoryDeclaration(sources), sources), sources,

@@ -1,14 +1,16 @@
 <script>
   // The Audit screen (PRD §19, Audit des contrats; E1.9, E1.19), zone by zone:
-  // the header with the ruleset and « Run audit » (1), the contracts audited
+  // the header with the ruleset the last audit ran — before any audit, the one
+  // the team chose —, how many rules it disabled (E1.18) and
+  // « Run audit » (1), the contracts audited
   // in Microcks and in git with their errors and warnings (2), the findings of
   // the contract selected, each explained with its rule and version, and its
   // SARIF report (3), and « Fix it » (4): the corrected version of that
   // contract as a minimal patch (E1.9, E1.15), previewed before its pull
   // request. Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
-  import { AUDITS, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceText, tally, where }
-    from '../lib/audit.js';
+  import { AUDITS, RULES, disabledText, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceText, tally,
+    where } from '../lib/audit.js';
   import { correctionPath, fixSummary } from '../lib/correction.js';
   import AuditCorrection from './AuditCorrection.svelte';
 
@@ -18,6 +20,9 @@
   let selected = $state(null);
   let audit = $state(null);
   let running = $state(false);
+  let chosen = $state(null);
+  let ruleset = $derived(overview?.ruleset || chosen || '—');
+  let selectedRuleset = $derived(overview?.contracts.find(contract => contract.key === selected)?.ruleset ?? ruleset);
   let correction = $state(null);
   let uncorrectable = $state('');
   let correcting = $state(false);
@@ -38,6 +43,9 @@
 
   async function listed(answer) {
     overview = answer;
+    if (!answer.ruleset) {
+      api.ask(RULES).then(rules => { chosen = rules.ruleset; }).catch(() => { chosen = null; });
+    }
     onAudited(answer);
     const kept = answer.contracts.find(contract => contract.key === selected) ?? answer.contracts[0];
     await show(kept?.key ?? null);
@@ -77,7 +85,11 @@
       <p>{label('ui.audit.intro')}</p>
     </div>
     <div class="actions">
-      <span id="ruleset" class="ruleset">{label('ui.audit.ruleset', overview?.ruleset ?? '—')}</span>
+      <span id="ruleset" class="ruleset">{label('ui.audit.ruleset', ruleset)}</span>
+      {#if disabledText(label, overview)}
+        <span id="disabled-rules" class="disabled-rules"
+          title={label('ui.audit.disabledList', overview.disabledRules.join(', '))}>{disabledText(label, overview)}</span>
+      {/if}
       <button type="button" class="primary" onclick={run} disabled={running}>
         {running ? label('ui.audit.running') : label('ui.audit.run')}</button>
     </div>
@@ -87,6 +99,10 @@
     {#each overview?.unreached ?? [] as source (source)}
       <p class="unreached" role="status">{label(`ui.audit.unreached.${source}`)}</p>
     {/each}
+    {#if overview?.unreadable?.length}
+      <p id="unreadable" class="unreached" role="status">{label('ui.audit.unreadable',
+        overview.unreadable.join(', '))}</p>
+    {/if}
     <table id="audited-contracts">
       <thead>
         <tr>
@@ -156,7 +172,7 @@
                   {label(`ui.audit.level.${finding.level}`)}</span></td>
               </tr>
             {:else}
-              <tr><td colspan="3" class="empty">{label('ui.audit.clean', overview?.ruleset ?? '')}</td></tr>
+              <tr><td colspan="3" class="empty">{label('ui.audit.clean', selectedRuleset)}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -232,6 +248,10 @@
     border: 1px solid var(--muted);
     border-radius: 999px;
     background: var(--surface);
+  }
+  .disabled-rules {
+    font-size: 0.85em;
+    color: var(--muted);
   }
   button {
     font: inherit;

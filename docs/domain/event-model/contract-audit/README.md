@@ -43,7 +43,7 @@ Trigger: the person clicks « Run audit » (zone 1).
 | Trigger | Command | `AuditContracts` | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListTeamContracts` | as above |
 | State change | Domain Event | `ContractAudited` (one per contract) | `Audit: ContractAudit` (`Contract: AuditedContract` — `Api: ApiIdentity`, `Origin: ContractOrigin` —, `Report: AuditReport` — `Ruleset: RuleIdentity`, `Findings: list of Finding`), `AuditedAt: time` |
-| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`foundry v1`), `Contracts: list of AuditSummary` (`Key`, `ApiName`, `ApiVersion`, `Source`, `Artifact`, `Errors: count`, `Warnings: count`, `AuditedAt: time`), `Unreached: list of text` |
+| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`foundry v1`, or the team's own: [Team audit rules](../team-audit-rules/README.md)), `DisabledRules: list of text`, `Contracts: list of AuditSummary` (`Key`, `ApiName`, `ApiVersion`, `Source`, `Artifact`, `Errors: count`, `Warnings: count`, `AuditedAt: time`), `Unreached: list of text`, `Unreadable: list of text` |
 
 Rules:
 
@@ -51,7 +51,7 @@ Rules:
 - A finding is a `RuleCitation` (rule, version, family, level) and an `Observation` (arguments, locations). Findings come in ruleset order, then in contract order.
 - The same contract and the same ruleset give the same findings (deterministic, E1.9).
 - Each source that answered replaces all its audits: a contract no longer there, or a repository the administrator no longer binds to the team space, leaves no audit to list or download. A source in `Unreached` keeps its last audits. Audits are kept per team space (§11 Isolation), in the replica's memory.
-- A contract that is not an OpenAPI 3.x document in YAML or JSON, writes a key twice in one mapping, or holds aliases that loop or expand beyond its text, is left out of the audit (`ContractNotReadable`); so is a contract whose audit fails for any other reason. The other contracts are audited.
+- A contract that is not an OpenAPI 3.x document in YAML or JSON, writes a key twice in one mapping, or holds aliases that loop or expand beyond its text, is left out of the audit (`ContractNotReadable`, with its reason); so is a contract whose audit fails for any other reason. Each one is logged as a warning with its key and listed in `Unreadable`, which zone 2 shows. A key written twice under `example` or `examples` is an example's value, not the contract's structure, and is not refused. The other contracts are audited.
 
 ## List the audited contracts
 
@@ -94,14 +94,14 @@ Rules:
 
 - The report is valid against the SARIF 2.1.0 schema; a contract without defect gives a run with no result.
 - The report is in English, whatever the person's language: it is an artefact (§11 Langues).
-- `foundry audit` exits `2` when a finding is an error, `0` otherwise, `64` on a usage error, `1` when the contract cannot be read.
+- `foundry audit` exits `2` when a finding is an error, `0` otherwise, `64` on a usage error, `1` when the contract cannot be read, with a message naming why: not OpenAPI 3.x, too large, aliases, or a key written twice.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Collect the contracts of a team space | #25 (zone 2 of the Audit mock-up, « contracts found in Microcks and in git ») |
-| Audit the contracts of a team space | #25 AC-01, AC-02 |
+| Audit the contracts of a team space | #25 AC-01, AC-02; the unreadable contracts listed and logged, #85 |
 | List the audited contracts | #25 (zone 2) |
 | Read the findings of a contract | #25 AC-01, AC-02 (zone 3) |
 | Export the findings as SARIF | #25 AC-03 (example 3, audit in CI) |

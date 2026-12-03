@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { auditCount, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceText, tally, where }
-  from './audit.js';
+import { auditCount, disabledText, explanation, findingsPath, lastAudit, messageParts, ruleTitle, sarifPath,
+  settingMark, sourceText, tally, where } from './audit.js';
 import { labelOf } from './labels.js';
 
 const labels = {
@@ -14,7 +14,12 @@ const labels = {
   'ui.audit.rule.audit.naming': 'Inconsistent naming {0}',
   'ui.audit.rule.audit.examples': 'Missing examples',
   'ui.audit.why': '{0} · {1}',
-  'ui.audit.why.audit.references': 'The schema it points to does not exist.'
+  'ui.audit.why.audit.references': 'The schema it points to does not exist.',
+  'ui.audit.disabled': '1 rule disabled',
+  'ui.audit.disabledMany': '{0} rules disabled',
+  'ui.audit.title.audit.naming': 'Inconsistent naming',
+  'ui.audit.title.security.authentication': 'Authentication missing',
+  'ui.audit.rule.security.authentication': 'Authentication missing ({0})'
 };
 const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
 
@@ -72,5 +77,22 @@ describe('the Audit screen', () => {
   it('asks the findings and the SARIF report of one contract by its key', () => {
     expect(findingsPath('microcks:Order API-1.3.yaml')).toBe('/api/audits/findings?contract=microcks%3AOrder%20API-1.3.yaml');
     expect(sarifPath('git:contracts/order-api.yaml')).toBe('/api/audits/sarif?contract=git%3Acontracts%2Forder-api.yaml');
+  });
+
+  it('says how many rules the team disabled, nothing when none', () => {
+    expect(disabledText(label, { disabledRules: ['audit.naming v1'] })).toBe('1 rule disabled');
+    expect(disabledText(label, { disabledRules: ['audit.naming v1', 'audit.examples v1'] })).toBe('2 rules disabled');
+    expect(disabledText(label, { disabledRules: [] })).toBeNull();
+    expect(disabledText(label, null)).toBeNull();
+  });
+
+  it('marks each rule level and names the OWASP category of a security rule', () => {
+    expect(['error', 'warning', 'disabled', 'other'].map(settingMark)).toEqual(['✕', '!', '–', '']);
+    expect(ruleTitle(label, { rule: 'security.authentication', category: 'API2:2023' }))
+      .toBe('Authentication missing · API2:2023');
+    expect(ruleTitle(label, { rule: 'audit.naming', category: '' })).toBe('Inconsistent naming');
+    expect(messageParts(labels, { rule: 'security.authentication', arguments: ['API2:2023'] }))
+      .toEqual([{ text: 'Authentication missing (', code: false }, { text: 'API2:2023', code: true },
+        { text: ')', code: false }]);
   });
 });

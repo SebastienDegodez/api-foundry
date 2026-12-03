@@ -7,10 +7,15 @@ import io.github.qa.foundry.application.contract.command.AuditContracts;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.query.AuditOverview;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
+import io.github.qa.foundry.application.contract.query.AuditRuleList;
+import io.github.qa.foundry.application.contract.query.ListAuditRules;
+import io.github.qa.foundry.application.contract.query.ListAuditRulesHandler;
 import io.github.qa.foundry.application.contract.query.ListContractAudits;
 import io.github.qa.foundry.application.contract.query.ListContractAuditsHandler;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAudit;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
+import io.github.qa.foundry.application.teamcontext.api.AuditRulesNotReadable;
+import io.github.qa.foundry.domain.contract.AuditRulesInvalid;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.infrastructure.sarif.SarifReport;
@@ -40,10 +45,13 @@ public class AuditResource {
    private final AuditContractsHandler auditContracts;
    private final ListContractAuditsHandler listContractAudits;
    private final RetrieveContractAuditHandler retrieveContractAudit;
+   private final ListAuditRulesHandler listAuditRules;
    private final CallerTeamSpace caller;
 
    public AuditResource(AuditContractsHandler auditContracts, ListContractAuditsHandler listContractAudits,
-         RetrieveContractAuditHandler retrieveContractAudit, CallerTeamSpace caller) {
+         RetrieveContractAuditHandler retrieveContractAudit, ListAuditRulesHandler listAuditRules,
+         CallerTeamSpace caller) {
+      this.listAuditRules = listAuditRules;
       this.auditContracts = auditContracts;
       this.listContractAudits = listContractAudits;
       this.retrieveContractAudit = retrieveContractAudit;
@@ -58,6 +66,16 @@ public class AuditResource {
    @POST
    public AuditOverview audit() {
       return auditContracts.handle(new AuditContracts(caller.teamSpaceId()));
+   }
+
+   /**
+    * The rules of the caller's team ruleset, each with its setting (E1.18): zone 2
+    * of the Context screen.
+    */
+   @GET
+   @Path("rules")
+   public AuditRuleList rules() {
+      return listAuditRules.handle(new ListAuditRules(caller.teamSpaceId()));
    }
 
    @GET
@@ -81,6 +99,19 @@ public class AuditResource {
       return RestResponse.ResponseBuilder.<Refusal>create(404)
             .entity(Messages.refusal(headers, "ContractAuditNotFound", refusal.contract()))
             .type(MediaType.APPLICATION_JSON_TYPE).build();
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> auditRulesInvalid(AuditRulesInvalid refusal, HttpHeaders headers) {
+      return RestResponse.ResponseBuilder.<Refusal>create(422)
+            .entity(Messages.refusal(headers, "AuditRulesInvalid", refusal.entry()))
+            .type(MediaType.APPLICATION_JSON_TYPE).build();
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> auditRulesNotReadable(AuditRulesNotReadable refusal, HttpHeaders headers) {
+      return RestResponse.ResponseBuilder.<Refusal>create(422)
+            .entity(Messages.refusal(headers, "AuditRulesNotReadable")).type(MediaType.APPLICATION_JSON_TYPE).build();
    }
 
    private ContractAudited audited(String contract) {

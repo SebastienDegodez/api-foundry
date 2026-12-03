@@ -11,6 +11,6 @@ public record AuditedContract(ApiIdentity api, ContractOrigin origin) {
     * {@code microcks:Order API-1.3.yaml}, {@code git:openapi.yaml}.
     */
    public String key() {
-      return origin.source().identifier() + ":" + origin.artifact();
+      return origin.key();
    }
 }
