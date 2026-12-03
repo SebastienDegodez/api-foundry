@@ -9,9 +9,11 @@ import io.github.qa.foundry.domain.contract.ResponseAddition;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,15 +38,19 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
  * and key quotes of its siblings. Every other line, its comments, {@code $ref}
  * and {@code x-*} extensions, and the line endings and final line ending of the
  * file, stay byte for byte. An edit whose place is not written in block YAML (a
- * JSON contract, a flow mapping {@code {…}}) or no longer found is refused; the
- * others are applied. A text the audit could not read is refused with
- * {@link ContractNotReadable}, with the same limits as
- * {@link YamlContractOutlines}.
+ * JSON contract, a flow mapping {@code {…}}), written through an alias
+ * ({@code *name}, whose node SnakeYAML places at its anchor) or no longer found
+ * is refused; the others are applied. Lines are cut where SnakeYAML cuts them
+ * (also at U+0085, U+2028 and U+2029), so that its line numbers name the same
+ * lines. A patch whose text could no longer be read is refused whole. A text
+ * the audit could not read is refused with {@link ContractNotReadable}, with
+ * the same limits as {@link YamlContractOutlines}.
  */
 public final class YamlContractEditor implements ContractEditor {
    private static final int CODE_POINT_LIMIT = 8 * 1024 * 1024;
    private static final int ALIAS_LIMIT = 10;
-   private static final Pattern LINE = Pattern.compile("([^\\r\\n]*)(\\r\\n|\\r|\\n|$)");
+   private static final Pattern LINE = Pattern
+         .compile("([^\\r\\n\\u0085\\u2028\\u2029]*)(\\r\\n|\\r|\\n|\\u0085|\\u2028|\\u2029|$)");
    private static final List<String> METHODS = List.of("get", "put", "post", "delete", "options", "head", "patch",
          "trace");
 
@@ -58,11 +64,12 @@ public final class YamlContractEditor implements ContractEditor {
       List<ContractEdit> refused = new ArrayList<>();
       List<Replacement> replacements = new ArrayList<>();
       List<Insertion> insertions = new ArrayList<>();
+      Set<List<Integer>> spans = new HashSet<>();
       for (ContractEdit edit : edits) {
          boolean planned = switch (edit) {
-            case ReferenceReplacement replacement ->
-               replacement(root, text, replacement).map(replacements::add).isPresent();
-            case ResponseAddition addition -> insertion(root, addition).map(insertions::add).isPresent();
+            case ReferenceReplacement replacement -> replacement(root, text, replacement)
+                  .filter(span -> spans.add(List.of(span.line(), span.start()))).map(replacements::add).isPresent();
+            case ResponseAddition addition -> insertion(root, text, addition).map(insertions::add).isPresent();
          };
          if (!planned) {
             refused.add(edit);
@@ -71,7 +78,19 @@ public final class YamlContractEditor implements ContractEditor {
       replacements.stream().sorted(Comparator.comparing(Replacement::line).thenComparing(Replacement::start).reversed())
             .forEach(text::replace);
       insertions.stream().sorted(Comparator.comparing(Insertion::after).reversed()).forEach(text::insert);
-      return new EditedContract(text.joined(), refused);
+      return readable(text.joined()).map(revised -> new EditedContract(revised, refused))
+            .orElseGet(() -> new EditedContract(content, List.copyOf(edits)));
+   }
+
+   /** The patched text, when the audit can still read it: else none. */
+   private Optional<String> readable(String revised) {
+      try {
+         outlines.outline(revised);
+         root(revised);
+         return Optional.of(revised);
+      } catch (ContractNotReadable | YAMLException unreadable) {
+         return Optional.empty();
+      }
    }
 
    private static MappingNode root(String content) {
@@ -97,26 +116,27 @@ public final class YamlContractEditor implements ContractEditor {
       int line = edit.line().number() - 1;
       String target = edit.reference().target();
       return tuples(root).filter(tuple -> "$ref".equals(scalar(tuple.getKeyNode()).orElse("")))
-            .filter(tuple -> tuple.getKeyNode().getStartMark().getLine() == line).map(NodeTuple::getValueNode)
-            .filter(ScalarNode.class::isInstance).map(ScalarNode.class::cast)
-            .filter(value -> target.equals(value.getValue()))
-            .filter(value -> value.getStartMark().getLine() == value.getEndMark().getLine()).findFirst()
+            .filter(tuple -> tuple.getKeyNode().getStartMark().getLine() == line).filter(YamlContractEditor::written)
+            .map(NodeTuple::getValueNode).filter(ScalarNode.class::isInstance).map(ScalarNode.class::cast)
+            .filter(value -> target.equals(value.getValue())).filter(value -> value.getStartMark().getLine() == line)
+            .filter(value -> value.getEndMark().getLine() == line).findFirst()
             .flatMap(value -> text.replacement(value.getStartMark(), value.getEndMark(), target, edit.corrected()));
    }
 
    /**
     * The lines of the response after the last line of the operation's responses,
-    * when they are written in block YAML.
+    * when they are written in block YAML, each node at its own place.
     */
-   private static Optional<Insertion> insertion(MappingNode root, ResponseAddition edit) {
+   private static Optional<Insertion> insertion(MappingNode root, TextLines text, ResponseAddition edit) {
       int line = edit.line().number() - 1;
       String method = edit.operation().site().name().split(" ", 2)[0].toLowerCase(Locale.ROOT);
-      return mapping(value(root, "paths")).stream().flatMap(paths -> paths.getValue().stream())
+      return entry(root, "paths").flatMap(paths -> mapping(paths.getValueNode())).stream()
+            .flatMap(paths -> paths.getValue().stream()).filter(YamlContractEditor::written)
             .flatMap(path -> mapping(path.getValueNode()).stream()).flatMap(item -> item.getValue().stream())
             .filter(tuple -> method.equals(scalar(tuple.getKeyNode()).orElse("")))
-            .filter(tuple -> tuple.getKeyNode().getStartMark().getLine() == line).findFirst()
-            .flatMap(operation -> mapping(operation.getValueNode()))
-            .flatMap(operation -> responses(operation).map(responses -> insertion(responses, edit)));
+            .filter(tuple -> tuple.getKeyNode().getStartMark().getLine() == line).filter(YamlContractEditor::written)
+            .findFirst().flatMap(operation -> mapping(operation.getValueNode()))
+            .flatMap(operation -> responses(operation)).flatMap(responses -> insertion(responses, text, edit));
    }
 
    private static Optional<NodeTuple> responses(MappingNode operation) {
@@ -124,18 +144,23 @@ public final class YamlContractEditor implements ContractEditor {
             .filter(responses -> responses.getFlowStyle() == DumperOptions.FlowStyle.BLOCK)
             .filter(responses -> !responses.getValue().isEmpty()).isPresent();
       return operation.getValue().stream().filter(tuple -> "responses".equals(scalar(tuple.getKeyNode()).orElse("")))
-            .filter(block).filter(tuple -> operation.getFlowStyle() == DumperOptions.FlowStyle.BLOCK).findFirst();
+            .filter(YamlContractEditor::written).filter(block)
+            .filter(tuple -> operation.getFlowStyle() == DumperOptions.FlowStyle.BLOCK).findFirst();
    }
 
-   private static Insertion insertion(NodeTuple responses, ResponseAddition edit) {
+   private static Optional<Insertion> insertion(NodeTuple responses, TextLines text, ResponseAddition edit) {
       MappingNode statuses = (MappingNode) responses.getValueNode();
-      ScalarNode sibling = (ScalarNode) statuses.getValue().getFirst().getKeyNode();
+      return Optional.of(statuses.getValue().getFirst().getKeyNode()).filter(ScalarNode.class::isInstance)
+            .map(ScalarNode.class::cast).flatMap(sibling -> lastLine(statuses.getValue().getLast(), text)
+                  .filter(text::holds).map(after -> insertion(responses, sibling, after, edit)));
+   }
+
+   private static Insertion insertion(NodeTuple responses, ScalarNode sibling, int after, ResponseAddition edit) {
       int indent = sibling.getStartMark().getColumn();
       int step = indent - responses.getKeyNode().getStartMark().getColumn();
       String key = quoted(edit.response().status(), sibling.getScalarStyle());
-      return new Insertion(lastLine(statuses.getValue().getLast().getValueNode()),
-            List.of(" ".repeat(indent) + key + ":",
-                  " ".repeat(indent + step) + "description: " + edit.response().description()));
+      return new Insertion(after, List.of(" ".repeat(indent) + key + ":",
+            " ".repeat(indent + step) + "description: " + edit.response().description()));
    }
 
    private static String quoted(String status, DumperOptions.ScalarStyle style) {
@@ -147,20 +172,48 @@ public final class YamlContractEditor implements ContractEditor {
    }
 
    /**
-    * The last line holding this node's text: a block collection ends with its last
+    * The last line holding this entry's text: an alias written on the line of its
+    * key ends there (its node is the anchor's, written elsewhere), and an alias
+    * written on another line is refused; a block collection ends with its last
     * entry, a scalar or a flow collection with its last character.
     */
-   private static int lastLine(Node node) {
+   private static Optional<Integer> lastLine(NodeTuple entry, TextLines text) {
+      if (!written(entry)) {
+         Mark key = entry.getKeyNode().getEndMark();
+         return Optional.of(key.getLine()).filter(line -> text.aliasAfter(key));
+      }
+      return lastLine(entry.getValueNode(), text);
+   }
+
+   private static Optional<Integer> lastLine(Node node, TextLines text) {
       if (node instanceof MappingNode mapping && mapping.getFlowStyle() == DumperOptions.FlowStyle.BLOCK
             && !mapping.getValue().isEmpty()) {
-         return lastLine(mapping.getValue().getLast().getValueNode());
+         return lastLine(mapping.getValue().getLast(), text);
       }
       if (node instanceof SequenceNode sequence && sequence.getFlowStyle() == DumperOptions.FlowStyle.BLOCK
             && !sequence.getValue().isEmpty()) {
-         return lastLine(sequence.getValue().getLast());
+         return lastItem(sequence).flatMap(item -> lastLine(item, text));
       }
       Mark end = node.getEndMark();
-      return end.getColumn() == 0 && end.getLine() > node.getStartMark().getLine() ? end.getLine() - 1 : end.getLine();
+      return Optional.of(
+            end.getColumn() == 0 && end.getLine() > node.getStartMark().getLine() ? end.getLine() - 1 : end.getLine());
+   }
+
+   /** The last item of a block sequence, unless it is an alias. */
+   private static Optional<Node> lastItem(SequenceNode sequence) {
+      List<Node> items = sequence.getValue();
+      int floor = items.size() > 1
+            ? items.get(items.size() - 2).getEndMark().getIndex()
+            : sequence.getStartMark().getIndex();
+      return Optional.of(items.getLast()).filter(item -> item.getStartMark().getIndex() >= floor);
+   }
+
+   /**
+    * Whether this entry's value is written after its key: SnakeYAML gives an alias
+    * the node of its anchor, which starts before.
+    */
+   private static boolean written(NodeTuple entry) {
+      return entry.getValueNode().getStartMark().getIndex() >= entry.getKeyNode().getEndMark().getIndex();
    }
 
    private static Stream<NodeTuple> tuples(Node node) {
@@ -174,9 +227,9 @@ public final class YamlContractEditor implements ContractEditor {
       return Stream.empty();
    }
 
-   private static Node value(MappingNode mapping, String key) {
+   private static Optional<NodeTuple> entry(MappingNode mapping, String key) {
       return mapping.getValue().stream().filter(tuple -> key.equals(scalar(tuple.getKeyNode()).orElse(""))).findFirst()
-            .map(NodeTuple::getValueNode).orElse(null);
+            .filter(YamlContractEditor::written);
    }
 
    private static Optional<MappingNode> mapping(Node node) {
@@ -222,14 +275,37 @@ public final class YamlContractEditor implements ContractEditor {
          return new TextLines(lines, endings);
       }
 
-      /** The span of a one-line value, where the target is replaced, quotes kept. */
+      /**
+       * The span of a one-line value, where the target is replaced, quotes kept; none
+       * when the marks fall outside the text.
+       */
       Optional<Replacement> replacement(Mark start, Mark end, String target, String corrected) {
-         String line = lines.get(start.getLine());
-         int from = line.offsetByCodePoints(0, start.getColumn());
-         int to = line.offsetByCodePoints(0, end.getColumn());
-         String written = line.substring(from, to);
-         return Optional.of(written.indexOf(target)).filter(at -> at >= 0)
-               .map(at -> new Replacement(start.getLine(), from, to, written.replace(target, corrected)));
+         try {
+            String line = lines.get(start.getLine());
+            int from = line.offsetByCodePoints(0, start.getColumn());
+            int to = line.offsetByCodePoints(0, end.getColumn());
+            String written = line.substring(from, to);
+            return Optional.of(written.indexOf(target)).filter(at -> at >= 0)
+                  .map(at -> new Replacement(start.getLine(), from, to, written.replace(target, corrected)));
+         } catch (IndexOutOfBoundsException outside) {
+            return Optional.empty();
+         }
+      }
+
+      /** Whether the text has that line. */
+      boolean holds(int line) {
+         return line >= 0 && line < lines.size();
+      }
+
+      /** Whether an alias {@code *name} follows that key on its line. */
+      boolean aliasAfter(Mark key) {
+         try {
+            String line = lines.get(key.getLine());
+            String rest = line.substring(line.offsetByCodePoints(0, key.getColumn())).stripLeading();
+            return rest.startsWith(":") && rest.substring(1).stripLeading().startsWith("*");
+         } catch (IndexOutOfBoundsException outside) {
+            return false;
+         }
       }
 
       void replace(Replacement replacement) {

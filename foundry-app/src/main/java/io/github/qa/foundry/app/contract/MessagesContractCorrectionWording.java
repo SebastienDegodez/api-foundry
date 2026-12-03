@@ -13,7 +13,10 @@ import java.util.function.Predicate;
  * The words of the pull request of a contract correction, read from the message
  * file of the team space's language (E1.9, E1.21): each change explained
  * finding by finding with the rule's own message, then the findings left as
- * they are and why.
+ * they are and why. Every text read from the contract (its path, references,
+ * operations and names) is written as code on one line, its own backticks
+ * removed, so that a contract can never write Markdown, a link or an
+ * {@code @mention} into the pull request.
  */
 final class MessagesContractCorrectionWording implements ContractCorrectionWording {
    @Override
@@ -24,7 +27,7 @@ final class MessagesContractCorrectionWording implements ContractCorrectionWordi
    @Override
    public String body(Language language, String author, ContractCorrection correction) {
       List<String> lines = new ArrayList<>();
-      lines.add(Messages.text(language, "pr.correction.intro", correction.path(), author));
+      lines.add(Messages.text(language, "pr.correction.intro", code(correction.path()), author));
       section(lines, language, "pr.correction.corrected", correction, FindingCorrectionView::corrected);
       section(lines, language, "pr.correction.left", correction, Predicate.not(FindingCorrectionView::corrected));
       lines.add("");
@@ -41,21 +44,26 @@ final class MessagesContractCorrectionWording implements ContractCorrectionWordi
       lines.add("");
       lines.add(Messages.text(language, heading));
       items.forEach(item -> lines.add(Messages.text(language, "pr.correction.item", String.valueOf(item.line()),
-            Messages.text(language, "ui.audit.rule." + item.rule(), item.arguments().toArray()), place(language, item),
-            outcome(language, item), item.citation())));
+            Messages.text(language, "ui.audit.rule." + item.rule(),
+                  item.arguments().stream().map(MessagesContractCorrectionWording::code).toArray()),
+            place(language, item), outcome(language, item), item.citation())));
    }
 
    private static String place(Language language, FindingCorrectionView item) {
       if (item.places() > 1) {
          return Messages.text(language, "ui.audit.where.operations", item.places());
       }
-      return item.site();
+      return code(item.site());
    }
 
    private static String outcome(Language language, FindingCorrectionView item) {
       if (item.corrected()) {
-         return Messages.text(language, "ui.correction.change." + item.rule(), item.correction());
+         return Messages.text(language, "ui.correction.change." + item.rule(), code(item.correction()));
       }
       return Messages.text(language, "ui.correction.reason." + item.outcome());
+   }
+
+   static String code(String text) {
+      return "`" + text.replace("`", "").replaceAll("[\\r\\n\\u0085\\u2028\\u2029]+", " ") + "`";
    }
 }

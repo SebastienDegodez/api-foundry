@@ -1,5 +1,10 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.application.contract.api.CorrectContract;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
@@ -37,6 +42,19 @@ public final class ContractCorrections {
       return new PreparedCorrection(correction, new DocumentPath(correction.path()),
             new FileRevision(correction.current(), correction.revised()), new PullRequestText(
                   wording.title(language, correction.path()), wording.body(language, author.name(), correction)));
+   }
+
+   /**
+    * The SHA-256 of a corrected text, in hexadecimal: what a preview shows and the
+    * pull request must still hold.
+    */
+   public static String digest(String revised) {
+      try {
+         return HexFormat.of()
+               .formatHex(MessageDigest.getInstance("SHA-256").digest(revised.getBytes(StandardCharsets.UTF_8)));
+      } catch (NoSuchAlgorithmException everyJavaPlatformHasIt) {
+         throw new IllegalStateException(everyJavaPlatformHasIt);
+      }
    }
 
    /** A contract correction ready for its preview or its pull request. */

@@ -9,8 +9,8 @@ describe('the corrected version of an audited contract', () => {
   it('asks Foundry for the correction of one contract key', () => {
     expect(correctionPath('microcks:Order API-1.3.yaml'))
       .toBe('/api/audits/correction?contract=microcks%3AOrder%20API-1.3.yaml');
-    expect(correctionPullRequestPath('git:openapi.yaml'))
-      .toBe('/api/audits/correction/pull-request?contract=git%3Aopenapi.yaml');
+    expect(correctionPullRequestPath('git:openapi.yaml', '3bf0'))
+      .toBe('/api/audits/correction/pull-request?contract=git%3Aopenapi.yaml&digest=3bf0');
   });
 
   it('cuts the diff into hunks with three lines of context, as git numbers them', () => {

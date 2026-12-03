@@ -4,7 +4,7 @@ Feature: Corriger son contrat par un patch minimal
   Inès, propriétaire du contrat Order API, applique la correction que l'audit propose en un patch qui ne change que les
   lignes en cause, afin de relire une correction limitée à ces lignes sans perdre ses $ref, ses commentaires ni ses
   extensions (E1.9, E1.15). La correction se prévisualise, puis part en pull request dans le dépôt de l'équipe, sa source
-  primaire, et nulle part ailleurs (E2.4). Le contrat de référence est « reference/order-api-1.3-correction/openapi.yaml » :
+  primaire, et nulle part ailleurs (E2.4), telle qu'elle a été prévisualisée. Le contrat de référence est « reference/order-api-1.3-correction/openapi.yaml » :
   75 lignes commentées, une extension x-microcks-operation, quatre $ref vers common.yaml, une référence mal orthographiée
   à la ligne 24 et une création de commande sans réponse 4xx. L'éditeur YAML qui applique le patch au texte d'origine est
   prouvé ligne à ligne par les tests de foundry-infrastructure ; l'écran par ceux de foundry-app.
@@ -96,3 +96,13 @@ Feature: Corriger son contrat par un patch minimal
     And « openapi.yaml » supprimé du dépôt depuis l'audit
     When Inès demande la correction de « git:openapi.yaml »
     Then la correction est refusée : « git:openapi.yaml » n'est plus dans sa source
+
+  @error-case
+  Scenario: S11_Un contrat modifié entre la prévisualisation et la pull request n'est pas livré
+    Given Order API 1.3 dans « openapi.yaml » du dépôt payments/order-api de payments-team, avec son extension x-microcks-operation, ses quatre $ref vers common.yaml, la référence mal orthographiée et la création de commande sans réponse 4xx
+    And l'audit des contrats de payments-team
+    And Inès a prévisualisé la correction de « git:openapi.yaml »
+    And une ligne ajoutée à la fin de « openapi.yaml » depuis la prévisualisation
+    When Inès ouvre la pull request qu'elle a prévisualisée
+    Then la pull request est refusée : la correction a changé depuis sa prévisualisation
+    And la forge n'a rien reçu

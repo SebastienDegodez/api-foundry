@@ -44,7 +44,8 @@ public final class PreviewContractCorrectionHandler {
             differences.stream().map(line -> new DiffLine(LineKind.valueOf(line.change().name()), line.text()))
                   .toList(),
             correction.corrections(), correction.corrected(), prepared.description().title().value(),
-            prepared.description().body().value(), correction.revised());
+            prepared.description().body().value(), correction.revised(),
+            ContractCorrections.digest(correction.revised()));
    }
 
    private boolean deliverable(TeamSpaceId teamSpaceId, ContractCorrection correction) {

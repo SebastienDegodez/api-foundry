@@ -48,12 +48,13 @@ Context: Contract governance. Trigger: Proposal and decision, through the open h
 Rules:
 
 - One correction per finding of the last audit, in the order of the findings. Its outcome:
-  - `corrected` — `audit.references v1`: the reference is replaced by the one component of the same kind (`#/components/schemas/…`) whose name is closest to it, at most two letters away (`Adress` → `Address`); `Correction` is the new reference. `audit.error-responses v1`: a response `400` with the description `Bad request` is added at the end of the operation's responses; `Correction` is `400`.
+  - `corrected` — `audit.references v1`: the reference is replaced by the one component of the same kind (`#/components/schemas/…`) whose name is closest to it, at most two letters away (`Adress` → `Address`); `Correction` is the new reference. A reference longer than 256 characters is never weighed. `audit.error-responses v1`: a response `400` with the description `Bad request` is added at the end of the operation's responses; `Correction` is `400`.
   - `no-close-component` — no component of the reference's kind is at most two letters away, or two are equally close: Foundry does not guess.
   - `layout-not-supported` — the place to change is not written in block YAML (a JSON contract, a flow mapping `{…}`): the response cannot be added without rewriting other lines.
   - `contract-changed` — the contract no longer holds what the audit saw at that place (the reference, or the operation without client error response, at that line): it changed since the audit.
   - `rule-not-corrected` — `audit.examples v1` and `audit.naming v1` are never corrected automatically: examples are designed by a generation, and renaming a field changes the contract for its consumers (E1.14).
-- The patch is applied to the original text, never re-serialised: a reference is replaced inside its own value, a response is inserted as new lines with the indentation and key quotes of its sibling responses. Every other line is kept byte for byte, so `$ref`, comments and `x-*` extensions are unchanged, and the line endings and the final line ending of the file are kept (E1.15).
+- The patch is applied to the original text, never re-serialised: a reference is replaced inside its own value, a response is inserted as new lines with the indentation and key quotes of its sibling responses. Every other line is kept byte for byte, so `$ref`, comments and `x-*` extensions are unchanged, and the line endings and the final line ending of the file are kept (E1.15). Lines are counted where YAML counts them (also at U+0085, U+2028 and U+2029).
+- A place written through an alias (`*name`) is the anchor's text, elsewhere: a reference or responses written through an alias are `layout-not-supported`; a last response, or its last entry, that is an alias on the line of its key ends on that line, and one written on the next line is `layout-not-supported`. One reference is replaced once. A patch whose text the audit could no longer read is refused whole: every finding is `layout-not-supported`.
 - The same audit and the same contract give the same correction (E1.9).
 - Nothing is written, nothing is recorded.
 
@@ -73,7 +74,7 @@ Context: Proposal and decision. Trigger: a person clicks « Preview diff and ope
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewContractCorrection` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance |
-| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text` |
+| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text`, `Digest: text` (the SHA-256 of `Revised`) |
 
 Rules:
 
@@ -93,7 +94,7 @@ Context: Proposal and decision. Trigger: the person opens the pull request from 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `OpenContractCorrectionPullRequest` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
+| Trigger | Command | `OpenContractCorrectionPullRequest` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Previewed: text` (the `Digest` of the preview the person read), `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance, again |
 | Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: the contract's repository and branch main, Head: the branch of the preview), Change: PullRequestChange (Files: the one corrected file at its path, expecting the base to hold the current text; Description: the title and body of the preview))` |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text`, `Branch: BranchName` |
@@ -102,7 +103,7 @@ Rules:
 
 - The base is the repository and branch the contract was read from: the person does not choose another, so the correction lands only on the primary source (E2.4).
 - §11 Isolation: the repository must be bound to the team space by an administrator (checked when the contract is read) and allowed by its configuration (`RepositoryAccess`), else `ForgeRepositoryNotFound` before the forge is asked.
-- The contract is read and corrected again: the pull request holds what the preview showed as long as nothing changed meanwhile.
+- The contract is read and corrected again, and its digest must be the one the person previewed: else `ContractCorrectionOutdated` before the forge is asked, so the pull request always holds the patch she read.
 - The base must hold the contract as Foundry read it (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
 - One file, one commit on its own branch; forge rights, branch rules and refusals are those of [pull request delivery](../pull-request-delivery/README.md).
 - No event: Foundry remembers nothing of the correction; the pull request is its record, and its merge changes the contract the next audit reads.
@@ -110,6 +111,7 @@ Rules:
 Refusals (none writes anything):
 
 - `ContractNotInRepository`: the contract was read in Microcks: Foundry changes only the primary source, a repository, through a pull request. HTTP 409.
+- `ContractCorrectionOutdated`: the corrected text is no longer the one previewed (the contract or its audit changed since). HTTP 409, « preview it again ».
 - `ContractCorrectionEmpty`: no finding of the contract is corrected. HTTP 409.
 - Those of `CorrectContract`, of `RepositoryAccess` and of the forge.
 

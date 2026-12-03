@@ -55,6 +55,16 @@ class ContractCorrectorTest {
    }
 
    @Test
+   void neverWeighsAPointerLongerThan256Characters() {
+      String longName = "#/components/schemas/" + "A".repeat(235);
+      ContractReferences references = new ContractReferences(List.of(), Set.of(longName));
+
+      assertEquals(Optional.of(longName),
+            references.closestDeclared(longName.substring(0, longName.length() - 1) + "B"));
+      assertEquals(Optional.empty(), references.closestDeclared(longName + "B"));
+   }
+
+   @Test
    void twoLettersAwayIsCloseEnoughAndThreeIsNot() {
       ContractReferences references = new ContractReferences(List.of(), Set.of("#/components/schemas/Address"));
 

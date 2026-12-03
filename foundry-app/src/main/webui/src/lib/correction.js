@@ -9,8 +9,10 @@ export function correctionPath(key) {
   return `${AUDITS}/correction?contract=${encodeURIComponent(key)}`;
 }
 
-export function correctionPullRequestPath(key) {
-  return `${AUDITS}/correction/pull-request?contract=${encodeURIComponent(key)}`;
+// The pull request of the patch the preview showed: its digest goes with it, and
+// a correction that changed since is refused.
+export function correctionPullRequestPath(key, digest) {
+  return `${AUDITS}/correction/pull-request?contract=${encodeURIComponent(key)}&digest=${encodeURIComponent(digest)}`;
 }
 
 // Zone 3 of the preview: the diff cut into hunks, each with `context` unchanged

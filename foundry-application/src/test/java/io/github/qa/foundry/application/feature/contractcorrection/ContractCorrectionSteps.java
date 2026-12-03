@@ -23,6 +23,7 @@ import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
+import io.github.qa.foundry.application.proposal.command.ContractCorrectionOutdated;
 import io.github.qa.foundry.application.proposal.command.ContractNotInRepository;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
@@ -164,10 +165,29 @@ public class ContractCorrectionSteps {
       }
    }
 
+   @Given("Inès a prévisualisé la correction de « {}»")
+   public void inesPreviewedTheCorrectionOf(String contract) {
+      inesAsksForTheCorrectionOf(contract);
+   }
+
+   @Given("une ligne ajoutée à la fin de « openapi.yaml » depuis la prévisualisation")
+   public void aLineAddedSinceThePreview() {
+      String edited = CorrectedContracts.withBothDefects() + "# reviewed on main\n";
+      sources.commit(LOCATION, edited, CorrectedContracts.outline(0, ADRESS, false));
+      sources.revise(edited, CorrectedContracts.corrected() + "# reviewed on main\n");
+   }
+
    @When("Inès ouvre la pull request de la correction de « {}»")
    public void inesOpensThePullRequestOf(String contract) {
+      inesAsksForTheCorrectionOf(contract);
+      inesOpensThePullRequestSheReviewed();
+   }
+
+   @When("Inès ouvre la pull request qu'elle a prévisualisée")
+   public void inesOpensThePullRequestSheReviewed() {
       try {
-         openPullRequest.handle(new OpenContractCorrectionPullRequest(PAYMENTS_TEAM, contract.strip(), INES));
+         openPullRequest.handle(
+               new OpenContractCorrectionPullRequest(PAYMENTS_TEAM, previewed.contract(), previewed.digest(), INES));
       } catch (RuntimeException refused) {
          refusal = refused;
       }
@@ -301,6 +321,11 @@ public class ContractCorrectionSteps {
       inesAsksForTheCorrectionOf("git:openapi.yaml");
       assertEquals(List.of(2L, false, "payments/order-api"),
             List.of(previewed.corrected(), previewed.deliverable(), previewed.target().repository()));
+   }
+
+   @Then("la pull request est refusée : la correction a changé depuis sa prévisualisation")
+   public void thePullRequestOfAnOutdatedPreviewIsRefused() {
+      assertEquals("git:openapi.yaml", ((ContractCorrectionOutdated) refusal).contract());
    }
 
    @Then("la forge n'a rien reçu")

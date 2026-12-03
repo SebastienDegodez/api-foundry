@@ -8,6 +8,7 @@ import io.github.qa.foundry.application.contract.api.ContractNoLongerFound;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.proposal.command.ContractCorrectionEmpty;
+import io.github.qa.foundry.application.proposal.command.ContractCorrectionOutdated;
 import io.github.qa.foundry.application.proposal.command.ContractNotInRepository;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
@@ -30,9 +31,10 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
  * (E1.9, E1.15; PRD §19, Audit des contrats, zone 4): its preview, the pull
  * request it would open, and that pull request opened onto the repository the
  * contract was read from, its primary source (E2.4). Nothing is written but
- * that pull request, and only when the person opens it. Translates the request
- * into the use cases' inputs; the rules live in Contract governance and in
- * Proposal and decision.
+ * that pull request, and only when the person opens it, holding the patch her
+ * preview showed: the request names its digest, and a correction that changed
+ * since is refused. Translates the request into the use cases' inputs; the
+ * rules live in Contract governance and in Proposal and decision.
  */
 @Path("/api/audits/correction")
 @Produces(MediaType.APPLICATION_JSON)
@@ -58,9 +60,10 @@ public class ContractCorrectionResource {
 
    @POST
    @Path("pull-request")
-   public RestResponse<OpenedPullRequestView> open(@QueryParam("contract") String contract) {
-      OpenedPullRequest opened = openPullRequest.handle(
-            new OpenContractCorrectionPullRequest(caller.teamSpaceId(), String.valueOf(contract), reviewer.reviewer()));
+   public RestResponse<OpenedPullRequestView> open(@QueryParam("contract") String contract,
+         @QueryParam("digest") String digest) {
+      OpenedPullRequest opened = openPullRequest.handle(new OpenContractCorrectionPullRequest(caller.teamSpaceId(),
+            String.valueOf(contract), String.valueOf(digest), reviewer.reviewer()));
       return RestResponse.ResponseBuilder.<OpenedPullRequestView>created(opened.address())
             .entity(new OpenedPullRequestView(opened.address().toString(), opened.branch().value())).build();
    }
@@ -88,6 +91,11 @@ public class ContractCorrectionResource {
    @ServerExceptionMapper
    public RestResponse<Refusal> contractCorrectionEmpty(ContractCorrectionEmpty refusal, HttpHeaders headers) {
       return answer(409, Messages.refusal(headers, "ContractCorrectionEmpty", refusal.contract()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> contractCorrectionOutdated(ContractCorrectionOutdated refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "ContractCorrectionOutdated", refusal.contract()));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

@@ -23,7 +23,7 @@
   async function open() {
     opening = true;
     try {
-      opened = await api.post(correctionPullRequestPath(preview.contract), {});
+      opened = await api.post(correctionPullRequestPath(preview.contract, preview.digest), {});
       refused = '';
     } catch (error) {
       refused = error.message;

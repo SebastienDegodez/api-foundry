@@ -10,11 +10,16 @@ import io.github.qa.foundry.app.github.GitHubSimulation;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -83,20 +88,70 @@ class ContractCorrectionApiIT {
    void theRepositoryContractOpensItsPullRequestOnTheBranchItWasReadFrom() {
       String contract = key(audit(), "git");
 
-      String branch = given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(200)
-            .body("revised", equalTo(read("audit/openapi.corrected.yaml"))).body("source", equalTo("git"))
+      JsonPath preview = given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(200)
+            .body("revised", equalTo(read("audit/openapi.corrected.yaml")))
+            .body("digest", equalTo(sha256(read("audit/openapi.corrected.yaml")))).body("source", equalTo("git"))
             .body("path", equalTo("openapi.yaml")).body("target.repository", equalTo("payments/order-api"))
             .body("target.base", equalTo("main")).body("target.forge", equalTo("github"))
             .body("deliverable", equalTo(true)).body("addedLines", equalTo(12)).body("removedLines", equalTo(0))
             .body("corrected", equalTo(6)).body("branch", startsWith("foundry/openapi-"))
             .body("title", equalTo("foundry: fix the audit findings of openapi.yaml"))
-            .body("body", startsWith("Microcks Foundry proposes this minimal patch of openapi.yaml after its audit,"
+            .body("body", startsWith("Microcks Foundry proposes this minimal patch of `openapi.yaml` after its audit,"
                   + " asked for by ines."))
-            .extract().path("branch");
+            .extract().jsonPath();
 
-      given().queryParam("contract", contract).post("/api/audits/correction/pull-request").then().statusCode(201)
+      open(contract, preview.getString("digest")).then().statusCode(201)
             .header("Location", "https://github.com/payments/order-api/pull/44")
-            .body("address", equalTo("https://github.com/payments/order-api/pull/44")).body("branch", equalTo(branch));
+            .body("address", equalTo("https://github.com/payments/order-api/pull/44"))
+            .body("branch", equalTo(preview.getString("branch")));
+   }
+
+   // E1.15: a line pushed to main between the preview and the pull request
+   // changes the fixed contract, so the patch Inès read is not the one that
+   // would open: refused, and the refused request only reads, like a preview
+   @Test
+   void aContractChangedOnMainSinceThePreviewOpensNoPullRequest() {
+      String contract = key(audit(), "git");
+      String digest = preview(contract).getString("digest");
+      try {
+         push("Review Order API on main");
+         long before = GitHubSimulation.settledCalls();
+         assertEquals(false, digest.equals(preview(contract).getString("digest")));
+         long previewed = GitHubSimulation.settledCalls();
+
+         given().header("Accept-Language", "fr").queryParam("contract", contract).queryParam("digest", digest)
+               .post("/api/audits/correction/pull-request").then().statusCode(409)
+               .body("reason", equalTo("ContractCorrectionOutdated"))
+               .body("message", equalTo("la version corrigée de git:openapi.yaml a changé depuis votre "
+                     + "prévisualisation : rien n'est ouvert, prévisualisez-la de nouveau"));
+
+         assertEquals(previewed - before, GitHubSimulation.settledCalls() - previewed, "it reads, it never writes");
+      } finally {
+         push("Revert Order API on main");
+      }
+   }
+
+   // E1.15: a push that lands on main while the pull request opens leaves the
+   // contract Foundry read behind: GitHub's base no longer holds it, nothing is
+   // written, and the lines merged since are never reverted
+   @Test
+   void aPushLandingOnMainWhileThePullRequestOpensWritesNothing() {
+      String contract = key(audit(), "git");
+      String digest = preview(contract).getString("digest");
+      long before = GitHubSimulation.settledCalls();
+      open(contract, digest).then().statusCode(201);
+      long opened = GitHubSimulation.settledCalls();
+      try {
+         push("Push to main while the pull request opens");
+         long pushed = GitHubSimulation.settledCalls();
+
+         open(contract, digest).then().statusCode(409).body("reason", equalTo("TeamFolderOutdated"));
+
+         assertEquals(opened - before - 4, GitHubSimulation.settledCalls() - pushed,
+               "every read of an opened pull request, none of its four writes");
+      } finally {
+         push("Revert Order API on main");
+      }
    }
 
    // §11 Isolation: another team space finds no audit to correct, and GitHub
@@ -116,6 +171,31 @@ class ContractCorrectionApiIT {
             .body("reason", equalTo("ContractAuditNotFound"));
 
       assertEquals(callsBefore, GitHubSimulation.settledCalls(), "no call reaches GitHub");
+   }
+
+   private static JsonPath preview(String contract) {
+      return given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(200).extract()
+            .jsonPath();
+   }
+
+   private static Response open(String contract, String digest) {
+      return given().queryParam("contract", contract).queryParam("digest", digest)
+            .post("/api/audits/correction/pull-request");
+   }
+
+   /** Another person pushes to main, on GitHub simulated by Microcks. */
+   private static void push(String message) {
+      given().urlEncodingEnabled(false).contentType(ContentType.JSON).body(Map.of("message", message, "branch", "main"))
+            .put(GitHubSimulation.url() + "/repos/payments/order-api/contents/openapi.yaml").then().statusCode(200);
+   }
+
+   private static String sha256(String text) {
+      try {
+         return HexFormat.of()
+               .formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+      } catch (NoSuchAlgorithmException everyJavaPlatformHasIt) {
+         throw new IllegalStateException(everyJavaPlatformHasIt);
+      }
    }
 
    private static String read(String resource) {

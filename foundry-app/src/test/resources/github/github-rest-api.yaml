@@ -21,7 +21,9 @@ info:
     response 400 added to each of its six operations and nothing else changed, onto main whose tree holds openapi.yaml as
     Foundry read it (blob 0b92dd2), in a commit titled "foundry: fix the audit findings of openapi.yaml", on a branch
     foundry/openapi-<hash>, with a body that starts "Microcks Foundry proposes this minimal patch of openapi.yaml".
-    Anything else is refused.'
+    A push the tests send to main (PUT of the contents, kept in the store of the dispatchers for ten minutes) appends a line
+    to openapi.yaml (blob ad905f2), or moves only the tree of main as if a push landed while a pull request opens; the
+    tests give main back after. Anything else is refused.'
 servers:
 - url: https://api.github.com
 paths:
@@ -183,6 +185,9 @@ paths:
     get:
       operationId: getRepositoryContent
       summary: Get repository content
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const query = mockRequest.getRequest().parameters || {};\nconst onMain = mockRequest.getURIParameter(\"owner\") === \"payments\" && mockRequest.getURIParameter(\"repo\") === \"order-api\"\n    && (query.ref || [])[0] === \"main\";\nconst path = mockRequest.getURIParameter(\"path\");\nif (onMain && path === \"openapi.yaml\" && store.get(\"order-api-main\") === \"reviewed\") { return \"order-api-contract-reviewed\"; }\nif (onMain && path === \"openapi.yaml\") { return \"order-api-contract\"; }\nif (onMain && path === \"absent.yaml\") { return \"absent-file\"; }\nreturn \"unexpected-content\";"
       parameters:
       - name: owner
         in: path
@@ -191,6 +196,8 @@ paths:
           type: string
         examples:
           order-api-contract:
+            value: payments
+          order-api-contract-reviewed:
             value: payments
           absent-file:
             value: payments
@@ -202,6 +209,8 @@ paths:
         examples:
           order-api-contract:
             value: order-api
+          order-api-contract-reviewed:
+            value: order-api
           absent-file:
             value: order-api
       - name: path
@@ -212,6 +221,8 @@ paths:
         examples:
           order-api-contract:
             value: openapi.yaml
+          order-api-contract-reviewed:
+            value: openapi.yaml
           absent-file:
             value: absent.yaml
       - name: ref
@@ -221,6 +232,8 @@ paths:
           type: string
         examples:
           order-api-contract:
+            value: main
+          order-api-contract-reviewed:
             value: main
           absent-file:
             value: main
@@ -360,6 +373,14 @@ paths:
                       bGU6IFBMQUNFRAo=
 
                       '
+                order-api-contract-reviewed:
+                  value:
+                    type: file
+                    encoding: base64
+                    name: openapi.yaml
+                    path: openapi.yaml
+                    sha: ad905f28dcf44b535b68f15c2c82e0ce433f0b1b
+                    content: b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogT3JkZXIgQVBJCiAgdmVyc2lvbjogIjEuMyIKICBkZXNjcmlwdGlvbjogT3JkZXIgQVBJIDEuMyB3aXRoIGl0cyBzaXggb3BlcmF0aW9ucywgaW1wb3J0ZWQgaW4gTWljcm9ja3MgYmVmb3JlIEZvdW5kcnkgcmVhZHMgaXQuCnBhdGhzOgogIC9vcmRlcnM6CiAgICBwb3N0OgogICAgICBvcGVyYXRpb25JZDogY3JlYXRlT3JkZXIKICAgICAgcmVxdWVzdEJvZHk6CiAgICAgICAgcmVxdWlyZWQ6IHRydWUKICAgICAgICBjb250ZW50OgogICAgICAgICAgYXBwbGljYXRpb24vanNvbjoKICAgICAgICAgICAgc2NoZW1hOgogICAgICAgICAgICAgICRyZWY6ICcjL2NvbXBvbmVudHMvc2NoZW1hcy9OZXdPcmRlcicKICAgICAgcmVzcG9uc2VzOgogICAgICAgICIyMDEiOgogICAgICAgICAgZGVzY3JpcHRpb246IE9yZGVyIGNyZWF0ZWQKICAgICAgICAgIGNvbnRlbnQ6CiAgICAgICAgICAgIGFwcGxpY2F0aW9uL2pzb246CiAgICAgICAgICAgICAgc2NoZW1hOgogICAgICAgICAgICAgICAgJHJlZjogJyMvY29tcG9uZW50cy9zY2hlbWFzL09yZGVyJwogICAgZ2V0OgogICAgICBvcGVyYXRpb25JZDogbGlzdE9yZGVycwogICAgICByZXNwb25zZXM6CiAgICAgICAgIjIwMCI6CiAgICAgICAgICBkZXNjcmlwdGlvbjogT3JkZXJzCiAgICAgICAgICBjb250ZW50OgogICAgICAgICAgICBhcHBsaWNhdGlvbi9qc29uOgogICAgICAgICAgICAgIHNjaGVtYToKICAgICAgICAgICAgICAgIHR5cGU6IGFycmF5CiAgICAgICAgICAgICAgICBpdGVtczoKICAgICAgICAgICAgICAgICAgJHJlZjogJyMvY29tcG9uZW50cy9zY2hlbWFzL09yZGVyJwogIC9vcmRlcnMve2lkfToKICAgIHBhcmFtZXRlcnM6CiAgICAgIC0gbmFtZTogaWQKICAgICAgICBpbjogcGF0aAogICAgICAgIHJlcXVpcmVkOiB0cnVlCiAgICAgICAgc2NoZW1hOgogICAgICAgICAgdHlwZTogc3RyaW5nCiAgICBnZXQ6CiAgICAgIG9wZXJhdGlvbklkOiByZWFkT3JkZXIKICAgICAgcmVzcG9uc2VzOgogICAgICAgICIyMDAiOgogICAgICAgICAgZGVzY3JpcHRpb246IE9yZGVyCiAgICAgICAgICBjb250ZW50OgogICAgICAgICAgICBhcHBsaWNhdGlvbi9qc29uOgogICAgICAgICAgICAgIHNjaGVtYToKICAgICAgICAgICAgICAgICRyZWY6ICcjL2NvbXBvbmVudHMvc2NoZW1hcy9PcmRlcicKICAgIHB1dDoKICAgICAgb3BlcmF0aW9uSWQ6IHJlcGxhY2VPcmRlcgogICAgICByZXF1ZXN0Qm9keToKICAgICAgICByZXF1aXJlZDogdHJ1ZQogICAgICAgIGNvbnRlbnQ6CiAgICAgICAgICBhcHBsaWNhdGlvbi9qc29uOgogICAgICAgICAgICBzY2hlbWE6CiAgICAgICAgICAgICAgJHJlZjogJyMvY29tcG9uZW50cy9zY2hlbWFzL05ld09yZGVyJwogICAgICByZXNwb25zZXM6CiAgICAgICAgIjIwMCI6CiAgICAgICAgICBkZXNjcmlwdGlvbjogT3JkZXIgcmVwbGFjZWQKICAgICAgICAgIGNvbnRlbnQ6CiAgICAgICAgICAgIGFwcGxpY2F0aW9uL2pzb246CiAgICAgICAgICAgICAgc2NoZW1hOgogICAgICAgICAgICAgICAgJHJlZjogJyMvY29tcG9uZW50cy9zY2hlbWFzL09yZGVyJwogICAgZGVsZXRlOgogICAgICBvcGVyYXRpb25JZDogZGVsZXRlT3JkZXIKICAgICAgcmVzcG9uc2VzOgogICAgICAgICIyMDQiOgogICAgICAgICAgZGVzY3JpcHRpb246IE9yZGVyIGRlbGV0ZWQKICAvb3JkZXJzL3tpZH0vY2FuY2VsOgogICAgcGFyYW1ldGVyczoKICAgICAgLSBuYW1lOiBpZAogICAgICAgIGluOiBwYXRoCiAgICAgICAgcmVxdWlyZWQ6IHRydWUKICAgICAgICBzY2hlbWE6CiAgICAgICAgICB0eXBlOiBzdHJpbmcKICAgIHBvc3Q6CiAgICAgIG9wZXJhdGlvbklkOiBjYW5jZWxPcmRlcgogICAgICByZXNwb25zZXM6CiAgICAgICAgIjIwMCI6CiAgICAgICAgICBkZXNjcmlwdGlvbjogT3JkZXIgY2FuY2VsbGVkCiAgICAgICAgICBjb250ZW50OgogICAgICAgICAgICBhcHBsaWNhdGlvbi9qc29uOgogICAgICAgICAgICAgIHNjaGVtYToKICAgICAgICAgICAgICAgICRyZWY6ICcjL2NvbXBvbmVudHMvc2NoZW1hcy9PcmRlcicKY29tcG9uZW50czoKICBzY2hlbWFzOgogICAgTmV3T3JkZXI6CiAgICAgIHR5cGU6IG9iamVjdAogICAgICByZXF1aXJlZDogW2N1c3RvbWVySWQsIHF1YW50aXR5XQogICAgICBwcm9wZXJ0aWVzOgogICAgICAgIGN1c3RvbWVySWQ6CiAgICAgICAgICB0eXBlOiBzdHJpbmcKICAgICAgICAgIGV4YW1wbGU6IEMtMTA0MgogICAgICAgIHF1YW50aXR5OgogICAgICAgICAgdHlwZTogaW50ZWdlcgogICAgICAgICAgZXhhbXBsZTogMgogICAgT3JkZXI6CiAgICAgIHR5cGU6IG9iamVjdAogICAgICByZXF1aXJlZDogW2lkLCBjdXN0b21lcklkLCBxdWFudGl0eSwgc3RhdHVzXQogICAgICBwcm9wZXJ0aWVzOgogICAgICAgIGlkOgogICAgICAgICAgdHlwZTogc3RyaW5nCiAgICAgICAgICBleGFtcGxlOiBPLTIwMDEKICAgICAgICBjdXN0b21lcklkOgogICAgICAgICAgdHlwZTogc3RyaW5nCiAgICAgICAgICBleGFtcGxlOiBDLTEwNDIKICAgICAgICBxdWFudGl0eToKICAgICAgICAgIHR5cGU6IGludGVnZXIKICAgICAgICAgIGV4YW1wbGU6IDIKICAgICAgICBzdGF0dXM6CiAgICAgICAgICB0eXBlOiBzdHJpbmcKICAgICAgICAgIGV4YW1wbGU6IFBMQUNFRAojIHJldmlld2VkIG9uIG1haW4K
         '404':
           description: No such file on that branch
           content:
@@ -370,6 +391,113 @@ paths:
                 absent-file:
                   value:
                     message: Not Found
+    put:
+      operationId: createOrUpdateFileContents
+      summary: Create or update file contents
+      description: Sent by the tests only, as another person pushing to main. Review Order API on main appends a line
+        to openapi.yaml; Push to main while the pull request opens lands a new openapi.yaml in the tree of main while
+        its contents still answer the text Foundry read; Revert Order API on main gives main back.
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const request = JSON.parse(mockRequest.getRequestContent());\nconst onContract = mockRequest.getURIParameter(\"owner\") === \"payments\" && mockRequest.getURIParameter(\"repo\") === \"order-api\"\n    && mockRequest.getURIParameter(\"path\") === \"openapi.yaml\" && request.branch === \"main\";\nif (onContract && request.message === \"Review Order API on main\") { store.put(\"order-api-main\", \"reviewed\", 600); return \"reviewed-contract\"; }\nif (onContract && request.message === \"Push to main while the pull request opens\") { store.put(\"order-api-main\", \"landing\", 600); return \"landing-push\"; }\nif (onContract && request.message === \"Revert Order API on main\") { store.delete(\"order-api-main\"); return \"reverted-contract\"; }\nreturn \"unexpected-push\";"
+      parameters:
+      - name: owner
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          reviewed-contract:
+            value: payments
+          landing-push:
+            value: payments
+          reverted-contract:
+            value: payments
+          unexpected-push:
+            value: payments
+      - name: repo
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          reviewed-contract:
+            value: order-api
+          landing-push:
+            value: order-api
+          reverted-contract:
+            value: order-api
+          unexpected-push:
+            value: order-api
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
+        examples:
+          reviewed-contract:
+            value: openapi.yaml
+          landing-push:
+            value: openapi.yaml
+          reverted-contract:
+            value: openapi.yaml
+          unexpected-push:
+            value: openapi.yaml
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+            examples:
+              reviewed-contract:
+                value:
+                  message: Review Order API on main
+                  branch: main
+              landing-push:
+                value:
+                  message: Push to main while the pull request opens
+                  branch: main
+              reverted-contract:
+                value:
+                  message: Revert Order API on main
+                  branch: main
+              unexpected-push:
+                value:
+                  message: another push
+                  branch: develop
+      responses:
+        '200':
+          description: The file is committed on the branch
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                reviewed-contract:
+                  value:
+                    content:
+                      path: openapi.yaml
+                      sha: ad905f28dcf44b535b68f15c2c82e0ce433f0b1b
+                landing-push:
+                  value:
+                    content:
+                      path: openapi.yaml
+                      sha: ad905f28dcf44b535b68f15c2c82e0ce433f0b1b
+                reverted-contract:
+                  value:
+                    content:
+                      path: openapi.yaml
+                      sha: 0b92dd2758338eed6089407ebba0145689c65442
+        '422':
+          description: A push this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unexpected-push:
+                  value:
+                    message: Unexpected push
   /repos/{owner}/{repo}/git/ref/heads/{branch}:
     get:
       operationId: getBranchReference
@@ -521,6 +649,9 @@ paths:
     get:
       operationId: getTree
       summary: Get a tree
+      x-microcks-operation:
+        dispatcher: JS
+        dispatcherRules: "const onOrderApi = mockRequest.getURIParameter(\"owner\") === \"payments\" && mockRequest.getURIParameter(\"repo\") === \"order-api\";\nconst sha = mockRequest.getURIParameter(\"tree_sha\");\nconst state = store.get(\"order-api-main\");\nconst trees = {\"6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f\": state === \"reviewed\" || state === \"landing\" ? \"main-root-reviewed\" : \"main-root\",\n    \"1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b\": \"main-foundry\", \"9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b\": \"outdated-root\",\n    \"2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c\": \"outdated-foundry\", \"0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c\": \"bare-root\",\n    \"main\": \"order-api-files\"};\nreturn onOrderApi && trees[sha] ? trees[sha] : \"unexpected-tree-read\";"
       parameters:
       - name: owner
         in: path
@@ -529,6 +660,8 @@ paths:
           type: string
         examples:
           main-root:
+            value: payments
+          main-root-reviewed:
             value: payments
           main-foundry:
             value: payments
@@ -548,6 +681,8 @@ paths:
         examples:
           main-root:
             value: order-api
+          main-root-reviewed:
+            value: order-api
           main-foundry:
             value: order-api
           outdated-root:
@@ -565,6 +700,8 @@ paths:
           type: string
         examples:
           main-root:
+            value: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+          main-root-reviewed:
             value: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
           main-foundry:
             value: 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b
@@ -601,6 +738,19 @@ paths:
                       mode: '100644'
                       type: blob
                       sha: 0b92dd2758338eed6089407ebba0145689c65442
+                    - path: .foundry
+                      mode: '040000'
+                      type: tree
+                      sha: 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b
+                main-root-reviewed:
+                  value:
+                    sha: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+                    truncated: false
+                    tree:
+                    - path: openapi.yaml
+                      mode: '100644'
+                      type: blob
+                      sha: ad905f28dcf44b535b68f15c2c82e0ce433f0b1b
                     - path: .foundry
                       mode: '040000'
                       type: tree
@@ -1023,7 +1173,7 @@ paths:
           ;\nif (request.title === \"foundry: examples for Order API 1.3\" && request.body === \"Exemples relus par Karim.\"\
           \ && request.base === \"main\"\n    && head.indexOf(\"foundry/order-api-1.3-\") === 0 && head !== \"foundry/order-api-1.3-unopened\"\
           ) { return \"order-api-pull-request\"; }\nif (request.title === \"Modifier .foundry/config.yaml\" && request.body === \"Modifié dans Foundry par claire : 1 ligne ajoutée, 1 retirée.\"\
-          \ && request.base === \"main\" && head.indexOf(\"foundry/config-\") === 0) { return \"team-folder-pull-request\"; }\nif (request.title === \"foundry: fix the audit findings of openapi.yaml\" && (request.body || \"\").indexOf(\"Microcks Foundry proposes this minimal patch of openapi.yaml\") === 0 && request.base === \"main\" && head.indexOf(\"foundry/openapi-\") === 0) { return \"correction-pull-request\"; }\nreturn\
+          \ && request.base === \"main\" && head.indexOf(\"foundry/config-\") === 0) { return \"team-folder-pull-request\"; }\nif (request.title === \"foundry: fix the audit findings of openapi.yaml\" && (request.body || \"\").indexOf(\"Microcks Foundry proposes this minimal patch of `openapi.yaml`\") === 0 && request.base === \"main\" && head.indexOf(\"foundry/openapi-\") === 0) { return \"correction-pull-request\"; }\nreturn\
           \ \"unexpected-pull-request\";"
       parameters:
       - name: owner
@@ -1075,7 +1225,7 @@ paths:
               correction-pull-request:
                 value:
                   title: 'foundry: fix the audit findings of openapi.yaml'
-                  body: Microcks Foundry proposes this minimal patch of openapi.yaml after its audit, asked for by ines.
+                  body: 'Microcks Foundry proposes this minimal patch of `openapi.yaml` after its audit, asked for by ines.'
                   head: foundry/openapi-3bf059da
                   base: main
               unexpected-pull-request:

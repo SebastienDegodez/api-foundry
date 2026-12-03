@@ -44,6 +44,9 @@ public final class OpenContractCorrectionPullRequestHandler {
       if (!access.allows(command.teamSpaceId(), base.repository())) {
          throw new ForgeRepositoryNotFound(base);
       }
+      if (!ContractCorrections.digest(prepared.correction().revised()).equals(command.previewed())) {
+         throw new ContractCorrectionOutdated(command.contract());
+      }
       if (prepared.correction().corrected() == 0) {
          throw new ContractCorrectionEmpty(command.contract());
       }
