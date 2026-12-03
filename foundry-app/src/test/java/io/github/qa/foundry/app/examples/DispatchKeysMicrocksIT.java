@@ -3,8 +3,8 @@ package io.github.qa.foundry.app.examples;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.microcks.testcontainers.MicrocksContainer;
 import io.github.qa.foundry.app.shared.MicrocksHolder;
+import io.github.qa.foundry.app.shared.SharedMicrocks;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
@@ -59,7 +59,7 @@ class DispatchKeysMicrocksIT {
             example -> names.add(patches.path(example).path("request").path("parameters").path("name").asString()));
       assertEquals(examples.size(), names.size(), "one name per PATCH example: " + names);
 
-      MicrocksContainer microcks = imported(review.getString("files[0].path"), examplesFile);
+      SharedMicrocks microcks = imported(review.getString("files[0].path"), examplesFile);
       for (String example : examples) {
          JsonNode exchange = patches.path(example);
          String name = exchange.path("request").path("parameters").path("name").asString();
@@ -75,7 +75,7 @@ class DispatchKeysMicrocksIT {
    }
 
    /** What Microcks holds for the operation: each example's dispatch criteria. */
-   private static String held(MicrocksContainer microcks) {
+   private static String held(SharedMicrocks microcks) {
       return given().baseUri(microcks.getHttpEndpoint()).urlEncodingEnabled(false).accept(ContentType.JSON)
             .get("/api/services/API%20Pastry:2.0?messages=true").asString();
    }
@@ -85,8 +85,8 @@ class DispatchKeysMicrocksIT {
       return written.isString() ? JSON.readTree(written.asString()) : JSON.readTree(written.toString());
    }
 
-   private static MicrocksContainer imported(String path, String examplesFile) {
-      MicrocksContainer microcks = MicrocksHolder.microcks();
+   private static SharedMicrocks imported(String path, String examplesFile) {
+      SharedMicrocks microcks = MicrocksHolder.microcks();
       try {
          Path folder = Files.createTempDirectory("dispatch-keys");
          Path examples = Files.writeString(folder.resolve(Path.of(path).getFileName()), examplesFile,

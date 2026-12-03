@@ -143,6 +143,12 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
           <version>3.6.1</version>
+          <configuration>
+            <!-- One JVM runs every *IT of a module, one class at a time: the test containers are started once
+                 in it and shared (CONTRIBUTING.md, « Containers shared by the integration tests »). -->
+            <forkCount>1</forkCount>
+            <reuseForks>true</reuseForks>
+          </configuration>
         </plugin>
         <plugin>
           <groupId>org.pitest</groupId>

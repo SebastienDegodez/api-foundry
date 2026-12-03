@@ -2,7 +2,7 @@ package io.github.qa.foundry.app.microcks;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.microcks.testcontainers.MicrocksContainer;
+import io.github.qa.foundry.app.shared.SharedKeycloak;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -10,23 +10,19 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.Network;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
-import org.testcontainers.utility.MountableFile;
 
 /**
- * A Microcks protected by a real Keycloak, both in containers and started once
- * per test JVM, to prove the read-only service account of Foundry (E1.1, §11
- * Tests): realm {@code microcks} ({@code keycloak/microcks-realm.json}) holds
- * the confidential client {@code foundry-reader} with the client-credentials
- * grant and the role {@code user} of {@code microcks-app}; its access tokens
- * live 5 seconds and Keycloak records each token it issues or refuses
- * ({@code CLIENT_LOGIN}, {@code CLIENT_LOGIN_ERROR}). Microcks (JVM uber image,
- * Keycloak enabled) checks every bearer token against that realm. Keycloak's
- * front-end URL is fixed to {@code http://keycloak:8080}, so a token taken from
- * the test machine has the issuer Microcks expects.
+ * A Microcks protected by a real Keycloak, both in containers and shared by the
+ * whole test JVM ({@link SharedKeycloak}), to prove the read-only service
+ * account of Foundry (E1.1, §11 Tests): realm {@code microcks}
+ * ({@code keycloak/microcks-realm.json}) holds the confidential client
+ * {@code foundry-reader} with the client-credentials grant and the role
+ * {@code user} of {@code microcks-app}; its access tokens live 5 seconds and
+ * Keycloak records each token it issues or refuses ({@code CLIENT_LOGIN},
+ * {@code CLIENT_LOGIN_ERROR}). Microcks (JVM uber image, Keycloak enabled)
+ * checks every bearer token against that realm. The realm's front-end URL is
+ * {@code http://keycloak:<port>}, so a token taken from the test machine has
+ * the issuer Microcks expects.
  */
 final class KeycloakProtectedMicrocks {
    static final String CLIENT = "foundry-reader";
@@ -35,35 +31,13 @@ final class KeycloakProtectedMicrocks {
 
    private static final ObjectMapper JSON = new ObjectMapper();
    private static final HttpClient HTTP = HttpClient.newHttpClient();
-   private static final Network NETWORK = Network.newNetwork();
-   private static final GenericContainer<?> KEYCLOAK = new GenericContainer<>(
-         DockerImageName.parse("keycloak/keycloak:26.2.5")).withNetwork(NETWORK).withNetworkAliases("keycloak")
-         .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin").withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
-         .withEnv("KC_HOSTNAME", "http://keycloak:8080")
-         .withCopyFileToContainer(MountableFile.forClasspathResource("keycloak/microcks-realm.json"),
-               "/opt/keycloak/data/import/microcks-realm.json")
-         .withCommand("start-dev", "--import-realm").withExposedPorts(8080)
-         .waitingFor(Wait.forHttp("/realms/microcks").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(3)));
-   private static final MicrocksContainer MICROCKS = new MicrocksContainer(DockerImageName
-         .parse("microcks/microcks-uber:1.16.0").asCompatibleSubstituteFor("quay.io/microcks/microcks-uber"))
-         .withNetwork(NETWORK).withEnv("KEYCLOAK_ENABLED", "true").withEnv("KEYCLOAK_URL", "http://keycloak:8080");
 
    private KeycloakProtectedMicrocks() {
    }
 
-   static synchronized void start() {
-      if (!KEYCLOAK.isRunning()) {
-         KEYCLOAK.start();
-      }
-      if (!MICROCKS.isRunning()) {
-         MICROCKS.start();
-      }
-   }
-
    /** The base URL of the protected Microcks. */
    static URI microcks() {
-      start();
-      return URI.create(MICROCKS.getHttpEndpoint());
+      return URI.create(SharedKeycloak.protectedMicrocks().getHttpEndpoint());
    }
 
    /**
@@ -71,7 +45,6 @@ final class KeycloakProtectedMicrocks {
     * it.
     */
    static URI tokenEndpoint() {
-      start();
       return keycloak("/realms/microcks/protocol/openid-connect/token");
    }
 
@@ -100,7 +73,7 @@ final class KeycloakProtectedMicrocks {
    }
 
    private static URI keycloak(String path) {
-      return URI.create("http://" + KEYCLOAK.getHost() + ":" + KEYCLOAK.getMappedPort(8080) + path);
+      return URI.create(SharedKeycloak.localUrl() + path);
    }
 
    private static String token(URI endpoint, String form) {

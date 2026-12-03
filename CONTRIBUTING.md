@@ -45,6 +45,30 @@ frontend-maven-plugin, builds it in `generate-resources` and runs its Vitest uni
 `npm run build` in that folder. Reference datasets (an input contract and its expected
 output files) live in `src/test/resources/reference/<dataset>/` of the module whose test reads them; a mismatch shows the diff.
 
+### Containers shared by the integration tests
+
+Failsafe runs every `*IT` of a module in one JVM (one fork, reused). Quarkus loads each test class in a class loader of
+its own, so a `static` container field would start a new container for every class. The containers of `foundry-app`
+are therefore started once per JVM through `app.shared.SharedContainers`, which keeps their coordinates (endpoint,
+container id, port) in system properties under a lock shared by all class loaders. They start on first use, are never
+stopped between classes, and Testcontainers' Ryuk removes them when the JVM exits. A whole `mvn verify` runs at most:
+
+| Container | Holder | Holds |
+| --- | --- | --- |
+| Microcks, JVM image (open) | `MicrocksHolder` | the contracts of the Microcks tests, the LLM simulation, the GitHub (`GitHubSimulation`) and Azure DevOps (`AzureDevOpsSimulation`) simulations |
+| Microcks, native image | `AuditSources` | the audited contracts only: the audit reads every API of its Microcks |
+| Microcks, JVM image, protected by Keycloak | `SharedKeycloak.protectedMicrocks()` | Claire's import (`MicrocksHost`), Foundry's service account (`KeycloakProtectedMicrocks`) |
+| Keycloak | `SharedKeycloak` | realms `foundry` (sign-in, `KeycloakSignIn`) and `microcks` (the protected Microcks) |
+
+Heaps are capped (`-Xmx512m` for Microcks JVM and Keycloak, 768 MB for the native Microcks), otherwise each JVM
+image takes 70% of the machine. To add a simulation of an external system, describe it in an OpenAPI file with
+`x-microcks-operation` dispatchers under `src/test/resources/<system>/`, with a service name and version no other test
+uses, and write a test resource like `GitHubSimulation`: import it into `MicrocksHolder.microcks()` inside
+`SharedContainers.once("<system>-simulation.imported", ...)`, return its mock URL from `start()`, leave `stop()` empty,
+and give back in `start()` any state its JS dispatchers keep (`store`), as `GitHubSimulation.reset()` does. Never start
+a container in a `static` field of a test class; a container a test needs on its own must be stopped in its
+`stop()` or `@AfterAll`. A test that pauses a shared Microcks resumes it in a `finally`.
+
 Run the application (stand-alone mode) against an OIDC provider whose tokens carry a `groups` claim listing the caller's
 team spaces, and a directory holding one `<team space>/.foundry/` folder per team space
 ([context-map.md](docs/architecture/context-map.md#team-spaces-and-identity)):
