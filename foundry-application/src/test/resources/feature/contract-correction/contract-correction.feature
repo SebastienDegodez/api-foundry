@@ -113,4 +113,4 @@ Feature: Corriger son contrat par un patch minimal
     And l'audit des contrats de payments-team
     When Inès demande la correction de « git:openapi.yaml »
     Then la prévisualisation montre les 5 contrôles de livraison passés, dans l'ordre du catalogue
-    And les contrôles ont lu le seul fichier « openapi.yaml » corrigé, comme contrat, et le titre et la description de la pull request
+    And les contrôles ont lu « openapi.yaml » corrigé comme contrat, aucun fichier d'exemples, et le titre et la description de la pull request

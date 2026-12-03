@@ -15,7 +15,7 @@ describe('the theme tokens (E5.6)', () => {
 
   it('inside Microcks in dark mode, draws on the host\'s own surfaces, Deep Ink when the host has none', () => {
     const deepInk = tokensOf(css, '.dark');
-    const inMicrocks = tokensOf(css, ":root[data-theme='dark'] microcks-foundry[host='microcks']");
+    const inMicrocks = tokensOf(css, ":root[data-theme='dark']:has(microcks-foundry[host='microcks'])");
     expect(Object.keys(inMicrocks)).toEqual(Object.keys(deepInk));
     Object.entries(inMicrocks).forEach(([name, value]) => expect(value).toMatch(new RegExp(
       `^var\\(--[\\w-]+, ${deepInk[name]}\\)$`)));

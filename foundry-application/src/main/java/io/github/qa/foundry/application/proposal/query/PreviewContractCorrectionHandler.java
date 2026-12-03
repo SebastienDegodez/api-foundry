@@ -19,7 +19,6 @@ import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.LineDifferences;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
-import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
 import io.github.qa.foundry.domain.proposal.SourceContract;
@@ -70,15 +69,15 @@ public final class PreviewContractCorrectionHandler {
    }
 
    /**
-    * The checks of E1.10 on the one file the pull request would carry, the
-    * corrected contract, which is also the contract the checks read, and on its
-    * title and body.
+    * The checks of E1.10 on the corrected contract, read as the contract of the
+    * delivery (OpenAPI validity, operation keys), and on the pull request title
+    * and body (secrets): no APIExamples file leaves with a correction, so none is
+    * listed, and a contract is never mistaken for an unrecognised file.
     */
    private DeliveryVerdict checked(PreparedCorrection prepared) {
       ContractCorrection correction = prepared.correction();
       ProposedContent content = new ProposedContent(
-            new ProposalSubject(correction.api(), new FileStem(prepared.path().value())),
-            new ProposedFiles(List.of(new ProposedFile(correction.path(), correction.revised()))),
+            new ProposalSubject(correction.api(), new FileStem(prepared.path().value())), new ProposedFiles(List.of()),
             new CoverageReport(List.of()));
       return DeliveryVerdict.of(checks.check(new DeliveryCandidate(new DeliveryContent(content, prepared.description()),
             Optional.of(new SourceContract(correction.path(), correction.revised())))));

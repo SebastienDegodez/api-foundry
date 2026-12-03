@@ -426,10 +426,9 @@ public class ContractCorrectionSteps {
       assertTrue(previewed.checks().deliverable());
    }
 
-   @Then("les contrôles ont lu le seul fichier « openapi.yaml » corrigé, comme contrat, et le titre et la description de la pull request")
+   @Then("les contrôles ont lu « openapi.yaml » corrigé comme contrat, aucun fichier d'exemples, et le titre et la description de la pull request")
    public void theChecksReadTheCorrectedContract() {
-      assertEquals(List.of(FILE), checkedCandidate.files().paths());
-      assertEquals(List.of(previewed.revised()), checkedCandidate.files().stream().map(ProposedFile::content).toList());
+      assertEquals(List.of(), checkedCandidate.files().paths());
       assertEquals(List.of(FILE, previewed.revised()), checkedCandidate.contract()
             .map(contract -> List.of(contract.path().value(), contract.content().value())).orElseThrow());
       assertEquals(List.of(previewed.title(), previewed.body()),

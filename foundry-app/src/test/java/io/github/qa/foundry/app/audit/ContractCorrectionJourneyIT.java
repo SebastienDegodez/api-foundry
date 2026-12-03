@@ -87,6 +87,18 @@ class ContractCorrectionJourneyIT {
                .hasValue("foundry: fix the audit findings of Order API-1.3.yaml");
          screenshot(page, "audit-correction-preview");
 
+         // PRD §19, Détail d'un écart, zones 1 and 2: the field-level differences,
+         // one block per operation with the chip of its worst verdict
+         page.locator("#differences-link").click();
+         Locator differences = page.locator("#differences article");
+         assertThat(differences.locator(".verdict-chip").first()).hasText("! Risky for clients");
+         Locator row = differences.locator("tbody tr")
+               .filter(new Locator.FilterOptions().setHasText("shippingAddress"));
+         assertThat(row.locator(".contract")).hasText("points to #/components/schemas/Adress, which names nothing");
+         assertThat(row.locator(".proposed")).hasText("resolved");
+         assertThat(row.locator(".impact")).hasText("! Risky for clients");
+         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Back to the changes")).click();
+
          Download download = page.waitForDownload(() -> page
                .getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Download fixed contract")).click());
          assertEquals("Order API-1.3.yaml", download.suggestedFilename());
@@ -102,7 +114,7 @@ class ContractCorrectionJourneyIT {
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = auditScreen(ines, "en");
          runAudit(page, "Run audit");
-         contract(page, "Order API 1.3", "git · openapi.yaml").getByRole(AriaRole.LINK).click();
+         contract(page, "Order API 1.3", "git · primary").getByRole(AriaRole.LINK).click();
          assertThat(page.locator("#fix .detail").first()).hasText("Keeps the structure, fixes 6 of 7 findings");
 
          preview(page, "Preview diff and open PR");
@@ -116,9 +128,17 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
          assertThat(page.locator("#compatibility-alert"))
                .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
+         // PRD §19, Prévisualisation avant PR, zone 5: the checks of E1.10 on the
+         // fixed contract and the pull request text
+         assertThat(page.locator("#correction-checks tbody td:first-child")).hasText(new String[]{"OpenAPI still valid",
+               "APIExamples valid against the v1alpha1 schema", "Operation keys match the contract",
+               "No secret in the pull request text", "AI-generated files flagged for review"});
+         assertThat(page.locator("#correction-checks .outcome"))
+               .hasText(new String[]{"✓ Passed", "✓ Passed", "✓ Passed", "✓ Passed", "✓ Passed"});
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")).click();
 
-         assertThat(page.locator(".opened a")).hasText("https://github.com/payments/order-api/pull/44");
+         // the pull request opened is linked right under the actions, not at the bottom
+         assertThat(page.locator("#correction > .opened a")).hasText("https://github.com/payments/order-api/pull/44");
          screenshot(page, "audit-correction-pull-request");
       }
    }

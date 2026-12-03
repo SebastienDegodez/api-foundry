@@ -1,5 +1,5 @@
 <svelte:options customElement={{ tag: 'microcks-foundry', props: { base: { attribute: 'base', type: 'String' },
-  host: { attribute: 'host', type: 'String' } } }} />
+  host: { attribute: 'host', type: 'String', reflect: true } } }} />
 
 <script>
   // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
