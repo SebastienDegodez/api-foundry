@@ -22,13 +22,13 @@ import org.junit.jupiter.api.Test;
  * (E1.18, FR-118): each team space settles the level of the rules in
  * {@code .foundry/rules/audit.yaml} (test resources {@code team-spaces}), turns
  * on the rules inspired by the OWASP API Top 10, or turns a rule off. The same
- * Order API 1.3 in a real Microcks ({@link AuditSources}) is audited by
- * {@code payments-team} and {@code claims-team}. The Gherkin scenarios run at
- * the use-case level in foundry-application (contract-audit.feature). Needs
- * Docker (Testcontainers).
+ * Order API 1.3, common, in a real Microcks ({@link TeamAuditRulesSources}) is
+ * audited by {@code payments-team} and {@code claims-team}. The Gherkin
+ * scenarios run at the use-case level in foundry-application
+ * (contract-audit.feature). Needs Docker (Testcontainers).
  */
 @QuarkusTest
-@QuarkusTestResource(value = AuditSources.class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = TeamAuditRulesSources.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "ines", roles = {"payments-team", "claims-team", "odd-rules-team"})
 class TeamAuditRulesApiIT {
    private static final String TEAM_SPACE = "Foundry-Team-Space";
