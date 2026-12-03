@@ -228,11 +228,15 @@ class OtlpProtobufTracesTest {
       }
 
       static byte[] payload() throws IOException, URISyntaxException {
-         Path file = Path.of(
-               OtlpProtobufTracesTest.class.getResource("/reference/pastry-session/pastry-session.otlp.json").toURI());
          ExportTraceServiceRequest.Builder request = ExportTraceServiceRequest.newBuilder();
-         JsonFormat.parser().merge(Files.readString(file), request);
+         JsonFormat.parser().merge(json(), request);
          return request.build().toByteArray();
+      }
+
+      /** The recorded session, as the JSON encoding of OTLP writes it. */
+      static String json() throws IOException, URISyntaxException {
+         return Files.readString(Path.of(
+               OtlpProtobufTracesTest.class.getResource("/reference/pastry-session/pastry-session.otlp.json").toURI()));
       }
    }
 }

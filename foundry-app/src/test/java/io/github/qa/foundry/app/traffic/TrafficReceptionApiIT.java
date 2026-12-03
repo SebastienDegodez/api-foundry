@@ -54,7 +54,8 @@ class TrafficReceptionApiIT {
             .body("maskedToken", equalTo("fdy_••••••••3f2a"))
             .body("endpoint", equalTo("https://foundry.preprod.local:4318"))
             .body("protocols.find { it.name == 'http-protobuf' }.received", equalTo(true))
-            .body("protocols.find { it.name == 'grpc' }.received", equalTo(false)).extract().asString();
+            .body("protocols.find { it.name == 'grpc' }.received", equalTo(true))
+            .body("protocols.find { it.name == 'http-json' }.received", equalTo(true)).extract().asString();
       assertTrue(!listener.contains(OtlpExports.PAYMENTS_TOKEN), listener);
    }
 
@@ -95,14 +96,15 @@ class TrafficReceptionApiIT {
       assertEquals(before, listener().getInt("exchanges"));
    }
 
-   // E2.1: Foundry reads OTLP in protobuf, plain or gzip, on POST /v1/traces
+   // E2.1: Foundry reads OTLP in protobuf or JSON, plain or gzip, on POST
+   // /v1/traces
    @Test
    void anotherMediaTypeEncodingOrPathIsRefusedWithoutA500() {
       byte[] session = OtlpExports.session();
       int port = receiver.port();
 
-      assertEquals(415, OtlpExports.post(port, "/v1/traces", session, "Content-Type", "application/json",
-            "x-foundry-token", OtlpExports.PAYMENTS_TOKEN).statusCode());
+      assertEquals(415, OtlpExports.post(port, "/v1/traces", session, "Content-Type", "text/plain", "x-foundry-token",
+            OtlpExports.PAYMENTS_TOKEN).statusCode());
       assertEquals(415, OtlpExports.post(port, "/v1/traces", session, "Content-Type", OtlpExports.PROTOBUF,
             "Content-Encoding", "br", "x-foundry-token", OtlpExports.PAYMENTS_TOKEN).statusCode());
       assertEquals(404, OtlpExports.post(port, "/v1/metrics", session, "Content-Type", OtlpExports.PROTOBUF,

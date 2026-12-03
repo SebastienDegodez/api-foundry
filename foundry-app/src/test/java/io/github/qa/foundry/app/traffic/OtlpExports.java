@@ -124,12 +124,29 @@ final class OtlpExports {
          request.headers(headers);
       }
       try {
-         return CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+         HttpResponse<String> answer = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+         if (answer.statusCode() == 200) {
+            kept();
+         }
+         return answer;
       } catch (IOException e) {
          throw new UncheckedIOException(e);
       } catch (InterruptedException e) {
          Thread.currentThread().interrupt();
          throw new IllegalStateException(e);
+      }
+   }
+
+   /**
+    * Waits until the exports answered are kept: the receiver answers once an
+    * export is queued and keeps it right after, freeing its slot then; at most 5
+    * s, the time stalled exports of other tests hold theirs.
+    */
+   static void kept() throws InterruptedException {
+      OtlpReceiver receiver = io.quarkus.arc.Arc.container().instance(OtlpReceiver.class).get();
+      java.time.Instant deadline = java.time.Instant.now().plusSeconds(5);
+      while (receiver.exporting() > 0 && java.time.Instant.now().isBefore(deadline)) {
+         Thread.sleep(20);
       }
    }
 

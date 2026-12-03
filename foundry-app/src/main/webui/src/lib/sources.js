@@ -5,9 +5,13 @@
 export const TRAFFIC = '/api/traffic';
 export const CANDIDATES = `${TRAFFIC}/candidates`;
 
-// Zone 3: « Receiving » once an export arrived within the retention, else
+// Zone 3: « Reception switched off » when the team switched it off (E2.5),
+// else « Receiving » once an export arrived within the retention, else
 // « Waiting for traffic ».
 export function receptionStatus(label, listener) {
+  if (listener?.switchedOff) {
+    return { kind: 'off', text: label('ui.sources.switchedOff') };
+  }
   return listener?.receiving
     ? { kind: 'receiving', text: label('ui.sources.receiving') }
     : { kind: 'waiting', text: label('ui.sources.waiting') };

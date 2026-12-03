@@ -10,6 +10,11 @@ public final class Spans {
       this.spans = List.copyOf(spans);
    }
 
+   /** How many spans the export holds. */
+   public SpanCount count() {
+      return new SpanCount(spans.size());
+   }
+
    /**
     * What the export gives: one exchange per HTTP server span, its bodies read
     * from the team's body attributes, and the count of every other span, ignored

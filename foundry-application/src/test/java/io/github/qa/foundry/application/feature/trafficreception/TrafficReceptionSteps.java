@@ -37,8 +37,11 @@ import io.github.qa.foundry.application.traffic.command.ForgetExpiredTraffic;
 import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHandler;
 import io.github.qa.foundry.application.traffic.command.IngestTraces;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
+import io.github.qa.foundry.application.traffic.command.KeepQueuedTraces;
+import io.github.qa.foundry.application.traffic.command.KeepQueuedTracesHandler;
 import io.github.qa.foundry.application.traffic.command.ReceptionReport;
 import io.github.qa.foundry.application.traffic.command.TrafficTokenRefused;
+import io.github.qa.foundry.application.traffic.port.TraceEncoding;
 import io.github.qa.foundry.application.traffic.query.SummarizeTrafficReception;
 import io.github.qa.foundry.application.traffic.query.SummarizeTrafficReceptionHandler;
 import io.github.qa.foundry.application.traffic.query.TrafficReceptionSummary;
@@ -95,7 +98,9 @@ public class TrafficReceptionSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final ForgetExpiredTrafficHandler forgetExpiredTraffic = new ForgetExpiredTrafficHandler(traffic, traffic,
          traffic);
-   private final IngestTracesHandler ingestTraces = new IngestTracesHandler(traffic, traffic, traffic, traffic,
+   private final InMemoryTrafficQueue queue = new InMemoryTrafficQueue(InMemoryTrafficQueue.CAPACITY);
+   private final IngestTracesHandler ingestTraces = new IngestTracesHandler(traffic, traffic, traffic, queue);
+   private final KeepQueuedTracesHandler keepQueuedTraces = new KeepQueuedTracesHandler(queue, traffic, traffic,
          traffic);
    private final ListObservedExchangesHandler listObservedExchanges = new ListObservedExchangesHandler(traffic, traffic,
          traffic);
@@ -131,9 +136,10 @@ public class TrafficReceptionSteps {
 
    @When("le Collector de payments-team exporte avec le jeton « {word} » une lecture de Millefeuille : « GET \\/pastry\\/Millefeuille », statut {int}, en-tête de réponse « content-type: {word} », corps de réponse « {} »")
    public void theCollectorExportsAMillefeuilleRead(String token, int status, String contentType, String body) {
-      report = ingestTraces
-            .handle(new IngestTraces(token, traffic.payload(List.of(ObservedSpans.httpServer(MILLEFEUILLE, status,
+      ingestTraces.handle(new IngestTraces(token, TraceEncoding.PROTOBUF,
+            traffic.payload(List.of(ObservedSpans.httpServer(MILLEFEUILLE, status,
                   Map.of("http.response.header.content-type", contentType), RESPONSE_BODY, Optional.of(body))))));
+      report = keepQueuedTraces.handle(new KeepQueuedTraces()).orElseThrow().report();
    }
 
    @When("le Collector de payments-team exporte {int} spans HTTP serveur et {int} spans de requête base de données")
@@ -158,7 +164,7 @@ public class TrafficReceptionSteps {
    @When("un Collector exporte avec le jeton « {word} » une lecture de Millefeuille")
    public void aCollectorExportsWithAnUnknownToken(String token) {
       java.io.InputStream payload = traffic.payload(List.of(ObservedSpans.millefeuilleRead()));
-      refusedExport = () -> ingestTraces.handle(new IngestTraces(token, payload));
+      refusedExport = () -> ingestTraces.handle(new IngestTraces(token, TraceEncoding.PROTOBUF, payload));
    }
 
    @Given("payments-team a reçu {int} lectures de Millefeuille il y a {int} jours")
@@ -391,7 +397,8 @@ public class TrafficReceptionSteps {
    }
 
    private ReceptionReport export(List<Span> spans) {
-      return ingestTraces.handle(new IngestTraces("fdy_5b0e9c71d4a2e83f2a", traffic.payload(spans)));
+      ingestTraces.handle(new IngestTraces("fdy_5b0e9c71d4a2e83f2a", TraceEncoding.PROTOBUF, traffic.payload(spans)));
+      return keepQueuedTraces.handle(new KeepQueuedTraces()).orElseThrow().report();
    }
 
    private List<ObservedExchange> exchangesOf(TeamSpaceId teamSpaceId) {
