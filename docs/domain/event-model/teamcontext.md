@@ -14,6 +14,7 @@ The detailed behaviour lives in one folder per feature:
 | [Contracts read in git repositories](repository-contracts/README.md), [Pull request delivery](pull-request-delivery/README.md) | `RepositoryAccess` (from Test design and Proposal and decision) | whether the team space allows the repository | E1.1, E1.5, §11 Isolation |
 | [First launch](first-launch/README.md) | `RetrieveTeamSetup`, `SetUpTeamSpace` (Command, event `TeamSpaceSetUp`), `RepositoryDeclaration` (from Test design) | `SetupOverview` | E5.6, §10, §11 Isolation |
 | [Contract audit](contract-audit/README.md) | `RetrieveDeclaredContractFiles` (from Test design) | `DeclaredContractFiles` (the repository and pattern of the first launch) | E1.9, E5.6 |
+| [Team audit rules](team-audit-rules/README.md) | `RetrieveAuditRuleChoices` (from Contract governance) | `AuditRuleChoices` (version, sets, levels of `.foundry/rules/audit.yaml`) | E1.18, FR-118 |
 | [Team folder editing](team-folder-editing/README.md) | `RetrieveTeamFolder`, `ReviseTeamFolder` (from Proposal and decision) | `TeamFolderOverview`, `TeamFolderRevision` | E5.3, §10, §11 Isolation |
 
 Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`, `DictionaryNotFound`, `DictionaryLineEmpty`, `ConfidenceThresholdInvalid`, and for the first launch `TeamSpaceConfiguredInRepository`, `DeliveryChannelNotSupported`, `MicrocksAddressInvalid`, `ContractFilePatternInvalid`, `RepositoryNotReached`; none changes state or raises an event.
