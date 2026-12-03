@@ -53,6 +53,24 @@ class BoundRepositoriesTest {
       assertThrows(RepositoryLocationInvalid.class, () -> new RepositoryScope(Forge.GITHUB, pattern));
    }
 
+   // A scope names a repository by as many segments as its forge does, or a
+   // prefix of fewer followed by /*: a binding that could never cover a
+   // repository is refused instead of silently binding nothing
+   @ParameterizedTest
+   @CsvSource({"GITHUB, payments", "GITHUB, payments/order-api/extra", "GITHUB, payments/order-api/*",
+         "AZURE_DEVOPS, contoso/Payments", "AZURE_DEVOPS, contoso", "AZURE_DEVOPS, contoso/Payments/order-api/*",
+         "AZURE_DEVOPS, contoso/Payments/order-api/extra"})
+   void aScopeOfAnotherNumberOfSegmentsThanItsForgeIsRefused(Forge forge, String pattern) {
+      assertThrows(RepositoryLocationInvalid.class, () -> new RepositoryScope(forge, pattern));
+   }
+
+   @ParameterizedTest
+   @CsvSource({"GITHUB, payments/*", "GITHUB, payments/order-api", "AZURE_DEVOPS, contoso/*",
+         "AZURE_DEVOPS, contoso/Payments/*", "AZURE_DEVOPS, contoso/Payments/order-api"})
+   void aScopeOfItsForgesSegmentsIsKept(Forge forge, String pattern) {
+      assertEquals(forge.normalized(pattern), new RepositoryScope(forge, pattern).pattern());
+   }
+
    @Test
    void aScopeNamesItsPattern() {
       assertTrue(new RepositoryScope(Forge.GITHUB, "payments/*").pattern().endsWith("/*"));

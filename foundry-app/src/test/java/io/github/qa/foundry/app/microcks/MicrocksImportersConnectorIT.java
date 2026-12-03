@@ -24,21 +24,24 @@ import org.junit.jupiter.api.Test;
 /**
  * The repositories that decide the owner of an API (API ownership rule), read
  * by the Microcks connector from a real Microcks in a container of its own.
- * Shop API 1.0 has two active main-artifact importers (shop/shop-api and, in
- * another case, Partners/Shop-API), an inactive one (other/shop-api) and an
- * active importer of a secondary artifact (extras/shop-api): the two active
- * main-artifact importers both count, the others do not. Order API 1.3 has only
- * a switched-off importer (payments/order-api): its refresh stopped, it still
- * names the repository, so the API keeps its owner instead of becoming common.
- * Importers are created through {@code POST /api/jobs}, so Microcks never
- * fetches their URL. Needs Docker (Testcontainers).
+ * Shop API 1.0 has three active main-artifact importers (shop/shop-api and, in
+ * another case, Partners/Shop-API on GitHub; Contoso/Shop/Shop-API on Azure
+ * DevOps, through its REST API), an inactive one (other/shop-api) and an active
+ * importer of a secondary artifact (extras/shop-api): the three active
+ * main-artifact importers all count, each on its forge, the others do not.
+ * Order API 1.3 has only a switched-off importer (payments/order-api): its
+ * refresh stopped, it still names the repository, so the API keeps its owner
+ * instead of becoming common. Importers are created through
+ * {@code POST /api/jobs}, so Microcks never fetches their URL. Needs Docker
+ * (Testcontainers).
  */
 class MicrocksImportersConnectorIT {
    private static final ApiIdentity SHOP = ApiIdentity.of("Shop API", "1.0");
    private static final ApiIdentity ORDER = ApiIdentity.of("Order API", "1.3");
 
    @Test
-   void theActiveMainArtifactImportersNameTheRepositoriesAndASwitchedOffOneStillDoesAlone() throws Exception {
+   void theActiveMainArtifactImportersNameTheRepositoriesOfEachForgeAndASwitchedOffOneStillDoesAlone()
+         throws Exception {
       SharedMicrocks microcks = SharedMicrocks.of("importers", SharedMicrocks::nativeImage);
       microcks.importAsMainArtifact(
             ReferenceDatasets.path("reference/shop-api-1.0-ownership/shop-api-1.0.yaml").toFile());
@@ -48,6 +51,10 @@ class MicrocksImportersConnectorIT {
             "Shop API", "1.0", ACTIVE_MAIN);
       MicrocksImporters.declare(url, "https://github.com/Partners/Shop-API/raw/main/shop-api-1.0.yaml", "Shop API",
             "1.0", ACTIVE_MAIN);
+      MicrocksImporters.declare(url,
+            "https://dev.azure.com/Contoso/Shop/_apis/git/repositories/Shop-API/items?path=/shop-api-1.0.yaml"
+                  + "&versionDescriptor.version=main&api-version=7.1",
+            "Shop API", "1.0", ACTIVE_MAIN);
       MicrocksImporters.declare(url, "https://github.com/other/shop-api/raw/main/shop-api-1.0.yaml", "Shop API", "1.0",
             INACTIVE_MAIN);
       MicrocksImporters.declare(url, "https://github.com/extras/shop-api/raw/main/shop-api-metadata.yaml", "Shop API",
@@ -61,8 +68,9 @@ class MicrocksImportersConnectorIT {
       ImportedApi order = imported.stream().filter(api -> api.api().equals(ORDER)).findFirst().orElseThrow();
 
       assertEquals(Set.of(new RepositoryName(Forge.GITHUB, "shop/shop-api"),
-            new RepositoryName(Forge.GITHUB, "partners/shop-api")), new HashSet<>(shop.repositories()));
-      assertEquals(2, shop.repositories().size());
+            new RepositoryName(Forge.GITHUB, "partners/shop-api"),
+            new RepositoryName(Forge.AZURE_DEVOPS, "Contoso/Shop/Shop-API")), new HashSet<>(shop.repositories()));
+      assertEquals(3, shop.repositories().size());
       assertEquals(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")), order.repositories());
    }
 }

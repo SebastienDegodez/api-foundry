@@ -24,6 +24,8 @@ decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisi
   --set teamSpaces.volume.persistentVolumeClaim.claimName=foundry-team-spaces \
   --set 'teamSpaces.githubBindings.payments-team[0]=payments/*' \
   --set 'teamSpaces.githubBindings.claims-team[0]=claims/claims-api' \
+  --set 'teamSpaces.azureDevOpsBindings.claims-team[0]=contoso/Claims/*' \
+  --set 'teamSpaces.azureDevOpsBindings.payments-team[0]=contoso/Payments/order-api' \
   --set githubApp.installUrl=https://github.com/apps/foundry/installations/new \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \

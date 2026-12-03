@@ -118,6 +118,17 @@ spec:
               value: {{ .Values.azureDevOps.tokenKind | quote }}
             - name: FOUNDRY_AZURE_DEVOPS_URL
               value: {{ .Values.azureDevOps.apiUrl | quote }}
+            {{- with .Values.teamSpaces.azureDevOpsBindings }}
+            # §11 Isolation, API ownership: the Azure DevOps repositories each team space may name, deny by default.
+            {{- $bindings := list }}
+            {{- range $team, $scopes := . }}
+            {{- range $scopes }}
+            {{- $bindings = append $bindings (printf "%s=%s" $team .) }}
+            {{- end }}
+            {{- end }}
+            - name: FOUNDRY_AZURE_DEVOPS_TEAM_BINDINGS
+              value: {{ join "," $bindings | quote }}
+            {{- end }}
             {{- with .Values.microcks.url }}
             - name: FOUNDRY_MICROCKS_URL
               value: {{ . | quote }}
