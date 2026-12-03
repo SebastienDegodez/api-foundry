@@ -111,6 +111,19 @@ class OtlpProtobufTracesTest {
       assertThrows(TracesNotReadable.class, () -> spans(endInASpan));
    }
 
+   @Test
+   void keepsAScalarValueFollowedByAFieldItLeavesOut() {
+      AnyValue value = AnyValue.newBuilder().setStringValue("kept")
+            .setUnknownFields(com.google.protobuf.UnknownFieldSet.newBuilder()
+                  .addField(15, com.google.protobuf.UnknownFieldSet.Field.newBuilder().addVarint(1).build()).build())
+            .build();
+      byte[] export = export(
+            io.opentelemetry.proto.trace.v1.Span.newBuilder().addAttributes(attribute("name", value)).build())
+            .toByteArray();
+
+      assertEquals(new SpanAttributes(Map.of("name", "kept")), spans(export).get(0).attributes());
+   }
+
    // An array nested in an array is skipped, never read: however deep, no
    // recursion
    @Test

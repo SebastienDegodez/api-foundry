@@ -58,7 +58,7 @@ class CollectorExportIT {
            pipelines:
              traces:
                receivers: [otlp]
-               processors: [batch, attributes/mask]
+               processors: [attributes/mask, batch]
                exporters: [otlphttp/foundry]
          """;
 

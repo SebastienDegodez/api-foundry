@@ -33,7 +33,7 @@ export function aliases(listener) {
 // Zone 4: the export a standard Collector needs, its token read from its
 // environment, never written in the page (E2.1, E2.7), in batches of at most
 // 2 048 spans, well within what one export may hold (§11); masking stays with
-// the sender (E2.2).
+// the sender (E2.2), before batching, in the traces pipeline.
 export function collectorConfiguration(endpoint) {
   return [
     'exporters:',
@@ -49,7 +49,14 @@ export function collectorConfiguration(endpoint) {
     '  attributes/mask:',
     '    actions:',
     '      - key: http.request.header.authorization',
-    '        action: delete'
+    '        action: delete',
+    '',
+    'service:',
+    '  pipelines:',
+    '    traces:',
+    '      receivers: [otlp]',
+    '      processors: [attributes/mask, batch]',
+    '      exporters: [otlphttp/foundry]'
   ].join('\n');
 }
 

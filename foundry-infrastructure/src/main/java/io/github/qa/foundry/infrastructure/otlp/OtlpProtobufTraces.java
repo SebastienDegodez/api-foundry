@@ -147,10 +147,12 @@ public final class OtlpProtobufTraces implements TraceReader {
                text = Optional.of(array());
                continue;
             }
-            text = scalar(read);
-            if (text.isEmpty()) {
+            Optional<String> scalar = scalar(read);
+            if (scalar.isEmpty()) {
                input.skipField(read);
+               continue;
             }
+            text = scalar;
          }
          input.popLimit(outer);
          return text;

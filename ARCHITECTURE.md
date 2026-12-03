@@ -212,7 +212,10 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   beyond their text, at most 4 096 of each plus one span per 48 bytes and one attribute per 24 bytes read (413
   beyond; a Collector's default batch of 8 192 spans of 15 attributes stays well within, and the Sources screen's
   configuration batches by 2 048 spans): about six times its bytes beyond its text at worst, some 60 MiB for the
-  largest export, about 130 MiB for the exports in flight together, text included. Received traffic is at most 1 000 receptions and 8 M characters per team space and 32 M
+  largest export, about 130 MiB for the exports in flight together, text included. A gzip export reserves its size plus
+  how far it may inflate: from 256 KiB declared, about 8.25 MiB, more than half the budget, so such exports run one at a
+  time (the others answered 429 and retried); batches of 2 048 spans (`send_batch_size` and `send_batch_max_size` of
+  the Collector's `batch` processor, as the Sources screen shows) keep exports small enough to run side by side. Received traffic is at most 1 000 receptions and 8 M characters per team space and 32 M
   characters for all of them, each exchange counted 512 characters more for the objects holding it (32 to 64 MiB, one
   or two bytes a character). Idle connections cost little, since one that sends no request's headers within the read
   timeout is closed: 1 024 in all, 32 from one remote address (`otlp.maxConnections`, `otlp.maxConnectionsPerAddress`

@@ -41,6 +41,8 @@ describe('the Sources screen', () => {
     expect(configuration).toContain('x-foundry-token: ${env:FOUNDRY_TOKEN}');
     expect(configuration).toContain('- key: http.request.header.authorization');
     expect(configuration).toContain('  batch:\n    send_batch_size: 2048\n    send_batch_max_size: 2048');
+    expect(configuration).toContain('service:\n  pipelines:\n    traces:\n      receivers: [otlp]\n'
+      + '      processors: [attributes/mask, batch]\n      exporters: [otlphttp/foundry]');
   });
 
   it('counts the candidates of an API', () => {
