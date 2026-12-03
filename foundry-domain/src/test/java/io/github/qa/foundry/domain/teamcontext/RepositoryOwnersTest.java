@@ -82,6 +82,43 @@ class RepositoryOwnersTest {
       assertEquals("Org/Project/Repo", new RepositoryName(Forge.AZURE_DEVOPS, "Org/Project/Repo").value());
    }
 
+   // Azure DevOps names organizations, projects and repositories regardless of
+   // case too: the owner never depends on it, and the name keeps its case
+   @Test
+   void onAzureDevOpsTheCaseOfABindingOrARepositoryNeverChangesItsOwner() {
+      RepositoryOwners owners = new RepositoryOwners(List.of(azureDevOps(ORDERS, "Contoso/Payments/Order-API"),
+            azureDevOps(PAYMENTS, "CONTOSO/payments/*"), azureDevOps(SHARED, "contoso/*")));
+
+      assertEquals(ApiOwner.of(List.of(ORDERS)),
+            owners.ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "contoso/PAYMENTS/order-api")));
+      assertEquals(ApiOwner.of(List.of(PAYMENTS)),
+            owners.ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "Contoso/Payments/claims-api")));
+      assertEquals(ApiOwner.of(List.of(SHARED)),
+            owners.ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "ContoSo/Shipping/shipping-api")));
+      assertEquals(ApiOwner.common(),
+            owners.ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "fabrikam/Payments/order-api")));
+   }
+
+   // A binding covers the repositories of its own forge only, whatever their
+   // segments: payments/order-api/order-api on Azure DevOps is no GitHub
+   // repository of payments, nor payments/order-api on GitHub one of Azure
+   // DevOps
+   @Test
+   void aBindingNeverCoversARepositoryOfAnotherForge() {
+      RepositoryOwners owners = new RepositoryOwners(
+            List.of(binding(PAYMENTS, "payments/*"), azureDevOps(ORDERS, "payments/order-api/*")));
+
+      assertEquals(ApiOwner.of(List.of(ORDERS)),
+            owners.ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "payments/order-api/order-api")));
+      assertEquals(ApiOwner.of(List.of(PAYMENTS)), owners.ownerOf(ORDER_API));
+      assertEquals(ApiOwner.common(), new RepositoryOwners(List.of(binding(PAYMENTS, "payments/*")))
+            .ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "payments/order-api/order-api")));
+   }
+
+   private static TeamBinding azureDevOps(TeamSpaceId team, String pattern) {
+      return new TeamBinding(team, new RepositoryScope(Forge.AZURE_DEVOPS, pattern));
+   }
+
    private static TeamBinding binding(TeamSpaceId team, String pattern) {
       return new TeamBinding(team, new RepositoryScope(Forge.GITHUB, pattern));
    }

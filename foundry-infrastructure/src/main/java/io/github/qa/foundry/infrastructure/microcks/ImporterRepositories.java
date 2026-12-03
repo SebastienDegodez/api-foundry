@@ -32,7 +32,7 @@ public final class ImporterRepositories {
 
    private final URI api;
 
-   public ImporterRepositories(URI gitHubApi) {
+   public ImporterRepositories(URI gitHubApi, URI azureDevOps) {
       this.api = gitHubApi;
    }
 

@@ -60,6 +60,37 @@ class ConfiguredTeamBindingsTest {
       assertThrows(RepositoryLocationInvalid.class, () -> new ConfiguredTeamBindings(List.of(entry)));
    }
 
+   // The administrator binds Azure DevOps repositories apart
+   // (foundry.azure-devops.team-bindings): an organization, a project or one
+   // repository, never a GitHub one with the same segments
+   @Test
+   void theAzureDevOpsBindingsNameAzureDevOpsRepositoriesOnly() {
+      ConfiguredTeamBindings bindings = new ConfiguredTeamBindings(List.of("payments-team=payments/*"),
+            List.of("claims-team=contoso/*", " payments-team = Contoso/Payments/order-api "));
+
+      assertEquals(ApiOwner.of(List.of(CLAIMS)), bindings.owners().ownerOf(azureDevOps("contoso/Claims/claims-api")));
+      assertEquals(ApiOwner.of(List.of(PAYMENTS)),
+            bindings.owners().ownerOf(azureDevOps("contoso/payments/ORDER-API")));
+      assertEquals(ApiOwner.of(List.of(PAYMENTS)), bindings.owners().ownerOf(github("payments/order-api")));
+      assertEquals(ApiOwner.common(), bindings.owners().ownerOf(azureDevOps("payments/order-api/order-api")));
+      assertTrue(bindings.repositoriesOf(CLAIMS).covers(azureDevOps("contoso/Claims/claims-api")));
+      assertFalse(bindings.repositoriesOf(CLAIMS).covers(github("contoso/claims-api")));
+   }
+
+   @Test
+   void aMalformedAzureDevOpsEntryStopsTheStartNamingItsSetting() {
+      IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
+            () -> new ConfiguredTeamBindings(List.of(), List.of("contoso/*")));
+
+      assertTrue(refusal.getMessage().startsWith("foundry.azure-devops.team-bindings"), refusal.getMessage());
+      assertThrows(RepositoryLocationInvalid.class,
+            () -> new ConfiguredTeamBindings(List.of(), List.of("claims-team=contoso/../*")));
+   }
+
+   private static RepositoryName azureDevOps(String repository) {
+      return new RepositoryName(Forge.AZURE_DEVOPS, repository);
+   }
+
    private static RepositoryName github(String repository) {
       return new RepositoryName(Forge.GITHUB, repository);
    }

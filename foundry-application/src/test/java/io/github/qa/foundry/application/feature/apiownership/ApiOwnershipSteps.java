@@ -67,6 +67,7 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.RepositoryName;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
 import io.github.qa.foundry.domain.teamcontext.TeamBinding;
@@ -154,6 +155,17 @@ public class ApiOwnershipSteps {
    @Given("{word} {word} {word} importée dans Microcks depuis le dépôt « {word} »")
    public void anApiImportedFrom(String name, String apiName, String version, String repository) {
       importApi(ApiIdentity.of(name + " " + apiName, version), repository, List.of());
+   }
+
+   @Given("l'administrateur lie les dépôts Azure DevOps « {word} » à {word}")
+   public void theAdministratorBindsAzureDevOpsRepositories(String repositories, String team) {
+      sources.bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.AZURE_DEVOPS, repositories)));
+   }
+
+   @Given("{word} {word} {word} importée dans Microcks depuis le dépôt Azure DevOps « {word} »")
+   public void anApiImportedFromAzureDevOps(String name, String apiName, String version, String repository) {
+      importApi(ApiIdentity.of(name + " " + apiName, version),
+            List.of(new RepositoryName(Forge.AZURE_DEVOPS, repository)), List.of());
    }
 
    @Given("un importeur de Microcks importe désormais Payment API 2.1 depuis le dépôt « {word} »")
@@ -321,7 +333,11 @@ public class ApiOwnershipSteps {
    }
 
    private void importApi(ApiIdentity api, String repository, List<String> labels) {
-      sources.importApi(new ImportedApi(api, OwnershipSources.repository(repository).stream().toList(), labels));
+      importApi(api, OwnershipSources.repository(repository).stream().toList(), labels);
+   }
+
+   private void importApi(ApiIdentity api, List<RepositoryName> repositories, List<String> labels) {
+      sources.importApi(new ImportedApi(api, repositories, labels));
       outlined.put(OwnershipSources.content(api), api);
       contractReader.prepare(OwnershipSources.artifact(api),
             ContractMother.restContract(api.displayName(), List.of(new OperationKey("GET /items"))));

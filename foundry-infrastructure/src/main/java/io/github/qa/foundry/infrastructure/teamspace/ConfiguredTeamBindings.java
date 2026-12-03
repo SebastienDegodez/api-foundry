@@ -24,6 +24,10 @@ public final class ConfiguredTeamBindings implements TeamBindings, InstanceBindi
    private final List<TeamBinding> entries;
    private final Map<TeamSpaceId, BoundRepositories> bindings;
 
+   public ConfiguredTeamBindings(List<String> gitHub, List<String> azureDevOps) {
+      this(gitHub);
+   }
+
    public ConfiguredTeamBindings(List<String> entries) {
       this.entries = entries.stream().map(String::trim).filter(entry -> !entry.isEmpty())
             .map(ConfiguredTeamBindings::binding).toList();

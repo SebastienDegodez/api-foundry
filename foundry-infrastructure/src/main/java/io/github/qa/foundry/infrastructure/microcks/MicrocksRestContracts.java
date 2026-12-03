@@ -36,12 +36,13 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    private static final String REST = "REST";
    private static final String OPEN_API = "OPEN_API_SPEC";
    private static final URI GITHUB_API = URI.create("https://api.github.com");
+   private static final URI AZURE_DEVOPS = URI.create("https://dev.azure.com");
 
    private final MicrocksReads reads;
    private final ImporterRepositories repositories;
 
    public MicrocksRestContracts(URI microcks, Duration timeout, MicrocksServiceAccount serviceAccount) {
-      this(microcks, timeout, serviceAccount, new ImporterRepositories(GITHUB_API));
+      this(microcks, timeout, serviceAccount, new ImporterRepositories(GITHUB_API, AZURE_DEVOPS));
    }
 
    public MicrocksRestContracts(URI microcks, Duration timeout, MicrocksServiceAccount serviceAccount,

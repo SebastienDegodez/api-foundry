@@ -1,12 +1,13 @@
 @api-ownership
 Feature: Une API appartient à l'équipe de son dépôt
 
-  Le dépôt appartient à l'équipe : l'administrateur lie chaque dépôt à une équipe (foundry.github.team-bindings, §11
-  Isolation). Une API appartient à l'équipe à laquelle est lié le dépôt que lit l'importeur de son artefact principal
+  Le dépôt appartient à l'équipe : l'administrateur lie chaque dépôt à une équipe (foundry.github.team-bindings,
+  foundry.azure-devops.team-bindings, §11 Isolation). Une API appartient à l'équipe à laquelle est lié le dépôt que lit l'importeur de son artefact principal
   dans Microcks. Chaque équipe voit chaque API ; seule l'équipe propriétaire la modifie (corriger son contrat, proposer
   ses exemples, ouvrir sa pull request) et voit son audit. Une API importée sans dépôt, ou depuis un dépôt lié à aucune
   équipe, est commune : toutes les équipes la voient et la modifient, averties qu'elle est commune. Les labels de
-  Microcks ne servent qu'à filtrer. La lecture des importeurs de Microcks est prouvée contre un Microcks en conteneur
+  Microcks ne servent qu'à filtrer. Un dépôt GitHub ou Azure DevOps se nomme sans tenir compte de la casse ; un
+  importeur d'un autre hôte (GitLab, un serveur HTTP) ne nomme aucun dépôt : son API est commune. La lecture des importeurs de Microcks est prouvée contre un Microcks en conteneur
   par les tests de foundry-app.
 
   Background:
@@ -88,3 +89,40 @@ Feature: Une API appartient à l'équipe de son dépôt
       | Order API 1.3    | payments-team,shipping-team | oui        | domain=orders |
       | Shipping API 1.0 | shipping-team               | non        | domain=orders |
       | Payment API 2.1  | commune                     | oui        |               |
+
+  @AC-01 @happy-path
+  Scenario: S10_Une API importée d'un dépôt Azure DevOps appartient à l'équipe liée à son organisation
+    Given l'administrateur lie les dépôts Azure DevOps « contoso/* » à claims-team
+    And Claims API 0.9 importée dans Microcks depuis le dépôt Azure DevOps « contoso/Claims/claims-api »
+    When payments-team liste les API de Microcks
+    Then payments-team voit ces API :
+      | API              | propriétaire  | modifiable | labels        |
+      | Order API 1.3    | payments-team | oui        | domain=orders |
+      | Shipping API 1.0 | shipping-team | non        | domain=orders |
+      | Payment API 2.1  | commune       | oui        |               |
+      | Claims API 0.9   | claims-team   | non        |               |
+    When payments-team génère les exemples de Claims API 0.9
+    Then la génération est refusée : Claims API 0.9 appartient à claims-team
+
+  @AC-06 @edge-case
+  Scenario: S11_Azure DevOps compare les noms sans tenir compte de la casse
+    Given l'administrateur lie les dépôts Azure DevOps « Contoso/Claims/Claims-API » à claims-team
+    And Claims API 0.9 importée dans Microcks depuis le dépôt Azure DevOps « CONTOSO/claims/claims-api »
+    When claims-team liste les API de Microcks
+    Then claims-team voit ces API :
+      | API              | propriétaire  | modifiable | labels        |
+      | Order API 1.3    | payments-team | non        | domain=orders |
+      | Shipping API 1.0 | shipping-team | non        | domain=orders |
+      | Payment API 2.1  | commune       | oui        |               |
+      | Claims API 0.9   | claims-team   | oui        |               |
+
+  @AC-06 @edge-case
+  Scenario: S12_Un dépôt Azure DevOps n'est jamais le dépôt GitHub aux segments semblables
+    Given Claims API 0.9 importée dans Microcks depuis le dépôt Azure DevOps « payments/order-api/order-api »
+    When payments-team liste les API de Microcks
+    Then payments-team voit ces API :
+      | API              | propriétaire  | modifiable | labels        |
+      | Order API 1.3    | payments-team | oui        | domain=orders |
+      | Shipping API 1.0 | shipping-team | non        | domain=orders |
+      | Payment API 2.1  | commune       | oui        |               |
+      | Claims API 0.9   | commune       | oui        |               |
