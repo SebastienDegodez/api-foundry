@@ -37,8 +37,13 @@ public final class IngestTracesHandler {
 
    public QueuedTraces handle(IngestTraces command) {
       TeamSpaceId teamSpace = teamSpaceOf(command.token());
+      if (!settings.receptionOf(teamSpace).receives()) {
+         throw new TrafficReceptionSwitchedOff(teamSpace);
+      }
       QueuedTraces traces = new QueuedTraces(teamSpace, new Spans(reader.spans(command.encoding(), command.payload())));
-      queue.offer(traces);
+      if (!queue.offer(traces)) {
+         throw new TrafficQueueFull();
+      }
       return traces;
    }
 

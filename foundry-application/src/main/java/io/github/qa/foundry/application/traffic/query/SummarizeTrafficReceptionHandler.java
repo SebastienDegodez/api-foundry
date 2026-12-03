@@ -12,7 +12,7 @@ import io.github.qa.foundry.domain.traffic.TrafficToken;
 /**
  * Handles {@link SummarizeTrafficReception}: this team space's reception report
  * over what its retention keeps, and how it reads its traffic; its token only
- * masked (E2.7, §11 Isolation).
+ * masked (E2.7, §11 Isolation); whether its reception is switched off (E2.5).
  */
 public final class SummarizeTrafficReceptionHandler {
    private final ExchangeLog log;
@@ -36,6 +36,6 @@ public final class SummarizeTrafficReceptionHandler {
       return new TrafficReceptionSummary(history.lastReceivedAt(), exchanges.count(), history.ignoredCount(),
             exchanges.incompleteCount(), tokens.tokenOf(query.teamSpaceId()).map(TrafficToken::masked),
             teamSettings.bodies().request().names(), teamSettings.bodies().response().names(),
-            teamSettings.retention().days(), false);
+            teamSettings.retention().days(), !settings.receptionOf(query.teamSpaceId()).receives());
    }
 }
