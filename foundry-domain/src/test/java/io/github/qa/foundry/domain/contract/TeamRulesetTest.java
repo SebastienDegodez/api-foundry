@@ -77,10 +77,10 @@ class TeamRulesetTest {
 
    @ParameterizedTest
    @CsvSource({"owasp, audit.naming, disabled, owasp", "security, audit.nameing, disabled, audit.nameing",
-         "security, audit.naming, off, off"})
+         "security, audit.naming, off, off", "'', security.authentication, error, security.authentication"})
    void anUnknownSetRuleOrSettingIsRefusedNamed(String set, String rule, String setting, String named) {
       AuditRulesInvalid refusal = assertThrows(AuditRulesInvalid.class,
-            () -> RuleChoices.of(List.of(set), Map.of(rule, setting)));
+            () -> RuleChoices.of(set.isEmpty() ? List.of() : List.of(set), Map.of(rule, setting)));
 
       assertEquals(named, refusal.entry());
    }

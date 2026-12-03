@@ -58,7 +58,8 @@ class FileSystemTeamAuditRulesTest {
    @ParameterizedTest
    @ValueSource(strings = {"", "[security]\n", "version: 0\n", "version: two\n", "version: 1.5\n", "sets: security\n",
          "sets: [{a: b}]\n", "levels: [audit.naming]\n", "levels: {audit.naming: [off]}\n",
-         "levels: {audit.naming: disabled\n"})
+         "levels: {audit.naming: disabled\n", "version: 4294967297\n", "version: 2\nversion: 3\n",
+         "levels:\n  audit.naming: disabled\n  audit.naming: warning\n"})
    void refusesAFileOfAnotherShape(String content) throws IOException {
       write(content);
 
@@ -71,6 +72,21 @@ class FileSystemTeamAuditRulesTest {
       Files.writeString(claims.resolve("audit.yaml"), "version: 2\n");
       Path rules = Files.createDirectories(directory.resolve("payments-team/.foundry/rules"));
       Files.createSymbolicLink(rules.resolve("audit.yaml"), claims.resolve("audit.yaml"));
+
+      assertThrows(AuditRulesNotReadable.class, () -> new FileSystemTeamAuditRules(directory).read(TEAM));
+   }
+
+   @Test
+   void refusesALinkToNothingRatherThanReadingItAsNoFile() throws IOException {
+      Path rules = Files.createDirectories(directory.resolve("payments-team/.foundry/rules"));
+      Files.createSymbolicLink(rules.resolve("audit.yaml"), rules.resolve("gone.yaml"));
+
+      assertThrows(AuditRulesNotReadable.class, () -> new FileSystemTeamAuditRules(directory).read(TEAM));
+   }
+
+   @Test
+   void refusesAFileThatCannotBeReadInsteadOfFailing() throws IOException {
+      Files.createDirectories(directory.resolve("payments-team/.foundry/rules/audit.yaml"));
 
       assertThrows(AuditRulesNotReadable.class, () -> new FileSystemTeamAuditRules(directory).read(TEAM));
    }

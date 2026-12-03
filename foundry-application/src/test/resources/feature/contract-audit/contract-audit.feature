@@ -132,3 +132,14 @@ Feature: Auditer son contrat
     When Inès tente l'audit des contrats de payments-team
     Then l'audit est refusé en nommant « audit.nameing »
     And l'audit de « microcks:Order API-1.3.yaml » est introuvable pour payments-team
+
+  @AC-03 @team-rules
+  Scenario: S15_La liste des audits nomme le jeu de règles qui les a produits, même après un changement des règles
+    Given Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent
+    And payments-team règle « audit.naming » en désactivée dans .foundry/rules/audit.yaml, version 2
+    And Inès lance l'audit des contrats de payments-team
+    When payments-team règle « audit.naming » en avertissement dans .foundry/rules/audit.yaml, version 3
+    Then la liste des contrats audités de payments-team nomme le jeu de règles « payments-team v2 » avec 1 règle désactivée
+    When payments-team règle « audit.nameing » en désactivée dans .foundry/rules/audit.yaml, version 4
+    Then la liste des contrats audités de payments-team nomme le jeu de règles « payments-team v2 » avec 1 règle désactivée
+    And la liste des contrats audités montre Order API 1.3 de Microcks avec 2 erreurs et 1 avertissement

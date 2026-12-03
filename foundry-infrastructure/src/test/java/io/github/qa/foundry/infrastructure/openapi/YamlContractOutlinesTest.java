@@ -136,17 +136,19 @@ class YamlContractOutlinesTest {
    }
 
    @Test
+   // GET /health declares itself public (security: []), the loopback server and
+   // the strings bounded by a pattern or only answered are no findings
    void readsWhatTheSecurityRulesNeedAndGivesOneFindingPerOwaspCategory() {
       ContractOutline outline = outlines.outline(read(CLAIMS_API));
       Ruleset security = Ruleset.of(new RuleIdentity("claims-team", 1), RuleChoices.of(List.of("security"), Map.of()));
 
       assertEquals(
-            List.of("API1:2023 GET /claims/{claimId} 20", "API1:2023 DELETE /claims/{claimId} 30",
-                  "API2:2023 GET /claims/{claimId} 20", "API3:2023 POST /claims 40",
-                  "API4:2023 POST /claims 47, #/components/schemas/Claim 73", "API5:2023 DELETE /claims/{claimId} 30",
-                  "API6:2023 DELETE /claims/{claimId} 30", "API6:2023 POST /claims 35",
-                  "API7:2023 callbackUrl POST /claims 43", "API8:2023 #/servers/0 7", "API9:2023 #/servers/0 7",
-                  "API10:2023 http://schemas.example.com/policy.yaml #/components/schemas/Claim 75"),
+            List.of("API1:2023 GET /claims/{claimId} 20", "API1:2023 DELETE /claims/{claimId} 29",
+                  "API2:2023 GET /claims/{claimId} 20", "API3:2023 POST /claims 43", "API4:2023 POST /claims 53",
+                  "API5:2023 DELETE /claims/{claimId} 29", "API6:2023 DELETE /claims/{claimId} 29",
+                  "API6:2023 POST /claims 36", "API7:2023 callbackUrl POST /claims 46", "API8:2023 #/servers/0 7",
+                  "API9:2023 #/servers/0 7",
+                  "API10:2023 HTTP://schemas.example.com/policy.yaml #/components/schemas/Claim 89"),
             security.audit(outline).findings().values().stream()
                   .filter(finding -> finding.citation().rule().family() == RuleFamily.SECURITY)
                   .map(YamlContractOutlinesTest::finding).toList());
@@ -157,6 +159,20 @@ class YamlContractOutlinesTest {
       ContractOutline outline = outlines.outline(read(CLAIMS_API));
 
       assertEquals(ApiIdentity.of("Claims API", "0.9"), outline.api());
+   }
+
+   @Test
+   void aPropertyOrAPathNamedExamplesIsStillCheckedForKeysWrittenTwice() {
+      String property = HEAD + "components:\n  schemas:\n    Box:\n      properties:\n        examples:\n"
+            + "          type: string\n          type: integer\n";
+      String path = HEAD + "paths:\n  /examples:\n    get: {}\n    get: {}\n";
+      String parameterExample = HEAD + "paths:\n  /boxes:\n    get:\n      parameters:\n        - name: q\n"
+            + "          in: query\n          examples:\n            two:\n              value: {a: 1, a: 2}\n"
+            + "      responses: {'200': {description: A}}\n";
+
+      assertEquals(List.of(Reason.DUPLICATE_KEY, Reason.DUPLICATE_KEY), List.of(reason(property), reason(path)));
+      assertEquals(List.of("GET /boxes"), outlines.outline(parameterExample).operations().values().stream()
+            .map(operation -> operation.location().site().name()).toList());
    }
 
    @ParameterizedTest

@@ -36,9 +36,4 @@ public enum RuleGroup {
       return name().toLowerCase(Locale.ROOT);
    }
 
-   /** Whether one of the rules of any group has this identifier. */
-   public static boolean known(String rule) {
-      return Arrays.stream(values()).flatMap(group -> group.rules().stream())
-            .anyMatch(candidate -> candidate.descriptor().identity().id().equals(rule));
-   }
 }

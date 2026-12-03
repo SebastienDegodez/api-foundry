@@ -2,6 +2,7 @@ package io.github.qa.foundry.application.feature.contractaudit;
 
 import io.github.qa.foundry.application.contract.port.AuditClock;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
+import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.teamcontext.api.AuditRuleChoices;
@@ -53,6 +54,7 @@ final class InMemorySources
          TeamAuditRules {
    static final Instant NOW = Instant.parse("2026-12-03T14:02:00Z");
    private static final String BROKEN = "openapi: 3.0.3 # broken";
+   private static final String TWICE = "openapi: 3.0.3 # a key written twice";
 
    private final Map<ApiIdentity, ContractDocument> imported = new LinkedHashMap<>();
    private final Map<ContractLocation, ContractDocument> files = new LinkedHashMap<>();
@@ -85,6 +87,11 @@ final class InMemorySources
    /** A contract whose outline fails with an unexpected error. */
    void importBroken(ApiIdentity api, String artifact) {
       imported.put(api, new ContractDocument(artifact, BROKEN));
+   }
+
+   /** A contract the outline refuses: a key written twice in one mapping. */
+   void importTwice(ApiIdentity api, String artifact) {
+      imported.put(api, new ContractDocument(artifact, TWICE));
    }
 
    /**
@@ -173,6 +180,9 @@ final class InMemorySources
 
    @Override
    public ContractOutline outline(String content) {
+      if (TWICE.equals(content)) {
+         throw new ContractNotReadable(ContractNotReadable.Reason.DUPLICATE_KEY);
+      }
       if (BROKEN.equals(content)) {
          throw new IllegalStateException("The outline of a broken contract fails");
       }

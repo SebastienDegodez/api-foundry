@@ -62,6 +62,16 @@ class SecurityRulesTest {
    }
 
    @Test
+   void anOperationDeclaredPublicWithItsOwnEmptySecurityIsNotAnAuthenticationFinding() {
+      ContractOutline contract = outline(
+            List.of(operation(GET_CLAIM, 8, Set.of(OperationTrait.UNSECURED, OperationTrait.PUBLIC), "200")), List.of(),
+            List.of(), List.of());
+
+      assertEquals(List.of(), found(SecurityRule.AUTHENTICATION, contract));
+      assertEquals(List.of(), found(SecurityRule.FORBIDDEN_RESPONSES, contract), "a public operation forbids nothing");
+   }
+
+   @Test
    void aSecuredOperationWithout403AndAStateChangeWithout429AreFound() {
       ContractOutline contract = outline(
             List.of(operation(GET_CLAIM, 8, Set.of(), "200", "404"),
@@ -97,17 +107,22 @@ class SecurityRulesTest {
 
    @Test
    void urlNamesAndPlainHttpReferencesAreNamed() {
-      ContractOutline contract = outline(List.of(), List.of(),
-            List.of(new Reference("http://schemas.example.com/claim.yaml", Location.of(CLAIM, 44)),
+      ContractOutline contract = outline(List.of(),
+            List.of(mark(MarkKind.INPUT_NAME, POST_CLAIMS, 22), mark(MarkKind.INPUT_NAME, POST_CLAIMS, 23),
+                  mark(MarkKind.INPUT_NAME, CLAIM, 52), mark(MarkKind.INPUT_NAME, CLAIM, 51),
+                  mark(MarkKind.INPUT_NAME, CLAIM, 53)),
+            List.of(new Reference("HTTP://schemas.example.com/claim.yaml", Location.of(CLAIM, 44)),
                   new Reference("https://schemas.example.com/claim.yaml", Location.of(CLAIM, 45)),
                   new Reference("#/components/schemas/Claim", Location.of(POST_CLAIMS, 24))),
             List.of(name("callbackUrl", POST_CLAIMS, 22), name("redirect_uri", POST_CLAIMS, 23),
                   name("callbackUrl", CLAIM, 50), name("urlencoded", CLAIM, 51), name("webhook", CLAIM, 52),
-                  name("claimId", CLAIM, 53)));
+                  name("claimId", CLAIM, 53), name("redirectUrl", CLAIM, 54)));
 
-      assertEquals(List.of("API7:2023 callbackUrl POST /claims 22", "API7:2023 redirect_uri POST /claims 23",
-            "API7:2023 webhook #/components/schemas/Claim 52"), found(SecurityRule.URL_INPUTS, contract));
-      assertEquals(List.of("API10:2023 http://schemas.example.com/claim.yaml #/components/schemas/Claim 44"),
+      assertEquals(
+            List.of("API7:2023 callbackUrl POST /claims 22", "API7:2023 redirect_uri POST /claims 23",
+                  "API7:2023 webhook #/components/schemas/Claim 52"),
+            found(SecurityRule.URL_INPUTS, contract), "redirectUrl is not taken by a request");
+      assertEquals(List.of("API10:2023 HTTP://schemas.example.com/claim.yaml #/components/schemas/Claim 44"),
             found(SecurityRule.REMOTE_REFERENCES, contract));
    }
 
@@ -119,9 +134,15 @@ class SecurityRulesTest {
    }
 
    @Test
-   void everySecurityRuleIsAKnownRuleOfTheCatalogue() {
+   void everySecurityRuleIsHeldOnlyOnceTheSecuritySetIsOn() {
+      RuleGroups foundry = new RuleGroups(EnumSet.of(RuleGroup.FOUNDRY));
+      RuleGroups security = new RuleGroups(EnumSet.allOf(RuleGroup.class));
+
+      assertEquals(List.of(false, true),
+            List.of(foundry.hold("security.authentication"), security.hold("security.authentication")));
       assertEquals(EnumSet.allOf(SecurityRule.class).size(), Arrays.stream(SecurityRule.values())
-            .filter(rule -> RuleGroup.known(rule.descriptor().identity().id())).count());
+            .filter(rule -> security.hold(rule.descriptor().identity().id())).count());
+      assertEquals(true, foundry.hold("audit.naming"));
    }
 
    private static List<String> found(AuditRule rule, ContractOutline contract) {

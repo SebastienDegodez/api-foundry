@@ -67,6 +67,10 @@ public final class YamlContractOutlines implements ContractOutlines {
    private static final Set<String> METHODS = Set.of("get", "put", "post", "delete", "options", "head", "patch",
          "trace");
    private static final Set<String> CHANGES_STATE = Set.of("post", "put", "patch", "delete");
+   private static final Set<String> LOOPBACK = Set.of("localhost", "127.0.0.1", "[::1]");
+   private static final Set<String> REQUEST_PARTS = Set.of("parameters", "requestBody");
+   private static final Set<String> REQUEST_COMPONENTS = Set.of("parameters", "requestBodies");
+   private static final String PLAIN_HTTP = "http://";
    private static final int CODE_POINT_LIMIT = 8 * 1024 * 1024;
    private static final int ALIAS_LIMIT = 10;
    private static final int EXHAUSTED = 0;
@@ -211,7 +215,7 @@ public final class YamlContractOutlines implements ContractOutlines {
 
       private void visitMapping(MappingNode mapping, List<String> path) {
          enter(mapping);
-         requireUniqueKeys(mapping, path);
+         requireUniqueKeys(mapping);
          parameter(mapping, path);
          operation(mapping, path);
          schema(mapping, path);
@@ -241,14 +245,11 @@ public final class YamlContractOutlines implements ContractOutlines {
       }
 
       /**
-       * {@code post:} written twice in one path item would be outlined twice. Under
-       * {@code example} or {@code examples}, a mapping is a payload, which may
-       * legally repeat a key: it is not checked.
+       * {@code post:} written twice in one path item would be outlined twice. An
+       * example's payload, which may legally repeat a key, is never walked
+       * ({@link #example}), so never checked.
        */
-      private static void requireUniqueKeys(MappingNode mapping, List<String> path) {
-         if (path.contains("example") || path.contains("examples")) {
-            return;
-         }
+      private static void requireUniqueKeys(MappingNode mapping) {
          Set<String> keys = new HashSet<>();
          mapping.getValue().stream().map(NodeTuple::getKeyNode).flatMap(key -> scalar(key).stream())
                .filter(key -> !keys.add(key)).findFirst().ifPresent(duplicated -> {
@@ -258,15 +259,16 @@ public final class YamlContractOutlines implements ContractOutlines {
 
       /**
        * What the security rules read of a schema (E1.18): it accepts any extra
-       * property, or it is a string without {@code maxLength}, {@code enum},
-       * {@code const} nor {@code format}, or an array without {@code maxItems}.
+       * property, or a request takes it as a string without {@code maxLength},
+       * {@code enum}, {@code const}, {@code format} nor {@code pattern}, or as an
+       * array without {@code maxItems}.
        */
       private void schema(MappingNode mapping, List<String> path) {
          site(path).ifPresent(site -> {
             if (scalar(value(mapping, "additionalProperties")).filter("true"::equals).isPresent()) {
                marks.add(new ContractMark(MarkKind.OPEN_SCHEMA, Location.of(site, line(mapping))));
             }
-            if (unbounded(mapping)) {
+            if (request(path) && unbounded(mapping)) {
                marks.add(new ContractMark(MarkKind.UNBOUNDED_SCHEMA, Location.of(site, line(mapping))));
             }
          });
@@ -274,15 +276,16 @@ public final class YamlContractOutlines implements ContractOutlines {
 
       private static boolean unbounded(MappingNode mapping) {
          Optional<String> type = scalar(value(mapping, "type"));
-         boolean string = type.filter("string"::equals).isPresent()
-               && Stream.of("maxLength", "enum", "const", "format").allMatch(key -> value(mapping, key) == null);
+         boolean string = type.filter("string"::equals).isPresent() && Stream
+               .of("maxLength", "enum", "const", "format", "pattern").allMatch(key -> value(mapping, key) == null);
          boolean array = type.filter("array"::equals).isPresent() && value(mapping, "maxItems") == null;
          return string || array;
       }
 
       /**
        * The servers of the document (E1.18): one reached over plain {@code http://},
-       * one without description.
+       * whatever its case, beyond the loopback host (a local development server never
+       * crosses a network), one without description.
        */
       void servers() {
          Optional<Node> declared = Optional.ofNullable(value(root, "servers"));
@@ -295,8 +298,8 @@ public final class YamlContractOutlines implements ContractOutlines {
 
       private void server(Node item, Location location) {
          Optional<MappingNode> server = mapping(item);
-         if (server.flatMap(node -> scalar(value(node, "url")))
-               .filter(url -> url.toLowerCase(Locale.ROOT).startsWith("http://")).isPresent()) {
+         if (server.flatMap(node -> scalar(value(node, "url"))).map(url -> url.toLowerCase(Locale.ROOT))
+               .filter(url -> url.startsWith(PLAIN_HTTP)).filter(url -> !LOOPBACK.contains(host(url))).isPresent()) {
             marks.add(new ContractMark(MarkKind.PLAIN_HTTP_SERVER, location));
          }
          if (server.flatMap(node -> scalar(value(node, "description"))).filter(text -> !text.isBlank()).isEmpty()) {
@@ -304,8 +307,31 @@ public final class YamlContractOutlines implements ContractOutlines {
          }
       }
 
+      /**
+       * {@code localhost} of {@code http://localhost:8080/api}, {@code [::1]} of
+       * {@code http://[::1]/}.
+       */
+      private static String host(String url) {
+         String authority = url.substring(PLAIN_HTTP.length()).split("[/?#]", 2)[0];
+         String host = authority.substring(authority.lastIndexOf('@') + 1);
+         return host.startsWith("[") ? host.substring(0, host.indexOf(']') + 1) : host.split(":", 2)[0];
+      }
+
+      /**
+       * A node a request takes: a parameter or a request body, of an operation, of a
+       * path, or among the components.
+       */
+      private static boolean request(List<String> path) {
+         boolean operationPart = path.size() >= 4 && "paths".equals(path.get(0)) && METHODS.contains(path.get(2))
+               && REQUEST_PARTS.contains(path.get(3));
+         boolean pathParameter = path.size() >= 3 && "paths".equals(path.get(0)) && "parameters".equals(path.get(2));
+         boolean component = path.size() >= 2 && "components".equals(path.get(0))
+               && REQUEST_COMPONENTS.contains(path.get(1));
+         return operationPart || pathParameter || component;
+      }
+
       private void entry(NodeTuple tuple, String key, List<String> path, List<String> inner) {
-         if (example(key, path)) {
+         if (example(tuple, key, path)) {
             return;
          }
          if ("$ref".equals(key)) {
@@ -321,7 +347,7 @@ public final class YamlContractOutlines implements ContractOutlines {
 
       private void properties(Node node, List<String> path) {
          site(path).ifPresent(site -> mapping(node).ifPresent(properties -> properties.getValue()
-               .forEach(property -> name(text(property.getKeyNode()), site, property.getKeyNode()))));
+               .forEach(property -> name(text(property.getKeyNode()), site, property.getKeyNode(), request(path)))));
       }
 
       private void parameter(MappingNode mapping, List<String> path) {
@@ -330,12 +356,18 @@ public final class YamlContractOutlines implements ContractOutlines {
          if (place.isEmpty() || place.get().equalsIgnoreCase("header") || scalar(name).isEmpty()) {
             return;
          }
-         site(path).ifPresent(site -> name(text(name), site, name));
+         site(path).ifPresent(site -> name(text(name), site, name, true));
       }
 
-      private void name(String spelling, Site site, Node node) {
-         if (!spelling.isBlank()) {
-            names.add(new PropertyName(spelling, Location.of(site, line(node))));
+      /** A name, and where a request takes it as an input (E1.18). */
+      private void name(String spelling, Site site, Node node, boolean input) {
+         if (spelling.isBlank()) {
+            return;
+         }
+         Location location = Location.of(site, line(node));
+         names.add(new PropertyName(spelling, location));
+         if (input) {
+            marks.add(new ContractMark(MarkKind.INPUT_NAME, location));
          }
       }
 
@@ -353,14 +385,19 @@ public final class YamlContractOutlines implements ContractOutlines {
       /**
        * What the security rules read of an operation (E1.18): no security requirement
        * applies to it (its own {@code security}, else the document's; none, an empty
-       * list or an empty requirement {@code {}}), a path parameter of type integer, a
+       * list or an empty requirement {@code {}}), it declares itself public on
+       * purpose (its own {@code security: []}), a path parameter of type integer, a
        * method that changes state.
        */
       private OperationTraits traits(MappingNode operation, List<String> path) {
          Set<OperationTrait> traits = EnumSet.noneOf(OperationTrait.class);
-         Node security = Optional.ofNullable(value(operation, "security")).orElseGet(() -> value(root, "security"));
+         Node own = value(operation, "security");
+         Node security = Optional.ofNullable(own).orElseGet(() -> value(root, "security"));
          if (unsecured(security)) {
             traits.add(OperationTrait.UNSECURED);
+         }
+         if (own instanceof SequenceNode list && list.getValue().isEmpty()) {
+            traits.add(OperationTrait.PUBLIC);
          }
          if (Stream.of(operation, pathItem(path.get(1))).anyMatch(Walk::numericIdentifier)) {
             traits.add(OperationTrait.NUMERIC_IDENTIFIER);
@@ -439,9 +476,17 @@ public final class YamlContractOutlines implements ContractOutlines {
          return Site.operation(new OperationKey(method.toUpperCase(Locale.ROOT) + " " + pathTemplate));
       }
 
-      /** An example is data, never part of the contract's vocabulary. */
-      private static boolean example(String key, List<String> path) {
-         return "example".equals(key)
+      /**
+       * An example is data, never part of the contract's vocabulary nor of its
+       * structure: the {@code example} of a schema, parameter or media type, the list
+       * {@code examples} of a schema, the {@code value} of an Example object. A
+       * property named {@code example} or {@code examples} is not one.
+       */
+      private static boolean example(NodeTuple tuple, String key, List<String> path) {
+         if (!path.isEmpty() && "properties".equals(path.get(path.size() - 1))) {
+            return false;
+         }
+         return "example".equals(key) || ("examples".equals(key) && tuple.getValueNode() instanceof SequenceNode)
                || ("value".equals(key) && path.size() >= 2 && "examples".equals(path.get(path.size() - 2)));
       }
 

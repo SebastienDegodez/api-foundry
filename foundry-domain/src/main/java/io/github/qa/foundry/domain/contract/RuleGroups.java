@@ -17,4 +17,9 @@ public record RuleGroups(Set<RuleGroup> values) {
    public List<AuditRule> rules() {
       return EnumSet.copyOf(values).stream().flatMap(group -> group.rules().stream()).toList();
    }
+
+   /** Whether one of its rules has this identifier ({@code audit.naming}). */
+   public boolean hold(String rule) {
+      return rules().stream().anyMatch(candidate -> candidate.descriptor().identity().id().equals(rule));
+   }
 }

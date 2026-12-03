@@ -21,11 +21,16 @@ public enum SecurityRule implements AuditRule {
          return each(operations(contract, OperationTrait.NUMERIC_IDENTIFIER));
       }
    },
-   /** API2: an operation no security requirement applies to. */
+   /**
+    * API2: an operation no security requirement applies to, unless it declares
+    * itself public with its own {@code security: []}.
+    */
    AUTHENTICATION(OwaspCategory.API2, RuleLevel.ERROR) {
       @Override
       public List<Observation> observe(ContractOutline contract) {
-         return each(operations(contract, OperationTrait.UNSECURED));
+         return each(contract.operations().values().stream()
+               .filter(operation -> operation.has(OperationTrait.UNSECURED))
+               .filter(operation -> !operation.has(OperationTrait.PUBLIC)).map(OperationOutline::location).toList());
       }
    },
    /** API3: a schema that accepts any extra property. */
@@ -35,7 +40,7 @@ public enum SecurityRule implements AuditRule {
          return each(contract.marked(MarkKind.OPEN_SCHEMA));
       }
    },
-   /** API4: strings and arrays without upper bound, as one finding. */
+   /** API4: strings and arrays a request takes without bound, as one finding. */
    UNBOUNDED_INPUTS(OwaspCategory.API4, RuleLevel.WARNING) {
       @Override
       public List<Observation> observe(ContractOutline contract) {
@@ -63,11 +68,17 @@ public enum SecurityRule implements AuditRule {
                .filter(operation -> !operation.responses().declare("429")).map(OperationOutline::location).toList());
       }
    },
-   /** API7: a name that takes a URL the server may fetch, at its first use. */
+   /**
+    * API7: a name a request takes whose value is a URL the server may fetch, at
+    * its first use as an input.
+    */
    URL_INPUTS(OwaspCategory.API7, RuleLevel.WARNING) {
       @Override
       public List<Observation> observe(ContractOutline contract) {
-         return contract.names().firstUses().stream().filter(SecurityRule::takesUrl)
+         Set<Location> inputs = Set.copyOf(contract.marked(MarkKind.INPUT_NAME));
+         return new PropertyNames(
+               contract.names().values().stream().filter(name -> inputs.contains(name.location())).toList()).firstUses()
+               .stream().filter(SecurityRule::takesUrl)
                .map(name -> observation(Stream.of(name.spelling()), List.of(name.location()))).toList();
       }
    },
@@ -89,7 +100,8 @@ public enum SecurityRule implements AuditRule {
    REMOTE_REFERENCES(OwaspCategory.API10, RuleLevel.WARNING) {
       @Override
       public List<Observation> observe(ContractOutline contract) {
-         return contract.references().written().stream().filter(reference -> reference.target().startsWith(PLAIN_HTTP))
+         return contract.references().written().stream()
+               .filter(reference -> reference.target().toLowerCase(Locale.ROOT).startsWith(PLAIN_HTTP))
                .map(reference -> observation(Stream.of(reference.target()), List.of(reference.location()))).toList();
       }
    };

@@ -7,8 +7,8 @@ servers:
   - url: http://claims.example.com
   - url: https://claims.example.com
     description: production
-security:
-  - bearer: []
+  - url: HTTP://localhost:8080
+    description: local development
 paths:
   /claims/{claimId}:
     parameters:
@@ -18,7 +18,6 @@ paths:
         schema:
           type: integer
     get:
-      security: []
       responses:
         "200":
           description: Claim
@@ -28,11 +27,15 @@ paths:
                 $ref: '#/components/schemas/Claim'
               example: {claimId: 1, claimId: 2}
     delete:
+      security:
+        - bearer: []
       responses:
         "204":
           description: Deleted
   /claims:
     post:
+      security:
+        - bearer: []
       requestBody:
         content:
           application/json:
@@ -43,6 +46,9 @@ paths:
                 callbackUrl:
                   type: string
                   format: uri
+                reference:
+                  type: string
+                  pattern: '^C-[0-9]{4}$'
                 tags:
                   type: array
                   items:
@@ -58,6 +64,12 @@ paths:
                   value: {claimId: 7, claimId: 8}
         "403":
           description: Forbidden
+  /health:
+    get:
+      security: []
+      responses:
+        "200":
+          description: Up
 components:
   securitySchemes:
     bearer:
@@ -71,7 +83,9 @@ components:
           type: integer
         note:
           type: string
+        documentUrl:
+          type: string
         policy:
-          $ref: 'http://schemas.example.com/policy.yaml'
+          $ref: 'HTTP://schemas.example.com/policy.yaml'
       examples:
         - {claimId: 3, claimId: 4}

@@ -2,6 +2,7 @@ package io.github.qa.foundry.app.audit;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
@@ -85,11 +86,16 @@ class TeamAuditRulesApiIT {
    void aMisspeltRuleRefusesTheAuditAndNamesTheEntry() {
       given().header(TEAM_SPACE, "odd-rules-team").post("/api/audits").then().statusCode(422)
             .body("reason", equalTo("AuditRulesInvalid"))
-            .body("message", equalTo("unknown set, rule or level audit.nameing in .foundry/rules/audit.yaml:"
-                  + " the sets are security, the levels error, warning and disabled"));
+            .body("message", equalTo(
+                  "unknown set, rule or level audit.nameing in .foundry/rules/audit.yaml, or a rule of a set not turned on:"
+                        + " the sets are security, the levels error, warning and disabled"));
       given().header(TEAM_SPACE, "odd-rules-team").header("Accept-Language", "fr").get("/api/audits/rules").then()
-            .statusCode(422).body("message", equalTo("jeu, règle ou niveau audit.nameing inconnu dans"
-                  + " .foundry/rules/audit.yaml : le jeu est security, les niveaux error, warning et disabled"));
+            .statusCode(422).body("message",
+                  equalTo("jeu, règle ou niveau audit.nameing inconnu dans"
+                        + " .foundry/rules/audit.yaml, ou règle d'un jeu non activé : le jeu est security, les niveaux"
+                        + " error, warning et disabled"));
+      given().header(TEAM_SPACE, "odd-rules-team").get("/api/audits").then().statusCode(200)
+            .body("ruleset", equalTo("")).body("contracts", empty());
    }
 
    private static JsonPath audit(String team) {

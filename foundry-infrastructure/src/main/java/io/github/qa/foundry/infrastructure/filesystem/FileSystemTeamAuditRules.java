@@ -1,6 +1,7 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
 import com.fasterxml.jackson.core.JacksonException;
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -9,8 +10,8 @@ import io.github.qa.foundry.application.teamcontext.api.AuditRulesNotReadable;
 import io.github.qa.foundry.application.teamcontext.port.TeamAuditRules;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,16 +34,18 @@ import java.util.stream.StreamSupport;
  *
  * Anti-Corruption Layer: no YAML or file-system type leaves it. No file reads
  * as none. A file whose real path leaves its team space's folder (a symbolic
- * link, §11 Isolation), an empty file, or a file of another shape (not a
- * mapping, a version that is not a whole number from 1, sets that are not a
- * list of names, levels that are not a mapping of names) is refused with
- * {@link AuditRulesNotReadable}. What the names mean is Contract governance's
- * business.
+ * link, §11 Isolation), a symbolic link to nothing, a file that cannot be read,
+ * an empty file, or a file of another shape (not a mapping, a key written
+ * twice, a version that is not a whole number from 1 within an {@code int},
+ * sets that are not a list of names, levels that are not a mapping of names) is
+ * refused with {@link AuditRulesNotReadable}. What the names mean is Contract
+ * governance's business.
  */
 public final class FileSystemTeamAuditRules implements TeamAuditRules {
    private static final String RULES_FILE = ".foundry/rules/audit.yaml";
 
-   private final ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
+   private final ObjectMapper yaml = new ObjectMapper(new YAMLFactory())
+         .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
    private final Path directory;
 
    public FileSystemTeamAuditRules(Path directory) {
@@ -53,7 +56,7 @@ public final class FileSystemTeamAuditRules implements TeamAuditRules {
    public Optional<AuditRuleChoices> read(TeamSpaceId teamSpaceId) {
       Path teamSpace = directory.resolve(teamSpaceId.value());
       Path file = teamSpace.resolve(RULES_FILE);
-      if (!Files.exists(file)) {
+      if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
          return Optional.empty();
       }
       JsonNode rules = read(teamSpace, file);
@@ -68,7 +71,7 @@ public final class FileSystemTeamAuditRules implements TeamAuditRules {
       if (version.isMissingNode()) {
          return 1;
       }
-      if (!version.canConvertToExactIntegral() || !version.isNumber() || version.asInt() < 1) {
+      if (!version.isIntegralNumber() || !version.canConvertToInt() || version.asInt() < 1) {
          throw new AuditRulesNotReadable();
       }
       return version.asInt();
@@ -112,7 +115,7 @@ public final class FileSystemTeamAuditRules implements TeamAuditRules {
       } catch (JacksonException notYaml) {
          throw new AuditRulesNotReadable();
       } catch (IOException unreadable) {
-         throw new UncheckedIOException(unreadable);
+         throw new AuditRulesNotReadable();
       }
    }
 }

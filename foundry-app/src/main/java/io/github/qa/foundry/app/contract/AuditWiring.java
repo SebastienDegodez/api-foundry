@@ -79,8 +79,8 @@ public class AuditWiring {
 
    @Produces
    @Singleton
-   ListContractAuditsHandler listContractAudits(ContractAudits audits, TeamRulesets rulesets) {
-      return new ListContractAuditsHandler(audits, rulesets);
+   ListContractAuditsHandler listContractAudits(ContractAudits audits) {
+      return new ListContractAuditsHandler(audits);
    }
 
    @Produces

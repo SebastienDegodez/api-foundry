@@ -86,7 +86,7 @@ public class ContractAuditSteps {
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(new ListTeamContractsHandler(sources,
          new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
          sources, rulesets, sources, sources);
-   private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(sources, rulesets);
+   private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(sources);
    private final ListAuditRulesHandler listAuditRules = new ListAuditRulesHandler(rulesets);
    private final Map<TeamSpaceId, AuditOverview> runs = new HashMap<>();
    private RuntimeException refusal;
@@ -333,6 +333,15 @@ public class ContractAuditSteps {
    public void theAuditCountsTheDisabledRules(int count) {
       assertEquals(count, lastRun.disabledRules().size());
       assertEquals(count, listContractAudits.handle(new ListContractAudits(PAYMENTS_TEAM)).disabledRules().size());
+   }
+
+   @Then("la liste des contrats audités de payments-team nomme le jeu de règles « {}» avec {int} règle(s) désactivée(s)")
+   public void theListNamesTheRulesetOfItsAudits(String ruleset, int disabled) {
+      AuditOverview listed = listContractAudits.handle(new ListContractAudits(PAYMENTS_TEAM));
+      assertEquals(ruleset.strip(), listed.ruleset());
+      assertEquals(disabled, listed.disabledRules().size());
+      assertEquals(List.of(ruleset.strip()),
+            listed.contracts().stream().map(AuditOverview.AuditSummary::ruleset).distinct().toList());
    }
 
    @Then("l'audit est refusé en nommant « {}»")

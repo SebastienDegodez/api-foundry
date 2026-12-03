@@ -2,6 +2,7 @@ package io.github.qa.foundry.application.contract.command;
 
 import io.github.qa.foundry.application.contract.port.AuditClock;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
+import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
 import io.github.qa.foundry.application.contract.query.AuditOverview;
 import io.github.qa.foundry.application.contract.query.TeamRulesets;
@@ -57,7 +58,7 @@ public final class AuditContractsHandler {
             .flatMap(contract -> audited(contract, ruleset, now, unreadable).stream()).toList();
       answered(contracts).forEach(source -> audits.replace(command.teamSpaceId(), source,
             audited.stream().filter(audit -> audit.source() == source).toList()));
-      return AuditOverview.of(ruleset, audits.of(command.teamSpaceId()), contracts.unreached(), unreadable);
+      return AuditOverview.of(audits.of(command.teamSpaceId()), contracts.unreached(), unreadable);
    }
 
    /**
@@ -70,21 +71,42 @@ public final class AuditContractsHandler {
    }
 
    /**
-    * One contract that cannot be audited, whatever the reason, is left out: it
-    * never stops the audit of the others, and it never vanishes silently.
+    * One contract that cannot be audited, whatever the reason, its origin
+    * included, is left out: it never stops the audit of the others, and it never
+    * vanishes silently. The log names its key and why, never what the parser
+    * quoted of its content.
     */
    private Optional<ContractAudited> audited(TeamContract contract, Ruleset ruleset, Instant now,
          List<String> unreadable) {
-      ContractOrigin origin = new ContractOrigin(SourceKind.named(contract.source()), contract.artifact());
+      String key = contract.source() + ":" + contract.artifact();
       try {
+         ContractOrigin origin = new ContractOrigin(SourceKind.named(contract.source()), contract.artifact());
          ContractOutline outline = outlines.outline(contract.content());
          return Optional.of(new ContractAudited(
                new ContractAudit(new AuditedContract(outline.api(), origin), ruleset.audit(outline)), now));
       } catch (RuntimeException failed) {
-         LOG.log(System.Logger.Level.WARNING, "Left the contract {0} out of the audit: {1}", origin.key(),
-               failed.getMessage());
-         unreadable.add(origin.key());
+         LOG.log(System.Logger.Level.WARNING, "Left the contract {0} out of the audit: {1}", printable(key),
+               why(failed));
+         unreadable.add(key);
          return Optional.empty();
       }
+   }
+
+   /**
+    * {@code DUPLICATE_KEY} for a refused contract, the failure's class otherwise.
+    */
+   private static String why(RuntimeException failed) {
+      if (failed instanceof ContractNotReadable refused) {
+         return refused.reason().name();
+      }
+      return failed.getClass().getSimpleName();
+   }
+
+   /** A key with its line breaks and other control characters escaped. */
+   private static String printable(String key) {
+      StringBuilder printable = new StringBuilder();
+      key.codePoints().forEach(character -> printable.append(
+            Character.isISOControl(character) ? String.format("\\u%04x", character) : Character.toString(character)));
+      return printable.toString();
    }
 }
