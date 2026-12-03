@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { correctedFileName, correctionPath, correctionPullRequestPath, fixSummary, hunkLine, hunks, proposedBy, reason }
-  from './correction.js';
+import { changedField, compatibilityChange, correctedFileName, correctionPath, correctionPullRequestPath, fixSummary,
+  hunkLine, hunks, proposedBy, reason, suggestedVersion } from './correction.js';
 
 const label = (key, ...values) => `${key}${values.length ? `(${values.join(',')})` : ''}`;
 const unchanged = text => ({ kind: 'UNCHANGED', text });
@@ -59,10 +59,57 @@ describe('the corrected version of an audited contract', () => {
     expect(fixSummary(label, preview)).toBe('ui.correction.propose.detail(2,4)');
     expect(fixSummary(label, null)).toBe('ui.correction.propose.pending');
     expect(proposedBy(preview)).toBe('audit.references v1 · audit.error-responses v1');
+    expect(proposedBy({ ...preview, compatibility: { algorithm: 'diff.classifier v1' } }))
+      .toBe('audit.references v1 · audit.error-responses v1 · diff.classifier v1');
   });
 
   it('downloads the corrected contract under its own file name', () => {
     expect(correctedFileName('contracts/order-api/openapi.yaml')).toBe('openapi.yaml');
     expect(correctedFileName('Order API-1.3.yaml')).toBe('Order API-1.3.yaml');
+  });
+
+  // E1.14: each change classified by diff.classifier v1, as a person reads it
+  it('says what each change of compatibility changes, where, and its verdict', () => {
+    const paid = { operation: 'GET /orders/{orderId}', part: '200', location: ['body', 'status'], kind: 'enum-value',
+      value: 'PAID', sign: 'removed', verdict: 'breaking' };
+    expect(compatibilityChange(label, paid)).toEqual({
+      text: 'ui.compatibility.change.enum-value.removed(PAID,status,200)',
+      where: 'GET /orders/{orderId} · ui.compatibility.response(200)',
+      verdict: 'breaking',
+      label: 'ui.compatibility.verdict.breaking',
+    });
+    const response = { operation: 'POST /orders', part: '400', location: [], kind: 'response', value: '',
+      sign: 'added', verdict: 'risky' };
+    expect(compatibilityChange(label, response).where).toBe('POST /orders');
+    const operation = { ...response, part: '', kind: 'operation', sign: 'removed' };
+    expect(compatibilityChange(label, operation).where).toBe('POST /orders');
+    const email = { ...paid, part: 'request', location: ['body', 'customer', 'email'], kind: 'required' };
+    expect(compatibilityChange(label, email).where).toBe('GET /orders/{orderId} · ui.compatibility.request');
+  });
+
+  it('names the field of a body, a parameter and a header', () => {
+    expect(changedField(label, ['body', 'lines', '[]', 'sku'])).toBe('lines[].sku');
+    expect(changedField(label, ['body'])).toBe('body');
+    expect(changedField(label, ['query', 'limit'])).toBe('ui.compatibility.parameter(limit,query)');
+    expect(changedField(label, ['header', 'X-Count'])).toBe('ui.compatibility.header(X-Count)');
+    expect(changedField(label, [])).toBe('');
+    expect(changedField(label, ['body', 'payment', '[oneOf]', 'Paypal', 'email'])).toBe('payment(Paypal).email');
+    expect(changedField(label, ['body', '[anyOf]', '#1'])).toBe('(#1)');
+  });
+
+  it('names an alternative by the field that offers it', () => {
+    const paypal = { operation: 'POST /orders', part: 'request', location: ['body', 'payment', '[oneOf]', 'Paypal'],
+      kind: 'alternative', value: 'Paypal', sign: 'added', verdict: 'compatible' };
+    expect(compatibilityChange(label, paypal).text)
+      .toBe('ui.compatibility.change.alternative.added(Paypal,payment,request)');
+  });
+
+  it('suggests the next version, or says the current one is not numbered', () => {
+    expect(suggestedVersion(label, { currentVersion: '1.3.0', suggestedVersion: '2.0.0' }))
+      .toBe('ui.compatibility.version(1.3.0,2.0.0)');
+    expect(suggestedVersion(label, { currentVersion: 'v1', suggestedVersion: '' }))
+      .toBe('ui.compatibility.noVersion(v1)');
+    expect(suggestedVersion(label, { compatibility: 'unavailable', currentVersion: '', suggestedVersion: '' }))
+      .toBe('ui.compatibility.unavailable');
   });
 });

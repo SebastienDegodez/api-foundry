@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
@@ -18,7 +19,8 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * corrected contract would open, its file, diff, why each change, title and
  * body, and whether it can be delivered: only a contract of the team's
  * repository that the team space allows, with at least one finding corrected
- * (E2.4, §11 Isolation). Nothing is written.
+ * (E2.4, §11 Isolation); and its compatibility with the current contract, by
+ * {@code diff.classifier v1} (E1.14). Nothing is written.
  */
 public final class PreviewContractCorrectionHandler {
    private static final Target NO_TARGET = new Target("", "", "");
@@ -26,9 +28,9 @@ public final class PreviewContractCorrectionHandler {
    private final ContractCorrections corrections;
    private final RepositoryAccess access;
 
-   public PreviewContractCorrectionHandler(CorrectContractHandler correct, RepositoryAccess access,
-         PullRequestLanguages languages, ContractCorrectionWording wording) {
-      this.corrections = new ContractCorrections(correct, languages, wording);
+   public PreviewContractCorrectionHandler(CorrectContractHandler correct, ClassifyCompatibilityHandler classify,
+         RepositoryAccess access, PullRequestLanguages languages, ContractCorrectionWording wording) {
+      this.corrections = new ContractCorrections(correct, classify, languages, wording);
       this.access = access;
    }
 
@@ -45,7 +47,7 @@ public final class PreviewContractCorrectionHandler {
                   .toList(),
             correction.corrections(), correction.corrected(), prepared.description().title().value(),
             prepared.description().body().value(), correction.revised(),
-            ContractCorrections.digest(correction.revised()));
+            ContractCorrections.digest(correction.revised()), prepared.compatibility());
    }
 
    private boolean deliverable(TeamSpaceId teamSpaceId, ContractCorrection correction) {

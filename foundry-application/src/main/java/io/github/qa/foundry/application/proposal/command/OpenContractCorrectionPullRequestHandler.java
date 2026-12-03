@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.command;
 
+import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
@@ -30,9 +31,10 @@ public final class OpenContractCorrectionPullRequestHandler {
    private final RepositoryAccess access;
    private final PullRequestForge forge;
 
-   public OpenContractCorrectionPullRequestHandler(CorrectContractHandler correct, RepositoryAccess access,
-         PullRequestLanguages languages, ContractCorrectionWording wording, PullRequestForge forge) {
-      this.corrections = new ContractCorrections(correct, languages, wording);
+   public OpenContractCorrectionPullRequestHandler(CorrectContractHandler correct,
+         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
+         ContractCorrectionWording wording, PullRequestForge forge) {
+      this.corrections = new ContractCorrections(correct, classify, languages, wording);
       this.access = access;
       this.forge = forge;
    }

@@ -76,6 +76,13 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator("#correction-not-deliverable")).containsText("This contract was read in Microcks");
          assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")))
                .hasCount(0);
+         // E1.14: the shipping address now resolves to a shape its consumers never
+         // saw: a warning to check them, with the next minor version
+         assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
+         assertThat(page.locator("#compatibility-alert"))
+               .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
+         assertThat(page.locator("#compatibility-changes li .message").first()).hasText(
+               "shippingAddress now resolved (#/components/schemas/Adress named nothing): check its consumers");
          assertThat(page.locator("#correction-title"))
                .hasValue("foundry: fix the audit findings of Order API-1.3.yaml");
          screenshot(page, "audit-correction-preview");
@@ -104,6 +111,11 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator(".added-count")).hasText("+12");
          assertThat(page.locator(".removed-count")).hasText("−0");
          assertThat(page.locator("#correction-not-deliverable")).hasCount(0);
+         // E1.14: six responses 400 the clients do not know yet: a warning, with
+         // the next minor version
+         assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
+         assertThat(page.locator("#compatibility-alert"))
+               .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")).click();
 
          assertThat(page.locator(".opened a")).hasText("https://github.com/payments/order-api/pull/44");

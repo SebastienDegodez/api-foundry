@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.port;
 
+import io.github.qa.foundry.application.contract.api.ContractCompatibility;
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.domain.shared.Language;
 
@@ -14,7 +15,8 @@ public interface ContractCorrectionWording {
    /**
     * Each change explained finding by finding (its line, the rule's message, the
     * rule and its version, what changed), then the findings left as they are and
-    * why, then who asked for it.
+    * why, then the compatibility of the corrected contract and its suggested
+    * version (E1.14), then who asked for it.
     */
-   String body(Language language, String author, ContractCorrection correction);
+   String body(Language language, String author, ContractCorrection correction, ContractCompatibility compatibility);
 }

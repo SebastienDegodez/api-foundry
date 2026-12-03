@@ -19,6 +19,8 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
+import io.github.qa.foundry.application.contract.api.ContractCompatibility;
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.application.contract.api.ContractNoLongerFound;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
@@ -105,10 +107,11 @@ public class ContractCorrectionSteps {
                sources, declaredFiles, new RepositoryDeclaration(sources), sources),
          sources, sources);
    private final ContractCorrectionWording wording = new PlainWording();
+   private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
-         new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording);
+         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording);
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
+         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
 
    private String original;
    private ContractCorrectionPreview previewed;
@@ -396,7 +399,8 @@ public class ContractCorrectionSteps {
       }
 
       @Override
-      public String body(Language language, String author, ContractCorrection correction) {
+      public String body(Language language, String author, ContractCorrection correction,
+            ContractCompatibility compatibility) {
          return correction.corrected() + " findings corrected for " + author;
       }
    }

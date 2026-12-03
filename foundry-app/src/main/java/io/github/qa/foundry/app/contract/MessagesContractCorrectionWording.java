@@ -1,6 +1,7 @@
 package io.github.qa.foundry.app.contract;
 
 import io.github.qa.foundry.app.shared.Messages;
+import io.github.qa.foundry.application.contract.api.ContractCompatibility;
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.application.contract.api.FindingCorrectionView;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
@@ -13,9 +14,10 @@ import java.util.function.Predicate;
  * The words of the pull request of a contract correction, read from the message
  * file of the team space's language (E1.9, E1.21): each change explained
  * finding by finding with the rule's own message, then the findings left as
- * they are and why. Every text read from the contract (its path, references,
- * operations and names) is written as code on one line, its own backticks
- * removed, so that a contract can never write Markdown, a link or an
+ * they are and why, then the compatibility of the corrected contract and its
+ * suggested version (E1.14). Every text read from the contract (its path,
+ * references, operations and names) is written as code on one line, its own
+ * backticks removed, so that a contract can never write Markdown, a link or an
  * {@code @mention} into the pull request.
  */
 final class MessagesContractCorrectionWording implements ContractCorrectionWording {
@@ -25,14 +27,35 @@ final class MessagesContractCorrectionWording implements ContractCorrectionWordi
    }
 
    @Override
-   public String body(Language language, String author, ContractCorrection correction) {
+   public String body(Language language, String author, ContractCorrection correction,
+         ContractCompatibility compatibility) {
       List<String> lines = new ArrayList<>();
       lines.add(Messages.text(language, "pr.correction.intro", code(correction.path()), author));
       section(lines, language, "pr.correction.corrected", correction, FindingCorrectionView::corrected);
       section(lines, language, "pr.correction.left", correction, Predicate.not(FindingCorrectionView::corrected));
       lines.add("");
+      lines.add(compatibility(language, compatibility));
+      lines.add("");
       lines.add(Messages.text(language, "pr.correction.outro"));
       return String.join("\n", lines);
+   }
+
+   /**
+    * « Compatibility (diff.classifier v1): Breaking, version 1.3.0 → 2.0.0
+    * suggested. » (E1.14); the version is the contract's own text, written as
+    * code.
+    */
+   private static String compatibility(Language language, ContractCompatibility compatibility) {
+      if (compatibility.compatibility().equals("unavailable")) {
+         return Messages.text(language, "pr.correction.compatibility.unavailable", compatibility.algorithm());
+      }
+      String verdict = Messages.text(language, "ui.compatibility.verdict." + compatibility.compatibility());
+      if (compatibility.suggestedVersion().isEmpty()) {
+         return Messages.text(language, "pr.correction.compatibility.noVersion", compatibility.algorithm(), verdict,
+               code(compatibility.currentVersion()));
+      }
+      return Messages.text(language, "pr.correction.compatibility", compatibility.algorithm(), verdict,
+            code(compatibility.currentVersion()), code(compatibility.suggestedVersion()));
    }
 
    private static void section(List<String> lines, Language language, String heading, ContractCorrection correction,

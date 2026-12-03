@@ -166,7 +166,7 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 
 - **Root:** one API of a team space, with `ContractSourceRef` values (Microcks or git, role), `UpdateMode` (E2.13), and `TrafficBinding` (`service.name`, APIMetadata labels, `mappings.yaml` entry, §14).
 - **Invariants:** exactly one primary source; a secondary source is never the target of a proposal (E2.4); one update mode for existing contracts (E2.13).
-- **Outside the aggregate:** the contract itself (`ContractRevision`, an immutable value read at a revision), `ContractAuditor` (E1.9, E1.18), `CompatibilityClassifier` (`diff.classifier`, E1.14). The minimal patch (E1.15) is decided by #26: `ContractCorrector` and the gateway `ContractEditor` ([contract.md](../architecture/contract.md#corrections)).
+- **Outside the aggregate:** the contract itself (`ContractRevision`, an immutable value read at a revision), `ContractAuditor` (E1.9, E1.18). The compatibility (`diff.classifier`, E1.14) is decided by #27: `CompatibilityClassifier` and the gateway `ContractShapes` ([contract.md](../architecture/contract.md#compatibility)). The minimal patch (E1.15) is decided by #26: `ContractCorrector` and the gateway `ContractEditor` ([contract.md](../architecture/contract.md#corrections)).
 - **Set validation:** uniqueness of the full traffic binding (`service.name`, host, version) within a space is checked by a domain service backed by a storage constraint, not by enlarging the aggregate.
 
 ### `Delivery` — Delivery
