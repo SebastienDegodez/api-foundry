@@ -62,9 +62,12 @@ stopped between classes, and Testcontainers' Ryuk removes them when the JVM exit
 | Keycloak | `SharedKeycloak` | realms `foundry` (sign-in, `KeycloakSignIn`) and `microcks` (the protected Microcks) |
 
 Heaps are capped (`-Xmx512m` for Microcks JVM and Keycloak, 768 MB for the native Microcks), otherwise each JVM
-image takes 70% of the machine. To add a simulation of an external system, describe it in an OpenAPI file with
-`x-microcks-operation` dispatchers under `src/test/resources/<system>/`, with a service name and version no other test
-uses, and write a test resource like `GitHubSimulation`: import it into `MicrocksHolder.microcks()` inside
+image takes 70% of the machine. To add a simulation of an external system, put under `src/test/resources/<system>/` its description
+(the official one kept as published when Microcks can import it, else one written by hand), with a service name and
+version no other test uses, and beside it its answers in an `APIExamples` file and its JS dispatchers in an
+`APIMetadata` file, never inside the description (an example without a `request` block is ignored). Write a test
+resource like `GitHubSimulation`: import the description as main artifact, then the metadata and the examples as
+secondary artifacts, into `MicrocksHolder.microcks()` inside
 `SharedContainers.once("<system>-simulation.imported", ...)`, return its mock URL from `start()`, leave `stop()` empty,
 and give back in `start()` any state its JS dispatchers keep (`store`), as `GitHubSimulation.reset()` does. Never start
 a container in a `static` field of a test class; a container a test needs on its own must be stopped in its

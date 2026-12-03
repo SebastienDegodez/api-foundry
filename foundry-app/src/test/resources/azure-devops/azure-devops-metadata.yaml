@@ -1,0 +1,222 @@
+# APIMetadata of the simulated Azure DevOps: the JS dispatchers that check every request Foundry sends, imported as a secondary
+# artifact over azure-devops-rest-api.yaml, which holds no example and no dispatcher.
+#
+# See azure-devops-examples.yaml for the scenario.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: Azure DevOps REST API
+  version: '7.1'
+operations:
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/items:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      const query = mockRequest.getRequest().parameters || {};
+      const one = (name) => (query[name] || [])[0];
+      const repository = mockRequest.getURIParameter("repositoryId");
+      if (!suppressed) { return "unexpected-item"; }
+      if (expired) { return "signin"; }
+      if (!reader) { return "unauthorized"; }
+      if (!onPayments) { return "unexpected-item"; }
+      const onMain = one("versionDescriptor.versionType") === "branch" && one("versionDescriptor.version") === "main"
+          && one("includeContent") === "true";
+      const atBase = one("versionDescriptor.versionType") === "commit" && one("versionDescriptor.version") === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e"
+          && one("includeContent") === undefined;
+      if (repository === "order-api" && onMain && one("path") === "/openapi.yaml") { return "order-api-contract"; }
+      if (repository === "order-api" && onMain && one("path") === "/absent.yaml") { return "absent-file"; }
+      if (repository === "unknown-api" && onMain) { return "absent-file"; }
+      if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/openapi.yaml") { return "contract-at-base"; }
+      if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/examples/order-api-1.3.examples.yaml") { return "absent-file"; }
+      if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/.foundry/config.yaml") { return "config-at-base"; }
+      if (repository === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && atBase && one("path") === "/.foundry/dictionaries/pastry-names.csv") { return "stale-dictionary-at-base"; }
+      return "unexpected-item";
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      const repository = mockRequest.getURIParameter("repositoryId");
+      if (!suppressed) { return "unexpected-repository"; }
+      if (expired) { return "signin"; }
+      if (!reader) { return "unauthorized"; }
+      if (onPayments && repository === "order-api") { return "order-api"; }
+      if (onPayments && repository === "order-api-read-only") { return "order-api-read-only"; }
+      return "unknown-repository";
+  POST /{organization}/_apis/security/permissionevaluationbatch:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      if (!suppressed) { return "unexpected-evaluation"; }
+      if (expired) { return "signin"; }
+      if (!reader) { return "unauthorized"; }
+      if (!evaluator) { return "out-of-scope"; }
+      const request = JSON.parse(mockRequest.getRequestContent());
+      const evaluations = request.evaluations || [];
+      const namespace = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87";
+      const on = (repository) => evaluations.length === 2 && evaluations.every((evaluation) =>
+          evaluation.securityNamespaceId === namespace && evaluation.token === "repoV2/9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b/" + repository)
+          && evaluations.map((evaluation) => evaluation.permissions).sort((a, b) => a - b).join(",") === "16,16384";
+      if (!onPayments || request.alwaysAllowAdministrators !== false) { return "unexpected-evaluation"; }
+      if (on("3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b")) { return "order-api-rights"; }
+      if (on("7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e")) { return "read-only-rights"; }
+      return "unexpected-evaluation";
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      const query = mockRequest.getRequest().parameters || {};
+      const filter = (query.filter || [])[0] || "";
+      if (!suppressed) { return "unexpected-refs"; }
+      if (expired) { return "signin"; }
+      if (!reader) { return "unauthorized"; }
+      if (!onPayments || mockRequest.getURIParameter("repositoryId") !== "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b") { return "unexpected-refs"; }
+      if (filter === "heads/main") { return "main"; }
+      if (filter === "heads/develop") { return "develop"; }
+      if (filter === "heads/foundry/order-api-1.3-taken") { return "taken"; }
+      if (filter.indexOf("heads/foundry/order-api-1.3-") === 0) { return "free"; }
+      if (filter.indexOf("heads/foundry/config-") === 0) { return "free"; }
+      return "unexpected-refs";
+  POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/refs:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      if (!suppressed) { return "unexpected-update"; }
+      if (expired) { return "signin"; }
+      if (!writer) { return "unauthorized"; }
+      const updates = JSON.parse(mockRequest.getRequestContent());
+      const prefix = (updates[0] || {}).name && updates[0].name.indexOf("refs/heads/foundry/config-") === 0
+          ? "refs/heads/foundry/config-" : "refs/heads/foundry/order-api-1.3-";
+      const one = onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && Array.isArray(updates)
+          && updates.length === 1 && Object.keys(updates[0]).sort().join(",") === "name,newObjectId,oldObjectId"
+          && (updates[0].name || "").indexOf(prefix) === 0 ? updates[0] : null;
+      if (one === null) { return "unexpected-update"; }
+      const branch = one.name.substring(prefix.length);
+      if (one.oldObjectId === "0000000000000000000000000000000000000000" && one.newObjectId === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") {
+        if (branch === "raced") { return "create-raced"; }
+        if (branch === "guarded") { return "create-guarded"; }
+        return "created";
+      }
+      if (one.newObjectId === "0000000000000000000000000000000000000000" && one.oldObjectId === "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" && branch === "unopened") { return "deleted-unopened"; }
+      if (one.newObjectId === "0000000000000000000000000000000000000000" && one.oldObjectId === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e" && branch === "blocked") { return "deleted-blocked"; }
+      if (one.newObjectId === "0000000000000000000000000000000000000000" && one.oldObjectId === "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" && branch === "vanished") { return "delete-stale"; }
+      return "unexpected-update";
+  POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pushes:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      if (!suppressed) { return "unexpected-push"; }
+      if (expired) { return "signin"; }
+      if (!writer) { return "unauthorized"; }
+      const request = JSON.parse(mockRequest.getRequestContent());
+      const updates = request.refUpdates || [];
+      const commits = request.commits || [];
+      const prefix = "refs/heads/foundry/order-api-1.3-";
+      const examples = (change) => change.changeType === "add" && change.item && change.item.path === "/examples/order-api-1.3.examples.yaml"
+          && change.newContent && change.newContent.contentType === "rawtext" && typeof change.newContent.content === "string"
+          && change.newContent.content.indexOf("apiVersion: mocks.microcks.io/v1alpha1") >= 0
+          && change.newContent.content.indexOf("kind: APIExamples") >= 0 && change.newContent.content.indexOf("name: Order API") >= 0;
+      const contract = (change) => change.changeType === "edit" && change.item && change.item.path === "/openapi.yaml"
+          && change.newContent && change.newContent.contentType === "rawtext" && typeof change.newContent.content === "string";
+      const changes = commits.length === 1 ? (commits[0].changes || []) : [];
+      const name = updates.length === 1 ? (updates[0].name || "") : "";
+      const wellFormed = onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && updates.length === 1
+          && name.indexOf(prefix) === 0 && updates[0].oldObjectId === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e" && commits.length === 1
+          && commits[0].comment === "foundry: examples for Order API 1.3" && changes.filter(examples).length === 1
+          && changes.every((change) => examples(change) || contract(change));
+      const configuration = "seed: 4211\nprLanguage: fr\nconfidenceThreshold: 0.90\nrepositories:\n  github:\n    - payments/order-api\n";
+      const teamFolder = onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && updates.length === 1
+          && name.indexOf("refs/heads/foundry/config-") === 0 && updates[0].oldObjectId === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e"
+          && commits.length === 1 && commits[0].comment === "Modifier .foundry/config.yaml" && changes.length === 1
+          && changes[0].changeType === "edit" && changes[0].item && changes[0].item.path === "/.foundry/config.yaml"
+          && changes[0].newContent && changes[0].newContent.contentType === "rawtext" && changes[0].newContent.content === configuration;
+      if (teamFolder) { return "order-api-push"; }
+      if (!wellFormed) { return "unexpected-push"; }
+      if (name === prefix + "moved") { return "branch-moved"; }
+      if (name === prefix + "blocked") { return "policy-refused"; }
+      return "order-api-push";
+  POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    dispatcher: JS
+    dispatcherRules: |-
+      const auth = String(mockRequest.getRequestHeader("Authorization"));
+      const suppressed = String(mockRequest.getRequestHeader("X-TFS-FedAuthRedirect")) === "Suppress";
+      const expired = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWV4cGlyZWQtcGF0";
+      const evaluator = auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXBhdA==" || auth === "Bearer foundry-azure-devops-bearer";
+      const writer = evaluator || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLWNvZGUtcGF0";
+      const reader = writer || auth === "Basic OmZvdW5kcnktYXp1cmUtZGV2b3BzLXJlYWQtcGF0";
+      const onPayments = mockRequest.getURIParameter("organization") === "contoso"
+          && (mockRequest.getURIParameter("project") === undefined || mockRequest.getURIParameter("project") === null
+              || mockRequest.getURIParameter("project") === "Payments");
+
+      if (!suppressed) { return "unexpected-pull-request"; }
+      if (expired) { return "signin"; }
+      if (!writer) { return "unauthorized"; }
+      const request = JSON.parse(mockRequest.getRequestContent());
+      const source = request.sourceRefName || "";
+      const prefix = "refs/heads/foundry/order-api-1.3-";
+      if (onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b"
+          && request.title === "Modifier .foundry/config.yaml" && request.description === "Modifié dans Foundry par claire : 1 ligne ajoutée, 1 retirée."
+          && request.targetRefName === "refs/heads/main" && source.indexOf("refs/heads/foundry/config-") === 0) {
+        return "order-api-pull-request";
+      }
+      if (!(onPayments && mockRequest.getURIParameter("repositoryId") === "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b" && request.title === "foundry: examples for Order API 1.3"
+          && request.description === "Exemples relus par Karim." && request.targetRefName === "refs/heads/main"
+          && source.indexOf(prefix) === 0)) {
+        return "unexpected-pull-request";
+      }
+      if (source === prefix + "unopened") { return "active-pull-request"; }
+      if (source === prefix + "vanished") { return "branch-vanished"; }
+      return "order-api-pull-request";
