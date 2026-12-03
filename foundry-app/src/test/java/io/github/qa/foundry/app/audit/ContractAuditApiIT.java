@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 @QuarkusTestResource(value = GitHubSimulation.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "ines", roles = "audit-team")
 class ContractAuditApiIT {
+   private static final String TEAM_SPACE = "Foundry-Team-Space";
    private static final Schema SARIF = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_4)
          .getSchema(read("schema/sarif-schema-2.1.0.json"), InputFormat.JSON);
 
@@ -91,14 +92,23 @@ class ContractAuditApiIT {
       assertEquals(0, new ObjectMapper().readTree(payment.asString()).path("runs").path(0).path("results").size());
    }
 
-   // §11 Isolation: another team space sees none of these audits
+   // §11 Isolation: audit-team's audits exist, and another team space sees none
+   // of them
    @Test
-   @TestSecurity(user = "karim", roles = "claims-team")
+   @TestSecurity(user = "karim", roles = {"audit-team", "claims-team"})
    void anotherTeamSpaceSeesNoneOfTheseAudits() {
-      given().get("/api/audits").then().statusCode(200).body("contracts", empty());
-      given().header("Accept-Language", "fr").queryParam("contract", "git:openapi.yaml").get("/api/audits/findings")
-            .then().statusCode(404).body("reason", equalTo("ContractAuditNotFound"))
+      JsonPath overview = given().header(TEAM_SPACE, "audit-team").post("/api/audits").then().statusCode(200).extract()
+            .jsonPath();
+      String gitContract = key(overview, "Order API", "git");
+      given().header(TEAM_SPACE, "audit-team").queryParam("contract", gitContract).get("/api/audits/findings").then()
+            .statusCode(200);
+
+      given().header(TEAM_SPACE, "claims-team").get("/api/audits").then().statusCode(200).body("contracts", empty());
+      given().header(TEAM_SPACE, "claims-team").header("Accept-Language", "fr").queryParam("contract", gitContract)
+            .get("/api/audits/findings").then().statusCode(404).body("reason", equalTo("ContractAuditNotFound"))
             .body("message", equalTo("aucun audit du contrat git:openapi.yaml dans votre espace d'équipe"));
+      given().header(TEAM_SPACE, "claims-team").queryParam("contract", gitContract).get("/api/audits/sarif").then()
+            .statusCode(404);
    }
 
    // §11 Innocuité: Microcks that does not answer does not stop the audit of the

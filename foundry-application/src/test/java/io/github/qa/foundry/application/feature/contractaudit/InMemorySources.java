@@ -11,6 +11,7 @@ import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
 import io.github.qa.foundry.domain.contract.ContractAudited;
+import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.contract.ContractOutline;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
@@ -48,6 +49,7 @@ final class InMemorySources
          ContractAudits,
          AuditClock {
    static final Instant NOW = Instant.parse("2026-12-03T14:02:00Z");
+   private static final String BROKEN = "openapi: 3.0.3 # broken";
 
    private final Map<ApiIdentity, ContractDocument> imported = new LinkedHashMap<>();
    private final Map<ContractLocation, ContractDocument> files = new LinkedHashMap<>();
@@ -74,6 +76,15 @@ final class InMemorySources
 
    void bind(TeamSpaceId teamSpaceId, RepositoryScope scope) {
       bindings.computeIfAbsent(teamSpaceId, unbound -> new ArrayList<>()).add(scope);
+   }
+
+   /** A contract whose outline fails with an unexpected error. */
+   void importBroken(ApiIdentity api, String artifact) {
+      imported.put(api, new ContractDocument(artifact, BROKEN));
+   }
+
+   void unbind(TeamSpaceId teamSpaceId) {
+      bindings.remove(teamSpaceId);
    }
 
    void stopMicrocks() {
@@ -132,12 +143,17 @@ final class InMemorySources
 
    @Override
    public ContractOutline outline(String content) {
+      if (BROKEN.equals(content)) {
+         throw new IllegalStateException("The outline of a broken contract fails");
+      }
       return outlines.get(content);
    }
 
    @Override
-   public void record(TeamSpaceId teamSpaceId, ContractAudited audited) {
-      audits.computeIfAbsent(teamSpaceId, empty -> new LinkedHashMap<>()).put(audited.key(), audited);
+   public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
+      Map<String, ContractAudited> space = audits.computeIfAbsent(teamSpaceId, empty -> new LinkedHashMap<>());
+      space.values().removeIf(previous -> previous.source() == source);
+      audited.forEach(audit -> space.put(audit.key(), audit));
    }
 
    @Override

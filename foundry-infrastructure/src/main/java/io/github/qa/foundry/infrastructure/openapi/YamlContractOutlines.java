@@ -20,6 +20,9 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.io.StringReader;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -41,18 +44,38 @@ import org.yaml.snakeyaml.nodes.SequenceNode;
  * operation's responses, every {@code $ref} with its line, every JSON pointer
  * the document declares, and the names of parameters (headers aside) and of
  * schema properties; never the content of an example. Reads only: no rule is
- * applied here.
+ * applied here. A document that would make the walk loop or grow beyond its own
+ * text — a recursive anchor, an alias bomb — and a key written twice in one
+ * mapping are not readable: they are refused, never walked.
  */
 public final class YamlContractOutlines implements ContractOutlines {
    private static final Set<String> METHODS = Set.of("get", "put", "post", "delete", "options", "head", "patch",
          "trace");
    private static final int CODE_POINT_LIMIT = 8 * 1024 * 1024;
+   private static final int ALIAS_LIMIT = 10;
+   private static final int EXHAUSTED = 0;
+
+   /**
+    * Nodes a walk may visit beyond the document's length: a document without alias
+    * never has more nodes than characters.
+    */
+   private static final int NODE_ALLOWANCE = 10_000;
 
    @Override
    public ContractOutline outline(String content) {
+      try {
+         return outlined(content);
+      } catch (ContractNotReadable refused) {
+         throw refused;
+      } catch (RuntimeException | StackOverflowError broken) {
+         throw new ContractNotReadable(broken);
+      }
+   }
+
+   private static ContractOutline outlined(String content) {
       MappingNode root = mapping(document(content)).orElseThrow(ContractNotReadable::new);
       requireOpenApi3(root);
-      Walk walk = new Walk();
+      Walk walk = new Walk(content.length() + NODE_ALLOWANCE);
       walk.visit(root, List.of());
       return new ContractOutline(identity(root), new OutlineBody(new OperationOutlines(walk.operations),
             new ContractTerms(new ContractReferences(walk.references, walk.declared), new PropertyNames(walk.names))));
@@ -84,7 +107,7 @@ public final class YamlContractOutlines implements ContractOutlines {
    private static Node compose(String content) {
       LoaderOptions options = new LoaderOptions();
       options.setCodePointLimit(CODE_POINT_LIMIT);
-      options.setAllowDuplicateKeys(false);
+      options.setMaxAliasesForCollections(ALIAS_LIMIT);
       Node node = new Yaml(options).compose(new StringReader(content));
       return Optional.ofNullable(node).orElseThrow(ContractNotReadable::new);
    }
@@ -132,7 +155,13 @@ public final class YamlContractOutlines implements ContractOutlines {
       private final List<Reference> references = new ArrayList<>();
       private final Set<String> declared = new LinkedHashSet<>();
       private final List<PropertyName> names = new ArrayList<>();
+      private final Set<Node> ancestry = Collections.newSetFromMap(new IdentityHashMap<>());
       private MappingNode root;
+      private int budget;
+
+      Walk(int budget) {
+         this.budget = budget;
+      }
 
       void visit(MappingNode document, List<String> path) {
          root = document;
@@ -142,11 +171,15 @@ public final class YamlContractOutlines implements ContractOutlines {
       private void visitNode(Node node, List<String> path) {
          mapping(node).ifPresent(mapping -> visitMapping(mapping, path));
          if (node instanceof SequenceNode sequence) {
+            enter(sequence);
             sequence.getValue().forEach(item -> visitNode(item, path));
+            ancestry.remove(sequence);
          }
       }
 
       private void visitMapping(MappingNode mapping, List<String> path) {
+         enter(mapping);
+         requireUniqueKeys(mapping);
          parameter(mapping, path);
          operation(mapping, path);
          for (NodeTuple tuple : mapping.getValue()) {
@@ -155,6 +188,32 @@ public final class YamlContractOutlines implements ContractOutlines {
             declared.add(pointer(inner));
             entry(tuple, key, path, inner);
          }
+         ancestry.remove(mapping);
+      }
+
+      /**
+       * A collection inside itself (a recursive anchor) or more nodes than the
+       * document's text can hold without aliases (an alias bomb): not readable.
+       */
+      private void enter(Node collection) {
+         budget -= Math.max(1, size(collection));
+         if (budget < EXHAUSTED || !ancestry.add(collection)) {
+            throw new ContractNotReadable();
+         }
+      }
+
+      private static int size(Node collection) {
+         return mapping(collection).map(mapping -> mapping.getValue().size())
+               .orElseGet(() -> ((SequenceNode) collection).getValue().size());
+      }
+
+      /** {@code post:} written twice in one path item would be outlined twice. */
+      private static void requireUniqueKeys(MappingNode mapping) {
+         Set<String> keys = new HashSet<>();
+         mapping.getValue().stream().map(NodeTuple::getKeyNode).flatMap(key -> scalar(key).stream())
+               .filter(key -> !keys.add(key)).findFirst().ifPresent(duplicated -> {
+                  throw new ContractNotReadable();
+               });
       }
 
       private void entry(NodeTuple tuple, String key, List<String> path, List<String> inner) {

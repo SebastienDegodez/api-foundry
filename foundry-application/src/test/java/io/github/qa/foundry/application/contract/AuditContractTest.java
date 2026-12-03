@@ -68,8 +68,8 @@ class AuditContractTest {
       List<ContractAudited> recorded = new ArrayList<>(List.of(new ContractAudited(audit, Instant.EPOCH)));
       ContractAudits audits = new ContractAudits() {
          @Override
-         public void record(TeamSpaceId teamSpaceId, ContractAudited audited) {
-            recorded.add(audited);
+         public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
+            recorded.addAll(audited);
          }
 
          @Override

@@ -10,4 +10,9 @@ public record ContractAudited(ContractAudit audit, Instant auditedAt) {
    public String key() {
       return audit.contract().key();
    }
+
+   /** The source the audited contract was read from. */
+   public SourceKind source() {
+      return audit.contract().origin().source();
+   }
 }

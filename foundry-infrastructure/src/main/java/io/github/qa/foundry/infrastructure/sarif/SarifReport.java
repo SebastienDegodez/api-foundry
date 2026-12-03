@@ -28,6 +28,7 @@ public final class SarifReport {
    static final String TOOL = "Microcks Foundry";
    private static final String SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
    private static final String INFORMATION = "https://github.com/SebastienDegodez/microcks-foundry";
+   private static final String FILE_SCHEME = "file:";
 
    private final ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
    private final RuleWording wording;
@@ -89,8 +90,14 @@ public final class SarifReport {
       logical.put("kind", location.site().kind() == SiteKind.OPERATION ? "function" : "type");
    }
 
-   /** The artifact as a relative URI reference: {@code Order%20API-1.3.yaml}. */
+   /**
+    * The artifact as a relative URI reference ({@code Order%20API-1.3.yaml}), or
+    * as the {@code file:} URI it already is.
+    */
    private static String artifact(String path) {
+      if (path.startsWith(FILE_SCHEME)) {
+         return path;
+      }
       try {
          return new URI(null, null, path, null).toASCIIString();
       } catch (URISyntaxException notAPath) {

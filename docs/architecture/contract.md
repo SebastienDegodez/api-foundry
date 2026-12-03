@@ -33,9 +33,9 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `Findings` | the findings of one audit, in ruleset order then contract order, a first-class collection | Counts its errors and warnings. Empty for a contract without defect. | E1.9, E1.19 |
 | `AuditReport` | the `RuleIdentity` of the ruleset (`foundry v1`) and the `Findings` | — | E1.9, E1.19 |
 | `AuditedContract` | the `ApiIdentity` audited and its `ContractOrigin` | Its key (`microcks:Order API-1.3.yaml`, `git:openapi.yaml`) names one contract of the team space. | E1.9 |
-| `ContractOrigin` | the `SourceKind` (Microcks, git, or a file the CLI reads) and the artifact: the file name Microcks gives the contract, the path of the file in the repository, or the path given to the CLI | The artifact is not blank; it is the `artifactLocation` of the SARIF report. | E1.1, E1.19 |
+| `ContractOrigin` | the `SourceKind` (Microcks, git, or a file the CLI reads) and the artifact: the file name Microcks gives the contract, the path of the file in the repository, or the CLI's file relative to the working directory with `/` (a `file:` URI outside it) | The artifact is not blank; it is the `artifactLocation` of the SARIF report. | E1.1, E1.19 |
 | `ContractAudit` | the `AuditedContract` and its `AuditReport` | — | E1.9 |
-| `ContractAudited` | the `ContractAudit` and the time it ran | The fact the store keeps, the last one per contract key. | E1.9 |
+| `ContractAudited` | the `ContractAudit` and the time it ran | The fact the store keeps, the last one per contract key of a source that answered. | E1.9 |
 
 ## Rules and ruleset
 
@@ -65,8 +65,8 @@ Every use case but `AuditContract` takes the caller's `TeamSpaceId` and reads or
 
 | Port | Package | Meaning | Adapter |
 | --- | --- | --- | --- |
-| `ContractOutlines` | `application.contract.port` | « Give me the outline of this contract text. » Refuses with `ContractNotReadable` a text that is not an OpenAPI 3.x document in YAML or JSON. | `infrastructure.openapi.YamlContractOutlines` (SnakeYAML's node tree, which keeps the line of each node) |
-| `ContractAudits` | `application.contract.port` | « Keep the last audit of each contract of this team space; give me them back. » | `infrastructure.persistence.contract.InMemoryContractAudits`, until a persistence story; each replica keeps its own, like proposals |
+| `ContractOutlines` | `application.contract.port` | « Give me the outline of this contract text. » Refuses with `ContractNotReadable` a text that is not an OpenAPI 3.x document in YAML or JSON, a key written twice in one mapping, and aliases that loop (a recursive anchor) or expand beyond the text (more than 10 collection aliases, or more nodes than characters): such a document is refused, never walked. | `infrastructure.openapi.YamlContractOutlines` (SnakeYAML's node tree, which keeps the line of each node) |
+| `ContractAudits` | `application.contract.port` | « The audits of this source in this team space are now these; give me them back. » A source that answered replaces all its audits, so a deleted contract or a repository no longer bound leaves none; a source that did not answer keeps its last ones. | `infrastructure.persistence.contract.InMemoryContractAudits`, until a persistence story; each replica keeps its own, like proposals |
 | `AuditClock` | `application.contract.port` | « What time is it? » | `infrastructure.clock.SystemAuditClock` |
 
 The SARIF 2.1.0 report is written by `infrastructure.sarif.SarifReport` from an `AuditReport` and the wording of the entry point (each rule's message and explanation, in English: a SARIF file is an artefact, never translated, §11 Langues). Each finding is one `result` with its `ruleId`, its `level`, its message, one physical location per `Location` (the artifact, the line) and the logical location of its site; each rule cited is one `reportingDescriptor` with its version and explanation. A contract without defect gives a run without result.

@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class YamlContractOutlinesTest {
    private static final String ORDER_API = "reference/order-api-1.3-audit/order-api.yaml";
+   private static final String HEAD = "openapi: 3.0.3\ninfo: {title: Bomb API, version: '1'}\n";
 
    private final YamlContractOutlines outlines = new YamlContractOutlines();
 
@@ -85,6 +86,58 @@ class YamlContractOutlinesTest {
          "openapi: 3.0.3\ninfo: {title: Untitled}\n", "[a, b]\n", "openapi: [3\n", ""})
    void refusesWhatIsNotAnOpenApi3Document(String content) {
       assertThrows(ContractNotReadable.class, () -> outlines.outline(content));
+   }
+
+   @Test
+   void refusesARecursiveAnchorInsteadOfWalkingItForever() {
+      String recursive = HEAD + "components:\n  schemas:\n    A: &a\n      properties:\n        b: *a\n";
+
+      assertThrows(ContractNotReadable.class, () -> outlines.outline(recursive));
+   }
+
+   @Test
+   void refusesAnAliasBombOfFiftyAliases() {
+      assertThrows(ContractNotReadable.class, () -> outlines.outline(bomb(25, "{x: 1}")));
+   }
+
+   @Test
+   void refusesAliasesThatExpandBeyondTheDocumentsText() {
+      StringBuilder wide = new StringBuilder("{");
+      for (int key = 0; key < 1000; key++) {
+         wide.append("k").append(key).append(": ").append(key).append(", ");
+      }
+      assertThrows(ContractNotReadable.class, () -> outlines.outline(bomb(5, wide.append("z: 0}").toString())));
+   }
+
+   @Test
+   void readsAContractThatSharesAResponseThroughAnAnchor() {
+      String shared = HEAD + "paths:\n  /orders:\n    get:\n      responses:\n        '400': &problem\n"
+            + "          description: Bad\n    post:\n      responses:\n        '400': *problem\n";
+
+      assertEquals(List.of("GET /orders 5 [400 NONE]", "POST /orders 9 [400 NONE]"),
+            outlines.outline(shared).operations().values().stream().map(YamlContractOutlinesTest::operation).toList());
+   }
+
+   @Test
+   void refusesAnOperationWrittenTwiceInOnePath() {
+      String twice = HEAD + "paths:\n  /orders:\n    post:\n      responses: {'201': {description: A}}\n"
+            + "    post:\n      responses: {'400': {description: B}}\n";
+
+      assertThrows(ContractNotReadable.class, () -> outlines.outline(twice));
+   }
+
+   /**
+    * {@code levels} mappings, each holding the previous one twice: 2^levels copies
+    * of the leaf for 2 x levels aliases.
+    */
+   private static String bomb(int levels, String leaf) {
+      StringBuilder yaml = new StringBuilder(HEAD).append("components:\n  schemas:\n    l0: &a0 ").append(leaf)
+            .append('\n');
+      for (int level = 1; level <= levels; level++) {
+         yaml.append("    l").append(level).append(": &a").append(level).append(" {x: *a").append(level - 1)
+               .append(", y: *a").append(level - 1).append("}\n");
+      }
+      return yaml.toString();
    }
 
    private static String operation(OperationOutline operation) {

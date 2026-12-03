@@ -2,6 +2,7 @@ package io.github.qa.foundry.application.contract.port;
 
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.contract.SourceKind;
 import java.util.List;
 
 /**
@@ -9,8 +10,12 @@ import java.util.List;
  * them back. » (E1.9, §11 Isolation)
  */
 public interface ContractAudits {
-   /** Replaces the previous audit of the same contract key in this team space. */
-   void record(TeamSpaceId teamSpaceId, ContractAudited audited);
+   /**
+    * The audits of this source in this team space become these: an audit of the
+    * source that is not among them — a contract deleted, a repository no longer
+    * bound — is forgotten, its findings no longer listed nor downloadable.
+    */
+   void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited);
 
    /**
     * The last audit of each contract of this team space, in the order they ran.

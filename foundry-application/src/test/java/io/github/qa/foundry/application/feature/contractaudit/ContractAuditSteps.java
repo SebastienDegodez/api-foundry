@@ -105,6 +105,16 @@ public class ContractAuditSteps {
       sources.bind(CLAIMS_TEAM, new RepositoryScope(Forge.GITHUB, "claims/*"));
    }
 
+   @Given("un contrat importé dans Microcks dont la lecture échoue")
+   public void aContractWhoseReadingFails() {
+      sources.importBroken(ApiIdentity.of("Broken API", "1.0"), "Broken API-1.0.yaml");
+   }
+
+   @When("l'administrateur ne lie plus le dépôt payments\\/order-api à payments-team")
+   public void theAdministratorUnbindsTheRepository() {
+      sources.unbind(PAYMENTS_TEAM);
+   }
+
    @Given("Microcks qui ne répond plus")
    public void microcksStopped() {
       sources.stopMicrocks();
@@ -199,6 +209,17 @@ public class ContractAuditSteps {
       ContractAuditNotFound refusal = assertThrows(ContractAuditNotFound.class,
             () -> retrieveContractAudit.handle(new RetrieveContractAudit(CLAIMS_TEAM, "git:" + ORDER_FILE)));
       assertEquals("git:" + ORDER_FILE, refusal.contract());
+   }
+
+   @Then("l'audit de « git:contracts\\/order-api.yaml » est introuvable pour payments-team")
+   public void theAuditOfAnUnboundRepositoryIsNotFound() {
+      assertThrows(ContractAuditNotFound.class,
+            () -> retrieveContractAudit.handle(new RetrieveContractAudit(PAYMENTS_TEAM, "git:" + ORDER_FILE)));
+   }
+
+   @Then("la liste des contrats audités de payments-team compte {int} contrat(s)")
+   public void theListCounts(int count) {
+      assertEquals(count, listContractAudits.handle(new ListContractAudits(PAYMENTS_TEAM)).contracts().size());
    }
 
    @Then("l'audit signale Microcks injoignable")

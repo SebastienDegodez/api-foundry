@@ -67,3 +67,29 @@ Feature: Auditer son contrat
     When Inès lance l'audit des contrats de payments-team
     And Inès relance l'audit des contrats de payments-team
     Then l'audit d'Order API 1.3 donne les mêmes constats qu'au premier passage
+
+  @error-case
+  Scenario: S8_Un contrat dont la lecture échoue n'empêche pas l'audit des autres
+    Given Payment API 2.1, sans défaut, importée dans Microcks
+    And un contrat importé dans Microcks dont la lecture échoue
+    When Inès lance l'audit des contrats de payments-team
+    Then la liste des contrats audités montre Payment API 2.1 de Microcks avec 0 erreur et 0 avertissement
+    And la liste des contrats audités de payments-team compte 1 contrat
+
+  @isolation
+  Scenario: S9_Un dépôt que l'administrateur ne lie plus à l'équipe ne laisse aucun audit
+    Given Order API 1.3 dans le fichier « contracts/order-api.yaml » du dépôt payments/order-api de payments-team
+    When Inès lance l'audit des contrats de payments-team
+    And l'administrateur ne lie plus le dépôt payments/order-api à payments-team
+    And Inès relance l'audit des contrats de payments-team
+    Then l'audit de « git:contracts/order-api.yaml » est introuvable pour payments-team
+    And la liste des contrats audités de payments-team compte 0 contrat
+
+  @error-case
+  Scenario: S10_Microcks injoignable garde le dernier audit de ses contrats
+    Given Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent
+    When Inès lance l'audit des contrats de payments-team
+    And Microcks qui ne répond plus
+    And Inès relance l'audit des contrats de payments-team
+    Then l'audit signale Microcks injoignable
+    And la liste des contrats audités montre Order API 1.3 de Microcks avec 2 erreurs et 2 avertissements

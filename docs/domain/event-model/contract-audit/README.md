@@ -50,8 +50,8 @@ Rules:
 - Each contract is outlined by the `ContractOutlines` gateway, then audited by the ruleset `foundry v1`: `audit.references v1` (validity, error), `audit.error-responses v1` (error responses, error), `audit.examples v1` (examples, warning), `audit.naming v1` (naming, warning) ([contract.md](../../../architecture/contract.md) § Rules and ruleset).
 - A finding is a `RuleCitation` (rule, version, family, level) and an `Observation` (arguments, locations). Findings come in ruleset order, then in contract order.
 - The same contract and the same ruleset give the same findings (deterministic, E1.9).
-- The last audit of a contract replaces its previous one; audits are kept per team space (§11 Isolation), in the replica's memory.
-- A contract that is not an OpenAPI 3.x document in YAML or JSON is left out of the audit (`ContractNotReadable`): the other contracts are audited.
+- Each source that answered replaces all its audits: a contract no longer there, or a repository the administrator no longer binds to the team space, leaves no audit to list or download. A source in `Unreached` keeps its last audits. Audits are kept per team space (§11 Isolation), in the replica's memory.
+- A contract that is not an OpenAPI 3.x document in YAML or JSON, writes a key twice in one mapping, or holds aliases that loop or expand beyond its text, is left out of the audit (`ContractNotReadable`); so is a contract whose audit fails for any other reason. The other contracts are audited.
 
 ## List the audited contracts
 

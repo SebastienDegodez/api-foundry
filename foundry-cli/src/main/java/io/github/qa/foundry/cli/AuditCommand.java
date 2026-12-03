@@ -80,14 +80,14 @@ final class AuditCommand implements Callable<Integer> {
    }
 
    /**
-    * A file is located by its path as given, the way a pipeline's checkout names
-    * it.
+    * A file is located by its path relative to the working directory, the way a
+    * pipeline's checkout names it, or by its {@code file:} URI outside it.
     */
    private ContractOrigin origin(ContractDocument document) {
       if (contract.startsWith("microcks:")) {
          return new ContractOrigin(SourceKind.MICROCKS, document.name());
       }
-      return new ContractOrigin(SourceKind.FILE, contract.replace('\\', '/'));
+      return new ContractOrigin(SourceKind.FILE, ArtifactLocation.of(contract, Path.of("")));
    }
 
    private void print(ContractAudit audit, Messages messages) {

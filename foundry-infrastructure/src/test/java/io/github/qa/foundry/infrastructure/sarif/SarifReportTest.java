@@ -84,6 +84,17 @@ class SarifReportTest {
    }
 
    @Test
+   void aFileOutsideTheWorkingDirectoryKeepsItsFileUriAndAPathWithASpaceIsEncoded() throws IOException {
+      String outside = report
+            .write(audit("reference/order-api-1.3-audit/order-api.yaml", "file:///C:/work/order%20api.yaml"));
+      String spaced = report.write(audit("reference/order-api-1.3-audit/order-api.yaml", "Order API-1.3.yaml"));
+
+      assertEquals(List.of(), SARIF.validate(outside, InputFormat.JSON));
+      assertEquals(List.of("file:///C:/work/order%20api.yaml", "Order%20API-1.3.yaml"),
+            List.of(uri(outside), uri(spaced)));
+   }
+
+   @Test
    void theSchemaRefusesALogThatIsNotSarif() {
       assertEquals(false, SARIF.validate("{\"version\": \"2.0.0\", \"runs\": [{}]}", InputFormat.JSON).isEmpty());
    }
@@ -111,6 +122,11 @@ class SarifReportTest {
       return physical.path("artifactLocation").path("uri").asText() + ":"
             + physical.path("region").path("startLine").asInt() + " "
             + location.path("logicalLocations").path(0).path("fullyQualifiedName").asText();
+   }
+
+   private static String uri(String sarif) throws IOException {
+      return new ObjectMapper().readTree(sarif).path("runs").path(0).path("results").path(0).path("locations").path(0)
+            .path("physicalLocation").path("artifactLocation").path("uri").asText();
    }
 
    private static List<JsonNode> elements(JsonNode array) {

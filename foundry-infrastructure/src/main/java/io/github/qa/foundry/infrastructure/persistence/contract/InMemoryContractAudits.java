@@ -2,6 +2,7 @@ package io.github.qa.foundry.infrastructure.persistence.contract;
 
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.domain.contract.ContractAudited;
+import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,10 +18,11 @@ public final class InMemoryContractAudits implements ContractAudits {
    private final Map<TeamSpaceId, Map<String, ContractAudited>> audits = new ConcurrentHashMap<>();
 
    @Override
-   public void record(TeamSpaceId teamSpaceId, ContractAudited audited) {
+   public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
       Map<String, ContractAudited> space = audits.computeIfAbsent(teamSpaceId, empty -> new LinkedHashMap<>());
       synchronized (space) {
-         space.put(audited.key(), audited);
+         space.values().removeIf(previous -> previous.source() == source);
+         audited.forEach(audit -> space.put(audit.key(), audit));
       }
    }
 
