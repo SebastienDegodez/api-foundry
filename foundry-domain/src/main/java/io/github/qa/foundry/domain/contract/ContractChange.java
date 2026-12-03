@@ -15,17 +15,13 @@ public record ContractChange(ShapeFact fact, ChangeSign sign) {
     * parameter, a body, a property or an alternative removed or added with the
     * facts under it, an enumeration with its values, a type with the fact that the
     * value is typed, of the same sign; an unresolved reference with the shape it
-    * gives, of either sign, but for a required flag that breaks on its own (a
-    * reference resolved to a shape that requires a request field is listed with
-    * that field).
+    * gives, of either sign.
     */
    public boolean holds(ContractChange other) {
       FacetKind kind = fact.facet().kind();
       FacetKind otherKind = other.fact.facet().kind();
       boolean atItsPlace = fact.place().equals(other.fact.place());
       return !equals(other) && (sign == other.sign || kind.holdsEitherSign()) && kind.holds(otherKind)
-            && (!atItsPlace || kind.holdsAtItsPlace(otherKind)) && fact.place().encloses(other.fact.place())
-            && !(kind.holdsEitherSign() && otherKind == FacetKind.REQUIRED
-                  && other.verdict() == ChangeVerdict.BREAKING);
+            && (!atItsPlace || kind.holdsAtItsPlace(otherKind)) && fact.place().encloses(other.fact.place());
    }
 }

@@ -202,8 +202,8 @@ class CompatibilityClassifierTest {
       List<ShapeFact> plain = List.of(owner, new ShapeFact(body, new Facet(FacetKind.NAMED, "Order")),
             new ShapeFact(body, Facet.of(FacetKind.TYPED)),
             new ShapeFact(body.then("id"), Facet.of(FacetKind.PROPERTY)));
-      FactPlace order = body.then("oneOf Order");
-      FactPlace other = body.then("oneOf Customer");
+      FactPlace order = body.alternative("oneOf", "Order");
+      FactPlace other = body.alternative("oneOf", "Customer");
       ShapeFact customer = new ShapeFact(other, new Facet(FacetKind.ALTERNATIVE, "Customer"));
       List<ShapeFact> wrapped = List.of(owner, new ShapeFact(order, new Facet(FacetKind.ALTERNATIVE, "Order")),
             new ShapeFact(order, new Facet(FacetKind.NAMED, "Order")), new ShapeFact(order, Facet.of(FacetKind.TYPED)),
@@ -229,9 +229,45 @@ class CompatibilityClassifierTest {
                   .values());
    }
 
+   // Two changes that would hold each other at one place end, never loop
+   @Test
+   void twoHoldersAtOnePlaceAreClassifiedWithoutLooping() {
+      FactPlace place = REQUEST_FIELD.then("payment");
+      ShapeFact property = new ShapeFact(place, Facet.of(FacetKind.PROPERTY));
+      ShapeFact alternative = new ShapeFact(place, new Facet(FacetKind.ALTERNATIVE, "Paypal"));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract().shape(),
+            new ShapeContract(property, alternative).shape());
+
+      assertEquals(1, report.changes().values().size());
+      assertEquals(Compatibility.COMPATIBLE, report.compatibility());
+   }
+
+   // A field required inside an optional object breaks no client that leaves the
+   // object out: under a reference resolved, only street is listed
+   @Test
+   void aFieldRequiredInAnOptionalObjectOfAResolvedShapeIsNotListed() {
+      ShapeFact unresolved = new ShapeFact(REQUEST_FIELD,
+            new Facet(FacetKind.UNRESOLVED, "#/components/schemas/Adress"));
+      FactPlace street = REQUEST_FIELD.then("street");
+      FactPlace geo = REQUEST_FIELD.then("geo");
+      ShapeFact streetRequired = new ShapeFact(street, Facet.of(FacetKind.REQUIRED));
+      ShapeContract resolved = new ShapeContract(new ShapeFact(street, Facet.of(FacetKind.PROPERTY)), streetRequired,
+            new ShapeFact(geo, Facet.of(FacetKind.PROPERTY)),
+            new ShapeFact(geo.then("lat"), Facet.of(FacetKind.PROPERTY)),
+            new ShapeFact(geo.then("lat"), Facet.of(FacetKind.REQUIRED)));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract(unresolved).shape(), resolved.shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(streetRequired, ChangeSign.ADDED), ChangeVerdict.BREAKING),
+                  new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY)),
+            report.changes().values());
+   }
+
    @Test
    void anAlternativeHoldsTheFactsOfItsOwnPlace() {
-      FactPlace paypal = REQUEST_FIELD.then("oneOf Paypal");
+      FactPlace paypal = REQUEST_FIELD.alternative("oneOf", "Paypal");
       ShapeFact alternative = new ShapeFact(paypal, new Facet(FacetKind.ALTERNATIVE, "Paypal"));
       ShapeFact email = new ShapeFact(paypal.then("email"), Facet.of(FacetKind.PROPERTY));
       ShapeFact required = new ShapeFact(paypal.then("email"), Facet.of(FacetKind.REQUIRED));

@@ -97,7 +97,7 @@ export function correctedFileName(path) {
 export function changedField(label, location) {
   const [place, ...names] = location;
   if (place === 'body') {
-    return names.length ? names.map(alternativeName).join('.').replaceAll('.[]', '[]').replaceAll('.(', '(')
+    return names.length ? alternativesNamed(names).join('.').replaceAll('.[]', '[]').replaceAll('.(', '(')
       : 'body';
   }
   if (place === 'header' && names.length) {
@@ -106,17 +106,19 @@ export function changedField(label, location) {
   return names.length ? label('ui.compatibility.parameter', names.join('.'), place) : (place ?? '');
 }
 
-// An alternative's own place, « oneOf Paypal », written « (Paypal) ».
-function alternativeName(segment) {
-  const alternative = /^(?:oneOf|anyOf) (.+)$/.exec(segment);
-  return alternative ? `(${alternative[1]})` : segment;
+// The place of an alternative, « [oneOf] › Paypal », written « (Paypal) ».
+function alternativesNamed(names) {
+  return names.flatMap((name, rank) => (ALTERNATIVE.test(name) ? []
+    : ALTERNATIVE.test(names[rank - 1] ?? '') ? [`(${name})`] : [name]));
 }
+
+const ALTERNATIVE = /^\[(?:oneOf|anyOf)\]$/;
 
 // One change classified by diff.classifier v1 (zone 3): what changed, where,
 // and its verdict: « PAID removed from status · GET /orders/{orderId} ·
 // response 200 · Breaking ».
 export function compatibilityChange(label, change) {
-  const location = change.kind === 'alternative' ? change.location.slice(0, -1) : change.location;
+  const location = change.kind === 'alternative' ? change.location.slice(0, -2) : change.location;
   const text = label(`ui.compatibility.change.${change.kind}.${change.sign}`, change.value,
     changedField(label, location), change.part);
   const part = change.part === 'request' ? label('ui.compatibility.request')

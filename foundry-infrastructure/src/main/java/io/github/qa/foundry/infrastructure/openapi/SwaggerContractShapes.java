@@ -264,15 +264,15 @@ public final class SwaggerContractShapes implements ContractShapes {
 
       /**
        * Each alternative of {@code oneOf} or {@code anyOf} at a place of its own
-       * ({@code oneOf Paypal}), named by the schema it references or its rank, so an
-       * alternative removed or added holds its facts.
+       * ({@code [oneOf]} › {@code Paypal}), named by the schema it references or its
+       * rank, so an alternative removed or added holds its facts.
        */
       private void alternatives(FactPlace place, String keyword, List<Schema> alternatives) {
          List<Schema> listed = members(alternatives);
          for (int rank = 0; rank < listed.size(); rank++) {
             Schema<?> alternative = listed.get(rank);
             String name = Optional.ofNullable(alternative.get$ref()).map(Walk::named).orElse("#" + rank);
-            FactPlace own = place.then(keyword + " " + name);
+            FactPlace own = place.alternative(keyword, name);
             facts(new ShapeFact(own, new Facet(FacetKind.ALTERNATIVE, name)));
             schema(own, alternative, Set.of());
          }

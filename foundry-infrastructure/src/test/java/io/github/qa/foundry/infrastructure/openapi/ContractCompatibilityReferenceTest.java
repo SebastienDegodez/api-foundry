@@ -251,11 +251,33 @@ class ContractCompatibilityReferenceTest {
             shapes.shape(proposed));
 
       assertEquals(List.of("risky", "1.4.0"), verdict(report));
-      assertEquals(
-            List.of(List.of("POST /orders", "201", "body.oneOf Customer", "alternative", "Customer", "added", "risky"),
-                  List.of("POST /orders", "request", "body.anyOf Customer", "alternative", "Customer", "added",
-                        "compatible")),
+      assertEquals(List.of(
+            List.of("POST /orders", "201", "body.[oneOf].Customer", "alternative", "Customer", "added", "risky"),
+            List.of("POST /orders", "request", "body.[anyOf].Customer", "alternative", "Customer", "added",
+                  "compatible")),
             rows(report));
+   }
+
+   // A request body typed like the schema it wraps in a oneOf changes nothing but
+   // the new alternative; a property named like an alternative is its own place
+   @Test
+   void aTypedWrapperAndAPropertyNamedLikeAnAlternativeAreClassified() {
+      String current = read(DATASET + "openapi.yaml");
+      String wrapped = current.replace(
+            "            schema:\n              $ref: '#/components/schemas/OrderCreation'\n",
+            "            schema:\n              type: object\n              oneOf:\n"
+                  + "                - $ref: '#/components/schemas/OrderCreation'\n"
+                  + "                - $ref: '#/components/schemas/Customer'\n");
+      String named = wrapped.replace("        customer:\n          $ref: '#/components/schemas/Customer'\n",
+            "        customer:\n          $ref: '#/components/schemas/Customer'\n        oneOf Customer:\n"
+                  + "          type: object\n        '[oneOf]':\n          type: object\n");
+
+      assertEquals(
+            List.of(List.of("POST /orders", "request", "body.[oneOf].Customer", "alternative", "Customer", "added",
+                  "compatible")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(wrapped))));
+      assertEquals("compatible",
+            verdict(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(named))).getFirst());
    }
 
    // A property whose reference names nothing is still a property: removing it
@@ -289,18 +311,18 @@ class ContractCompatibilityReferenceTest {
 
       assertEquals(List.of("compatible", "1.4.0"), verdict(report));
       assertEquals(List.of(
-            List.of("POST /orders", "201", "body.payment.oneOf Paypal", "alternative", "Paypal", "removed",
+            List.of("POST /orders", "201", "body.payment.[oneOf].Paypal", "alternative", "Paypal", "removed",
                   "compatible"),
-            List.of("GET /orders/{orderId}", "200", "body.payment.oneOf Paypal", "alternative", "Paypal", "removed",
+            List.of("GET /orders/{orderId}", "200", "body.payment.[oneOf].Paypal", "alternative", "Paypal", "removed",
                   "compatible"),
-            List.of("POST /orders", "request", "body.payment.oneOf Paypal", "alternative", "Paypal", "added",
+            List.of("POST /orders", "request", "body.payment.[oneOf].Paypal", "alternative", "Paypal", "added",
                   "compatible")),
             rows(report));
       assertEquals(List.of(
-            List.of("POST /orders", "request", "body.payment.oneOf Paypal", "alternative", "Paypal", "removed",
+            List.of("POST /orders", "request", "body.payment.[oneOf].Paypal", "alternative", "Paypal", "removed",
                   "breaking"),
-            List.of("POST /orders", "201", "body.payment.oneOf Paypal", "alternative", "Paypal", "added", "risky"),
-            List.of("GET /orders/{orderId}", "200", "body.payment.oneOf Paypal", "alternative", "Paypal", "added",
+            List.of("POST /orders", "201", "body.payment.[oneOf].Paypal", "alternative", "Paypal", "added", "risky"),
+            List.of("GET /orders/{orderId}", "200", "body.payment.[oneOf].Paypal", "alternative", "Paypal", "added",
                   "risky")),
             rows(new CompatibilityClassifier().classify(shapes.shape(read(DATASET + "payment-paypal.yaml")),
                   shapes.shape(read(DATASET + "payment-card-only.yaml")))));

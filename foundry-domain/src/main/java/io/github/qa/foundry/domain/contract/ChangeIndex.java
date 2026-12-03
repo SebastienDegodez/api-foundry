@@ -11,7 +11,9 @@ import java.util.stream.Stream;
  * changes that may hold one are found among those at the places enclosing it,
  * never by comparing every change with every other. A change is held by a
  * change that is listed itself: a field required under a reference resolved is
- * listed, though the property it belongs to is held by the reference.
+ * listed, though the property it belongs to is held by the reference. A change
+ * being decided counts as not held, so two changes that would hold each other
+ * end, never loop.
  */
 public final class ChangeIndex {
    private final Map<ChangeSign, Map<FactPlace, List<ContractChange>>> changes;
@@ -32,11 +34,35 @@ public final class ChangeIndex {
       if (known != null) {
          return known;
       }
+      held.put(change, false);
       boolean holdsIt = change.fact().place().enclosing().stream()
             .flatMap(place -> Stream.of(ChangeSign.values()).flatMap(sign -> at(sign, place).stream()))
-            .anyMatch(holder -> holder.holds(change) && !held(holder));
+            .anyMatch(holder -> holder.holds(change) && !held(holder) && !decisive(holder, change));
       held.put(change, holdsIt);
       return holdsIt;
+   }
+
+   /**
+    * Whether a required flag decides the verdict of the reference resolved that
+    * holds it, and is listed beside it: it breaks a request, and every property
+    * between the reference and it is required too (a field required in an optional
+    * object breaks no client that leaves the object out).
+    */
+   private boolean decisive(ContractChange holder, ContractChange change) {
+      int from = holder.fact().place().segments().size();
+      int to = change.fact().place().segments().size();
+      return holder.fact().facet().kind().holdsEitherSign() && change.fact().facet().kind() == FacetKind.REQUIRED
+            && change.verdict() == ChangeVerdict.BREAKING && change.fact().place().enclosing().stream().skip(from)
+                  .limit(Math.max(0, to - from - 1)).allMatch(place -> requiredHere(change.sign(), place));
+   }
+
+   /**
+    * Whether a place between is required, or holds no property nor alternative.
+    */
+   private boolean requiredHere(ChangeSign sign, FactPlace place) {
+      List<FacetKind> kinds = at(sign, place).stream().map(change -> change.fact().facet().kind()).toList();
+      return kinds.contains(FacetKind.REQUIRED)
+            || !kinds.contains(FacetKind.PROPERTY) && !kinds.contains(FacetKind.ALTERNATIVE);
    }
 
    /**

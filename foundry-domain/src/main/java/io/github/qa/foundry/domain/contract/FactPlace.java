@@ -77,6 +77,20 @@ public record FactPlace(List<String> segments) {
       return new FactPlace(moved);
    }
 
+   /**
+    * The place of an alternative of {@code oneOf} or {@code anyOf} under this one:
+    * a marker segment ({@code [oneOf]}), then its name, as {@code []} marks the
+    * items of an array.
+    */
+   public FactPlace alternative(String keyword, String name) {
+      return then("[" + keyword + "]").then(name);
+   }
+
+   /** The place of the schema whose alternative this place is. */
+   public FactPlace offering() {
+      return parent().parent();
+   }
+
    /** The operation, written {@code VERB /path}. */
    public String operation() {
       return segments.getFirst();

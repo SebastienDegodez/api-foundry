@@ -13,9 +13,9 @@ import java.util.List;
  * Handles {@link ClassifyCompatibility} (E1.14, E1.12): both texts read into
  * their shapes by the {@link ContractShapes} gateway, compared by
  * {@code diff.classifier v1}. A text whose shape cannot be read or is too large
- * ({@link ContractNotReadable}) gives the compatibility {@code unavailable}, so
- * the preview and the pull request still show what they can. Reads nothing
- * else, records nothing.
+ * ({@link ContractNotReadable}), or that the classification fails on, gives the
+ * compatibility {@code unavailable}, so the preview and the pull request still
+ * show what they can. Reads nothing else, records nothing.
  */
 public final class ClassifyCompatibilityHandler {
    /**
@@ -34,7 +34,7 @@ public final class ClassifyCompatibilityHandler {
       try {
          return classified(
                new CompatibilityClassifier().classify(shapes.shape(query.current()), shapes.shape(query.proposed())));
-      } catch (ContractNotReadable unreadable) {
+      } catch (RuntimeException | StackOverflowError unclassified) {
          return new ContractCompatibility(CompatibilityClassifier.ALGORITHM.text(), UNAVAILABLE, "", "", List.of());
       }
    }
