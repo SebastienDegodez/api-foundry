@@ -5,9 +5,21 @@ import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.RecordingReader;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.application.traffic.port.TrafficClock;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.traffic.ExposedCredentials;
+import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
+import io.github.qa.foundry.domain.traffic.Recording;
+import io.github.qa.foundry.domain.traffic.RecordingImport;
+import java.time.Instant;
 
 /**
- * Handles {@link ImportHarFile} (E2.17).
+ * Handles {@link ImportHarFile} (E2.17): the calls of the HAR file are read as
+ * exchanges of the same model as an OTLP export (E2.2); a credential header its
+ * author did not mask refuses the whole file with
+ * {@link HarCarriesCredentials}, nothing of it kept (§11 Données); the calls to
+ * the hosts the team space's contracts are served at are appended to that team
+ * space's log alone, without their credential headers, and what its retention
+ * no longer keeps is forgotten (H3); the others are ignored and counted.
  */
 public final class ImportHarFileHandler {
    private final RecordingReader reader;
@@ -26,6 +38,22 @@ public final class ImportHarFileHandler {
    }
 
    public HarImportReport handle(ImportHarFile command) {
-      throw new UnsupportedOperationException("HAR import is not delivered yet");
+      Recording recording = reader.recording(command.file());
+      ExposedCredentials exposed = recording.exposedCredentials();
+      if (exposed.any()) {
+         throw new HarCarriesCredentials(exposed.names());
+      }
+      RecordingImport imported = recording.within(hosts.servedTo(command.teamSpaceId()));
+      if (imported.any()) {
+         keep(command.teamSpaceId(), imported);
+      }
+      return new HarImportReport(imported.exchanges().count(), imported.ignored().count(),
+            imported.exchanges().incompleteCount());
+   }
+
+   private void keep(TeamSpaceId teamSpace, RecordingImport imported) {
+      Instant now = clock.now();
+      log.append(teamSpace, new ReceivedTraffic(now, imported.reception()));
+      log.forgetBefore(teamSpace, settings.settingsOf(teamSpace).retention().oldestKept(now));
    }
 }
