@@ -1,0 +1,84 @@
+// What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from
+// the HTTP resources: the page writes the findings Foundry returns, it never
+// judges a contract itself.
+
+export const AUDITS = '/api/audits';
+
+export function findingsPath(key) {
+  return `${AUDITS}/findings?contract=${encodeURIComponent(key)}`;
+}
+
+export function sarifPath(key) {
+  return `${AUDITS}/sarif?contract=${encodeURIComponent(key)}`;
+}
+
+// The figure of the Audit tab: every finding of the last audits.
+export function auditCount(overview) {
+  return (overview?.contracts ?? []).reduce((sum, contract) => sum + contract.errors + contract.warnings, 0);
+}
+
+// Zone 2: where a contract was read, « Microcks » or « git · openapi.yaml ».
+export function sourceText(label, contract) {
+  return contract.source === 'microcks' ? label('ui.audit.source.microcks')
+    : label(`ui.audit.source.${contract.source}`, contract.artifact);
+}
+
+// Zone 2: a count of errors or warnings, ✕ or ! when some, ✓ when none.
+export function tally(count, level) {
+  if (count === 0) {
+    return { mark: '✓', count, kind: 'none' };
+  }
+  return { mark: level === 'error' ? '✕' : '!', count, kind: level };
+}
+
+function sameDay(one, other) {
+  return one.getFullYear() === other.getFullYear() && one.getMonth() === other.getMonth()
+    && one.getDate() === other.getDate();
+}
+
+// Zone 2: « today 14:02 », « yesterday », or the date of an older audit, in
+// the person's own time zone.
+export function lastAudit(label, auditedAt, now = new Date()) {
+  const at = new Date(auditedAt);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(at, now)) {
+    const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+    return label('ui.audit.today', time);
+  }
+  if (sameDay(at, yesterday)) {
+    return label('ui.audit.yesterday');
+  }
+  return at.toISOString().slice(0, 10);
+}
+
+// Zone 3: the place of a finding, its operation (« POST /orders ») or
+// component, or how many when there are several (« 3 operations »).
+export function where(label, finding) {
+  const places = finding.places;
+  if (places.length === 1) {
+    return { text: places[0].site, code: true };
+  }
+  const key = places.every(place => place.kind === 'operation') ? 'ui.audit.where.operations'
+    : 'ui.audit.where.places';
+  return { text: label(key, places.length), code: false };
+}
+
+// Zone 3: the rule's message, its arguments as code (« Inconsistent naming
+// orderId / order_id »), in parts the page writes one by one.
+export function messageParts(labels, finding) {
+  const pattern = labels[`ui.audit.rule.${finding.rule}`] ?? finding.rule;
+  return pattern.split(/(\{\d+\})/).filter(part => part !== '').flatMap(part => {
+    const argument = /^\{(\d+)\}$/.exec(part);
+    if (!argument) {
+      return [{ text: part, code: false }];
+    }
+    return String(finding.arguments[Number(argument[1])] ?? '').split(' / ')
+      .flatMap((name, index) => (index === 0 ? [] : [{ text: ' / ', code: false }]).concat({ text: name, code: true }));
+  });
+}
+
+// Zone 3: why the rule matters, then the rule and its version.
+export function explanation(label, finding) {
+  return label('ui.audit.why', label(`ui.audit.why.${finding.rule}`), finding.citation);
+}

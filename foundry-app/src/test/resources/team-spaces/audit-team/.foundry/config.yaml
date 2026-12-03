@@ -1,0 +1,15 @@
+# The team space of the contract audit tests (E1.9): its contracts live in payments/order-api, files openapi.yaml.
+seed: "4211"
+prLanguage: en
+repositories:
+  github:
+    - payments/order-api
+setup:
+  contracts:
+    forge: github
+    repository: payments/order-api
+    files: openapi.yaml
+  delivery: zip
+  microcks:
+    url: http://microcks:8080
+    serviceAccount: foundry-reader

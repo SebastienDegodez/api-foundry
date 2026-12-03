@@ -11,6 +11,8 @@ final class ExitCode {
    static final int GENERATION_IMPOSSIBLE = 1;
    /** A check of E1.10 failed on the artefacts. */
    static final int CHECK_FAILED = 2;
+   /** An audit found a finding of level error (E1.9): {@code foundry audit}. */
+   static final int ERROR_FOUND = 2;
    /** The command line is not one the CLI understands (sysexits EX_USAGE). */
    static final int USAGE = 64;
 

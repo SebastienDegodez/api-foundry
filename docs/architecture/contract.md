@@ -19,9 +19,9 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ContractTerms` | the `ContractReferences` and the `PropertyNames` | — | E1.9 |
 | `ContractReferences` | every `$ref` as written with its `Location`, and the JSON pointers the document declares | A local reference (`#/…`) resolves when the document declares its pointer; a reference to another file is not judged (it needs that file). | E1.9 |
 | `PropertyName` | a parameter or property name as written (`orderId`) and the `Location` of its first use | Its words: split on case changes, `_` and `-`, lower-cased (`orderId` and `order_id` both read `order id`). Header parameters are not names of the API's vocabulary and are not collected. | E1.9 |
-| `Location` | a `Site` and a `Line` | — | E1.9, E1.19 |
+| `Location` | a `Site` (the operation or component it belongs to) and a `Line` | — | E1.9, E1.19 |
 | `Site` | what a finding points to: an operation (`POST /orders`, its `OperationKey` text) or a component (`#/components/schemas/Payment`) | Not blank. | E1.9 |
-| `Line` | the line of the contract's text where the site starts, from 1 | At least 1. | E1.19 |
+| `Line` | the line of the contract's text where the thing is written, from 1: the operation's method, the `$ref`, the name | At least 1. | E1.19 |
 | `Locations` | the `Location` values of one finding, a first-class collection | At least one. | E1.9, E1.19 |
 | `RuleIdentity` | a rule's identifier and version, written `audit.references v1` | Identifier not blank, version from 1. A rule that changes its findings takes a new version (CONTRIBUTING.md § Naming). | E1.9 |
 | `RuleDescriptor` | the `RuleIdentity` and the `RuleFamily` | — | E1.9 |

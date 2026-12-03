@@ -1,0 +1,158 @@
+package io.github.qa.foundry.application.feature.contractaudit;
+
+import io.github.qa.foundry.application.contract.port.AuditClock;
+import io.github.qa.foundry.application.contract.port.ContractAudits;
+import io.github.qa.foundry.application.contract.port.ContractOutlines;
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
+import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
+import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
+import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.domain.contract.ContractAudited;
+import io.github.qa.foundry.domain.contract.ContractOutline;
+import io.github.qa.foundry.domain.design.ContractDocument;
+import io.github.qa.foundry.domain.design.ContractLocation;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.BoundRepositories;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.SetupState;
+import io.github.qa.foundry.domain.teamcontext.TeamSetup;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * In-memory doubles of every gateway the audit reaches: Microcks, the forge,
+ * the team folders, the administrator's bindings, the outline reader, the audit
+ * store and the clock. The real adapters are proven by the
+ * foundry-infrastructure tests and, against Microcks in a container, by the
+ * foundry-app integration tests (§11 Tests).
+ */
+final class InMemorySources
+      implements
+         MicrocksContracts,
+         RepositoryContractFiles,
+         RepositoryContracts,
+         TeamSetups,
+         TeamBindings,
+         ContractOutlines,
+         ContractAudits,
+         AuditClock {
+   static final Instant NOW = Instant.parse("2026-12-03T14:02:00Z");
+
+   private final Map<ApiIdentity, ContractDocument> imported = new LinkedHashMap<>();
+   private final Map<ContractLocation, ContractDocument> files = new LinkedHashMap<>();
+   private final Map<TeamSpaceId, TeamSetup> setups = new HashMap<>();
+   private final Map<TeamSpaceId, List<RepositoryScope>> bindings = new HashMap<>();
+   private final Map<String, ContractOutline> outlines = new HashMap<>();
+   private final Map<TeamSpaceId, Map<String, ContractAudited>> audits = new HashMap<>();
+   private final List<RepositoryName> read = new ArrayList<>();
+   private boolean microcksStopped;
+
+   void importApi(ApiIdentity api, String artifact, String content, ContractOutline outline) {
+      imported.put(api, new ContractDocument(artifact, content));
+      outlines.put(content, outline);
+   }
+
+   void commit(ContractLocation location, String content, ContractOutline outline) {
+      files.put(location, new ContractDocument(location.path().value(), content));
+      outlines.put(content, outline);
+   }
+
+   void setUp(TeamSpaceId teamSpaceId, TeamSetup setup) {
+      setups.put(teamSpaceId, setup);
+   }
+
+   void bind(TeamSpaceId teamSpaceId, RepositoryScope scope) {
+      bindings.computeIfAbsent(teamSpaceId, unbound -> new ArrayList<>()).add(scope);
+   }
+
+   void stopMicrocks() {
+      microcksStopped = true;
+   }
+
+   List<RepositoryName> repositoriesRead() {
+      return List.copyOf(read);
+   }
+
+   @Override
+   public List<ApiIdentity> importedApis() {
+      answerIfRunning();
+      return List.copyOf(imported.keySet());
+   }
+
+   @Override
+   public Optional<ContractDocument> contractOf(ApiIdentity api) {
+      answerIfRunning();
+      return Optional.ofNullable(imported.get(api));
+   }
+
+   @Override
+   public Optional<RepositoryFiles> filesOn(RepositoryBranch branch) {
+      read.add(branch.repository());
+      return Optional
+            .of(new RepositoryFiles(files.keySet().stream().filter(location -> location.branch().equals(branch))
+                  .map(location -> location.path().value()).toList(), false));
+   }
+
+   @Override
+   public Optional<ContractDocument> contractAt(ContractLocation location) {
+      read.add(location.branch().repository());
+      return Optional.ofNullable(files.get(location));
+   }
+
+   @Override
+   public SetupState state(TeamSpaceId teamSpaceId) {
+      return setups.containsKey(teamSpaceId) ? SetupState.SET_UP : SetupState.FIRST_LAUNCH;
+   }
+
+   @Override
+   public Optional<TeamSetup> setup(TeamSpaceId teamSpaceId) {
+      return Optional.ofNullable(setups.get(teamSpaceId));
+   }
+
+   @Override
+   public void record(TeamSpaceId teamSpaceId, TeamSetup setup) {
+      setups.put(teamSpaceId, setup);
+   }
+
+   @Override
+   public BoundRepositories repositoriesOf(TeamSpaceId teamSpaceId) {
+      return new BoundRepositories(bindings.getOrDefault(teamSpaceId, List.of()));
+   }
+
+   @Override
+   public ContractOutline outline(String content) {
+      return outlines.get(content);
+   }
+
+   @Override
+   public void record(TeamSpaceId teamSpaceId, ContractAudited audited) {
+      audits.computeIfAbsent(teamSpaceId, empty -> new LinkedHashMap<>()).put(audited.key(), audited);
+   }
+
+   @Override
+   public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
+      return List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values());
+   }
+
+   @Override
+   public Instant now() {
+      return NOW;
+   }
+
+   private void answerIfRunning() {
+      if (microcksStopped) {
+         throw new MicrocksUnavailable();
+      }
+   }
+}

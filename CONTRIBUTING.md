@@ -86,6 +86,8 @@ mvn -B -DskipTests package
 java -jar foundry-cli/target/foundry-cli.jar generate --contract openapi.yaml --out zip --output-directory build/foundry
 # An API already imported in Microcks (read-only, as the server reads it)
 java -jar foundry-cli/target/foundry-cli.jar generate --contract "microcks:Order API:1.0" --microcks-url http://localhost:8585
+# Audit a contract and write its SARIF report for code review (exit code 2 when a finding is an error)
+java -jar foundry-cli/target/foundry-cli.jar audit --contract openapi.yaml --sarif openapi.sarif
 ```
 
 Run the incremental core mutation gate:

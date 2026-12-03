@@ -13,6 +13,6 @@ final class FoundryCommand implements Runnable {
 
    @Override
    public void run() {
-      throw new ParameterException(spec.commandLine(), "Missing command: generate or review");
+      throw new ParameterException(spec.commandLine(), "Missing command: generate, review or audit");
    }
 }
