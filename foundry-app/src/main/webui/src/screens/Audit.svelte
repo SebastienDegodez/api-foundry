@@ -1,13 +1,18 @@
 <script>
   // The Audit screen (PRD §19, Audit des contrats; E1.9, E1.19), zone by zone:
-  // the header with the ruleset and « Run audit » (1), the contracts audited
+  // the header with the ruleset the last audit ran — before any audit, the one
+  // the team chose —, how many rules it disabled (E1.18) and
+  // « Run audit » (1), the contracts audited
   // in Microcks and in git with their errors and warnings (2), the findings of
   // the contract selected, each explained with its rule and version, and its
-  // SARIF report (3). Zone 4 (« Fix it ») comes with the minimal patch (E1.15).
-  // Every figure comes from the HTTP resources.
+  // SARIF report (3), and « Fix it » (4): the corrected version of that
+  // contract as a minimal patch (E1.9, E1.15), previewed before its pull
+  // request. Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
-  import { AUDITS, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceText, tally, where }
-    from '../lib/audit.js';
+  import { AUDITS, RULES, disabledText, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceText, tally,
+    where } from '../lib/audit.js';
+  import { correctionPath, fixSummary } from '../lib/correction.js';
+  import AuditCorrection from './AuditCorrection.svelte';
 
   let { api, label, labels, onAudited, onRefusal, onClear } = $props();
 
@@ -15,14 +20,32 @@
   let selected = $state(null);
   let audit = $state(null);
   let running = $state(false);
+  let chosen = $state(null);
+  let ruleset = $derived(overview?.ruleset || chosen || '—');
+  let selectedRuleset = $derived(overview?.contracts.find(contract => contract.key === selected)?.ruleset ?? ruleset);
+  let correction = $state(null);
+  let uncorrectable = $state('');
+  let correcting = $state(false);
 
   async function show(key) {
     selected = key;
     audit = key ? await api.ask(findingsPath(key)) : null;
+    correction = null;
+    uncorrectable = '';
+    if (key) {
+      api.ask(correctionPath(key)).then(answer => {
+        correction = selected === key ? answer : correction;
+      }).catch(error => {
+        uncorrectable = selected === key ? error.message : uncorrectable;
+      });
+    }
   }
 
   async function listed(answer) {
     overview = answer;
+    if (!answer.ruleset) {
+      api.ask(RULES).then(rules => { chosen = rules.ruleset; }).catch(() => { chosen = null; });
+    }
     onAudited(answer);
     const kept = answer.contracts.find(contract => contract.key === selected) ?? answer.contracts[0];
     await show(kept?.key ?? null);
@@ -52,6 +75,9 @@
   onMount(() => api.ask(AUDITS).then(listed).catch(error => onRefusal(error.message)));
 </script>
 
+{#if correcting && correction}
+<AuditCorrection {api} {label} {labels} preview={correction} onBack={() => (correcting = false)} />
+{:else}
 <section id="audit" class="audit" aria-label={label('ui.tab.audit')}>
   <header class="zone heading">
     <div class="intro">
@@ -59,7 +85,11 @@
       <p>{label('ui.audit.intro')}</p>
     </div>
     <div class="actions">
-      <span id="ruleset" class="ruleset">{label('ui.audit.ruleset', overview?.ruleset ?? '—')}</span>
+      <span id="ruleset" class="ruleset">{label('ui.audit.ruleset', ruleset)}</span>
+      {#if disabledText(label, overview)}
+        <span id="disabled-rules" class="disabled-rules"
+          title={label('ui.audit.disabledList', overview.disabledRules.join(', '))}>{disabledText(label, overview)}</span>
+      {/if}
       <button type="button" class="primary" onclick={run} disabled={running}>
         {running ? label('ui.audit.running') : label('ui.audit.run')}</button>
     </div>
@@ -69,6 +99,10 @@
     {#each overview?.unreached ?? [] as source (source)}
       <p class="unreached" role="status">{label(`ui.audit.unreached.${source}`)}</p>
     {/each}
+    {#if overview?.unreadable?.length}
+      <p id="unreadable" class="unreached" role="status">{label('ui.audit.unreadable',
+        overview.unreadable.join(', '))}</p>
+    {/if}
     <table id="audited-contracts">
       <thead>
         <tr>
@@ -138,14 +172,39 @@
                   {label(`ui.audit.level.${finding.level}`)}</span></td>
               </tr>
             {:else}
-              <tr><td colspan="3" class="empty">{label('ui.audit.clean', overview?.ruleset ?? '')}</td></tr>
+              <tr><td colspan="3" class="empty">{label('ui.audit.clean', selectedRuleset)}</td></tr>
             {/each}
           </tbody>
         </table>
       </section>
+
+      <section id="fix" class="zone card fix" aria-labelledby="fix-title">
+        <h3 id="fix-title">{label('ui.correction.title')}</h3>
+        <p class="intro">{label('ui.correction.intro')}</p>
+        <fieldset>
+          <legend class="hidden">{label('ui.correction.title')}</legend>
+          <label class="option">
+            <input type="radio" name="fix" value="propose" checked>
+            <span><span class="choice">{label('ui.correction.propose')}</span>
+              <span class="detail">{fixSummary(label, correction)}</span></span>
+          </label>
+          <label class="option unavailable">
+            <input type="radio" name="fix" value="recreate" disabled>
+            <span><span class="choice">{label('ui.correction.recreate')}</span>
+              <span class="detail">{label('ui.correction.recreate.detail')}</span></span>
+          </label>
+        </fieldset>
+        <button type="button" class="primary" disabled={!correction || correction.corrected === 0}
+          onclick={() => (correcting = true)}>{label('ui.correction.preview')}</button>
+        {#if correction && correction.corrected === 0}
+          <p class="hint" role="status">{label('ui.correction.nothing')}</p>
+        {/if}
+        {#if uncorrectable}<p class="hint" role="status">{uncorrectable}</p>{/if}
+      </section>
     </div>
   {/if}
 </section>
+{/if}
 
 <style>
   h2, h3 {
@@ -189,6 +248,10 @@
     border: 1px solid var(--muted);
     border-radius: 999px;
     background: var(--surface);
+  }
+  .disabled-rules {
+    font-size: 0.85em;
+    color: var(--muted);
   }
   button {
     font: inherit;
@@ -324,6 +387,47 @@
   }
   .level {
     white-space: nowrap;
+  }
+  .fix h3 {
+    font-size: 1.25em;
+    margin-bottom: 0.6em;
+  }
+  .fix .intro {
+    margin: 0 0 0.9em;
+  }
+  fieldset {
+    border: none;
+    margin: 0 0 1.1em;
+    padding: 0;
+    display: grid;
+    gap: 0.9em;
+  }
+  .option {
+    display: flex;
+    gap: 0.75em;
+    align-items: flex-start;
+    cursor: pointer;
+  }
+  .option input {
+    margin: 0.3em 0 0;
+    accent-color: var(--primary);
+  }
+  .option.unavailable {
+    cursor: default;
+  }
+  .choice {
+    display: block;
+  }
+  .detail {
+    display: block;
+    margin-top: 0.2em;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .hint {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    color: var(--muted);
   }
   @media (max-width: 760px) {
     .columns {

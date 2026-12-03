@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.contract;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A deterministic, versioned audit rule (E1.9): pure, no clock, no I/O. Its
@@ -16,4 +17,12 @@ public interface AuditRule {
     * right.
     */
    List<Observation> observe(ContractOutline contract);
+
+   /**
+    * The OWASP API Top 10 category a security rule is inspired by (E1.18); none
+    * for the other rules.
+    */
+   default Optional<OwaspCategory> category() {
+      return Optional.empty();
+   }
 }

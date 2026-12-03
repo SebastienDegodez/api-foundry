@@ -1,5 +1,23 @@
 package io.github.qa.foundry.application.feature.contractaudit;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import java.util.stream.IntStream;
+
+import java.util.HashMap;
+
+import io.github.qa.foundry.domain.contract.AuditRulesInvalid;
+
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAuditRuleChoicesHandler;
+
+import io.github.qa.foundry.application.contract.query.AuditRuleList;
+
+import io.github.qa.foundry.application.contract.query.ListAuditRules;
+
+import io.github.qa.foundry.application.contract.query.ListAuditRulesHandler;
+
+import io.github.qa.foundry.application.contract.query.TeamRulesets;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,7 +44,6 @@ import io.github.qa.foundry.domain.contract.Findings;
 import io.github.qa.foundry.domain.contract.Location;
 import io.github.qa.foundry.domain.contract.RuleFamily;
 import io.github.qa.foundry.domain.contract.RuleLevel;
-import io.github.qa.foundry.domain.contract.Ruleset;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
@@ -59,15 +76,20 @@ public class ContractAuditSteps {
    private static final String ORDER_FILE = "contracts/order-api.yaml";
    private static final Map<String, RuleFamily> FAMILIES = Map.of("validité", RuleFamily.VALIDITY, "réponses d'erreur",
          RuleFamily.ERROR_RESPONSES, "exemples", RuleFamily.EXAMPLES, "nommage", RuleFamily.NAMING);
+   private static final Map<String, String> SETTINGS = Map.of("erreur", "error", "avertissement", "warning",
+         "désactivée", "disabled");
    private static final Map<String, RuleLevel> LEVELS = Map.of("erreur", RuleLevel.ERROR, "avertissement",
          RuleLevel.WARNING);
 
    private final InMemorySources sources = new InMemorySources();
-   private final Ruleset ruleset = Ruleset.foundry();
+   private final TeamRulesets rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesHandler(sources));
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(new ListTeamContractsHandler(sources,
          new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
-         sources, ruleset, sources, sources);
-   private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(sources, ruleset);
+         sources, rulesets, sources, sources);
+   private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(sources);
+   private final ListAuditRulesHandler listAuditRules = new ListAuditRulesHandler(rulesets);
+   private final Map<TeamSpaceId, AuditOverview> runs = new HashMap<>();
+   private RuntimeException refusal;
    private final RetrieveContractAuditHandler retrieveContractAudit = new RetrieveContractAuditHandler(sources);
 
    private AuditOverview lastRun;
@@ -123,6 +145,7 @@ public class ContractAuditSteps {
    @When("Inès lance l'audit des contrats de payments-team")
    public void inesAuditsHerTeamContracts() {
       lastRun = auditContracts.handle(new AuditContracts(PAYMENTS_TEAM));
+      runs.put(PAYMENTS_TEAM, lastRun);
       firstFindings = orderApiInMicrocks().map(audited -> audited.audit().report().findings()).orElse(null);
    }
 
@@ -135,6 +158,7 @@ public class ContractAuditSteps {
    public void karimAuditsHisTeamContracts() {
       repositoriesReadBeforeClaims = sources.repositoriesRead();
       lastRun = auditContracts.handle(new AuditContracts(CLAIMS_TEAM));
+      runs.put(CLAIMS_TEAM, lastRun);
    }
 
    @When("Inès exporte le rapport d'audit de « {}»")
@@ -176,7 +200,6 @@ public class ContractAuditSteps {
             .findFirst().orElseThrow();
       assertEquals(List.of((long) errors, (long) warnings, InMemorySources.NOW),
             List.of(summary.errors(), summary.warnings(), summary.auditedAt()));
-      assertEquals("foundry v1", listed.ruleset());
    }
 
    @Then("le rapport contient {int} constats, chacun dans l'artefact « contracts\\/order-api.yaml » à ces lignes :")
@@ -211,10 +234,10 @@ public class ContractAuditSteps {
       assertEquals("git:" + ORDER_FILE, refusal.contract());
    }
 
-   @Then("l'audit de « git:contracts\\/order-api.yaml » est introuvable pour payments-team")
-   public void theAuditOfAnUnboundRepositoryIsNotFound() {
+   @Then("l'audit de « {}» est introuvable pour payments-team")
+   public void theAuditIsNotFoundForPaymentsTeam(String contract) {
       assertThrows(ContractAuditNotFound.class,
-            () -> retrieveContractAudit.handle(new RetrieveContractAudit(PAYMENTS_TEAM, "git:" + ORDER_FILE)));
+            () -> retrieveContractAudit.handle(new RetrieveContractAudit(PAYMENTS_TEAM, contract.strip())));
    }
 
    @Then("la liste des contrats audités de payments-team compte {int} contrat(s)")
@@ -231,6 +254,100 @@ public class ContractAuditSteps {
    public void theSameContractGivesTheSameFindings() {
       assertTrue(firstFindings.values().size() == 4);
       assertEquals(firstFindings, findingsOf("microcks:Order API-1.3.yaml"));
+   }
+
+   @Then("l'audit signale « {}» écarté de l'audit")
+   public void theAuditListsTheContractLeftOut(String contract) {
+      assertEquals(List.of(contract.strip()), lastRun.unreadable());
+   }
+
+   // Team rule levels (E1.18)
+   @Given("le même contrat dans le fichier « contracts\\/order-api.yaml » du dépôt claims\\/order-api de claims-team")
+   public void theSameContractInTheClaimsRepository() {
+      RepositoryName claims = new RepositoryName(Forge.GITHUB, "claims/order-api");
+      sources.setUp(CLAIMS_TEAM, setupNaming(claims));
+      sources.bind(CLAIMS_TEAM, new RepositoryScope(Forge.GITHUB, "claims/*"));
+      sources.commit(ContractLocation.of(Forge.GITHUB, claims.value(), "main", ORDER_FILE), AuditedContracts.ORDER_API,
+            AuditedContracts.orderApi());
+   }
+
+   @Given("^([a-z-]+) règle « ([a-z.-]+) » en (erreur|avertissement|désactivée) dans .foundry/rules/audit.yaml, version (\\d+)$")
+   public void theTeamSetsARule(String teamSpace, String rule, String level, int version) {
+      sources.setRule(new TeamSpaceId(teamSpace), rule, SETTINGS.get(level), version);
+   }
+
+   @Given("^([a-z-]+) active le jeu « ([a-z]+) » dans .foundry/rules/audit.yaml, version (\\d+)$")
+   public void theTeamEnablesASet(String teamSpace, String set, int version) {
+      sources.enableSet(new TeamSpaceId(teamSpace), set, version);
+   }
+
+   @Given("Claims API 0.9 importée dans Microcks, dont l'opération GET \\/claims\\/\\{claimId} ne déclare aucun schéma de sécurité")
+   public void claimsApiWithAnUnsecuredOperation() {
+      sources.importApi(ApiIdentity.of("Claims API", "0.9"), "Claims API-0.9.yaml", AuditedContracts.CLAIMS_API,
+            AuditedContracts.claimsApi());
+   }
+
+   @When("Inès tente l'audit des contrats de payments-team")
+   public void inesTriesToAudit() {
+      refusal = assertThrows(RuntimeException.class, () -> auditContracts.handle(new AuditContracts(PAYMENTS_TEAM)));
+   }
+
+   @Then("^([a-z-]+) voit la règle « ([a-z.-]+ v\\d+) » en (erreur|avertissement), avec le jeu de règles « ([a-z0-9 -]+) »$")
+   public void theTeamSeesTheRuleAtItsLevel(String teamSpace, String rule, String level, String ruleset) {
+      TeamSpaceId team = new TeamSpaceId(teamSpace);
+      assertEquals(ruleset, runs.get(team).ruleset());
+      List<String> levels = retrieveContractAudit.handle(new RetrieveContractAudit(team, "git:" + ORDER_FILE)).audit()
+            .report().findings().values().stream()
+            .filter(finding -> finding.citation().rule().identity().text().equals(rule))
+            .map(finding -> finding.level().name()).distinct().toList();
+      assertEquals(List.of(LEVELS.get(level).name()), levels);
+   }
+
+   @Then("une erreur de la règle « security.authentication v1 » cite « API2:2023 » à l'opération « GET \\/claims\\/\\{claimId} »")
+   public void aSecurityFindingCitesItsCategory() {
+      List<Finding> authentication = findingsOf("microcks:Claims API-0.9.yaml").values().stream()
+            .filter(finding -> finding.citation().rule().identity().text().equals("security.authentication v1"))
+            .toList();
+      assertEquals(1, authentication.size());
+      Finding finding = authentication.getFirst();
+      assertEquals(RuleFamily.SECURITY, finding.citation().rule().family());
+      assertEquals(RuleLevel.ERROR, finding.level());
+      assertEquals("API2:2023", finding.observation().arguments().values().getFirst());
+      assertEquals(List.of("GET /claims/{claimId}"), sites(finding));
+   }
+
+   @Then("le jeu de règles de payments-team couvre les 10 catégories de l'OWASP API Top 10, de API1:2023 à API10:2023")
+   public void theSecuritySetCoversTheTenCategories() {
+      List<String> security = listAuditRules.handle(new ListAuditRules(PAYMENTS_TEAM)).rules().stream()
+            .filter(rule -> rule.family().equals("security")).map(AuditRuleList.AuditRuleRow::category).toList();
+      assertEquals(IntStream.rangeClosed(1, 10).mapToObj(number -> "API" + number + ":2023").toList(), security);
+   }
+
+   @Then("l'audit d'Order API 1.3 ne donne aucun constat de la règle « {}»")
+   public void noFindingOfTheDisabledRule(String rule) {
+      assertEquals(List.of(), findingsOf("microcks:Order API-1.3.yaml").values().stream()
+            .filter(finding -> finding.citation().rule().identity().id().equals(rule.strip())).toList());
+   }
+
+   @Then("l'audit indique {int} règle(s) désactivée(s)")
+   public void theAuditCountsTheDisabledRules(int count) {
+      assertEquals(count, lastRun.disabledRules().size());
+      assertEquals(count, listContractAudits.handle(new ListContractAudits(PAYMENTS_TEAM)).disabledRules().size());
+   }
+
+   @Then("la liste des contrats audités de payments-team nomme le jeu de règles « {}» avec {int} règle(s) désactivée(s)")
+   public void theListNamesTheRulesetOfItsAudits(String ruleset, int disabled) {
+      AuditOverview listed = listContractAudits.handle(new ListContractAudits(PAYMENTS_TEAM));
+      assertEquals(ruleset.strip(), listed.ruleset());
+      assertEquals(disabled, listed.disabledRules().size());
+      assertEquals(List.of(ruleset.strip()),
+            listed.contracts().stream().map(AuditOverview.AuditSummary::ruleset).distinct().toList());
+   }
+
+   @Then("l'audit est refusé en nommant « {}»")
+   public void theAuditIsRefusedNaming(String entry) {
+      AuditRulesInvalid invalid = assertInstanceOf(AuditRulesInvalid.class, refusal);
+      assertEquals(entry.strip(), invalid.entry());
    }
 
    private void importOrderApi() {
