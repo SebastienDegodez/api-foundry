@@ -190,13 +190,21 @@ export function fieldDifferences(label, compatibility) {
 
 // Zone 5 of the preview, « Checks before opening »: the checks of E1.10 run on
 // the fixed contract and the pull request text, each with its result and, when
-// it did not pass, what it found.
+// it did not pass, what it found. A correction carries no APIExamples file, so
+// the checks that read only those files pass with nothing to read: they are
+// « Not applicable », never « Passed ».
+const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'ai-file-flagged'];
+
 export function correctionChecks(label, checks) {
-  return (checks?.checks ?? []).map(check => ({
-    check: check.check,
-    name: label(`ui.correction.check.${check.check}`),
-    outcome: check.outcome,
-    result: label(`ui.preview.outcome.${check.outcome}`),
-    findings: check.findings.map(finding => [finding.path, finding.detail].filter(Boolean).join(' · '))
-  }));
+  return (checks?.checks ?? []).map(check => {
+    const applicable = !(ON_EXAMPLE_FILES.includes(check.check) && check.outcome === 'passed');
+    return {
+      check: check.check,
+      name: label(`ui.correction.check.${check.check}`),
+      outcome: applicable ? check.outcome : 'not-applicable',
+      result: applicable ? label(`ui.preview.outcome.${check.outcome}`) : label('ui.correction.check.notApplicable'),
+      mark: applicable ? { passed: '✓', failed: '✕' }[check.outcome] ?? '!' : '–',
+      findings: check.findings.map(finding => [finding.path, finding.detail].filter(Boolean).join(' · '))
+    };
+  });
 }

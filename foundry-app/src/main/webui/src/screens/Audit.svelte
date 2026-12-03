@@ -9,7 +9,7 @@
   // contract as a minimal patch (E1.9, E1.15), previewed before its pull
   // request. Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
-  import { AUDITS, RULES, disabledText, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceFile, sourceText, tally,
+  import { AUDITS, RULES, disabledText, explanation, findingsPath, lastAudit, messageParts, sarifPath, sourceFile, sourceText, tally, commonNote,
     where } from '../lib/audit.js';
   import { correctionPath, fixSummary } from '../lib/correction.js';
   import AuditCorrection from './AuditCorrection.svelte';
@@ -124,7 +124,7 @@
                 title={label('ui.ownership.commonWarning', `${contract.apiName} ${contract.apiVersion}`)}>
                 {label('ui.ownership.commonChip')}</span>{/if}</td>
             <td class="source" title={sourceFile(contract) ? label('ui.audit.sourceFile', sourceFile(contract))
-              : undefined}>{sourceText(label, contract, overview.contracts)}</td>
+              : undefined}>{sourceText(label, contract)}</td>
             <td class="errors"><span class="tally {errors.kind}">{errors.mark} {errors.count}</span></td>
             <td class="warnings"><span class="tally {warnings.kind}">{warnings.mark} {warnings.count}</span></td>
             <td class="when">{lastAudit(label, contract.auditedAt)}</td>
@@ -134,7 +134,7 @@
               {:else}
                 <a href={`#${encodeURIComponent(contract.key)}`}
                   aria-label={label('ui.audit.openContract', `${contract.apiName} ${contract.apiVersion}`,
-                    sourceText(label, contract, overview.contracts))}
+                    sourceText(label, contract))}
                   onclick={event => { event.preventDefault(); open(contract.key); }}>{label('ui.audit.open')}</a>
               {/if}
             </td>
@@ -144,10 +144,10 @@
         {/each}
       </tbody>
     </table>
-    {#each (overview?.contracts ?? []).filter(contract => contract.common) as contract (contract.key)}
+    {#if commonNote(label, overview?.contracts)}
       <p class="common-note" role="note"><span class="common">{label('ui.ownership.commonChip')}</span>
-        {label('ui.ownership.commonWarning', `${contract.apiName} ${contract.apiVersion}`)}</p>
-    {/each}
+        {commonNote(label, overview.contracts)}</p>
+    {/if}
   </section>
 
   {#if audit}

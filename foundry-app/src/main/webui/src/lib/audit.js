@@ -18,25 +18,25 @@ export function auditCount(overview) {
   return (overview?.contracts ?? []).reduce((sum, contract) => sum + contract.errors + contract.warnings, 0);
 }
 
-// Zone 2: where a contract was read and its part (E2.4): « Microcks ·
-// primary », « git · primary », « Microcks · secondary », « git · no Microcks
-// copy ». When an API is both in Microcks and in git, the team's repository is
-// its primary source, the one Foundry changes through a pull request, and the
-// Microcks copy its secondary; a copy alone is its own primary source, and a
-// file of git without a copy in Microcks says so.
-export function sourceText(label, contract, contracts = []) {
-  return `${label(`ui.audit.source.kind.${contract.source}`)} · ${label(`ui.audit.role.${sourceRole(contract, contracts)}`)}`;
+// Zone 2: where a contract was read and the part Foundry gives its source
+// among the sources of its API (E2.4): « Microcks · primary », « git ·
+// primary », « Microcks · secondary », « git · no Microcks copy »; a file the
+// CLI was given plays no part and is named by its path.
+export function sourceText(label, contract) {
+  const kind = label(`ui.audit.source.kind.${contract.source}`);
+  return contract.role ? `${kind} · ${label(`ui.audit.role.${contract.role}`)}` : `${kind} · ${contract.artifact}`;
 }
 
-export function sourceRole(contract, contracts = []) {
-  const sameApi = other => other.key !== contract.key && other.apiName === contract.apiName
-    && other.apiVersion === contract.apiVersion;
-  const inMicrocks = contracts.some(other => sameApi(other) && other.source === 'microcks');
-  const inRepository = contracts.some(other => sameApi(other) && other.source !== 'microcks');
-  if (contract.source === 'microcks') {
-    return inRepository ? 'secondary' : 'primary';
+// Zone 2: the note under the list for its common APIs, one line for all of
+// them, none without.
+export function commonNote(label, contracts) {
+  const common = (contracts ?? []).filter(contract => contract.common)
+    .map(contract => `${contract.apiName} ${contract.apiVersion}`);
+  if (common.length === 0) {
+    return null;
   }
-  return inMicrocks ? 'primary' : 'noMicrocksCopy';
+  return common.length === 1 ? label('ui.ownership.commonWarning', common[0])
+    : label('ui.audit.commonMany', common.join(', '));
 }
 
 // Zone 2: the file a contract was read from, for its tooltip: none for Microcks.

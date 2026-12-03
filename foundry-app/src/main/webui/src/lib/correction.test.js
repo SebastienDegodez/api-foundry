@@ -166,14 +166,24 @@ describe('the checks before opening the pull request of a correction', () => {
   it('names each check and its result, with what a check found', () => {
     const checks = { deliverable: false, checks: [
       { check: 'openapi-valid', outcome: 'passed', findings: [] },
+      { check: 'operation-keys', outcome: 'passed', findings: [] },
+      { check: 'api-examples-v1alpha1', outcome: 'failed', findings: [{ reason: 'UnrecognisedFile', path: 'x.yaml',
+        detail: '' }] },
       { check: 'no-secret', outcome: 'failed', findings: [{ reason: 'SecretFound', path: 'pull-request/body',
-        detail: 'GitHub token' }] }] };
+        detail: 'GitHub token' }] },
+      { check: 'ai-file-flagged', outcome: 'flagged', findings: [] }] };
 
     expect(correctionChecks(label, checks)).toEqual([
       { check: 'openapi-valid', name: 'ui.correction.check.openapi-valid', outcome: 'passed',
-        result: 'ui.preview.outcome.passed', findings: [] },
+        result: 'ui.preview.outcome.passed', mark: '✓', findings: [] },
+      { check: 'operation-keys', name: 'ui.correction.check.operation-keys', outcome: 'not-applicable',
+        result: 'ui.correction.check.notApplicable', mark: '–', findings: [] },
+      { check: 'api-examples-v1alpha1', name: 'ui.correction.check.api-examples-v1alpha1', outcome: 'failed',
+        result: 'ui.preview.outcome.failed', mark: '✕', findings: ['x.yaml'] },
       { check: 'no-secret', name: 'ui.correction.check.no-secret', outcome: 'failed',
-        result: 'ui.preview.outcome.failed', findings: ['pull-request/body · GitHub token'] }]);
+        result: 'ui.preview.outcome.failed', mark: '✕', findings: ['pull-request/body · GitHub token'] },
+      { check: 'ai-file-flagged', name: 'ui.correction.check.ai-file-flagged', outcome: 'flagged',
+        result: 'ui.preview.outcome.flagged', mark: '!', findings: [] }]);
     expect(correctionChecks(label, undefined)).toEqual([]);
   });
 });

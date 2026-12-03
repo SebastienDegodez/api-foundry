@@ -72,7 +72,7 @@
       <button type="button" onclick={onBack}>{label('ui.back')}</button>
       <button type="button" onclick={download}>{label('ui.correction.download')}</button>
       {#if preview.deliverable}
-        <button type="button" class="primary" onclick={open} disabled={opening || opened}>
+        <button type="button" class="primary" onclick={open} disabled={opening || opened || !preview.checks?.deliverable}>
           {label('ui.correction.open', forge)}</button>
       {/if}
     </div>
@@ -160,7 +160,7 @@
     </section>
   </div>
 
-  <div class="bottom">
+  <div class="bottom" class:alone={!preview.deliverable}>
     <section class="card pull-request" aria-labelledby="correction-pull-request-heading">
       <h3 id="correction-pull-request-heading">{label('ui.preview.pullRequest')}</h3>
       <label for="correction-title">{label('ui.preview.title')}</label>
@@ -169,6 +169,7 @@
       <textarea id="correction-body" rows="12" readonly value={preview.body}></textarea>
     </section>
 
+    {#if preview.deliverable}
     <section class="card checks" aria-labelledby="correction-checks-heading">
       <h3 id="correction-checks-heading">{label('ui.correction.checks')}</h3>
       <table id="correction-checks" aria-labelledby="correction-checks-heading">
@@ -180,14 +181,14 @@
             <tr class={check.outcome}>
               <td>{check.name}
                 {#each check.findings as finding, index (index)}<p class="finding">{finding}</p>{/each}</td>
-              <td class="outcome">{check.outcome === 'passed' ? '✓' : check.outcome === 'failed' ? '✕' : '!'}
-                {check.result}</td>
+              <td class="outcome">{check.mark} {check.result}</td>
             </tr>
           {/each}
         </tbody>
       </table>
       <p class="hint">{label('ui.correction.checks.hint')}</p>
     </section>
+    {/if}
   </div>
 </section>
 {/if}
@@ -418,6 +419,13 @@
   }
   .checks .failed .outcome, .finding {
     color: var(--rejected);
+  }
+  .bottom.alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checks .not-applicable .outcome {
+    color: var(--muted);
+    font-weight: 400;
   }
   .checks .flagged .outcome {
     color: var(--ai);

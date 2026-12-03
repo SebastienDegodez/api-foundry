@@ -76,6 +76,8 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator("#correction-not-deliverable")).containsText("This contract was read in Microcks");
          assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")))
                .hasCount(0);
+         // download only: no checks before opening a pull request that cannot open
+         assertThat(page.locator("#correction-checks")).hasCount(0);
          // E1.14: the shipping address now resolves to a shape its consumers never
          // saw: a warning to check them, with the next minor version
          assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
@@ -133,8 +135,8 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator("#correction-checks tbody td:first-child")).hasText(new String[]{"OpenAPI still valid",
                "APIExamples valid against the v1alpha1 schema", "Operation keys match the contract",
                "No secret in the pull request text", "AI-generated files flagged for review"});
-         assertThat(page.locator("#correction-checks .outcome"))
-               .hasText(new String[]{"✓ Passed", "✓ Passed", "✓ Passed", "✓ Passed", "✓ Passed"});
+         assertThat(page.locator("#correction-checks .outcome")).hasText(
+               new String[]{"✓ Passed", "– Not applicable", "– Not applicable", "✓ Passed", "– Not applicable"});
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")).click();
 
          // the pull request opened is linked right under the actions, not at the bottom

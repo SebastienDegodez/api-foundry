@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { auditCount, disabledText, explanation, findingsPath, lastAudit, messageParts, ruleTitle, sarifPath,
-  settingMark, sourceFile, sourceText, tally, where } from './audit.js';
+  settingMark, sourceFile, sourceText, tally, commonNote, where } from './audit.js';
 import { labelOf } from './labels.js';
 
 const labels = {
@@ -8,7 +8,10 @@ const labels = {
   'ui.audit.source.kind.git': 'git',
   'ui.audit.role.primary': 'primary',
   'ui.audit.role.secondary': 'secondary',
-  'ui.audit.role.noMicrocksCopy': 'no Microcks copy',
+  'ui.audit.role.no-microcks-copy': 'no Microcks copy',
+  'ui.audit.source.kind.file': 'file',
+  'ui.ownership.commonWarning': '{0} is a common API',
+  'ui.audit.commonMany': '{0} are common APIs',
   'ui.audit.today': 'today {0}',
   'ui.audit.yesterday': 'yesterday',
   'ui.audit.where.operations': '{0} operations',
@@ -34,24 +37,25 @@ describe('the Audit screen', () => {
     expect(auditCount(null)).toBe(0);
   });
 
-  it('names where a contract was read and whether it is the primary source', () => {
-    const microcks = { key: 'microcks:Order API-1.3.yaml', source: 'microcks', artifact: 'Order API-1.3.yaml',
-      apiName: 'Order API', apiVersion: '1.3' };
-    const git = { key: 'git:openapi.yaml', source: 'git', artifact: 'openapi.yaml', apiName: 'Order API',
-      apiVersion: '1.3' };
-    const other = { key: 'git:claims.yaml', source: 'git', artifact: 'claims.yaml', apiName: 'Claims API',
-      apiVersion: '1.3' };
-    const otherVersion = { ...git, key: 'git:v2.yaml', apiVersion: '2.0' };
-    const contracts = [microcks, git, other, otherVersion];
+  it('names where a contract was read and the part Foundry gives its source', () => {
+    expect(sourceText(label, { source: 'microcks', role: 'secondary' })).toBe('Microcks · secondary');
+    expect(sourceText(label, { source: 'git', role: 'primary' })).toBe('git · primary');
+    expect(sourceText(label, { source: 'git', role: 'no-microcks-copy' })).toBe('git · no Microcks copy');
+    expect(sourceText(label, { source: 'file', role: '', artifact: 'contracts/order-api.yaml' }))
+      .toBe('file · contracts/order-api.yaml');
+    expect(sourceFile({ source: 'git', artifact: 'openapi.yaml' })).toBe('openapi.yaml');
+    expect(sourceFile({ source: 'microcks', artifact: 'Order API-1.3.yaml' })).toBe('');
+  });
 
-    expect(sourceText(label, microcks, contracts)).toBe('Microcks · secondary');
-    expect(sourceText(label, git, contracts)).toBe('git · primary');
-    expect(sourceText(label, other, contracts)).toBe('git · no Microcks copy');
-    expect(sourceText(label, otherVersion, contracts)).toBe('git · no Microcks copy');
-    expect(sourceText(label, microcks, [microcks, other])).toBe('Microcks · primary');
-    expect(sourceText(label, microcks)).toBe('Microcks · primary');
-    expect(sourceFile(git)).toBe('openapi.yaml');
-    expect(sourceFile(microcks)).toBe('');
+  it('writes one note for every common API of the list', () => {
+    const payment = { apiName: 'Payment API', apiVersion: '2.1', common: true };
+    const shipping = { apiName: 'Shipping API', apiVersion: '1.0', common: true };
+    const own = { apiName: 'Order API', apiVersion: '1.3', common: false };
+
+    expect(commonNote(label, [own, payment])).toBe('Payment API 2.1 is a common API');
+    expect(commonNote(label, [payment, own, shipping])).toBe('Payment API 2.1, Shipping API 1.0 are common APIs');
+    expect(commonNote(label, [own])).toBeNull();
+    expect(commonNote(label, null)).toBeNull();
   });
 
   it('marks errors with ✕, warnings with ! and none with ✓', () => {
