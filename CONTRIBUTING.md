@@ -57,6 +57,7 @@ stopped between classes, and Testcontainers' Ryuk removes them when the JVM exit
 | --- | --- | --- |
 | Microcks, JVM image (open) | `MicrocksHolder` | the contracts of the Microcks tests, the LLM simulation, the GitHub (`GitHubSimulation`) and Azure DevOps (`AzureDevOpsSimulation`) simulations |
 | Microcks, native image | `AuditSources` | the audited contracts only: the audit reads every API of its Microcks |
+| Microcks, native image, for one class | `CompatibilitySources` | Shipping API, whose audit correction breaks its clients; started and stopped with `ContractCompatibilityJourneyIT` |
 | Microcks, JVM image, protected by Keycloak | `SharedKeycloak.protectedMicrocks()` | Claire's import (`MicrocksHost`), Foundry's service account (`KeycloakProtectedMicrocks`) |
 | Keycloak | `SharedKeycloak` | realms `foundry` (sign-in, `KeycloakSignIn`) and `microcks` (the protected Microcks) |
 
