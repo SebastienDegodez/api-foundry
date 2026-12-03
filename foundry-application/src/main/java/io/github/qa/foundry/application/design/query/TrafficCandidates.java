@@ -25,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 /**
  * Test design's side of the Customer/Supplier relationship with Traffic
@@ -91,12 +90,9 @@ public final class TrafficCandidates {
    }
 
    private static Optional<ObservedBody> body(Optional<String> content, Map<String, String> headers) {
-      MediaType type = Optional.ofNullable(headers.get(CONTENT_TYPE)).map(TrafficCandidates::mediaType).orElse(JSON);
+      MediaType type = Optional.ofNullable(headers.get(CONTENT_TYPE)).map(header -> header.split(";", 2)[0].strip())
+            .filter(name -> !name.isEmpty()).map(MediaType::new).orElse(JSON);
       return content.map(text -> new ObservedBody(text, type));
-   }
-
-   private static MediaType mediaType(String header) {
-      return new MediaType(Stream.of(header.split(";")).findFirst().orElse(header).strip());
    }
 
    private record ReadContract(ApiIdentity api, String source, ContractDocument document, RestContract contract) {

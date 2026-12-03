@@ -134,6 +134,28 @@ class SpansTest {
       assertThrows(TrafficTokenInvalid.class, () -> new TrafficToken(null));
    }
 
+   @Test
+   void attributeNamesHeadersAndSpanAttributesAreEqualByValue() {
+      AttributeNames names = new AttributeNames(List.of("http.response.body.content", "response_body"));
+      Headers headers = new Headers(new java.util.TreeMap<>(Map.of("accept", "application/json")));
+      SpanAttributes attributes = new SpanAttributes(Map.of("url.path", "/pastry/Baba"));
+
+      assertEquals(List.of(true, true, true),
+            List.of(names.equals(new AttributeNames(List.of("http.response.body.content", "response_body"))),
+                  headers.equals(new Headers(new java.util.TreeMap<>(Map.of("accept", "application/json")))),
+                  attributes.equals(new SpanAttributes(Map.of("url.path", "/pastry/Baba")))));
+      assertEquals(List.of(false, false, false),
+            List.of(names.equals(new AttributeNames(List.of("response_body"))),
+                  headers.equals(new Headers(new java.util.TreeMap<>(Map.of("accept", "text/plain")))),
+                  attributes.equals(new SpanAttributes(Map.of("url.path", "/pastry/Eclair")))));
+      assertEquals(List.of(false, false, false),
+            List.of(names.equals(names.names()), headers.equals(headers.values()), attributes.equals("/pastry/Baba")));
+      assertEquals(
+            List.of(names.names().hashCode(), headers.values().hashCode(),
+                  Map.of("url.path", "/pastry/Baba").hashCode()),
+            List.of(names.hashCode(), headers.hashCode(), attributes.hashCode()));
+   }
+
    private static Map<String, String> with(Map<String, String> attributes, String name, String value) {
       Map<String, String> copy = new HashMap<>(attributes);
       copy.put(name, value);

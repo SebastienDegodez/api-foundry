@@ -111,7 +111,7 @@ public class OtlpReceiver {
    }
 
    static boolean isProtobuf(String contentType) {
-      return contentType != null && contentType.split(";")[0].strip().equalsIgnoreCase(PROTOBUF);
+      return contentType != null && contentType.split(";", 2)[0].strip().equalsIgnoreCase(PROTOBUF);
    }
 
    static boolean isTracesExport(HttpServerRequest request) {

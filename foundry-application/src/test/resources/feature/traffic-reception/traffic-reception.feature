@@ -51,12 +51,28 @@ Feature: Transformer un trafic OTLP en exemples candidats
 
   @ownership
   Scenario: S5_Une API que seul Microcks connaît est proposée comme API commune
-    Given API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », importée seulement dans Microcks
+    Given Order API 1.3, avec « GET /orders/{id} », importée dans Microcks
+    And API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », importée seulement dans Microcks
     And payments-team a reçu ces échanges, chacun avec l'en-tête de requête « authorization: Bearer secret-of-karim » :
       | requête                  | statut | corps de réponse                    |
+      | GET /orders/42           | 200    | {"id":42}                           |
       | GET /pastry/Millefeuille | 200    | {"name":"Millefeuille","price":4.5} |
     When Karim ouvre les candidats d'API Pastry 2.0
     Then la proposition d'API Pastry 2.0 porte l'avertissement « API commune » pour API Pastry 2.0
+
+  @ownership
+  Scenario: S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement
+    Given API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », dans le fichier « openapi.yaml » du dépôt payments/api-pastry lié à payments-team
+    And API Pastry 2.0 est aussi importée dans Microcks
+    And Order API 1.3, avec « GET /orders/{id} », importée dans Microcks
+    And payments-team a reçu ces échanges, chacun avec l'en-tête de requête « authorization: Bearer secret-of-karim » :
+      | requête                  | statut | type de contenu           | corps de réponse                    |
+      | GET /pastry/Millefeuille | 200    | application/json          | {"name":"Millefeuille","price":4.5} |
+      | GET /pastry/Eclair       | 200    | text/plain; charset=utf-8 | Eclair au chocolat                  |
+    When Karim ouvre les candidats d'API Pastry 2.0
+    Then seule API Pastry 2.0 a des candidats, lue dans le fichier « openapi.yaml » du dépôt de payments-team
+    And la proposition d'API Pastry 2.0 ne porte aucun avertissement
+    And le candidat traffic-2 de « GET /pastry/{name} » a le paramètre name « "Eclair" » et le corps de réponse « "Eclair au chocolat" »
 
   @error-case
   Scenario: S6_Un export dont le jeton ne désigne aucun espace est refusé et rien n'est gardé
@@ -64,9 +80,20 @@ Feature: Transformer un trafic OTLP en exemples candidats
     Then l'export est refusé pour jeton inconnu
     And payments-team ne voit aucun échange
 
+  @error-case
+  Scenario: S9_Ouvrir les candidats d'une API que le trafic n'a pas atteinte est refusé
+    Given Order API 1.3, avec « GET /orders/{id} », importée dans Microcks
+    And API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », importée seulement dans Microcks
+    And payments-team a reçu ces échanges, chacun avec l'en-tête de requête « authorization: Bearer secret-of-karim » :
+      | requête                  | statut | corps de réponse                    |
+      | GET /pastry/Millefeuille | 200    | {"name":"Millefeuille","price":4.5} |
+    When Karim ouvre les candidats d'Order API 1.3
+    Then l'ouverture est refusée : le trafic n'a donné aucun candidat pour Order API 1.3
+
   @retention
   Scenario: S7_Le trafic reçu il y a plus de 7 jours n'est plus gardé
     Given payments-team a reçu 3 lectures de Millefeuille il y a 8 jours
     When le Collector de payments-team exporte 12 spans HTTP serveur et 30 spans de requête base de données
     Then payments-team voit 12 échanges
     And le rapport de réception de payments-team compte 12 échanges, 30 spans ignorés et une rétention de 7 jours
+    And le journal de payments-team ne garde plus les lectures d'il y a 8 jours

@@ -27,10 +27,6 @@ public final class SpanAttributes {
       this.attributes = Map.copyOf(attributes);
    }
 
-   boolean names(String name) {
-      return attributes.containsKey(name);
-   }
-
    /** Its method and target: none without {@code url.path}. */
    Optional<RequestLine> requestLine() {
       return value(METHOD).flatMap(method -> value(PATH)
@@ -56,9 +52,9 @@ public final class SpanAttributes {
    }
 
    private Headers headers(String prefix) {
-      return new Headers(attributes.entrySet().stream().filter(attribute -> attribute.getKey().startsWith(prefix))
-            .collect(Collectors.toMap(attribute -> attribute.getKey().substring(prefix.length()), Map.Entry::getValue,
-                  (first, second) -> first, TreeMap::new)));
+      return new Headers(new TreeMap<>(
+            attributes.entrySet().stream().filter(attribute -> attribute.getKey().startsWith(prefix)).collect(
+                  Collectors.toMap(attribute -> attribute.getKey().substring(prefix.length()), Map.Entry::getValue))));
    }
 
    private Optional<String> value(String name) {

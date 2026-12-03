@@ -12,6 +12,7 @@ import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamples;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
+import io.github.qa.foundry.application.design.command.TrafficCandidatesNotFound;
 import io.github.qa.foundry.application.design.query.ApiTrafficCandidates;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidates;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandler;
@@ -106,6 +107,7 @@ public class TrafficReceptionSteps {
    private ProposalReview proposal;
    private List<ApiTrafficCandidates> openedCandidates;
    private Runnable refusedExport;
+   private Runnable refusedOpening;
 
    @Given("le jeton « {word} » délivré à payments-team")
    public void theTokenIssuedToPaymentsTeam(String token) {
@@ -174,12 +176,28 @@ public class TrafficReceptionSteps {
       contractReader.prepare(document.name(), pastryContract());
    }
 
+   @Given("API Pastry 2.0 est aussi importée dans Microcks")
+   public void apiPastryAlsoInMicrocks() {
+      ContractDocument pastry = new ContractDocument("API Pastry-2.0.yaml", "contrat API Pastry 2.0 de Microcks");
+      contracts.importApi(API_PASTRY, pastry);
+      contractReader.prepare(pastry.name(), pastryContract());
+   }
+
+   @Given("Order API 1.3, avec « GET \\/orders\\/\\{id} », importée dans Microcks")
+   public void orderApiInMicrocks() {
+      ContractDocument order = new ContractDocument("Order API-1.3.yaml", "contrat Order API 1.3 de Microcks");
+      contracts.importApi(ApiIdentity.of("Order API", "1.3"), order);
+      contractReader.prepare(order.name(),
+            ContractMother.restContract("Order API 1.3", List.of(new OperationKey("GET /orders/{id}"))));
+   }
+
    @Given("payments-team a reçu ces échanges, chacun avec l'en-tête de requête « {word}: {}» :")
    public void paymentsTeamReceivedTheseExchanges(String header, String value, DataTable exchanges) {
       export(exchanges.asMaps().stream()
             .map(row -> ObservedSpans.httpServer(row.get("requête"), Integer.parseInt(row.get("statut")),
                   Map.of("http.request.header." + header, value.strip(), "http.response.header.content-type",
-                        "application/json", "http.request.header.x-request-id", "4bf92f3577b34da6"),
+                        row.getOrDefault("type de contenu", "application/json"), "http.request.header.x-request-id",
+                        "4bf92f3577b34da6"),
                   RESPONSE_BODY, Optional.ofNullable(row.get("corps de réponse"))))
             .toList());
    }
@@ -190,6 +208,18 @@ public class TrafficReceptionSteps {
       String proposalId = "traffic-api-pastry";
       proposeTrafficExamples.handle(new ProposeTrafficExamples(proposalId, PAYMENTS_TEAM, API_PASTRY));
       proposal = retrieveProposal.handle(new RetrieveProposal(new ProposalId(proposalId), PAYMENTS_TEAM));
+   }
+
+   @When("Karim ouvre les candidats d'Order API 1.3")
+   public void karimOpensTheCandidatesOfOrderApi() {
+      refusedOpening = () -> proposeTrafficExamples
+            .handle(new ProposeTrafficExamples("traffic-order-api", PAYMENTS_TEAM, ApiIdentity.of("Order API", "1.3")));
+   }
+
+   @Then("l'ouverture est refusée : le trafic n'a donné aucun candidat pour Order API 1.3")
+   public void theOpeningIsRefused() {
+      TrafficCandidatesNotFound refusal = assertThrows(TrafficCandidatesNotFound.class, refusedOpening::run);
+      assertEquals(ApiIdentity.of("Order API", "1.3"), refusal.api());
    }
 
    @Then("payments-team voit {int} échange « {word} {word} », statut {int}, en-tête de réponse « {word}: {word} », corps de réponse « {} »")
@@ -252,13 +282,11 @@ public class TrafficReceptionSteps {
                   .toList());
    }
 
-   @Then("le candidat traffic-1 de « GET \\/pastry\\/\\{name} » a le paramètre name « {} » et le corps de réponse « {} »")
-   public void theFirstCandidateHasItsValues(String name, String body) {
+   @Then("le candidat {word} de « GET \\/pastry\\/\\{name} » a le paramètre name « {} » et le corps de réponse « {} »")
+   public void theCandidateHasItsValues(String candidate, String name, String body) {
       String file = proposal.files().get(0).content();
-      assertTrue(file.contains(
-            "ExampleKey[operation=OperationKey[value=GET /pastry/{name}], name=ExampleName[value=traffic-1]] name="
-                  + name + " "),
-            file);
+      assertTrue(file.contains("ExampleKey[operation=OperationKey[value=GET /pastry/{name}], name=ExampleName[value="
+            + candidate + "]] name=" + name + " "), file);
       assertTrue(file.contains("ExampleValue[json=" + body + "]"), file);
    }
 
@@ -272,7 +300,26 @@ public class TrafficReceptionSteps {
    @Then("la proposition d'API Pastry 2.0 porte l'avertissement « API commune » pour API Pastry 2.0")
    public void theProposalWarnsTheApiIsCommon() {
       assertEquals(List.of(new ProposalNote("CommonApi", List.of("API Pastry", "2.0"))), proposal.notes());
-      assertTrue(openedCandidates.get(0).common());
+      assertTrue(openedCandidates.stream().allMatch(ApiTrafficCandidates::common));
+   }
+
+   @Then("seule API Pastry 2.0 a des candidats, lue dans le fichier « {word} » du dépôt de payments-team")
+   public void onlyApiPastryHasCandidatesReadFromTheRepository(String file) {
+      assertEquals(List.of(List.of(API_PASTRY, "git", file, false)),
+            openedCandidates.stream().map(candidates -> List.<Object>of(candidates.api(), candidates.source(),
+                  candidates.contract().name(), candidates.common())).toList());
+   }
+
+   @Then("la proposition d'API Pastry 2.0 ne porte aucun avertissement")
+   public void theProposalCarriesNoWarning() {
+      assertEquals(List.of(), proposal.notes());
+   }
+
+   @Then("le journal de payments-team ne garde plus les lectures d'il y a {int} jours")
+   public void theLogForgotTheOldReads(int days) {
+      assertEquals(12, traffic.history(PAYMENTS_TEAM).exchanges().count());
+      assertEquals(Optional.of(InMemoryTraffic.NOW), traffic.history(PAYMENTS_TEAM)
+            .keptSince(InMemoryTraffic.NOW.minus(Duration.ofDays(days + 1L))).lastReceivedAt());
    }
 
    @Then("l'export est refusé pour jeton inconnu")
