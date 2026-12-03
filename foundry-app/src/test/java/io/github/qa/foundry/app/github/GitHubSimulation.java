@@ -16,21 +16,25 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * GitHub simulated by a real Microcks in a container (PRD §11 Tests): the
- * description of the GitHub REST endpoints Foundry calls,
- * {@code github/github-rest-api.yaml}, is imported once, and Foundry is pointed
- * at its mock as its GitHub API, as the GitHub App {@value #APP_ID} with a key
- * generated for the test. No hand-made HTTP server: every answer is Microcks',
- * and JS dispatchers check every write Foundry sends. Imported once per test
- * JVM into the shared open Microcks ({@link MicrocksHolder}, JVM image: the JS
- * dispatchers of the native image crash it under these exchanges, a
- * segmentation fault in its JavaScript engine), under its own service name. The
- * only state its dispatchers keep, the contract on main the tests push, is
+ * GitHub simulated by a real Microcks in a container (PRD §11 Tests): GitHub's
+ * official description, {@code github/api.github.com.2022-11-28.yaml} kept as
+ * published, is imported once with the dispatchers
+ * ({@code github/github-metadata.yaml}) and the answers
+ * ({@code github/github-examples.yaml}) of the simulation, and Foundry is
+ * pointed at its mock as its GitHub API, as the GitHub App {@value #APP_ID}
+ * with a key generated for the test. No hand-made HTTP server: every answer is
+ * Microcks', and JS dispatchers check every write Foundry sends. Imported once
+ * per test JVM into the shared open Microcks ({@link MicrocksHolder}, JVM
+ * image: the JS dispatchers of the native image crash it under these exchanges,
+ * a segmentation fault in its JavaScript engine), under its own service name.
+ * The only state its dispatchers keep, the contract on main the tests push, is
  * given back at the start of every test class that uses it.
  */
 public final class GitHubSimulation implements QuarkusTestResourceLifecycleManager {
-   public static final String SERVICE = "GitHub REST API";
-   public static final String VERSION = "2022-11-28";
+   /** The service name and version of GitHub's official description. */
+   public static final String SERVICE = "GitHub v3 REST API";
+   public static final String VERSION = "1.1.4";
+   private static final Path DESCRIPTIONS = Path.of("src/test/resources/github");
    public static final String APP_ID = "123456";
 
    @Override
@@ -50,7 +54,9 @@ public final class GitHubSimulation implements QuarkusTestResourceLifecycleManag
       SharedMicrocks microcks = MicrocksHolder.microcks();
       SharedContainers.once("github-simulation.imported", () -> {
          try {
-            microcks.importAsMainArtifact(Path.of("src/test/resources/github/github-rest-api.yaml").toFile());
+            microcks.importAsMainArtifact(DESCRIPTIONS.resolve("api.github.com.2022-11-28.yaml").toFile());
+            microcks.importAsSecondaryArtifact(DESCRIPTIONS.resolve("github-metadata.yaml").toFile());
+            microcks.importAsSecondaryArtifact(DESCRIPTIONS.resolve("github-examples.yaml").toFile());
          } catch (Exception e) {
             throw new IllegalStateException("import the GitHub simulation into Microcks", e);
          }

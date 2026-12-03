@@ -17,7 +17,9 @@ import java.util.Map;
 /**
  * Azure DevOps simulated by a real Microcks in a container (PRD §11 Tests): the
  * description of the Azure DevOps REST endpoints Foundry calls,
- * {@code azure-devops/azure-devops-rest-api.yaml}, is imported once, and
+ * {@code azure-devops/azure-devops-rest-api.yaml}, is imported once with the
+ * dispatchers ({@code azure-devops/azure-devops-metadata.yaml}) and the answers
+ * ({@code azure-devops/azure-devops-examples.yaml}) of the simulation, and
  * Foundry is pointed at its mock as its Azure DevOps URL, with the personal
  * access token {@value #WRITE_TOKEN} in a file. No hand-made HTTP server: every
  * answer is Microcks', and JS dispatchers check every request Foundry sends
@@ -29,6 +31,7 @@ import java.util.Map;
 public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycleManager {
    public static final String SERVICE = "Azure DevOps REST API";
    public static final String VERSION = "7.1";
+   private static final Path DESCRIPTIONS = Path.of("src/test/resources/azure-devops");
    /** A personal access token with « Code (Read &amp; Write) ». */
    public static final String WRITE_TOKEN = "foundry-azure-devops-pat";
    /**
@@ -66,8 +69,9 @@ public final class AzureDevOpsSimulation implements QuarkusTestResourceLifecycle
       SharedMicrocks microcks = MicrocksHolder.microcks();
       SharedContainers.once("azure-devops-simulation.imported", () -> {
          try {
-            microcks
-                  .importAsMainArtifact(Path.of("src/test/resources/azure-devops/azure-devops-rest-api.yaml").toFile());
+            microcks.importAsMainArtifact(DESCRIPTIONS.resolve("azure-devops-rest-api.yaml").toFile());
+            microcks.importAsSecondaryArtifact(DESCRIPTIONS.resolve("azure-devops-metadata.yaml").toFile());
+            microcks.importAsSecondaryArtifact(DESCRIPTIONS.resolve("azure-devops-examples.yaml").toFile());
          } catch (Exception e) {
             throw new IllegalStateException("import the Azure DevOps simulation into Microcks", e);
          }
