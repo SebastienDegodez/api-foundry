@@ -73,7 +73,7 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
    public record NoteOnProposalView(String reason, List<String> parameters) {
    }
 
-   static ProposalView of(ProposalReview review, HttpHeaders headers) {
+   public static ProposalView of(ProposalReview review, HttpHeaders headers) {
       return new ProposalView(review.proposalId().value(), review.subject().api().name().value(),
             review.subject().api().version().value(),
             review.files().stream().map(file -> new FileView(file.path(), file.content())).toList(),

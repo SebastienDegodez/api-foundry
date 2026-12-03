@@ -3,7 +3,7 @@
 
 <script>
   // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
-  // Preview, Audit and Context screens of PRD §19, in the language its user chose
+  // Preview, Audit, Sources and Context screens of PRD §19, in the language its user chose
   // (E1.21). Every decision is taken by the HTTP resources, through the same
   // use cases as the CLI (E5.4): the component holds no business rule. Inside a
   // host page (host "microcks") it opens on the overview, sends the host's
@@ -26,6 +26,7 @@
   import Context from './screens/Context.svelte';
   import Audit from './screens/Audit.svelte';
   import { AUDITS, auditCount } from './lib/audit.js';
+  import Sources from './screens/Sources.svelte';
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
 
@@ -210,6 +211,8 @@
       onclick={() => (screen = 'audit')}>
       {label('ui.tab.audit')}{#if audits?.contracts.length}<span class="count">{auditCount(audits)}</span>{/if}
     </button>
+    <button type="button" class="tab" aria-current={screen === 'sources' ? 'page' : undefined}
+      onclick={() => (screen = 'sources')}>{label('ui.tab.sources')}</button>
     <button type="button" class="tab" aria-current={screen === 'context' ? 'page' : undefined}
       onclick={() => (screen = 'context')}>{label('ui.tab.context')}</button>
   </nav>
@@ -249,6 +252,10 @@
     {#if screen === 'audit'}
       <Audit {api} {label} {labels} onAudited={overview => (audits = overview)}
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
+    {/if}
+    {#if screen === 'sources'}
+      <Sources {api} {label} onOpened={generated} onRefusal={message => (refusal = message)}
+        onClear={() => (refusal = '')} />
     {/if}
     {#if screen === 'context'}
       <Context {api} {label} onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />

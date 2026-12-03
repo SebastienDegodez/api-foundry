@@ -317,6 +317,31 @@ class FileSystemTeamFolderTest {
             () -> folder().readDictionary(new DictionaryName("vat-numbers.yaml"), "- FR40303265045\n"));
    }
 
+   @Test
+   void readsTheBodyAliasesAndTheRetentionOfItsTraffic() throws IOException {
+      write(PAYMENTS, "config.yaml", "traffic:\n  bodyAliases:\n    request: [request_body, 42]\n"
+            + "    response: [response_body]\n  retentionDays: 3\n");
+      write(CLAIMS, "config.yaml", "traffic:\n  retentionDays: soon\n");
+
+      io.github.qa.foundry.domain.traffic.TrafficSettings payments = folder().settingsOf(PAYMENTS);
+
+      assertEquals(List.of("http.request.body.content", "request_body"), payments.bodies().request().names());
+      assertEquals(List.of("http.response.body.content", "response_body"), payments.bodies().response().names());
+      assertEquals(3, payments.retention().days());
+      assertEquals(io.github.qa.foundry.domain.traffic.TrafficSettings.standard(), folder().settingsOf(CLAIMS));
+      assertEquals(io.github.qa.foundry.domain.traffic.TrafficSettings.standard(),
+            folder().settingsOf(new TeamSpaceId("unknown-team")));
+   }
+
+   @Test
+   void aRetentionUnderOneDayReadsAsSevenDaysAndOneDayIsKept() throws IOException {
+      write(PAYMENTS, "config.yaml", "traffic:\n  retentionDays: 0\n");
+      write(CLAIMS, "config.yaml", "traffic:\n  retentionDays: 1\n");
+
+      assertEquals(7, folder().settingsOf(PAYMENTS).retention().days());
+      assertEquals(1, folder().settingsOf(CLAIMS).retention().days());
+   }
+
    private FileSystemTeamFolder folder() {
       return new FileSystemTeamFolder(directory);
    }

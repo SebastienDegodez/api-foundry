@@ -1,0 +1,100 @@
+package io.github.qa.foundry.application.feature.trafficreception;
+
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
+import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
+import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
+import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.domain.design.ContractDocument;
+import io.github.qa.foundry.domain.design.ContractLocation;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.BoundRepositories;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.SetupState;
+import io.github.qa.foundry.domain.teamcontext.TeamSetup;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * In-memory doubles of the contract sources of a team space: Microcks, the
+ * forge, the team setups and the administrator's bindings. The real adapters
+ * are proven by the foundry-infrastructure tests and, against Microcks in a
+ * container, by the foundry-app integration tests (§11 Tests).
+ */
+final class InMemoryContracts
+      implements
+         MicrocksContracts,
+         RepositoryContractFiles,
+         RepositoryContracts,
+         TeamSetups,
+         TeamBindings {
+   private final Map<ApiIdentity, ContractDocument> imported = new LinkedHashMap<>();
+   private final Map<ContractLocation, ContractDocument> files = new LinkedHashMap<>();
+   private final Map<TeamSpaceId, TeamSetup> setups = new HashMap<>();
+   private final Map<TeamSpaceId, List<RepositoryScope>> bindings = new HashMap<>();
+
+   void importApi(ApiIdentity api, ContractDocument document) {
+      imported.put(api, document);
+   }
+
+   void commit(ContractLocation location, ContractDocument document) {
+      files.put(location, document);
+   }
+
+   void setUp(TeamSpaceId teamSpaceId, TeamSetup setup) {
+      setups.put(teamSpaceId, setup);
+   }
+
+   void bind(TeamSpaceId teamSpaceId, RepositoryScope scope) {
+      bindings.computeIfAbsent(teamSpaceId, unbound -> new ArrayList<>()).add(scope);
+   }
+
+   @Override
+   public List<ApiIdentity> importedApis() {
+      return List.copyOf(imported.keySet());
+   }
+
+   @Override
+   public Optional<ContractDocument> contractOf(ApiIdentity api) {
+      return Optional.ofNullable(imported.get(api));
+   }
+
+   @Override
+   public Optional<RepositoryFiles> filesOn(RepositoryBranch branch) {
+      return Optional
+            .of(new RepositoryFiles(files.keySet().stream().filter(location -> location.branch().equals(branch))
+                  .map(location -> location.path().value()).toList(), false));
+   }
+
+   @Override
+   public Optional<ContractDocument> contractAt(ContractLocation location) {
+      return Optional.ofNullable(files.get(location));
+   }
+
+   @Override
+   public SetupState state(TeamSpaceId teamSpaceId) {
+      return setups.containsKey(teamSpaceId) ? SetupState.SET_UP : SetupState.FIRST_LAUNCH;
+   }
+
+   @Override
+   public Optional<TeamSetup> setup(TeamSpaceId teamSpaceId) {
+      return Optional.ofNullable(setups.get(teamSpaceId));
+   }
+
+   @Override
+   public void record(TeamSpaceId teamSpaceId, TeamSetup setup) {
+      setups.put(teamSpaceId, setup);
+   }
+
+   @Override
+   public BoundRepositories repositoriesOf(TeamSpaceId teamSpaceId) {
+      return new BoundRepositories(bindings.getOrDefault(teamSpaceId, List.of()));
+   }
+}

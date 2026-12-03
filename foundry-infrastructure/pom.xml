@@ -17,6 +17,8 @@
   <properties>
     <swagger-parser.version>2.1.49</swagger-parser.version>
     <networknt.version>3.0.6</networknt.version>
+    <!-- protoc that generates the OTLP messages: the protobuf-java version of the Quarkus platform. -->
+    <protobuf.version>4.35.1</protobuf.version>
   </properties>
 
   <dependencies>
@@ -63,9 +65,41 @@
       <artifactId>gherkin</artifactId>
     </dependency>
     <dependency>
+      <!-- OTLP reception: the classes of the OpenTelemetry protocol, generated from its .proto files (E2.1, E2.7). -->
+      <groupId>com.google.protobuf</groupId>
+      <artifactId>protobuf-java</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <!-- OTLP reception tests: the recorded traces of the JSON encoding of OTLP read into the protobuf messages. -->
+      <groupId>com.google.protobuf</groupId>
+      <artifactId>protobuf-java-util</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- Generates the OTLP messages of src/main/proto (OpenTelemetry protocol v1.5.0, Apache 2.0). -->
+        <groupId>io.github.ascopes</groupId>
+        <artifactId>protobuf-maven-plugin</artifactId>
+        <version>3.10.2</version>
+        <configuration>
+          <protocVersion>${protobuf.version}</protocVersion>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

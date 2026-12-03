@@ -25,6 +25,10 @@ import java.util.Arrays;
 import java.util.stream.StreamSupport;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import io.github.qa.foundry.application.teamcontext.port.TeamRepositories;
+import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
+import io.github.qa.foundry.domain.traffic.BodyAttributes;
+import io.github.qa.foundry.domain.traffic.RetentionPeriod;
+import io.github.qa.foundry.domain.traffic.TrafficSettings;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 import io.github.qa.foundry.domain.shared.RepositoryName;
@@ -44,7 +48,7 @@ import java.util.stream.Stream;
  * {@link DictionaryNotReadable}. A {@code config.yaml} whose real path leaves
  * its team space's folder reads as absent: no seed, no repository allowed.
  */
-public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories, TeamFolderFiles {
+public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories, TeamFolderFiles, TeamTrafficSettings {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -86,6 +90,35 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
             .orElse(MissingNode.getInstance());
       return new AllowedRepositories(
             Arrays.stream(Forge.values()).flatMap(forge -> names(byForge.path(forge.identifier()), forge)).toList());
+   }
+
+   /**
+    * What its {@code config.yaml} sets for the traffic it receives (E2.2, §11
+    * Données): {@code traffic: {bodyAliases: {request: [request_body], response:
+    * [response_body]}, retentionDays: 7}}. A missing key reads as OpenTelemetry's
+    * body attributes alone, kept 7 days; a retention that is not a whole number
+    * reads as 7 days, and so does one that is not a whole number of days from 1.
+    */
+   @Override
+   public TrafficSettings settingsOf(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return TrafficSettings.standard();
+      }
+      JsonNode traffic = Optional.ofNullable(read(file)).map(configuration -> configuration.path("traffic"))
+            .orElse(MissingNode.getInstance());
+      JsonNode aliases = traffic.path("bodyAliases");
+      JsonNode days = traffic.path("retentionDays");
+      return new TrafficSettings(
+            BodyAttributes.withAliases(texts(aliases.path("request")), texts(aliases.path("response"))),
+            days.canConvertToLong() && days.isIntegralNumber() && days.asLong() >= 1
+                  ? RetentionPeriod.ofDays(days.asLong())
+                  : RetentionPeriod.defaultPeriod());
+   }
+
+   private static List<String> texts(JsonNode names) {
+      return StreamSupport.stream(names.spliterator(), false).filter(JsonNode::isTextual).map(JsonNode::asText)
+            .toList();
    }
 
    private static Stream<RepositoryName> names(JsonNode names, Forge forge) {

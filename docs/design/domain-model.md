@@ -11,6 +11,9 @@
 > `TeamSpaceId` partition with its OIDC identity: decided in [teamcontext.md](../architecture/teamcontext.md) and
 > [context-map.md](../architecture/context-map.md) § Team spaces and identity. Story #55 made the dictionary values real
 > (rank 3 of §9): decided in [teamcontext.md](../architecture/teamcontext.md) and [design.md](../architecture/design.md).
+> Story #34 made the Traffic observation context real for the reception of OTLP traces (formerly `IngestOtlpTraces`), their
+> retention and the candidate examples of traffic: decided in [traffic.md](../architecture/traffic.md),
+> [design.md](../architecture/design.md) and [context-map.md](../architecture/context-map.md); removed from this proposal.
 
 Subdomains, bounded contexts, aggregates, commands, queries, events, and extension points derived from [PRD.md](../PRD.md).
 Every element cites the PRD requirement (`E1.x`…`E5.x`) or section (`§`) it serves; the PRD prevails if they disagree.
@@ -49,7 +52,7 @@ Contexts follow language and invariants, not screens (§19).
 | Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23 and #10: resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
 | Divergences | `divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23 and #21: revision, file change against a repository base, automatic decision | T1 |
-| Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Exchange, flow, binding, path template, observed case, unbound traffic | T2 |
+| Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Decided by #34 ([traffic.md](../architecture/traffic.md)): exchange, span, body attribute, reception, retention, team token. Proposed: flow, binding, path template, observed case, unbound traffic | T2 |
 | Contract governance | `contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Decided by #26 ([contract correction](../domain/event-model/contract-correction/README.md)): contract correction, minimal patch (`ContractCorrector`, gateway `ContractEditor`). Proposed: contract revision, primary and secondary source, team rule level, breaking change | T1 |
 | Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Proposed: memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
 | Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
@@ -278,7 +281,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `IngestOtlpTraces` | Team Collector (token) | none (`ExchangeLog`) | HTTP server spans converted to exchanges; others ignored; 429 or 503 when saturated | E2.1, E2.2, E2.7 |
 | `ImportHar` | Developer, QA | none (`ExchangeLog`) | Exchanges from a HAR file | E2.17 |
 | `BindExchanges` | Engine | none (domain service) | Bound by `service.name`, APIMetadata labels, then `mappings.yaml`; unbound flows listed | E2.4, §14 |
 | `ProposePathTemplates` | Engine | `PathTemplateSet` | Named templates proposed | E2.8 |
