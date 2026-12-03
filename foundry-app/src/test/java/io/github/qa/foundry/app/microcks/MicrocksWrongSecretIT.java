@@ -50,7 +50,7 @@ class MicrocksWrongSecretIT {
 
       @Override
       public void stop() {
-         // The containers stay for the JVM; Testcontainers removes them at exit.
+         // The containers stay for the JVM; Ryuk removes them at exit.
       }
    }
 }

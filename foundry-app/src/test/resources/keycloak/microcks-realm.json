@@ -2,24 +2,100 @@
   "realm": "microcks",
   "enabled": true,
   "sslRequired": "none",
-  "accessTokenLifespan": 5,
+  "accessTokenLifespan": 300,
+  "attributes": {
+    "frontendUrl": "@KEYCLOAK_URL@"
+  },
   "eventsEnabled": true,
   "eventsExpiration": 3600,
-  "enabledEventTypes": ["CLIENT_LOGIN", "CLIENT_LOGIN_ERROR"],
+  "enabledEventTypes": [
+    "CLIENT_LOGIN",
+    "CLIENT_LOGIN_ERROR"
+  ],
   "roles": {
     "client": {
       "microcks-app": [
-        { "name": "user" },
-        { "name": "manager" },
-        { "name": "admin" }
+        {
+          "name": "user"
+        },
+        {
+          "name": "manager"
+        },
+        {
+          "name": "admin"
+        }
       ]
     }
   },
+  "groups": [
+    {
+      "name": "payments-team"
+    }
+  ],
   "clients": [
     {
       "clientId": "microcks-app",
       "enabled": true,
       "bearerOnly": true
+    },
+    {
+      "clientId": "microcks-app-js",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "team spaces",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "foundry audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "microcks-foundry",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "another-app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "team spaces",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "clientId": "foundry-reader",
@@ -28,15 +104,46 @@
       "secret": "foundry-reader-secret",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": false
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "access.token.lifespan": "5"
+      }
     }
   ],
   "users": [
     {
+      "username": "claire",
+      "enabled": true,
+      "email": "claire@payments.test",
+      "emailVerified": true,
+      "firstName": "Claire",
+      "lastName": "QA",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "claire",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/payments-team"
+      ],
+      "clientRoles": {
+        "microcks-app": [
+          "user",
+          "manager"
+        ]
+      }
+    },
+    {
       "username": "service-account-foundry-reader",
       "enabled": true,
       "serviceAccountClientId": "foundry-reader",
-      "clientRoles": { "microcks-app": ["user"] }
+      "clientRoles": {
+        "microcks-app": [
+          "user"
+        ]
+      }
     }
   ]
 }
