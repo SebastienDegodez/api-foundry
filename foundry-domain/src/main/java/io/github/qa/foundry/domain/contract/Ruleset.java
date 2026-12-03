@@ -5,33 +5,49 @@ import java.util.List;
 /**
  * A versioned set of audit rules, run in order over a contract (E1.9). The
  * built-in ruleset {@code foundry v1} holds one rule per family at its default
- * level; a team's levels (E1.18) build another ruleset from the same rules.
+ * level; a team's ruleset ({@code payments-team v3}) holds the same rules, the
+ * security rules when the team turns them on, each at the level the team sets:
+ * error, warning or disabled (E1.18). The rules stay unchanged.
  */
 public final class Ruleset {
-   private final RuleIdentity identity;
-   private final List<AuditRule> rules;
+   private static final RuleIdentity FOUNDRY = new RuleIdentity("foundry", 1);
 
-   public Ruleset(RuleIdentity identity, List<AuditRule> rules) {
+   private final RuleIdentity identity;
+   private final SettledRules rules;
+
+   public Ruleset(RuleIdentity identity, SettledRules rules) {
       this.identity = identity;
-      this.rules = List.copyOf(rules);
+      this.rules = rules;
+   }
+
+   /** These rules, each at its own level. */
+   public Ruleset(RuleIdentity identity, List<AuditRule> rules) {
+      this(identity,
+            new SettledRules(rules.stream().map(rule -> new SettledRule(rule, RuleSetting.of(rule.level()))).toList()));
    }
 
    /** {@code foundry v1}: validity, error responses, examples, naming. */
    public static Ruleset foundry() {
-      return new Ruleset(new RuleIdentity("foundry", 1),
-            List.of(new ReferencesRule(), new ErrorResponsesRule(), new ExamplesRule(), new NamingRule()));
+      return new Ruleset(FOUNDRY, RuleGroup.FOUNDRY.rules());
+   }
+
+   /** A team's ruleset: the rules of its groups, at the settings it chose. */
+   public static Ruleset of(RuleIdentity identity, RuleChoices choices) {
+      return new Ruleset(identity, new SettledRules(choices.groups().rules().stream()
+            .map(rule -> new SettledRule(rule, choices.settings().of(rule))).toList()));
    }
 
    public RuleIdentity identity() {
       return identity;
    }
 
+   /** Its rules, each with its setting, in ruleset order. */
+   public SettledRules rules() {
+      return rules;
+   }
+
    /** The findings of its rules on this contract, in ruleset order. */
    public AuditReport audit(ContractOutline contract) {
-      return new AuditReport(identity,
-            new Findings(rules.stream()
-                  .flatMap(rule -> rule.observe(contract).stream().map(
-                        observation -> new Finding(new RuleCitation(rule.descriptor(), rule.level()), observation)))
-                  .toList()));
+      return new AuditReport(new AuditedRuleset(identity, rules.disabled()), rules.audit(contract));
    }
 }

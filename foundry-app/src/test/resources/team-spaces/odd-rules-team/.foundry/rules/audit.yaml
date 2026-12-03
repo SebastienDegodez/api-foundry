@@ -1,0 +1,4 @@
+# Audit rules with a misspelt rule (E1.18): the audit is refused, naming the entry.
+version: 2
+levels:
+  audit.nameing: disabled

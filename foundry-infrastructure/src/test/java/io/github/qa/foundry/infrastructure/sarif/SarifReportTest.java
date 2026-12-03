@@ -12,6 +12,7 @@ import io.github.qa.foundry.domain.contract.AuditedContract;
 import io.github.qa.foundry.domain.contract.ContractAudit;
 import io.github.qa.foundry.domain.contract.ContractOrigin;
 import io.github.qa.foundry.domain.contract.ContractOutline;
+import io.github.qa.foundry.domain.contract.RuleChoices;
 import io.github.qa.foundry.domain.contract.RuleIdentity;
 import io.github.qa.foundry.domain.contract.Ruleset;
 import io.github.qa.foundry.domain.contract.SourceKind;
@@ -21,6 +22,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 
@@ -92,6 +94,35 @@ class SarifReportTest {
       assertEquals(List.of(), SARIF.validate(outside, InputFormat.JSON));
       assertEquals(List.of("file:///C:/work/order%20api.yaml", "Order%20API-1.3.yaml"),
             List.of(uri(outside), uri(spaced)));
+   }
+
+   @Test
+   void aTeamRulesetNamesItsDisabledRulesAndEachSecurityResultItsOwaspCategory() throws IOException {
+      ContractOutline outline = new YamlContractOutlines()
+            .outline(read("reference/claims-api-0.9-security/claims-api.yaml"));
+      String sarif = report
+            .write(
+                  new ContractAudit(
+                        new AuditedContract(outline.api(), new ContractOrigin(SourceKind.GIT, "claims-api.yaml")),
+                        Ruleset
+                              .of(new RuleIdentity("claims-team", 2),
+                                    RuleChoices.of(List.of("security"), Map.of("audit.naming", "disabled")))
+                              .audit(outline)));
+
+      assertEquals(List.of(), SARIF.validate(sarif, InputFormat.JSON));
+      JsonNode run = new ObjectMapper().readTree(sarif).path("runs").path(0);
+      JsonNode ruleset = run.path("tool").path("driver").path("properties");
+      assertEquals(List.of("claims-team v2", "audit.naming v1"),
+            List.of(ruleset.path("ruleset").asText(), ruleset.path("disabledRules").path(0).asText()));
+      List<String> categories = elements(run.path("results")).stream()
+            .filter(result -> result.path("ruleId").asText().startsWith("security."))
+            .map(result -> result.path("properties").path("owaspCategory").asText()).distinct().toList();
+      assertEquals(List.of("API1:2023", "API2:2023", "API3:2023", "API4:2023", "API5:2023", "API6:2023", "API7:2023",
+            "API8:2023", "API9:2023", "API10:2023"), categories);
+      assertEquals(false,
+            elements(run.path("results")).stream()
+                  .filter(result -> !result.path("ruleId").asText().startsWith("security."))
+                  .anyMatch(result -> result.has("properties")));
    }
 
    @Test

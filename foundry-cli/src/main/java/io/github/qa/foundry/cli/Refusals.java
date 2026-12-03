@@ -37,7 +37,7 @@ record Refusals(Messages messages, PrintStream errors) {
    private String impossible(Exception refusal) {
       return switch (refusal) {
          case ContractNotSupported unsupported -> messages.text("ContractNotSupported");
-         case ContractNotReadable unreadable -> messages.text("ContractNotReadable");
+         case ContractNotReadable unreadable -> messages.text("ContractNotReadable." + unreadable.reason().name());
          case ContractWithoutOperation empty -> messages.text("ContractWithoutOperation");
          case DuplicateOperation duplicate -> messages.text("DuplicateOperation", duplicate.operation().value());
          case SeedMissing missing -> messages.text("SeedMissing", missing.file(), missing.key());

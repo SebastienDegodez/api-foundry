@@ -6,7 +6,10 @@ import io.github.qa.foundry.domain.contract.ContractTerms;
 import io.github.qa.foundry.domain.contract.DeclaredResponse;
 import io.github.qa.foundry.domain.contract.DeclaredResponses;
 import io.github.qa.foundry.domain.contract.Location;
+import io.github.qa.foundry.domain.contract.OperationDeclaration;
 import io.github.qa.foundry.domain.contract.OperationOutline;
+import io.github.qa.foundry.domain.contract.OperationTrait;
+import io.github.qa.foundry.domain.contract.OperationTraits;
 import io.github.qa.foundry.domain.contract.OperationOutlines;
 import io.github.qa.foundry.domain.contract.OutlineBody;
 import io.github.qa.foundry.domain.contract.PropertyName;
@@ -30,6 +33,7 @@ import java.util.Set;
 final class AuditedContracts {
    static final String ORDER_API = "contrat Order API 1.3 avec quatre défauts";
    static final String PAYMENT_API = "contrat Payment API 2.1 sans défaut";
+   static final String CLAIMS_API = "contrat Claims API 0.9 dont une opération n'a aucun schéma de sécurité";
    static final Site POST_ORDERS = Site.operation(new OperationKey("POST /orders"));
    static final Site GET_ORDER = Site.operation(new OperationKey("GET /orders/{orderId}"));
    static final Site GET_SHIPMENTS = Site.operation(new OperationKey("GET /shipments"));
@@ -77,6 +81,22 @@ final class AuditedContracts {
             name("paymentId", component("Payment"), 35), name("amount", component("Payment"), 37)));
       return new ContractOutline(ApiIdentity.of("Payment API", "2.1"),
             new OutlineBody(operations, new ContractTerms(references, names)));
+   }
+
+   /**
+    * Claims API 0.9: GET /claims/{claimId} declares no security scheme, and no
+    * security requirement applies to it.
+    */
+   static ContractOutline claimsApi() {
+      Site getClaim = Site.operation(new OperationKey("GET /claims/{claimId}"));
+      OperationOutlines operations = new OperationOutlines(List.of(new OperationOutline(Location.of(getClaim, 8),
+            new OperationDeclaration(
+                  new DeclaredResponses(List.of(response("200", ResponseBody.WITH_EXAMPLE),
+                        response("403", ResponseBody.NONE), response("404", ResponseBody.NONE))),
+                  new OperationTraits(Set.of(OperationTrait.UNSECURED))))));
+      return new ContractOutline(ApiIdentity.of("Claims API", "0.9"),
+            new OutlineBody(operations, new ContractTerms(new ContractReferences(List.of(), Set.of()),
+                  new PropertyNames(List.of(name("claimId", getClaim, 11))))));
    }
 
    private static OperationOutline operation(Site site, int line, DeclaredResponse... responses) {

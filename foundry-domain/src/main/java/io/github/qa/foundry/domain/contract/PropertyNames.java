@@ -23,7 +23,8 @@ public record PropertyNames(List<PropertyName> values) {
             .stream().filter(spellings -> spellings.size() > 1).map(NamingConflict::new).toList();
    }
 
-   private List<PropertyName> firstUses() {
+   /** Each spelling at its first use, in contract order. */
+   public List<PropertyName> firstUses() {
       return List.copyOf(values.stream().collect(
             Collectors.toMap(PropertyName::spelling, Function.identity(), (first, later) -> first, LinkedHashMap::new))
             .values());
