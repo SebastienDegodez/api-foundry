@@ -33,7 +33,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `Findings` | the findings of one audit, in ruleset order then contract order, a first-class collection | Counts its errors and warnings. Empty for a contract without defect. | E1.9, E1.19 |
 | `AuditReport` | the `RuleIdentity` of the ruleset (`foundry v1`) and the `Findings` | — | E1.9, E1.19 |
 | `AuditedContract` | the `ApiIdentity` audited and its `ContractOrigin` | Its key (`microcks:Order API-1.3.yaml`, `git:openapi.yaml`) names one contract of the team space. | E1.9 |
-| `ContractOrigin` | the `SourceKind` (Microcks or git) and the artifact: the file name Microcks gives the contract, or the path of the file in the repository | The artifact is not blank; it is the `artifactLocation` of the SARIF report. | E1.1, E1.19 |
+| `ContractOrigin` | the `SourceKind` (Microcks, git, or a file the CLI reads) and the artifact: the file name Microcks gives the contract, the path of the file in the repository, or the path given to the CLI | The artifact is not blank; it is the `artifactLocation` of the SARIF report. | E1.1, E1.19 |
 | `ContractAudit` | the `AuditedContract` and its `AuditReport` | — | E1.9 |
 | `ContractAudited` | the `ContractAudit` and the time it ran | The fact the store keeps, the last one per contract key. | E1.9 |
 
@@ -57,7 +57,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `AuditContracts` | Command | `application.contract.command` | `ListTeamContracts` (Test design, open host service), `ContractOutlines`, `Ruleset`, `AuditClock`, `ContractAudits`; answers the `AuditOverview` | E1.9 |
 | `ListContractAudits` | Query | `application.contract.query` | `ContractAudits`; answers the `AuditOverview` (zone 2 of the Audit screen) | E1.9 |
 | `RetrieveContractAudit` | Query | `application.contract.query` | `ContractAudits`; answers the `ContractAudited` of one contract key (zone 3, and the SARIF export), or `ContractAuditNotFound` | E1.9, E1.19 |
-| `AuditContract` | Query | `application.contract.query` | `ContractOutlines`, `Ruleset`; answers the `AuditReport` of one contract text, recording nothing (the CLI, `foundry audit`) | E1.9, E1.19, E1.6 |
+| `AuditContract` | Query | `application.contract.query` | `ContractOutlines`, `Ruleset`; answers the `ContractAudit` of one contract text, recording nothing (the CLI, `foundry audit`) | E1.9, E1.19, E1.6 |
 
 Every use case but `AuditContract` takes the caller's `TeamSpaceId` and reads or records only that team space's audits (§11 Isolation): an audit of another team space is indistinguishable from an absent one.
 
