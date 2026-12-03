@@ -43,12 +43,12 @@ Rules:
 - No file: no choices, and the team audits with the built-in ruleset `foundry v1`.
 - With a file, the ruleset is the team's own, `<team space> v<version>`: the team raises the version when it changes its choices, so a finding always cites the ruleset that produced it.
 - The group `foundry` (`audit.references`, `audit.error-responses`, `audit.examples`, `audit.naming`) is always on. The group `security` runs only when `sets` names it.
-- A rule the file does not name keeps its default level. A level set on a rule of a group that is off changes nothing.
+- A rule the file does not name keeps its default level.
 
 Refusals (none changes state or raises an event):
 
 - `AuditRulesNotReadable`: the file is empty, not YAML, not of that shape, or its real path leaves the team folder. HTTP 422.
-- `AuditRulesInvalid`: a set, a rule or a level Foundry does not know (`audit.nameing`); the message names the entry. HTTP 422, for the audit, the list of audits and the list of rules alike: a typo never silently audits with other rules.
+- `AuditRulesInvalid`: a set, a rule or a level Foundry does not know (`audit.nameing`), or a level for a rule of a set the file does not turn on (it would do nothing); the message names the entry. HTTP 422 for the audit and the list of rules: a typo never silently audits with other rules. The list of audits never reads the file, so a typo never hides the audits already made.
 
 ## Audit with the team ruleset
 
@@ -59,14 +59,15 @@ Trigger: the person clicks « Run audit » (zone 1 of the Audit screen), as in [
 | Trigger | Command | `AuditContracts` | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `RetrieveAuditRuleChoices` | as above, through `TeamRulesets` |
 | State change | Domain Event | `ContractAudited` (one per contract) | `Report: AuditReport` — `Ruleset: AuditedRuleset` (`Identity: RuleIdentity`, `Disabled: DisabledRules`), `Findings` |
-| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`payments-team v3`), `DisabledRules: list of text` (`audit.naming v1`), `Contracts`, `Unreached`, `Unreadable: list of text` (the keys of the contracts left out) |
+| Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`payments-team v3`, the latest audit's), `DisabledRules: list of text` (`audit.naming v1`), `Contracts` (each with its `Ruleset`), `Unreached`, `Unreadable: list of text` (the keys of the contracts left out) |
 
 Rules:
 
+- The overview names the ruleset the latest audit ran and the rules disabled in it, as recorded with the audits, and each audited contract names its own ruleset: after the team changes its file (v2 → v3), the list still says v2 until the next audit, like the findings and the SARIF report it shows. Without any audit, zone 1 shows the ruleset the file chooses now.
 - Each rule runs at the level the team set: `audit.error-responses v1` is an error for `payments-team` and a warning for `claims-team` on the same contract (FR-118).
 - A disabled rule observes nothing: it gives no finding, and the overview lists it under `DisabledRules`. Zone 1 shows « 1 rule disabled », the rules named in its tooltip.
 - A security finding cites its OWASP category as its first argument (« Authentication missing (API2:2023) »), and the SARIF report carries it as the result property `owaspCategory`; the run lists the disabled rules as the driver property `disabledRules`.
-- A contract that cannot be read is left out of the audit, logged as a warning with its key, and named in `Unreadable`; zone 2 says so in the person's language. The other contracts are audited.
+- A contract that cannot be read, or whose origin is not one Foundry knows, is left out of the audit, logged as a warning with its key (control characters escaped) and why — the refusal's reason (`DUPLICATE_KEY`) or the failure's class, never what the parser quoted of its content —, and named in `Unreadable`; zone 2 says so in the person's language. The other contracts are audited.
 
 ## List the rules of the team ruleset
 
@@ -86,5 +87,5 @@ Observed: the ruleset and each rule's setting, on the Context screen and in each
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Choose the audit rules of a team space | #85 AC-01, AC-02, AC-03 |
-| Audit with the team ruleset | #85 AC-01 (FR-118), AC-02 (API2:2023), AC-03 (disabled rule counted); the unreadable contracts listed (follow-up of #25) |
+| Audit with the team ruleset | #85 AC-01 (FR-118), AC-02 (API2:2023), AC-03 (disabled rule counted, the ruleset of the audits shown after a change of the rules); the unreadable contracts listed (follow-up of #25) |
 | List the rules of the team ruleset | #85 AC-02 (the ten categories; zone 2 of the Context mock-up) |

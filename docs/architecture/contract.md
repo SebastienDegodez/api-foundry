@@ -17,8 +17,8 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `OutlineFacts` | the `ContractTerms` and the `ContractMarks` | — | E1.9, E1.18 |
 | `OperationOutline` | the `Location` of one operation and its `OperationDeclaration` | — | E1.9 |
 | `OperationDeclaration` | the `DeclaredResponses` and the `OperationTraits` of one operation | — | E1.9, E1.18 |
-| `OperationTraits` | the `OperationTrait` values of one operation: unsecured, numeric identifier, changes state | Unsecured: no security requirement applies (the operation's own, else the document's), or one of them is empty (`{}`). Numeric identifier: a path parameter of type `integer`. Changes state: `POST`, `PUT`, `PATCH`, `DELETE`. | E1.18 |
-| `ContractMarks` | the `ContractMark` values of a contract, each a `MarkKind` and a `Location`, a first-class collection | Open schema: `additionalProperties: true`. Unbounded schema: a string without `maxLength`, `enum`, `const` or `format`, an array without `maxItems`. Server over plain HTTP: a `servers` URL starting with `http://`. Undescribed server: a server without `description`. | E1.18 |
+| `OperationTraits` | the `OperationTrait` values of one operation: unsecured, public, numeric identifier, changes state | Unsecured: no security requirement applies (the operation's own, else the document's), or one of them is empty (`{}`). Public: the operation writes its own `security: []`. Numeric identifier: a path parameter of type `integer`. Changes state: `POST`, `PUT`, `PATCH`, `DELETE`. | E1.18 |
+| `ContractMarks` | the `ContractMark` values of a contract, each a `MarkKind` and a `Location`, a first-class collection | Open schema: `additionalProperties: true`. Unbounded schema: a string a request takes without `maxLength`, `enum`, `const`, `format` or `pattern`, an array without `maxItems`. Server over plain HTTP: a `servers` URL starting with `http://` in any case, not on the loopback host. Undescribed server: a server without `description`. Input name: the place of a name a request takes. | E1.18 |
 | `DeclaredResponse` | a response status as written (`201`, `4XX`, `default`) and its `ResponseBody`: none, without example, with example | A status is not blank. `4XX` and `400`…`499` are client errors; `default` is not. Only an `example` or `examples` of the response's media type counts as an example (what Microcks mocks with); an example inside the schema does not. | E1.9 |
 | `ContractTerms` | the `ContractReferences` and the `PropertyNames` | — | E1.9 |
 | `ContractReferences` | every `$ref` as written with its `Location`, and the JSON pointers the document declares | A local reference (`#/…`) resolves when the document declares its pointer; a reference to another file is not judged (it needs that file). | E1.9 |
@@ -33,7 +33,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `OwaspCategory` | one of the ten categories of the OWASP API Security Top 10 2023, written `API2:2023` | A security rule cites exactly one. | E1.18 |
 | `RuleSetting` | one of error, warning, disabled | What a team writes for a rule; disabled gives no `RuleLevel` and no finding. | E1.18, FR-118 |
 | `RuleGroup` | `foundry` (the four rules of E1.9, always on) or `security` (the ten security rules, off unless the team turns them on) | A group name Foundry does not know is refused. | E1.18 |
-| `RuleChoices` | the `RuleGroups` a team turns on and its `RuleSettings` (rule identifier → setting) | Refuses with `AuditRulesInvalid` a set, a rule or a setting Foundry does not know, naming the entry; a rule without setting keeps its default level. | E1.18, FR-118 |
+| `RuleChoices` | the `RuleGroups` a team turns on and its `RuleSettings` (rule identifier → setting) | Refuses with `AuditRulesInvalid` a set, a rule or a setting Foundry does not know, and a setting for a rule of a group the team does not turn on, naming the entry; a rule without setting keeps its default level. | E1.18, FR-118 |
 | `SettledRule` / `SettledRules` | a rule with the setting the team gave it; the settled rules of a ruleset, in order | A disabled rule observes nothing. | E1.18, FR-118 |
 | `DisabledRules` | the `RuleIdentity` of each rule turned off, a first-class collection | Counts them: the audit shows how many rules it did not run. | E1.18 |
 | `AuditedRuleset` | the `RuleIdentity` of the ruleset and its `DisabledRules` | — | E1.18 |
@@ -42,7 +42,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `Observation` | the `FindingArguments` (the reference, the spellings…) and the `Locations` | What a rule saw; never text: the entry point picks the message of the rule and fills it with the arguments (E1.21). | E1.9 |
 | `Finding` | the `RuleCitation` and the `Observation` | — | E1.9 |
 | `Findings` | the findings of one audit, in ruleset order then contract order, a first-class collection | Counts its errors and warnings. Empty for a contract without defect. | E1.9, E1.19 |
-| `AuditReport` | the `AuditedRuleset` (`foundry v1`, `payments-team v3` and the rules it turned off) and the `Findings` | — | E1.9, E1.18, E1.19 |
+| `AuditReport` | the `AuditedRuleset` (`foundry v1`, `payments-team v3` and the rules it turned off) and the `Findings` | The overview of the audits is named after the `AuditedRuleset` they recorded, never after the current rules file. | E1.9, E1.18, E1.19 |
 | `AuditedContract` | the `ApiIdentity` audited and its `ContractOrigin` | Its key (`microcks:Order API-1.3.yaml`, `git:openapi.yaml`) names one contract of the team space. | E1.9 |
 | `ContractOrigin` | the `SourceKind` (Microcks, git, or a file the CLI reads) and the artifact: the file name Microcks gives the contract, the path of the file in the repository, or the CLI's file relative to the working directory with `/` (a `file:` URI outside it) | The artifact is not blank; it is the `artifactLocation` of the SARIF report. | E1.1, E1.19 |
 | `ContractAudit` | the `AuditedContract` and its `AuditReport` | — | E1.9 |
@@ -64,15 +64,15 @@ The security rules (`SecurityRule`, group `security`, family security) are inspi
 | Rule | Category | Default level | Finds | Further argument |
 | --- | --- | --- | --- | --- |
 | `security.object-identifiers v1` | API1:2023 | warning | each operation reached by a numeric path identifier, easy to guess | none |
-| `security.authentication v1` | API2:2023 | error | each operation no security scheme applies to | none |
+| `security.authentication v1` | API2:2023 | error | each operation no security scheme applies to; an operation that writes its own `security: []` declares itself public on purpose and is not found | none |
 | `security.open-schemas v1` | API3:2023 | warning | each schema open to any property (`additionalProperties: true`) | none |
-| `security.unbounded-inputs v1` | API4:2023 | warning | the strings and arrays without bound, one finding for all of them | none |
-| `security.forbidden-responses v1` | API5:2023 | warning | each secured operation that declares no `403` | none |
+| `security.unbounded-inputs v1` | API4:2023 | warning | the strings (no `maxLength`, `enum`, `const`, `format` nor `pattern`) and arrays (no `maxItems`) a request takes — parameters and request bodies, inline or among the components —, one finding for all of them | none |
+| `security.forbidden-responses v1` | API5:2023 | warning | each secured operation that declares no `403` (a public one forbids nothing) | none |
 | `security.rate-limits v1` | API6:2023 | warning | each operation that changes state and declares no `429` | none |
-| `security.url-inputs v1` | API7:2023 | warning | each name whose last word is `url`, `uri`, `callback`, `webhook` or `redirect`, at its first use | the name |
-| `security.transport v1` | API8:2023 | error | each server over plain HTTP | none |
+| `security.url-inputs v1` | API7:2023 | warning | each name a request takes (a parameter, a property of a request body) whose last word is `url`, `uri`, `callback`, `webhook` or `redirect`, at its first use as an input | the name |
+| `security.transport v1` | API8:2023 | error | each server over plain HTTP (`http://`, whatever its case), the loopback host aside (`localhost`, `127.0.0.1`, `[::1]`) | none |
 | `security.server-inventory v1` | API9:2023 | warning | each server without description | none |
-| `security.remote-references v1` | API10:2023 | warning | each `$ref` fetched over plain HTTP | the reference |
+| `security.remote-references v1` | API10:2023 | warning | each `$ref` fetched over plain HTTP, whatever its case | the reference |
 
 `Ruleset` is the domain service that runs its settled rules in order over a `ContractOutline` and answers the `AuditReport`. The built-in ruleset is `foundry v1`, holding the four rules of the group `foundry` at their default levels. A team that writes `.foundry/rules/audit.yaml` audits with its own ruleset, `<team space> v<version>` (`Ruleset.of(RuleIdentity, RuleChoices)`): the group `foundry`, the groups it turns on, each rule at the level it sets or else at its default one (E1.18, FR-118). The rules stay unchanged: a team changes a level, never what a rule finds.
 
@@ -81,7 +81,7 @@ The security rules (`SecurityRule`, group `security`, family security) are inspi
 | Use case | Kind | Package | Calls | PRD |
 | --- | --- | --- | --- | --- |
 | `AuditContracts` | Command | `application.contract.command` | `ListTeamContracts` (Test design, open host service), `RetrieveAuditRuleChoices` (Team context, open host service, through `TeamRulesets`), `ContractOutlines`, `Ruleset`, `AuditClock`, `ContractAudits`; answers the `AuditOverview`: the ruleset, the rules it turned off, the audited contracts, the sources not reached and the contracts left out because they could not be read (each logged as a warning with its key) | E1.9, E1.18 |
-| `ListContractAudits` | Query | `application.contract.query` | `ContractAudits`, `TeamRulesets`; answers the `AuditOverview` (zones 1 and 2 of the Audit screen) | E1.9, E1.18 |
+| `ListContractAudits` | Query | `application.contract.query` | `ContractAudits`; answers the `AuditOverview` (zones 1 and 2 of the Audit screen), named after the ruleset the latest audit recorded: it never reads the team's rules file, so a changed or mistyped file never renames nor hides the audits already made | E1.9, E1.18 |
 | `ListAuditRules` | Query | `application.contract.query` | `TeamRulesets`; answers the `AuditRuleList`: the team's ruleset and each rule with its version, family, setting and OWASP category (zone 2 of the Context screen) | E1.18 |
 | `RetrieveContractAudit` | Query | `application.contract.query` | `ContractAudits`; answers the `ContractAudited` of one contract key (zone 3, and the SARIF export), or `ContractAuditNotFound` | E1.9, E1.19 |
 | `AuditContract` | Query | `application.contract.query` | `ContractOutlines`, `Ruleset`; answers the `ContractAudit` of one contract text, recording nothing (the CLI, `foundry audit`) | E1.9, E1.19, E1.6 |
@@ -103,8 +103,8 @@ The SARIF 2.1.0 report is written by `infrastructure.sarif.SarifReport` from an 
 | Refusal | Raised by | When | HTTP |
 | --- | --- | --- | --- |
 | `ContractAuditNotFound` | `RetrieveContractAudit` | no audit of that key in the caller's team space | 404 |
-| `AuditRulesInvalid` | `RuleChoices` | `.foundry/rules/audit.yaml` names a set, a rule or a level Foundry does not know; the entry is named | 422 |
-| `AuditRulesNotReadable` | `TeamAuditRules` (Team context) | `.foundry/rules/audit.yaml` is empty, not YAML, not of the expected shape, or leaves the team folder | 422 |
+| `AuditRulesInvalid` | `RuleChoices` | `.foundry/rules/audit.yaml` names a set, a rule or a level Foundry does not know, or sets a rule of a set it does not turn on; the entry is named (`AuditContracts`, `ListAuditRules`) | 422 |
+| `AuditRulesNotReadable` | `TeamAuditRules` (Team context) | `.foundry/rules/audit.yaml` is empty, not YAML, writes a key twice, is not of the expected shape, cannot be read, is a link to nothing, or leaves the team folder (`AuditContracts`, `ListAuditRules`) | 422 |
 
 ## Published language consumed
 
