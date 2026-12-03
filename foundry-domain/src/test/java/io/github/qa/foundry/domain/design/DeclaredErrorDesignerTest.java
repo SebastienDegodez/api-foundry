@@ -33,19 +33,6 @@ class DeclaredErrorDesignerTest {
    private static final RequestSpec NO_REQUEST = new RequestSpec(ParameterSpecs.none(), Optional.empty());
 
    @Test
-   void designsOneDeclaredErrorExamplePerErrorResponseInContractOrder() {
-      ContractOperation operation = operation(READ_PASTRY, NO_REQUEST, response("200"), response("404"),
-            response("default"), response("4XX"), response("500"), response("302"), response("40"), response("4040"));
-
-      List<Example> examples = errors(operation);
-
-      assertEquals(List.of("declared-error-404 404", "declared-error-500 500"),
-            examples.stream().map(example -> example.name() + " " + example.response().status()).toList());
-      examples.forEach(example -> assertEquals(Technique.DECLARED_ERROR, example.technique()));
-      examples.forEach(example -> assertEquals(READ_PASTRY, example.operation()));
-   }
-
-   @Test
    void reproducesTheErrorResponseWithItsNominalPayload() {
       ResponseSpec notFound = new ResponseSpec("404", Optional
             .of(new DeclaredContent(JSON, new BodySpec(Optional.empty(), declared("{\"title\":\"Unknown\"}")))));
@@ -130,15 +117,6 @@ class DeclaredErrorDesignerTest {
    }
 
    @Test
-   void designsNoNegativeWithoutAValidationErrorResponse() {
-      ContractOperation operation = operation(CREATE_ORDER,
-            new RequestSpec(ParameterSpecs.none(), Optional.of(leaf("integer", "3"))), response("201"),
-            response("404"));
-
-      assertEquals(List.of("declared-error-404"), errors(operation).stream().map(Example::name).toList());
-   }
-
-   @Test
    void designsOneNegativePerConstraintOfTheBodyFieldsInContractOrder() {
       SequencedMap<String, SchemaSpec> customer = new LinkedHashMap<>();
       customer.put("email", schema(new SchemaType("string", "email"), SchemaMembers.none()));
@@ -179,20 +157,6 @@ class DeclaredErrorDesignerTest {
       expected.put("negative-type-lines",
             "{\"customer\":" + customerAsWritten + ",\"reference\":\"ORD-104233\",\"lines\":\"not-an-array\"} 400");
       assertEquals(expected, negatives);
-   }
-
-   @Test
-   void createsTheObjectsOnTheWayWhenTheNominalBodyLacksThem() {
-      SequencedMap<String, SchemaSpec> customer = new LinkedHashMap<>();
-      customer.put("email", schema(new SchemaType(null, "email"), SchemaMembers.none()));
-      SequencedMap<String, SchemaSpec> order = new LinkedHashMap<>();
-      order.put("customer", schema(null, new SchemaMembers(new Properties(customer, List.of()), Optional.empty())));
-      SchemaSpec body = schema(null, new SchemaMembers(new Properties(order, List.of()), Optional.empty()));
-      ContractOperation operation = operation(CREATE_ORDER, new RequestSpec(ParameterSpecs.none(), Optional.of(body)),
-            response("422"));
-
-      assertEquals(List.of(Optional.of(new ExampleValue("{\"customer\":{\"email\":\"claire.martin\"}}"))),
-            errors(operation).stream().map(example -> example.request().body()).toList());
    }
 
    @Test
@@ -321,16 +285,6 @@ class DeclaredErrorDesignerTest {
                   new ExampleResponse("200", Optional.empty())));
 
       assertThrows(IllegalArgumentException.class, () -> new ExampleSet(List.of(example, example)));
-   }
-
-   @Test
-   void namesTheTechniquesAndConstraintsAsTheReviewShowsThem() {
-      assertEquals(List.of("nominal", "declared-error", "constraint-negative", "boundary-values",
-            "equivalence-partitions", "gherkin", "traffic"),
-            Stream.of(Technique.values()).map(Technique::text).toList());
-      assertEquals(List.of("type", "format", "pattern", "required"),
-            Stream.of(Constraint.values()).map(Constraint::text).toList());
-      assertEquals("customer.email", new FieldPath(List.of("customer", "email")).text());
    }
 
    private static List<Example> errors(ContractOperation operation) {

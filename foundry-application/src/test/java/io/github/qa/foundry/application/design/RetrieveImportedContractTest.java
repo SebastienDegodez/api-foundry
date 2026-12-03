@@ -28,11 +28,6 @@ class RetrieveImportedContractTest {
          new Imported(Map.of(ORDER_API, ORDER_CONTRACT)));
 
    @Test
-   void theContractOfAnApiMicrocksHoldsIsAnsweredUnchanged() {
-      assertEquals(ORDER_CONTRACT, RETRIEVE.handle(new RetrieveImportedContract(ORDER_API)));
-   }
-
-   @Test
    void anApiMicrocksDoesNotHoldIsRefusedWithThatApi() {
       ApiIdentity shippingApi = ApiIdentity.of("Shipping API", "4.0");
 

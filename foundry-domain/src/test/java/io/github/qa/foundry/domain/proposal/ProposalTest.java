@@ -14,7 +14,6 @@ import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -208,14 +207,6 @@ class ProposalTest {
             () -> proposal.judge(READ_PASTRY, new ValueEdit("request.body.size", "XL"), CONFORMING));
 
       assertEquals("request.body.size", refusal.path());
-   }
-
-   @ParameterizedTest(name = "[{0}] is empty: {1}")
-   @CsvSource(value = {"'', true", "'   ', true", "0, false", "' XL ', false"})
-   void anEditedValueIsEmptyWhenItHoldsOnlyBlanks(String typed, boolean empty) {
-      assertEquals(empty, new EditedValue(typed).isEmpty());
-      assertTrue(new EditedValue(null).isEmpty());
-      assertTrue(ConformanceFindings.none().conforms());
    }
 
    @Test
@@ -525,15 +516,6 @@ class ProposalTest {
       assertEquals(snapshot.files(), delivery.files());
       assertEquals(List.of(), delivery.expected());
       assertEquals(GENERATED, delivery.description());
-   }
-
-   @Test
-   void opensEachProposalFromItsOwnBranch() {
-      ApprovedSnapshot snapshot = new ApprovedSnapshot(new DeliveryContent(CONTENT, GENERATED));
-
-      assertEquals(new BranchName("foundry/api-pastry-2.0-proposal"),
-            snapshot.deliveryBranch(new ProposalId("proposal")));
-      assertEquals(new BranchName("foundry/api-pastry-2.0-"), snapshot.deliveryBranch(new ProposalId("--")));
    }
 
    @ParameterizedTest

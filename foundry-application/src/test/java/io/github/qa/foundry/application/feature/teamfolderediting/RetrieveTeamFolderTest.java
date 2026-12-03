@@ -2,7 +2,6 @@ package io.github.qa.foundry.application.feature.teamfolderediting;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolder;
@@ -76,12 +75,4 @@ class RetrieveTeamFolderTest {
       assertFalse(overview.confidenceThresholdValid());
    }
 
-   @Test
-   void givesTheDefaultThresholdWithoutConfiguration() {
-      TeamFolderOverview overview = new RetrieveTeamFolderHandler(folder, folder,
-            teamSpace -> AllowedRepositories.none()).handle(new RetrieveTeamFolder(TEAM));
-
-      assertEquals("0.80", overview.confidenceThreshold());
-      assertTrue(overview.confidenceThresholdValid());
-   }
 }

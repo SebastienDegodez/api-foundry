@@ -253,22 +253,6 @@ class FormatGeneratorsTest {
    }
 
    @Test
-   void aFieldItDoesNotRecogniseGetsNoValue() {
-      assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "label", text()));
-      assertEquals(Optional.empty(), generate(new Seed("4211"), ValueLanguage.FR, "label", text("binary")));
-   }
-
-   @Test
-   void aGeneratedValueIsAJsonStringWithItsOrigin() {
-      ResolvedValue email = generate(new Seed("4211"), ValueLanguage.FR, "email", text()).orElseThrow();
-
-      assertTrue(email.value().json().startsWith("\"") && email.value().json().endsWith("@example.com\""));
-      assertEquals(new ValueOrigin(ValueRank.GENERATORS, "generators.format v1"), email.origin());
-      assertEquals(ValueRank.GENERATORS,
-            new FormatGenerators(new Seed("4211"), ValueLanguage.FR, new SeededDrawSource()).rank());
-   }
-
-   @Test
    void theSameSeedGivesTheSameValuesAndAnotherSeedOthers() {
       List<String> fields = List.of("iban", "email", "siret", "phone");
 

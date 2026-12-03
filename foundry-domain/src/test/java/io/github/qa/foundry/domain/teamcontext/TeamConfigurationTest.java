@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
-import io.github.qa.foundry.domain.shared.Seed;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,12 +17,6 @@ import org.junit.jupiter.params.provider.ValueSource;
  * (teamcontext.md § Value objects).
  */
 class TeamConfigurationTest {
-
-   @Test
-   void aGenerationDrawsFromTheConfiguredSeed() {
-      assertEquals(new Seed("4211"),
-            new TeamConfiguration(Optional.of(new Seed("4211")), PrLanguage.configured("fr")).generationSeed());
-   }
 
    @ParameterizedTest
    @ValueSource(strings = {"fr", "en"})

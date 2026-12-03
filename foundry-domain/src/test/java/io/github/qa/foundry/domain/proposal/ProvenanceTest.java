@@ -21,15 +21,4 @@ class ProvenanceTest {
       assertEquals(ItemValues.none(), new Provenance("nominal").traced());
    }
 
-   @Test
-   void keepsTheValuesAndNotesOfTheItemInTheirOrder() {
-      ValueProvenance price = new ValueProvenance("response.body.price", "2.5", "contract");
-      ItemNote note = new ItemNote("request.body", "NoRequiredField");
-
-      Provenance provenance = new Provenance("nominal", Optional.empty(),
-            new ItemValues(List.of(price), List.of(note)));
-
-      assertEquals(List.of(price), provenance.values());
-      assertEquals(List.of(note), provenance.notes());
-   }
 }

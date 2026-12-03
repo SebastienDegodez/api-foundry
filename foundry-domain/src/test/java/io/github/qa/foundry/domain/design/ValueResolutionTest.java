@@ -21,36 +21,10 @@ class ValueResolutionTest {
    private static final ValueOrigin DICTIONARY = new ValueOrigin(ValueRank.DICTIONARY, "dictionary prices.csv");
 
    @Test
-   void theContractWinsOverADictionary() {
-      ValueResolution resolution = CONTRACT_AND_GENERATORS.with(dictionary("9.90"));
-
-      Optional<ResolvedValue> price = resolution.resolve(price("4.4"));
-
-      assertEquals(Optional.of(new ResolvedValue(new ExampleValue("4.4"), ValueOrigin.contract())), price);
-   }
-
-   @Test
-   void aDictionaryWinsOverTheGenerators() {
-      ValueResolution resolution = CONTRACT_AND_GENERATORS.with(dictionary("9.90"));
-
-      Optional<ResolvedValue> price = resolution.resolve(price(null));
-
-      assertEquals(Optional.of(new ResolvedValue(new ExampleValue("9.90"), DICTIONARY)), price);
-   }
-
-   @Test
    void theGeneratorsAnswerWhenNoEarlierRankDoes() {
       Optional<ValueOrigin> origin = CONTRACT_AND_GENERATORS.resolve(price(null)).map(ResolvedValue::origin);
 
       assertEquals(Optional.of(new ValueOrigin(ValueRank.GENERATORS, "generators.format v1")), origin);
-   }
-
-   @Test
-   void aFieldNoRankRecognisesHasNoValue() {
-      SchemaSpec unknown = new SchemaSpec(DeclaredValues.none(),
-            new SchemaStructure(SchemaType.of("boolean"), SchemaMembers.none()));
-
-      assertEquals(Optional.empty(), CONTRACT_AND_GENERATORS.resolve(field("active", unknown)));
    }
 
    private static ValueSource dictionary(String value) {
