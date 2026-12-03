@@ -29,8 +29,13 @@ class CompatibilityClassifierTest {
          "PROPERTY, REQUEST, ADDED, COMPATIBLE", "PROPERTY, RESPONSE, REMOVED, BREAKING",
          "REQUIRED, REQUEST, REMOVED, COMPATIBLE", "REQUIRED, REQUEST, ADDED, BREAKING",
          "REQUIRED, RESPONSE, REMOVED, BREAKING", "REQUIRED, RESPONSE, ADDED, COMPATIBLE",
-         "TYPE, REQUEST, REMOVED, BREAKING", "TYPE, REQUEST, ADDED, BREAKING", "TYPE, RESPONSE, REMOVED, BREAKING",
-         "TYPE, RESPONSE, ADDED, RISKY", "NULLABLE, REQUEST, REMOVED, BREAKING", "NULLABLE, REQUEST, ADDED, COMPATIBLE",
+         "TYPE, REQUEST, REMOVED, BREAKING", "TYPE, REQUEST, ADDED, COMPATIBLE", "TYPED, REQUEST, REMOVED, COMPATIBLE",
+         "TYPED, REQUEST, ADDED, BREAKING", "TYPED, RESPONSE, REMOVED, BREAKING", "TYPED, RESPONSE, ADDED, RISKY",
+         "BODY, REQUEST, REMOVED, BREAKING", "BODY, REQUEST, ADDED, COMPATIBLE", "BODY, RESPONSE, REMOVED, BREAKING",
+         "BODY, RESPONSE, ADDED, COMPATIBLE", "UNRESOLVED, REQUEST, REMOVED, RISKY",
+         "UNRESOLVED, REQUEST, ADDED, BREAKING", "UNRESOLVED, RESPONSE, REMOVED, RISKY",
+         "UNRESOLVED, RESPONSE, ADDED, BREAKING", "TYPE, RESPONSE, REMOVED, BREAKING", "TYPE, RESPONSE, ADDED, RISKY",
+         "NULLABLE, REQUEST, REMOVED, BREAKING", "NULLABLE, REQUEST, ADDED, COMPATIBLE",
          "NULLABLE, RESPONSE, REMOVED, COMPATIBLE", "NULLABLE, RESPONSE, ADDED, RISKY",
          "ENUMERATION, REQUEST, REMOVED, COMPATIBLE", "ENUMERATION, REQUEST, ADDED, BREAKING",
          "ENUMERATION, RESPONSE, REMOVED, RISKY", "ENUMERATION, RESPONSE, ADDED, COMPATIBLE",
@@ -72,9 +77,10 @@ class CompatibilityClassifierTest {
       ShapeFact enumeration = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.ENUMERATION));
       ShapeFact value = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.ENUM_VALUE, "GOLD"));
       ShapeFact type = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.TYPE, "string"));
+      ShapeFact typed = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.TYPED));
 
       CompatibilityReport report = classifier.classify(shape("1.3.0", new ShapeFacts(List.of())),
-            shape("1.3.0", new ShapeFacts(List.of(enumeration, value, type))));
+            shape("1.3.0", new ShapeFacts(List.of(enumeration, value, type, typed))));
 
       assertEquals(
             List.of(new ClassifiedChange(new ContractChange(enumeration, ChangeSign.ADDED), ChangeVerdict.BREAKING),
@@ -92,6 +98,79 @@ class CompatibilityClassifierTest {
 
       assertEquals(
             List.of(new ClassifiedChange(new ContractChange(property, ChangeSign.ADDED), ChangeVerdict.COMPATIBLE)),
+            report.changes().values());
+   }
+
+   @Test
+   void aTypeMoreWidensARequestAndNoTypeAtAllRelaxesIt() {
+      ShapeFact typed = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.TYPED));
+      ShapeFact string = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.TYPE, "string"));
+      ShapeFact integer = new ShapeFact(REQUEST_FIELD, new Facet(FacetKind.TYPE, "integer"));
+      ShapeContract stringOnly = new ShapeContract(typed, string);
+
+      CompatibilityReport widened = classifier.classify(stringOnly.shape(),
+            new ShapeContract(typed, string, integer).shape());
+      CompatibilityReport relaxed = classifier.classify(stringOnly.shape(), new ShapeContract().shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(integer, ChangeSign.ADDED), ChangeVerdict.COMPATIBLE)),
+            widened.changes().values());
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(string, ChangeSign.REMOVED), ChangeVerdict.COMPATIBLE)),
+            relaxed.changes().values());
+   }
+
+   @Test
+   void aReferenceResolvedHoldsTheShapeItGivesAndIsRisky() {
+      ShapeFact unresolved = new ShapeFact(REQUEST_FIELD,
+            new Facet(FacetKind.UNRESOLVED, "#/components/schemas/Adress"));
+      ShapeFact typed = new ShapeFact(REQUEST_FIELD, Facet.of(FacetKind.TYPED));
+      ShapeFact street = new ShapeFact(REQUEST_FIELD.then("street"), Facet.of(FacetKind.PROPERTY));
+      ShapeFact required = new ShapeFact(RESPONSE_FIELD.then("street"), Facet.of(FacetKind.REQUIRED));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract(unresolved).shape(),
+            new ShapeContract(typed, street, required).shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY),
+                  new ClassifiedChange(new ContractChange(required, ChangeSign.ADDED), ChangeVerdict.COMPATIBLE)),
+            report.changes().values());
+   }
+
+   @Test
+   void aReferenceResolvedToAShapeThatRequiresARequestFieldBreaks() {
+      ShapeFact unresolved = new ShapeFact(REQUEST_FIELD,
+            new Facet(FacetKind.UNRESOLVED, "#/components/schemas/Adress"));
+      ShapeFact street = new ShapeFact(REQUEST_FIELD.then("street"), Facet.of(FacetKind.PROPERTY));
+      ShapeFact required = new ShapeFact(REQUEST_FIELD.then("street"), Facet.of(FacetKind.REQUIRED));
+      ShapeFact elsewhere = new ShapeFact(CREATE.request().then("body").then("note"), Facet.of(FacetKind.REQUIRED));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract(unresolved).shape(),
+            new ShapeContract(street, required).shape());
+      CompatibilityReport unrelated = classifier.classify(new ShapeContract(unresolved).shape(),
+            new ShapeContract(elsewhere).shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.BREAKING)),
+            report.changes().values());
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(elsewhere, ChangeSign.ADDED), ChangeVerdict.BREAKING),
+                  new ClassifiedChange(new ContractChange(unresolved, ChangeSign.REMOVED), ChangeVerdict.RISKY)),
+            unrelated.changes().values());
+   }
+
+   @Test
+   void anAlternativeHoldsTheFactsOfItsOwnPlace() {
+      FactPlace paypal = REQUEST_FIELD.then("oneOf Paypal");
+      ShapeFact alternative = new ShapeFact(paypal, new Facet(FacetKind.ALTERNATIVE, "Paypal"));
+      ShapeFact email = new ShapeFact(paypal.then("email"), Facet.of(FacetKind.PROPERTY));
+      ShapeFact required = new ShapeFact(paypal.then("email"), Facet.of(FacetKind.REQUIRED));
+
+      CompatibilityReport report = classifier.classify(new ShapeContract().shape(),
+            new ShapeContract(alternative, email, required).shape());
+
+      assertEquals(
+            List.of(new ClassifiedChange(new ContractChange(alternative, ChangeSign.ADDED), ChangeVerdict.COMPATIBLE)),
             report.changes().values());
    }
 
@@ -154,5 +233,16 @@ class CompatibilityClassifierTest {
 
    private static ContractShape shape(String version, ShapeFacts facts) {
       return new ContractShape(new ContractVersion(version), facts);
+   }
+
+   /** A contract 1.3.0 of these facts. */
+   private record ShapeContract(List<ShapeFact> facts) {
+      ShapeContract(ShapeFact... facts) {
+         this(List.of(facts));
+      }
+
+      ContractShape shape() {
+         return new ContractShape(new ContractVersion("1.3.0"), new ShapeFacts(facts));
+      }
    }
 }

@@ -76,12 +76,13 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator("#correction-not-deliverable")).containsText("This contract was read in Microcks");
          assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")))
                .hasCount(0);
-         // E1.14: the shipping address, free while its reference pointed nowhere,
-         // is now an object: an alert, with the next major version
-         assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "alert");
-         assertThat(page.locator("#compatibility-alert")).containsText("✕ Breaking · version 1.3 → 2.0 suggested");
-         assertThat(page.locator("#compatibility-changes li .message").first())
-               .hasText("shippingAddress now of type object");
+         // E1.14: the shipping address now resolves to a shape its consumers never
+         // saw: a warning to check them, with the next minor version
+         assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
+         assertThat(page.locator("#compatibility-alert"))
+               .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
+         assertThat(page.locator("#compatibility-changes li .message").first()).hasText(
+               "shippingAddress now resolved (#/components/schemas/Adress named nothing): check its consumers");
          assertThat(page.locator("#correction-title"))
                .hasValue("foundry: fix the audit findings of Order API-1.3.yaml");
          screenshot(page, "audit-correction-preview");

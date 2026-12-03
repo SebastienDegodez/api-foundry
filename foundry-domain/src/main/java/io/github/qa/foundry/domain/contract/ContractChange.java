@@ -12,11 +12,14 @@ public record ContractChange(ShapeFact fact, ChangeSign sign) {
 
    /**
     * Whether this change holds the other one: an operation, a response, a
-    * parameter or a property removed or added with the facts under it, or an
-    * enumeration with its values, of the same sign.
+    * parameter, a body, a property or an alternative removed or added with the
+    * facts under it, an enumeration with its values, a type with the fact that the
+    * value is typed, of the same sign; an unresolved reference with the shape it
+    * gives, of either sign.
     */
    public boolean holds(ContractChange other) {
-      return !equals(other) && sign == other.sign && fact.facet().kind().holds(other.fact.facet().kind())
+      FacetKind kind = fact.facet().kind();
+      return !equals(other) && (sign == other.sign || kind.holdsEitherSign()) && kind.holds(other.fact.facet().kind())
             && fact.place().encloses(other.fact.place());
    }
 }

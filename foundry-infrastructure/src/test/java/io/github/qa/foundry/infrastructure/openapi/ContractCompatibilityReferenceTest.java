@@ -88,21 +88,32 @@ class ContractCompatibilityReferenceTest {
       assertEquals(List.of(), rows(report));
    }
 
-   // The correction of the audit: the reference now resolves to an object, so a
-   // request that sent anything is now constrained; the 400 is new
+   // The correction of the audit: the reference named nothing and now resolves
+   // to an address, a shape its consumers never saw; the 400 is new
    @Test
-   void theCorrectionOfTheAuditConstrainsTheRequestAndAddsAResponse() {
+   void theCorrectionOfTheAuditResolvesAReferenceAndAddsAResponse() {
       String dataset = "src/test/resources/reference/order-api-1.3-correction/";
       CompatibilityReport report = new CompatibilityClassifier().classify(shapes.shape(read(dataset + "openapi.yaml")),
             shapes.shape(read(dataset + "openapi.corrected.yaml")));
 
-      assertEquals(List.of("breaking", "2.0"), verdict(report));
-      assertEquals(List.of(
-            List.of("POST /orders", "request", "body.shippingAddress", "type", "object", "added", "breaking"),
-            List.of("POST /orders", "400", "", "response", "", "added", "risky"),
-            List.of("POST /orders", "request", "body.shippingAddress.street", "property", "", "added", "compatible"),
-            List.of("POST /orders", "request", "body.shippingAddress.city", "property", "", "added", "compatible")),
+      assertEquals(List.of("risky", "1.4"), verdict(report));
+      assertEquals(
+            List.of(
+                  List.of("POST /orders", "request", "body.shippingAddress", "unresolved",
+                        "#/components/schemas/Adress", "removed", "risky"),
+                  List.of("POST /orders", "400", "", "response", "", "added", "risky")),
             rows(report));
+   }
+
+   @Test
+   void aReferenceThatNoLongerNamesAnythingBreaksTheContract() {
+      String dataset = "src/test/resources/reference/order-api-1.3-correction/";
+      CompatibilityReport report = new CompatibilityClassifier().classify(
+            shapes.shape(read(dataset + "openapi.corrected.yaml")), shapes.shape(read(dataset + "openapi.yaml")));
+
+      assertEquals("breaking", verdict(report).getFirst());
+      assertEquals(List.of("POST /orders", "request", "body.shippingAddress", "unresolved",
+            "#/components/schemas/Adress", "added", "breaking"), rows(report).getLast());
    }
 
    @Test
@@ -213,23 +224,65 @@ class ContractCompatibilityReferenceTest {
    }
 
    @Test
-   void anEnumerationOnAFreeRequestFieldBreaksAndAnAlternativeAddedToAResponseIsRisky() {
+   void anEnumerationOnAFreeRequestFieldBreaks() {
       String current = read(DATASET + "openapi.yaml");
-      String proposed = current
-            .replace("        id:\n          type: string\n",
-                  "        id:\n          type: string\n          enum: [C-1, C-2]\n")
-            .replace("              schema:\n                $ref: '#/components/schemas/Order'\n  /orders/{orderId}",
-                  "              schema:\n                oneOf:\n                  - $ref: '#/components/schemas/Order'\n"
-                        + "                  - $ref: '#/components/schemas/Customer'\n  /orders/{orderId}");
+      String proposed = current.replace("        id:\n          type: string\n",
+            "        id:\n          type: string\n          enum: [C-1, C-2]\n");
 
       assertEquals(
-            List.of(List.of("POST /orders", "request", "body.customer.id", "enumeration", "", "added", "breaking"),
-                  List.of("POST /orders", "201", "body", "alternative", "#/components/schemas/Order", "added", "risky"),
-                  List.of("POST /orders", "201", "body", "alternative", "#/components/schemas/Customer", "added",
-                        "risky"),
-                  List.of("POST /orders", "201", "body.id", "property", "", "added", "compatible"),
-                  List.of("POST /orders", "201", "body.email", "property", "", "added", "compatible")),
+            List.of(List.of("POST /orders", "request", "body.customer.id", "enumeration", "", "added", "breaking")),
             rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(proposed))));
+   }
+
+   // An alternative holds its own facts: PayPal accepted by a request, though it
+   // requires an email, and PayPal no longer answered, are compatible
+   @Test
+   void anAlternativeAddedToARequestOrRemovedFromAResponseIsCompatible() {
+      CompatibilityReport report = new CompatibilityClassifier().classify(
+            shapes.shape(read(DATASET + "payment-card-only.yaml")),
+            shapes.shape(read(DATASET + "payment-paypal.yaml")));
+
+      assertEquals(List.of("compatible", "1.4.0"), verdict(report));
+      assertEquals(List.of(
+            List.of("POST /orders", "201", "body.payment.oneOf Paypal", "alternative", "Paypal", "removed",
+                  "compatible"),
+            List.of("GET /orders/{orderId}", "200", "body.payment.oneOf Paypal", "alternative", "Paypal", "removed",
+                  "compatible"),
+            List.of("POST /orders", "request", "body.payment.oneOf Paypal", "alternative", "Paypal", "added",
+                  "compatible")),
+            rows(report));
+      assertEquals(List.of(
+            List.of("POST /orders", "request", "body.payment.oneOf Paypal", "alternative", "Paypal", "removed",
+                  "breaking"),
+            List.of("POST /orders", "201", "body.payment.oneOf Paypal", "alternative", "Paypal", "added", "risky"),
+            List.of("GET /orders/{orderId}", "200", "body.payment.oneOf Paypal", "alternative", "Paypal", "added",
+                  "risky")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(read(DATASET + "payment-paypal.yaml")),
+                  shapes.shape(read(DATASET + "payment-card-only.yaml")))));
+   }
+
+   // In a request, one type more widens what is accepted, no type at all relaxes
+   // it, and a body that may be sent where none was is compatible
+   @Test
+   void aRequestThatAcceptsMoreIsCompatible() {
+      String current = read(DATASET + "openapi.yaml").replace("openapi: 3.0.3", "openapi: 3.1.0");
+      String widened = current.replace("        id:\n          type: string\n",
+            "        id:\n          type: [string, integer]\n");
+      String relaxed = current.replace("        id:\n          type: string\n",
+            "        id:\n          description: Any id\n");
+      String withBody = current.replace("      operationId: readOrder\n",
+            "      operationId: readOrder\n"
+                  + "      requestBody:\n        content:\n          application/json:\n            schema:\n"
+                  + "              type: object\n");
+
+      assertEquals(
+            List.of(List.of("POST /orders", "request", "body.customer.id", "type", "integer", "added", "compatible")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(widened))));
+      assertEquals(
+            List.of(List.of("POST /orders", "request", "body.customer.id", "type", "string", "removed", "compatible")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(relaxed))));
+      assertEquals(List.of(List.of("GET /orders/{orderId}", "request", "body", "body", "", "added", "compatible")),
+            rows(new CompatibilityClassifier().classify(shapes.shape(current), shapes.shape(withBody))));
    }
 
    // A schema referenced twice at every level doubles at each: its shape is
@@ -262,6 +315,51 @@ class ContractCompatibilityReferenceTest {
       ContractNotReadable refused = assertTimeoutPreemptively(Duration.ofSeconds(10),
             () -> assertThrows(ContractNotReadable.class, () -> shapes.shape(contract)));
       assertEquals(ContractNotReadable.Reason.TOO_LARGE, refused.reason());
+   }
+
+   // Padding a contract with text buys its shape no more facts than the limit:
+   // a megabyte of description does not let the exponential chain fill the heap
+   @Test
+   void aContractPaddedWithTextIsStillRefusedFastAsTooLarge() {
+      StringBuilder schemas = new StringBuilder();
+      for (int level = 0; level < 30; level++) {
+         schemas.append("    S").append(level).append(":\n      type: object\n      properties:\n")
+               .append("        left:\n          $ref: '#/components/schemas/S").append(level + 1).append("'\n")
+               .append("        right:\n          $ref: '#/components/schemas/S").append(level + 1).append("'\n");
+      }
+      String contract = """
+            openapi: 3.0.3
+            info: {title: Tree, version: 1.0.0, description: '%s'}
+            paths:
+              /trees:
+                get:
+                  responses:
+                    '200':
+                      description: Tree
+                      content:
+                        application/json:
+                          schema:
+                            $ref: '#/components/schemas/S0'
+            components:
+              schemas:
+            """.formatted("x".repeat(1024 * 1024)) + schemas;
+
+      ContractNotReadable refused = assertTimeoutPreemptively(Duration.ofSeconds(10),
+            () -> assertThrows(ContractNotReadable.class, () -> shapes.shape(contract)));
+      assertEquals(ContractNotReadable.Reason.TOO_LARGE, refused.reason());
+      assertEquals(ContractNotReadable.Reason.TOO_LARGE, assertThrows(ContractNotReadable.class,
+            () -> new SwaggerContractShapes(10).shape(read(DATASET + "openapi.yaml"))).reason());
+   }
+
+   // swagger-parser reads no YAML beyond 3 MiB: a larger contract is too large to
+   // compare, never unreadable
+   @Test
+   void aContractLargerThanTheParserReadsIsTooLarge() {
+      String contract = "openapi: 3.0.3\ninfo: {title: Big, version: 1.0.0, description: '%s'}\npaths: {}\n"
+            .formatted("x".repeat(3 * 1024 * 1024));
+
+      assertEquals(ContractNotReadable.Reason.TOO_LARGE,
+            assertThrows(ContractNotReadable.class, () -> shapes.shape(contract)).reason());
    }
 
    @Test

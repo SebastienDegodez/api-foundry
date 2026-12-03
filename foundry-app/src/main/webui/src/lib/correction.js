@@ -92,11 +92,13 @@ export function correctedFileName(path) {
 
 // The field a change of compatibility is about, as a person reads it (E1.14):
 // « customer.email » in a body, « limit (query) » for a parameter,
-// « X-Count (header) » for a response header, « body » for the body itself.
+// « X-Count (header) » for a response header, « body » for the body itself,
+// « payment(Paypal).email » under an alternative of oneOf or anyOf.
 export function changedField(label, location) {
   const [place, ...names] = location;
   if (place === 'body') {
-    return names.length ? names.join('.').replaceAll('.[]', '[]') : 'body';
+    return names.length ? names.map(alternativeName).join('.').replaceAll('.[]', '[]').replaceAll('.(', '(')
+      : 'body';
   }
   if (place === 'header' && names.length) {
     return label('ui.compatibility.header', names.join('.'));
@@ -104,12 +106,19 @@ export function changedField(label, location) {
   return names.length ? label('ui.compatibility.parameter', names.join('.'), place) : (place ?? '');
 }
 
+// An alternative's own place, « oneOf Paypal », written « (Paypal) ».
+function alternativeName(segment) {
+  const alternative = /^(?:oneOf|anyOf) (.+)$/.exec(segment);
+  return alternative ? `(${alternative[1]})` : segment;
+}
+
 // One change classified by diff.classifier v1 (zone 3): what changed, where,
 // and its verdict: « PAID removed from status · GET /orders/{orderId} ·
 // response 200 · Breaking ».
 export function compatibilityChange(label, change) {
+  const location = change.kind === 'alternative' ? change.location.slice(0, -1) : change.location;
   const text = label(`ui.compatibility.change.${change.kind}.${change.sign}`, change.value,
-    changedField(label, change.location), change.part);
+    changedField(label, location), change.part);
   const part = change.part === 'request' ? label('ui.compatibility.request')
     : change.part ? label('ui.compatibility.response', change.part) : '';
   const where = [change.operation, change.kind === 'response' ? '' : part].filter(Boolean).join(' · ');

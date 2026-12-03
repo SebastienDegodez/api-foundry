@@ -93,6 +93,15 @@ describe('the corrected version of an audited contract', () => {
     expect(changedField(label, ['query', 'limit'])).toBe('ui.compatibility.parameter(limit,query)');
     expect(changedField(label, ['header', 'X-Count'])).toBe('ui.compatibility.header(X-Count)');
     expect(changedField(label, [])).toBe('');
+    expect(changedField(label, ['body', 'payment', 'oneOf Paypal', 'email'])).toBe('payment(Paypal).email');
+    expect(changedField(label, ['body', 'anyOf #1'])).toBe('(#1)');
+  });
+
+  it('names an alternative by the field that offers it', () => {
+    const paypal = { operation: 'POST /orders', part: 'request', location: ['body', 'payment', 'oneOf Paypal'],
+      kind: 'alternative', value: 'Paypal', sign: 'added', verdict: 'compatible' };
+    expect(compatibilityChange(label, paypal).text)
+      .toBe('ui.compatibility.change.alternative.added(Paypal,payment,request)');
   });
 
   it('suggests the next version, or says the current one is not numbered', () => {

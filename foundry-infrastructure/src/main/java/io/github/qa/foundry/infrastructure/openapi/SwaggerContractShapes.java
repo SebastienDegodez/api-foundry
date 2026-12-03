@@ -48,17 +48,30 @@ import java.util.stream.Stream;
  * compares. The parser resolves no reference, so a contract never makes Foundry
  * fetch a file or a URL: a local reference ({@code #/components/…}) is followed
  * here, a reference to another file or one already being followed (a recursive
- * schema) is left as it is. A contract whose shape would hold more facts than
- * four per character of its text (a schema referenced again and again, a
- * reference chain deeper than its budget) is refused as too large: its shape is
- * never expanded without bound.
+ * schema) is left as it is, a local reference that names nothing is a fact of
+ * its own. A contract whose shape would hold more facts than four per character
+ * of its text, or than a limit whatever its length (a schema referenced again
+ * and again, a reference chain deeper than its budget), is refused as too
+ * large: its shape is never expanded without bound.
  */
 public final class SwaggerContractShapes implements ContractShapes {
-   /** The largest text read, as the audit reads it. */
-   private static final int CODE_POINT_LIMIT = 8 * 1024 * 1024;
+   private final long factLimit;
+
+   /**
+    * The largest text compared: swagger-parser reads no YAML beyond its own
+    * {@code maxYamlCodePoints} (3 MiB unless the JVM is told otherwise), so a
+    * larger contract, audited up to 8 MiB, is refused here as too large rather
+    * than as unreadable.
+    */
+   private static final int CODE_POINT_LIMIT = 3 * 1024 * 1024;
    /** The facts a shape may hold per character of its text, and at least. */
    private static final int FACTS_PER_CHARACTER = 4;
    private static final int FACT_ALLOWANCE = 10_000;
+   /**
+    * The most facts a shape holds whatever the length of its text, so a contract
+    * padded with text cannot buy itself a shape larger than the heap.
+    */
+   public static final int FACT_LIMIT = 250_000;
    /** The deepest place a shape holds. */
    private static final int DEPTH_LIMIT = 64;
    private static final ObjectMapper ROOT_READER = new YAMLMapper(
@@ -69,6 +82,15 @@ public final class SwaggerContractShapes implements ContractShapes {
    private static final String RESPONSES = "#/components/responses/";
    private static final String HEADERS = "#/components/headers/";
    private static final String NULL = "null";
+
+   public SwaggerContractShapes() {
+      this(FACT_LIMIT);
+   }
+
+   /** A reader whose shapes hold at most this many facts. */
+   public SwaggerContractShapes(long factLimit) {
+      this.factLimit = factLimit;
+   }
 
    @Override
    public ContractShape shape(String content) {
@@ -84,7 +106,7 @@ public final class SwaggerContractShapes implements ContractShapes {
          OpenAPI api = Optional.ofNullable(new OpenAPIV3Parser().readContents(content, null, options).getOpenAPI())
                .orElseThrow(ContractNotReadable::new);
          String version = Optional.ofNullable(api.getInfo()).map(info -> info.getVersion()).orElse("");
-         long budget = (long) FACTS_PER_CHARACTER * content.length() + FACT_ALLOWANCE;
+         long budget = Math.min((long) FACTS_PER_CHARACTER * content.length() + FACT_ALLOWANCE, factLimit);
          return new ContractShape(new ContractVersion(version), new ShapeFacts(new Walk(api, budget).facts()));
       } catch (ContractNotReadable refused) {
          throw refused;
@@ -143,6 +165,7 @@ public final class SwaggerContractShapes implements ContractShapes {
                parameter.getRequired(), parameter.getSchema()));
          Optional.ofNullable(operation.getRequestBody()).map(this::body).ifPresent(body -> {
             FactPlace requested = place.request().then("body");
+            add(requested, FacetKind.BODY);
             if (Boolean.TRUE.equals(body.getRequired())) {
                add(requested, FacetKind.REQUIRED);
             }
@@ -192,7 +215,10 @@ public final class SwaggerContractShapes implements ContractShapes {
 
       private void content(FactPlace place, Content content) {
          Optional.ofNullable(content).flatMap(media -> media.values().stream().findFirst()).map(MediaType::getSchema)
-               .ifPresent(schema -> schema(place, schema, Set.of()));
+               .ifPresent(schema -> {
+                  add(place, FacetKind.BODY);
+                  schema(place, schema, Set.of());
+               });
       }
 
       /**
@@ -213,7 +239,11 @@ public final class SwaggerContractShapes implements ContractShapes {
          Set<String> requiredHere = Stream.concat(
                Stream.concat(required.stream(), Optional.ofNullable(schema.getRequired()).orElse(List.of()).stream()),
                members(schema.getAllOf()).stream().flatMap(this::requiredOf)).collect(Collectors.toSet());
-         types(schema).forEach(type -> add(place, type));
+         List<String> types = types(schema);
+         if (types.stream().anyMatch(type -> !NULL.equals(type))) {
+            add(place, FacetKind.TYPED);
+         }
+         types.forEach(type -> add(place, type));
          Optional.ofNullable(schema.getEnum()).ifPresent(values -> {
             add(place, FacetKind.ENUMERATION);
             values.forEach(
@@ -228,21 +258,24 @@ public final class SwaggerContractShapes implements ContractShapes {
          }));
          schema(place.then("[]"), schema.getItems(), Set.of());
          members(schema.getAllOf()).forEach(member -> schema(place, member, requiredHere));
-         alternatives(place, schema.getOneOf());
-         alternatives(place, schema.getAnyOf());
+         alternatives(place, "oneOf", schema.getOneOf());
+         alternatives(place, "anyOf", schema.getAnyOf());
       }
 
       /**
-       * Each alternative of {@code oneOf} or {@code anyOf}, named by its reference or
-       * its rank.
+       * Each alternative of {@code oneOf} or {@code anyOf} at a place of its own
+       * ({@code oneOf Paypal}), named by the schema it references or its rank, so an
+       * alternative removed or added holds its facts.
        */
-      private void alternatives(FactPlace place, List<Schema> alternatives) {
+      private void alternatives(FactPlace place, String keyword, List<Schema> alternatives) {
          List<Schema> listed = members(alternatives);
          for (int rank = 0; rank < listed.size(); rank++) {
             Schema<?> alternative = listed.get(rank);
-            String name = Optional.ofNullable(alternative.get$ref()).orElse("#" + rank);
-            facts(new ShapeFact(place, new Facet(FacetKind.ALTERNATIVE, name)));
-            schema(place, alternative, Set.of());
+            String name = Optional.ofNullable(alternative.get$ref())
+                  .map(reference -> reference.substring(reference.lastIndexOf('/') + 1)).orElse("#" + rank);
+            FactPlace own = place.then(keyword + " " + name);
+            facts(new ShapeFact(own, new Facet(FacetKind.ALTERNATIVE, name)));
+            schema(own, alternative, Set.of());
          }
       }
 
@@ -258,6 +291,9 @@ public final class SwaggerContractShapes implements ContractShapes {
 
       private void reference(FactPlace place, String reference, Set<String> required) {
          Optional<Schema> target = local(reference, SCHEMAS, components.getSchemas());
+         if (target.isEmpty() && reference.startsWith("#")) {
+            facts(new ShapeFact(place, new Facet(FacetKind.UNRESOLVED, reference)));
+         }
          if (target.isEmpty() || following.contains(reference)) {
             return;
          }

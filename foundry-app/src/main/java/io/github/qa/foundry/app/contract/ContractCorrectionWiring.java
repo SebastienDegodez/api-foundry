@@ -20,6 +20,7 @@ import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractShapes;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractEditor;
 import jakarta.enterprise.inject.Produces;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.inject.Singleton;
 
 /**
@@ -56,8 +57,9 @@ public class ContractCorrectionWiring {
 
    @Produces
    @Singleton
-   ClassifyCompatibilityHandler classifyCompatibility() {
-      return new ClassifyCompatibilityHandler(new SwaggerContractShapes());
+   ClassifyCompatibilityHandler classifyCompatibility(
+         @ConfigProperty(name = "foundry.compatibility.max-facts", defaultValue = "250000") long maxFacts) {
+      return new ClassifyCompatibilityHandler(new SwaggerContractShapes(maxFacts));
    }
 
    @Produces
