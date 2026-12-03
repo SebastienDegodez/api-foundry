@@ -78,8 +78,8 @@ public class ContractCorrectionWiring {
    @Singleton
    OpenContractCorrectionPullRequestHandler openContractCorrectionPullRequest(CorrectContractHandler correct,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
-         PullRequestForge forge) {
+         PullRequestForge forge, DeliveryChecks checks) {
       return new OpenContractCorrectionPullRequestHandler(correct, classify, access, languages,
-            new MessagesContractCorrectionWording(), forge);
+            new MessagesContractCorrectionWording(), forge, checks);
    }
 }

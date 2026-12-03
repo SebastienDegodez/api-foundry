@@ -56,7 +56,11 @@ import io.github.qa.foundry.domain.contract.ResponseAddition;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.domain.proposal.BlobId;
+import io.github.qa.foundry.domain.proposal.CheckFinding;
 import io.github.qa.foundry.domain.proposal.CheckReport;
+import io.github.qa.foundry.domain.proposal.DeliveryBlocked;
+import io.github.qa.foundry.domain.proposal.DeliveryCheck;
+import io.github.qa.foundry.domain.proposal.FindingReason;
 import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
@@ -118,7 +122,8 @@ public class ContractCorrectionSteps {
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
          classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, this::checked);
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
+         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources,
+         this::checked);
 
    private final ScriptedDeliveryChecks deliveryChecks = new ScriptedDeliveryChecks();
 
@@ -439,5 +444,24 @@ public class ContractCorrectionSteps {
    private CheckReport checked(DeliveryCandidate candidate) {
       checkedCandidate = candidate;
       return deliveryChecks.check(candidate);
+   }
+
+   @Given("un contrat corrigé que le contrôle « OpenAPI valide » refuse")
+   public void aCorrectedContractTheOpenApiCheckRefuses() {
+      deliveryChecks.finds(DeliveryCheck.OPENAPI_VALID,
+            new CheckFinding(FindingReason.OPENAPI_INVALID, FILE, "paths./orders.post: responses missing"));
+   }
+
+   @Then("la prévisualisation montre le contrôle « {word} » en échec et ne peut pas être livrée")
+   public void thePreviewShowsTheFailedCheck(String check) {
+      assertEquals(List.of(check), previewed.checks().checks().stream()
+            .filter(verdict -> verdict.outcome().equals("failed")).map(CheckVerdict::check).toList());
+      assertFalse(previewed.checks().deliverable());
+   }
+
+   @Then("la pull request est refusée : le contrôle « {word} » est en échec")
+   public void thePullRequestIsRefusedOnAFailedCheck(String check) {
+      assertEquals(List.of(check),
+            ((DeliveryBlocked) refusal).failed().stream().map(result -> result.check().code()).toList());
    }
 }

@@ -107,7 +107,8 @@ public class ContractCompatibilitySteps {
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
          classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, new ScriptedDeliveryChecks());
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
+         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources,
+         new ScriptedDeliveryChecks());
 
    private String version;
    private String current;

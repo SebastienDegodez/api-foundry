@@ -11,20 +11,10 @@ import io.github.qa.foundry.application.proposal.query.ContractCorrections.Prepa
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.DiffLine;
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.LineKind;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
-import io.github.qa.foundry.domain.proposal.CoverageReport;
-import io.github.qa.foundry.domain.proposal.DeliveryCandidate;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
-import io.github.qa.foundry.domain.proposal.DeliveryContent;
-import io.github.qa.foundry.domain.proposal.FileStem;
 import io.github.qa.foundry.domain.proposal.LineDifferences;
-import io.github.qa.foundry.domain.proposal.ProposalSubject;
-import io.github.qa.foundry.domain.proposal.ProposedContent;
-import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
-import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Handles {@link PreviewContractCorrection} (E1.9, E1.15): the pull request the
@@ -68,19 +58,8 @@ public final class PreviewContractCorrectionHandler {
             ContractCorrections.digest(correction.revised()), prepared.compatibility(), checked(prepared));
    }
 
-   /**
-    * The checks of E1.10 on the corrected contract, read as the contract of the
-    * delivery (OpenAPI validity, operation keys), and on the pull request title
-    * and body (secrets): no APIExamples file leaves with a correction, so none is
-    * listed, and a contract is never mistaken for an unrecognised file.
-    */
    private DeliveryVerdict checked(PreparedCorrection prepared) {
-      ContractCorrection correction = prepared.correction();
-      ProposedContent content = new ProposedContent(
-            new ProposalSubject(correction.api(), new FileStem(prepared.path().value())), new ProposedFiles(List.of()),
-            new CoverageReport(List.of()));
-      return DeliveryVerdict.of(checks.check(new DeliveryCandidate(new DeliveryContent(content, prepared.description()),
-            Optional.of(new SourceContract(correction.path(), correction.revised())))));
+      return DeliveryVerdict.of(checks.check(prepared.candidate()));
    }
 
    private boolean deliverable(TeamSpaceId teamSpaceId, ContractCorrection correction) {
