@@ -35,8 +35,11 @@ import org.junit.jupiter.api.Test;
 @TestProfile(InMicrocks.class)
 @WithPlaywright(playwrightAdapter = HostBrowserAdapter.class)
 class MicrocksModuleJourneyIT {
-   private static final String PAPER_PAGE = "rgb(245, 247, 251)";
-   private static final String DEEP_INK_PAGE = "rgb(38, 49, 64)";
+   // Inside Microcks, Foundry leaves the page to Microcks and draws only its
+   // surfaces: the team space chip shows the theme.
+   private static final String NO_BACKGROUND = "rgba(0, 0, 0, 0)";
+   private static final String PAPER_SURFACE = "rgb(255, 255, 255)";
+   private static final String DEEP_INK_SURFACE = "rgb(46, 59, 77)";
    private static final String DEEP_INK_TEXT = "rgb(232, 237, 244)";
 
    @InjectPlaywright
@@ -126,13 +129,15 @@ class MicrocksModuleJourneyIT {
          Locator foundry = microcks.openFoundry(foundry());
          assertThat(foundry.locator("#space")).hasText("payments-team");
          MicrocksPage.reviewOneExample(foundry);
-         assertThat(foundry).hasCSS("background-color", PAPER_PAGE);
+         assertThat(foundry).hasCSS("background-color", NO_BACKGROUND);
+         assertThat(foundry.locator("#space")).hasCSS("background-color", PAPER_SURFACE);
          page.evaluate("() => { window.sameMicrocksPage = true; }");
 
          microcks.switchTheme();
 
          LocatorAssertions.HasCSSOptions withinOneSecond = new LocatorAssertions.HasCSSOptions().setTimeout(1000);
-         assertThat(foundry).hasCSS("background-color", DEEP_INK_PAGE, withinOneSecond);
+         assertThat(foundry.locator("#space")).hasCSS("background-color", DEEP_INK_SURFACE, withinOneSecond);
+         assertThat(foundry).hasCSS("background-color", NO_BACKGROUND);
          assertThat(
                foundry.getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName("Waiting for your decision")))
                .hasCSS("color", DEEP_INK_TEXT, withinOneSecond);
@@ -140,7 +145,7 @@ class MicrocksModuleJourneyIT {
          microcks.screenshot("foundry-module-deep-ink");
 
          microcks.switchTheme();
-         assertThat(foundry).hasCSS("background-color", PAPER_PAGE, withinOneSecond);
+         assertThat(foundry.locator("#space")).hasCSS("background-color", PAPER_SURFACE, withinOneSecond);
       }
    }
 

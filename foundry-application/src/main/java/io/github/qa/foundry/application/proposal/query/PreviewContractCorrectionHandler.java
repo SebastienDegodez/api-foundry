@@ -3,6 +3,7 @@ package io.github.qa.foundry.application.proposal.query;
 import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
 import io.github.qa.foundry.application.contract.api.ContractCorrection;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
+import io.github.qa.foundry.application.proposal.api.DeliveryVerdict;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.query.ContractCorrectionPreview.Target;
@@ -10,6 +11,7 @@ import io.github.qa.foundry.application.proposal.query.ContractCorrections.Prepa
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.DiffLine;
 import io.github.qa.foundry.application.proposal.query.DeliveryPreview.LineKind;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.domain.proposal.LineDifferences;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -20,18 +22,24 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * body, and whether it can be delivered: only a contract of the team's
  * repository that the team space allows, with at least one finding corrected
  * (E2.4, §11 Isolation); and its compatibility with the current contract, by
- * {@code diff.classifier v1} (E1.14). Nothing is written.
+ * {@code diff.classifier v1} (E1.14); and the checks of E1.10 on what the pull
+ * request would carry, the corrected contract and its title and body, as before
+ * any delivery (PRD §19, Prévisualisation avant PR, zone 5). Nothing is
+ * written.
  */
 public final class PreviewContractCorrectionHandler {
    private static final Target NO_TARGET = new Target("", "", "");
 
    private final ContractCorrections corrections;
    private final RepositoryAccess access;
+   private final DeliveryChecks checks;
 
    public PreviewContractCorrectionHandler(CorrectContractHandler correct, ClassifyCompatibilityHandler classify,
-         RepositoryAccess access, PullRequestLanguages languages, ContractCorrectionWording wording) {
+         RepositoryAccess access, PullRequestLanguages languages, ContractCorrectionWording wording,
+         DeliveryChecks checks) {
       this.corrections = new ContractCorrections(correct, classify, languages, wording);
       this.access = access;
+      this.checks = checks;
    }
 
    public ContractCorrectionPreview handle(PreviewContractCorrection query) {
@@ -47,7 +55,11 @@ public final class PreviewContractCorrectionHandler {
                   .toList(),
             correction.corrections(), correction.corrected(), prepared.description().title().value(),
             prepared.description().body().value(), correction.revised(),
-            ContractCorrections.digest(correction.revised()), prepared.compatibility());
+            ContractCorrections.digest(correction.revised()), prepared.compatibility(), checked(prepared));
+   }
+
+   private DeliveryVerdict checked(PreparedCorrection prepared) {
+      return DeliveryVerdict.of(checks.check(prepared.candidate()));
    }
 
    private boolean deliverable(TeamSpaceId teamSpaceId, ContractCorrection correction) {

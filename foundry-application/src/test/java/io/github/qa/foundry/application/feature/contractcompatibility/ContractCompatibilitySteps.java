@@ -22,6 +22,7 @@ import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
 import io.github.qa.foundry.application.feature.contractcompatibility.OrderShapes.Variant;
 import io.github.qa.foundry.application.feature.contractcorrection.CorrectionSources;
+import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
@@ -104,9 +105,10 @@ public class ContractCompatibilitySteps {
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final ContractCorrectionWording wording = new CompatibilityWording();
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
-         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording);
+         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, new ScriptedDeliveryChecks());
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources);
+         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources,
+         new ScriptedDeliveryChecks());
 
    private String version;
    private String current;

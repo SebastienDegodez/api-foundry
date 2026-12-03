@@ -63,6 +63,8 @@ Trigger: the person opens the Audit screen (zone 2).
 | Trigger | Query | `ListContractAudits` | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `AuditOverview` | as above, `Unreached` empty |
 
+`AuditSummary` carries the part of each contract's source among the sources of its API (E2.4), `Role: primary | secondary | no-microcks-copy | (empty)`, computed by the application from the audits listed, by the API's name whatever its version: when the API is both in Microcks and in git, the team's repository is its primary source (the one Foundry changes, through a pull request) and the Microcks copy its secondary (« git · primary », « Microcks · secondary »); a copy alone is its own primary source (« Microcks · primary »), a file of git without a copy in Microcks says so (« git · no Microcks copy »), and a file the CLI was given plays no part (empty). PO default: until `.foundry/config.yaml` names the primary source, it is the team's repository. The common APIs share one warning line under the list, not only a tooltip. The « Fix it » card shows only for a contract with findings.
+
 Observed: `Errors` and `Warnings` per contract; `AuditedAt`.
 
 ## Read the findings of a contract
