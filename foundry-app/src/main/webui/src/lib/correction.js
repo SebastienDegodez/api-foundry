@@ -75,12 +75,51 @@ export function fixSummary(label, preview) {
 
 // The rules whose findings the correction changes, once each, for the chip
 // « Proposed by audit.references v1 · audit.error-responses v1 ».
+// The classification cites its algorithm too (E1.12): « … · diff.classifier v1 ».
 export function proposedBy(preview) {
-  return [...new Set(preview.corrections.filter(correction => correction.outcome === 'corrected')
-    .map(correction => correction.citation))].join(' · ');
+  const algorithms = preview.corrections.filter(correction => correction.outcome === 'corrected')
+    .map(correction => correction.citation);
+  if (preview.compatibility) {
+    algorithms.push(preview.compatibility.algorithm);
+  }
+  return [...new Set(algorithms)].join(' · ');
 }
 
 // The name the corrected contract is downloaded under: its own file name.
 export function correctedFileName(path) {
   return path.split('/').pop() || 'openapi.yaml';
+}
+
+// The field a change of compatibility is about, as a person reads it (E1.14):
+// « customer.email » in a body, « limit (query) » for a parameter,
+// « X-Count (header) » for a response header, « body » for the body itself.
+export function changedField(label, location) {
+  const [place, ...names] = location;
+  if (place === 'body') {
+    return names.length ? names.join('.').replaceAll('.[]', '[]') : 'body';
+  }
+  if (place === 'header' && names.length) {
+    return label('ui.compatibility.header', names.join('.'));
+  }
+  return names.length ? label('ui.compatibility.parameter', names.join('.'), place) : (place ?? '');
+}
+
+// One change classified by diff.classifier v1 (zone 3): what changed, where,
+// and its verdict: « PAID removed from status · GET /orders/{orderId} ·
+// response 200 · Breaking ».
+export function compatibilityChange(label, change) {
+  const text = label(`ui.compatibility.change.${change.kind}.${change.sign}`, change.value,
+    changedField(label, change.location), change.part);
+  const part = change.part === 'request' ? label('ui.compatibility.request')
+    : change.part ? label('ui.compatibility.response', change.part) : '';
+  const where = [change.operation, change.kind === 'response' ? '' : part].filter(Boolean).join(' · ');
+  return { text, where, verdict: change.verdict, label: label(`ui.compatibility.verdict.${change.verdict}`) };
+}
+
+// The version line of the compatibility: « version 1.3.0 → 2.0.0 suggested »,
+// or why none is suggested.
+export function suggestedVersion(label, compatibility) {
+  return compatibility.suggestedVersion
+    ? label('ui.compatibility.version', compatibility.currentVersion, compatibility.suggestedVersion)
+    : label('ui.compatibility.noVersion', compatibility.currentVersion);
 }

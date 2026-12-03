@@ -74,14 +74,14 @@ Context: Proposal and decision. Trigger: a person clicks « Preview diff and ope
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewContractCorrection` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance |
-| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text`, `Digest: text` (the SHA-256 of `Revised`) |
+| Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text`, `Digest: text` (the SHA-256 of `Revised`), `Compatibility: ContractCompatibility` ([contract compatibility](../contract-compatibility/README.md#show-the-compatibility-in-the-preview)) |
 
 Rules:
 
 - The diff is the line difference between the current and the corrected text ([team folder editing](../team-folder-editing/README.md#preview-the-pull-request-of-a-change)): a reference corrected is one line removed and one added; a response added is its lines added, nothing removed.
 - `Deliverable` is yes only for a contract of the team's repository (`git`) that the team space allows (`repositories` of `.foundry/config.yaml`, `RepositoryAccess`) and of which at least one finding is corrected: only the primary source is changed (E2.4), and Foundry never writes to Microcks. A contract read in Microcks is previewed and its corrected text can be downloaded.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the corrected text>`: the same correction always proposes the same branch, so it opens one pull request at most. Empty when nothing is corrected.
-- Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then who asked for it.
+- Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then the compatibility of the corrected contract (E1.14), then who asked for it.
 - Nothing is written anywhere.
 
 Refusals: those of `CorrectContract`.

@@ -3,12 +3,15 @@
   // Prévisualisation avant PR, zones 1 to 4; E1.9, E1.15): the header with
   // Back, the download of the corrected contract and « Open PR » (1), the one
   // file (2), its diff cut into hunks and why each change (3), the pull request
-  // title and description (4). The pull request opens only on the repository
+  // title and description (4). The compatibility of the corrected contract by
+  // diff.classifier v1 (E1.14) is next to the file (2) and under the diff (3):
+  // a breaking change is an alert, a risky one a warning, each with the
+  // suggested version. The pull request opens only on the repository
   // the contract was read from, its primary source (E2.4); a contract read in
   // Microcks is downloaded instead. Every figure comes from the HTTP resources.
   import { forgeName } from '../lib/context.js';
-  import { correctedFileName, correctionPullRequestPath, hunkLine, hunks, proposedBy, reason }
-    from '../lib/correction.js';
+  import { compatibilityChange, correctedFileName, correctionPullRequestPath, hunkLine, hunks, proposedBy, reason,
+    suggestedVersion } from '../lib/correction.js';
 
   let { api, label, labels, preview, onBack } = $props();
 
@@ -18,6 +21,9 @@
 
   let cut = $derived(hunks(preview.diff));
   let reasons = $derived(preview.corrections.map(correction => reason(label, labels, correction)));
+  let compatibility = $derived(preview.compatibility);
+  let changes = $derived(compatibility.changes.map(change => compatibilityChange(label, change)));
+  let version = $derived(suggestedVersion(label, compatibility));
   let forge = $derived(preview.target.forge ? forgeName(preview.target.forge) : '');
 
   async function open() {
@@ -75,6 +81,13 @@
       <span class="chip">{label('ui.correction.source')} <code>Microcks</code></span>
     {/if}
   </div>
+  {#if compatibility.compatibility === 'breaking'}
+    <p id="compatibility-alert" class="alert breaking" role="alert"><strong>✕ {label('ui.compatibility.verdict.breaking')}
+      · {version}</strong> {label('ui.compatibility.alert.breaking')}</p>
+  {:else if compatibility.compatibility === 'risky'}
+    <p id="compatibility-alert" class="alert risky" role="status"><strong>! {label('ui.compatibility.verdict.risky')}
+      · {version}</strong> {label('ui.compatibility.alert.risky')}</p>
+  {/if}
   {#if !preview.deliverable}
     <p id="correction-not-deliverable" class="banner" role="status">{label(preview.source === 'microcks'
       ? 'ui.correction.microcksOnly' : 'ui.correction.notDeliverable')}</p>
@@ -90,6 +103,8 @@
           <span class="lines"><span class="added-count">+{preview.addedLines}</span> <span
             class="removed-count">−{preview.removedLines}</span></span>
         </span>
+        <span id="file-compatibility" class="verdict {compatibility.compatibility}">{label(
+          `ui.compatibility.verdict.${compatibility.compatibility}`)} · {version}</span>
       </div>
     </section>
 
@@ -105,6 +120,21 @@
             <span class="outcome">{why.corrected ? '✓' : '!'} {why.outcome}</span></li>
         {/each}
       </ul>
+      <h4 id="compatibility-heading">{label('ui.compatibility.title')} · <code>{compatibility.algorithm}</code></h4>
+      <p id="compatibility-verdict" class="verdict {compatibility.compatibility}">{label(
+        `ui.compatibility.verdict.${compatibility.compatibility}`)} · {version}</p>
+      {#if changes.length}
+        <ul id="compatibility-changes">
+          {#each changes as change, index (index)}
+            <li class={change.verdict}><span class="message">{change.text}</span>
+              <span class="where">· {change.where}</span>
+              <span class="change-verdict">{change.verdict === 'breaking' ? '✕' : change.verdict === 'risky' ? '!' : '✓'}
+                {change.label}</span></li>
+          {/each}
+        </ul>
+      {:else}
+        <p id="compatibility-none" class="where">{label('ui.compatibility.none')}</p>
+      {/if}
     </section>
   </div>
 
@@ -306,6 +336,55 @@
   }
   .pull-request {
     margin-top: 1em;
+  }
+  .alert {
+    margin: 0 0 1em;
+    padding: 0.5em 0.75em;
+    border-radius: 6px;
+    font-size: 0.9em;
+    border: 1px solid currentColor;
+  }
+  .alert.breaking {
+    color: var(--rejected);
+    background: var(--removed);
+  }
+  .alert.risky {
+    color: var(--ai);
+    background: var(--banner);
+  }
+  .verdict {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .verdict.breaking {
+    color: var(--rejected);
+  }
+  .verdict.risky {
+    color: var(--ai);
+  }
+  .verdict.unchanged {
+    color: var(--muted);
+  }
+  #compatibility-verdict {
+    margin: 0 0 0.5em;
+  }
+  #compatibility-changes {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 0.4em;
+    font-size: 0.9em;
+  }
+  .change-verdict {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .breaking .change-verdict {
+    color: var(--rejected);
+  }
+  .risky .change-verdict {
+    color: var(--ai);
   }
   label {
     display: block;

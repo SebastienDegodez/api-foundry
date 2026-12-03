@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.contract;
 
+import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
@@ -16,15 +17,17 @@ import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
+import io.github.qa.foundry.infrastructure.openapi.SwaggerContractShapes;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractEditor;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 
 /**
  * Composition root of the contract correction (E1.9, E1.15): Contract
- * governance's {@code CorrectContract} wired to the last audits, Test design's
- * {@code RetrieveTeamContract} (Microcks, then the team's repository an
- * administrator bound to it), the YAML outline reader and the YAML editor;
+ * governance's {@code ClassifyCompatibility} wired to the swagger-parser shape
+ * reader (E1.14), its {@code CorrectContract} wired to the last audits, Test
+ * design's {@code RetrieveTeamContract} (Microcks, then the team's repository
+ * an administrator bound to it), the YAML outline reader and the YAML editor;
  * Proposal and decision's preview and pull request wired to the team space's
  * allowed repositories, its pull request language and the forge.
  */
@@ -53,16 +56,24 @@ public class ContractCorrectionWiring {
 
    @Produces
    @Singleton
-   PreviewContractCorrectionHandler previewContractCorrection(CorrectContractHandler correct, RepositoryAccess access,
-         PullRequestLanguages languages) {
-      return new PreviewContractCorrectionHandler(correct, access, languages, new MessagesContractCorrectionWording());
+   ClassifyCompatibilityHandler classifyCompatibility() {
+      return new ClassifyCompatibilityHandler(new SwaggerContractShapes());
+   }
+
+   @Produces
+   @Singleton
+   PreviewContractCorrectionHandler previewContractCorrection(CorrectContractHandler correct,
+         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages) {
+      return new PreviewContractCorrectionHandler(correct, classify, access, languages,
+            new MessagesContractCorrectionWording());
    }
 
    @Produces
    @Singleton
    OpenContractCorrectionPullRequestHandler openContractCorrectionPullRequest(CorrectContractHandler correct,
-         RepositoryAccess access, PullRequestLanguages languages, PullRequestForge forge) {
-      return new OpenContractCorrectionPullRequestHandler(correct, access, languages,
+         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
+         PullRequestForge forge) {
+      return new OpenContractCorrectionPullRequestHandler(correct, classify, access, languages,
             new MessagesContractCorrectionWording(), forge);
    }
 }

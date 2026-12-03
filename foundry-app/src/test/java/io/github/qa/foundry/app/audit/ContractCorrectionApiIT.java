@@ -66,6 +66,17 @@ class ContractCorrectionApiIT {
       assertEquals("                    status: PLACED",
             diff.get(diff.indexOf(line("ADDED", "        \"400\":")) - 1).get("text"),
             "the response is added after the last line of the operation's responses");
+
+      assertEquals(List.of("diff.classifier v1", "risky", "1.3", "1.4"),
+            List.of(preview.getString("compatibility.algorithm"), preview.getString("compatibility.compatibility"),
+                  preview.getString("compatibility.currentVersion"),
+                  preview.getString("compatibility.suggestedVersion")),
+            "E1.14: a response the clients do not know yet is risky for them");
+      assertEquals(
+            List.of("400 response added risky", "shippingAddress type added compatible",
+                  "street property added compatible", "city property added compatible"),
+            preview.getList("compatibility.changes.collect { (it.location ? it.location.last() : it.part) + ' ' + "
+                  + "it.kind + ' ' + it.sign + ' ' + it.verdict }"));
    }
 
    // E2.4: a contract read in Microcks is never written, its pull request

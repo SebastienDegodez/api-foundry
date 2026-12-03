@@ -76,6 +76,12 @@ class ContractCorrectionJourneyIT {
          assertThat(page.locator("#correction-not-deliverable")).containsText("This contract was read in Microcks");
          assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")))
                .hasCount(0);
+         // E1.14: the 400 the clients do not know yet is a warning, with the next
+         // minor version
+         assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
+         assertThat(page.locator("#compatibility-alert"))
+               .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
+         assertThat(page.locator("#compatibility-changes li .message").first()).hasText("response 400 added");
          assertThat(page.locator("#correction-title"))
                .hasValue("foundry: fix the audit findings of Order API-1.3.yaml");
          screenshot(page, "audit-correction-preview");
