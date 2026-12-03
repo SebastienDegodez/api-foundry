@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.contractaudit;
 
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import java.util.stream.IntStream;
@@ -83,14 +86,21 @@ public class ContractAuditSteps {
 
    private final InMemorySources sources = new InMemorySources();
    private final TeamRulesets rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesHandler(sources));
-   private final AuditContractsHandler auditContracts = new AuditContractsHandler(new ListTeamContractsHandler(sources,
-         new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
-         sources, rulesets, sources, sources);
-   private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(sources);
+   private final AuditContractsHandler auditContracts = new AuditContractsHandler(
+         new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
+               new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
+         sources, rulesets, sources, sources,
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
+   private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final ListAuditRulesHandler listAuditRules = new ListAuditRulesHandler(rulesets);
    private final Map<TeamSpaceId, AuditOverview> runs = new HashMap<>();
    private RuntimeException refusal;
-   private final RetrieveContractAuditHandler retrieveContractAudit = new RetrieveContractAuditHandler(sources);
+   private final RetrieveContractAuditHandler retrieveContractAudit = new RetrieveContractAuditHandler(
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
 
    private AuditOverview lastRun;
    private Findings firstFindings;

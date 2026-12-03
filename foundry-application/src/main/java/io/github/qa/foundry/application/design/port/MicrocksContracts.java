@@ -12,8 +12,11 @@ import java.util.Optional;
  * Microcks does not answer.
  */
 public interface MicrocksContracts {
-   /** The REST APIs Microcks has imported. */
-   List<ApiIdentity> importedApis();
+   /**
+    * The REST APIs Microcks has imported, each with the repository of its main
+    * artifact's importer and its labels.
+    */
+   List<ImportedApi> importedApis();
 
    /**
     * The contract of one imported API, as Microcks imported it; empty when

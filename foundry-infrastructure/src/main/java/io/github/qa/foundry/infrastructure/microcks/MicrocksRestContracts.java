@@ -2,40 +2,62 @@ package io.github.qa.foundry.infrastructure.microcks;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
+import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.RepositoryName;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.IntFunction;
 import java.util.stream.StreamSupport;
 
 /**
  * Reads the APIs Microcks has imported through its REST API, with reads only
  * (E1.1, PRD principle 5): the Anti-Corruption Layer that turns Microcks
- * services into {@link ApiIdentity} values and their OpenAPI resource into a
+ * services into {@link ImportedApi} values and their OpenAPI resource into a
  * {@link ContractDocument}. Only REST services are offered: Foundry reads
- * OpenAPI 3.x contracts only (E1.11).
+ * OpenAPI 3.x contracts only (E1.11). The repository of an API is the one the
+ * importer job of its main artifact reads ({@code GET /api/jobs}: its
+ * {@code repositoryUrl} and {@code serviceRefs}; a job of a secondary artifact,
+ * such as an APIExamples file, never decides it); its labels are the service's
+ * {@code metadata.labels}, as {@code key=value} (API ownership rule).
  */
 public final class MicrocksRestContracts implements MicrocksContracts {
    private static final int PAGE_SIZE = 100;
    private static final String REST = "REST";
    private static final String OPEN_API = "OPEN_API_SPEC";
+   private static final URI GITHUB_API = URI.create("https://api.github.com");
 
    private final MicrocksReads reads;
+   private final ImporterRepositories repositories;
 
    public MicrocksRestContracts(URI microcks, Duration timeout, MicrocksServiceAccount serviceAccount) {
+      this(microcks, timeout, serviceAccount, new ImporterRepositories(GITHUB_API));
+   }
+
+   public MicrocksRestContracts(URI microcks, Duration timeout, MicrocksServiceAccount serviceAccount,
+         ImporterRepositories repositories) {
       this.reads = new MicrocksReads(microcks, timeout, serviceAccount);
+      this.repositories = repositories;
    }
 
    @Override
-   public List<ApiIdentity> importedApis() {
-      return restServices().stream().map(MicrocksRestContracts::identity).toList();
+   public List<ImportedApi> importedApis() {
+      List<JsonNode> services = restServices();
+      Map<ApiIdentity, List<RepositoryName>> imported = importerRepositories();
+      return services.stream().map(service -> {
+         ApiIdentity api = identity(service);
+         return new ImportedApi(api, imported.getOrDefault(api, List.of()), labels(service));
+      }).toList();
    }
 
    @Override
@@ -55,18 +77,46 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    }
 
    private List<JsonNode> restServices() {
-      List<JsonNode> services = new ArrayList<>();
-      List<JsonNode> page = page(0);
-      for (int number = 1; page.size() == PAGE_SIZE; number++) {
-         services.addAll(page);
-         page = page(number);
-      }
-      services.addAll(page);
-      return services.stream().filter(service -> REST.equals(service.path("type").asText())).toList();
+      return all(number -> "/api/services?page=" + number + "&size=" + PAGE_SIZE).stream()
+            .filter(service -> REST.equals(service.path("type").asText())).toList();
    }
 
-   private List<JsonNode> page(int number) {
-      return elements(reads.get("/api/services?page=" + number + "&size=" + PAGE_SIZE));
+   /**
+    * The repositories of each API its main-artifact importers name: the active
+    * importers' when one names a repository, all of them when several do;
+    * otherwise the switched-off importers', so that stopping the refresh of an
+    * importer never makes its API common. An importer of a secondary artifact
+    * never decides an owner.
+    */
+   private Map<ApiIdentity, List<RepositoryName>> importerRepositories() {
+      Map<ApiIdentity, List<RepositoryName>> active = new LinkedHashMap<>();
+      Map<ApiIdentity, List<RepositoryName>> inactive = new LinkedHashMap<>();
+      all(number -> "/api/jobs?page=" + number + "&size=" + PAGE_SIZE).stream()
+            .filter(job -> job.path("mainArtifact").asBoolean(true))
+            .forEach(job -> repositories.of(job.path("repositoryUrl").asText())
+                  .ifPresent(repository -> elements(job.path("serviceRefs"))
+                        .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
+                              .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
+      inactive.forEach(active::putIfAbsent);
+      return active;
+   }
+
+   private List<JsonNode> all(IntFunction<String> pages) {
+      List<JsonNode> all = new ArrayList<>();
+      List<JsonNode> page = elements(reads.get(pages.apply(0)));
+      for (int number = 1; page.size() == PAGE_SIZE; number++) {
+         all.addAll(page);
+         page = elements(reads.get(pages.apply(number)));
+      }
+      all.addAll(page);
+      return all;
+   }
+
+   private static List<String> labels(JsonNode service) {
+      List<String> labels = new ArrayList<>();
+      service.path("metadata").path("labels").properties()
+            .forEach(label -> labels.add(label.getKey() + "=" + label.getValue().asText()));
+      return labels.stream().sorted().toList();
    }
 
    private static List<JsonNode> elements(JsonNode array) {

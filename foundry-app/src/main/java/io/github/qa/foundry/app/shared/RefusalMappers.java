@@ -23,6 +23,9 @@ import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
 import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
 import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
+import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
@@ -75,6 +78,23 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> microcksUnavailable(MicrocksUnavailable refusal, HttpHeaders headers) {
       return answer(503, Messages.refusal(headers, "MicrocksUnavailable"));
+   }
+
+   /**
+    * A change to another team's API (API ownership rule): named with its API and
+    * the team spaces it belongs to, so that the person knows whom to ask.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> apiOwnedByAnotherTeam(ApiOwnedByAnotherTeam refusal, HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "ApiOwnedByAnotherTeam", refusal.api().displayName(),
+            refusal.owner().teams().stream().map(TeamSpaceId::value).collect(Collectors.joining(", "))));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> repositoryOwnedByAnotherTeam(RepositoryOwnedByAnotherTeam refusal,
+         HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "RepositoryOwnedByAnotherTeam", refusal.repository().value(),
+            refusal.owner().teams().stream().map(TeamSpaceId::value).collect(Collectors.joining(", "))));
    }
 
    @ServerExceptionMapper

@@ -16,6 +16,7 @@ The detailed behaviour lives in one folder per feature:
 | [Contract audit](contract-audit/README.md) | `RetrieveDeclaredContractFiles` (from Test design) | `DeclaredContractFiles` (the repository and pattern of the first launch) | E1.9, E5.6 |
 | [Contract correction](contract-correction/README.md) | `RetrieveDeclaredContractFiles`, `RepositoryDeclaration` (from Test design), `RepositoryAccess` (from Proposal and decision) | `DeclaredContractFiles` | E1.9, E2.4, §11 Isolation |
 | [Team audit rules](team-audit-rules/README.md) | `RetrieveAuditRuleChoices` (from Contract governance) | `AuditRuleChoices` (version, sets, levels of `.foundry/rules/audit.yaml`) | E1.18, FR-118 |
+| [API ownership](api-ownership/README.md) | `IdentifyRepositoryOwner` (from Test design), gateway `InstanceBindings` | `ApiOwner` (shared kernel: the owner teams, none for a common API) | §11 Isolation, E5.6 |
 | [Team folder editing](team-folder-editing/README.md) | `RetrieveTeamFolder`, `ReviseTeamFolder` (from Proposal and decision) | `TeamFolderOverview`, `TeamFolderRevision` | E5.3, §10, §11 Isolation |
 
 Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`, `DictionaryNotFound`, `DictionaryLineEmpty`, `ConfidenceThresholdInvalid`, and for the first launch `TeamSpaceConfiguredInRepository`, `DeliveryChannelNotSupported`, `MicrocksAddressInvalid`, `ContractFilePatternInvalid`, `RepositoryNotReached`; none changes state or raises an event.

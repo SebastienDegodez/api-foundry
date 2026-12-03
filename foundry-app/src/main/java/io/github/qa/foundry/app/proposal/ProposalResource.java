@@ -4,8 +4,8 @@ import io.github.qa.foundry.app.shared.ContractUpload;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenarios;
-import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
-import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.design.command.ProposeScenarioExamplesHandler;
+import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
 import io.github.qa.foundry.application.design.query.TraceScenarios;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
 import io.github.qa.foundry.app.shared.FeatureUpload;
@@ -58,7 +58,7 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 @Path("/api/proposals")
 @Produces(MediaType.APPLICATION_JSON)
 public class ProposalResource {
-   private final GenerateExamplesHandler generateExamples;
+   private final ProposeContractExamplesHandler generateExamples;
    private final RetrieveProposalHandler retrieveProposal;
    private final AcceptItemHandler acceptItem;
    private final ApproveProposalHandler approveProposal;
@@ -66,18 +66,18 @@ public class ProposalResource {
    private final HttpHeaders headers;
    private final PreparePullRequestDescriptionHandler preparePullRequestDescription;
    private final CallerTeamSpace caller;
-   private final GenerateExamplesFromScenariosHandler generateFromScenarios;
+   private final ProposeScenarioExamplesHandler generateFromScenarios;
    private final TraceScenariosHandler traceScenarios;
    private final RejectItemHandler rejectItem;
    private final CallerReviewer reviewer;
    private final DeliveryHandlers delivery;
    private final CorrectItemHandler correctItem;
 
-   public ProposalResource(GenerateExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
+   public ProposalResource(ProposeContractExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
          DownloadExamplesArchiveHandler downloadArchive,
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
-         GenerateExamplesFromScenariosHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
+         ProposeScenarioExamplesHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
          RejectItemHandler rejectItem, CorrectItemHandler correctItem, CallerReviewer reviewer,
          DeliveryHandlers delivery, HttpHeaders headers) {
       this.delivery = delivery;

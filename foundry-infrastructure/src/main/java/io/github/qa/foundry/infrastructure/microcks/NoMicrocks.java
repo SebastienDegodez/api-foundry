@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.microcks;
 
+import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
@@ -14,7 +15,7 @@ import java.util.Optional;
  */
 public final class NoMicrocks implements MicrocksContracts {
    @Override
-   public List<ApiIdentity> importedApis() {
+   public List<ImportedApi> importedApis() {
       throw new MicrocksUnavailable();
    }
 

@@ -28,7 +28,7 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 | `githubApp.existingSecret` | `""` | Secret holding the GitHub App private key; empty: no key. |
 | `githubApp.privateKeyKey` | `private-key.pem` | Key of that Secret. |
 | `githubApp.installUrl` | `""` | Link of « Install GitHub App » at a team space's first launch (E5.6), `https://` only; empty: the page asks the team to see its administrator. |
-| `teamSpaces.githubBindings` | `{}` | The GitHub owners (`owner/*`) or repositories (`owner/name`) each team space may name at its first launch, `{payments-team: [payments/*]}` (§11 Isolation); deny by default. |
+| `teamSpaces.githubBindings` | `{}` | The GitHub owners (`owner/*`) or repositories (`owner/name`) each team space may name at its first launch, `{payments-team: [payments/*]}` (§11 Isolation); deny by default. They also make each API its team's: an API belongs to the team bound to the repository of its Microcks importer (the narrowest binding first), only that team changes it; an API of no bound repository is common. |
 | `microcks.url` | `""` | Microcks base URL: reported by the wellness check, and its imported APIs offered as input contracts; empty: no Microcks source. |
 | `microcks.tokenUrl` | `""` | Token endpoint of Microcks' Keycloak realm, reachable from the pods; never taken from Microcks; https whenever a secret is set. Empty: Microcks is read anonymously (no Keycloak). |
 | `microcks.clientId` | `foundry-reader` | Read-only service account of Microcks: a client of its Keycloak realm, used with the client-credentials grant at `microcks.tokenUrl`. Foundry never writes to Microcks. |

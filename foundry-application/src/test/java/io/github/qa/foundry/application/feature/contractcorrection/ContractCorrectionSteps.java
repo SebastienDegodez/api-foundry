@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.contractcorrection;
 
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.contract.query.TeamRulesets;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAuditRuleChoicesHandler;
 
@@ -94,13 +97,18 @@ public class ContractCorrectionSteps {
    private final CorrectionSources sources = new CorrectionSources();
    private final RetrieveDeclaredContractFilesHandler declaredFiles = new RetrieveDeclaredContractFilesHandler(sources);
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
-         new ListTeamContractsHandler(sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
+         new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
+               declaredFiles, new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())), sources,
-         sources);
+         sources, new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources)));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(
-         new RetrieveContractAuditHandler(sources),
-         new RetrieveTeamContractHandler(sources, declaredFiles, new RepositoryDeclaration(sources), sources), sources,
-         sources);
+         new RetrieveContractAuditHandler(
+               new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+                     new RetrieveDeclaredContractFilesHandler(sources))),
+         new RetrieveTeamContractHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+         sources, sources);
    private final ContractCorrectionWording wording = new PlainWording();
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,

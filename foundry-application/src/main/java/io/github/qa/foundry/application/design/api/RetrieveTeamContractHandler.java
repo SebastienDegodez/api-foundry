@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.design.api;
 
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
+import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
@@ -21,17 +22,20 @@ import java.util.Optional;
  * on the branch {@value ListTeamContractsHandler#MAIN} of the team's
  * repository, when an administrator bound that repository to the team space and
  * the team's contract pattern matches the path (§11 Isolation, deny by
- * default). None when the source no longer holds it or does not answer. Reads
- * only.
+ * default); with the team spaces its API belongs to ({@link ApiOwnership}).
+ * None when the source no longer holds it or does not answer. Reads only.
  */
 public final class RetrieveTeamContractHandler {
+   private final ApiOwnership ownership;
    private final MicrocksContracts microcks;
    private final RetrieveDeclaredContractFilesHandler declaredFiles;
    private final RepositoryDeclaration declaration;
    private final RepositoryContracts repositories;
 
-   public RetrieveTeamContractHandler(MicrocksContracts microcks, RetrieveDeclaredContractFilesHandler declaredFiles,
-         RepositoryDeclaration declaration, RepositoryContracts repositories) {
+   public RetrieveTeamContractHandler(ApiOwnership ownership, MicrocksContracts microcks,
+         RetrieveDeclaredContractFilesHandler declaredFiles, RepositoryDeclaration declaration,
+         RepositoryContracts repositories) {
+      this.ownership = ownership;
       this.microcks = microcks;
       this.declaredFiles = declaredFiles;
       this.declaration = declaration;
@@ -51,9 +55,9 @@ public final class RetrieveTeamContractHandler {
    private Optional<LocatedTeamContract> inMicrocks(RetrieveTeamContract query) {
       try {
          return microcks.contractOf(query.api()).filter(document -> document.name().equals(query.artifact()))
-               .map(document -> new LocatedTeamContract(
-                     new TeamContract(TeamContract.MICROCKS, document.name(), document.content()), Optional.empty()));
-      } catch (MicrocksUnavailable | ContractNotSupported unreadable) {
+               .map(document -> new LocatedTeamContract(new TeamContract(TeamContract.MICROCKS, document.name(),
+                     document.content(), ownership.ofImported(query.api())), Optional.empty()));
+      } catch (MicrocksUnavailable | ContractNotSupported | ImportedApiNotFound unreadable) {
          return Optional.empty();
       }
    }
@@ -70,8 +74,8 @@ public final class RetrieveTeamContractHandler {
             new BranchName(ListTeamContractsHandler.MAIN));
       try {
          return repositories.contractAt(new ContractLocation(branch, new ContractPath(path)))
-               .map(document -> new LocatedTeamContract(new TeamContract(TeamContract.GIT, path, document.content()),
-                     Optional.of(branch)));
+               .map(document -> new LocatedTeamContract(new TeamContract(TeamContract.GIT, path, document.content(),
+                     ownership.ofRepository(declared.repository())), Optional.of(branch)));
       } catch (RepositoryUnavailable unavailable) {
          return Optional.empty();
       }

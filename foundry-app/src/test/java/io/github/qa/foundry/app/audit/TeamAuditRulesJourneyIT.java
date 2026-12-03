@@ -26,11 +26,12 @@ import org.junit.jupiter.api.Test;
  * the rules turned off; the findings carry the level the team chose and, for
  * the rules inspired by the OWASP API Top 10, their category; the Context
  * screen lists the rules with their version and level. Order API 1.3 sits in a
- * real Microcks ({@link AuditSources}). The screenshots land in
- * {@code target/screenshots}. Needs Docker (Testcontainers).
+ * real Microcks ({@link TeamAuditRulesSources}), common to these team spaces.
+ * The screenshots land in {@code target/screenshots}. Needs Docker
+ * (Testcontainers).
  */
 @QuarkusTest
-@QuarkusTestResource(value = AuditSources.class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = TeamAuditRulesSources.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "ines", roles = "payments-team")
 @WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
 class TeamAuditRulesJourneyIT {

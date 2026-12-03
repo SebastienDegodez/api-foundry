@@ -1,5 +1,9 @@
 package io.github.qa.foundry.application.feature.trafficreception;
 
+import io.github.qa.foundry.domain.shared.ApiOwner;
+import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,7 +16,6 @@ import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamples;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
-import io.github.qa.foundry.application.design.command.TrafficApiOwnerUnknown;
 import io.github.qa.foundry.application.design.command.TrafficCandidatesNotFound;
 import io.github.qa.foundry.application.design.query.ApiTrafficCandidates;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidates;
@@ -80,6 +83,7 @@ import java.util.stream.Stream;
 public class TrafficReceptionSteps {
    private static final TeamSpaceId PAYMENTS_TEAM = new TeamSpaceId("payments-team");
    private static final TeamSpaceId CLAIMS_TEAM = new TeamSpaceId("claims-team");
+   private static final TeamSpaceId BAKERY_TEAM = new TeamSpaceId("bakery-team");
    private static final RepositoryName PASTRY_REPOSITORY = new RepositoryName(Forge.GITHUB, "payments/api-pastry");
    private static final ApiIdentity API_PASTRY = ApiIdentity.of("API Pastry", "2.0");
    private static final String RESPONSE_BODY = "http.response.body.content";
@@ -98,8 +102,9 @@ public class TrafficReceptionSteps {
    private final SummarizeTrafficReceptionHandler summarizeReception = new SummarizeTrafficReceptionHandler(traffic,
          traffic, traffic, traffic);
    private final TrafficCandidates trafficCandidates = new TrafficCandidates(
-         new ListTeamContractsHandler(contracts, new RetrieveDeclaredContractFilesHandler(contracts),
-               new RepositoryDeclaration(contracts), contracts, contracts),
+         new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
+               contracts, new RetrieveDeclaredContractFilesHandler(contracts), new RepositoryDeclaration(contracts),
+               contracts, contracts),
          contractReader, listObservedExchanges);
    private final ListTrafficCandidatesHandler listTrafficCandidates = new ListTrafficCandidatesHandler(
          trafficCandidates);
@@ -171,6 +176,15 @@ public class TrafficReceptionSteps {
       contracts.bind(PAYMENTS_TEAM, new RepositoryScope(Forge.GITHUB, "payments/*"));
       contracts.commit(ContractLocation.of(Forge.GITHUB, PASTRY_REPOSITORY.value(), "main", file), document);
       contractReader.prepare(file, pastryContract());
+   }
+
+   @Given("API Pastry 2.0, avec « GET \\/pastry » et « GET \\/pastry\\/\\{name} », importée dans Microcks depuis le dépôt bakery\\/api-pastry que l'administrateur lie à bakery-team")
+   public void apiPastryImportedFromBakery() {
+      ContractDocument document = new ContractDocument("API Pastry-2.0.yaml", "contrat API Pastry 2.0 de Microcks");
+      contracts.importApi(API_PASTRY, document);
+      contracts.importFrom(API_PASTRY, new RepositoryName(Forge.GITHUB, "bakery/api-pastry"));
+      contracts.bind(BAKERY_TEAM, new RepositoryScope(Forge.GITHUB, "bakery/api-pastry"));
+      contractReader.prepare(document.name(), pastryContract());
    }
 
    @Given("API Pastry 2.0, avec « GET \\/pastry » et « GET \\/pastry\\/\\{name} », importée seulement dans Microcks")
@@ -308,24 +322,35 @@ public class TrafficReceptionSteps {
             .handle(new ProposeTrafficExamples("traffic-api-pastry", PAYMENTS_TEAM, API_PASTRY));
    }
 
-   @Then("Order API 1.3 et API Pastry 2.0 ont des candidats, leur propriétaire inconnu")
-   public void bothApisHaveCandidatesOfUnknownOwner() {
-      assertEquals(List.of(List.of(ApiIdentity.of("Order API", "1.3"), false), List.of(API_PASTRY, false)),
-            openedCandidates.stream().map(candidates -> List.<Object>of(candidates.api(), candidates.owned()))
+   @Then("Order API 1.3, commune, et API Pastry 2.0, de bakery-team, ont des candidats")
+   public void bothApisHaveCandidatesWithTheirOwner() {
+      assertEquals(
+            List.of(List.of(ApiIdentity.of("Order API", "1.3"), ApiOwner.common()),
+                  List.of(API_PASTRY, ApiOwner.of(List.of(BAKERY_TEAM)))),
+            openedCandidates.stream().map(candidates -> List.<Object>of(candidates.api(), candidates.owner()))
                   .toList());
    }
 
-   @Then("l'ouverture est refusée : le propriétaire d'API Pastry 2.0 est inconnu")
-   public void theOpeningIsRefusedOwnerUnknown() {
-      TrafficApiOwnerUnknown refusal = assertThrows(TrafficApiOwnerUnknown.class, refusedOpening::run);
+   @Then("l'ouverture est refusée : API Pastry 2.0 appartient à bakery-team")
+   public void theOpeningIsRefusedOwnedByBakery() {
+      ApiOwnedByAnotherTeam refusal = assertThrows(ApiOwnedByAnotherTeam.class, refusedOpening::run);
       assertEquals(API_PASTRY, refusal.api());
+      assertEquals(List.of(BAKERY_TEAM), refusal.owner().teams());
+   }
+
+   @Then("Karim ouvre les candidats d'Order API 1.3, une API commune")
+   public void karimOpensTheCommonApiCandidates() {
+      proposeTrafficExamples
+            .handle(new ProposeTrafficExamples("traffic-order-api", PAYMENTS_TEAM, ApiIdentity.of("Order API", "1.3")));
+      assertEquals(ApiIdentity.of("Order API", "1.3"), retrieveProposal
+            .handle(new RetrieveProposal(new ProposalId("traffic-order-api"), PAYMENTS_TEAM)).subject().api());
    }
 
    @Then("seule API Pastry 2.0 a des candidats, lue dans le fichier « {word} » du dépôt de payments-team")
    public void onlyApiPastryHasCandidatesReadFromTheRepository(String file) {
-      assertEquals(List.of(List.of(API_PASTRY, "git", file, true)),
+      assertEquals(List.of(List.of(API_PASTRY, "git", file, ApiOwner.of(List.of(PAYMENTS_TEAM)))),
             openedCandidates.stream().map(candidates -> List.<Object>of(candidates.api(), candidates.source(),
-                  candidates.contract().name(), candidates.owned())).toList());
+                  candidates.contract().name(), candidates.owner())).toList());
    }
 
    @Then("la proposition d'API Pastry 2.0 ne porte aucun avertissement")

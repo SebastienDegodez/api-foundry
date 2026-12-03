@@ -4,18 +4,22 @@ import io.github.qa.foundry.domain.contract.AuditedRuleset;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.Findings;
 import io.github.qa.foundry.domain.contract.RuleIdentity;
+import io.github.qa.foundry.domain.contract.SourceKind;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Read Model of the Audit screen's zones 1 and 2 (E1.9, E1.18): the ruleset the
  * latest audit ran and the rules disabled in it, as the audits recorded them
  * (never the team's current rules file, which may have changed since), each
  * audited contract of the team space with its ruleset, counts and the time of
- * its last audit, the sources that did not answer the last run and the
- * contracts it could not audit. Without any audit, the ruleset is empty.
+ * its last audit and whether its API is common (API ownership rule), the
+ * sources that did not answer the last run and the contracts it could not
+ * audit. Without any audit, the ruleset is empty.
  */
 public record AuditOverview(String ruleset, List<String> disabledRules, List<AuditSummary> contracts,
       List<String> unreached, List<String> unreadable) {
@@ -29,29 +33,33 @@ public record AuditOverview(String ruleset, List<String> disabledRules, List<Aud
    /**
     * The overview of these audits, named after the ruleset of the latest one; the
     * contracts left out of the run by their key
-    * ({@code microcks:Order API-1.3.yaml}).
+    * ({@code microcks:Order API-1.3.yaml}); a contract read in Microcks whose API
+    * is among these common APIs is marked common.
     */
-   public static AuditOverview of(List<ContractAudited> audits, List<String> unreached, List<String> unreadable) {
+   public static AuditOverview of(List<ContractAudited> audits, List<String> unreached, List<String> unreadable,
+         Set<ApiIdentity> common) {
       Optional<AuditedRuleset> latest = audits.stream().max(Comparator.comparing(ContractAudited::auditedAt))
             .map(audited -> audited.audit().report().ruleset());
-      return new AuditOverview(latest.map(AuditedRuleset::text).orElse(""), latest
-            .map(ruleset -> ruleset.disabled().values().stream().map(RuleIdentity::text).toList()).orElse(List.of()),
-            audits.stream().map(AuditSummary::of).toList(), unreached, unreadable);
+      return new AuditOverview(latest.map(AuditedRuleset::text).orElse(""),
+            latest.map(ruleset -> ruleset.disabled().values().stream().map(RuleIdentity::text).toList())
+                  .orElse(List.of()),
+            audits.stream().map(audited -> AuditSummary.of(audited, common)).toList(), unreached, unreadable);
    }
 
    /**
     * One audited contract: its key, API, source, artifact, the ruleset its audit
-    * ran, counts and time.
+    * ran, counts, time, and whether its API is common: no team owns it.
     */
    public record AuditSummary(String key, String apiName, String apiVersion, String source, String artifact,
-         String ruleset, long errors, long warnings, Instant auditedAt) {
-      static AuditSummary of(ContractAudited audited) {
+         String ruleset, long errors, long warnings, Instant auditedAt, boolean common) {
+      static AuditSummary of(ContractAudited audited, Set<ApiIdentity> common) {
          Findings findings = audited.audit().report().findings();
          return new AuditSummary(audited.key(), audited.audit().contract().api().name().value(),
                audited.audit().contract().api().version().value(),
                audited.audit().contract().origin().source().identifier(),
                audited.audit().contract().origin().artifact(), audited.audit().report().ruleset().text(),
-               findings.errors(), findings.warnings(), audited.auditedAt());
+               findings.errors(), findings.warnings(), audited.auditedAt(),
+               audited.source() == SourceKind.MICROCKS && common.contains(audited.audit().contract().api()));
       }
    }
 }

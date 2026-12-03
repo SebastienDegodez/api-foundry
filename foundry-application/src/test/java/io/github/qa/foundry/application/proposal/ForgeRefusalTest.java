@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -60,7 +62,8 @@ class ForgeRefusalTest {
       OpenPullRequestHandler open = new OpenPullRequestHandler(proposals, saved -> {
       }, DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()), delivery -> {
          throw new PullRequestRefused(Forge.AZURE_DEVOPS, delivery.branch());
-      }, new RepositoryAccess(teamSpace -> new AllowedRepositories(List.of(main.repository()))));
+      }, new RepositoryAccess(teamSpace -> new AllowedRepositories(List.of(main.repository()))),
+            new IdentifyRepositoryOwnerHandler(RepositoryOwners::none));
 
       PullRequestRefused refusal = assertThrows(PullRequestRefused.class,
             () -> open.handle(new OpenPullRequest(PROPOSAL, PAYMENTS, main)));

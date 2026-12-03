@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.microckscontracts;
 
+import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
@@ -28,9 +29,9 @@ final class InMemoryMicrocks implements MicrocksContracts {
    }
 
    @Override
-   public List<ApiIdentity> importedApis() {
+   public List<ImportedApi> importedApis() {
       answerIfRunning();
-      return List.copyOf(imported.keySet());
+      return imported.keySet().stream().map(ImportedApi::of).toList();
    }
 
    @Override

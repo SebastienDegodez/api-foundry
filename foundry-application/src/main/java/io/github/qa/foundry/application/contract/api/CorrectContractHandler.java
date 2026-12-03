@@ -22,9 +22,11 @@ import io.github.qa.foundry.domain.contract.ResponseAddition;
  * Handles {@link CorrectContract} (E1.9, E1.15): the last audit of that key in
  * the caller's team space ({@code ContractAuditNotFound} otherwise, §11
  * Isolation), the contract as its source holds it now
- * ({@link ContractNoLongerFound} otherwise), the corrections the domain decides
- * from its outline, applied to its original text by the {@link ContractEditor}.
- * Writes nothing, records nothing.
+ * ({@link ContractNoLongerFound} otherwise) and still the caller's to change,
+ * its own or a common API ({@code ApiOwnedByAnotherTeam} otherwise: an importer
+ * may have moved it to another team since the audit, API ownership rule), the
+ * corrections the domain decides from its outline, applied to its original text
+ * by the {@link ContractEditor}. Writes nothing, records nothing.
  */
 public final class CorrectContractHandler {
    private final RetrieveContractAuditHandler audits;
@@ -47,6 +49,7 @@ public final class CorrectContractHandler {
             .handle(new RetrieveTeamContract(query.teamSpaceId(), audited.origin().source().identifier(),
                   audited.origin().artifact(), audited.api()))
             .orElseThrow(() -> new ContractNoLongerFound(query.contract()));
+      located.contract().owner().requireChangeBy(query.teamSpaceId(), audited.api());
       String current = located.contract().content();
       ContractOutline outline = outlines.outline(current);
       CorrectionPlan planned = new ContractCorrector(outline).plan(audit.report().findings());

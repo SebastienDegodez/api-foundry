@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.microcks;
 
+import io.github.qa.foundry.application.design.port.ImportedApi;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,7 +43,8 @@ class MicrocksContractsConnectorIT {
       String servicesBefore = read(url, "/api/services?page=0&size=200");
       MicrocksRestContracts connector = new MicrocksRestContracts(url, TIMEOUT, READER);
 
-      assertTrue(connector.importedApis().contains(PASTRY), "Microcks offers API Pastry 2.0");
+      assertTrue(connector.importedApis().stream().map(ImportedApi::api).toList().contains(PASTRY),
+            "Microcks offers API Pastry 2.0");
       ContractDocument contract = connector.contractOf(PASTRY).orElseThrow();
 
       assertEquals(Files.readString(ReferenceDatasets.path(ImportedContracts.PASTRY_CONTRACT), StandardCharsets.UTF_8),

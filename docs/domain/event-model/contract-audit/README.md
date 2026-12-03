@@ -33,6 +33,7 @@ Rules:
 - Microcks: every REST API Microcks imported, its main contract as Microcks holds it (the [Microcks contracts](../microcks-contracts/README.md) gateway); the artifact is the name Microcks gives the contract.
 - Git: the files of the team's repository, on its branch `main`, that the team's contract pattern matches (the [first launch](../first-launch/README.md) choice), each read with the [repository contracts](../repository-contracts/README.md) gateway; the artifact is the file's path. A repository an administrator did not bind to the team space is never asked (`foundry.github.team-bindings`, deny by default, §11 Isolation): it reads as no git contract.
 - A source that does not answer is listed in `Unreached`; the other source's contracts are still audited.
+- Each contract carries the team spaces its API belongs to ([API ownership](../api-ownership/README.md)): the audit takes only the team's own and the common ones; another team's audit is that team's alone.
 
 ## Audit the contracts of a team space
 

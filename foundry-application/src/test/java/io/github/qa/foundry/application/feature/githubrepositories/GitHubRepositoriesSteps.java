@@ -1,5 +1,19 @@
 package io.github.qa.foundry.application.feature.githubrepositories;
 
+import io.github.qa.foundry.application.design.api.ApiChangeRights;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
+import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
+import io.github.qa.foundry.application.design.command.ProposeRepositoryContractExamples;
+import io.github.qa.foundry.application.design.command.ProposeRepositoryContractExamplesHandler;
+import io.github.qa.foundry.application.design.port.ImportedApi;
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
+import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.TeamBinding;
+import java.util.ArrayList;
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -116,8 +130,24 @@ public class GitHubRepositoriesSteps {
          new InMemoryDecisionJournal(), new FixedDecisionClock());
    private final EditPullRequestDescriptionHandler editDescription = new EditPullRequestDescriptionHandler(proposals,
          proposals::save);
+   private final List<TeamBinding> bindings = new ArrayList<>();
+   private final IdentifyRepositoryOwnerHandler owners = new IdentifyRepositoryOwnerHandler(
+         () -> new RepositoryOwners(bindings));
    private final OpenPullRequestHandler openPullRequest = new OpenPullRequestHandler(proposals, proposals::save, gate,
-         forge, access);
+         forge, access, owners);
+   private final ProposeRepositoryContractExamplesHandler proposeRepositoryExamples = new ProposeRepositoryContractExamplesHandler(
+         owners, retrieveRepositoryContract,
+         new ProposeContractExamplesHandler(new ApiChangeRights(new ApiOwnership(new MicrocksContracts() {
+            @Override
+            public List<ImportedApi> importedApis() {
+               throw new MicrocksUnavailable();
+            }
+
+            @Override
+            public Optional<ContractDocument> contractOf(ApiIdentity api) {
+               throw new MicrocksUnavailable();
+            }
+         }, owners), contractReader), generateExamples));
 
    private ContractDocument read;
    private ContractOverview overview;
@@ -218,7 +248,8 @@ public class GitHubRepositoriesSteps {
       try {
          opened = openPullRequest
                .handle(new OpenPullRequest(PROPOSAL, PAYMENTS, RepositoryBranch.of(Forge.GITHUB, repository, base)));
-      } catch (DeliveryBlocked | ForgePermissionMissing | ForgeRepositoryNotFound refused) {
+      } catch (DeliveryBlocked | ForgePermissionMissing | ForgeRepositoryNotFound
+            | RepositoryOwnedByAnotherTeam refused) {
          refusal = refused;
       }
    }
@@ -272,6 +303,41 @@ public class GitHubRepositoriesSteps {
       ForgePermissionMissing missing = assertInstanceOf(ForgePermissionMissing.class, refusal,
             "la PR est refusée faute de permission");
       assertEquals(permission, missing.permission());
+   }
+
+   // S7, S8, S9: the administrator's binding decides who changes a repository
+   // (API ownership rule)
+   @Given("^l'administrateur lie le dépôt « ([^»]+) » à « ([^»]+) »$")
+   public void theAdministratorBinds(String repository, String team) {
+      bindings.add(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GITHUB, repository)));
+   }
+
+   @When("^Karim propose les exemples du fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) »$")
+   public void karimProposesTheExamplesOfTheRepositoryContract(String path, String branch, String repository) {
+      try {
+         proposeRepositoryExamples.handle(new ProposeRepositoryContractExamples(PROPOSAL.value(), PAYMENTS,
+               ContractLocation.of(Forge.GITHUB, repository, branch, path), List.of()));
+      } catch (RepositoryOwnedByAnotherTeam refused) {
+         refusal = refused;
+      }
+   }
+
+   @Then("^la demande est refusée : le dépôt « ([^»]+) » appartient à « ([^»]+) »$")
+   public void theRequestIsRefused(String repository, String team) {
+      RepositoryOwnedByAnotherTeam refused = assertInstanceOf(RepositoryOwnedByAnotherTeam.class, refusal);
+      assertEquals(List.of(new RepositoryName(Forge.GITHUB, repository), List.of(new TeamSpaceId(team))),
+            List.of(refused.repository(), refused.owner().teams()));
+   }
+
+   @Then("^aucune proposition n'est créée pour Karim$")
+   public void karimHasNoProposal() {
+      assertEquals(List.of(), proposals.allIn(PAYMENTS));
+   }
+
+   @Then("^Karim a une proposition d'Order API 1.3$")
+   public void karimHasAProposal() {
+      assertEquals(ORDER_API,
+            new RetrieveProposalHandler(proposals).handle(new RetrieveProposal(PROPOSAL, PAYMENTS)).subject().api());
    }
 
    @Then("aucune branche n'est créée")

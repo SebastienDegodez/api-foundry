@@ -6,7 +6,6 @@ import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.app.shared.Refusal;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamples;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
-import io.github.qa.foundry.application.design.command.TrafficApiOwnerUnknown;
 import io.github.qa.foundry.application.design.command.TrafficCandidatesNotFound;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidates;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandler;
@@ -84,7 +83,8 @@ public class TrafficResource {
    @GET
    @Path("/candidates")
    public TrafficCandidatesView candidates() {
-      return TrafficCandidatesView.of(listTrafficCandidates.handle(new ListTrafficCandidates(caller.teamSpaceId())));
+      return TrafficCandidatesView.of(listTrafficCandidates.handle(new ListTrafficCandidates(caller.teamSpaceId())),
+            caller.teamSpaceId());
    }
 
    @POST
@@ -102,13 +102,6 @@ public class TrafficResource {
                   retrieveProposal.handle(new RetrieveProposal(new ProposalId(proposalId), caller.teamSpaceId())),
                   headers))
             .build();
-   }
-
-   @ServerExceptionMapper
-   public RestResponse<Refusal> trafficApiOwnerUnknown(TrafficApiOwnerUnknown refusal, HttpHeaders headers) {
-      return RestResponse.ResponseBuilder.<Refusal>create(409)
-            .entity(Messages.refusal(headers, "TrafficApiOwnerUnknown", refusal.api().displayName()))
-            .type(MediaType.APPLICATION_JSON_TYPE).build();
    }
 
    @ServerExceptionMapper

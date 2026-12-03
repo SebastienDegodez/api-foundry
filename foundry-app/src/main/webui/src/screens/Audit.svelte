@@ -120,7 +120,9 @@
           {@const warnings = tally(contract.warnings, 'warning')}
           <tr class:selected={contract.key === selected}>
             <td class="api-cell"><span class="protocol">REST</span><span class="api">{contract.apiName}
-              {contract.apiVersion}</span></td>
+              {contract.apiVersion}</span>{#if contract.common}<span class="common" role="note"
+                title={label('ui.ownership.commonWarning', `${contract.apiName} ${contract.apiVersion}`)}>
+                {label('ui.ownership.commonChip')}</span>{/if}</td>
             <td class="source">{sourceText(label, contract)}</td>
             <td class="errors"><span class="tally {errors.kind}">{errors.mark} {errors.count}</span></td>
             <td class="warnings"><span class="tally {warnings.kind}">{warnings.mark} {warnings.count}</span></td>
@@ -319,6 +321,15 @@
     font-size: 0.8em;
     padding: 0.3em 0.45em;
     border-radius: 0 3px 3px 0;
+  }
+  .common {
+    margin-left: 0.5em;
+    font-size: 0.8em;
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+    white-space: nowrap;
   }
   .tally {
     font-weight: 600;

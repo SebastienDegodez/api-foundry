@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -93,7 +95,8 @@ class DecisionsAreCommittedTest {
                delivery -> new OpenedPullRequest(URI.create("https://github.com/payments/api-pastry/pull/1"),
                      delivery.branch()),
                new RepositoryAccess(teamSpace -> new AllowedRepositories(
-                     List.of(new RepositoryName(Forge.GITHUB, "payments/api-pastry")))))
+                     List.of(new RepositoryName(Forge.GITHUB, "payments/api-pastry")))),
+               new IdentifyRepositoryOwnerHandler(RepositoryOwners::none))
                .handle(new OpenPullRequest(PROPOSAL, TEAM_SPACE,
                      RepositoryBranch.of(Forge.GITHUB, "payments/api-pastry", "main")));
       };

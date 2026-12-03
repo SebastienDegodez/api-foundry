@@ -1,5 +1,9 @@
 package io.github.qa.foundry.application.feature.contractaudit;
 
+import io.github.qa.foundry.domain.teamcontext.TeamBinding;
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
+import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.contract.port.AuditClock;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
@@ -48,6 +52,7 @@ final class InMemorySources
          RepositoryContracts,
          TeamSetups,
          TeamBindings,
+         InstanceBindings,
          ContractOutlines,
          ContractAudits,
          AuditClock,
@@ -60,6 +65,7 @@ final class InMemorySources
    private final Map<ContractLocation, ContractDocument> files = new LinkedHashMap<>();
    private final Map<TeamSpaceId, TeamSetup> setups = new HashMap<>();
    private final Map<TeamSpaceId, List<RepositoryScope>> bindings = new HashMap<>();
+   private final Map<ApiIdentity, RepositoryName> importers = new HashMap<>();
    private final Map<String, ContractOutline> outlines = new HashMap<>();
    private final Map<TeamSpaceId, Map<String, ContractAudited>> audits = new HashMap<>();
    private final List<RepositoryName> read = new ArrayList<>();
@@ -133,9 +139,11 @@ final class InMemorySources
    }
 
    @Override
-   public List<ApiIdentity> importedApis() {
+   public List<ImportedApi> importedApis() {
       answerIfRunning();
-      return List.copyOf(imported.keySet());
+      return imported.keySet().stream()
+            .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)).stream().toList(), List.of()))
+            .toList();
    }
 
    @Override
@@ -176,6 +184,17 @@ final class InMemorySources
    @Override
    public BoundRepositories repositoriesOf(TeamSpaceId teamSpaceId) {
       return new BoundRepositories(bindings.getOrDefault(teamSpaceId, List.of()));
+   }
+
+   /** The API's main artifact is imported into Microcks from this repository. */
+   void importFrom(ApiIdentity api, RepositoryName repository) {
+      importers.put(api, repository);
+   }
+
+   @Override
+   public RepositoryOwners owners() {
+      return new RepositoryOwners(bindings.entrySet().stream()
+            .flatMap(bound -> bound.getValue().stream().map(scope -> new TeamBinding(bound.getKey(), scope))).toList());
    }
 
    @Override
