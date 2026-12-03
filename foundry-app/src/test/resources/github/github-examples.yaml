@@ -23,7 +23,8 @@
 # foundry/openapi-<hash>, with a body that starts "Microcks Foundry proposes this minimal patch of openapi.yaml". A
 # push the tests send to main (PUT of the contents, kept in the store of the dispatchers for ten minutes) appends a
 # line to openapi.yaml (blob ad905f2), or moves only the tree of main as if a push landed while a pull request opens;
-# the tests give main back after. Anything else is refused.
+# the tests give main back after. Anything else on these operations is refused. The other operations of the official
+# description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
