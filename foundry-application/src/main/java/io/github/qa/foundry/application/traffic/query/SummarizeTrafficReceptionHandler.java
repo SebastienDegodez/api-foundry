@@ -36,6 +36,6 @@ public final class SummarizeTrafficReceptionHandler {
       return new TrafficReceptionSummary(history.lastReceivedAt(), exchanges.count(), history.ignoredCount(),
             exchanges.incompleteCount(), tokens.tokenOf(query.teamSpaceId()).map(TrafficToken::masked),
             teamSettings.bodies().request().names(), teamSettings.bodies().response().names(),
-            teamSettings.retention().days());
+            teamSettings.retention().days(), false);
    }
 }

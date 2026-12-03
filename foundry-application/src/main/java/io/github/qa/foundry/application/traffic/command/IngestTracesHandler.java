@@ -1,54 +1,45 @@
 package io.github.qa.foundry.application.traffic.command;
 
-import io.github.qa.foundry.application.traffic.port.ExchangeLog;
+import io.github.qa.foundry.application.traffic.port.QueuedTraces;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.application.traffic.port.TraceReader;
-import io.github.qa.foundry.application.traffic.port.TrafficClock;
+import io.github.qa.foundry.application.traffic.port.TrafficQueue;
 import io.github.qa.foundry.application.traffic.port.TrafficTokens;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
-import io.github.qa.foundry.domain.traffic.Reception;
-import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
 import io.github.qa.foundry.domain.traffic.Spans;
-import io.github.qa.foundry.domain.traffic.TrafficSettings;
 import io.github.qa.foundry.domain.traffic.TrafficToken;
 import io.github.qa.foundry.domain.traffic.TrafficTokenInvalid;
-import java.time.Instant;
 import java.util.Optional;
 
 /**
  * Handles {@link IngestTraces}: the token designates the team space, refused
- * with {@link TrafficTokenRefused} before the export is read (E2.7); each HTTP
- * server span becomes an exchange, its bodies read from the team's body
- * attributes as they are (E2.2), every other span is ignored and counted
- * (E2.7); the reception is appended to that team space's log alone (§11
- * Isolation), and what its retention no longer keeps is forgotten (§11
- * Données).
+ * with {@link TrafficTokenRefused} before the export is read (E2.7); a team
+ * space that switched its reception off refuses it unread with
+ * {@link TrafficReceptionSwitchedOff} (E2.5); the spans read in the export's
+ * encoding (E2.1) enter the bounded queue between reception and keeping, or the
+ * export is refused with {@link TrafficQueueFull} and nothing of it is kept
+ * (§11 Scalabilité). Answers the export queued, which {@link KeepQueuedTraces}
+ * keeps later.
  */
 public final class IngestTracesHandler {
    private final TrafficTokens tokens;
    private final TeamTrafficSettings settings;
    private final TraceReader reader;
-   private final ExchangeLog log;
-   private final TrafficClock clock;
+   private final TrafficQueue queue;
 
-   public IngestTracesHandler(TrafficTokens tokens, TeamTrafficSettings settings, TraceReader reader, ExchangeLog log,
-         TrafficClock clock) {
+   public IngestTracesHandler(TrafficTokens tokens, TeamTrafficSettings settings, TraceReader reader,
+         TrafficQueue queue) {
       this.tokens = tokens;
       this.settings = settings;
       this.reader = reader;
-      this.log = log;
-      this.clock = clock;
+      this.queue = queue;
    }
 
-   public ReceptionReport handle(IngestTraces command) {
+   public QueuedTraces handle(IngestTraces command) {
       TeamSpaceId teamSpace = teamSpaceOf(command.token());
-      TrafficSettings teamSettings = settings.settingsOf(teamSpace);
-      Reception reception = new Spans(reader.spans(command.payload())).receive(teamSettings.bodies());
-      Instant now = clock.now();
-      log.append(teamSpace, new ReceivedTraffic(now, reception));
-      log.forgetBefore(teamSpace, teamSettings.retention().oldestKept(now));
-      return new ReceptionReport(reception.exchanges().count(), reception.ignored().count(),
-            reception.exchanges().incompleteCount());
+      QueuedTraces traces = new QueuedTraces(teamSpace, new Spans(reader.spans(command.encoding(), command.payload())));
+      queue.offer(traces);
+      return traces;
    }
 
    private TeamSpaceId teamSpaceOf(String token) {
