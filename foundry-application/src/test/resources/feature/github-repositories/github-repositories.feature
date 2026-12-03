@@ -53,3 +53,27 @@ Feature: Lire son contrat dans GitHub et y ouvrir la PR
     Then le dépôt n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée
     And aucune branche n'est créée
     And la proposition n'est pas validée
+
+  @api-ownership @error-case
+  Scenario: S7_Karim n'ouvre pas de PR dans un dépôt que l'administrateur a lié à une autre équipe
+    Given une proposition relue d'« Order API 1.3 » dont les contrôles sont au vert
+    And l'administrateur lie le dépôt « payments/order-api » à « orders-team »
+    When Karim ouvre la PR sur la branche « main » du dépôt « payments/order-api »
+    Then la demande est refusée : le dépôt « payments/order-api » appartient à « orders-team »
+    And aucune branche n'est créée
+    And la proposition n'est pas validée
+
+  @api-ownership @error-case
+  Scenario: S8_Karim ne propose pas les exemples du contrat d'un dépôt que l'administrateur a lié à une autre équipe
+    Given le contrat OpenAPI « openapi.yaml » d'Order API 1.3 avec 6 opérations sur la branche « main » du dépôt GitHub « payments/order-api »
+    And l'administrateur lie le dépôt « Payments/Order-API » à « orders-team »
+    When Karim propose les exemples du fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api »
+    Then la demande est refusée : le dépôt « payments/order-api » appartient à « orders-team »
+    And aucune proposition n'est créée pour Karim
+
+  @api-ownership @happy-path
+  Scenario: S9_Karim propose les exemples du contrat d'un dépôt que l'administrateur a lié à son équipe
+    Given le contrat OpenAPI « openapi.yaml » d'Order API 1.3 avec 6 opérations sur la branche « main » du dépôt GitHub « payments/order-api »
+    And l'administrateur lie le dépôt « payments/* » à « payments-team »
+    When Karim propose les exemples du fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api »
+    Then Karim a une proposition d'Order API 1.3

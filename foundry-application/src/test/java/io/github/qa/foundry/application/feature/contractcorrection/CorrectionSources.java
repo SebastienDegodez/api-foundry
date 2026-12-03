@@ -152,7 +152,8 @@ public final class CorrectionSources
    @Override
    public List<ImportedApi> importedApis() {
       return imported.keySet().stream()
-            .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)), List.of())).toList();
+            .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)).stream().toList(), List.of()))
+            .toList();
    }
 
    @Override

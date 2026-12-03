@@ -8,6 +8,7 @@ import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.ApiOwner;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,30 @@ class RepositoryOwnersTest {
       ApiOwnedByAnotherTeam refusal = assertThrows(ApiOwnedByAnotherTeam.class,
             () -> ApiOwner.of(List.of(PAYMENTS)).requireChangeBy(ORDERS, api));
       assertEquals(List.of(api, ApiOwner.of(List.of(PAYMENTS))), List.of(refusal.api(), refusal.owner()));
+   }
+
+   @Test
+   void aRepositoryRefusesTheChangesOfATeamItDoesNotAdmit() {
+      ApiOwner.common().requireChangeBy(ORDERS, ORDER_API);
+      ApiOwner.of(List.of(ORDERS)).requireChangeBy(ORDERS, ORDER_API);
+
+      RepositoryOwnedByAnotherTeam refusal = assertThrows(RepositoryOwnedByAnotherTeam.class,
+            () -> ApiOwner.of(List.of(ORDERS)).requireChangeBy(PAYMENTS, ORDER_API));
+      assertEquals(List.of(ORDER_API, ApiOwner.of(List.of(ORDERS))), List.of(refusal.repository(), refusal.owner()));
+   }
+
+   // GitHub names owners and repositories regardless of case: a binding or an
+   // importer written in another case names the same repository
+   @Test
+   void onGitHubTheCaseOfABindingOrARepositoryNeverChangesItsOwner() {
+      RepositoryOwners owners = new RepositoryOwners(
+            List.of(binding(ORDERS, "Payments/Order-API"), binding(PAYMENTS, "PAYMENTS/*")));
+
+      assertEquals(ApiOwner.of(List.of(ORDERS)),
+            owners.ownerOf(new RepositoryName(Forge.GITHUB, "payments/ORDER-api")));
+      assertEquals(ApiOwner.of(List.of(PAYMENTS)), owners.ownerOf(new RepositoryName(Forge.GITHUB, "Payments/Claims")));
+      assertEquals("payments/order-api", new RepositoryName(Forge.GITHUB, "Payments/Order-API").value());
+      assertEquals("Org/Project/Repo", new RepositoryName(Forge.AZURE_DEVOPS, "Org/Project/Repo").value());
    }
 
    private static TeamBinding binding(TeamSpaceId team, String pattern) {

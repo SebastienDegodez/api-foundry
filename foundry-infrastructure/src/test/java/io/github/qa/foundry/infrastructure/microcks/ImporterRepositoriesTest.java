@@ -25,6 +25,8 @@ class ImporterRepositoriesTest {
          "https://github.com/payments/order-api/raw/main/contracts/openapi.yaml, payments/order-api",
          "https://github.com/payments/order-api/blob/main/openapi.yaml?raw=true, payments/order-api",
          "https://GitHub.com/payments/order-api.git, payments/order-api",
+         "https://www.github.com/Payments/Order-API/raw/main/openapi.yaml, payments/order-api",
+         "https://api.github.com:443/repos/payments/order-api/contents/openapi.yaml, payments/order-api",
          "https://api.github.com/repos/payments/order-api/contents/openapi.yaml?ref=main, payments/order-api"})
    void readsTheRepositoryOfAGitHubFile(String url, String repository) {
       assertEquals(Optional.of(new RepositoryName(Forge.GITHUB, repository)), GITHUB_COM.of(url));
@@ -33,7 +35,8 @@ class ImporterRepositoriesTest {
    @ParameterizedTest
    @CsvSource({"https://github.example/payments/order-api/raw/main/openapi.yaml, payments/order-api",
          "https://github.example/raw/payments/order-api/main/openapi.yaml, payments/order-api",
-         "https://github.example/api/v3/repos/payments/order-api/contents/openapi.yaml, payments/order-api"})
+         "https://github.example/api/v3/repos/payments/order-api/contents/openapi.yaml, payments/order-api",
+         "https://GITHUB.example:443/api/v3/repos/payments/order-api/contents/openapi.yaml, payments/order-api"})
    void readsTheRepositoryOfAGitHubEnterpriseServerFile(String url, String repository) {
       assertEquals(Optional.of(new RepositoryName(Forge.GITHUB, repository)), ENTERPRISE.of(url));
    }

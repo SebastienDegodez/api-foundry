@@ -53,10 +53,10 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    @Override
    public List<ImportedApi> importedApis() {
       List<JsonNode> services = restServices();
-      Map<ApiIdentity, RepositoryName> imported = importerRepositories();
+      Map<ApiIdentity, List<RepositoryName>> imported = importerRepositories();
       return services.stream().map(service -> {
          ApiIdentity api = identity(service);
-         return new ImportedApi(api, Optional.ofNullable(imported.get(api)), labels(service));
+         return new ImportedApi(api, imported.getOrDefault(api, List.of()), labels(service));
       }).toList();
    }
 
@@ -82,16 +82,17 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    }
 
    /**
-    * The repository of each API a main-artifact importer names, the first such job
-    * winning.
+    * The repositories of each API the active main-artifact importers name, all
+    * of them when several do: an inactive importer, or one of a secondary
+    * artifact, never decides an owner.
     */
-   private Map<ApiIdentity, RepositoryName> importerRepositories() {
-      Map<ApiIdentity, RepositoryName> imported = new LinkedHashMap<>();
+   private Map<ApiIdentity, List<RepositoryName>> importerRepositories() {
+      Map<ApiIdentity, List<RepositoryName>> imported = new LinkedHashMap<>();
       all(number -> "/api/jobs?page=" + number + "&size=" + PAGE_SIZE).stream()
-            .filter(job -> job.path("mainArtifact").asBoolean(true))
+            .filter(job -> job.path("mainArtifact").asBoolean(true) && job.path("active").asBoolean(false))
             .forEach(job -> repositories.of(job.path("repositoryUrl").asText())
-                  .ifPresent(repository -> elements(job.path("serviceRefs"))
-                        .forEach(service -> imported.putIfAbsent(identity(service), repository))));
+                  .ifPresent(repository -> elements(job.path("serviceRefs")).forEach(service -> imported
+                        .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
       return imported;
    }
 

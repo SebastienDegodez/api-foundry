@@ -142,7 +142,8 @@ final class InMemorySources
    public List<ImportedApi> importedApis() {
       answerIfRunning();
       return imported.keySet().stream()
-            .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)), List.of())).toList();
+            .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)).stream().toList(), List.of()))
+            .toList();
    }
 
    @Override

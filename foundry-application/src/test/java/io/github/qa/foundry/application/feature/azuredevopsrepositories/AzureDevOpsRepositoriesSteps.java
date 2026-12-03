@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.azuredevopsrepositories;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -116,7 +118,7 @@ public class AzureDevOpsRepositoriesSteps {
    private final EditPullRequestDescriptionHandler editDescription = new EditPullRequestDescriptionHandler(proposals,
          proposals::save);
    private final OpenPullRequestHandler openPullRequest = new OpenPullRequestHandler(proposals, proposals::save, gate,
-         forge, access);
+         forge, access, new IdentifyRepositoryOwnerHandler(RepositoryOwners::none));
 
    private ContractDocument read;
    private ContractOverview overview;

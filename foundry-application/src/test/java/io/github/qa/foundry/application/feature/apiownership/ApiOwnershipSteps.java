@@ -1,5 +1,17 @@
 package io.github.qa.foundry.application.feature.apiownership;
 
+import io.github.qa.foundry.application.design.query.ScenarioLinks;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
+import io.github.qa.foundry.domain.teamcontext.GherkinMappings;
+import io.github.qa.foundry.application.contract.query.ListContractAudits;
+import io.github.qa.foundry.application.contract.query.ListContractAuditsHandler;
+import io.github.qa.foundry.application.design.api.ApiChangeRights;
+import io.github.qa.foundry.application.design.command.GenerateExamples;
+import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenarios;
+import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
+import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
+import io.github.qa.foundry.application.design.command.ProposeScenarioExamplesHandler;
+import io.github.qa.foundry.domain.design.ContractDocument;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -14,7 +26,7 @@ import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
 import io.github.qa.foundry.application.contract.port.EditedContract;
 import io.github.qa.foundry.application.contract.query.AuditOverview;
 import io.github.qa.foundry.application.contract.query.AuditOverview.AuditSummary;
-import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAudit;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
@@ -84,18 +96,33 @@ public class ApiOwnershipSteps {
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final Map<String, ApiIdentity> outlined = new HashMap<>();
    private final ListImportedApisHandler listImportedApis = new ListImportedApisHandler(ownership);
+   private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
+         new RetrieveGenerationSettingsHandler(teamFolder), contractReader, (api, examples) -> api.displayName(),
+         new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource());
    private final ProposeImportedApiExamplesHandler proposeExamples = new ProposeImportedApiExamplesHandler(ownership,
-         new RetrieveImportedContractHandler(sources),
-         new GenerateExamplesHandler(new RetrieveGenerationSettingsHandler(teamFolder), contractReader,
+         new RetrieveImportedContractHandler(sources), generateExamples);
+   private final ApiChangeRights rights = new ApiChangeRights(ownership, contractReader);
+   private final ProposeContractExamplesHandler proposeFileExamples = new ProposeContractExamplesHandler(rights,
+         generateExamples);
+   private final ProposeScenarioExamplesHandler proposeScenarioExamples = new ProposeScenarioExamplesHandler(rights,
+         new GenerateExamplesFromScenariosHandler(new RetrieveGenerationSettingsHandler(teamFolder), contractReader,
+               new ScenarioLinks(
+                     new RetrieveGherkinMappingsHandler(teamSpace -> new GherkinMappings(List.of(), List.of())),
+                     feature -> {
+                        throw new AssertionError("no scenario of another team's API is read");
+                     }),
                (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save),
-               AlgorithmCatalog.of(List.of()), new SeededDrawSource()));
+               new SeededDrawSource()));
+   private final ListContractAuditsHandler listAudits = new ListContractAuditsHandler(
+         new OwnedAudits(sources, ownership));
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
          new ListTeamContractsHandler(ownership, sources, new RetrieveDeclaredContractFilesHandler(sources),
                new RepositoryDeclaration(sources), sources, sources),
          content -> outline(outlined.get(content)),
          new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())),
-         () -> java.time.Instant.parse("2026-12-03T10:00:00Z"), sources, new CommonApis(ownership));
-   private final RetrieveContractAuditHandler retrieveAudit = new RetrieveContractAuditHandler(sources);
+         () -> java.time.Instant.parse("2026-12-03T10:00:00Z"), sources, new OwnedAudits(sources, ownership));
+   private final RetrieveContractAuditHandler retrieveAudit = new RetrieveContractAuditHandler(
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(retrieveAudit,
          new RetrieveTeamContractHandler(ownership, sources, new RetrieveDeclaredContractFilesHandler(sources),
                new RepositoryDeclaration(sources), sources),
@@ -216,9 +243,70 @@ public class ApiOwnershipSteps {
       refused = () -> correctContract.handle(new CorrectContract(caller, key));
    }
 
-   @Then("la correction est refusée : Payment API 2.1 appartient à {word}")
-   public void theCorrectionIsRefused(String owner) {
-      assertRefused(api("Payment API 2.1"), owner);
+   @Then("l'audit de payments-team ne liste plus Payment API 2.1")
+   public void theAuditNoLongerListsPaymentApi() {
+      assertEquals(List.of("Order API"), listAudits.handle(new ListContractAudits(new TeamSpaceId("payments-team")))
+            .contracts().stream().map(AuditSummary::apiName).toList());
+   }
+
+   @Then("la correction est refusée comme celle d'un audit absent")
+   public void theCorrectionIsRefusedAsAnAbsentAudit() {
+      assertThrows(ContractAuditNotFound.class, refused::run);
+   }
+
+   @When("{word} envoie le contrat d'Order API 1.3 en fichier")
+   public void aTeamSendsTheOrderContractAsAFile(String team) {
+      attempt(() -> proposeFileExamples.handle(
+            new GenerateExamples(team + "-file", new TeamSpaceId(team), contract(api("Order API 1.3")), List.of())));
+   }
+
+   @When("{word} envoie le contrat d'Order API 1.3 avec ses scénarios Gherkin")
+   public void aTeamSendsTheOrderContractWithItsScenarios(String team) {
+      attempt(() -> proposeScenarioExamples.handle(new GenerateExamplesFromScenarios(team + "-scenarios",
+            new TeamSpaceId(team), contract(api("Order API 1.3")), List.of())));
+   }
+
+   @When("{word} envoie le contrat de Claims API 0.9 en fichier")
+   public void aTeamSendsAContractMicrocksDoesNotHold(String team) {
+      ApiIdentity claims = api("Claims API 0.9");
+      contractReader.prepare(OwnershipSources.artifact(claims),
+            ContractMother.restContract(claims.displayName(), List.of(new OperationKey("GET /claims"))));
+      teamFolder.configure(new TeamSpaceId(team), "4211");
+      attempt(() -> proposeFileExamples
+            .handle(new GenerateExamples(team + "-file", new TeamSpaceId(team), contract(claims), List.of())));
+   }
+
+   @Then("{word} a une proposition de Claims API 0.9")
+   public void theTeamHasAProposalOfClaims(String team) {
+      assertEquals(api("Claims API 0.9"), new RetrieveProposalHandler(proposals)
+            .handle(new RetrieveProposal(new ProposalId(team + "-file"), new TeamSpaceId(team))).subject().api());
+   }
+
+   @Given("un second importeur actif de Microcks importe aussi Order API 1.3 depuis le dépôt « {word} »")
+   public void aSecondImporterAlsoImportsOrderApi(String repository) {
+      ApiIdentity order = api("Order API 1.3");
+      ImportedApi first = sources.importedApis().stream().filter(imported -> imported.api().equals(order)).findFirst()
+            .orElseThrow();
+      sources.importApi(new ImportedApi(order,
+            java.util.stream.Stream
+                  .concat(first.repositories().stream(), OwnershipSources.repository(repository).stream()).toList(),
+            first.labels()));
+   }
+
+   private void attempt(Runnable change) {
+      refused = change;
+      try {
+         change.run();
+         refused = null;
+      } catch (ApiOwnedByAnotherTeam refusal) {
+         refused = () -> {
+            throw refusal;
+         };
+      }
+   }
+
+   private static ContractDocument contract(ApiIdentity api) {
+      return new ContractDocument(OwnershipSources.artifact(api), OwnershipSources.content(api));
    }
 
    private void assertRefused(ApiIdentity api, String owner) {
@@ -231,7 +319,7 @@ public class ApiOwnershipSteps {
    }
 
    private void importApi(ApiIdentity api, String repository, List<String> labels) {
-      sources.importApi(new ImportedApi(api, OwnershipSources.repository(repository), labels));
+      sources.importApi(new ImportedApi(api, OwnershipSources.repository(repository).stream().toList(), labels));
       outlined.put(OwnershipSources.content(api), api);
       contractReader.prepare(OwnershipSources.artifact(api),
             ContractMother.restContract(api.displayName(), List.of(new OperationKey("GET /items"))));

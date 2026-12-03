@@ -9,6 +9,14 @@ import io.github.qa.foundry.application.contract.query.AuditContractHandler;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAudit;
 import io.github.qa.foundry.application.contract.query.RetrieveContractAuditHandler;
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
+import io.github.qa.foundry.application.design.port.ImportedApi;
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
+import io.github.qa.foundry.domain.design.ContractDocument;
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import java.util.Optional;
 import io.github.qa.foundry.domain.contract.ContractAudit;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.ContractOrigin;
@@ -77,7 +85,19 @@ class AuditContractTest {
             return List.copyOf(recorded);
          }
       };
-      RetrieveContractAuditHandler retrieve = new RetrieveContractAuditHandler(audits);
+      MicrocksContracts microcks = new MicrocksContracts() {
+         @Override
+         public List<ImportedApi> importedApis() {
+            return List.of(ImportedApi.of(PAYMENT_API.api()));
+         }
+
+         @Override
+         public Optional<ContractDocument> contractOf(ApiIdentity api) {
+            return Optional.empty();
+         }
+      };
+      RetrieveContractAuditHandler retrieve = new RetrieveContractAuditHandler(new OwnedAudits(audits,
+            new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(RepositoryOwners::none))));
 
       assertEquals(audit,
             retrieve.handle(new RetrieveContractAudit(PAYMENTS_TEAM, "microcks:Payment API-2.1.yaml")).audit());

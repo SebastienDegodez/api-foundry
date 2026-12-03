@@ -5,7 +5,7 @@ import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
 import io.github.qa.foundry.application.contract.query.AuditOverview;
-import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.contract.query.TeamRulesets;
 import io.github.qa.foundry.application.design.api.ListTeamContracts;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
@@ -42,16 +42,16 @@ public final class AuditContractsHandler {
    private final TeamRulesets rulesets;
    private final AuditClock clock;
    private final ContractAudits audits;
-   private final CommonApis common;
+   private final OwnedAudits owned;
 
    public AuditContractsHandler(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
-         TeamRulesets rulesets, AuditClock clock, ContractAudits audits, CommonApis common) {
+         TeamRulesets rulesets, AuditClock clock, ContractAudits audits, OwnedAudits owned) {
       this.teamContracts = teamContracts;
       this.outlines = outlines;
       this.rulesets = rulesets;
       this.clock = clock;
       this.audits = audits;
-      this.common = common;
+      this.owned = owned;
    }
 
    public AuditOverview handle(AuditContracts command) {
@@ -64,7 +64,7 @@ public final class AuditContractsHandler {
             .flatMap(contract -> audited(contract, ruleset, now, unreadable).stream()).toList();
       answered(contracts).forEach(source -> audits.replace(command.teamSpaceId(), source,
             audited.stream().filter(audit -> audit.source() == source).toList()));
-      return AuditOverview.of(audits.of(command.teamSpaceId()), contracts.unreached(), unreadable, common.identities());
+      return owned.overview(command.teamSpaceId(), contracts.unreached(), unreadable);
    }
 
    /**

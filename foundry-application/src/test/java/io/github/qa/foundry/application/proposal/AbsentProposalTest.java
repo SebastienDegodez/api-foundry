@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
 import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -145,8 +147,8 @@ class AbsentProposalTest {
                      throw new AssertionError("nothing is sent to the forge for an absent proposal");
                   }, new RepositoryAccess(teamSpace -> {
                      throw new AssertionError("no repository access is asked for an absent proposal");
-                  })).handle(new OpenPullRequest(ABSENT, TEAM_SPACE,
-                        RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))))),
+                  }), new IdentifyRepositoryOwnerHandler(RepositoryOwners::none)).handle(new OpenPullRequest(ABSENT,
+                        TEAM_SPACE, RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))))),
             Arguments.of("PreviewDelivery",
                   attempt(() -> new PreviewDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES)
                         .handle(new PreviewDelivery(ABSENT, TEAM_SPACE)))),

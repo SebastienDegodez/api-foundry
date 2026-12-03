@@ -26,8 +26,17 @@ public final class MicrocksImporters {
    private MicrocksImporters() {
    }
 
-   /** The main artifact of this API is imported from this repository URL. */
+   /**
+    * The main artifact of this API is imported from this repository URL, by an
+    * active importer (created as is: Microcks does not fetch the URL then).
+    */
    public static void declare(String microcks, String repositoryUrl, String service, String version) {
+      declare(microcks, repositoryUrl, service, version, Importer.ACTIVE_MAIN);
+   }
+
+   /** An importer of this API, active or not, of its main artifact or not. */
+   public static void declare(String microcks, String repositoryUrl, String service, String version,
+         Importer importer) {
       try {
          JsonNode services = JSON.readTree(
                CLIENT.send(HttpRequest.newBuilder(URI.create(microcks + "/api/services?page=0&size=200")).GET().build(),
@@ -38,7 +47,7 @@ public final class MicrocksImporters {
                .findFirst().orElseThrow(() -> new IllegalStateException(service + " " + version + " in Microcks"))
                .path("id").asText();
          String job = JSON.writeValueAsString(Map.of("name", service + " " + version + " importer", "repositoryUrl",
-               repositoryUrl, "mainArtifact", true, "active", false, "serviceRefs",
+               repositoryUrl, "mainArtifact", importer.mainArtifact(), "active", importer.active(), "serviceRefs",
                List.of(Map.of("serviceId", id, "name", service, "version", version))));
          HttpResponse<String> created = CLIENT.send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs"))
                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(job)).build(),
@@ -51,6 +60,27 @@ public final class MicrocksImporters {
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
          throw new IllegalStateException(interrupted);
+      }
+   }
+
+   /** How an importer imports: active or not, the main artifact or a secondary one. */
+   public enum Importer {
+      ACTIVE_MAIN(true, true), INACTIVE_MAIN(false, true), ACTIVE_SECONDARY(true, false);
+
+      private final boolean active;
+      private final boolean mainArtifact;
+
+      Importer(boolean active, boolean mainArtifact) {
+         this.active = active;
+         this.mainArtifact = mainArtifact;
+      }
+
+      boolean active() {
+         return active;
+      }
+
+      boolean mainArtifact() {
+         return mainArtifact;
       }
    }
 }

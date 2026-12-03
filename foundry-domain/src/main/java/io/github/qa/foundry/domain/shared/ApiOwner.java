@@ -49,4 +49,15 @@ public record ApiOwner(List<TeamSpaceId> teams) {
          throw new ApiOwnedByAnotherTeam(api, this);
       }
    }
+
+   /**
+    * Refuses, with {@link RepositoryOwnedByAnotherTeam}, a change in this
+    * repository (a proposal of its contract, a pull request onto it) by a team it
+    * does not admit.
+    */
+   public void requireChangeBy(TeamSpaceId teamSpaceId, RepositoryName repository) {
+      if (!admits(teamSpaceId)) {
+         throw new RepositoryOwnedByAnotherTeam(repository, this);
+      }
+   }
 }

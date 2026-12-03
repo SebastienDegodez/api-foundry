@@ -1,0 +1,96 @@
+package io.github.qa.foundry.application.contract.query;
+
+import io.github.qa.foundry.application.contract.port.ContractAudits;
+import io.github.qa.foundry.application.design.api.ApiOwnership;
+import io.github.qa.foundry.application.design.api.OwnedApi;
+import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
+import io.github.qa.foundry.domain.contract.ContractAudited;
+import io.github.qa.foundry.domain.contract.SourceKind;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ApiOwner;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * The audits a team space keeps, as the API ownership rule lets it see them now
+ * (§11 Isolation): an audit of an API Microcks imported is shown only while the
+ * API's current owner admits the team (its own, or common), so an API whose
+ * importer moved to another team stops showing its audit at once, and so does
+ * an API Microcks no longer holds. While Microcks does not answer, the list
+ * keeps the team's last audits as they were made (by then they were the
+ * team's), without telling which are common; their findings fail closed
+ * ({@code MicrocksUnavailable}). The audits of a contract read in the team's
+ * repository are the team's: they are replaced at each audit, which reads only
+ * what the team owns.
+ */
+public final class OwnedAudits {
+   private final ContractAudits audits;
+   private final ApiOwnership ownership;
+
+   public OwnedAudits(ContractAudits audits, ApiOwnership ownership) {
+      this.audits = audits;
+      this.ownership = ownership;
+   }
+
+   /**
+    * The overview of the audits the team sees, each audit of a common API marked
+    * so.
+    */
+   public AuditOverview overview(TeamSpaceId teamSpaceId, List<String> unreached, List<String> unreadable) {
+      List<ContractAudited> kept = audits.of(teamSpaceId);
+      return owners().map(
+            owners -> AuditOverview.of(kept.stream().filter(audited -> shown(audited, teamSpaceId, owners)).toList(),
+                  unreached, unreadable, common(owners)))
+            .orElseGet(() -> AuditOverview.of(kept, unreached, unreadable, Set.of()));
+   }
+
+   /**
+    * The audit of that key, when the team sees it now;
+    * {@link ContractAuditNotFound} otherwise, the same refusal as for another team
+    * space's contract.
+    */
+   public ContractAudited one(TeamSpaceId teamSpaceId, String contract) {
+      ContractAudited audited = audits.of(teamSpaceId).stream().filter(kept -> kept.key().equals(contract)).findFirst()
+            .orElseThrow(() -> new ContractAuditNotFound(contract));
+      if (audited.source() == SourceKind.MICROCKS && !ownerOf(audited).admits(teamSpaceId)) {
+         throw new ContractAuditNotFound(contract);
+      }
+      return audited;
+   }
+
+   private ApiOwner ownerOf(ContractAudited audited) {
+      try {
+         return ownership.ofImported(audited.audit().contract().api());
+      } catch (ImportedApiNotFound gone) {
+         throw new ContractAuditNotFound(audited.key());
+      }
+   }
+
+   private static boolean shown(ContractAudited audited, TeamSpaceId teamSpaceId, Map<ApiIdentity, ApiOwner> owners) {
+      return audited.source() != SourceKind.MICROCKS
+            || Optional.ofNullable(owners.get(audited.audit().contract().api()))
+                  .filter(owner -> owner.admits(teamSpaceId)).isPresent();
+   }
+
+   private static Set<ApiIdentity> common(Map<ApiIdentity, ApiOwner> owners) {
+      return owners.entrySet().stream().filter(owner -> owner.getValue().isCommon()).map(Map.Entry::getKey)
+            .collect(Collectors.toUnmodifiableSet());
+   }
+
+   /**
+    * The owner of each API Microcks holds; none while Microcks does not answer.
+    */
+   private Optional<Map<ApiIdentity, ApiOwner>> owners() {
+      try {
+         return Optional.of(ownership.imported().stream()
+               .collect(Collectors.toMap(OwnedApi::api, OwnedApi::owner, (first, second) -> first)));
+      } catch (MicrocksUnavailable unavailable) {
+         return Optional.empty();
+      }
+   }
+}

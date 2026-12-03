@@ -1,6 +1,6 @@
 package io.github.qa.foundry.application.feature.contractcompatibility;
 
-import io.github.qa.foundry.application.contract.query.CommonApis;
+import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -92,9 +92,10 @@ public class ContractCompatibilitySteps {
          new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
                declaredFiles, new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())), sources,
-         sources, new CommonApis(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
+         sources, new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources))));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(
-         new RetrieveContractAuditHandler(sources),
+         new RetrieveContractAuditHandler(
+               new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)))),
          new RetrieveTeamContractHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
                sources, declaredFiles, new RepositoryDeclaration(sources), sources),
          sources, sources);

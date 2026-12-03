@@ -8,17 +8,18 @@ import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerH
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ApiOwner;
 import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * The API ownership rule, as Test design applies it (§11 Isolation, E5.6): an
  * API belongs to the team space an administrator bound the repository of its
- * Microcks importer to (Team context's {@code IdentifyRepositoryOwner}); a
- * contract read in a repository, to the team that repository is bound to. An
- * API imported without a repository, or from a repository bound to no team, is
- * common. Reads only; {@code MicrocksUnavailable} when Microcks does not
- * answer.
+ * Microcks importer to (Team context's {@code IdentifyRepositoryOwner}), to
+ * each such team when several active importers name it; a contract read in a
+ * repository, to the team that repository is bound to. An API imported without
+ * a repository, or from repositories bound to no team, is common. Reads only;
+ * {@code MicrocksUnavailable} when Microcks does not answer.
  */
 public final class ApiOwnership {
    private final MicrocksContracts microcks;
@@ -48,8 +49,13 @@ public final class ApiOwnership {
       return owners.handle(new IdentifyRepositoryOwner(Optional.of(repository)));
    }
 
+   /**
+    * Several importers naming the API: every team that owns one of their
+    * repositories owns it; common only when none of them is bound.
+    */
    private OwnedApi owned(ImportedApi imported) {
-      return new OwnedApi(imported.api(), owners.handle(new IdentifyRepositoryOwner(imported.repository())),
-            imported.labels());
+      List<TeamSpaceId> teams = imported.repositories().stream()
+            .flatMap(repository -> ofRepository(repository).teams().stream()).toList();
+      return new OwnedApi(imported.api(), ApiOwner.of(teams), imported.labels());
    }
 }

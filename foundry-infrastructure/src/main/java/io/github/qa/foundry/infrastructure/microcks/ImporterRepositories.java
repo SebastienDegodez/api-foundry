@@ -23,6 +23,7 @@ import java.util.Optional;
  */
 public final class ImporterRepositories {
    private static final String GITHUB_COM = "github.com";
+   private static final String WWW = "www.";
    private static final String RAW_GITHUB = "raw.githubusercontent.com";
    private static final String ENTERPRISE_API = "/api/v3";
    private static final String REPOS = "repos";
@@ -39,7 +40,7 @@ public final class ImporterRepositories {
    public Optional<RepositoryName> of(String repositoryUrl) {
       try {
          URI url = URI.create(repositoryUrl.strip());
-         String host = String.valueOf(url.getHost()).toLowerCase(Locale.ROOT);
+         String host = host(url);
          List<String> segments = segments(String.valueOf(url.getPath()));
          if (host.equals(GITHUB_COM) || host.equals(RAW_GITHUB)) {
             return repository(segments, 0);
@@ -65,8 +66,18 @@ public final class ImporterRepositories {
    }
 
    private boolean sameHost(URI url) {
-      return String.valueOf(url.getHost()).equalsIgnoreCase(String.valueOf(api.getHost()))
-            && url.getPort() == api.getPort();
+      return host(url).equals(host(api)) && port(url) == port(api);
+   }
+
+   /** The host in lower case, {@code www.github.com} read as {@code github.com}. */
+   private static String host(URI url) {
+      String host = String.valueOf(url.getHost()).toLowerCase(Locale.ROOT);
+      return host.startsWith(WWW) ? host.substring(WWW.length()) : host;
+   }
+
+   /** The port, the scheme's default when none is written ({@code :443} for https). */
+   private static int port(URI url) {
+      return url.getPort() >= 0 ? url.getPort() : "http".equalsIgnoreCase(url.getScheme()) ? 80 : 443;
    }
 
    private String apiPath() {

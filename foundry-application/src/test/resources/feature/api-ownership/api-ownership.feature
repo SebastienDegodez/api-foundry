@@ -51,7 +51,8 @@ Feature: Une API appartient à l'équipe de son dépôt
     Given payments-team a audité ses contrats
     And un importeur de Microcks importe désormais Payment API 2.1 depuis le dépôt « shipping/payment-api »
     When payments-team demande la correction de Payment API 2.1
-    Then la correction est refusée : Payment API 2.1 appartient à shipping-team
+    Then l'audit de payments-team ne liste plus Payment API 2.1
+    And la correction est refusée comme celle d'un audit absent
 
   @AC-06 @edge-case
   Scenario: S6_Le lien le plus précis désigne l'équipe ; un dépôt lié à aucune équipe donne une API commune
@@ -64,3 +65,26 @@ Feature: Une API appartient à l'équipe de son dépôt
       | Shipping API 1.0 | shipping-team | non        | domain=orders |
       | Payment API 2.1  | commune       | oui        |               |
       | Claims API 0.9   | commune       | oui        |               |
+
+  @AC-02 @error-case
+  Scenario: S7_Un fichier envoyé ou des scénarios d'une API d'une autre équipe ne donnent pas d'exemples
+    When shipping-team envoie le contrat d'Order API 1.3 en fichier
+    Then la génération est refusée : Order API 1.3 appartient à payments-team
+    When shipping-team envoie le contrat d'Order API 1.3 avec ses scénarios Gherkin
+    Then la génération est refusée : Order API 1.3 appartient à payments-team
+    And shipping-team n'a aucune proposition
+
+  @AC-03 @happy-path
+  Scenario: S8_Le fichier d'une API que Microcks ne connaît pas reste celui de l'équipe
+    When shipping-team envoie le contrat de Claims API 0.9 en fichier
+    Then shipping-team a une proposition de Claims API 0.9
+
+  @AC-06 @edge-case
+  Scenario: S9_Deux importeurs actifs de dépôts d'équipes différentes donnent l'API aux deux équipes
+    Given un second importeur actif de Microcks importe aussi Order API 1.3 depuis le dépôt « shipping/order-api »
+    When payments-team liste les API de Microcks
+    Then payments-team voit ces API :
+      | API              | propriétaire                | modifiable | labels        |
+      | Order API 1.3    | payments-team,shipping-team | oui        | domain=orders |
+      | Shipping API 1.0 | shipping-team               | non        | domain=orders |
+      | Payment API 2.1  | commune                     | oui        |               |

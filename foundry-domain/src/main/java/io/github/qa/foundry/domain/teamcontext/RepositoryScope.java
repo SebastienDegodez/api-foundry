@@ -9,7 +9,8 @@ import io.github.qa.foundry.domain.shared.RepositoryName;
  * Isolation): one repository ({@code payments/order-api}) or every repository
  * under a prefix ({@code payments/*}). Refused with
  * {@code RepositoryLocationInvalid} unless the repository, or the prefix, is
- * made of git names.
+ * made of git names. Kept as its forge compares names: on GitHub, in lower
+ * case, so {@code Payments/*} covers {@code payments/order-api}.
  */
 public record RepositoryScope(Forge forge, String pattern) {
    private static final String EVERY = "/*";
@@ -17,6 +18,7 @@ public record RepositoryScope(Forge forge, String pattern) {
    public RepositoryScope {
       String named = String.valueOf(pattern);
       GitNames.segments(named.endsWith(EVERY) ? named.substring(0, named.length() - EVERY.length()) : named, 1);
+      pattern = forge.normalized(named);
    }
 
    /** Whether this repository is one of the scope's. */
