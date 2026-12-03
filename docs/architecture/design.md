@@ -18,6 +18,8 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | `FindRepositoryContracts` | Query, Read Model `FoundContracts` | `application.design.query` | `RepositoryContractFiles`, `RepositoryDeclaration` (Team context) | E5.6, §11 Isolation |
 | `ListTeamContracts` | Query (published to Contract governance), Read Model `TeamContracts` (plain records: source, artifact, text; the sources that did not answer) | `application.design.api` | `MicrocksContracts`; `RetrieveDeclaredContractFiles` and `RepositoryDeclaration` (Team context), then `RepositoryContractFiles` and `RepositoryContracts` on the branch `main` | E1.9, E1.1, §11 Isolation |
 | `TraceScenarios` | Query, Read Model `ScenarioCoverage` | `application.design.query` | `RetrieveGherkinMappings`, `ContractReader`, `ScenarioReader`, `ScenarioLinker` | E1.3 |
+| `ListTrafficCandidates` | Query, Read Model `TrafficCandidateList` | `application.design.query` | `ListObservedExchanges` of `application.traffic.api` (Traffic observation), `ListTeamContracts`, `ContractReader` | E2.3 |
+| `ProposeTrafficExamples` | Command | `application.design.command` | `ListTrafficCandidates`, `ApiExamplesWriter`, `SubmitProposal` (Proposal and decision) | E2.3, E2.7 |
 
 `GenerateExamples` first asks Team context for the generation settings of the caller's team space (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md) § Published contract): the `Seed`, the `ExamplesMode` and the language of the space. Without a seed in `.foundry/config.yaml` the generation is refused with `SeedMissing` before the contract is read, and nothing is submitted (E1.7, story #32 AC-03). Test design translates the settings into a `ValueResolution` (§ Domain service): rank 1 the contract, rank 3 the team's dictionaries (`TeamDictionaries`, story #55), rank 5 `generators.format` v1; ranks 3 and 5 draw, keyed by the seed, from the `DrawSource` port (story #16, § Gateways). The same contract, dictionaries, seed and mode give the same values and the same bytes (E1.7, §11 Reproductibilité, story #16 AC-04). The settings are read again on every generation, so a dictionary changed in the team's repository is used by the next one (story #55 AC-02).
 
@@ -58,6 +60,14 @@ Each scenario example is submitted as a review item whose technique is `gherkin`
 `TraceScenarios` answers the same linking as a read: the `ScenarioCoverage` lists each linked scenario with its operation and link origin, the **orphan references** (a mapping `ref` into one of the given feature files that names none of its scenarios, a renamed scenario for instance; a `ref` into a file not given is not judged) and the **uncovered scenarios** (no tag, reference or pattern links them, or their operation is not in this contract). Nothing is invented for either (AC-05). The HTTP entry point returns the proposal review and this coverage together.
 
 **Rank 1 still wins (PRD §9).** In a scenario example a field the contract gives a value (its declared example, its first `enum` value) keeps the contract's value; the row's value fills the fields the contract leaves open. The validity check of a row is independent of the resolution: a row value outside the contract marks the example `OutsideContract` whatever value wins.
+
+### Candidates from traffic
+
+Event model: [Traffic reception](../domain/event-model/traffic-reception/README.md).
+
+Test design is Traffic observation's customer (E2.3): it reads the exchanges of a team space through `ListObservedExchanges` and translates each `ObservedExchange` into its own `ObservedCall` (`ObservedRequest`: `CallTarget` and `ObservedInput`; `ObservedResponse`), so no type of `domain.traffic` enters the Core. `ObservedCalls.candidatesFor(RestContract)` matches each call against the contract's operations (`OperationTemplates`: segment by segment, a `{name}` takes one non-empty segment, URL-decoded; the template with the fewest parameters wins) and answers an `ExampleSet` of the technique `traffic`, its examples named `traffic-1`, `traffic-2`… (`CandidateNumbers`) in the order received. The request headers are never copied into an example. A call whose response has no body gives an example noted `IncompleteExchange` on its response body.
+
+`TrafficCandidates` reads the contracts of the team space (`ListTeamContracts`), those of its bound repository first, one per `ApiIdentity`, and keeps the APIs some call matches. An API only Microcks holds is a common API (API ownership rule, every team may change it): `ProposeTrafficExamples` submits its proposal with the note on the proposal `CommonApi` (name, version). The technique `traffic` is never selected by a code (`Technique.withText`): only traffic produces it.
 
 ## Value objects
 
@@ -114,6 +124,13 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ScenarioLink` | the `Scenario`, the `OperationKey`, the `LinkOrigin`, the pattern's captured values | One linked scenario. |
 | `ScenarioCoverage` | the `ScenarioLink` values, the orphan `ScenarioReference` values, the uncovered `ScenarioReference` values | What `TraceScenarios` returns; the order of the features and of the mappings. |
 | `ScenarioTrace` | the `ScenarioReference` and the `LinkOrigin` of the scenario an example comes from | Carried by a scenario example: the traceability requirement → example (E1.3). |
+| `CallTarget` | an observed method and path, as received | Neither blank. |
+| `ObservedInput` | the observed query and the `ObservedBody` of the request, when there is one | Its query parameters decoded, the first value of a name kept. |
+| `ObservedBody` | an observed body and its `MediaType` | JSON when the media type says so and the text parses, else the text as a string. |
+| `ObservedRequest`, `ObservedResponse`, `ObservedCall` | one exchange as Test design reads it: the `CallTarget` and `ObservedInput`; the status and the `ObservedBody` | An `ObservedCall` gives one candidate `Example` for an `OperationMatch`. |
+| `OperationTemplate`, `OperationTemplates` | the path template of an `OperationKey`; those of one contract | Method case-insensitive; one segment per segment; a `{name}` matches one non-empty segment. Several match: the fewest parameters wins, then contract order. |
+| `OperationMatch`, `PathValues` | the `OperationKey` a call matched and the path parameter values it gave | — |
+| `ObservedCalls` | the calls of a team space, a first-class collection | `candidatesFor(RestContract)`: one `traffic-N` example per call that matches. |
 
 The technique cannot be written inside the APIExamples file: `v1alpha1` forbids extra properties on an example, its request and its response. It is carried by the prefix of the example name in the file (§ Example names) and by the review item's provenance in Proposal and decision, where the review shows it with its algorithm (story #23 AC-01, story #10 AC-01, story #12 AC-01, AC-02).
 
@@ -244,6 +261,7 @@ Stories #10 (declared errors, negatives per constraint) and #12 (boundary values
 | `RepositoryLocationInvalid` | `RepositoryName`, `BranchName` (shared kernel), `ContractPath` | HTTP 400, naming the text refused. |
 | `DuplicateAlgorithm` | `AlgorithmCatalog` | Names the `AlgorithmRef` and both sources; Foundry does not start (§8, story #12 AC-04). The composition root writes the text from the message files. |
 | `AlgorithmNotFound` | `AlgorithmCatalog` | Names the `AlgorithmRef` a technique needs and no declared algorithm provides. |
+| `TrafficCandidatesNotFound` | `ProposeTrafficExamples`, when traffic gave the API no candidate | HTTP 404, with the API name and version. « traffic gave no candidate for {0} »; French text « le trafic n'a donné aucun candidat pour {0} ». |
 
 ## Components
 
