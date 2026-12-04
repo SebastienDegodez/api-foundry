@@ -31,8 +31,8 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code foundry review} from list to download (E5.4), against this Foundry
  * instance at its test address, as Claire: the list numbers the items as the
  * Review screen does, each decision comes back with its line, the preview
- * prints the files, the changes and the five checks, a saved description is the
- * one the screen shows, and the approved proposal downloads as its archive. A
+ * prints the files, the changes and the checks, a saved description is the one
+ * the screen shows, and the approved proposal downloads as its archive. A
  * refusal of the instance ends with 1 and its message.
  */
 @QuarkusTest
@@ -68,7 +68,7 @@ class ReviewCommandsJourneyIT {
       Run preview = foundry("review", "preview", "--proposal", proposal);
       assertEquals(0, preview.exitCode(), preview.errors());
       assertTrue(preview.output().contains("examples/api-pastry-2.0.examples.yaml  +"), preview.output());
-      assertEquals(5, preview.output().lines().filter(line -> line.endsWith(" : passed")).count(), preview.output());
+      assertEquals(6, preview.output().lines().filter(line -> line.endsWith(" : passed")).count(), preview.output());
 
       Path body = Files.writeString(workspace.resolve("body.md"), "Relu par Claire.");
       Run described = foundry("review", "describe", "--proposal", proposal, "--title", "Pastry examples", "--body-file",

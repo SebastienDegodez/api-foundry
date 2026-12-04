@@ -36,9 +36,9 @@ class ProposalTest {
          new ProposalSubject(ApiIdentity.of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
          new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples"))),
          new CoverageReport(List.of()));
-   private static final DeliveryChecks ALL_PASSED = candidate -> candidate.report(
-         List.of(CheckResult.passed(DeliveryCheck.OPENAPI_VALID), CheckResult.passed(DeliveryCheck.API_EXAMPLES_VALID),
-               CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM)));
+   private static final DeliveryChecks ALL_PASSED = candidate -> candidate.report(List.of(
+         CheckResult.passed(DeliveryCheck.OPENAPI_VALID), CheckResult.passed(DeliveryCheck.API_EXAMPLES_VALID),
+         CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM), CheckResult.passed(DeliveryCheck.ARAZZO_VALID)));
    private static final PullRequestText GENERATED = new PullRequestText("foundry: generated", "generated body");
    private static final PullRequestWriter WRITER = proposal -> GENERATED;
    private static final DecisionStamp CLAIRE_AT_10_42 = new DecisionStamp(new Reviewer("Claire"),
@@ -533,11 +533,12 @@ class ProposalTest {
 
    /** Checks where one check finds this, every other passing. */
    private static DeliveryChecks failing(DeliveryCheck failed, CheckFinding finding) {
-      return candidate -> candidate.report(
-            List.of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.API_EXAMPLES_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM)
-                  .stream()
-                  .map(check -> check == failed ? new CheckResult(check, List.of(finding)) : CheckResult.passed(check))
-                  .toList());
+      return candidate -> candidate.report(List
+            .of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.API_EXAMPLES_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM,
+                  DeliveryCheck.ARAZZO_VALID)
+            .stream()
+            .map(check -> check == failed ? new CheckResult(check, List.of(finding)) : CheckResult.passed(check))
+            .toList());
    }
 
    private static ReviewItem pricedAt(String price) {

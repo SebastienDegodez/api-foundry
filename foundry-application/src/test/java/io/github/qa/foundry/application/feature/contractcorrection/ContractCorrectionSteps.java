@@ -456,8 +456,8 @@ public class ContractCorrectionSteps {
 
    @Then("la prévisualisation montre les {int} contrôles de livraison passés, dans l'ordre du catalogue")
    public void theChecksPassed(int count) {
-      assertEquals(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "no-secret", "ai-file-flagged"),
-            previewed.checks().checks().stream().map(CheckVerdict::check).toList());
+      assertEquals(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "arazzo-1.1", "no-secret",
+            "ai-file-flagged"), previewed.checks().checks().stream().map(CheckVerdict::check).toList());
       assertEquals(List.of(count, 0),
             List.of(
                   (int) previewed.checks().checks().stream().filter(check -> check.outcome().equals("passed")).count(),

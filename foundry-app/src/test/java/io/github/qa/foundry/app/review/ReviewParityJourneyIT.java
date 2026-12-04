@@ -95,7 +95,7 @@ class ReviewParityJourneyIT {
    private void everyActionOfTheScreensHasItsCommand(Page page) {
       List<String> actions = actionsOf(page).toList();
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Preview").setExact(true)).click();
-      assertThat(page.locator("#preview-checks tbody tr")).hasCount(5);
+      assertThat(page.locator("#preview-checks tbody tr")).hasCount(6);
       List<String> previewActions = actionsOf(page).toList();
       String help = help();
       Stream.concat(actions.stream(), previewActions.stream()).distinct().forEach(action -> {

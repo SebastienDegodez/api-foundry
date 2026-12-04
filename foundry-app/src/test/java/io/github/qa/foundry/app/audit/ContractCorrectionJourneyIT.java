@@ -84,11 +84,12 @@ class ContractCorrectionJourneyIT {
                .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
          // PRD §19, Prévisualisation avant PR, zone 5: the checks of E1.10 on the
          // fixed contract and the pull request text
-         assertThat(page.locator("#correction-checks tbody td:first-child")).hasText(new String[]{"OpenAPI still valid",
-               "APIExamples valid against the v1alpha1 schema", "Operation keys match the contract",
-               "No secret in the pull request text", "AI-generated files flagged for review"});
-         assertThat(page.locator("#correction-checks .outcome")).hasText(
-               new String[]{"✓ Passed", "– Not applicable", "– Not applicable", "✓ Passed", "– Not applicable"});
+         assertThat(page.locator("#correction-checks tbody td:first-child"))
+               .hasText(new String[]{"OpenAPI still valid", "APIExamples valid against the v1alpha1 schema",
+                     "Operation keys match the contract", "Arazzo workflows are valid",
+                     "No secret in the pull request text", "AI-generated files flagged for review"});
+         assertThat(page.locator("#correction-checks .outcome")).hasText(new String[]{"✓ Passed", "– Not applicable",
+               "– Not applicable", "– Not applicable", "✓ Passed", "– Not applicable"});
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")).click();
 
          // the pull request opened is linked right under the actions, not at the bottom

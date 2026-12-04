@@ -28,6 +28,8 @@
   import { AUDITS, auditCount } from './lib/audit.js';
   import Sources from './screens/Sources.svelte';
   import Divergences from './screens/Divergences.svelte';
+  import Workflows from './screens/Workflows.svelte';
+  import { saveWorkflow } from './lib/workflows.js';
   import Settings from './screens/Settings.svelte';
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
@@ -137,6 +139,11 @@
     attempt(async () => saveWithSession(link.href, await bearerToken(session, hostPage)));
   }
 
+  // A workflow file is a POST of the uploads (E3.3), saved with the session.
+  async function saveWorkflowFile(path, form) {
+    await saveWorkflow(api.url(path), await bearerToken(session, hostPage), form, language);
+  }
+
   async function choose(event) {
     remember(event.target.value);
     await attempt(() => speak(event.target.value));
@@ -213,6 +220,8 @@
       onclick={() => (screen = 'audit')}>
       {label('ui.tab.audit')}{#if audits?.contracts.length}<span class="count">{auditCount(audits)}</span>{/if}
     </button>
+    <button type="button" class="tab" aria-current={screen === 'workflows' ? 'page' : undefined}
+      onclick={() => (screen = 'workflows')}>{label('ui.tab.workflows')}</button>
     <button type="button" class="tab" aria-current={screen === 'sources' ? 'page' : undefined}
       onclick={() => (screen = 'sources')}>{label('ui.tab.sources')}</button>
     <button type="button" class="tab" aria-current={screen === 'divergences' ? 'page' : undefined}
@@ -258,6 +267,10 @@
     {#if screen === 'audit'}
       <Audit {api} {label} {labels} onAudited={overview => (audits = overview)}
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
+    {/if}
+    {#if screen === 'workflows'}
+      <Workflows {api} {label} save={saveWorkflowFile} onRefusal={message => (refusal = message)}
+        onClear={() => (refusal = '')} />
     {/if}
     {#if screen === 'sources'}
       <Sources {api} {label} onOpened={generated} onRefusal={message => (refusal = message)}

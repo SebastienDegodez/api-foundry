@@ -2,6 +2,7 @@ package io.github.qa.foundry.infrastructure.checks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.sun.net.httpserver.HttpServer;
 import io.github.qa.foundry.domain.proposal.ConformanceFinding;
 import io.github.qa.foundry.domain.proposal.ConformanceFindings;
 import io.github.qa.foundry.domain.proposal.ConformanceReason;
@@ -18,10 +19,16 @@ import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.proposal.ValueEdit;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * An edited value against the schema of the contract at its path (E5.5): the
@@ -223,6 +230,47 @@ class ContractValueConformanceTest {
    void withoutContractOnlyAnEmptiedValueIsRefused(String value, ConformanceReason reason) {
       assertEquals(expected(reason, ""),
             conformance.judge(delivery(Optional.empty()), PRICE_AT_MINIMUM, new ValueEdit("request.body.size", value)));
+   }
+
+   @Test
+   void aContractReferringToAnotherDocumentRefusesTheValueItCannotCheck() {
+      String external = CONTRACT.replace("schema: {$ref: \"#/components/schemas/Order\"}",
+            "schema: {$ref: \"http://127.0.0.1:9/order.json\"}");
+
+      assertEquals(expected(ConformanceReason.EXTERNAL_REFERENCE, "http://127.0.0.1:9/order.json"), conformance
+            .judge(delivery(Optional.of(external)), PRICE_AT_MINIMUM, new ValueEdit("request.body.size", "\"M\"")));
+      assertEquals(expected(ConformanceReason.EMPTY_VALUE, ""), conformance.judge(delivery(Optional.of("[: no yaml")),
+            PRICE_AT_MINIMUM, new ValueEdit("request.body.size", "")));
+   }
+
+   /**
+    * The probes of LocalOpenApiTest through this resolving reader: no request
+    * reaches the server.
+    */
+   @ParameterizedTest
+   @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
+         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
+   void noHostileContractReachesTheServer(String probe) throws IOException {
+      AtomicInteger hits = new AtomicInteger();
+      HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+      server.createContext("/", exchange -> {
+         hits.incrementAndGet();
+         exchange.sendResponseHeaders(404, -1);
+         exchange.close();
+      });
+      server.start();
+      try (var stream = getClass()
+            .getResourceAsStream("/openapi/hostile/" + (probe.contains(".") ? probe : probe + ".yaml"))) {
+         String contract = new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("${server}",
+               "http://127.0.0.1:" + server.getAddress().getPort());
+
+         conformance.judge(delivery(Optional.of(contract)), PRICE_AT_MINIMUM,
+               new ValueEdit("request.body.size", "\"M\""));
+
+         assertEquals(0, hits.get(), probe);
+      } finally {
+         server.stop(0);
+      }
    }
 
    private static ConformanceFindings expected(ConformanceReason reason, String detail) {

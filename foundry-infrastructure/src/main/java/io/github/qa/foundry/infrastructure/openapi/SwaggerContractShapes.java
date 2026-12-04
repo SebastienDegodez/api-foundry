@@ -27,7 +27,6 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import java.util.ArrayDeque;
@@ -103,7 +102,7 @@ public final class SwaggerContractShapes implements ContractShapes {
       try {
          ParseOptions options = new ParseOptions();
          options.setResolve(false);
-         OpenAPI api = Optional.ofNullable(new OpenAPIV3Parser().readContents(content, null, options).getOpenAPI())
+         OpenAPI api = Optional.ofNullable(LocalOpenApi.read(content, options).getOpenAPI())
                .orElseThrow(ContractNotReadable::new);
          String version = Optional.ofNullable(api.getInfo()).map(info -> info.getVersion()).orElse("");
          long budget = Math.min((long) FACTS_PER_CHARACTER * content.length() + FACT_ALLOWANCE, factLimit);

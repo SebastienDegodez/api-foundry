@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.checks;
 
+import io.github.qa.foundry.infrastructure.openapi.LocalOpenApi;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,7 +23,6 @@ import io.github.qa.foundry.domain.proposal.ValueConformance;
 import io.github.qa.foundry.domain.proposal.ValueEdit;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.SpecVersion;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -68,6 +68,11 @@ public final class ContractValueConformance implements ValueConformance {
       ValuePlace place = ValuePlace.of(edit.path().text());
       JsonNode example = example(delivery.files().stream().toList(), key);
       Optional<OpenAPI> api = delivery.contract().flatMap(this::parsed);
+      Optional<String> external = delivery.contract().filter(contract -> api.isEmpty())
+            .flatMap(contract -> LocalOpenApi.externalReference(contract.content().value()));
+      if (external.isPresent()) {
+         return found(ConformanceReason.EXTERNAL_REFERENCE, external.get());
+      }
       Optional<ValueSchema> root = api.filter(found -> place != null)
             .flatMap(found -> ValueSchema.root(found, key.operation().value(), place,
                   Optional.of(example.path("response").path("status")).filter(JsonNode::isValueNode)
@@ -168,7 +173,7 @@ public final class ContractValueConformance implements ValueConformance {
       options.setResolve(true);
       options.setResolveFully(true);
       options.setResolveCombinators(true);
-      return Optional.ofNullable(new OpenAPIV3Parser().readContents(content, null, options).getOpenAPI());
+      return Optional.ofNullable(LocalOpenApi.read(content, options).getOpenAPI());
    }
 
    /**

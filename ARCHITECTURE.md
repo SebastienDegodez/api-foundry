@@ -52,7 +52,7 @@ into its calls. Its command `foundry audit --contract <source> [--sarif <file>]`
 the same ruleset as the Audit screen, prints each finding and writes its SARIF 2.1.0 report; it exits `2` when a finding
 is an error, `0` otherwise.
 
-`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, outlines them for the contract audit with SnakeYAML's node tree (which keeps each node's line) and writes the audit's SARIF 2.1.0 report with Jackson (story #25), checks APIExamples files against the `v1alpha1` JSON schema of Microcks with networknt json-schema-validator before any delivery (story #21), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
+`foundry-infrastructure` reads OpenAPI 3.x contracts with swagger-parser, outlines them for the contract audit with SnakeYAML's node tree (which keeps each node's line) and writes the audit's SARIF 2.1.0 report with Jackson (story #25), checks APIExamples files against the `v1alpha1` JSON schema of Microcks and Arazzo files against the Arazzo JSON schema of the OpenAPI Initiative with networknt json-schema-validator before any delivery (story #21, story #50), Gherkin feature files with `io.cucumber:gherkin` (main scope there only; the core never sees a Cucumber type) and writes YAML with Jackson; `foundry-app` serves
 the HTTP resources (Quarkus REST) and the web component `<microcks-foundry>` (E5.6), and wires the use cases to the
 adapters with CDI producers. The web component is written in Svelte 5 under `foundry-app/src/main/webui` and compiled by
 Vite into one ES module, `META-INF/resources/component/microcks-foundry.js`, whose styles live in the element's shadow

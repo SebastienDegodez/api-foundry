@@ -73,7 +73,7 @@ class DeliveryChecksApiIT {
             equalTo("ArchiveUnavailable"));
    }
 
-   // A generated proposal passes the five checks and is approved
+   // A generated proposal passes every check and is approved
    @Test
    void aGeneratedProposalPassesEveryCheck() {
       String proposalId = given()
@@ -84,11 +84,11 @@ class DeliveryChecksApiIT {
       given().header("Accept-Language", "en").accept(ContentType.JSON).when()
             .get("/api/proposals/{id}/checks", proposalId).then().statusCode(200).body("deliverable", equalTo(true))
             .body("checks.check",
-                  equalTo(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "no-secret",
+                  equalTo(List.of("openapi-valid", "api-examples-v1alpha1", "operation-keys", "arazzo-1.1", "no-secret",
                         "ai-file-flagged")))
             .body("checks.outcome", everyItem(equalTo("passed")))
             .body("checks.name", equalTo(List.of("OpenAPI valid", "APIExamples valid against v1alpha1",
-                  "Operation keys match the contract", "No secret", "AI file flagged")));
+                  "Operation keys match the contract", "Arazzo workflows valid", "No secret", "AI file flagged")));
    }
 
    // A login API shows a password in its examples: flagged for a look, never

@@ -54,15 +54,28 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
       this.directory = directory;
    }
 
+   /**
+    * Its section {@code gherkin}. As for {@code traffic}, a file larger than
+    * {@value #LARGEST} bytes, one whose real path leaves the team space's folder
+    * (§11 Isolation), or one that cannot be read reads as no mapping, logged; an
+    * entry whose source or operation is not a text is skipped alone. Never fails
+    * the list it serves.
+    */
    @Override
    public GherkinMappings gherkin(TeamSpaceId teamSpaceId) {
       Path file = directory.resolve(teamSpaceId.value()).resolve(MAPPINGS_FILE);
-      if (!Files.isRegularFile(file)) {
+      try {
+         if (!ownFile(teamSpaceId, file)) {
+            return GherkinMappings.none();
+         }
+         JsonNode gherkin = read(yaml, file).path("gherkin");
+         return new GherkinMappings(mappings(gherkin.path("scenarios"), "ref"),
+               mappings(gherkin.path("steps"), "pattern"));
+      } catch (RuntimeException unreadable) {
+         LOG.warning(() -> "The Gherkin mappings of " + teamSpaceId.value() + " cannot be read: "
+               + unreadable.getClass().getSimpleName());
          return GherkinMappings.none();
       }
-      JsonNode gherkin = read(yaml, file).path("gherkin");
-      return new GherkinMappings(mappings(gherkin.path("scenarios"), "ref"),
-            mappings(gherkin.path("steps"), "pattern"));
    }
 
    /**
@@ -134,10 +147,8 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
 
    private static List<GherkinMapping> mappings(JsonNode entries, String source) {
       return StreamSupport.stream(entries.spliterator(), false)
-            .filter(entry -> !entry.path(source).asText().isBlank() && !entry.path(OPERATION).asText().isBlank())
-            .map(entry -> new GherkinMapping(entry.path(source).asText(),
-                  new OperationKey(entry.path(OPERATION).asText())))
-            .toList();
+            .filter(entry -> !text(entry, source).isEmpty() && !text(entry, OPERATION).isEmpty())
+            .map(entry -> new GherkinMapping(text(entry, source), new OperationKey(text(entry, OPERATION)))).toList();
    }
 
    private static JsonNode read(ObjectMapper mapper, Path file) {

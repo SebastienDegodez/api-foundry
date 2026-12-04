@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      operationId: a
+      responses:
+        "200":
+          description: ok
+          links:
+            l: {operationRef: "${server}/E-op.json#/paths/~1b/get"}
+          content:
+            application/json:
+              schema: {type: object}
+              examples:
+                e: {externalValue: "${server}/E-ext.json"}
