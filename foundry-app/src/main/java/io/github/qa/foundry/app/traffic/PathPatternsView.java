@@ -13,10 +13,12 @@ import java.util.Locale;
  * The path patterns of the caller's team space (E2.8, E2.12; zone 2 of the
  * Sources screen): the algorithm that named them, each pattern with its
  * parameters and where their names come from, its status, its calls and the
- * first paths it holds; the journal of the team space's path decisions, most
- * recent first.
+ * first paths it holds; how many patterns were not listed; the contract sources
+ * that did not answer ({@code microcks}, {@code git}); the journal of the team
+ * space's path decisions, most recent first.
  */
-public record PathPatternsView(String algorithm, List<Pattern> patterns, List<Decision> decisions) {
+public record PathPatternsView(String algorithm, List<Pattern> patterns, int hidden, List<String> unreached,
+      List<Decision> decisions) {
    /** One pattern: {@code proposed}, {@code confirmed} or {@code corrected}. */
    public record Pattern(String pattern, String status, int calls, List<String> observed, List<Parameter> parameters) {
    }
@@ -34,7 +36,7 @@ public record PathPatternsView(String algorithm, List<Pattern> patterns, List<De
 
    static PathPatternsView of(PathPatternList list) {
       return new PathPatternsView(list.algorithm().text(),
-            list.patterns().stream().map(PathPatternsView::pattern).toList(),
+            list.patterns().stream().map(PathPatternsView::pattern).toList(), list.hidden(), list.unreached(),
             list.decisions().stream().map(PathPatternsView::decision).toList());
    }
 

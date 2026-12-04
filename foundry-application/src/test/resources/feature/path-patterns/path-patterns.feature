@@ -70,3 +70,36 @@ Feature: Confirmer les paramètres de chemin nommés
       | ajoute un segment              | /orders/{orderId} | /orders/{orderId}/x   | PathCorrectionInvalid |
       | n'est pas un motif             | /orders/{orderId} | orders/{orderId       | PathPatternInvalid    |
       | vise un motif absent du trafic | /payments/{id}    | /payments/{paymentId} | PathPatternNotFound   |
+
+  @AC-02 @edge-case
+  Scenario: S7_Un renommage annulé reste annulé, quelles que soient les décisions qui suivent
+    Given payments-team a reçu les appels « GET /carts/7f3a » et « GET /orders/C-1042 »
+    When Karim corrige le motif « /carts/{cartId} » en « /carts/{basketId} »
+    And Karim corrige le motif « /carts/{basketId} » en « /carts/{cartId} »
+    And Karim confirme le motif « /orders/{orderId} »
+    Then le motif « /carts/{cartId} » est corrigé, pour 1 appel
+    And le motif « /orders/{orderId} » est confirmé, pour 1 appel
+    And le journal des motifs compte 3 décisions
+
+  @edge-case
+  Scenario: S8_Confirmer à nouveau un motif, ou le corriger en lui-même, ne trace rien
+    Given payments-team a reçu les appels « GET /carts/7f3a » et « GET /carts/9b2c »
+    When Karim confirme le motif « /carts/{cartId} »
+    And Karim confirme le motif « /carts/{cartId} »
+    And Karim corrige le motif « /carts/{cartId} » en « /carts/{cartId} »
+    Then le motif « /carts/{cartId} » est confirmé, pour 2 appels
+    And le journal des motifs compte 1 décision
+
+  @error-case
+  Scenario: S9_Un espace qui garde déjà 10000 décisions de chemin refuse la suivante
+    Given payments-team a reçu les appels « GET /carts/7f3a » et « GET /carts/9b2c »
+    And le journal des motifs de payments-team garde déjà 10000 décisions
+    When Karim tente de confirmer le motif « /carts/{cartId} »
+    Then la décision est refusée : PathDecisionsFull
+    And le journal des motifs compte 10000 décisions
+
+  @edge-case
+  Scenario: S10_Au-delà de 500 motifs, les suivants sont comptés sans être listés
+    Given payments-team a reçu des appels sur 502 chemins de forme différente
+    When Karim ouvre les motifs proposés
+    Then 500 motifs sont listés et 2 autres sont comptés

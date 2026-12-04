@@ -68,6 +68,20 @@ class FilePathDecisionJournalTest {
             new FilePathDecisionJournal(directory).decisions(PAYMENTS));
    }
 
+   @Test
+   void closesALineTornByACrashBeforeTheNextDecision() throws IOException {
+      append("{\"decision\":\"CONFIRMED\",\"pattern\":");
+      Path file = directory.resolve("payments-team").resolve("path-decisions.jsonl");
+      Files.writeString(file, Files.readString(file).strip(), StandardCharsets.UTF_8);
+      PathPatternDecided confirmed = confirmed("/carts/{cartId}", "2026-12-03T15:04:00Z");
+      FilePathDecisionJournal journal = new FilePathDecisionJournal(directory);
+      journal.record(PAYMENTS, confirmed);
+      journal.record(PAYMENTS, confirmed);
+
+      assertEquals(List.of(confirmed, confirmed), journal.decisions(PAYMENTS));
+      assertEquals(3, Files.readAllLines(file).size());
+   }
+
    private void append(String line) throws IOException {
       Path file = directory.resolve("payments-team").resolve("path-decisions.jsonl");
       Files.createDirectories(file.getParent());

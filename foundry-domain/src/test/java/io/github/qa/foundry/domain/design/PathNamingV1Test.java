@@ -108,12 +108,12 @@ class PathNamingV1Test {
    }
 
    @Test
-   void theCorrectionWithTheFewestParametersThenTheLatestWinsAndChainsApply() {
+   void theDecisionsApplyInTheOrderTakenEachToWhatTheEarlierOnesGave() {
       PathPattern carts = pattern("/carts/{cartId}");
-      List<PathDecision> decisions = List.of(new PathConfirmation(carts),
-            new PathCorrection(carts, pattern("/carts/{basketId}")),
-            new PathCorrection(carts, pattern("/carts/{bagId}")), new PathCorrection(carts, pattern("/carts/2024")),
-            new PathCorrection(pattern("/carts/{bagId}"), pattern("/carts/{trolleyId}")));
+      PathPattern baskets = pattern("/carts/{basketId}");
+      List<PathDecision> decisions = List.of(new PathConfirmation(carts), new PathCorrection(carts, baskets),
+            new PathCorrection(carts, pattern("/carts/{bagId}")), new PathCorrection(baskets, pattern("/carts/2024")),
+            new PathCorrection(baskets, pattern("/carts/{trolleyId}")), new PathConfirmation(baskets));
 
       List<PathPatternGroup> groups = groups(naming(), decisions, "/carts/7f3a", "/carts/2024", "/carts/9b2c");
 
@@ -131,12 +131,13 @@ class PathNamingV1Test {
    }
 
    @Test
-   void correctionsThatTurnInACircleStop() {
+   void aRevertedRenameStaysRevertedWhateverIsDecidedAfter() {
       List<PathDecision> decisions = List.of(new PathCorrection(pattern("/carts/{cartId}"), pattern("/carts/{a}")),
             new PathCorrection(pattern("/carts/{a}"), pattern("/carts/{cartId}")),
-            new PathCorrection(pattern("/carts/{cartId}"), pattern("/carts/{cartId}")));
+            new PathCorrection(pattern("/carts/{cartId}"), pattern("/carts/{cartId}")),
+            new PathConfirmation(pattern("/orders/{orderId}")));
 
-      assertEquals("/carts/{a}", single(naming(), decisions, "/carts/7f3a").decided().pattern().text());
+      assertEquals("/carts/{cartId} CORRECTED 1", described(single(naming(), decisions, "/carts/7f3a")));
    }
 
    @ParameterizedTest(name = "{0} kept fixed: {1}")

@@ -14,7 +14,7 @@ import io.github.qa.foundry.domain.design.PathPattern;
  * ({@code PathPatternInvalid}) of the same shape and with no generic name
  * ({@code PathCorrectionInvalid}), journaled with its decider and time; it
  * applies to every call that follows (E2.12). A refused correction journals
- * nothing.
+ * nothing; nor does a correction of a pattern into itself, answered as it is.
  */
 public final class CorrectPathPatternHandler {
    private final PathDecisionRecorder recorder;
@@ -25,9 +25,13 @@ public final class CorrectPathPatternHandler {
    }
 
    public PathPatternList handle(CorrectPathPattern command) {
-      PathPattern proposed = recorder.listed(command.teamSpaceId(), command.proposed());
+      PathPatternList now = recorder.now(command.teamSpaceId());
+      PathPattern proposed = PathDecisionRecorder.listed(now, command.proposed()).pattern();
       PathCorrection correction = new PathCorrection(proposed,
             PathPattern.parse(command.corrected(), NamingOrigin.person()));
-      return recorder.record(command.teamSpaceId(), correction, command.decider());
+      if (correction.corrected().text().equals(proposed.text())) {
+         return now;
+      }
+      return recorder.record(command.teamSpaceId(), now, correction, command.decider());
    }
 }

@@ -7,6 +7,7 @@ import io.github.qa.foundry.application.design.command.ConfirmPathPattern;
 import io.github.qa.foundry.application.design.command.ConfirmPathPatternHandler;
 import io.github.qa.foundry.application.design.command.CorrectPathPattern;
 import io.github.qa.foundry.application.design.command.CorrectPathPatternHandler;
+import io.github.qa.foundry.application.design.command.PathDecisionsFull;
 import io.github.qa.foundry.application.design.command.PathPatternNotFound;
 import io.github.qa.foundry.application.design.query.ListPathPatterns;
 import io.github.qa.foundry.application.design.query.ListPathPatternsHandler;
@@ -98,6 +99,11 @@ public class PathPatternResource {
    @ServerExceptionMapper
    public RestResponse<Refusal> pathCorrectionInvalid(PathCorrectionInvalid refusal, HttpHeaders headers) {
       return refused(400, Messages.refusal(headers, "PathCorrectionInvalid", refusal.proposed(), refusal.corrected()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> pathDecisionsFull(PathDecisionsFull refusal, HttpHeaders headers) {
+      return refused(409, Messages.refusal(headers, "PathDecisionsFull", refusal.limit()));
    }
 
    private static RestResponse<Refusal> refused(int status, Refusal refusal) {

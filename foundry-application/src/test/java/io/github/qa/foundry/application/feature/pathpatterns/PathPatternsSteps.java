@@ -31,9 +31,12 @@ import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Decider;
 import io.github.qa.foundry.domain.design.NamedSegment;
+import io.github.qa.foundry.domain.design.NamingOrigin;
 import io.github.qa.foundry.domain.design.NamingSource;
 import io.github.qa.foundry.domain.design.PathConfirmation;
 import io.github.qa.foundry.domain.design.PathCorrection;
+import io.github.qa.foundry.domain.design.PathDecisionStamp;
+import io.github.qa.foundry.domain.design.PathPattern;
 import io.github.qa.foundry.domain.design.PathPatternDecided;
 import io.github.qa.foundry.domain.design.PatternStatus;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -41,10 +44,13 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Bindings of path-patterns.feature: the scenarios enter through Test design's
@@ -119,6 +125,47 @@ public class PathPatternsSteps {
    @When("Karim corrige le motif « {word} » en « {word} »")
    public void karimCorrects(String pattern, String corrected) {
       correctPathPattern.handle(new CorrectPathPattern(PAYMENTS_TEAM, pattern, corrected, KARIM));
+   }
+
+   @Given("le journal des motifs de payments-team garde déjà {int} décisions")
+   public void theJournalAlreadyKeeps(int count) {
+      PathPatternDecided elsewhere = new PathPatternDecided(
+            new PathConfirmation(PathPattern.parse("/elsewhere/{elsewhereId}", NamingOrigin.person())),
+            new PathDecisionStamp(KARIM, Instant.parse("2026-12-01T09:00:00Z")));
+      Collections.nCopies(count, elsewhere).forEach(decided -> decisions.record(PAYMENTS_TEAM, decided));
+   }
+
+   @Given("payments-team a reçu des appels sur {int} chemins de forme différente")
+   public void paymentsTeamReceivedDistinctShapes(int count) {
+      traffic.receive(PAYMENTS_TEAM,
+            IntStream.range(0, count).mapToObj(PathPatternsSteps::letters).map(word -> "GET /" + word).toList());
+   }
+
+   @When("Karim tente de confirmer le motif « {word} »")
+   public void karimTriesToConfirm(String pattern) {
+      try {
+         karimConfirms(pattern);
+      } catch (RuntimeException refused) {
+         refusal = refused;
+      }
+   }
+
+   @Then("le journal des motifs compte {int} décision(s)")
+   public void theJournalCounts(int count) {
+      assertEquals(count, patterns().decisions().size());
+   }
+
+   @Then("{int} motifs sont listés et {int} autres sont comptés")
+   public void patternsListedAndCounted(int listed, int hidden) {
+      PathPatternList list = patterns();
+      assertEquals(listed, list.patterns().size());
+      assertEquals(hidden, list.hidden());
+   }
+
+   /** A word without digit for each number, so that every path is fixed. */
+   private static String letters(int number) {
+      return Integer.toString(number, 10).chars().mapToObj(digit -> String.valueOf((char) ('a' + digit - '0')))
+            .collect(Collectors.joining("", "shape-", ""));
    }
 
    @When("Karim tente de corriger le motif « {word} » en « {word} »")

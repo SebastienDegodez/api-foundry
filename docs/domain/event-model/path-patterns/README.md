@@ -27,7 +27,7 @@ Trigger: the person opens the Sources screen (zone 2, « Path patterns »).
 | Trigger | Query | `ListPathPatterns` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` (Test design), `RetrieveTeamDictionaries` (Team context) | the paths observed within the retention, in arrival order; the contracts of the team space; its dictionaries |
 | Reads | Port | `PathDecisionJournal` | the team space's decisions, in the order they were taken |
-| Outcome | Read Model | `PathPatternList` | `Algorithm: path.naming v1`, `Patterns: list of ObservedPathPattern` (`Pattern: text`, `Status: Proposed \| Confirmed \| Corrected`, `Parameters: list of (Name, Origin: contract \| dictionary \| previous segment \| person, Detail: text)`, `Calls: count`, `Observed: list of text`, at most 3), `Decisions: list of PathDecisionEntry`, most recent first |
+| Outcome | Read Model | `PathPatternList` | `Algorithm: path.naming v1`, `Patterns: list of ObservedPathPattern` (`Pattern: text`, `Status: Proposed \| Confirmed \| Corrected`, `Parameters: list of (Name, Origin: contract \| dictionary \| previous segment \| person, Detail: text)`, `Calls: count`, `Observed: list of text`, at most 3), `Decisions: list of PathDecisionEntry`, most recent first, `Unreached: list of source` (the contract sources that did not answer), `Hidden: count` (the patterns past the first 500, not listed) |
 
 Rules of `path.naming v1` (E2.8), for each observed path, its query left out:
 
@@ -64,9 +64,11 @@ Trigger: the person clicks « Correct » on a pattern, writes the pattern it sho
 Rules:
 
 - A correction keeps the shape of the proposed pattern: as many segments, each fixed segment unchanged; each parameter either renamed (`/carts/{cartId}` → `/carts/{basketId}`) or written as the fixed segment it is (`/orders/{orderId}` → `/orders/history`). Its names are valid and never generic (`param`, `param1`, `arg2`…).
-- **Applied to the calls that follow.** Each call whose path `path.naming v1` gives the proposed pattern takes the correction of that pattern whose corrected pattern fits it, the one with the fewest parameters first, the latest on a tie; the others keep the proposed pattern. After `/orders/{orderId}` → `/orders/history`, the calls to `/orders/history` form their own pattern; those to `/orders/C-1042` stay under `/orders/{orderId}`. A rename fits every call of the pattern.
+- **Applied to the calls that follow.** The decisions apply to each call one after the other, in the order they were taken, each to the pattern the earlier ones gave: a correction of that pattern whose corrected pattern fits the call replaces it; the other calls keep the pattern they had. The latest decision holds: `/carts/{cartId}` → `/carts/{basketId}`, then `/carts/{basketId}` → `/carts/{cartId}`, gives `/carts/{cartId}` whatever is decided after. After `/orders/{orderId}` → `/orders/history`, the calls to `/orders/history` form their own pattern; those to `/orders/C-1042` stay under `/orders/{orderId}`. A rename fits every call of the pattern.
 - **Applied to the candidates.** A path a person kept fixed matches only an operation of that exact path: the calls to `/orders/history` no longer become candidate examples of `GET /orders/{orderId}` ([Traffic reception](../traffic-reception/README.md) § List the candidates of each API).
 - Every decision is journaled with its decider and time, in the team space's own journal, before it applies; a refused decision changes nothing and journals nothing.
+- A decision that changes nothing is not journaled: confirming a pattern already confirmed or corrected, or correcting a pattern into itself. The patterns are answered as they are.
+- A team space keeps at most 10,000 path decisions; the next one is refused.
 
 Refusals:
 
@@ -75,6 +77,7 @@ Refusals:
 | `PathPatternNotFound` | the pattern is not one of the team space's patterns now | 404 |
 | `PathPatternInvalid` | the corrected pattern is not a path pattern (`/` first, `{name}` parameters of letters, digits, `_`, `-` and `.`) | 400 |
 | `PathCorrectionInvalid` | the correction changes the shape of the pattern, or names a parameter generically | 400 |
+| `PathDecisionsFull` | the team space already keeps 10,000 path decisions | 409 |
 
 ## Traceability
 
