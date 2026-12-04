@@ -18,7 +18,7 @@ const ARAZZO_CHECK = 'arazzo-1.1';
 
 // The contract and the feature files, each with its repository path when the
 // browser gives one (a folder picked), else its name.
-export function buildForm(contract, features) {
+export function buildForm(contract, features = []) {
   const form = new FormData();
   form.append('contract', contract);
   [...features].forEach(feature => {
@@ -63,7 +63,15 @@ function status(preview, workflow) {
   return delivery(preview, workflow)?.checks?.deliverable ? 'valid' : 'blocked';
 }
 
-// Zone 2, Documents: one row per scenario, built or not, keyed by its
+// « Gherkin · features/order.feature » for a scenario, « State transitions ·
+// status » for a path of a lifecycle (E3.5): its name starts with its field.
+function builtFrom(label, workflow) {
+  return workflow.builtFrom === 'state-transitions'
+    ? label('ui.workflows.builtFromStates', workflow.name.slice(0, Math.max(workflow.name.indexOf(':'), 0)))
+    : label('ui.workflows.builtFrom', workflow.feature);
+}
+
+// Zone 2, Documents: one row per scenario or path of a lifecycle, built or not, keyed by its
 // workflow's id; the row of the workflow chosen is the one selected.
 export function documentRows(label, preview, chosen = '') {
   return (preview?.workflows?.workflows ?? []).map(workflow => {
@@ -73,7 +81,7 @@ export function documentRows(label, preview, chosen = '') {
       selected: workflow.workflowId === chosen,
       scenario: workflow.scenario,
       name: workflow.name,
-      builtFrom: label('ui.workflows.builtFrom', workflow.feature),
+      builtFrom: builtFrom(label, workflow),
       steps: workflow.steps.length,
       status: state,
       statusText: label(`ui.workflows.status.${state}`)

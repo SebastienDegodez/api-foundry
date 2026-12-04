@@ -22,7 +22,8 @@ public enum Technique {
    NOMINAL("nominal", null), DECLARED_ERROR("declared-error", null), CONSTRAINT_NEGATIVE("constraint-negative",
          null), BOUNDARY_VALUES("boundary-values", new AlgorithmRef("boundary.values", 1)), EQUIVALENCE_PARTITIONS(
                "equivalence-partitions", new AlgorithmRef("equivalence.partitions", 1)), GHERKIN("gherkin",
-                     null), TRAFFIC("traffic", new AlgorithmRef("traffic.dedup", 1));
+                     null), TRAFFIC("traffic", new AlgorithmRef("traffic.dedup", 1)), STATE_TRANSITIONS(
+                           "state-transitions", new AlgorithmRef("state.transitions", 1));
 
    private final String text;
    private final AlgorithmRef algorithm;

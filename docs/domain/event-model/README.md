@@ -44,6 +44,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Divergence follow-up](divergence-follow-up/README.md) | Test design, Contract governance, Proposal and decision, Team context |
 | [AI gap filling](ai-gap-filling/README.md) | Team context, Test design |
 | [AI provider administration](ai-provider-administration/README.md) | Test design, entry point |
+| [Resource lifecycle](resource-lifecycle/README.md) | Test design, Team context, Proposal and decision, entry point |
 | [Team memory](team-memory/README.md) | Team context, Proposal and decision, Test design |
 | [Team skills and agents](team-skills/README.md) | Team context, Test design |
 

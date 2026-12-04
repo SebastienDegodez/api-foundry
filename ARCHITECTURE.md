@@ -101,7 +101,8 @@ language, the `prLanguage` key of its `.foundry/config.yaml` (story #30).
 
 The design-technique algorithms (`boundary.values`, `equivalence.partitions`) implement the internal domain interface
 `DesignAlgorithm` and are declared explicitly in `foundry-domain`'s `META-INF/services`; `foundry-app` loads them at start-up
-and refuses to start on a duplicate identifier and version (§8).
+and refuses to start on a duplicate identifier and version (§8). `state.transitions` designs states rather than the values of a field: the technique
+`state-transitions` cites it and runs in the domain without a declaration ([resource lifecycle](docs/domain/event-model/resource-lifecycle/README.md)).
 
 Packages follow `io.github.qa.foundry.<layer>.<context>`: layer first, then bounded context. Bounded contexts are packages inside the layer modules, not separate Maven modules. The bounded contexts are decided in [docs/architecture/context-map.md](docs/architecture/context-map.md), with one tactical design per context in `docs/architecture/<context>.md`; their packages appear in the code as stories implement them.
 

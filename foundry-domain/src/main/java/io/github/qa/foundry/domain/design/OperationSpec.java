@@ -56,6 +56,18 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
             response -> new ExampleExchange(request.requestWith(field, designed, values), response.nominal(values)));
    }
 
+   /**
+    * The state field of its first success body: a top-level property it enumerates
+    * whose name holds a state ({@link StateField#names}), the first in declaration
+    * order (E3.5).
+    */
+   Optional<RequestField> stateField() {
+      return responses.nominal().map(ResponseSpec::status).stream()
+            .flatMap(status -> responses.bodyFields(status).stream())
+            .filter(field -> field.path().names().size() == 1 && StateField.names(field.path().last()))
+            .filter(field -> field.schema().enumeration().enumerates()).findFirst();
+   }
+
    boolean declaresValidationError() {
       return responses.validation().isPresent();
    }

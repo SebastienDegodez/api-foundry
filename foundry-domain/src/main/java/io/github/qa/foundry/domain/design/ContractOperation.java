@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
@@ -14,7 +16,9 @@ import java.util.stream.Stream;
  * and every response it declares.
  */
 public record ContractOperation(OperationKey operation, OperationSpec specification) {
+   static final int MOST_STATES = 100;
    private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
+   private static final String READ = "GET ";
 
    /**
     * The {@code nominal} example of the operation: its request's values and its
@@ -74,6 +78,40 @@ public record ContractOperation(OperationKey operation, OperationSpec specificat
       ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), value.caseName()));
       ExampleValues values = new ExampleValues(operation, resolution);
       return specification.exchangeWith(field, value, value.setBy(label), values)
+            .map(exchange -> new Example(key, label, exchange, values.traces()));
+   }
+
+   /**
+    * One example per state of the resource it reads (E3.5, §8): for a {@code GET}
+    * whose first success body has a top-level enumerated state field
+    * ({@link StateField#names}), the nominal example with that field set to each
+    * enumerated value, at most {@value #MOST_STATES}, traced to the label's
+    * technique and named {@code <algorithm> <field> <state>}, a value the
+    * enumeration repeats once; none otherwise.
+    */
+   Stream<Example> stateExamples(ExampleLabel label, ValueResolution resolution) {
+      return specification.stateField().filter(field -> operation.value().startsWith(READ)).stream()
+            .flatMap(field -> distinct(label, field).stream()
+                  .flatMap(state -> stateExample(label, field, state, resolution).stream()));
+   }
+
+   /** The states of the field, each example name once, in contract order. */
+   private static Collection<ExampleValue> distinct(ExampleLabel label, RequestField field) {
+      return field.schema().enumeration().first(MOST_STATES).stream()
+            .collect(Collectors.toMap(state -> ExampleName.of(label, field.path(), state.text()), state -> state,
+                  (first, repeated) -> first, LinkedHashMap::new))
+            .values();
+   }
+
+   private Optional<Example> stateExample(ExampleLabel label, RequestField field, ExampleValue state,
+         ValueResolution resolution) {
+      ExampleKey key = new ExampleKey(operation, ExampleName.of(label, field.path(), state.text()));
+      ExampleValues values = new ExampleValues(operation, resolution);
+      ResolvedValue designed = new ResolvedValue(state, ValueOrigin.setBy(label));
+      return specification.nominalExchange(values)
+            .map(exchange -> new ExampleExchange(exchange.request(),
+                  exchange.response().withBodyField(field.path(),
+                        values.designed(field.path().inResponseBody(), designed))))
             .map(exchange -> new Example(key, label, exchange, values.traces()));
    }
 

@@ -18,7 +18,8 @@
     { code: 'nominal', checked: true },
     { code: 'declared-error', checked: true },
     { code: 'boundary-values', checked: false },
-    { code: 'equivalence-partitions', checked: false }
+    { code: 'equivalence-partitions', checked: false },
+    { code: 'state-transitions', checked: false }
   ];
 
   let contractInput = $state(null);
