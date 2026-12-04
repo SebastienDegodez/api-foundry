@@ -2,7 +2,6 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,8 +17,9 @@ import java.util.stream.Stream;
  * given again, never designed twice. A design whose body answers another value
  * than a criterion asks (the contract does not accept it) is flagged
  * {@code CriterionOutsideContract}; one that does not hold the propagated
- * values, or that Microcks would not tell apart from another example of the
- * operation, {@code NoCoherentExample}.
+ * values {@code NoCoherentExample}: a path value the named examples or the
+ * examples kept already take is never drawn again, Microcks would not tell them
+ * apart (PRD §5).
  */
 final class DesignedExamples {
    private static final ExampleLabel LABEL = ExampleLabel.of(Technique.ARAZZO);
@@ -55,7 +55,7 @@ final class DesignedExamples {
       if (refused.isPresent()) {
          return new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, refused.get());
       }
-      if (!requirements.heldBy(scalars) || dispatchedElsewhere(operation, scalars)) {
+      if (!requirements.heldBy(scalars)) {
          return new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, operation.key().value());
       }
       inputs.resolution().adopt(trial);
@@ -100,20 +100,6 @@ final class DesignedExamples {
          return design(operation, name, requirements, trial);
       }
       return design(operation, name, requirements.with(drawn.get()), trial);
-   }
-
-   /**
-    * Whether Microcks would serve another example for the same request: one of the
-    * operation, named in the contract or designed earlier, takes the same value at
-    * each path parameter it dispatches on (PRD §5).
-    */
-   private boolean dispatchedElsewhere(WorkflowOperation operation, NamedExample designed) {
-      List<String> keys = operation.parameters().stream().filter(declared -> declared.place() == ParameterPlace.PATH)
-            .map(DeclaredParameter::name).toList();
-      Stream<NamedExample> others = Stream.concat(operation.examples().stream(),
-            earlier(operation).map(DesignedScalars::of));
-      return !keys.isEmpty() && others.anyMatch(other -> keys.stream().allMatch(
-            key -> Objects.equals(other.scalars().parameters().get(key), designed.scalars().parameters().get(key))));
    }
 
    private Stream<Example> earlier(WorkflowOperation operation) {

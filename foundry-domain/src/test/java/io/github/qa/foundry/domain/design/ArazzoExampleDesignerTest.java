@@ -121,6 +121,18 @@ class ArazzoExampleDesignerTest {
    }
 
    @Test
+   void anOperationPathThatIsTheJsonPointerAloneNamesItsOperation() {
+      assertEquals(new OperationKey(CREATE_ORDER),
+            given(complete(orders(),
+                  workflow("w",
+                        new WrittenStep("s",
+                              new WrittenCall(
+                                    new WrittenOperation(Optional.empty(), Optional.of("#/paths/~1orders/post")),
+                                    exchange(Map.of(), Map.of(), List.of()))))),
+                  0).chosen().operation().key());
+   }
+
+   @Test
    void anOperationPathThatNamesNoOperationOfTheContractIsFlagged() {
       List.of("{$sourceDescriptions.order-api.url}#/paths/~1orders/fetch", "https://other.example.com/api.yaml",
             "#/paths/orders/post", "#/paths/~1orders~0archive/get", "x", "")
@@ -223,6 +235,9 @@ class ArazzoExampleDesignerTest {
       assertEquals(ArazzoExampleDesigner.MOST_WORKFLOWS, completed.workflows().size());
       List<CompletedStep> read = completed.workflows().getFirst().steps();
       assertEquals(21, read.size());
+      assertEquals(new StepHeading(1, "s1"), read.getFirst().heading());
+      assertEquals(20, complete(orders(), new WrittenWorkflow("twenty", steps.subList(0, 20))).workflows().getFirst()
+            .steps().size());
       assertEquals(new CompletedStep(new StepHeading(21, "s21"), new FlaggedStep(StepFlag.TOO_MANY_STEPS, "22")),
             read.getLast());
    }
@@ -254,6 +269,13 @@ class ArazzoExampleDesignerTest {
 
       NamedExample designed = given(completed, 0).chosen().example();
       assertEquals(Map.of("orderId", "ORD-0-2"), designed.scalars().parameters());
+      CompletedWorkflows twice = complete(contract,
+            workflow("w", new WrittenStep("paid", inputRead(PAID)),
+                  new WrittenStep("refused", inputRead("$response.body#/total == 'abc'")),
+                  new WrittenStep("total", inputRead("$response.body#/total == '42.5'"))));
+      assertEquals(List.of(Map.of("orderId", "ORD-0-2"), Map.of("orderId", "ORD-0-3")),
+            List.of(given(twice, 0).chosen().example().scalars().parameters(),
+                  given(twice, 2).chosen().example().scalars().parameters()));
       assertEquals(List.of("ORD-0-2", "PAID"),
             List.of(designed.scalars().body().get("/id"), designed.scalars().body().get("/status")));
    }
@@ -303,6 +325,7 @@ class ArazzoExampleDesignerTest {
    @Test
    void aNumericCriterionIsHeldByTheSameNumberHoweverWritten() {
       WorkflowContract contract = contract(creation(), read(List.of(
+            example("autre", Map.of("orderId", "ORD-1"), Map.of("/id", "ORD-1", "/status", "PAID", "/total", "43")),
             example("lue", Map.of("orderId", "ORD-1"), Map.of("/id", "ORD-1", "/status", "PAID", "/total", "42.5")))));
 
       CompletedWorkflows completed = complete(contract, workflow("w", step("create", "createOrder"),
@@ -354,7 +377,9 @@ class ArazzoExampleDesignerTest {
    @Test
    void theIdOfTheResourceTheRequestNamesTakesItsIdentifierNotOfAnotherResource() {
       PropagatedValues values = new StepRequirements(
-            List.of(new PropagatedValue("orderId", new PropagatedSource(FROM_CREATE, "ORD-1"))), List.of()).source();
+            List.of(new PropagatedValue("customerId", new PropagatedSource("CUS-1", "CUS-1")),
+                  new PropagatedValue("orderId", new PropagatedSource(FROM_CREATE, "ORD-1"))),
+            List.of()).source();
       ValuePath id = ValuePath.responseBody().property("id");
 
       assertEquals(Optional.of(ExampleValue.ofText("ORD-1")),
@@ -411,6 +436,11 @@ class ArazzoExampleDesignerTest {
    private static WrittenCall read(String criterion) {
       return new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
             exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of("$statusCode == 200", criterion)));
+   }
+
+   private static WrittenCall inputRead(String criterion) {
+      return new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+            exchange(Map.of("orderId", "$inputs.orderId"), Map.of(), List.of(criterion)));
    }
 
    private static WrittenCall literalRead(String orderId) {
