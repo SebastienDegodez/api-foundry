@@ -69,6 +69,8 @@ public final class FileSystemTeamFolder
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
+   /** The links the team declares (E3.4): not a value dictionary. */
+   private static final String LINKS_FILE = "links.yaml";
    private static final Set<String> DICTIONARY_EXTENSIONS = Set.of("csv", "yaml", "yml");
 
    private static final YAMLFactory YAML_FILES = new YAMLFactory();
@@ -256,7 +258,7 @@ public final class FileSystemTeamFolder
    public List<TeamDictionary> readDictionaries(TeamSpaceId teamSpaceId) {
       Path teamSpace = directory.resolve(teamSpaceId.value());
       Path folder = foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER);
-      return dictionaries(teamSpaceId).stream()
+      return dictionaries(teamSpaceId).stream().filter(name -> !LINKS_FILE.equals(name.value()))
             .map(name -> dictionary(name, readText(teamSpace, name, folder.resolve(name.value())))).toList();
    }
 

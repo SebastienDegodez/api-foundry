@@ -85,7 +85,7 @@ public final class YamlContractEditor implements ContractEditor {
             case StatusDeclaration declaration -> traffic.status(declaration).map(lineChanges::add).isPresent();
             case OperationAddition addition ->
                traffic.operation(addition).map(change -> change.into(replacements, lineChanges)).isPresent();
-            case LinkAddition addition -> false;
+            case LinkAddition addition -> traffic.link(addition).map(lineChanges::add).isPresent();
          };
          if (!planned) {
             refused.add(edit);

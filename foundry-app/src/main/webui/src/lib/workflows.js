@@ -1,14 +1,19 @@
 import { authorization } from './session.js';
 import { fileName } from './download.js';
+import { hunkLine, hunks } from './correction.js';
 
 // What the Workflows screen shows (PRD §19, Workflows; E3.1 to E3.4): the
 // Arazzo workflows Foundry builds from the uploaded Gherkin scenarios and
 // contract, each with its steps grounded in the contract or flagged, read from
-// the HTTP resources. The page writes what Foundry returns: it never matches a
+// the HTTP resources; the links deduced from traffic that they chain, proposed
+// to the contract (E3.7). The page writes what Foundry returns: it never matches a
 // step, chooses an example nor writes the document itself.
 
 export const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';
 export const SCENARIO_WORKFLOW_FILE = `${SCENARIO_WORKFLOWS}/file`;
+export const SCENARIO_WORKFLOW_CONTRACT = `${SCENARIO_WORKFLOWS}/contract`;
+// The origins of a link the contract does not write (E3.4).
+const ORIGINS = ['dictionary', 'location'];
 const ARAZZO_CHECK = 'arazzo-1.1';
 
 // The contract and the feature files, each with its repository path when the
@@ -29,6 +34,14 @@ export function buildForm(contract, features) {
 export function fileForm(contract, features, workflowId, digest) {
   const form = buildForm(contract, features);
   form.append('workflow', workflowId);
+  form.append('previewed', digest);
+  return form;
+}
+
+// The same uploads and the digest of the patched contract previewed: Foundry
+// patches it again and gives it only if it is still that contract.
+export function contractForm(contract, features, digest) {
+  const form = buildForm(contract, features);
   form.append('previewed', digest);
   return form;
 }
@@ -91,12 +104,42 @@ export function stepRows(label, workflow) {
       text: step.text,
       ...operation(step),
       example: label('ui.workflows.step.example', step.stepId, step.example),
-      outputs: step.outputs.map(output => `${output.expression} → ${output.name}`),
-      inputs: step.inputs.map(input => label('ui.workflows.step.input', input.parameter, input.fromStep)),
+      outputs: step.outputs.map(output => via(label, `${output.expression} → ${output.name}`, output.origin)),
+      inputs: step.inputs.map(input => via(label, label('ui.workflows.step.input', input.parameter, input.fromStep),
+        input.origin)),
       criteria: label('ui.workflows.step.criteria', step.criteria.join(' && ')),
       flag: ''
     };
   });
+}
+
+// A link the contract does not write says where it comes from: « via links.yaml »,
+// « via the Location header ».
+function via(label, text, origin) {
+  return ORIGINS.includes(origin) ? label('ui.workflows.step.via', text, label(`ui.workflows.origin.${origin}`)) : text;
+}
+
+// The addition of links proposed to the contract (E3.7): its file, its line
+// counts, each link « POST /orders 201 → getOrder: orderId = $response.body#/id,
+// deduced from 18 Location headers », those refused, its diff and its digest;
+// none when no link deduced from traffic is chained.
+export function linksProposal(label, preview) {
+  const links = preview?.links;
+  if (!links || (links.links.length === 0 && links.refused.length === 0)) {
+    return null;
+  }
+  const line = link => label('ui.workflows.links.link', `${link.operation} ${link.status}`, link.targetId || link.target,
+    link.parameters.map(parameter => `${parameter.name} = ${parameter.expression}`).join(', '), link.calls);
+  return {
+    file: links.file,
+    added: links.addedLines,
+    removed: links.removedLines,
+    links: links.links.map(line),
+    refused: links.refused.map(line),
+    hunks: hunks(links.diff).map(hunk => ({ header: hunk.header,
+      lines: hunk.lines.map(entry => ({ kind: entry.kind.toLowerCase(), text: hunkLine(entry) })) })),
+    digest: links.digest
+  };
 }
 
 // The checks that read only APIExamples files: none leaves with a workflow,

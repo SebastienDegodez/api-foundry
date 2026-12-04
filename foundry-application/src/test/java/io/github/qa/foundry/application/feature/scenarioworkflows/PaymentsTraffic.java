@@ -40,15 +40,23 @@ final class PaymentsTraffic implements ExchangeLog, TeamTrafficSettings, Traffic
     * {@code Location} header and this JSON body, as one export of the team.
     */
    void creations(TeamSpaceId teamSpaceId, String operation, int count, String location, String body) {
+      answered(teamSpaceId, operation, 201, count, Map.of("http.response.header.location", location), body);
+   }
+
+   /**
+    * That many calls of {@code METHOD /path} answered with this status, these
+    * response headers and this JSON body, as one export of the team.
+    */
+   void answered(TeamSpaceId teamSpaceId, String operation, int status, int count, Map<String, String> headers,
+         String body) {
       String[] call = operation.split(" ", 2);
-      List<Span> spans = IntStream.range(0, count)
-            .mapToObj(
-                  index -> new Span(SpanKind.SERVER,
-                        new SpanAttributes(new HashMap<>(Map.of("http.request.method", call[0], "url.path", call[1],
-                              "http.response.status_code", "201", SpanAttributes.SERVICE, "order-api",
-                              "http.response.header.content-type", JSON, "http.response.header.location", location,
-                              "http.response.body.content", body)))))
-            .toList();
+      List<Span> spans = IntStream.range(0, count).mapToObj(index -> {
+         Map<String, String> attributes = new HashMap<>(Map.of("http.request.method", call[0], "url.path", call[1],
+               "http.response.status_code", String.valueOf(status), SpanAttributes.SERVICE, "order-api",
+               "http.response.header.content-type", JSON, "http.response.body.content", body));
+         attributes.putAll(headers);
+         return new Span(SpanKind.SERVER, new SpanAttributes(attributes));
+      }).toList();
       append(teamSpaceId, new ReceivedTraffic(NOW, new Spans(spans).receive(BodyAttributes.standard())));
    }
 

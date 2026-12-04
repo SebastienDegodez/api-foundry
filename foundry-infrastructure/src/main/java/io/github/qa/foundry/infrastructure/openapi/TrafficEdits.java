@@ -6,6 +6,7 @@ import io.github.qa.foundry.domain.contract.AddedOperation;
 import io.github.qa.foundry.domain.contract.ContractEdit;
 import io.github.qa.foundry.domain.contract.DepartedField;
 import io.github.qa.foundry.domain.contract.EnumExtension;
+import io.github.qa.foundry.domain.contract.LinkAddition;
 import io.github.qa.foundry.domain.contract.OperationAddition;
 import io.github.qa.foundry.domain.contract.RequiredRelease;
 import io.github.qa.foundry.domain.contract.StatusDeclaration;
@@ -55,6 +56,7 @@ final class TrafficEdits {
    private static final Pattern PATH = Pattern.compile("/[A-Za-z0-9/{}_.\\-~]*");
    private static final Pattern ITEM_PREFIX = Pattern.compile("\\s*-\\s+");
    private static final String REQUEST = "request";
+   private static final String LINKS = "links";
 
    private final MappingNode root;
    private final TextLines text;
@@ -96,6 +98,79 @@ final class TrafficEdits {
                         .equals(edit.response().status())))
             .flatMap(YamlContractEditor::responses)
             .flatMap(responses -> YamlContractEditor.insertion(responses, text, edit.response()));
+   }
+
+   /**
+    * The link under the {@code links} of the operation's response of that status
+    * (E3.7): after the last link, with their indentation, when the response has
+    * them in block YAML, otherwise with a {@code links} key after the response's
+    * last line, with the indentation of its keys; never a name the response's
+    * links hold, nor one planned already.
+    */
+   Optional<Insertion> link(LinkAddition edit) {
+      String status = edit.site().status();
+      String name = edit.link().heading().name();
+      return operation(edit.site().operation().value()).flatMap(TrafficEdits::responses).flatMap(TrafficEdits::block)
+            .flatMap(responses -> tuple(responses, status))
+            .filter(response -> block(response.getValueNode()).filter(body -> !body.getValue().isEmpty()).isPresent())
+            .filter(response -> planned.add(edit.site().operation().value() + " " + status + " " + name))
+            .flatMap(response -> linked(response, edit));
+   }
+
+   private Optional<Insertion> linked(NodeTuple response, LinkAddition edit) {
+      MappingNode body = (MappingNode) response.getValueNode();
+      int indent = body.getValue().getFirst().getKeyNode().getStartMark().getColumn();
+      int step = indent - response.getKeyNode().getStartMark().getColumn();
+      Optional<NodeTuple> links = tuple(body, LINKS);
+      if (links.isPresent()) {
+         return appended(links.get(), edit);
+      }
+      return YamlContractEditor.lastLine(body.getValue().getLast(), text).filter(text::holds)
+            .map(after -> new Insertion(after,
+                  Stream.concat(Stream.of(" ".repeat(indent) + LINKS + ":"), lines(edit, indent + step, step).stream())
+                        .toList()));
+   }
+
+   /** The link after the response's last one, indented as its links are. */
+   private Optional<Insertion> appended(NodeTuple links, LinkAddition edit) {
+      int key = links.getKeyNode().getStartMark().getColumn();
+      return block(links.getValueNode()).filter(named -> !named.getValue().isEmpty())
+            .filter(named -> member(named, edit.link().heading().name()).isEmpty()).flatMap(named -> YamlContractEditor
+                  .lastLine(named.getValue().getLast(), text).filter(text::holds).map(after -> {
+                     int column = named.getValue().getFirst().getKeyNode().getStartMark().getColumn();
+                     return new Insertion(after, lines(edit, column, column - key));
+                  }));
+   }
+
+   /**
+    * The lines of one link: its name, the {@code operationId} it calls, its
+    * parameters and its description.
+    */
+   private static List<String> lines(LinkAddition edit, int indent, int step) {
+      String at = " ".repeat(indent + step);
+      List<String> lines = new ArrayList<>();
+      lines.add(" ".repeat(indent) + scalar(edit.link().heading().name()) + ":");
+      lines.add(at + "operationId: " + scalar(edit.link().call().operation()));
+      lines.add(at + "parameters:");
+      edit.link().call().parameters().forEach((parameter, expression) -> lines
+            .add(at + " ".repeat(step) + scalar(parameter) + ": " + scalar(expression)));
+      lines.add(at + "description: " + scalar(edit.link().heading().description()));
+      return lines;
+   }
+
+   /**
+    * A text written as YAML reads it back: a plain word, else a double-quoted
+    * string.
+    */
+   private static String scalar(String text) {
+      boolean plain = PLAIN.matcher(text).matches() && !RESERVED.contains(text.toLowerCase(Locale.ROOT));
+      return plain ? text : JSON.getNodeFactory().textNode(text).toString();
+   }
+
+   private static Optional<NodeTuple> tuple(MappingNode mapping, String key) {
+      return mapping.getValue().stream()
+            .filter(tuple -> key.equals(YamlContractEditor.scalar(tuple.getKeyNode()).orElse(null)))
+            .filter(YamlContractEditor::written).findFirst();
    }
 
    /**
@@ -166,6 +241,10 @@ final class TrafficEdits {
             operation(declaration.operation().value()).flatMap(TrafficEdits::responses).flatMap(TrafficEdits::block)
                   .flatMap(responses -> member(responses, declaration.response().status())).isPresent();
          case OperationAddition addition -> operation(addition.operation().value()).isPresent();
+         case LinkAddition addition -> operation(addition.site().operation().value()).flatMap(TrafficEdits::responses)
+               .flatMap(TrafficEdits::block).flatMap(responses -> member(responses, addition.site().status()))
+               .flatMap(TrafficEdits::block).flatMap(response -> member(response, LINKS)).flatMap(TrafficEdits::block)
+               .flatMap(links -> member(links, addition.link().heading().name())).isPresent();
          default -> true;
       };
    }

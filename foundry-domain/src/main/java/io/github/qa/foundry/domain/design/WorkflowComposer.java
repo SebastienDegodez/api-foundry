@@ -29,13 +29,21 @@ public final class WorkflowComposer {
    private static final String CAPTURE = "capture";
 
    public ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, WorkflowContract contract) {
+      return compose(scenarios, patterns, new LinkedContract(contract, ProducerLinks.none()));
+   }
+
+   /**
+    * The workflows of these scenarios, their links from the contract, then from
+    * the other sources (E3.4).
+    */
+   public ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, LinkedContract contract) {
       Set<String> ids = new HashSet<>();
       Map<String, Integer> omitted = new LinkedHashMap<>();
       omitted.put(MATCH, 0);
       omitted.put(CAPTURE, 0);
       List<ScenarioWorkflow> workflows = new ArrayList<>();
       for (Scenario scenario : scenarios.stream().limit(MOST_SCENARIOS).toList()) {
-         StepGrounding grounding = new StepGrounding(contract.operations());
+         StepGrounding grounding = new StepGrounding(contract);
          List<String> steps = scenario.run();
          IntStream.range(0, Math.min(MOST_STEPS, steps.size()))
                .mapToObj(index -> step(grounding, new StepHeading(index + 1, steps.get(index)), patterns))
