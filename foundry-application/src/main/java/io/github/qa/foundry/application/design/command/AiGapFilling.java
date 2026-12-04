@@ -26,6 +26,7 @@ import io.github.qa.foundry.domain.teamcontext.TeamSkill;
 import io.github.qa.foundry.domain.teamcontext.TeamSkills;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
@@ -51,6 +52,7 @@ import java.util.stream.IntStream;
  */
 final class AiGapFilling {
    private static final System.Logger LOG = System.getLogger(AiGapFilling.class.getName());
+   private static final Pattern UNPRINTABLE = Pattern.compile("[\\p{Cntrl}\\u0080-\\u009F\\u2028\\u2029]");
 
    private final RetrieveAiChoiceHandler retrieveChoice;
    private final AiEngine engine;
@@ -100,16 +102,25 @@ final class AiGapFilling {
    }
 
    /**
-    * The team space's skills, each refused one logged with its file and reason,
-    * never its content.
+    * The team space's skills, each refused one logged with its file, its control
+    * characters written {@code ?} so that a file name never forges a log line, and
+    * its reason, never its content.
     */
    private TeamSkills skillsOf(TeamSpaceId teamSpaceId) {
       TeamSkills skills = retrieveSkills.handle(new RetrieveTeamSkills(teamSpaceId));
       skills.refusals()
             .forEach(refusal -> LOG.log(System.Logger.Level.WARNING,
                   "A skill of {0} is left out of the generation: {1} ({2})", teamSpaceId.value(),
-                  refusal.place().file(), refusal.defect().reason()));
+                  printable(refusal.place().file()), refusal.defect().reason()));
       return skills;
+   }
+
+   /**
+    * The text for one log line: a control character or a Unicode line or paragraph
+    * separator becomes {@code ?}.
+    */
+   static String printable(String text) {
+      return UNPRINTABLE.matcher(text).replaceAll("?");
    }
 
    /**

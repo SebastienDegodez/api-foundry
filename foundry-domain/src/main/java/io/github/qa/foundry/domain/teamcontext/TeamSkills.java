@@ -11,8 +11,10 @@ import java.util.stream.Stream;
  * reading with a defect is refused naming its file, and so is a skill whose
  * name an earlier one took ({@link SkillDefect#NAME_TAKEN}: a team cannot
  * replace a company skill) or one beyond {@value #MOST_SKILLS} skills or
- * {@value #MOST_CHARACTERS} characters of instructions all together
- * ({@link SkillDefect#BEYOND_BOUND}). A refusal never stops a generation.
+ * {@value #MOST_CHARACTERS} characters of names, descriptions and instructions
+ * all together ({@link SkillDefect#BEYOND_BOUND}): all it accepts fits in the
+ * prompt, so a skill cited or journaled is always one sent. A refusal never
+ * stops a generation.
  */
 public final class TeamSkills {
    static final int MOST_SKILLS = 20;
@@ -66,9 +68,9 @@ public final class TeamSkills {
    }
 
    private Optional<SkillDefect> beyondBound(SkillReading reading) {
-      int characters = skills.stream().mapToInt(skill -> skill.instructions().length()).sum();
-      return Optional.of(SkillDefect.BEYOND_BOUND).filter(
-            bound -> skills.size() >= MOST_SKILLS || characters + reading.instructions().length() > MOST_CHARACTERS);
+      int characters = skills.stream().mapToInt(TeamSkill::characters).sum();
+      return Optional.of(SkillDefect.BEYOND_BOUND)
+            .filter(bound -> skills.size() >= MOST_SKILLS || characters + reading.characters() > MOST_CHARACTERS);
    }
 
    private TeamSkills refusing(SkillRefusal refusal) {

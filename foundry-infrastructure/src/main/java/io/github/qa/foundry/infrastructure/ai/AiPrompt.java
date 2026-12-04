@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.design.port.AiQuestion;
 import io.github.qa.foundry.application.design.port.AskedField;
 import io.github.qa.foundry.application.design.port.AskedSkill;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
@@ -14,7 +15,9 @@ import java.util.stream.IntStream;
  * values and nothing else: Foundry's instructions, ahead of them, say they
  * never change the answer's format nor grant anything, and each skill sits
  * between markers its own text cannot write. They take at most
- * {@value #LONGEST_SKILLS} characters, so that the gaps keep the rest.
+ * {@value #LONGEST_SKILLS} characters, so that the gaps keep the rest: the
+ * skills a team space accepts, bounded with their names and descriptions,
+ * always fit, so every skill cited or journaled was sent.
  */
 final class AiPrompt {
    static final int LONGEST = 40 * 1024;
@@ -34,6 +37,8 @@ final class AiPrompt {
    static final String FIELDS = "The fields:\n";
    private static final String OPENING = "<<<";
    private static final String CLOSING = ">>>";
+   private static final Pattern OPENINGS = Pattern.compile("<{3,}");
+   private static final Pattern CLOSINGS = Pattern.compile(">{3,}");
 
    private AiPrompt() {
    }
@@ -72,11 +77,12 @@ final class AiPrompt {
    }
 
    /**
-    * The text with the markers it holds written apart, so that it cannot close its
-    * skill.
+    * The text with each run of three or more marker characters it holds written as
+    * two, so that it can neither close its skill nor open another, and is never
+    * longer than it was: what {@code TeamSkills} bounds fits.
     */
    private static String unmarked(String text) {
-      return text.replace(OPENING, "< < <").replace(CLOSING, "> > >");
+      return CLOSINGS.matcher(OPENINGS.matcher(text).replaceAll("<<")).replaceAll(">>");
    }
 
    private static String line(int number, AskedField field) {

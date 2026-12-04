@@ -303,7 +303,7 @@
                 </tr>
               </thead>
               <tbody>
-                {#each skills.skills as skill (skill.file)}
+                {#each skills.skills as skill (skill.from + ':' + skill.file)}
                   <tr>
                     <td class="skill-name"><code>{skill.name}</code>{#if skill.kind === 'agent'} <span
                       class="kind">{label('ui.context.skills.agent')}</span>{/if}</td>
@@ -320,8 +320,8 @@
           {#if skills.refused.length}
             <h4 class="refused-heading">{label('ui.context.skills.refused')}</h4>
             <ul id="refused-skills" class="refused-skills">
-              {#each skills.refused as refused (refused.file)}
-                <li><code>{refused.file}</code> <span class="reason">{skillRefusal(label, refused)}</span></li>
+              {#each skills.refused as refused (refused.from + ':' + refused.file)}
+                <li><span class="origin">{skillOrigin(label, refused)}</span> <code>{refused.file}</code> <span class="reason">{skillRefusal(label, refused)}</span></li>
               {/each}
             </ul>
           {/if}
@@ -615,6 +615,9 @@
     padding: 0.35em 0;
     border-bottom: 1px solid var(--line);
     overflow-wrap: anywhere;
+  }
+  .refused-skills .origin {
+    color: var(--muted);
   }
   .refused-skills .reason {
     color: var(--rejected);

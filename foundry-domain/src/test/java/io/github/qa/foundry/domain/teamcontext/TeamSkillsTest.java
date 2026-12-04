@@ -128,15 +128,29 @@ class TeamSkillsTest {
    }
 
    @Test
-   void atMostTwelveThousandCharactersOfInstructionsAreKeptAllTogether() {
+   void atMostTwelveThousandCharactersOfNamesDescriptionsAndInstructionsAreKeptAllTogether() {
+      // first 5 + 1 + 6000, fourth 6 + 1 + 1, second 6 + 1 + 5979: 12,000 exactly.
       TeamSkills skills = TeamSkills.loaded(List.of(team("first", "A", "a".repeat(6000), SkillVersion.none()),
-            team("second", "B", "b".repeat(5999), SkillVersion.none()),
-            team("third", "C", "c".repeat(2), SkillVersion.none()), team("fourth", "D", "d", SkillVersion.none())));
+            team("second", "B", "b".repeat(5979), SkillVersion.none()), team("third", "C", "c", SkillVersion.none()),
+            team("fourth", "D", "d", SkillVersion.none())));
 
       assertEquals(List.of("first", "fourth", "second"),
             skills.skills().stream().map(skill -> skill.name().value()).toList());
       assertEquals(List.of(".foundry/skills/third/SKILL.md"),
             skills.refusals().stream().map(refusal -> refusal.place().file()).toList());
+   }
+
+   @Test
+   void longDescriptionsCountTowardsTheBoundSoThatAllThatIsKeptIsSent() {
+      // each skill-NN: 8 + 1000 + 1 = 1009 characters, eleven of them 11,099.
+      TeamSkills skills = TeamSkills.loaded(IntStream.rangeClosed(1, 20)
+            .mapToObj(index -> team("skill-%02d".formatted(index), "d".repeat(1000), "i", SkillVersion.none()))
+            .toList());
+
+      assertEquals(11, skills.skills().size());
+      assertEquals(9, skills.refusals().size());
+      assertTrue(skills.refusals().stream().allMatch(refusal -> refusal.defect() == SkillDefect.BEYOND_BOUND));
+      assertEquals(Optional.empty(), skills.cited("skill-12"));
    }
 
    @Test
@@ -152,16 +166,41 @@ class TeamSkillsTest {
 
    @ParameterizedTest
    @ValueSource(strings = {"apiKey: sk-live-4242", "- token = abc", "\"password\": \"hunter2\"", "> client_secret: x",
-         "* `x-api-key`: 123", "  pin=1234"})
+         "* `x-api-key`: 123", "  pin=1234", "**apiKey**: sk-live-4242", "- **client secret**: x",
+         "API key: sk-live-4242", "export GITHUB_TOKEN=ghp_4242", "| token | abc |", "| **Password** | hunter2 |"})
    void aLineGivingAValueToACredentialNameHoldsASecret(String line) {
       assertTrue(content("Rules\n" + line + "\nmore").holdsSecret(), line);
    }
 
    @ParameterizedTest
    @ValueSource(strings = {"contractNumber: CT-2026-000123", "Never write a password.", "token:", "options: many",
-         "shipping: express"})
+         "shipping: express", "Password:\nany fictitious value", "token =\n  abc", "| token |  |",
+         "| field | rule |\n|---|---|\n| iban | FR76 then 23 digits |", "Never write a real password: invent one"})
    void aLineWithoutValueOrWithoutCredentialNameHoldsNone(String line) {
       assertFalse(content(line).holdsSecret(), line);
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"apiKey: sk-live-4242", "Payments.\nAPI key: sk-4242"})
+   void aDescriptionGivingAValueToACredentialNameHoldsASecretToo(String description) {
+      SkillReading reading = new SkillReading(source(SkillScope.TEAM, ".foundry/skills/leaky/SKILL.md"),
+            Optional.of(new SkillContent(new SkillHeading(Optional.of("leaky"), Optional.of(description)), "Rules")));
+
+      assertEquals(Optional.of(SkillDefect.HOLDS_SECRET), reading.defect());
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"Rules\u0000", "Ru\u001bles", "Rules\rmore", "Rules\u007f"})
+   void aSkillHoldingAControlCharacterIsRefused(String instructions) {
+      assertEquals(Optional.of(SkillDefect.HOLDS_CONTROL_CHARACTER),
+            team("odd", "A skill", instructions, SkillVersion.none()).defect());
+      assertEquals(Optional.of(SkillDefect.HOLDS_CONTROL_CHARACTER),
+            team("odd", "A\u0000skill", "Rules", SkillVersion.none()).defect());
+   }
+
+   @Test
+   void aLineFeedOrATabIsNoControlCharacterOfASkill() {
+      assertEquals(Optional.empty(), team("tidy", "A\tskill", "Rules\n\tindented", SkillVersion.none()).defect());
    }
 
    @Test

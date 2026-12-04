@@ -26,6 +26,10 @@ public final class TeamSkill {
       return content.instructions();
    }
 
+   int characters() {
+      return content.characters();
+   }
+
    public SkillPlace place() {
       return source.place();
    }

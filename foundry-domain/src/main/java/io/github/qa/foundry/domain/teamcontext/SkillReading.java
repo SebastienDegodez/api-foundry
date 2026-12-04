@@ -32,6 +32,10 @@ public record SkillReading(SkillSource source, Optional<SkillContent> content) {
       return heading().flatMap(SkillHeading::name).map(String::strip).flatMap(SkillName::named);
    }
 
+   int characters() {
+      return content.map(SkillContent::characters).orElse(0);
+   }
+
    String instructions() {
       return content.map(SkillContent::instructions).orElse("");
    }

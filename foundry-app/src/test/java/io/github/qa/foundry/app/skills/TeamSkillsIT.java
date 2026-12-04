@@ -143,7 +143,8 @@ class TeamSkillsIT {
          assertThat(rows.nth(0)).containsText("Contract numbers in the house format");
          assertThat(rows.nth(1)).containsText("Team · .foundry/skills/");
          assertThat(rows.nth(1)).containsText("commit a41f9c2");
-         assertThat(zone.locator("#refused-skills li")).hasText(".foundry/skills/broken-skill/SKILL.md no description");
+         assertThat(zone.locator("#refused-skills li"))
+               .hasText("Team · .foundry/skills/ .foundry/skills/broken-skill/SKILL.md no description");
          assertThat(zone).containsText("Skills and agents act only through the AI.");
          zone.scrollIntoViewIfNeeded();
          ReviewScreen.screenshot(page, "context-skills");

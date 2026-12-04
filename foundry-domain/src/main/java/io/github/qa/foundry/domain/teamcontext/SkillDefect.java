@@ -24,14 +24,20 @@ public enum SkillDefect {
                                                    reading -> reading.instructions().isEmpty()), INSTRUCTIONS_TOO_LONG(
                                                          "SkillInstructionsTooLong",
                                                          reading -> reading.instructions()
-                                                               .length() > Limits.LONGEST_INSTRUCTIONS), HOLDS_SECRET(
-                                                                     "SkillHoldsSecret",
+                                                               .length() > Limits.LONGEST_INSTRUCTIONS), HOLDS_CONTROL_CHARACTER(
+                                                                     "SkillHoldsControlCharacter",
                                                                      reading -> reading.content()
-                                                                           .filter(SkillContent::holdsSecret)
-                                                                           .isPresent()), NAME_TAKEN("SkillNameTaken",
-                                                                                 reading -> false), BEYOND_BOUND(
-                                                                                       "SkillsBeyondBound",
-                                                                                       reading -> false);
+                                                                           .filter(SkillContent::holdsControlCharacter)
+                                                                           .isPresent()), HOLDS_SECRET(
+                                                                                 "SkillHoldsSecret",
+                                                                                 reading -> reading.content()
+                                                                                       .filter(
+                                                                                             SkillContent::holdsSecret)
+                                                                                       .isPresent()), NAME_TAKEN(
+                                                                                             "SkillNameTaken",
+                                                                                             reading -> false), BEYOND_BOUND(
+                                                                                                   "SkillsBeyondBound",
+                                                                                                   reading -> false);
 
    private final String reason;
    private final Predicate<SkillReading> found;
