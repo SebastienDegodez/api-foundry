@@ -3,6 +3,9 @@ package io.github.qa.foundry.app.teamcontext;
 import io.github.qa.foundry.app.proposal.CallerReviewer;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.application.proposal.command.ConfidenceThresholdEdit;
+import io.github.qa.foundry.application.design.query.DictionaryProposalList.ProposedValue;
+import io.github.qa.foundry.application.design.query.ListDictionaryProposalsHandler;
+import io.github.qa.foundry.application.proposal.command.DictionaryAddition;
 import io.github.qa.foundry.application.proposal.command.DictionaryEdit;
 import io.github.qa.foundry.application.proposal.command.MemoryPromotion;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequest;
@@ -30,9 +33,10 @@ import org.jboss.resteasy.reactive.RestResponse;
 /**
  * The caller's team folder as the Context screen edits it (E5.3): its
  * dictionaries, its confidence threshold and the learned values it promotes
- * into its memory (E4.2), the preview of the pull request of an edit, and its
- * opening onto a repository the team space allows. Nothing is written in the
- * team folder: every change leaves as a pull request.
+ * into its memory (E4.2), the values of its traffic it promotes into the
+ * dictionary they are proposed to (E4.7), the preview of the pull request of an
+ * edit, and its opening onto a repository the team space allows. Nothing is
+ * written in the team folder: every change leaves as a pull request.
  */
 @Path("/api/team-folder")
 @Produces(MediaType.APPLICATION_JSON)
@@ -40,14 +44,17 @@ public class TeamFolderResource {
    private final RetrieveTeamFolderHandler retrieveTeamFolder;
    private final PreviewTeamFolderChangeHandler previewChange;
    private final OpenTeamFolderPullRequestHandler openPullRequest;
+   private final ListDictionaryProposalsHandler dictionaryProposals;
    private final CallerTeamSpace caller;
    private final CallerReviewer reviewer;
 
    public TeamFolderResource(RetrieveTeamFolderHandler retrieveTeamFolder, PreviewTeamFolderChangeHandler previewChange,
-         OpenTeamFolderPullRequestHandler openPullRequest, CallerTeamSpace caller, CallerReviewer reviewer) {
+         OpenTeamFolderPullRequestHandler openPullRequest, ListDictionaryProposalsHandler dictionaryProposals,
+         CallerTeamSpace caller, CallerReviewer reviewer) {
       this.retrieveTeamFolder = retrieveTeamFolder;
       this.previewChange = previewChange;
       this.openPullRequest = openPullRequest;
+      this.dictionaryProposals = dictionaryProposals;
       this.caller = caller;
       this.reviewer = reviewer;
    }
@@ -104,6 +111,32 @@ public class TeamFolderResource {
             promoted.base());
    }
 
+   @POST
+   @Path("dictionary-value/preview")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public TeamFolderChangePreview previewDictionaryValue(MemoryInput input) {
+      return preview(addition(input));
+   }
+
+   @POST
+   @Path("dictionary-value/pull-request")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public RestResponse<OpenedPullRequestView> openDictionaryValue(MemoryInput input) {
+      MemoryInput promoted = Optional.ofNullable(input).orElse(new MemoryInput(null, null, null, null, null));
+      return open(addition(promoted), promoted.forge(), promoted.repository(), promoted.base());
+   }
+
+   /**
+    * The addition of a value observed in traffic to the dictionary Test design
+    * proposes it to; {@code ObservedValueNotFound} when it proposes none, before
+    * any pull request is prepared (E4.7).
+    */
+   private DictionaryAddition addition(MemoryInput input) {
+      MemoryInput promoted = Optional.ofNullable(input).orElse(new MemoryInput(null, null, null, null, null));
+      ProposedValue proposed = dictionaryProposals.proposed(caller.teamSpaceId(), promoted.field(), promoted.value());
+      return new DictionaryAddition(proposed.dictionary(), proposed.value());
+   }
+
    private TeamFolderChangePreview preview(TeamFolderEdit edit) {
       return previewChange.handle(new PreviewTeamFolderChange(caller.teamSpaceId(), edit, reviewer.reviewer()));
    }
@@ -139,9 +172,10 @@ public class TeamFolderResource {
    }
 
    /**
-    * A learned value promoted into {@code .foundry/memory/} (E4.2) and, to open
-    * its pull request, the repository and base branch on their forge
-    * ({@code github} unless named).
+    * A learned value promoted into {@code .foundry/memory/} (E4.2), or a value
+    * observed in traffic promoted into its dictionary (E4.7), and, to open its
+    * pull request, the repository and base branch on their forge ({@code github}
+    * unless named).
     */
    public record MemoryInput(String field, String value, String forge, String repository, String base) {
    }

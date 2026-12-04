@@ -111,7 +111,6 @@ flowchart TB
     TC -->|"Customer/Supplier"| DV
     TR -->|"Customer/Supplier: ObservedCase"| TD
     TR -->|"Customer/Supplier: observed profile"| DV
-    TR -.->|ObservedValueCollected| TC
 
     TD -->|"Open Host Service: SubmitProposal"| PR
     CG -->|"Open Host Service"| PR
@@ -278,12 +277,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `ProposeContractFix` | Contract owner, or engine per handling mode | `Proposal` | Contract fix proposed (decided through the contract correction flow, not a `Proposal`: `PreviewContractUpdate`, `OpenContractUpdatePullRequest`, opened by a person, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.10 |
 | `IgnoreDivergence` | Contract owner, or team rule | `Divergence` | Ignored per rule (decided: a rule treatment `ignore` in `.foundry/config.yaml`, or `DecideDivergence` with `rule-ignored`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.6 |
 
-### Team context (T4)
-
-| Command | Actor | Aggregate | Effect | PRD |
-| --- | --- | --- | --- | --- |
-| `LearnValue` | Engine | — | Value observed in traffic proposed to a dictionary (decided for corrections by #89: [team memory](../domain/event-model/team-memory/README.md)) | E4.7 |
-
 ## Queries
 
 "Repository" means a plain read of the aggregate. "Projection" means a dedicated read model, justified by cross-context joins or volume.
@@ -310,9 +303,8 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | Proposal and decision | `ProposalItemAutoAccepted`, `AutoDecisionReverted`, `ProposalAbandoned` (`ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved`, `PullRequestDescriptionEdited`: [event model](../domain/event-model/proposal.md); the checks of E1.10 raise no event, a failed check is the error result `DeliveryBlocked`) | Delivery, decision journal, Divergences, Team context, Coverage |
 | Delivery | `PullRequestOpened`, `DeliveryFailed` | Proposal, decision journal |
 | Team spaces | `TeamSpaceCreated`, `TrafficTokenIssued`, `TrafficTokenRevoked`, `AiProviderSelected`, `AiProviderEnabled`, `AiProviderDisabled` | Traffic, Test design |
-| Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `ObservedCasesConsolidated`, `ObservedValueCollected` | Test design, Divergences, Team context, Coverage |
+| Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `ObservedCasesConsolidated` | Test design, Divergences, Team context, Coverage |
 | Divergences (T2) | `DivergenceDetected`, `DivergenceEvidenceUpdated`, `DivergenceJudgedContractLate`, `DivergenceJudgedImplementationSuspect`, `DivergenceIgnored`, `DivergenceResolved` | Proposal, Coverage |
-| Team context (T4) | `ValueLearned` from traffic (E4.7; `LearnedValueConfirmed` and `LearnedValueDiscarded` decided by #89, [team memory](../domain/event-model/team-memory/README.md)) | Proposal |
 
 **Transactions.** The application layer persists an aggregate and its journal entries through one atomic port (`UnitOfWork`), implemented transactionally in the infrastructure, without framework annotations in the application. In T1, events are dispatched synchronously after commit. A transactional outbox is added when processing becomes asynchronous (T2 traffic queue).
 
