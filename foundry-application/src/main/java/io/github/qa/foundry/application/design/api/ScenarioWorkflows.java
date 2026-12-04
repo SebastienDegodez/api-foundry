@@ -17,8 +17,9 @@ public record ScenarioWorkflows(List<ScenarioWorkflowView> workflows, List<Unrea
    /**
     * The workflow of one scenario: its reference, name and feature, its id,
     * whether it is built (every step grounded), its file and document when it is,
-    * and its steps; what it is built from: {@code gherkin} (a scenario) or
-    * {@code state-transitions} (a path of a lifecycle, E3.5).
+    * and its steps; what it is built from: {@code gherkin} (a scenario),
+    * {@code state-transitions} (a path of a lifecycle, E3.5) or {@code traffic} (a
+    * journey of correlated traffic, E3.1).
     */
    public record ScenarioWorkflowView(String scenario, String name, String feature, String workflowId, boolean built,
          String file, List<WorkflowStepView> steps, String document, String builtFrom) {

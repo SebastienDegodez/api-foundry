@@ -14,6 +14,7 @@ The detailed behaviour lives in one folder per feature:
 | [Field divergences](field-divergences/README.md) | `KeepQueuedTraces`: each exchange keeps the trace id of its span; `ListObservedExchanges` publishes it | `ObservedExchange` (`TraceId`) | E2.9, §11 Données |
 | [Dictionary values from traffic](traffic-dictionary-values/README.md) | `ListObservedExchanges` (unchanged): Test design reads the bodies of the exchanges | `ObservedExchange` | E4.7, §11 Isolation |
 | [Workflows from Gherkin scenarios](scenario-workflows/README.md) | `ListObservedExchanges` (unchanged), read by Test design for the `Location` header of the calls of the contract's operations | `ObservedExchange` (`ResponseHeaders`) | E3.4 |
+| [Workflows from correlated traffic](traffic-workflows/README.md) | `ListObservedExchanges` (unchanged), read by Test design for the correlation header of each call's request or response and its trace id | `ObservedExchange` (`RequestHeaders`, `ResponseHeaders`, `TraceId`) | E3.1, §14 H9 |
 | [HAR import](har-import/README.md) | `ImportHarFile` (Command, event `TrafficReceived`), through the port `ApiHosts` | `HarImportReport` | E2.17, E2.2, H3 |
 
 Refusals: `TrafficTokenRefused`, `TrafficReceptionSwitchedOff`, `TrafficQueueFull`, `TracesNotReadable`, `HarCarriesCredentials`, `RecordingNotReadable`, `RecordingTooLarge`; none changes state or raises an event.

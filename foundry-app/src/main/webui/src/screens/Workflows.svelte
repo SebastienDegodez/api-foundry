@@ -6,19 +6,24 @@
   // criteria, or why it is flagged, and where a link the contract does not
   // write comes from (3; E3.1 to E3.4); its preview proposes the links deduced
   // from traffic as an addition to the contract, downloaded only as previewed
-  // (E3.7); and the correlation of
-  // the traffic (4), which comes with the workflows built from traffic.
+  // (E3.7); and the correlation of the traffic (4): the header that groups the
+  // calls of a journey in sessions, and trace_id when it is missing (§14 H9).
   // « Build from Gherkin » sends the contract and the feature files, optional:
-  // the lifecycles of the contract give a workflow per path (E3.5); the
-  // document is previewed with the checks of E1.10, then downloaded as
-  // previewed: Foundry builds it again and refuses a document that changed.
-  // « Complete an Arazzo » sends the contract and an existing Arazzo document:
-  // each step gets an example, reused from the contract or new and proposed for
-  // review, the identifiers propagated from step to step (E3.8); zones 2 and 3
-  // then show that document's workflows and steps.
-  import { ARAZZO_EXAMPLES, SCENARIO_WORKFLOWS, arazzoForm, completionRows, completionSteps, completionUnread, SCENARIO_WORKFLOW_CONTRACT, SCENARIO_WORKFLOW_FILE, buildForm, checkRows,
-    contractForm, delivery, documentRows, fileForm, linksProposal, stepRows, unreadRows, validated }
-    from '../lib/workflows.js';
+  // the lifecycles of the contract give a workflow per path (E3.5); « Build
+  // from traffic » the contract and the correlation of zone 4; a workflow from
+  // traffic shows its sessions, its variants and « Needs review » when trace_id
+  // alone correlates it. The document is previewed with the checks of E1.10,
+  // then downloaded as previewed: Foundry builds it again and refuses a
+  // document that changed. « Complete an Arazzo » sends the contract and an
+  // existing Arazzo document: each step gets an example, reused from the
+  // contract or new and proposed for review, the identifiers propagated from
+  // step to step (E3.8); zones 2 and 3 then show that document's workflows and
+  // steps.
+  import { ARAZZO_EXAMPLES, CORRELATION_HEADER, SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT,
+    SCENARIO_WORKFLOW_FILE, TRAFFIC_WORKFLOWS, TRAFFIC_WORKFLOW_FILE, arazzoForm, buildForm, checkRows,
+    completionRows, completionSteps, completionUnread, contractForm, delivery, documentRows, fileForm,
+    linksProposal, stepRows, trafficFileForm, trafficForm, trafficKey, trafficRows, trafficWorkflow, unreadRows,
+    validated, variantRows } from '../lib/workflows.js';
 
   let { api, label, save, onGenerated, onRefusal, onClear } = $props();
 
@@ -29,6 +34,13 @@
   let arazzoContract = $state(null);
   let arazzo = $state(null);
   let completion = $state(null);
+  let fromTraffic = $state(false);
+  let trafficContractInput = $state(null);
+  let trafficContract = $state(null);
+  let header = $state(CORRELATION_HEADER);
+  let traceFallback = $state(true);
+  let trafficPreview = $state(null);
+  let correlation = $state(null);
   let contractInput = $state(null);
   let featuresInput = $state(null);
   let contract = $state(null);
@@ -37,14 +49,19 @@
   let chosen = $state('');
   let previewed = $state(false);
   let documents = $derived(completion ? completionRows(label, completion, chosen)
-    : documentRows(label, preview, chosen));
-  let workflow = $derived((completion ? completion.examples.workflows : preview?.workflows?.workflows ?? [])
-    .find(shown => shown.workflowId === chosen) ?? null);
+    : [...documentRows(label, preview, chosen), ...trafficRows(label, trafficPreview, chosen)]);
+  let journey = $derived(completion ? null : trafficWorkflow(trafficPreview, chosen));
+  let workflow = $derived(completion
+    ? completion.examples.workflows.find(shown => shown.workflowId === chosen) ?? null
+    : journey?.workflow ?? (preview?.workflows?.workflows ?? []).find(shown => shown.workflowId === chosen) ?? null);
+  let shownPreview = $derived(journey ? trafficPreview : preview);
   let steps = $derived(completion ? completionSteps(label, workflow) : stepRows(label, workflow));
-  let shippable = $derived(delivery(preview, workflow));
+  let shippable = $derived(delivery(shownPreview, workflow));
   let checks = $derived(checkRows(label, shippable?.checks));
-  let unread = $derived(completion ? completionUnread(label, completion) : unreadRows(label, preview));
-  let proposal = $derived(linksProposal(label, preview));
+  let unread = $derived(completion ? completionUnread(label, completion)
+    : [...unreadRows(label, preview), ...unreadRows(label, trafficPreview)]);
+  let proposal = $derived(journey ? null : linksProposal(label, preview));
+  let variants = $derived(variantRows(label, journey?.journey));
 
   function pick() {
     contract = contractInput.files[0] ?? null;
@@ -60,6 +77,7 @@
     try {
       completion = await api.form(ARAZZO_EXAMPLES, arazzoForm(arazzoContract, arazzo));
       preview = null;
+      trafficPreview = null;
       chosen = completion.examples.workflows[0]?.workflowId ?? '';
       previewed = false;
       completing = false;
@@ -82,6 +100,26 @@
     }
   }
 
+  function pickTraffic() {
+    trafficContract = trafficContractInput.files[0] ?? null;
+  }
+
+  async function buildFromTraffic() {
+    try {
+      const chosenCorrelation = { header: header.trim() || CORRELATION_HEADER, traceFallback };
+      trafficPreview = await api.form(TRAFFIC_WORKFLOWS, trafficForm(trafficContract, chosenCorrelation));
+      correlation = chosenCorrelation;
+      completion = null;
+      const first = trafficPreview.workflows.workflows[0]?.workflow.workflowId;
+      chosen = first ? trafficKey(first) : chosen;
+      previewed = false;
+      fromTraffic = false;
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
   function choose(workflowId) {
     chosen = workflowId;
     previewed = false;
@@ -98,7 +136,10 @@
 
   async function download() {
     try {
-      await save(SCENARIO_WORKFLOW_FILE, fileForm(contract, features, workflow.workflowId, shippable.digest));
+      await (journey
+        ? save(TRAFFIC_WORKFLOW_FILE, trafficFileForm(trafficContract, correlation, workflow.workflowId,
+          shippable.digest))
+        : save(SCENARIO_WORKFLOW_FILE, fileForm(contract, features, workflow.workflowId, shippable.digest)));
       onClear();
     } catch (error) {
       onRefusal(error.message);
@@ -114,11 +155,11 @@
     </div>
     <div class="ways">
       <button type="button" id="build-from-gherkin" class="secondary" aria-expanded={building}
-        onclick={() => { building = !building; completing = false; }}>{label('ui.workflows.fromGherkin')}</button>
+        onclick={() => { building = !building; completing = false; fromTraffic = false; }}>{label('ui.workflows.fromGherkin')}</button>
       <button type="button" id="complete-arazzo" class="secondary" aria-expanded={completing}
-        onclick={() => { completing = !completing; building = false; }}>{label('ui.workflows.fromArazzo')}</button>
-      <button type="button" id="build-from-traffic" class="primary" disabled
-        title={label('ui.workflows.comingNext')}>{label('ui.workflows.fromTraffic')}</button>
+        onclick={() => { completing = !completing; building = false; fromTraffic = false; }}>{label('ui.workflows.fromArazzo')}</button>
+      <button type="button" id="build-from-traffic" class="primary" aria-expanded={fromTraffic}
+        onclick={() => { fromTraffic = !fromTraffic; building = false; completing = false; }}>{label('ui.workflows.fromTraffic')}</button>
     </div>
   </header>
 
@@ -154,6 +195,20 @@
     </section>
   {/if}
 
+  {#if fromTraffic}
+    <section id="traffic-sources" class="card" aria-labelledby="traffic-sources-title">
+      <h3 id="traffic-sources-title">{label('ui.workflows.fromTraffic')}</h3>
+      <p class="intro">{label('ui.workflows.traffic.intro')}</p>
+      <label for="traffic-contract">{label('ui.workflows.contract')}</label>
+      <input id="traffic-contract" type="file" accept=".yaml,.yml,.json" bind:this={trafficContractInput}
+        onchange={pickTraffic} />
+      <p>
+        <button type="button" id="build-traffic-workflows" class="primary" disabled={!trafficContract}
+          onclick={buildFromTraffic}>{label('ui.workflows.traffic.build')}</button>
+      </p>
+    </section>
+  {/if}
+
   <div class="zones">
     <section id="workflow-documents" class="card" aria-labelledby="workflow-documents-title">
       <h3 id="workflow-documents-title">{label('ui.workflows.documents')}</h3>
@@ -171,11 +226,11 @@
               </tr>
             </thead>
             <tbody>
-              {#each documents as document (document.workflowId)}
+              {#each documents as document (document.key ?? document.workflowId)}
                 <tr data-scenario={document.scenario} data-workflow={document.workflowId}
                   aria-selected={document.selected}>
                   <td>
-                    <button type="button" class="document" onclick={() => choose(document.workflowId)}>
+                    <button type="button" class="document" onclick={() => choose(document.key ?? document.workflowId)}>
                       <span class="badge">ARAZZO</span> <span class="name">{document.name}</span>
                     </button>
                     {#if document.selected}<span class="selected">{label('ui.workflows.selected')}</span>{/if}
@@ -198,10 +253,13 @@
       <section id="workflow-detail" class="card" aria-labelledby="workflow-detail-title">
         <h3 id="workflow-detail-title">{workflow.name ?? workflow.workflowId}</h3>
         <p class="chips">
-          {#if !completion && validated(preview, workflow)}
+          {#if !completion && validated(shownPreview, workflow)}
             <span class="chip" id="structure-validated">{label('ui.workflows.validated')}</span>
           {/if}
           <span class="chip warning">{label('ui.workflows.notInMicrocks')}</span>
+          {#if journey?.journey.review}
+            <span class="chip warning" id="needs-review">{label('ui.workflows.needsReview')}</span>
+          {/if}
         </p>
         <ol class="steps">
           {#each steps as step (step.position)}
@@ -224,6 +282,14 @@
             </li>
           {/each}
         </ol>
+        {#if variants.length}
+          <section id="workflow-variants" aria-labelledby="workflow-variants-title">
+            <h4 id="workflow-variants-title">{label('ui.workflows.variants')}</h4>
+            <ul>
+              {#each variants as variant, index (index)}<li>{variant}</li>{/each}
+            </ul>
+          </section>
+        {/if}
         {#if completion}
           {#if completion.proposal}
             <p class="actions">
@@ -291,7 +357,18 @@
 
   <section id="workflow-correlation" class="card" aria-labelledby="workflow-correlation-title">
     <h3 id="workflow-correlation-title">{label('ui.workflows.correlation')}</h3>
-    <p class="intro">{label('ui.workflows.correlation.next')}</p>
+    <p class="chips"><span class="chip warning">{label('ui.workflows.correlation.proposed')}</span></p>
+    <p class="intro">{label('ui.workflows.correlation.intro')}</p>
+    <label for="correlation-header" class="caps">{label('ui.workflows.correlation.header')}</label>
+    <input id="correlation-header" type="text" class="field" spellcheck="false" autocomplete="off"
+      placeholder={CORRELATION_HEADER} bind:value={header} />
+    <div class="fallback">
+      <input id="trace-fallback" type="checkbox" bind:checked={traceFallback} />
+      <div>
+        <label for="trace-fallback" class="plain">{label('ui.workflows.correlation.fallback')}</label>
+        <p class="hint">{label('ui.workflows.correlation.fallbackHint')}</p>
+      </div>
+    </div>
   </section>
 </section>
 
@@ -425,6 +502,55 @@
     font-size: 0.85em;
   }
   .built-from {
+    overflow-wrap: anywhere;
+  }
+  .status.review {
+    color: var(--ai);
+    font-weight: 600;
+  }
+  label.caps {
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+    font-family: var(--mono);
+    color: var(--ink);
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.6em 0.75em;
+  }
+  .fallback {
+    display: flex;
+    gap: 0.75em;
+    align-items: flex-start;
+    margin-top: 0.75em;
+  }
+  .fallback input {
+    margin-top: 0.25em;
+    accent-color: var(--primary);
+  }
+  label.plain {
+    font-size: 1em;
+    font-weight: 400;
+    margin: 0;
+  }
+  .hint {
+    margin: 0.2em 0 0;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  #workflow-variants ul {
+    margin: 0 0 1em;
+    padding-left: 1.2em;
+    font-family: var(--mono);
+    font-size: 0.85em;
     overflow-wrap: anywhere;
   }
   .status.valid, .outcome.passed {

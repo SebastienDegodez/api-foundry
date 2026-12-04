@@ -14,6 +14,12 @@ export const SCENARIO_WORKFLOW_FILE = `${SCENARIO_WORKFLOWS}/file`;
 export const SCENARIO_WORKFLOW_CONTRACT = `${SCENARIO_WORKFLOWS}/contract`;
 // The examples of the steps of an existing Arazzo document (E3.8).
 export const ARAZZO_EXAMPLES = '/api/workflows/arazzo-examples';
+// The workflows of the journeys the traffic correlates (E3.1, §14 H9).
+export const TRAFFIC_WORKFLOWS = '/api/workflows/traffic';
+export const TRAFFIC_WORKFLOW_FILE = `${TRAFFIC_WORKFLOWS}/file`;
+// The header a team correlates its journeys by when it names none (§14 H9).
+export const CORRELATION_HEADER = 'x-correlation-id';
+const TRAFFIC_KEY = 'traffic:';
 // The origins of a link the contract does not write (E3.4).
 const ORIGINS = ['dictionary', 'location'];
 const ARAZZO_CHECK = 'arazzo-1.1';
@@ -46,6 +52,76 @@ export function contractForm(contract, features, digest) {
   const form = buildForm(contract, features);
   form.append('previewed', digest);
   return form;
+}
+
+// The contract and the correlation of zone 4: the header and whether trace_id
+// stands in when a call carries none.
+export function trafficForm(contract, correlation) {
+  const form = new FormData();
+  form.append('contract', contract);
+  form.append('header', correlation.header);
+  form.append('traceFallback', String(correlation.traceFallback));
+  return form;
+}
+
+// The same inputs, the workflow's id and the digest of the document previewed.
+export function trafficFileForm(contract, correlation, workflowId, digest) {
+  const form = trafficForm(contract, correlation);
+  form.append('workflow', workflowId);
+  form.append('previewed', digest);
+  return form;
+}
+
+// The key of a workflow from traffic in zone 2: a scenario's workflow is keyed
+// by its id, one from traffic by « traffic: » and its id, so that both lists
+// share the table.
+export function trafficKey(workflowId) {
+  return TRAFFIC_KEY + workflowId;
+}
+
+// The workflow from traffic of that key, with how the traffic gives it; none
+// for a key of a scenario's workflow.
+export function trafficWorkflow(trafficPreview, key) {
+  return (trafficPreview?.workflows?.workflows ?? [])
+    .find(shown => trafficKey(shown.workflow.workflowId) === key) ?? null;
+}
+
+// Zone 2, the workflows from traffic: what correlates each, its sessions (and
+// those trace_id alone correlates), its steps and its status, « Needs review »
+// when no session of it carries the header.
+export function trafficRows(label, trafficPreview, chosen = '') {
+  return (trafficPreview?.workflows?.workflows ?? []).map(({ workflow, journey }) => {
+    const state = status(trafficPreview, workflow);
+    const shown = state === 'valid' && journey.review ? 'review' : state;
+    return {
+      key: trafficKey(workflow.workflowId),
+      workflowId: workflow.workflowId,
+      selected: trafficKey(workflow.workflowId) === chosen,
+      scenario: workflow.scenario,
+      name: workflow.name,
+      builtFrom: journeyFrom(label, journey),
+      steps: workflow.steps.length,
+      status: shown,
+      statusText: label(`ui.workflows.status.${shown}`)
+    };
+  });
+}
+
+function journeyFrom(label, journey) {
+  if (journey.review) {
+    return label('ui.workflows.builtFromTrace', journey.sessions);
+  }
+  return journey.traceSessions > 0
+    ? label('ui.workflows.builtFromMixed', journey.correlation, journey.sessions, journey.traceSessions)
+    : label('ui.workflows.builtFromTraffic', journey.correlation, journey.sessions);
+}
+
+// The other sequences of a journey: « POST /orders → GET /orders/{orderId} · 4
+// sessions », and those trace_id alone correlates when there are.
+export function variantRows(label, journey) {
+  return (journey?.variants ?? []).map(variant => variant.traceSessions > 0
+    ? label('ui.workflows.variantMixed', variant.operations.join(' → '), variant.sessions, variant.traceSessions)
+    : label('ui.workflows.variant', variant.operations.join(' → '), variant.sessions));
 }
 
 export function delivery(preview, workflow) {
