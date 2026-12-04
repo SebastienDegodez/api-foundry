@@ -126,15 +126,14 @@ on the host `loyalty.preprod.local` (2 reads) and a service whose name is 304 ch
 1.3 with the label `foundry-service-name: orders-svc` set by its APIMetadata, the common Payment API 2.1 and shop-team's
 Shop API 1.0; `binding-team`'s `config.yaml` designates Microcks as primary source and its `mappings.yaml` binds
 checkout-svc to Payment API 2.1 and basket-svc to Shop API 1.0 (another team's: it binds nothing). The `/api/*` JSON
-answers are replayed as received, except that `/api/messages` carries the singular and plural label of a bound flow
-added after the run. The repository's `openapi.yaml` is the six-operation reference contract, the Microcks copy the
+answers are replayed as received, except for what was added after the run: `/api/messages` carries the singular and plural label of a bound flow and the unknown-API note, and `/api/traffic/bindings` carries the per-API `unlisted` count and the `unknownApi` of basket-svc, as `FlowBindingApiIT` asserts them. The repository's `openapi.yaml` is the six-operation reference contract, the Microcks copy the
 three-operation audit contract, hence « differs on 8 operations ». Each screen exists as `-light.png` and `-dark.png`.
 
 | Screen | Shows |
 | --- | --- |
 | `v2-sources-contracts` | Sources, zone 2 *Contracts*: Order API 1.3 with its primary source *Microcks · Order API-1.3.yaml*, its secondary *git · openapi.yaml* that differs from it, and the names binding it (`service.name = order-api`, `label foundry-service-name = orders-svc`, then orders-svc with 2 exchanges); Payment API 2.1 with no secondary, bound by its name and by `mappings.yaml: checkout-svc`. |
 | `v2-sources-contracts-fr` | The same zone in French. |
-| `v2-divergences` | *Contract vs traffic*: the secondary sources, each compared with its primary (zone 4), and the unmatched traffic, basket-svc with no host and loyalty-svc on `loyalty.preprod.local` (zone 5), the « Add mapping » of loyalty-svc opened on the `traffic` lines to add to `.foundry/mappings.yaml`. |
+| `v2-divergences` | *Contract vs traffic*: the secondary sources, each compared with its primary (zone 4), and the unmatched traffic, basket-svc with no host, whose mapping line names Shop API 1.0, an unknown API for binding-team, and loyalty-svc on `loyalty.preprod.local` (zone 5), the « Add mapping » of loyalty-svc opened on the `traffic` lines to add to `.foundry/mappings.yaml`. |
 | `v2-divergences-fr` | The same screen in French. |
 
 | Mock-up zone | Screenshot |
