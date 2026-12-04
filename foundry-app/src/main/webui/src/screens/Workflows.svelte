@@ -1,0 +1,409 @@
+<script>
+  // The Workflows screen (PRD §19, Workflows), zone by zone: the header and
+  // its two ways to build (1), the documents built, each with what it is built
+  // from, its steps and its status (2), the workflow chosen, each step with its
+  // operation, example, the identifiers it gives and takes and its success
+  // criteria, or why it is flagged (3; E3.1 to E3.4), and the correlation of
+  // the traffic (4), which comes with the workflows built from traffic.
+  // « Build from Gherkin » sends the contract and the feature files; the
+  // document is previewed with the checks of E1.10, then downloaded as
+  // previewed: Foundry builds it again and refuses a document that changed.
+  import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_FILE, buildForm, checkRows, delivery, documentRows, fileForm,
+    stepRows, unreadRows, validated } from '../lib/workflows.js';
+
+  let { api, label, save, onRefusal, onClear } = $props();
+
+  let building = $state(false);
+  let contractInput = $state(null);
+  let featuresInput = $state(null);
+  let contract = $state(null);
+  let features = $state([]);
+  let preview = $state(null);
+  let chosen = $state('');
+  let previewed = $state(false);
+  let documents = $derived(documentRows(label, preview));
+  let workflow = $derived((preview?.workflows?.workflows ?? []).find(shown => shown.scenario === chosen) ?? null);
+  let steps = $derived(stepRows(label, workflow));
+  let shippable = $derived(delivery(preview, workflow));
+  let checks = $derived(checkRows(label, shippable?.checks));
+  let unread = $derived(unreadRows(label, preview));
+
+  function pick() {
+    contract = contractInput.files[0] ?? null;
+    features = [...featuresInput.files];
+  }
+
+  async function build() {
+    try {
+      preview = await api.form(SCENARIO_WORKFLOWS, buildForm(contract, features));
+      chosen = preview.workflows.workflows[0]?.scenario ?? '';
+      previewed = false;
+      building = false;
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
+  function choose(scenario) {
+    chosen = scenario;
+    previewed = false;
+  }
+
+  async function download() {
+    try {
+      await save(SCENARIO_WORKFLOW_FILE, fileForm(contract, features, workflow.scenario, shippable.digest));
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+</script>
+
+<section id="workflows" class="workflows" aria-label={label('ui.tab.workflows')}>
+  <header class="zone heading">
+    <div>
+      <h2>{label('ui.workflows.title')}</h2>
+      <p>{label('ui.workflows.intro')}</p>
+    </div>
+    <div class="ways">
+      <button type="button" id="build-from-gherkin" class="secondary" aria-expanded={building}
+        onclick={() => (building = !building)}>{label('ui.workflows.fromGherkin')}</button>
+      <button type="button" id="build-from-traffic" class="primary" disabled
+        title={label('ui.workflows.comingNext')}>{label('ui.workflows.fromTraffic')}</button>
+    </div>
+  </header>
+
+  {#if building}
+    <section id="gherkin-sources" class="card" aria-labelledby="gherkin-sources-title">
+      <h3 id="gherkin-sources-title">{label('ui.workflows.fromGherkin')}</h3>
+      <p class="intro">{label('ui.workflows.sources.intro')}</p>
+      <label for="workflow-contract">{label('ui.workflows.contract')}</label>
+      <input id="workflow-contract" type="file" accept=".yaml,.yml,.json" bind:this={contractInput} onchange={pick} />
+      <label for="workflow-features">{label('ui.workflows.features')}</label>
+      <input id="workflow-features" type="file" accept=".feature" multiple bind:this={featuresInput} onchange={pick} />
+      <p>
+        <button type="button" id="build-workflows" class="primary" disabled={!contract || features.length === 0}
+          onclick={build}>{label('ui.workflows.build')}</button>
+      </p>
+    </section>
+  {/if}
+
+  <div class="zones">
+    <section id="workflow-documents" class="card" aria-labelledby="workflow-documents-title">
+      <h3 id="workflow-documents-title">{label('ui.workflows.documents')}</h3>
+      {#if documents.length === 0}
+        <p class="intro">{label('ui.workflows.none')}</p>
+      {:else}
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>{label('ui.workflows.workflow')}</th>
+                <th>{label('ui.workflows.builtFromHeader')}</th>
+                <th class="number">{label('ui.workflows.steps')}</th>
+                <th>{label('ui.workflows.status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each documents as document (document.scenario)}
+                <tr data-scenario={document.scenario} aria-selected={document.scenario === chosen}>
+                  <td>
+                    <button type="button" class="document" onclick={() => choose(document.scenario)}>
+                      <span class="badge">ARAZZO</span> <span class="name">{document.name}</span>
+                    </button>
+                    {#if document.scenario === chosen}<span class="selected">{label('ui.workflows.selected')}</span>{/if}
+                  </td>
+                  <td class="built-from">{document.builtFrom}</td>
+                  <td class="number">{document.steps}</td>
+                  <td class="status {document.status}">{document.statusText}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+      {#each unread as line}
+        <p class="unread">{line}</p>
+      {/each}
+    </section>
+
+    {#if workflow}
+      <section id="workflow-detail" class="card" aria-labelledby="workflow-detail-title">
+        <h3 id="workflow-detail-title">{workflow.name}</h3>
+        <p class="chips">
+          {#if validated(preview, workflow)}
+            <span class="chip" id="structure-validated">{label('ui.workflows.validated')}</span>
+          {/if}
+          <span class="chip warning">{label('ui.workflows.notInMicrocks')}</span>
+        </p>
+        <ol class="steps">
+          {#each steps as step (step.position)}
+            <li class="step" class:flagged={step.flag}>
+              <span class="position">{step.position}</span>
+              <div>
+                {#if step.flag}
+                  <p class="text">{step.text}</p>
+                  <p class="flag" data-flag={step.flag}>! {step.flagText}</p>
+                {:else}
+                  <code class="operation">{step.method} {step.path}</code>
+                  <p class="example">{step.example}</p>
+                  {#each step.inputs as input}<p class="input">{input}</p>{/each}
+                  {#each step.outputs as output}<code class="output">{output}</code>{/each}
+                  <p class="criteria">{step.criteria}</p>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ol>
+        {#if workflow.built}
+          <p class="actions">
+            <button type="button" id="preview-workflow" class="primary" aria-expanded={previewed}
+              onclick={() => (previewed = !previewed)}>{label('ui.workflows.preview')}</button>
+            <button type="button" id="download-workflow" class="secondary"
+              disabled={!previewed || !shippable?.checks?.deliverable} onclick={download}>
+              {label('ui.workflows.download')}</button>
+          </p>
+          {#if previewed}
+            <section id="workflow-preview" aria-labelledby="workflow-preview-title">
+              <h4 id="workflow-preview-title">{label('ui.workflows.file', workflow.file)}</h4>
+              <table id="workflow-checks">
+                <tbody>
+                  {#each checks as check (check.check)}
+                    <tr data-check={check.check}>
+                      <td>{check.name}</td>
+                      <td class="outcome {check.outcome}">{check.result}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+              <pre id="workflow-document">{workflow.document}</pre>
+            </section>
+          {/if}
+        {:else}
+          <p class="status not-built">{label('ui.workflows.notBuilt')}</p>
+        {/if}
+      </section>
+    {/if}
+  </div>
+
+  <section id="workflow-correlation" class="card" aria-labelledby="workflow-correlation-title">
+    <h3 id="workflow-correlation-title">{label('ui.workflows.correlation')}</h3>
+    <p class="intro">{label('ui.workflows.correlation.next')}</p>
+  </section>
+</section>
+
+<style>
+  .workflows {
+    display: block;
+  }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1em;
+    margin-bottom: 1em;
+  }
+  .heading h2 {
+    font-size: 1.3em;
+    margin: 0;
+  }
+  .heading p {
+    margin: 0.15em 0 0;
+    color: var(--muted);
+  }
+  .ways, .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+  .zones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(22em, 1fr));
+    gap: 0 1em;
+    align-items: start;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
+  }
+  .card h3 {
+    font-size: 1.25em;
+    margin: 0 0 0.5em;
+  }
+  .intro, .unread {
+    margin: 0.35em 0 0.75em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    margin: 0.75em 0 0.3em;
+  }
+  button.primary, button.secondary {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0.55em 1em;
+    cursor: pointer;
+  }
+  button.primary {
+    color: var(--primary-ink);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  button.secondary {
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--ink);
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.6em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .number {
+    text-align: right;
+  }
+  button.document {
+    font: inherit;
+    color: var(--ink);
+    background: var(--soft);
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    color: var(--primary-ink);
+    background: var(--ink);
+    border-radius: 4px 0 0 4px;
+    padding: 0.2em 0.4em;
+  }
+  .name {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    padding: 0 0.4em;
+  }
+  .selected {
+    display: block;
+    margin-top: 0.3em;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .built-from {
+    overflow-wrap: anywhere;
+  }
+  .status.valid, .outcome.passed {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  .status.not-built, .status.blocked, .outcome.failed {
+    color: var(--ai);
+    font-weight: 600;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0 0 0.75em;
+  }
+  .chip {
+    font-size: 0.8em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.15em 0.7em;
+  }
+  .chip.warning {
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+  }
+  .steps {
+    list-style: none;
+    margin: 0 0 1em;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 2em 1fr;
+    gap: 0.75em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.8em 1em;
+  }
+  .step.flagged {
+    border-color: var(--ai);
+  }
+  .position {
+    display: inline-grid;
+    place-items: center;
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 50%;
+    background: var(--surface);
+    font-size: 0.85em;
+  }
+  .step p {
+    margin: 0.2em 0 0;
+    font-size: 0.9em;
+  }
+  .operation {
+    font-family: var(--mono);
+  }
+  .output {
+    display: block;
+    margin-top: 0.4em;
+    font-family: var(--mono);
+    font-size: 0.9em;
+    color: var(--primary);
+  }
+  .flag {
+    color: var(--ai);
+    font-weight: 600;
+  }
+  h4 {
+    margin: 0.5em 0;
+  }
+  pre {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+    font-size: 0.85em;
+  }
+</style>

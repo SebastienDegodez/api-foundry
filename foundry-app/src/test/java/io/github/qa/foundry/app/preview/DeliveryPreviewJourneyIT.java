@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 /**
  * The preview in a browser (E1.10): after generating the API Pastry 2.0
  * examples, Claire opens « Preview » and sees the examples file with its added
- * lines, its diff, why each change was made, the five checks passed and the
- * pull request description, which she rewrites before approving.
+ * lines, its diff, why each change was made, every check passed and the pull
+ * request description, which she rewrites before approving.
  */
 @QuarkusTest
 @TestSecurity(user = "claire", roles = "payments-team")
@@ -57,8 +57,8 @@ class DeliveryPreviewJourneyIT {
       assertThat(preview.locator("#preview-diff .added")).hasCount(53);
       assertThat(preview.locator("#preview-changes li")).hasCount(4);
       Locator checks = preview.locator("#preview-checks tbody tr");
-      assertThat(checks).hasCount(5);
-      assertThat(checks.filter(new Locator.FilterOptions().setHasText("Passed"))).hasCount(5);
+      assertThat(checks).hasCount(6);
+      assertThat(checks.filter(new Locator.FilterOptions().setHasText("Passed"))).hasCount(6);
 
       preview.getByLabel("Title").fill("foundry: examples for API Pastry 2.0");
       preview.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Save the description")).click();

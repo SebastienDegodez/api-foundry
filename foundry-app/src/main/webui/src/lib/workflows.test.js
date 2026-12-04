@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { SCENARIO_WORKFLOWS, buildForm, checkRows, documentRows, fileForm, saveWorkflow, stepRows, unreadRows, validated }
+  from './workflows.js';
+import { labelOf } from './labels.js';
+
+const labels = {
+  'ui.workflows.builtFrom': 'Gherkin · {0}',
+  'ui.workflows.status.valid': '✓ Valid',
+  'ui.workflows.status.blocked': '✕ Checks failed',
+  'ui.workflows.status.not-built': '! Not built',
+  'ui.workflows.step.example': '{0} · example: {1}',
+  'ui.workflows.step.input': 'uses {0} from {1}',
+  'ui.workflows.step.criteria': 'Success criteria: {0}',
+  'ui.workflows.flag.NoOperation': 'No operation of the contract: {0}',
+  'ui.workflows.unread.pattern.one': '{0} step pattern not read',
+  'ui.workflows.unread.feature.many': '{0} feature files not read',
+  'ui.trafficContract.check.arazzo-1.1': 'Arazzo workflows valid',
+  'ui.trafficContract.check.operation-keys': 'Operation keys match the contract',
+  'ui.preview.outcome.passed': 'Passed',
+  'ui.correction.check.notApplicable': 'Not applicable'
+};
+const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
+
+const pay = {
+  scenario: 'features/order-flow.feature#payer-une-commande', name: 'Payer une commande',
+  feature: 'features/order-flow.feature', built: true, file: 'arazzo/payer-une-commande.arazzo.yaml',
+  steps: [
+    { position: 1, text: 'Claire crée une commande', stepId: 'createOrder', operation: 'POST /orders',
+      example: 'commande-creee', inputs: [], outputs: [{ name: 'orderId', expression: '$response.body#/id' }],
+      criteria: ['$statusCode == 201'], flag: '', detail: '' },
+    { position: 2, text: 'Claire relit la commande au statut PAID', stepId: 'getOrder',
+      operation: 'GET /orders/{orderId}', example: 'commande-payee',
+      inputs: [{ parameter: 'orderId', in: 'path', fromStep: 'createOrder', output: 'orderId' }], outputs: [],
+      criteria: ['$statusCode == 200', "$response.body#/status == 'PAID'"], flag: '', detail: '' }
+  ]
+};
+const cancel = {
+  scenario: 'features/order-flow.feature#annuler', name: 'Annuler', feature: 'features/order-flow.feature',
+  built: false, file: '', document: '',
+  steps: [{ position: 1, text: 'Claire annule la commande', stepId: '', operation: '', example: '', inputs: [],
+    outputs: [], criteria: [], flag: 'NoOperation', detail: 'DELETE /orders/{orderId}' }]
+};
+const preview = {
+  workflows: { workflows: [pay, cancel], unread: [{ kind: 'pattern', count: 1 }, { kind: 'feature', count: 2 }] },
+  deliveries: [{ scenario: pay.scenario, file: pay.file, digest: 'abc',
+    checks: { deliverable: true, checks: [{ check: 'arazzo-1.1', outcome: 'passed', findings: [] }] } }]
+};
+
+describe('the Workflows screen', () => {
+  it('lists each scenario with what it is built from, its steps and its status', () => {
+    expect(documentRows(label, preview)).toEqual([
+      { scenario: pay.scenario, name: 'Payer une commande', builtFrom: 'Gherkin · features/order-flow.feature',
+        steps: 2, status: 'valid', statusText: '✓ Valid' },
+      { scenario: cancel.scenario, name: 'Annuler', builtFrom: 'Gherkin · features/order-flow.feature', steps: 1,
+        status: 'not-built', statusText: '! Not built' }
+    ]);
+    expect(documentRows(label, { ...preview, deliveries: [{ ...preview.deliveries[0],
+      checks: { deliverable: false, checks: [] } }] })[0].status).toBe('blocked');
+    expect(documentRows(label, null)).toEqual([]);
+  });
+
+  it('says the structure is validated only when the Arazzo check passed', () => {
+    expect(validated(preview, pay)).toBe(true);
+    expect(validated(preview, cancel)).toBe(false);
+  });
+
+  it('shows each step with its operation, example, identifiers and criteria, or why it is flagged', () => {
+    expect(stepRows(label, pay)).toEqual([
+      { position: 1, text: 'Claire crée une commande', method: 'POST', path: '/orders',
+        example: 'createOrder · example: commande-creee', outputs: ['$response.body#/id → orderId'], inputs: [],
+        criteria: 'Success criteria: $statusCode == 201', flag: '' },
+      { position: 2, text: 'Claire relit la commande au statut PAID', method: 'GET', path: '/orders/{orderId}',
+        example: 'getOrder · example: commande-payee', outputs: [], inputs: ['uses orderId from createOrder'],
+        criteria: "Success criteria: $statusCode == 200 && $response.body#/status == 'PAID'", flag: '' }
+    ]);
+    expect(stepRows(label, cancel)).toEqual([{ position: 1, text: 'Claire annule la commande', flag: 'NoOperation',
+      flagText: 'No operation of the contract: DELETE /orders/{orderId}' }]);
+  });
+
+  it('shows the Arazzo check and the checks of example files as not applicable', () => {
+    expect(checkRows(label, { checks: [{ check: 'operation-keys', outcome: 'passed', findings: [] },
+      { check: 'arazzo-1.1', outcome: 'passed', findings: [] }] })).toEqual([
+      { check: 'operation-keys', name: 'Operation keys match the contract', outcome: 'not-applicable',
+        result: 'Not applicable' },
+      { check: 'arazzo-1.1', name: 'Arazzo workflows valid', outcome: 'passed', result: 'Passed' }
+    ]);
+    expect(checkRows(label, null)).toEqual([]);
+  });
+
+  it('counts what was not read', () => {
+    expect(unreadRows(label, preview)).toEqual(['1 step pattern not read', '2 feature files not read']);
+  });
+
+  it('sends the contract, each feature with its path, then the scenario and the digest previewed', () => {
+    const contract = new File(['openapi: 3.0.3'], 'order-api-1.3.yaml');
+    const feature = new File(['Feature: x'], 'order-flow.feature');
+    const form = fileForm(contract, [feature], pay.scenario, 'abc');
+    expect(form.getAll('featurePaths')).toEqual(['order-flow.feature']);
+    expect(form.get('scenario')).toBe(pay.scenario);
+    expect(form.get('previewed')).toBe('abc');
+    expect(buildForm(contract, []).getAll('features')).toEqual([]);
+    expect(SCENARIO_WORKFLOWS).toBe('/api/workflows/scenarios');
+  });
+
+  it('saves the file under the name Foundry gives, or throws its refusal', async () => {
+    const clicked = [];
+    const page = { createElement: () => ({ click() { clicked.push(this.download); } }) };
+    const ok = async () => ({ ok: true, blob: async () => new Blob(['arazzo: 1.1.0']),
+      headers: { get: () => 'attachment; filename="payer-une-commande.arazzo.yaml"' } });
+    await saveWorkflow('/api/workflows/scenarios/file', 'token', new FormData(), 'fr', page, ok);
+    expect(clicked).toEqual(['payer-une-commande.arazzo.yaml']);
+
+    const refused = async () => ({ ok: false, statusText: 'Conflict', json: async () => ({ message: 'outdated' }) });
+    await expect(saveWorkflow('/x', null, new FormData(), 'fr', page, refused)).rejects.toThrow('outdated');
+  });
+});

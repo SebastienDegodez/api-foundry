@@ -31,8 +31,8 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code foundry review} from list to download (E5.4), against this Foundry
  * instance at its test address, as Claire: the list numbers the items as the
  * Review screen does, each decision comes back with its line, the preview
- * prints the files, the changes and the five checks, a saved description is the
- * one the screen shows, and the approved proposal downloads as its archive. A
+ * prints the files, the changes and the checks, a saved description is the one
+ * the screen shows, and the approved proposal downloads as its archive. A
  * refusal of the instance ends with 1 and its message.
  */
 @QuarkusTest

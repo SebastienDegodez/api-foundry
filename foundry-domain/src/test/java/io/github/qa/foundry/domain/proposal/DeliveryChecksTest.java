@@ -184,7 +184,7 @@ class DeliveryChecksTest {
             List.of(new CheckFinding(FindingReason.CONTRACT_MISSING, "", "")));
 
       CheckReport report = candidate.report(List.of(openApi, CheckResult.passed(DeliveryCheck.API_EXAMPLES_VALID),
-            CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM)));
+            CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM), CheckResult.passed(DeliveryCheck.ARAZZO_VALID)));
 
       assertEquals(List.of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.NO_SECRET),
             report.failed().stream().map(CheckResult::check).toList());

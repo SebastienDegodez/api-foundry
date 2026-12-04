@@ -32,7 +32,12 @@ public record StepPattern(String expression) {
    }
 
    /** The values a step captures by field name, if the whole step matches. */
-   Optional<SequencedMap<String, String>> match(String step) {
+   /** How many {@code {parameter}} the expression holds, typed or not. */
+   int parameterCount() {
+      return (int) PARAMETER.matcher(expression).results().count();
+   }
+
+   Optional<SequencedMap<String, String>> match(CharSequence step) {
       List<String> names = new ArrayList<>();
       Matcher matcher = Pattern.compile(regularExpression(names)).matcher(step);
       if (!matcher.matches()) {
@@ -40,7 +45,7 @@ public record StepPattern(String expression) {
       }
       SequencedMap<String, String> captured = new LinkedHashMap<>();
       IntStream.rangeClosed(1, names.size()).filter(group -> !TYPES.containsKey(names.get(group - 1)))
-            .forEach(group -> captured.put(names.get(group - 1), matcher.group(group)));
+            .forEach(group -> captured.put(names.get(group - 1), String.valueOf(matcher.group(group))));
       return Optional.of(Collections.unmodifiableSequencedMap(captured));
    }
 

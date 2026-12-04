@@ -13,14 +13,15 @@ import java.util.Map;
 
 /**
  * Double of the gateway DeliveryChecks for the acceptance tests: the format
- * checks (OpenAPI, APIExamples schema, operation keys) answer what the scenario
- * scripts, passed otherwise; the domain then adds its own checks on the files'
- * text. The real format checks are proven by ParsedDeliveryChecksTest on the
- * reference invalid files and by DeliveryChecksApiIT.
+ * checks (OpenAPI, APIExamples schema, operation keys, Arazzo) answer what the
+ * scenario scripts, passed otherwise; the domain then adds its own checks on
+ * the files' text. The real format checks are proven by
+ * ParsedDeliveryChecksTest on the reference invalid files and by
+ * DeliveryChecksApiIT.
  */
 public final class ScriptedDeliveryChecks implements DeliveryChecks {
    private static final List<DeliveryCheck> FORMAT_CHECKS = List.of(DeliveryCheck.OPENAPI_VALID,
-         DeliveryCheck.API_EXAMPLES_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM);
+         DeliveryCheck.API_EXAMPLES_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM, DeliveryCheck.ARAZZO_VALID);
 
    private final Map<DeliveryCheck, List<CheckFinding>> scripted = new EnumMap<>(DeliveryCheck.class);
 
