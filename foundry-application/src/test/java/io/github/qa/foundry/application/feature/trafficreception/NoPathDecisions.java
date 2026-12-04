@@ -9,7 +9,7 @@ import java.util.List;
  * A path decisions journal no person wrote in: the traffic candidates as
  * observed.
  */
-final class NoPathDecisions implements PathDecisionJournal {
+public final class NoPathDecisions implements PathDecisionJournal {
    @Override
    public void record(TeamSpaceId teamSpaceId, PathPatternDecided decided) {
       throw new UnsupportedOperationException("the traffic reception scenarios take no path decision");
