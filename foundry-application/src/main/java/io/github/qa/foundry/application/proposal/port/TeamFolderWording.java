@@ -12,4 +12,11 @@ public interface TeamFolderWording {
 
    /** « Edited in Foundry by Claire: 1 line added, 0 removed. » */
    String body(Language language, String author, int addedLines, int removedLines);
+
+   /**
+    * « Warning: .foundry/dictionaries/test-logins.yaml holds a value that looks
+    * like a credential (password); check it is a test value. »: a flag of the
+    * no-secret check, added to the body so that the reviewers see it (E1.10).
+    */
+   String flagged(Language language, String path, String kind);
 }

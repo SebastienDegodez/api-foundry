@@ -1,6 +1,5 @@
 package io.github.qa.foundry.domain.proposal;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -12,6 +11,7 @@ import org.junit.jupiter.api.Test;
  * after the file and its revised text (E5.3, E1.5).
  */
 class RevisedFileTest {
+   private static final DocumentPath TEST_LOGINS = new DocumentPath(".foundry/dictionaries/test-logins.yaml");
    private static final DocumentPath PASTRY_NAMES = new DocumentPath(".foundry/dictionaries/pastry-names.csv");
 
    @Test
@@ -49,11 +49,11 @@ class RevisedFileTest {
       RevisedFile clean = memory("customer.id:\n  - CUS-10001\n  - CUS-20931\n");
       PullRequestText plain = new PullRequestText("Modifier .foundry/memory/customers.yaml", "Modifié dans Foundry");
 
-      DeliveryBlocked inFile = assertThrows(DeliveryBlocked.class, () -> token.requireNoSecret(plain));
-      assertThrows(DeliveryBlocked.class, () -> clean.requireNoSecret(
-            new PullRequestText("Modifier .foundry/memory/customers.yaml", "token AKIAABCDEFGHIJKLMNOP")));
+      DeliveryBlocked inFile = assertThrows(DeliveryBlocked.class, () -> token.secretCheck(plain));
+      assertThrows(DeliveryBlocked.class, () -> clean
+            .secretCheck(new PullRequestText("Modifier .foundry/memory/customers.yaml", "token AKIAABCDEFGHIJKLMNOP")));
       assertEquals(List.of(DeliveryCheck.NO_SECRET), inFile.failed().stream().map(CheckResult::check).toList());
-      assertDoesNotThrow(() -> clean.requireNoSecret(plain));
+      assertEquals(CheckOutcome.PASSED, clean.secretCheck(plain).outcome());
    }
 
    // A credential under its key in a list, or in a flow list, is read beside
@@ -62,12 +62,64 @@ class RevisedFileTest {
    void aCredentialListedUnderItsKeyIsBlocked() {
       PullRequestText plain = new PullRequestText("Modifier .foundry/memory/customers.yaml", "Modifié dans Foundry");
 
-      assertThrows(DeliveryBlocked.class, () -> memory("user.pwd:\n  - hunter2\n").requireNoSecret(plain));
-      assertThrows(DeliveryBlocked.class,
-            () -> memory("# old\nuser.password: [hunter2, other]\n").requireNoSecret(plain));
-      assertThrows(DeliveryBlocked.class, () -> memory("authorization:\n- Bearer abc\n").requireNoSecret(plain));
-      assertDoesNotThrow(() -> memory("user.pwd:\n  - <password>\n").requireNoSecret(plain));
-      assertDoesNotThrow(() -> memory("customer.id: [CUS-1, CUS-2]\n").requireNoSecret(plain));
+      assertThrows(DeliveryBlocked.class, () -> memory("user.pwd:\n  - hunter2\n").secretCheck(plain));
+      assertThrows(DeliveryBlocked.class, () -> memory("# old\nuser.password: [hunter2, other]\n").secretCheck(plain));
+      assertThrows(DeliveryBlocked.class, () -> memory("authorization:\n- Bearer abc\n").secretCheck(plain));
+      assertEquals(CheckOutcome.PASSED, memory("user.pwd:\n  - <password>\n").secretCheck(plain).outcome());
+      assertEquals(CheckOutcome.PASSED, memory("customer.id: [CUS-1, CUS-2]\n").secretCheck(plain).outcome());
+   }
+
+   // A dictionary a person writes is the team's own test data: a credential
+   // there (a test password, an Authorization header) is only flagged, so the
+   // change still leaves; a key or token recognised by its shape still blocks it
+   @Test
+   void aCredentialInTestDataIsOnlyFlagged() {
+      PullRequestText plain = new PullRequestText("Modifier .foundry/dictionaries/test-logins.yaml",
+            "Modifié dans Foundry");
+
+      CheckResult flow = dictionary("user.password: [Test1234!]\n").secretCheckOfTestData(plain);
+      CheckResult listed = dictionary("user.password:\n  - <password>\n  - Test1234!\n").secretCheckOfTestData(plain);
+      CheckResult header = dictionary("authorization:\n  - Bearer abc\n").secretCheckOfTestData(plain);
+
+      assertEquals(CheckOutcome.FLAGGED, flow.outcome());
+      assertEquals(DeliveryCheck.NO_SECRET, flow.check());
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_SUSPECTED, TEST_LOGINS.value(), "password")),
+            flow.findings());
+      assertEquals(flow.findings(), listed.findings());
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_SUSPECTED, TEST_LOGINS.value(), "authorization")),
+            header.findings());
+      assertEquals(CheckOutcome.PASSED,
+            dictionary("user.password:\n  - <password>\n  - ${PASSWORD}\n").secretCheckOfTestData(plain).outcome());
+   }
+
+   @Test
+   void aTokenInTestDataOrACredentialInItsPullRequestTextStillBlocksTheChange() {
+      PullRequestText plain = new PullRequestText("Modifier .foundry/dictionaries/test-logins.yaml",
+            "Modifié dans Foundry");
+      RevisedFile token = dictionary("deploy.key:\n  - ghp_" + "a".repeat(36) + "\n");
+
+      DeliveryBlocked blocked = assertThrows(DeliveryBlocked.class, () -> token.secretCheckOfTestData(plain));
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, TEST_LOGINS.value(), "github-token")),
+            blocked.failed().get(0).findings());
+      assertThrows(DeliveryBlocked.class, () -> dictionary("user.password: [Test1234!]\n")
+            .secretCheckOfTestData(new PullRequestText("Modifier", "password: Test1234!")));
+   }
+
+   // The strict check, for what a person did not write (a value from traffic,
+   // the memory, the configuration), blocks a credential in a dictionary too:
+   // the path alone never relaxes it
+   @Test
+   void theStrictCheckBlocksACredentialEvenInADictionary() {
+      PullRequestText plain = new PullRequestText("Modifier", "Modifié dans Foundry");
+
+      DeliveryBlocked blocked = assertThrows(DeliveryBlocked.class,
+            () -> dictionary("user.pwd:\n  - <password>\n  - hunter2\n").secretCheck(plain));
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, TEST_LOGINS.value(), "password")),
+            blocked.failed().get(0).findings());
+   }
+
+   private static RevisedFile dictionary(String revised) {
+      return new RevisedFile(TEST_LOGINS, new FileRevision("user.password:\n  - <password>\n", revised));
    }
 
    private static RevisedFile memory(String revised) {

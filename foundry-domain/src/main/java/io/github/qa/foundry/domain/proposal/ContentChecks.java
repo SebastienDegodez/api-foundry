@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.proposal;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -46,14 +47,30 @@ final class ContentChecks {
    }
 
    /**
-    * The secrets of a team folder change (E5.3, E4.2), which all fail: a team
-    * folder holds no example that may show a credential, and each list item is
-    * read beside its key ({@link KeyedText}); then those of the pull request text.
+    * The secrets of a team folder change (E5.3, E4.2, E4.7), which all fail: a
+    * value the team did not write itself (learned, observed in traffic) or a
+    * configuration holds no credential; each list item is read beside its key
+    * ({@link KeyedText}); then those of the pull request text.
     */
    static List<CheckFinding> secretsInTeamFolder(ProposedFiles proposed, PullRequestText text) {
+      return secretsInTeamFolder(proposed, text, ContentChecks::secretsInDescription);
+   }
+
+   /**
+    * The secrets of the team's own test data, a dictionary a person wrote (E5.3):
+    * a credential an example may show is only flagged, a key or token fails, each
+    * list item read beside its key; then those of the pull request text, which all
+    * fail.
+    */
+   static List<CheckFinding> secretsInTestData(ProposedFiles proposed, PullRequestText text) {
+      return secretsInTeamFolder(proposed, text, ContentChecks::secretsInExample);
+   }
+
+   private static List<CheckFinding> secretsInTeamFolder(ProposedFiles proposed, PullRequestText text,
+         Function<ScannedText, Stream<CheckFinding>> secretsInFile) {
       Stream<CheckFinding> files = proposed.stream()
             .map(file -> new ScannedText(file.path(), new KeyedText(file.content()).withItemsBesideTheirKeys()))
-            .flatMap(ContentChecks::secretsInDescription);
+            .flatMap(secretsInFile);
       Stream<CheckFinding> description = Stream.of(new ScannedText(PULL_REQUEST_TITLE, text.title().value()),
             new ScannedText(PULL_REQUEST_BODY, text.body().value())).flatMap(ContentChecks::secretsInDescription);
       return Stream.concat(files, description).toList();
