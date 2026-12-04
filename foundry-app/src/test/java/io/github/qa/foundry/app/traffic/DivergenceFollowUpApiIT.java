@@ -13,8 +13,12 @@ import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -43,8 +47,12 @@ class DivergenceFollowUpApiIT {
    @Inject
    OtlpReceiver receiver;
 
+   @ConfigProperty(name = "foundry.decisions.directory")
+   Path decisions;
+
    @BeforeAll
-   void theCollectorExportsTheCreations() {
+   void theCollectorExportsTheCreations() throws IOException {
+      Files.deleteIfExists(decisions.resolve("follow-up-team").resolve("divergence-decisions.jsonl"));
       FieldDivergencesSources.exported(receiver.port(), TOKEN);
    }
 

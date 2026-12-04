@@ -16,8 +16,12 @@ import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import jakarta.inject.Inject;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.net.URL;
 import java.util.regex.Pattern;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -46,8 +50,12 @@ class DivergenceFollowUpJourneyIT {
    @Inject
    OtlpReceiver receiver;
 
+   @ConfigProperty(name = "foundry.decisions.directory")
+   Path decisions;
+
    @BeforeEach
-   void theCollectorExportedTheCreations() {
+   void theCollectorExportedTheCreations() throws IOException {
+      Files.deleteIfExists(decisions.resolve("follow-up-team").resolve("divergence-decisions.jsonl"));
       FieldDivergencesSources.exported(receiver.port(), DivergenceFollowUpApiIT.TOKEN);
    }
 
