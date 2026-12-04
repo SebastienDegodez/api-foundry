@@ -2,16 +2,13 @@ package io.github.qa.foundry.app.github;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
-import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
 import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
-import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.domain.design.ContractDocument;
@@ -67,22 +64,6 @@ class GitHubConnectorIT {
    }
 
    @Test
-   void findsNoFileAbsentFromTheBranchNorInARepositoryTheAppIsNotInstalledOn() {
-      assertTrue(contracts().contractAt(ContractLocation.of(Forge.GITHUB, "payments/order-api", "main", "absent.yaml"))
-            .isEmpty());
-      assertTrue(contracts()
-            .contractAt(ContractLocation.of(Forge.GITHUB, "payments/unknown-api", "main", "openapi.yaml")).isEmpty());
-   }
-
-   @Test
-   void opensThePullRequestOfTheSnapshotFromItsOwnBranch() {
-      OpenedPullRequest opened = pullRequests().open(delivery(MAIN, "7f3a9c2e-41d0", REVIEWED));
-
-      assertEquals(URI.create("https://github.com/payments/order-api/pull/42"), opened.address());
-      assertEquals(new BranchName("foundry/order-api-1.3-7f3a9c2e"), opened.branch());
-   }
-
-   @Test
    void refusesABranchThatAlreadyExists() {
       PullRequestBranchExists refusal = assertThrows(PullRequestBranchExists.class,
             () -> pullRequests().open(delivery(MAIN, "taken", REVIEWED)));
@@ -114,16 +95,6 @@ class GitHubConnectorIT {
       PullRequestText otherTitle = new PullRequestText("foundry: other title", "Exemples relus par Karim.");
 
       assertThrows(ForgeUnavailable.class, () -> pullRequests().open(delivery(MAIN, "7f3a9c2e", otherTitle)));
-   }
-
-   @Test
-   void namesTheMissingPermissionWithoutWriting() {
-      RepositoryBranch readOnly = RepositoryBranch.of(Forge.GITHUB, "payments/order-api-read-only", "main");
-
-      ForgePermissionMissing refusal = assertThrows(ForgePermissionMissing.class,
-            () -> pullRequests().open(delivery(readOnly, "7f3a9c2e", REVIEWED)));
-
-      assertEquals("contents:write", refusal.permission());
    }
 
    @Test

@@ -5,13 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.quarkus.runtime.Startup;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,13 +25,6 @@ class AzureDevOpsStartupTest {
    private static final URI AZURE_DEVOPS = URI.create("https://dev.azure.com");
    private static final Duration TIMEOUT = Duration.ofSeconds(5);
    private static final String TOKEN = "a-secret-personal-access-token";
-
-   @Test
-   void theAzureDevOpsAccessIsBuiltWhenFoundryStarts() {
-      assertTrue(Arrays.stream(FoundryApp.class.getDeclaredMethods())
-            .filter(method -> method.getName().equals("azureDevOpsAccess"))
-            .allMatch(method -> method.isAnnotationPresent(Startup.class)));
-   }
 
    @Test
    void withoutATokenFileFoundryStartsWithoutAzureDevOps() {

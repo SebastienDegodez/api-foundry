@@ -47,14 +47,16 @@ class AzureDevOpsRepositoriesApiIT {
    @Inject
    SubmitProposalHandler submitProposal;
 
+   // Walking skeleton of S1_Karim déclare le contrat openapi.yaml du dépôt Azure
+   // DevOps order-api comme source et Foundry affiche ses opérations
    // AC-01 — Contrat lu dans Azure DevOps: the six operations of Order API 1.3,
    // then a generation from that contract
    @Test
    @TestSecurity(user = "karim", roles = "payments-team")
    void S1_theContractReadOnMainIsShownThenGeneratedFrom() {
-      readContract(ORDER_API, "openapi.yaml").then().statusCode(200).body("operations",
-            equalTo(List.of("GET /orders", "POST /orders", "GET /orders/{id}", "PUT /orders/{id}",
-                  "DELETE /orders/{id}", "POST /orders/{id}/cancel")));
+      readContract(ORDER_API, "openapi.yaml").then().statusCode(200).body("apiName", equalTo("Order API"))
+            .body("apiVersion", equalTo("1.3")).body("operations", equalTo(List.of("GET /orders", "POST /orders",
+                  "GET /orders/{id}", "PUT /orders/{id}", "DELETE /orders/{id}", "POST /orders/{id}/cancel")));
 
       generate().then().statusCode(201).body("files[0].path", equalTo(EXAMPLES_FILE)).body("files[0].content",
             containsString("name: Order API"));

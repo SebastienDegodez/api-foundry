@@ -35,6 +35,8 @@ class TeamFolderEditingApiIT {
    private static final String POSTAL_CODES = "address.zip\n75001\n75011\n59140\n69002\n13001\n33000\n31000\n44000\n"
          + "67000\n06000\n35000\n34000\n";
 
+   // Walking skeleton of S1_Claire ajoute Paris-Brest à pastry-names.csv et la
+   // prévisualisation de PR ne modifie que cette ligne
    // AC-01 — Édition d'un dictionnaire: the team folder as it is, then the
    // preview of Paris-Brest added to pastry-names.csv changes that line only
    @Test

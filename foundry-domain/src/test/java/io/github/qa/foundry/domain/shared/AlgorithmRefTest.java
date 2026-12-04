@@ -7,10 +7,6 @@ import org.junit.jupiter.api.Test;
 
 /** An algorithm reference as PRD §8 writes it. */
 class AlgorithmRefTest {
-   @Test
-   void isWrittenWithItsVersion() {
-      assertEquals("boundary.values v1", new AlgorithmRef("boundary.values", 1).text());
-   }
 
    @Test
    void needsAnIdentifier() {

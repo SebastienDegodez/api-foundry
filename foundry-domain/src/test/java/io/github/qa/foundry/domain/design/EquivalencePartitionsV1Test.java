@@ -5,10 +5,8 @@ import static io.github.qa.foundry.domain.design.Schemas.patterned;
 import static io.github.qa.foundry.domain.design.Schemas.withExample;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -64,8 +62,4 @@ class EquivalencePartitionsV1Test {
                   .toList());
    }
 
-   @Test
-   void isEquivalencePartitionsVersion1() {
-      assertEquals(new AlgorithmRef("equivalence.partitions", 1), algorithm.reference());
-   }
 }

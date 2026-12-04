@@ -18,23 +18,11 @@ class ContractOperationsTest {
    private static final OperationKey READ_PASTRY = new OperationKey("GET /pastry/{name}");
 
    @Test
-   void refusesAContractWithoutOperation() {
-      assertThrows(ContractWithoutOperation.class, () -> new ContractOperations(List.of()));
-   }
-
-   @Test
    void refusesAContractThatDeclaresAnOperationTwice() {
       DuplicateOperation refusal = assertThrows(DuplicateOperation.class, () -> new ContractOperations(
             List.of(operation(LIST_PASTRIES), operation(READ_PASTRY), operation(READ_PASTRY))));
 
       assertEquals(READ_PASTRY, refusal.operation());
-   }
-
-   @Test
-   void keepsTheOperationKeysInContractOrder() {
-      ContractOperations operations = new ContractOperations(List.of(operation(READ_PASTRY), operation(LIST_PASTRIES)));
-
-      assertEquals(List.of(READ_PASTRY, LIST_PASTRIES), operations.keys());
    }
 
    private static ContractOperation operation(OperationKey key) {

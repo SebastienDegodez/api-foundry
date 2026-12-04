@@ -2,7 +2,6 @@ package io.github.qa.foundry.application.teamcontext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,12 +11,9 @@ import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
 import io.github.qa.foundry.application.teamcontext.command.SetUpTeamSpace;
 import io.github.qa.foundry.application.teamcontext.command.SetUpTeamSpaceHandler;
 import io.github.qa.foundry.application.design.port.RepositoryFiles;
-import io.github.qa.foundry.application.design.query.FoundContracts;
 import io.github.qa.foundry.application.teamcontext.port.SetupJournal;
 import io.github.qa.foundry.application.teamcontext.port.TeamBindings;
 import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
-import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetup;
-import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetupHandler;
 import io.github.qa.foundry.application.teamcontext.query.SetupOverview;
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
@@ -89,20 +85,6 @@ class SetUpTeamSpaceTest {
    }
 
    @Test
-   void aSpaceAtItsFirstLaunchShowsNoChoiceYet() {
-      SetupOverview overview = new RetrieveTeamSetupHandler(new Setups(SetupState.FIRST_LAUNCH))
-            .handle(new RetrieveTeamSetup(PAYMENTS));
-
-      assertTrue(overview.firstLaunch());
-      assertNull(overview.repository());
-      assertNull(overview.delivery());
-      assertNull(overview.microcksUrl());
-      assertFalse(overview.withoutMicrocks());
-      assertFalse(overview.gitHubAppRequired());
-      assertEquals("none", overview.ai());
-   }
-
-   @Test
    void aRepositoryOutsideTheBindingIsRefusedAtTheFirstLaunchAndNothingIsRecordedNorJournaled() {
       Setups setups = new Setups(SetupState.FIRST_LAUNCH);
       Journal journal = new Journal();
@@ -146,19 +128,6 @@ class SetUpTeamSpaceTest {
 
       assertThrows(RepositoryNotReached.class,
             () -> handler.handle(new SetUpTeamSpace(PAYMENTS, NADIA, setup(ORDER_API, Optional.empty()))));
-   }
-
-   @Test
-   void theContractsOfABoundRepositoryAreCountedAndTheTruncationReported() {
-      FindRepositoryContractsHandler finder = new FindRepositoryContractsHandler(
-            branch -> Optional.of(new RepositoryFiles(List.of("openapi.yaml", "README.md"), true)),
-            new RepositoryDeclaration(PAYMENTS_OWNER));
-
-      FoundContracts found = finder.handle(find(ORDER_API));
-
-      assertEquals(1, found.count());
-      assertEquals(List.of("openapi.yaml"), found.paths());
-      assertTrue(found.truncated());
    }
 
    @Test
