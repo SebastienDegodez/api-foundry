@@ -5,6 +5,8 @@ import io.github.qa.foundry.application.design.query.ApiTrafficCandidates;
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.application.proposal.api.SubmittedFile;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
@@ -29,11 +31,16 @@ public final class ProposeTrafficExamplesHandler {
    private final ApiExamplesWriter apiExamplesWriter;
    private final SubmitProposalHandler submitProposal;
 
+   private final RetrieveGenerationSettingsHandler retrieveSettings;
+   private final DrawSource draws;
+
    public ProposeTrafficExamplesHandler(TrafficCandidates candidates, ApiExamplesWriter apiExamplesWriter,
-         SubmitProposalHandler submitProposal) {
+         SubmitProposalHandler submitProposal, RetrieveGenerationSettingsHandler retrieveSettings, DrawSource draws) {
       this.candidates = candidates;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;
+      this.retrieveSettings = retrieveSettings;
+      this.draws = draws;
    }
 
    public void handle(ProposeTrafficExamples command) {

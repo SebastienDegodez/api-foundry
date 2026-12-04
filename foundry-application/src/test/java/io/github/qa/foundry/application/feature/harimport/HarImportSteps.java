@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.harimport;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.feature.trafficreception.NoPathDecisions;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -88,7 +91,8 @@ public class HarImportSteps {
          listObservedExchanges, new NoPathDecisions());
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
          trafficCandidates, new CandidatesEchoWriter(),
-         new SubmitProposalHandler(new InMemoryProposalRepository()::save));
+         new SubmitProposalHandler(new InMemoryProposalRepository()::save),
+         new RetrieveGenerationSettingsHandler(new InMemoryTeamFolder()), new SeededDrawSource());
 
    private RecordedSession session;
    private Supplier<HarImportReport> importing;

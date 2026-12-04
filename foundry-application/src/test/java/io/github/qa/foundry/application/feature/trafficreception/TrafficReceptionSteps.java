@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.trafficreception;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.shared.ApiOwner;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
@@ -114,7 +117,8 @@ public class TrafficReceptionSteps {
    private final ListTrafficCandidatesHandler listTrafficCandidates = new ListTrafficCandidatesHandler(
          trafficCandidates);
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
-         trafficCandidates, new CandidatesEchoWriter(), new SubmitProposalHandler(proposals::save));
+         trafficCandidates, new CandidatesEchoWriter(), new SubmitProposalHandler(proposals::save),
+         new RetrieveGenerationSettingsHandler(new InMemoryTeamFolder()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private ReceptionReport report;

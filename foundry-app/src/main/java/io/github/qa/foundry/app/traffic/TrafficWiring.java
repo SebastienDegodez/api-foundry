@@ -11,6 +11,8 @@ import io.github.qa.foundry.application.design.port.PathDecisionJournal;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandler;
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
 import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHandler;
 import io.github.qa.foundry.application.traffic.command.ImportHarFileHandler;
@@ -143,8 +145,8 @@ public class TrafficWiring {
    @Produces
    @Singleton
    ProposeTrafficExamplesHandler proposeTrafficExamples(TrafficCandidates candidates, ApiExamplesWriter writer,
-         SubmitProposalHandler submitProposal) {
-      return new ProposeTrafficExamplesHandler(candidates, writer, submitProposal);
+         SubmitProposalHandler submitProposal, RetrieveGenerationSettingsHandler retrieveSettings, DrawSource draws) {
+      return new ProposeTrafficExamplesHandler(candidates, writer, submitProposal, retrieveSettings, draws);
    }
 
    @Produces

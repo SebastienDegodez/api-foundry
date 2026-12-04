@@ -1,0 +1,49 @@
+# Payments API 1.0, read from traffic whose fields change at every call or arrive masked (E2.14, E2.15).
+# Imported in the shared Microcks without repository: a common API, in the scope of every team space.
+openapi: 3.0.3
+info:
+  title: Payments API
+  version: "1.0"
+paths:
+  /payments/{id}:
+    get:
+      operationId: readPayment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+components:
+  schemas:
+    Payment:
+      type: object
+      required: [id, status, createdAt, requestId, payer]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, PAID]
+        createdAt:
+          type: string
+          format: date-time
+        requestId:
+          type: string
+          format: uuid
+        payer:
+          type: object
+          required: [email, iban]
+          properties:
+            email:
+              type: string
+              format: email
+            iban:
+              type: string
