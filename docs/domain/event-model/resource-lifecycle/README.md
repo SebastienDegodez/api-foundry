@@ -28,9 +28,9 @@ What `state.transitions v1` reads, in the contract as `WorkflowContracts` gives 
 
 - **State field.** A top-level property of a success body that the contract enumerates and whose name is `status` or `state`, or ends with it, letters and digits only, case ignored (`status`, `orderStatus`, `state`). One lifecycle per field name and enumerated values, in contract order, at most 5 (the others counted `lifecycle`). Its states are the enumerated values, in contract order.
 - **Starts.** An operation other than `GET`, without path parameter, whose success body holds the state field (`POST /orders`): each of its named examples answers a start state (`PENDING`). The first example of each start state wins, in contract order.
-- **Transitions described by the examples.** An operation P whose success body holds the state field has a link (the contract's `links`, then the team's [links](../scenario-workflows/README.md#read-the-links-the-team-declares), in that order) to an operation T other than `GET` whose success body holds it too: an example of T describes the transition from the state an example of P answers to the state its own answer holds when, for every parameter of the link written `$response.body#<pointer>`, T's example takes as that parameter the value P's example answers at the pointer, and the two states differ (`payOrder` takes `ORD-104233`, which `createOrder` answers at `PENDING`, and answers `PAID`: PENDING → PAID by `POST /orders/{orderId}/payments`). A link without such a parameter describes nothing. One transition per pair of states, the first found in contract order. At most 50 operations a lifecycle and 10 000 pairs of examples examined (the others counted `pair`).
-- **Transitions the team declares.** Each entry of `.foundry/dictionaries/transitions.yaml` (`field`, `from`, `to`) belongs to the first lifecycle of that field name that enumerates its `from` state, else its `to` state; an entry no lifecycle takes is counted `transition`. A declared transition is possible; it is described only when an example describes it.
-- **Paths.** From each start state, the described transitions are followed in their order, a state never visited twice, until no transition leads to a state not yet visited: each path of at least one transition is one path of the lifecycle (PENDING → PAID → SHIPPED). At most 20 paths a lifecycle, 19 transitions a path and 1 000 steps of the search a lifecycle (each transition tried from a partial path is one); when the search stops on a bound with paths left, `path` is counted 1.
+- **Transitions described by the examples.** An operation P whose success body holds the state field has a link (the contract's `links`, then the team's [links](../scenario-workflows/README.md#read-the-links-the-team-declares), in that order) to an operation T other than `GET` whose success body holds it too: an example of T describes the transition from the state an example of P answers to the state its own answer holds when, for every parameter of the link written `$response.body#<pointer>`, T's example takes as that parameter the value P's example answers at the pointer, and the two states differ (`payOrder` takes `ORD-104233`, which `createOrder` answers at `PENDING`, and answers `PAID`: PENDING → PAID by `POST /orders/{orderId}/payments`). A link without such a parameter describes nothing. One transition per pair of states, the first found in contract order. At most 50 operations a lifecycle and 10 000 pairs of examples examined a lifecycle; each lifecycle stopped on that bound is counted `pair`.
+- **Transitions the team declares.** Each entry of `.foundry/dictionaries/transitions.yaml` (`field`, `from`, `to`) belongs to the first lifecycle of that field name that enumerates its `from` state, else its `to` state; an entry no lifecycle takes counts in no figure. A declared transition is possible; it is described only when an example describes it.
+- **Paths.** From each start state, the described transitions are followed in their order, a state never visited twice, until no transition leads to a state not yet visited: each path of at least one transition is one path of the lifecycle (PENDING → PAID → SHIPPED). At most 20 paths a lifecycle, 19 transitions a path and 1 000 steps of the search a lifecycle (each transition tried from a partial path is one); each lifecycle whose search stops on a bound with paths left is counted `path`.
 
 ## Generate one example per state
 
@@ -44,14 +44,14 @@ Context: Test design. Trigger: a person asks for the examples of the loaded cont
 
 Rules:
 
-- Each `GET` operation whose first success response body has a state field gives one example per enumerated value, in contract order: the nominal example, its state field set to that value and traced `technique state.transitions v1`, its path parameters its own, the key Microcks dispatches on (PRD §5). The example is named `state.transitions <field> <state>` (`state.transitions status PAID`).
+- Each `GET` operation whose first success response body has a state field (the first in declaration order) gives one example per enumerated value, in contract order, at most 100: the nominal example, its state field set to that value and traced `technique state.transitions v1`, its path parameters its own, the key Microcks dispatches on (PRD §5). The example is named `state.transitions <field> <state>` (`state.transitions status PAID`).
 - Any other operation gives no example and no coverage gap: the technique designs states, not fields.
 
 Observed: `ProposalReview.Items` (`Technique` = `state-transitions`, `Algorithm` = `state.transitions v1`, one per state of `status`), the APIExamples file (the value of `status` in each response); the Review screen (zone 3) shows « State transitions, state.transitions v1 ».
 
 ## Read the transitions the team declares
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, when it composes the workflows or reports the transition coverage of a team space.
+Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, when it reports the transition coverage of a team space; the composition of the workflows does not read it: a declared transition gives no workflow step.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Context: Team context. Trigger: Test design, through the open host service `appl
 | Reads | Gateway | `TeamTransitionFiles` | `.foundry/dictionaries/transitions.yaml` of that team space only |
 | Outcome | Read Model | `TeamTransitions` | `Transitions: list of TeamTransitionView` (`Field: text`, `From: text`, `To: text`), in file order |
 
-Rules: the file is read again on every request; a file larger than 1 MiB, that is not a regular file (a symbolic link, a folder), outside the team space's folder or unreadable reads as no transition, logged without its content; at most 200 entries; an entry missing its field, its from or its to state, one of them over 100 characters, or from and to the same, is skipped alone. `transitions.yaml` is a reserved name of `.foundry/dictionaries/`, like `links.yaml`: it holds transitions, not values; generations never read it as a dictionary and the Context screen does not list it.
+Rules: the file is read again on every request; a file larger than 1 MiB, that is not a regular file (a symbolic link, a folder), outside the team space's folder or unreadable reads as no transition, logged without its content; at most 200 entries kept, those skipped not counted; an entry missing its field, its from or its to state, one of them over 100 characters, or from and to the same, is skipped alone. `transitions.yaml` is a reserved name of `.foundry/dictionaries/`, like `links.yaml`: it holds transitions, not values; generations never read it as a dictionary and the Context screen does not list it.
 
 Observed: `TeamTransitions.Transitions`, through `TransitionCoverage.Missing`.
 
@@ -79,7 +79,7 @@ Rules:
 
 - A path gives the steps: its start's operation, then the operation of each transition, each with the criterion `$response.body#/<field> == '<state>'` of the state it leads to; the steps are grounded as the steps of a scenario (links of three sources, a coherent named example, nothing invented): a step that cannot be grounded is flagged and the workflow not built.
 - Its `workflowId` is `<field>-<state>-<state>…` in ASCII (`status-pending-paid-shipped`), at most 64 characters, `-2` when already taken by a workflow of the request; its title `status: PENDING → PAID → SHIPPED`; its reference (`x-foundry-scenario`) `state-transitions#<workflowId>`. Each step's text is its state (`PENDING`) or its transition (`PENDING → PAID`).
-- Preview, checks (`arazzo-1.1`), digest and download are those of the scenario workflows, by `workflowId`; the Workflows screen shows « State transitions · status » in the column « Built from ».
+- Preview, checks (`arazzo-1.1`), digest and download are those of the scenario workflows, by `workflowId`; the Workflows screen shows « State transitions · status » in the column « Built from », and builds from the contract alone, the feature files optional.
 
 Observed: `ScenarioWorkflows.Workflows[]` with `BuiltFrom` = `state-transitions`, `.Steps[].Operation` (`POST /orders`, `POST /orders/{orderId}/payments`, `POST /orders/{orderId}/shipment`), `.Steps[].Criteria`, `.Built`; the document validated by the `arazzo-1.1` check.
 

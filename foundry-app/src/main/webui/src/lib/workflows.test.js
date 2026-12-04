@@ -5,6 +5,8 @@ import { labelOf } from './labels.js';
 
 const labels = {
   'ui.workflows.builtFrom': 'Gherkin · {0}',
+  'ui.workflows.builtFromStates': 'State transitions · {0}',
+  'ui.workflows.unread.path.one': '{0} lifecycle with paths left',
   'ui.workflows.status.valid': '✓ Valid',
   'ui.workflows.status.blocked': '✕ Checks failed',
   'ui.workflows.status.not-built': '! Not built',
@@ -52,6 +54,22 @@ const preview = {
 };
 
 describe('the Workflows screen', () => {
+  it('says a path of a lifecycle is built from the state transitions of its field', () => {
+    const lifecycle = { ...pay, scenario: 'state-transitions#status-pending-paid', workflowId: 'status-pending-paid',
+      name: 'status: PENDING → PAID', feature: 'state-transitions', builtFrom: 'state-transitions' };
+    const unnamed = { ...lifecycle, workflowId: 'lifecycle', name: 'PENDING' };
+    expect(documentRows(label, { workflows: { workflows: [lifecycle, unnamed], unread: [] } })
+      .map(row => row.builtFrom)).toEqual(['State transitions · status', 'State transitions · ']);
+    expect(unreadRows(label, { workflows: { unread: [{ kind: 'path', count: 1 }] } }))
+      .toEqual(['1 lifecycle with paths left']);
+  });
+
+  it('builds from the contract alone, the feature files optional', () => {
+    const form = buildForm(new Blob(['openapi: 3.0.3']));
+    expect(form.getAll('features')).toEqual([]);
+    expect(form.getAll('contract')).toHaveLength(1);
+  });
+
   it('lists each scenario with what it is built from, its steps and its status', () => {
     expect(documentRows(label, preview, pay.workflowId)).toEqual([
       { workflowId: pay.workflowId, selected: true, scenario: pay.scenario, name: 'Payer une commande', builtFrom: 'Gherkin · features/order-flow.feature',

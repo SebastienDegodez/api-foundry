@@ -20,3 +20,16 @@ export function techniqueRows(coverage) {
     share: share(row.covered, coverage.operationCount)
   }));
 }
+
+// The row of the state transitions (E3.5): the transitions covered on those
+// possible, each declared transition no example describes named; an answer
+// without transitions counts none on none.
+export function transitionRow(coverage) {
+  const transitions = coverage?.transitions ?? { covered: 0, possible: 0, missing: [] };
+  return {
+    covered: transitions.covered,
+    possible: transitions.possible,
+    share: share(transitions.covered, transitions.possible),
+    missing: transitions.missing.map(missing => ({ field: missing.field, from: missing.from, to: missing.to }))
+  };
+}
