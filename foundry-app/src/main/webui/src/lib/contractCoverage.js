@@ -5,11 +5,30 @@
 
 export const COVERAGE = '/api/traffic/coverage';
 
+// The rows the Overview shows at most, the others counted.
+export const OVERVIEW_ROWS = 10;
+
+const UNMEASURED = 'unmeasured';
+
+function apiName(api) {
+  return `${api.apiName} ${api.apiVersion}`;
+}
+
+function unmeasured(api) {
+  return api.omitted.some(omitted => omitted.kind === UNMEASURED);
+}
+
 // The rows of every contract: its undocumented operations, then its
-// undocumented parameters, then the operations nobody called.
-export function coverageRows(coverage) {
-  return (coverage?.apis ?? []).flatMap(api => {
-    const name = `${api.apiName} ${api.apiVersion}`;
+// undocumented parameters, then the operations nobody called. A contract no
+// call counted for shows one row, no traffic observed, never one per
+// operation; compact, as the Overview shows it, it shows none. A contract that
+// could not be measured shows none: its omission says so.
+export function coverageRows(coverage, compact = false) {
+  return (coverage?.apis ?? []).filter(api => !unmeasured(api)).flatMap(api => {
+    const name = apiName(api);
+    if (api.calls === 0) {
+      return compact ? [] : [{ kind: 'silent', api: name, operation: '' }];
+    }
     return [
       ...api.undocumented.map(operation => ({ kind: 'undocumented', api: name, apiName: api.apiName,
         apiVersion: api.apiVersion, operation: `${operation.method} ${operation.pattern}`, ...operation })),
@@ -19,8 +38,30 @@ export function coverageRows(coverage) {
   });
 }
 
+// The rows shown and how many more there are: all of them on the Contract vs
+// traffic screen, the first OVERVIEW_ROWS on the Overview.
+export function shownRows(coverage, compact = false) {
+  const rows = coverageRows(coverage, compact);
+  const shown = compact ? rows.slice(0, OVERVIEW_ROWS) : rows;
+  return { rows: shown, more: rows.length - shown.length };
+}
+
+// How long the observed traffic covers, in whole days, else whole hours, else
+// less than an hour: never longer than what was observed.
+export function windowText(label, coverage) {
+  const days = coverage?.windowDays ?? 0;
+  const hours = coverage?.windowHours ?? 0;
+  if (days > 0) {
+    return label(days === 1 ? 'ui.coverage.traffic.window.day' : 'ui.coverage.traffic.window.days', days);
+  }
+  if (hours > 0) {
+    return label(hours === 1 ? 'ui.coverage.traffic.window.hour' : 'ui.coverage.traffic.window.hours', hours);
+  }
+  return label('ui.coverage.traffic.window.recent');
+}
+
 // What a row says, in the person's language.
-export function findingText(label, row, days) {
+export function findingText(label, row, coverage) {
   if (row.kind === 'undocumented') {
     return row.calls === 1 ? label('ui.coverage.traffic.operation.one')
       : label('ui.coverage.traffic.operation.many', row.calls);
@@ -29,25 +70,32 @@ export function findingText(label, row, days) {
     return label(row.of === 1 ? 'ui.coverage.traffic.parameter.one' : 'ui.coverage.traffic.parameter.many',
       row.name, row.calls, row.of);
   }
-  return label('ui.coverage.traffic.unobserved', days);
+  if (row.kind === 'silent') {
+    return label('ui.coverage.traffic.silent', windowText(label, coverage));
+  }
+  return label('ui.coverage.traffic.unobserved', windowText(label, coverage));
 }
 
 export function impactText(label, row) {
-  return label(row.kind === 'unobserved' ? 'ui.coverage.traffic.notReported' : 'ui.coverage.traffic.nonBreaking');
+  return label(row.kind === 'unobserved' || row.kind === 'silent' ? 'ui.coverage.traffic.notReported'
+    : 'ui.coverage.traffic.nonBreaking');
 }
 
-// What was not listed, one line per kind, singular or plural.
-export function omittedLines(label, coverage) {
-  return (coverage?.apis ?? []).flatMap(api => api.omitted.map(omitted => ({
-    key: `${api.apiName} ${api.apiVersion} ${omitted.kind}`,
-    text: label(`ui.coverage.traffic.omitted.${omitted.kind}.${omitted.count === 1 ? 'one' : 'many'}`,
-      omitted.count, `${api.apiName} ${api.apiVersion}`)
-  })));
+// What was not listed, one line per kind and API, singular or plural, the API
+// named; compact, only for the contracts it shows rows of, or could not measure.
+export function omittedLines(label, coverage, compact = false) {
+  return (coverage?.apis ?? []).filter(api => !compact || api.calls > 0 || unmeasured(api))
+    .flatMap(api => api.omitted.map(omitted => ({
+      key: `${apiName(api)} ${omitted.kind}`,
+      text: label(`ui.coverage.traffic.omitted.${omitted.kind}.${omitted.count === 1 ? 'one' : 'many'}`,
+        omitted.count, apiName(api))
+    })));
 }
 
 // The OpenAPI path item to add for an undocumented operation: its path
-// parameters, each a required string. Every name and path is written as a
-// JSON string, which YAML reads as written. Foundry never writes it.
+// parameters, each a required string, and the response status most of its
+// calls got. Every name and path is written as a JSON string, which YAML reads
+// as written. Foundry never writes it.
 export function additionSnippet(row) {
   const lines = ['paths:', `  ${JSON.stringify(row.pattern)}:`, `    ${row.method.toLowerCase()}:`];
   if (row.parameters.length > 0) {
@@ -55,6 +103,7 @@ export function additionSnippet(row) {
     row.parameters.forEach(name => lines.push(`        - name: ${JSON.stringify(name)}`, '          in: path',
       '          required: true', '          schema:', '            type: string'));
   }
-  lines.push('      responses:', '        "200":', '          description: Observed response');
+  lines.push('      responses:', `        ${JSON.stringify(row.response ?? '200')}:`,
+    '          description: Observed response');
   return lines.join('\n');
 }

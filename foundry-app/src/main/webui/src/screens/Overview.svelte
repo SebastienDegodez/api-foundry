@@ -8,7 +8,7 @@
   // only, from the HTTP resources; a zone whose feature
   // is not built yet shows its empty state, never an invented figure.
   import { onMount } from 'svelte';
-  import { COVERAGE, coverageRows } from '../lib/contractCoverage.js';
+  import { COVERAGE } from '../lib/contractCoverage.js';
   import { coveragePath } from '../lib/coverage.js';
   import { builtBy, deliveries, latestEntries } from '../lib/overview.js';
   import { clockTime } from '../lib/review.js';
@@ -21,7 +21,6 @@
   let journal = $state([]);
   let contracts = $state(null);
   let traffic = $state(null);
-  let trafficRows = $derived(coverageRows(traffic));
   let pending = $derived(open?.pendingItems ?? 0);
   let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
@@ -98,8 +97,8 @@
     <div class="main">
       <section class="zone panel contract-traffic" aria-labelledby="contract-traffic-title">
         <h3 id="contract-traffic-title">{label('ui.overview.contractVsTraffic')}</h3>
-        {#if trafficRows.length > 0}
-          <ContractCoverage coverage={traffic} {label} compact />
+        {#if traffic}
+          <ContractCoverage coverage={traffic} {label} compact empty={label('ui.overview.contractVsTraffic.none')} />
         {:else}
           <table>
             <thead>

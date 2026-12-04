@@ -55,6 +55,11 @@ public final class InMemoryExchangeLog implements ExchangeLog {
    }
 
    @Override
+   public Optional<Instant> completeSince(TeamSpaceId teamSpaceId) {
+      return teams.completeSince(teamSpaceId);
+   }
+
+   @Override
    public void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept) {
       teams.forgetBefore(teamSpaceId, oldestKept);
    }
@@ -113,6 +118,10 @@ public final class InMemoryExchangeLog implements ExchangeLog {
          return log == null ? List.of() : log.receptions();
       }
 
+      synchronized Optional<Instant> completeSince(TeamSpaceId teamSpaceId) {
+         return Optional.ofNullable(logs.get(teamSpaceId)).flatMap(TeamLog::completeSince);
+      }
+
       synchronized void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept) {
          TeamLog log = logs.get(teamSpaceId);
          if (log == null) {
@@ -140,12 +149,17 @@ public final class InMemoryExchangeLog implements ExchangeLog {
    private static final class TeamLog {
       private final Deque<Kept> kept = new ArrayDeque<>();
       private long characters;
+      private Instant first;
+      private boolean cut;
 
       /**
        * Keeps the entry within the team space's bounds; answers the characters
        * forgotten.
        */
       long appended(Kept entry, Bounds bounds) {
+         if (first == null) {
+            first = entry.traffic().receivedAt();
+         }
          kept.addLast(entry);
          characters += entry.characters();
          long forgotten = 0;
@@ -156,6 +170,7 @@ public final class InMemoryExchangeLog implements ExchangeLog {
       }
 
       long forgetOldest() {
+         cut = true;
          long forgotten = kept.removeFirst().characters();
          characters -= forgotten;
          return forgotten;
@@ -170,6 +185,17 @@ public final class InMemoryExchangeLog implements ExchangeLog {
          kept.removeIf(entry -> entry.traffic().receivedAt().isBefore(oldestKept));
          characters = kept.stream().mapToLong(Kept::characters).sum();
          return before - characters;
+      }
+
+      /**
+       * Its first reception, or the oldest it keeps once a bound made it forget one:
+       * what it keeps is complete since then.
+       */
+      Optional<Instant> completeSince() {
+         if (cut) {
+            return Optional.ofNullable(kept.peekFirst()).map(entry -> entry.traffic().receivedAt());
+         }
+         return Optional.ofNullable(first);
       }
 
       Kept oldest() {

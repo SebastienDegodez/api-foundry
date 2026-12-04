@@ -82,13 +82,14 @@ public class ContractTrafficCoverageSteps {
          new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
          new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources);
    private final NoPathDecisions decisions = new NoPathDecisions();
+   private final CoverageServers servers = new CoverageServers();
    private final MeasureContractCoverageHandler coverage = new MeasureContractCoverageHandler(
          new TrafficFlows(teamContracts, contractReader, sources,
                new RetrieveTrafficMappingsHandler(teamSpace -> TrafficMappings.none())),
          observedExchanges,
          new PathPatterns(teamContracts, contractReader, observedExchanges,
                new RetrieveTeamDictionariesHandler(new NoDictionaries()), decisions),
-         decisions, new RetrieveObservationWindowHandler(traffic));
+         decisions, new RetrieveObservationWindowHandler(traffic, traffic, traffic), servers);
 
    @Given("^Order API 1\\.3, commune, importée dans Microcks avec « GET /orders » qui déclare le paramètre « status », « GET /orders/\\{orderId\\} » et « DELETE /orders/\\{orderId\\} »$")
    public void orderApiInMicrocks() {
@@ -125,12 +126,17 @@ public class ContractTrafficCoverageSteps {
       contractReader.prepare(FILE, CoverageContracts.contract(api, operations));
    }
 
+   @Given("^Order API 1\\.3 qui déclare la clé d'API « ([^»]+) » dans la requête$")
+   public void orderApiDeclaresAQueryKey(String name) {
+      servers.declareQueryKey("Order API-1.3.yaml", name);
+   }
+
    @Given("^Payment API 2\\.1, commune, importée dans Microcks avec « GET /payments »$")
    public void paymentApiInMicrocks() {
       importApi(ApiIdentity.of("Payment API", "2.1"), Map.of("GET /payments", List.of()));
    }
 
-   @Given("^le Collector de payments-team qui a exporté il y a (\\d+) jours (\\d+) appels « (\\w+) ([^»]+) » du service « ([^»]+) »$")
+   @Given("^le Collector de payments-team qui a exporté il y a (\\d+) jours (\\d+) appels? « (\\w+) ([^»]+) » du service « ([^»]+) »$")
    public void anOldExport(int days, int count, String method, String path, String service) {
       export(service, count, method, path.strip(), Optional.empty(), Duration.ofDays(days));
    }
@@ -168,7 +174,7 @@ public class ContractTrafficCoverageSteps {
 
    @Then("^la couverture de Order API 1\\.3 liste l'opération « (\\w+) ([^»]+) », non documentée, appelée (\\d+) fois, avec l'action « proposer l'ajout » et le paramètre de chemin « ([^»]+) »$")
    public void theOperationIsListed(String method, String pattern, int calls, String parameter) {
-      assertEquals(List.of(new UndocumentedOperationView(method, pattern, "proposed", List.of(parameter), calls,
+      assertEquals(List.of(new UndocumentedOperationView(method, pattern, "proposed", List.of(parameter), calls, "200",
             ContractCoverage.PROPOSE_ADDITION)), orderApi().undocumented());
    }
 
@@ -190,12 +196,24 @@ public class ContractTrafficCoverageSteps {
             () -> operation + " is among the operations not observed " + api.unobserved());
    }
 
-   @Then("^la couverture de Order API 1\\.3 affiche ses 3 opérations non observées depuis 7 jours, sans alerte$")
-   public void everyOperationIsNotObserved() {
+   @Then("^la couverture de Order API 1\\.3 n'a observé aucun appel, sur une fenêtre vide, sans alerte$")
+   public void noCallOverAnEmptyWindow() {
       ContractCoverage measured = measure(PAYMENTS_TEAM);
-      assertEquals(7, measured.windowDays());
-      assertEquals(unobserved("GET /orders", "GET /orders/{orderId}", "DELETE /orders/{orderId}"),
-            api(measured, "Order API", "1.3").unobserved());
+      ApiCoverage api = api(measured, "Order API", "1.3");
+      assertEquals(List.of(0L, 0L, 0, unobserved("GET /orders", "GET /orders/{orderId}", "DELETE /orders/{orderId}")),
+            List.of(measured.windowDays(), measured.windowHours(), api.calls(), api.unobserved()));
+   }
+
+   @Then("^la couverture de Order API 1\\.3 n'a observé aucun appel, sans alerte$")
+   public void noCall() {
+      ApiCoverage api = orderApi();
+      assertEquals(List.of(0, unobserved("GET /orders", "GET /orders/{orderId}", "DELETE /orders/{orderId}")),
+            List.of(api.calls(), api.unobserved()));
+   }
+
+   @Then("^la couverture de Order API 1\\.3 compte (\\d+) appels implicites jamais listés$")
+   public void implicitCalls(int count) {
+      assertEquals(List.of(new OmittedView("implicit-call", count)), orderApi().omitted());
    }
 
    @Then("^la couverture de Order API 1\\.3 ne liste aucune opération ni aucun paramètre non documentés$")

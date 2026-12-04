@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.traffic;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 /**
  * How long a team space keeps the traffic it received: 7 days unless the team
@@ -25,6 +26,17 @@ public record RetentionPeriod(Duration duration) {
 
    public long days() {
       return duration.toDays();
+   }
+
+   /**
+    * How long the traffic kept at that moment covers (E2.10, E2.18): the
+    * retention, or less when what is kept is complete only since a later moment,
+    * after a restart, a team space's first export or a reception forgotten to stay
+    * within the log's bounds; nothing when nothing is kept.
+    */
+   public Duration window(Instant now, Optional<Instant> completeSince) {
+      return completeSince.map(since -> Duration.between(since, now)).filter(span -> !span.isNegative())
+            .map(span -> span.compareTo(duration) < 0 ? span : duration).orElse(Duration.ZERO);
    }
 
    /** The oldest reception still kept at that moment. */

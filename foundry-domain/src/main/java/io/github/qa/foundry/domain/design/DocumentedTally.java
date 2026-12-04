@@ -35,6 +35,11 @@ final class DocumentedTally {
       return unobserved.stream().limit(ROWS).toList();
    }
 
+   /** The calls that matched an operation of the contract. */
+   int calls() {
+      return calls.values().stream().mapToInt(Integer::intValue).sum();
+   }
+
    List<UndocumentedParameter> parameters() {
       return parameters.parameters(calls);
    }

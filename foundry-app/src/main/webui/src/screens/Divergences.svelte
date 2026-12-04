@@ -8,7 +8,7 @@
   // traffic, in both directions (3; E2.18). Every figure comes from the HTTP
   // resources.
   import { onMount, tick } from 'svelte';
-  import { COVERAGE } from '../lib/contractCoverage.js';
+  import { COVERAGE, windowText } from '../lib/contractCoverage.js';
   import ContractCoverage from './divergences/ContractCoverage.svelte';
   import { BINDINGS, CONTRACT_SOURCES, comparisonText, mappableApis, mappingSnippet, secondarySources,
     sourceText } from '../lib/flows.js';
@@ -24,9 +24,12 @@
   let apis = $derived(mappableApis(bindings));
   let secondaries = $derived(secondarySources(sources));
 
-  async function load() {
-    [sources, bindings, coverage] = await Promise.all([api.ask(CONTRACT_SOURCES), api.ask(BINDINGS),
-      api.ask(COVERAGE)]);
+  // Each zone loads alone: one that fails says so and leaves the others shown.
+  function load() {
+    const refused = error => onRefusal(error.message);
+    api.ask(CONTRACT_SOURCES).then(answer => { sources = answer; }).catch(refused);
+    api.ask(BINDINGS).then(answer => { bindings = answer; }).catch(refused);
+    api.ask(COVERAGE).then(answer => { coverage = answer; }).catch(refused);
   }
 
   async function addMapping(service) {
@@ -36,7 +39,7 @@
     snippet?.focus();
   }
 
-  onMount(() => load().catch(error => onRefusal(error.message)));
+  onMount(load);
 </script>
 
 <section id="divergences" class="divergences" aria-label={label('ui.tab.divergences')}>
@@ -47,7 +50,7 @@
 
   <section id="contract-coverage" class="zone card" aria-labelledby="contract-coverage-title">
     <h3 id="contract-coverage-title">{label('ui.coverage.traffic.title')}</h3>
-    {#if coverage}<p class="intro">{label('ui.coverage.traffic.intro', coverage.windowDays)}</p>{/if}
+    {#if coverage}<p class="intro">{label('ui.coverage.traffic.intro', windowText(label, coverage))}</p>{/if}
     <div class="scroll">
       <ContractCoverage {coverage} {label} />
     </div>

@@ -2,22 +2,24 @@
   // The coverage of each contract by its traffic (PRD §19, Contract vs traffic,
   // zone 3; Overview, zone 6; E2.18): what the contracts do not document, with
   // its calls, and what nobody called over the window, never reported (E2.10).
-  // Compact on the Overview: no status, no action. « Propose the addition »
-  // shows the path item to add; Foundry writes nothing. Read only, from
-  // GET /api/traffic/coverage.
+  // Compact on the Overview: no status, no action, only the contracts some call
+  // counted for, at most OVERVIEW_ROWS rows, the others counted. « Propose the
+  // addition » shows the path item to add; Foundry writes nothing. Read only,
+  // from GET /api/traffic/coverage.
   import { tick } from 'svelte';
-  import { additionSnippet, coverageRows, findingText, impactText, omittedLines } from '../../lib/contractCoverage.js';
+  import { additionSnippet, findingText, impactText, omittedLines, shownRows } from '../../lib/contractCoverage.js';
 
-  let { coverage, label, compact = false } = $props();
+  let { coverage, label, compact = false, empty = null } = $props();
 
-  let rows = $derived(coverageRows(coverage));
-  let omitted = $derived(omittedLines(label, coverage));
-  let shown = $state(null);
+  let shown = $derived(shownRows(coverage, compact));
+  let rows = $derived(shown.rows);
+  let omitted = $derived(omittedLines(label, coverage, compact));
+  let proposed = $state(null);
   let snippet = $state(null);
 
   async function propose(row) {
     const key = `${row.api} ${row.operation}`;
-    shown = shown === key ? null : key;
+    proposed = proposed === key ? null : key;
     await tick();
     snippet?.focus();
   }
@@ -43,21 +45,22 @@
           <td><span class="api">{row.api}</span></td>
           <td><code class="operation">{#each row.operation.split('/') as part, index (index)}{#if index > 0}<wbr
                 />/{/if}{part}{/each}</code></td>
-          <td class="finding">{findingText(label, row, coverage.windowDays)}</td>
-          <td class="impact {row.kind === 'unobserved' ? 'quiet' : 'non-breaking'}">{impactText(label, row)}</td>
+          <td class="finding">{findingText(label, row, coverage)}</td>
+          <td class="impact {row.kind === 'unobserved' || row.kind === 'silent' ? 'quiet' : 'non-breaking'}">{impactText(
+            label, row)}</td>
           {#if !compact}
-            <td class="status">{row.kind === 'unobserved' ? label('ui.coverage.traffic.noTraffic')
+            <td class="status">{row.kind === 'unobserved' || row.kind === 'silent' ? label('ui.coverage.traffic.noTraffic')
               : row.status === 'proposed' ? label('ui.coverage.traffic.toConfirm') : ''}</td>
             <td class="actions">
               {#if row.kind === 'undocumented'}
-                <button type="button" class="link" aria-expanded={shown === `${row.api} ${row.operation}`}
+                <button type="button" class="link" aria-expanded={proposed === `${row.api} ${row.operation}`}
                   aria-label={label('ui.coverage.traffic.proposeOf', row.operation)}
                   onclick={() => propose(row)}>{label('ui.coverage.traffic.propose')}</button>
               {/if}
             </td>
           {/if}
         </tr>
-        {#if !compact && row.kind === 'undocumented' && shown === `${row.api} ${row.operation}`}
+        {#if !compact && row.kind === 'undocumented' && proposed === `${row.api} ${row.operation}`}
           <tr class="addition">
             <td colspan="6">
               <pre id="addition-snippet" tabindex="-1" bind:this={snippet}><code>{additionSnippet(row)}</code></pre>
@@ -68,11 +71,15 @@
       {/each}
     </tbody>
   </table>
-  {#each omitted as line (line.key)}
-    <p class="omitted">{line.text}</p>
-  {/each}
-{:else if coverage}
-  <p class="empty">{label('ui.coverage.traffic.none')}</p>
+{/if}
+{#if shown.more > 0}
+  <p class="omitted more">{label('ui.coverage.traffic.more', shown.more)}</p>
+{/if}
+{#each omitted as line (line.key)}
+  <p class="omitted">{line.text}</p>
+{/each}
+{#if coverage && rows.length === 0 && omitted.length === 0}
+  <p class="empty">{empty ?? label('ui.coverage.traffic.none')}</p>
 {/if}
 
 <style>

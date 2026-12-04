@@ -28,9 +28,9 @@ import org.junit.jupiter.api.Test;
  * screen the parameter size her contract does not document with its calls, the
  * operation /orders/{orderId}/history with « Propose the addition », which
  * shows the path item to add, and the cancellation nobody called, « Not
- * observed for 7 days », « Not reported »; the Overview shows the same rows.
- * The screenshots land in {@code target/screenshots}. Needs Docker
- * (Testcontainers).
+ * observed for less than an hour » (the receiver started with the test), « Not
+ * reported »; the Overview shows the same rows. The screenshots land in
+ * {@code target/screenshots}. Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = ContractCoverageSources.class, restrictToAnnotatedClass = true)
@@ -65,11 +65,12 @@ class ContractCoverageJourneyIT {
          assertThat(history.locator(".operation")).hasText("GET /orders/{orderId}/history");
          assertThat(history.locator(".finding")).hasText("Called 3 times, not in the contract");
          assertThat(coverage.locator("tr[data-kind='unobserved'] .operation")).hasText("DELETE /orders/{orderId}");
-         assertThat(coverage.locator("tr[data-kind='unobserved'] .finding")).hasText("Not observed for 7 days");
+         assertThat(coverage.locator("tr[data-kind='unobserved'] .finding"))
+               .hasText("Not observed for less than an hour");
          assertThat(coverage.locator("tr[data-kind='unobserved'] .impact")).hasText("Not reported");
          assertThat(coverage.locator("tr[data-kind='unobserved'] .status")).hasText("No traffic");
          assertThat(coverage.locator(".omitted"))
-               .hasText("2 parameter names that read as values or carry credentials, never shown");
+               .hasText("Order API 1.3: 2 parameter names that read as values or carry credentials, never shown");
 
          page.getByRole(AriaRole.BUTTON,
                new Page.GetByRoleOptions().setName("Propose the addition of GET /orders/{orderId}/history")).click();
@@ -89,7 +90,7 @@ class ContractCoverageJourneyIT {
 
          Locator rows = page.locator(".contract-traffic tbody tr[data-kind]");
          assertThat(rows.locator(".finding")).hasText(new String[]{"Called 3 times, not in the contract",
-               "Undocumented query parameter size, in 3 of 5 calls", "Not observed for 7 days"});
+               "Undocumented query parameter size, in 3 of 5 calls", "Not observed for less than an hour"});
          assertThat(page.locator(".contract-traffic tr[data-kind='unobserved'] .impact")).hasText("Not reported");
          screenshot(page, "contract-coverage-overview");
       }
@@ -106,7 +107,8 @@ class ContractCoverageJourneyIT {
                .hasText("Paramètre de requête non documenté size, dans 3 appels sur 5");
          assertThat(coverage.locator("tr[data-kind='undocumented'] .finding"))
                .hasText("Appelée 3 fois, absente du contrat");
-         assertThat(coverage.locator("tr[data-kind='unobserved'] .finding")).hasText("Non observée depuis 7 jours");
+         assertThat(coverage.locator("tr[data-kind='unobserved'] .finding"))
+               .hasText("Non observée depuis moins d'une heure");
          assertThat(coverage.locator("tr[data-kind='unobserved'] .impact")).hasText("Non signalée");
          page.getByRole(AriaRole.BUTTON,
                new Page.GetByRoleOptions().setName("Proposer l'ajout de GET /orders/{orderId}/history")).click();

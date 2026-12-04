@@ -36,6 +36,11 @@ public final class TrafficHistory {
       return receptions.stream().mapToInt(received -> received.reception().ignored().count()).sum();
    }
 
+   /** When it first received an export it still keeps, if ever. */
+   public Optional<Instant> firstReceivedAt() {
+      return receptions.stream().map(ReceivedTraffic::receivedAt).min(Comparator.naturalOrder());
+   }
+
    /** When it last received an export, if ever. */
    public Optional<Instant> lastReceivedAt() {
       return receptions.stream().map(ReceivedTraffic::receivedAt).max(Comparator.naturalOrder());

@@ -24,7 +24,12 @@ public enum CoverageOmission {
    /** A query name past the names read per call. */
    QUERY_NAME("query-name"),
    /** A call whose reading failed. */
-   UNREAD_CALL("unread-call");
+   UNREAD_CALL("unread-call"),
+   /**
+    * A call no contract documents on purpose: {@code OPTIONS}, or {@code HEAD}
+    * where {@code GET} matches the same operation; counted, never listed.
+    */
+   IMPLICIT_CALL("implicit-call");
 
    private final String code;
 

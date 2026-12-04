@@ -4,6 +4,7 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
 import io.github.qa.foundry.domain.traffic.TrafficHistory;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -18,6 +19,16 @@ public interface ExchangeLog {
 
    /** Forgets the team space's receptions older than that moment (§11 Données). */
    void forgetBefore(TeamSpaceId teamSpaceId, Instant oldestKept);
+
+   /**
+    * Since when what it keeps of the team space is complete (E2.10, E2.18): its
+    * first reception since the log started, or the oldest it still keeps once it
+    * forgot one to stay within its bounds; none without any. By default, the
+    * oldest reception it keeps.
+    */
+   default Optional<Instant> completeSince(TeamSpaceId teamSpaceId) {
+      return history(teamSpaceId).firstReceivedAt();
+   }
 
    /** The team spaces it keeps traffic for. */
    Set<TeamSpaceId> teamSpaces();

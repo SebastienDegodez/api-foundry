@@ -160,6 +160,53 @@ class TrafficCoverageTest {
    }
 
    @Test
+   void optionsAndAHeadWhereGetMatchesAreCountedNeverListedAndTheCallsOfTheApiAreCounted() {
+      CoverageReport report = measure(contract("GET /orders", "GET /orders/{orderId}"), path -> proposed("/items"),
+            Stream.of(bound("OPTIONS", "/anywhere", ""), unbound("OPTIONS", "/orders", ""),
+                  unbound("options", "/x", ""), bound("head", "/orders/1", ""), bound("HEAD", "/items", ""),
+                  unbound("HEAD", "/x", ""), bound("GET", "/orders", "")));
+
+      assertEquals(List.of("HEAD /items 1 proposed"), undocumented(report));
+      assertEquals(Map.of(CoverageOmission.IMPLICIT_CALL, 3), report.omissions().made());
+      assertEquals(List.of(5, List.of(new OperationKey("GET /orders/{orderId}"))),
+            List.of(report.calls(), report.findings().operations().unobserved()));
+   }
+
+   @Test
+   void anApiNoCallCountedForHasNoCall() {
+      assertEquals(0,
+            measure(contract("GET /orders"), path -> proposed("/x"), Stream.of(unbound("GET", "/baskets", "")))
+                  .calls());
+   }
+
+   @Test
+   void theStatusMostCallsOfAnUndocumentedOperationGotIsProposedAnUnreadableOneNever() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/orders/{orderId}/history"),
+            Stream.of(answered("/orders/1/history", "404"), answered("/orders/2/history", "201"),
+                  answered("/orders/3/history", "201"), answered("/orders/4/history", "404"),
+                  answered("/orders/5/history", "abc"), answered("/orders/6/history", "600"),
+                  answered("/orders/7/history", "600"), answered("/orders/8/history", "600")));
+
+      UndocumentedOperation history = report.findings().operations().undocumented().getFirst();
+      assertEquals(List.of(8, Optional.of("404")), List.of(history.calls(), history.statuses().mostFrequent()));
+   }
+
+   @Test
+   void statusesAreReadOnlyFromOneHundredToFiveHundredNinetyNineAndAtMostSixteenKept() {
+      ObservedStatuses statuses = IntStream.range(0, 20)
+            .mapToObj(index -> ObservedStatuses.of(String.valueOf(200 + index))).reduce(ObservedStatuses::plus)
+            .orElseThrow().plus(ObservedStatuses.of("219")).plus(ObservedStatuses.of("215"));
+
+      assertEquals(List.of(22, 16, Optional.of("215")),
+            List.of(statuses.calls(), statuses.counts().size(), statuses.mostFrequent()));
+      assertEquals(
+            List.of(Optional.of("100"), Optional.of("599"), Optional.empty(), Optional.empty(), Optional.empty(),
+                  Optional.empty(), Optional.empty(), Optional.empty()),
+            Stream.of("100", "599", "099", "60", "2000", "2x0", "20x", "/00").map(ObservedStatuses::of)
+                  .map(ObservedStatuses::mostFrequent).toList());
+   }
+
+   @Test
    void anUndocumentedOperationWhoseParameterNameIsTooLongIsNeverListed() {
       CoverageReport report = measure(contract("GET /orders"), path -> proposed("/orders/{" + "n".repeat(128) + "}"),
             Stream.of(bound("GET", "/orders/1", "")));
@@ -201,9 +248,17 @@ class TrafficCoverageTest {
    }
 
    private static ObservedCall call(String method, String path, String query) {
+      return call(method, path, query, "200");
+   }
+
+   private static ObservedCall call(String method, String path, String query, String status) {
       return new ObservedCall(
             new ObservedRequest(new CallTarget(method, path), new ObservedInput(query, Optional.empty())),
-            new ObservedResponse("200", Optional.empty()));
+            new ObservedResponse(status, Optional.empty()));
+   }
+
+   private static CoverageCall answered(String path, String status) {
+      return new CoverageCall(call("GET", path, "", status), CallAttachment.BOUND);
    }
 
    private static RestContract contract(String... operations) {

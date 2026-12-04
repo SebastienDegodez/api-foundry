@@ -31,9 +31,14 @@ Feature: Mesurer la couverture du contrat par le trafic
     And la couverture de Order API 1.3 n'affiche pas « GET /orders/{orderId} » non observée
 
   @AC-03 @rules
-  Scenario: S4_Sans aucun trafic, chaque opération est non observée et rien n'est signalé
-    Then la couverture de Order API 1.3 affiche ses 3 opérations non observées depuis 7 jours, sans alerte
+  Scenario: S4_Sans aucun trafic, Order API n'a observé aucun appel et rien n'est signalé
+    Then la couverture de Order API 1.3 n'a observé aucun appel, sur une fenêtre vide, sans alerte
     And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
+
+  @AC-03 @rules
+  Scenario: S11_Après un redémarrage ou le premier jour d'une équipe, la fenêtre est ce qui a été observé, jamais 7 jours
+    Given le Collector de payments-team qui a exporté il y a 2 jours 1 appel « GET /orders/C-1 » du service « order-api »
+    Then la couverture de Order API 1.3 affiche « DELETE /orders/{orderId} » non observée depuis 2 jours, sans alerte
 
   @AC-02 @rules
   Scenario: S5_Un flux non rattaché compte pour les opérations dont il emprunte le chemin, jamais comme opération non documentée
@@ -66,8 +71,23 @@ Feature: Mesurer la couverture du contrat par le trafic
     And Payment API 2.1, commune, importée dans Microcks avec « GET /payments »
     When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « size=1&page=2 » du service « payment-api »
     Then la couverture de payments-team mesure Order API 1.3 une seule fois, depuis le dépôt
-    And la couverture de Order API 1.3 affiche « GET /orders » non observée depuis 7 jours, sans alerte
+    And la couverture de Order API 1.3 n'a observé aucun appel, sans alerte
     And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
+
+  @AC-01 @hostile-input
+  Scenario: S12_Le nom d'une clé d'API que le contrat déclare dans la requête n'est jamais listé non documenté
+    Given Order API 1.3 qui déclare la clé d'API « partner_key » dans la requête
+    When le Collector de payments-team exporte 1 appel « GET /orders » avec la requête « partner_key=abc&size=1 » du service « order-api »
+    Then la couverture de Order API 1.3 liste le paramètre « size » de « GET /orders », non documenté, dans 1 appel sur 1
+    And la couverture de Order API 1.3 ne liste aucun autre paramètre
+    And la couverture de Order API 1.3 compte 1 noms de paramètre jamais listés
+
+  @AC-02 @rules
+  Scenario: S13_OPTIONS et HEAD d'une opération GET documentée sont comptés, jamais listés non documentés
+    When le Collector de payments-team exporte 2 appels « OPTIONS /orders » du service « order-api »
+    And le Collector de payments-team exporte 3 appels « HEAD /orders/C-1 » du service « order-api »
+    Then la couverture de Order API 1.3 ne liste aucune opération non documentée
+    And la couverture de Order API 1.3 compte 5 appels implicites jamais listés
 
   @isolation
   Scenario: S9_L'API d'une autre équipe n'est jamais mesurée, et le trafic d'un espace n'est jamais lu par un autre
