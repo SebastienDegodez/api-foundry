@@ -10,9 +10,13 @@ import java.util.Locale;
  * decision, reason, reviewer, time (ISO-8601, UTC) and, once approved, the
  * delivery that followed, with the link to download it.
  */
-public record DecisionHistoryView(List<EntryView> entries) {
-   static DecisionHistoryView of(DecisionHistory history) {
-      return new DecisionHistoryView(history.entries().stream().map(EntryView::of).toList());
+public record DecisionHistoryView(List<EntryView> entries, boolean automaticAcceptance) {
+   /**
+    * The journal, and whether the team space allows automatic acceptance (E4.3):
+    * the overview says « off for this space » when it does not.
+    */
+   static DecisionHistoryView of(DecisionHistory history, boolean automaticAcceptance) {
+      return new DecisionHistoryView(history.entries().stream().map(EntryView::of).toList(), automaticAcceptance);
    }
 
    /** One decision of the journal. */

@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * What a person reviews before approving: the items to decide on and what the
@@ -33,6 +34,27 @@ final class ReviewMaterial {
 
    void correct(ReviewItemKey key, Correction correction) {
       items.correct(key, correction);
+   }
+
+   List<ProposalItemDecided> acceptAutomatically(AcceptanceRule rule,
+         Function<ItemVerdict, ProposalItemDecided> record) {
+      return items.acceptAutomatically(rule, record);
+   }
+
+   void requireAutomaticallyAccepted(ReviewItemKey key) {
+      items.requireAutomaticallyAccepted(key);
+   }
+
+   void cancelAutomaticAcceptance(ReviewItemKey key) {
+      items.cancelAutomaticAcceptance(key);
+   }
+
+   void withdraw(ReviewItemKey key) {
+      items.withdraw(key);
+   }
+
+   List<ReviewItemKey> withdrawn() {
+      return items.withdrawn();
    }
 
    List<ReviewItemKey> rejected() {

@@ -3,10 +3,13 @@ package io.github.qa.foundry.domain.proposal;
 /**
  * What the journal records a person did on an item (E1.13, E5.1), apart from
  * the item's own {@link Decision}: an acceptance or a rejection decides the
- * item, a correction sends it back to pending (P-I8).
+ * item, a correction sends it back to pending (P-I8). The team's explicit rule
+ * accepts an item automatically, and a person cancels that acceptance, which
+ * sends the item back to pending (E4.3).
  */
 public enum VerdictKind {
-   ACCEPTED(Decision.ACCEPTED), REJECTED(Decision.REJECTED), CORRECTED(Decision.PENDING);
+   ACCEPTED(Decision.ACCEPTED), REJECTED(Decision.REJECTED), CORRECTED(Decision.PENDING), AUTOMATICALLY_ACCEPTED(
+         Decision.AUTOMATICALLY_ACCEPTED), ACCEPTANCE_CANCELLED(Decision.PENDING);
 
    private final Decision itemDecision;
 

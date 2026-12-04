@@ -9,13 +9,13 @@
   // typed, shows the refusal under its field and blocks Accept while a value is
   // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { aiGenerated, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
+  import { aiGenerated, automaticAcceptance, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
-    onApprove, onPreview } = $props();
+    onApprove, onPreview, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
 
   let technique = $state(null);
   let selectedKey = $state(null);
@@ -41,6 +41,11 @@
       : summaries.get(itemKey(selected)))
     : null);
   let editorBlocked = $derived(blocked(verdicts));
+  // Zone 1: whether the team's rule accepts examples on its own (E4.3).
+  let autoAccept = $derived(automaticAcceptance(proposal));
+  let autoAcceptText = $derived(autoAccept === 'on'
+    ? label('ui.review.autoAcceptOn', proposal.threshold)
+    : label(autoAccept === 'paused' ? 'ui.review.autoAcceptPaused' : 'ui.review.autoAcceptOff'));
 
   $effect(() => {
     if (focusItem && items.some(item => itemKey(item) === focusItem)) {
@@ -143,8 +148,13 @@
     <h2 id="review-heading">{label('ui.review.heading')}</h2>
     <span class="proposal-id">{label('ui.review.proposal')} <code>{proposal.proposalId}</code></span>
     <span class="seed">{label('ui.review.seed')} <code>foundry.seed = {settings?.seed ?? '—'}</code>
-      · {label('ui.review.autoAcceptOff')}</span>
+      · <span id="auto-accept" class="auto-accept {autoAccept}">{autoAcceptText}</span></span>
   </header>
+
+  {#if withdrawal}
+    <p id="withdrawal" class="withdrawal" role="status">{label('ui.decision.withdrawalProposed')}
+      <button type="button" onclick={onOpenWithdrawal}>{label('ui.decision.withdrawalOpen')}</button></p>
+  {/if}
 
   <div class="filters" role="group" aria-label={label('ui.review.filters')}>
     {#each filters as filter (filter.technique ?? 'all')}
@@ -222,6 +232,11 @@
                   </div>
                 {:else if item.decision !== 'pending'}
                   <p class="verdict {item.decision}">{decisionText(item)}</p>
+                  <!-- Only an acceptance of the rule still standing: a withdrawn one is cancelled once (E4.3). -->
+                  {#if item.decision === 'automatically_accepted'}
+                    <button type="button" class="cancel-acceptance" title={label('ui.decision.cancelAcceptance.title')}
+                      onclick={() => onCancelAcceptance(item)}>{label('ui.decision.cancelAcceptance')}</button>
+                  {/if}
                   {#if item.decision === 'rejected' && rejectionReason(item)}
                     <p class="reason">{label('ui.decision.reason', rejectionReason(item))}</p>
                   {/if}
@@ -496,7 +511,7 @@
     border-color: var(--primary);
     box-shadow: 0 0 0 1px var(--primary);
   }
-  .item.accepted {
+  .item.accepted, .item.automatically_accepted {
     background: var(--surface);
   }
   .item.rejected {
@@ -626,6 +641,26 @@
     font-family: var(--mono);
     text-align: right;
   }
+  .auto-accept.on {
+    color: var(--accepted);
+  }
+  .auto-accept.paused {
+    color: var(--ai);
+  }
+  .withdrawal {
+    margin: 0;
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .cancel-acceptance {
+    margin-top: 0.35em;
+  }
   .threshold-invalid {
     margin: 0 0 0.75em;
     padding: 0.5em 0.75em;
@@ -689,10 +724,10 @@
     margin: 0;
     font-weight: 600;
   }
-  .verdict.accepted {
+  .verdict.accepted, .verdict.automatically_accepted {
     color: var(--accepted);
   }
-  .verdict.accepted::before {
+  .verdict.accepted::before, .verdict.automatically_accepted::before {
     content: '✓ ';
   }
   .verdict.rejected {
@@ -700,6 +735,12 @@
   }
   .verdict.rejected::before {
     content: '✕ ';
+  }
+  .verdict.withdrawn {
+    color: var(--muted);
+  }
+  .verdict.withdrawn::before {
+    content: '↩ ';
   }
   .reason {
     margin: 0;

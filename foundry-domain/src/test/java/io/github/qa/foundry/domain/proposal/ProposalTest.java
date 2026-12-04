@@ -12,9 +12,11 @@ import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -531,7 +533,192 @@ class ProposalTest {
             new ApprovedSnapshot(new DeliveryContent(content, GENERATED)).deliveryBranch(PROPOSAL));
    }
 
-   /** Checks where one check finds this, every other passing. */
+   private static final AcceptanceSafeguards DELIVERABLE = new AcceptanceSafeguards(() -> true, decided -> {
+   });
+
+   private static final Consumer<ProposalItemDecided> NO_JOURNAL = decided -> {
+   };
+
+   @Test
+   void theTeamRuleAcceptsOnlyThePendingItemsAtOrAboveItsThresholdWithoutAnOriginForAPersonNorANote() {
+      ReviewItem contract = valued(key("GET /contract"), List.of("contract"), List.of());
+      ReviewItem generated = valued(key("GET /generated"), List.of("contract", "generators.format v1"), List.of());
+      ReviewItem byAi = valued(key("GET /ai"), List.of("contract", "contract", "contract", "ai copilot-cli gpt-4.1"),
+            List.of());
+      ReviewItem noted = valued(key("GET /noted"), List.of("contract"),
+            List.of(new ItemNote("request.body.price", "ObservedTemplate")));
+      ReviewItem untraced = pending(key("GET /untraced"));
+      ReviewItem decided = valued(key("GET /decided"), List.of("contract"), List.of());
+      Proposal proposal = submit(contract, generated, byAi, noted, untraced, decided);
+      proposal.decide(key("GET /decided"), new Ruling(Verdict.rejected(DecisionReason.none()), CLAIRE_AT_10_42));
+      Instant at = Instant.parse("2026-12-04T11:02:00Z");
+
+      List<ProposalItemDecided> accepted = proposal.acceptAutomatically(new AcceptanceRule(new BigDecimal("0.81")), at,
+            DELIVERABLE);
+
+      assertEquals(List.of(new ProposalItemDecided(new DecidedItem(PROPOSAL, key("GET /contract")),
+            new Ruling(Verdict.automaticallyAccepted(new DecisionReason("1.00 ≥ 0.81")),
+                  new DecisionStamp(Reviewer.TEAM_RULE, at)))),
+            accepted);
+      assertEquals(4, proposal.pendingCount());
+      assertEquals(List.of(),
+            proposal.acceptAutomatically(new AcceptanceRule(new BigDecimal("0.81")), at, DELIVERABLE));
+   }
+
+   @Test
+   void theTeamRuleDecidesNothingOnceApproved() {
+      Proposal proposal = submit(valued(READ_PASTRY, List.of("contract"), List.of()));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+
+      assertEquals(List.of(), proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO),
+            Instant.parse("2026-12-04T11:02:00Z"), DELIVERABLE));
+   }
+
+   @Test
+   void aCancelledAutomaticAcceptanceBeforeApprovalAwaitsAPersonAgain() {
+      Proposal proposal = submit(valued(READ_PASTRY, List.of("contract"), List.of()));
+      proposal.acceptAutomatically(new AcceptanceRule(new BigDecimal("0.90")), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+
+      CancelledAcceptance cancelled = proposal.cancelAutomaticAcceptance(READ_PASTRY, CLAIRE_AT_10_42,
+            new ProposalId("withdrawal"), KEEP_FILES, NO_JOURNAL);
+
+      assertEquals(Optional.empty(), cancelled.withdrawal());
+      assertEquals(VerdictKind.ACCEPTANCE_CANCELLED, cancelled.decided().ruling().verdict().decision());
+      assertEquals("", cancelled.decided().ruling().verdict().reason().text());
+      assertEquals(1, proposal.pendingCount());
+      assertThrows(AutomaticAcceptanceNotFound.class, () -> proposal.cancelAutomaticAcceptance(READ_PASTRY,
+            CLAIRE_AT_10_42, new ProposalId("withdrawal"), KEEP_FILES, NO_JOURNAL));
+   }
+
+   @Test
+   void anItemAPersonAcceptedHasNoAutomaticAcceptanceToCancel() {
+      Proposal proposal = submit(valued(READ_PASTRY, List.of("contract"), List.of()));
+      proposal.decide(READ_PASTRY, BY_CLAIRE);
+
+      AutomaticAcceptanceNotFound refused = assertThrows(AutomaticAcceptanceNotFound.class,
+            () -> proposal.cancelAutomaticAcceptance(READ_PASTRY, CLAIRE_AT_10_42, new ProposalId("withdrawal"),
+                  KEEP_FILES, NO_JOURNAL));
+      assertEquals(READ_PASTRY, refused.key());
+      assertEquals("AutomaticAcceptanceNotFound", refused.getMessage());
+   }
+
+   @Test
+   void aCancelledAutomaticAcceptanceAfterApprovalProposesTheWithdrawalFromTheSameContract() {
+      SourceContract contract = new SourceContract("api-pastry-2.0.yaml", "openapi: 3.0.3");
+      Proposal proposal = Proposal.submit(PROPOSAL, TEAM_SPACE, new ProposedDelivery(CONTENT, Optional.of(contract)),
+            List.of(valued(READ_PASTRY, List.of("contract"), List.of())), List.of(), List.of());
+      proposal.acceptAutomatically(new AcceptanceRule(new BigDecimal("0.90")), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      List<List<ReviewItemKey>> filtered = new ArrayList<>();
+
+      CancelledAcceptance cancelled = proposal.cancelAutomaticAcceptance(READ_PASTRY, CLAIRE_AT_10_42,
+            new ProposalId("withdrawal"), (files, rejected) -> {
+               filtered.add(rejected);
+               return new ProposedFiles(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "")));
+            }, NO_JOURNAL);
+
+      Proposal withdrawal = cancelled.withdrawal().orElseThrow();
+      assertEquals("withdrawal", cancelled.decided().ruling().verdict().reason().text());
+      assertEquals(List.of(List.of(READ_PASTRY)), filtered);
+      assertTrue(withdrawal.isIdentifiedBy(new ProposalId("withdrawal"), TEAM_SPACE));
+      assertEquals(List.of(contract), contractsOf(withdrawal));
+      assertEquals(0, withdrawal.pendingCount());
+      assertEquals(List.of(new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")),
+            proposal.approvedSnapshot().files().stream().toList());
+   }
+
+   @Test
+   void theTeamRuleAcceptsNothingWhileTheChecksFindSomething() {
+      Proposal proposal = submit(valued(READ_PASTRY, List.of("contract"), List.of()));
+
+      assertEquals(List.of(), proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO),
+            Instant.parse("2026-12-04T11:02:00Z"), new AcceptanceSafeguards(() -> false, NO_JOURNAL)));
+      assertEquals(1, proposal.pendingCount());
+   }
+
+   @Test
+   void anAcceptanceTheJournalCouldNotKeepLeavesItsItemAndTheNextOnesPending() {
+      Proposal proposal = submit(valued(key("GET /first"), List.of("contract"), List.of()),
+            valued(key("GET /second"), List.of("contract"), List.of()),
+            valued(key("GET /third"), List.of("contract"), List.of()));
+      List<ProposalItemDecided> journaled = new ArrayList<>();
+      AcceptanceSafeguards failingOnTheSecond = new AcceptanceSafeguards(() -> true, decided -> {
+         if (!journaled.isEmpty()) {
+            throw new IllegalStateException("journal full");
+         }
+         journaled.add(decided);
+      });
+
+      assertThrows(IllegalStateException.class, () -> proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO),
+            Instant.parse("2026-12-04T11:02:00Z"), failingOnTheSecond));
+
+      assertEquals(List.of(new DecidedItem(PROPOSAL, key("GET /first"))),
+            journaled.stream().map(ProposalItemDecided::item).toList());
+      assertEquals(2, proposal.pendingCount());
+      proposal.cancelAutomaticAcceptance(key("GET /first"), CLAIRE_AT_10_42, new ProposalId("withdrawal"), KEEP_FILES,
+            NO_JOURNAL);
+      assertThrows(AutomaticAcceptanceNotFound.class, () -> proposal.cancelAutomaticAcceptance(key("GET /second"),
+            CLAIRE_AT_10_42, new ProposalId("withdrawal"), KEEP_FILES, NO_JOURNAL));
+   }
+
+   @Test
+   void aCancellationTheJournalCouldNotKeepLeavesTheAcceptanceAsItWas() {
+      Proposal proposal = submit(valued(READ_PASTRY, List.of("contract"), List.of()));
+      proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+
+      assertThrows(IllegalStateException.class, () -> proposal.cancelAutomaticAcceptance(READ_PASTRY, CLAIRE_AT_10_42,
+            new ProposalId("withdrawal"), KEEP_FILES, decided -> {
+               throw new IllegalStateException("journal full");
+            }));
+
+      assertEquals(0, proposal.pendingCount());
+      proposal.cancelAutomaticAcceptance(READ_PASTRY, CLAIRE_AT_10_42, new ProposalId("withdrawal"), KEEP_FILES,
+            NO_JOURNAL);
+      assertEquals(1, proposal.pendingCount());
+   }
+
+   @Test
+   void eachWithdrawalAfterApprovalLeavesOutEveryAcceptanceWithdrawnSoFarAndOneIsWithdrawnOnce() {
+      Proposal proposal = submit(valued(key("GET /a"), List.of("contract"), List.of()),
+            valued(key("GET /b"), List.of("contract"), List.of()));
+      proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      List<List<ReviewItemKey>> filtered = new ArrayList<>();
+      RejectionFilter recording = (files, rejected) -> {
+         filtered.add(rejected);
+         return files;
+      };
+
+      proposal.cancelAutomaticAcceptance(key("GET /a"), CLAIRE_AT_10_42, new ProposalId("w1"), recording, NO_JOURNAL);
+      proposal.cancelAutomaticAcceptance(key("GET /b"), CLAIRE_AT_10_42, new ProposalId("w2"), recording, NO_JOURNAL);
+
+      assertEquals(List.of(List.of(key("GET /a")), List.of(key("GET /a"), key("GET /b"))), filtered);
+      assertThrows(AutomaticAcceptanceNotFound.class, () -> proposal.cancelAutomaticAcceptance(key("GET /a"),
+            CLAIRE_AT_10_42, new ProposalId("w3"), recording, NO_JOURNAL));
+      assertEquals(2, filtered.size());
+      assertEquals(0, proposal.pendingCount());
+   }
+
+   @Test
+   void aRuleHoldsAThresholdBetweenZeroAndOne() {
+      assertThrows(IllegalArgumentException.class, () -> new AcceptanceRule(new BigDecimal("-0.01")));
+      assertThrows(IllegalArgumentException.class, () -> new AcceptanceRule(new BigDecimal("1.01")));
+      assertEquals(BigDecimal.ONE, new AcceptanceRule(BigDecimal.ONE).threshold());
+   }
+
+   private static ReviewItem valued(ReviewItemKey key, List<String> origins, List<ItemNote> notes) {
+      return ReviewItem.pending(key,
+            new Provenance("nominal", Optional.empty(),
+                  new ItemValues(origins.stream()
+                        .map(origin -> new ValueProvenance("response.body." + origin.length(), "1", origin)).toList(),
+                        notes)));
+   }
+
    private static DeliveryChecks failing(DeliveryCheck failed, CheckFinding finding) {
       return candidate -> candidate.report(List
             .of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.API_EXAMPLES_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM,

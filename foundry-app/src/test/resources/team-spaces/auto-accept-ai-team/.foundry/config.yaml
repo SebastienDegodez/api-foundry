@@ -1,0 +1,7 @@
+seed: 4211
+prLanguage: en
+# The AI provider this team space allows to fill the values no deterministic source gives (E4.5).
+ai: copilot-cli
+# Every example would reach this threshold; the rule still never accepts an AI value (E4.3).
+confidenceThreshold: 0.00
+autoAccept: true

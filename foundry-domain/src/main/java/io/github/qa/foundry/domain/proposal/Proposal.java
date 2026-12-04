@@ -1,9 +1,10 @@
 package io.github.qa.foundry.domain.proposal;
 
-import java.util.function.Supplier;
+import java.time.Instant;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Aggregate root of Proposal and decision (E1.5): the files a person decides
@@ -90,6 +91,53 @@ public final class Proposal {
    public synchronized ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
       reviewed.decide(key, ruling.verdict().decision().itemDecision());
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
+   }
+
+   /**
+    * The explicit rule of the team accepts, without a person, every pending item
+    * it accepts (E4.3, E1.13): each acceptance is stamped with the rule as its
+    * author and that time. None once approved, nor unless the safeguards find the
+    * proposal deliverable, read under the same lock as the acceptance. Each
+    * acceptance is journaled before its item changes: an acceptance the journal
+    * could not keep leaves its item, and the ones after it, pending.
+    *
+    * @return the acceptances, as the journal keeps them (PRD §11 Audit)
+    */
+   public synchronized List<ProposalItemDecided> acceptAutomatically(AcceptanceRule rule, Instant decidedAt,
+         AcceptanceSafeguards safeguards) {
+      DecisionStamp stamp = new DecisionStamp(Reviewer.TEAM_RULE, decidedAt);
+      return reviewed.acceptAutomatically(rule, safeguards.deliverable(),
+            verdict -> journaled(new ProposalItemDecided(new DecidedItem(identity.id(), verdict.key()),
+                  new Ruling(verdict.verdict(), stamp)), safeguards.journal()));
+   }
+
+   private static ProposalItemDecided journaled(ProposalItemDecided decided, Consumer<ProposalItemDecided> journal) {
+      journal.accept(decided);
+      return decided;
+   }
+
+   /**
+    * A person cancels the automatic acceptance of one item (E4.3): before approval
+    * the item awaits a person again; after it, the approved snapshot stays frozen
+    * (P-I2), the item is withdrawn, once, and a withdrawal proposal of that
+    * identifier holds the snapshot's files without the examples of every item
+    * withdrawn so far, with no item to decide. Refused for an item the proposal
+    * does not hold (P-I3), one the team's rule did not accept and one already
+    * withdrawn. The cancellation is journaled before anything changes.
+    *
+    * @return the cancellation, as the journal keeps it, and the withdrawal, if any
+    */
+   public synchronized CancelledAcceptance cancelAutomaticAcceptance(ReviewItemKey key, DecisionStamp stamp,
+         ProposalId withdrawalId, RejectionFilter filter, Consumer<ProposalItemDecided> journal) {
+      Optional<Proposal> withdrawal = reviewed.withdrawalOf(key, filter)
+            .map(delivery -> submit(withdrawalId, identity.teamSpaceId(), delivery, List.of(), List.of(),
+                  List.of(new ProposalNote("AutomaticAcceptanceWithdrawn",
+                        List.of(key.operation().value(), key.itemName().value(), identity.id().value())))));
+      DecisionReason reason = new DecisionReason(withdrawal.map(proposal -> withdrawalId.value()).orElse(""));
+      ProposalItemDecided decided = journaled(new ProposalItemDecided(new DecidedItem(identity.id(), key),
+            new Ruling(Verdict.acceptanceCancelled(reason), stamp)), journal);
+      reviewed.cancelAutomaticAcceptance(key);
+      return new CancelledAcceptance(decided, withdrawal);
    }
 
    /**

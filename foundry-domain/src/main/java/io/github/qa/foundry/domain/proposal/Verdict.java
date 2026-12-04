@@ -18,6 +18,22 @@ public record Verdict(VerdictKind decision, DecisionReason reason) {
       return new Verdict(VerdictKind.CORRECTED, reason);
    }
 
+   /**
+    * An acceptance by the team's explicit rule, the journal keeping the score and
+    * the threshold it relied on (E4.3).
+    */
+   public static Verdict automaticallyAccepted(DecisionReason reason) {
+      return new Verdict(VerdictKind.AUTOMATICALLY_ACCEPTED, reason);
+   }
+
+   /**
+    * The cancellation of an automatic acceptance by a person, the journal keeping
+    * the withdrawal it proposed, if any (E4.3).
+    */
+   public static Verdict acceptanceCancelled(DecisionReason reason) {
+      return new Verdict(VerdictKind.ACCEPTANCE_CANCELLED, reason);
+   }
+
    /** A rejection, for that reason. */
    public static Verdict rejected(DecisionReason reason) {
       return new Verdict(VerdictKind.REJECTED, reason);

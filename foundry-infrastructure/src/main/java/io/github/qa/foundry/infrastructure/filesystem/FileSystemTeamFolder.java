@@ -25,6 +25,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -393,6 +394,17 @@ public final class FileSystemTeamFolder
       } catch (IOException unreadable) {
          throw new UncheckedIOException(unreadable);
       }
+   }
+
+   /**
+    * Whether a {@code config.yaml} exists that {@link #configurationText} does not
+    * read: linked out of the team space's folder, not a regular file, or not UTF-8
+    * text (E4.3, E5.3).
+    */
+   @Override
+   public boolean configurationUnreadable(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      return Files.exists(file, LinkOption.NOFOLLOW_LINKS) && configurationText(teamSpaceId).isEmpty();
    }
 
    /**

@@ -22,11 +22,12 @@ import java.util.Optional;
  * Read model of a proposal under review (event model, slice P4): its files, its
  * items, what the submission could not cover, the notices of its producer and
  * its notes on the proposal as a whole, and the confidence threshold of the
- * team space its items' scores are held against (E4.3).
+ * team space its items' scores are held against and whether the team allows
+ * automatic acceptance above it (E4.3).
  */
 public record ProposalReview(ProposalId proposalId, ProposalSubject subject, List<ProposedFile> files, List<Item> items,
       List<CoverageGap> uncovered, int pendingCount, boolean approved, List<Notice> notices, List<ProposalNote> notes,
-      BigDecimal threshold, boolean thresholdInvalid) {
+      BigDecimal threshold, boolean thresholdInvalid, boolean automaticAcceptance) {
 
    /**
     * One review item: its key, the technique and versioned algorithm that produced

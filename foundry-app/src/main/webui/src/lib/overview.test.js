@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtBy, deliveries, latestEntries } from './overview.js';
+import { automaticallyAccepted, builtBy, deliveries, latestEntries } from './overview.js';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms, AI being no source yet', () => {
@@ -22,5 +22,13 @@ describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 9 keeps the four latest decisions', () => {
     expect(latestEntries([1, 2, 3, 4, 5, 6])).toEqual([1, 2, 3, 4]);
     expect(latestEntries([1])).toEqual([1]);
+  });
+});
+
+describe('the decision log (zone 9)', () => {
+  it('counts the examples the team rule accepted on its own, not those a person accepted or a cancellation', () => {
+    expect(automaticallyAccepted([{ decision: 'automatically_accepted' }, { decision: 'accepted' },
+      { decision: 'acceptance_cancelled' }, { decision: 'automatically_accepted' }])).toBe(2);
+    expect(automaticallyAccepted([])).toBe(0);
   });
 });

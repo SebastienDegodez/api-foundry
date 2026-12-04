@@ -38,6 +38,7 @@ import io.github.qa.foundry.domain.design.TechniqueNotSupported;
 import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalAlreadyApproved;
+import io.github.qa.foundry.domain.proposal.AutomaticAcceptanceNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
 import io.github.qa.foundry.domain.shared.ExamplesModeNotSupported;
@@ -194,6 +195,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> reviewItemNotFound(ReviewItemNotFound refusal, HttpHeaders headers) {
       return answer(404, Messages.refusal(headers, "ReviewItemNotFound"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> automaticAcceptanceNotFound(AutomaticAcceptanceNotFound refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "AutomaticAcceptanceNotFound"));
    }
 
    @ServerExceptionMapper

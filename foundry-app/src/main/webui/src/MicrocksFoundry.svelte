@@ -129,6 +129,25 @@
     });
   }
 
+  // The automatic acceptance of an item cancelled (E4.3): once approved, the
+  // answer names the withdrawal proposal, which a person opens to deliver it.
+  let withdrawal = $state(null);
+
+  function cancelAcceptance(item) {
+    return attempt(async () => {
+      const answer = await api.post(proposalPath(proposal.proposalId, 'items/cancel-acceptance'),
+        { operation: item.operation, itemName: item.itemName });
+      await show(answer.proposal);
+      withdrawal = answer.withdrawalProposalId;
+    });
+  }
+
+  function openWithdrawal() {
+    const shown = withdrawal;
+    withdrawal = null;
+    return attempt(async () => show(await api.ask(proposalPath(shown))));
+  }
+
   function decide(kind, item, details = {}) {
     return attempt(async () => show(await api.post(proposalPath(proposal.proposalId, `items/${kind}`),
       { operation: item.operation, itemName: item.itemName, ...details })));
@@ -273,7 +292,8 @@
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
-        onDecide={decide} onValidate={validate} onApprove={approve} onPreview={() => (screen = 'preview')} />
+        onDecide={decide} onValidate={validate} {withdrawal} onCancelAcceptance={cancelAcceptance}
+        onOpenWithdrawal={openWithdrawal} onApprove={approve} onPreview={() => (screen = 'preview')} />
     {/if}
     {#if proposal && screen === 'preview'}
       <Preview {api} {label} {labels} proposalId={proposal.proposalId} approved={proposal.approved}

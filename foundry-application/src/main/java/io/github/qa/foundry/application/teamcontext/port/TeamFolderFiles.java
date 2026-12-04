@@ -25,6 +25,16 @@ public interface TeamFolderFiles {
    Optional<String> configurationText(TeamSpaceId teamSpaceId);
 
    /**
+    * Whether the team space holds a {@code .foundry/config.yaml} that
+    * {@link #configurationText} does not read: not UTF-8 text, or a link out of
+    * its folder. Such a file is not absent: what it would set is invalid (E4.3,
+    * E5.3).
+    */
+   default boolean configurationUnreadable(TeamSpaceId teamSpaceId) {
+      return false;
+   }
+
+   /**
     * This dictionary text read as a generation reads it; refused with
     * {@code DictionaryNotReadable} when it cannot be.
     */

@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.review;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
@@ -85,6 +86,28 @@ class ReviewCommandsJourneyIT {
       Run downloaded = foundry("review", "download", "--proposal", proposal, "--output", archive.toString());
       assertEquals(0, downloaded.exitCode(), downloaded.errors());
       assertEquals(List.of("examples/api-pastry-2.0.examples.yaml"), entries(archive));
+   }
+
+   @Test
+   @TestSecurity(user = "Claire", roles = "confidence-invalid-team")
+   void theListWarnsWhenTheThresholdOfTheTeamSpaceIsNotValid() {
+      Run list = foundry("review", "list", "--proposal", generated());
+
+      assertEquals(0, list.exitCode(), list.errors());
+      assertTrue(list.output().contains("Warning: the confidence threshold of .foundry/config.yaml is not valid"),
+            list.output());
+   }
+
+   @Test
+   @TestSecurity(user = "Karim", roles = "auto-accept-team")
+   void theListNamesTheItemsTheTeamRuleAcceptedAndCountsThemAccepted() {
+      Run list = foundry("review", "list", "--proposal", generated());
+
+      assertEquals(0, list.exitCode(), list.errors());
+      assertFalse(list.output().contains("Warning"), list.output());
+      long automatic = list.output().lines().filter(line -> line.contains("  accepted by team rule  ")).count();
+      assertTrue(automatic > 0, list.output());
+      assertTrue(list.output().contains(automatic + " accepted · 0 rejected"), list.output());
    }
 
    @Test

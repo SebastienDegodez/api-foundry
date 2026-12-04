@@ -21,6 +21,8 @@ import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.ApproveProposal;
 import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.CorrectItem;
+import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptance;
+import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptanceHandler;
 import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItem;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
@@ -72,6 +74,7 @@ public class ProposalResource {
    private final CallerReviewer reviewer;
    private final DeliveryHandlers delivery;
    private final CorrectItemHandler correctItem;
+   private final CancelAutomaticAcceptanceHandler cancelAcceptance;
 
    public ProposalResource(ProposeContractExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
@@ -79,7 +82,8 @@ public class ProposalResource {
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
          ProposeScenarioExamplesHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
          RejectItemHandler rejectItem, CorrectItemHandler correctItem, CallerReviewer reviewer,
-         DeliveryHandlers delivery, HttpHeaders headers) {
+         DeliveryHandlers delivery, HttpHeaders headers, CancelAutomaticAcceptanceHandler cancelAcceptance) {
+      this.cancelAcceptance = cancelAcceptance;
       this.delivery = delivery;
       this.correctItem = correctItem;
       this.headers = headers;
@@ -160,6 +164,23 @@ public class ProposalResource {
       rejectItem.handle(new RejectItem(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision),
             reviewer.reviewer(), decision.decisionReason()));
       return review(proposalId);
+   }
+
+   /**
+    * The caller cancels the automatic acceptance of one item (E4.3, PRD §11
+    * Audit): before approval the item awaits a person again; once approved, a
+    * withdrawal proposal is proposed, whose pull request a person opens. The
+    * cancellation is journaled; 409 for an item the team rule did not accept.
+    */
+   @POST
+   @Path("{id}/items/cancel-acceptance")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public CancellationView cancelAcceptance(@PathParam("id") String id, ItemDecision decision) {
+      ProposalId proposalId = new ProposalId(id);
+      Optional<ProposalId> withdrawal = cancelAcceptance
+            .handle(new CancelAutomaticAcceptance(proposalId, caller.teamSpaceId(), ItemDecision.keyOf(decision),
+                  reviewer.reviewer(), new ProposalId(UUID.randomUUID().toString())));
+      return new CancellationView(review(proposalId), withdrawal.map(ProposalId::value).orElse(null));
    }
 
    /**

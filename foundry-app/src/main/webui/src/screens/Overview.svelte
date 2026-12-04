@@ -10,7 +10,7 @@
   import { onMount } from 'svelte';
   import { COVERAGE } from '../lib/contractCoverage.js';
   import { coveragePath } from '../lib/coverage.js';
-  import { builtBy, deliveries, latestEntries } from '../lib/overview.js';
+  import { automaticallyAccepted, builtBy, deliveries, latestEntries } from '../lib/overview.js';
   import { clockTime } from '../lib/review.js';
   import ContractCoverage from './divergences/ContractCoverage.svelte';
   import Coverage from './overview/Coverage.svelte';
@@ -25,6 +25,9 @@
   let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
   let latest = $derived(latestEntries(journal));
+  // Zone 9: what the team's rule accepted on its own (E4.3), and whether it is on.
+  let teamRule = $state(false);
+  let autoAccepted = $derived(automaticallyAccepted(journal));
   let coverage = $state(null);
   // Coverage belongs to the proposal open in this page; without one, the zones
   // say so, in step with the team-space figures of zones 1 and 5.
@@ -48,7 +51,10 @@
 
   onMount(async () => {
     await Promise.all([
-      api.ask('/api/decisions').then(body => { journal = body.entries; }).catch(() => { journal = []; }),
+      api.ask('/api/decisions').then(body => {
+        journal = body.entries;
+        teamRule = body.automaticAcceptance === true;
+      }).catch(() => { journal = []; }),
       api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; }),
       api.ask(COVERAGE).then(body => { traffic = body; }).catch(() => { traffic = null; })
     ]);
@@ -141,13 +147,17 @@
         {#if latest.length}
           <ul class="log">
             {#each latest as entry, index (index)}
-              <li><strong>{entry.reviewer}</strong> {label(`ui.overview.log.${entry.decision}`, entry.itemName)}
+              <li><strong>{entry.decision === 'automatically_accepted' ? label('ui.overview.log.teamRule')
+                : entry.reviewer}</strong> {label(`ui.overview.log.${entry.decision}`, entry.itemName)}
                 <span class="muted">· {entry.operation} · {clockTime(entry.decidedAt, language)}</span></li>
             {/each}
           </ul>
         {:else}
           <p class="empty">{label('ui.overview.log.none')}</p>
         {/if}
+        <p id="team-rule" class="team-rule"><strong>{label('ui.overview.log.teamRule')}</strong>
+          {label('ui.overview.log.teamRuleSummary', autoAccepted)}
+          <span class="muted">· {label(teamRule ? 'ui.overview.log.teamRuleOn' : 'ui.overview.log.teamRuleOff')}</span></p>
       </section>
     </div>
   </div>
@@ -281,6 +291,10 @@
     padding: 0;
     display: grid;
     gap: 0.6em;
+  }
+  .team-rule {
+    margin-top: 0.6em;
+    color: var(--ink);
   }
   .rows li {
     display: flex;

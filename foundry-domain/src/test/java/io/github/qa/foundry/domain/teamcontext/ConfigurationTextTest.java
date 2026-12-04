@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
@@ -25,6 +26,28 @@ class ConfigurationTextTest {
             Arguments.of("confidenceThreshold: \"0.7\"\n", "0.70"),
             Arguments.of("confidenceThreshold: '0.65' # team rule\n", "0.65"), Arguments.of("seed: 4211\n", "0.80"),
             Arguments.of("", "0.80"), Arguments.of("review:\n  confidenceThreshold: 0.5\n", "0.80"));
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"'confidenceThreshold: 0.90\nautoAccept: true\n' | true",
+         "'seed: 1\r\nconfidenceThreshold: 0.90\r\nautoAccept: true\r\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept:true # team rule\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept: true' | true",
+         "'---\nconfidenceThreshold: 0.90\nautoAccept: true\n' | true",
+         "'# team\n---\nconfidenceThreshold: 0.90\nautoAccept: true\n' | true", "'autoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: yes\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: \"true\"\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: trueish\n' | false",
+         "'confidenceThreshold: 0.90\n# autoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nreview:\n  autoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nautoAccept: false\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: false\nautoAccept: true\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept: true\n---\nautoAccept: false\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\n...\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\n--- # next\n' | false", "'' | false"})
+   void allowsAutomaticAcceptanceOnlyByTheLastTopLevelAutoAcceptTrueOfASingleDocumentWithAnExplicitThreshold(
+         String configuration, boolean allowed) {
+      assertEquals(allowed, new ConfigurationText(configuration).allowsAutomaticAcceptance());
    }
 
    @ParameterizedTest

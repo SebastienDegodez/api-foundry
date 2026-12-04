@@ -21,11 +21,13 @@ import java.util.Locale;
  * on the proposal as a whole, the confidence threshold of the team space,
  * whether the team space writes it wrongly (it then counts as 0.80), and the
  * versioned weights its items are scored with ({@code confidence.origins
- * v1}, E4.3, E4.6).
+ * v1}, E4.3, E4.6), and whether the team allows automatic acceptance above the
+ * threshold (E4.3).
  */
 public record ProposalView(String proposalId, String apiName, String apiVersion, List<FileView> files,
       List<ItemView> items, List<GapView> uncovered, int pendingCount, boolean approved, List<NoticeView> notices,
-      List<NoteOnProposalView> notes, String threshold, boolean thresholdInvalid, String weights) {
+      List<NoteOnProposalView> notes, String threshold, boolean thresholdInvalid, String weights,
+      boolean automaticAcceptance) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -119,7 +121,8 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
             review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
             review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList(),
             review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList(),
-            review.threshold().toPlainString(), review.thresholdInvalid(), ConfidenceScore.WEIGHTS.text());
+            review.threshold().toPlainString(), review.thresholdInvalid(), ConfidenceScore.WEIGHTS.text(),
+            review.automaticAcceptance());
    }
 
    private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {
