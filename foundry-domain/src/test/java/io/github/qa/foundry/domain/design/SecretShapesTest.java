@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
  * literal by literal, to those of {@code proposal.SecretKind}.
  */
 class SecretShapesTest {
-   private static final Path DESIGN = Path.of("src/main/java/io/github/qa/foundry/domain/design/SecretShapes.java");
-   private static final Path PROPOSAL = Path.of("src/main/java/io/github/qa/foundry/domain/proposal/SecretKind.java");
+   private static final Path DESIGN = source("src/main/java/io/github/qa/foundry/domain/design/SecretShapes.java");
+   private static final Path PROPOSAL = source("src/main/java/io/github/qa/foundry/domain/proposal/SecretKind.java");
    private static final Pattern LITERAL = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
 
    @Test
@@ -27,6 +27,11 @@ class SecretShapesTest {
 
       assertTrue(shapes.size() >= 12, "the shapes and the placeholder: " + shapes);
       assertEquals(expressions(PROPOSAL), shapes);
+   }
+
+   private static Path source(String relative) {
+      Path here = Path.of(relative);
+      return Files.exists(here) ? here : Path.of("..", "foundry-domain").resolve(relative);
    }
 
    private static List<String> expressions(Path source) throws IOException {
