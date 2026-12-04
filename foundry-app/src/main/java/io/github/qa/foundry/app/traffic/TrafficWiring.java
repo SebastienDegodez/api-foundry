@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
+import io.github.qa.foundry.application.design.port.PathDecisionJournal;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandler;
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
@@ -110,8 +111,8 @@ public class TrafficWiring {
    @Produces
    @Singleton
    TrafficCandidates trafficCandidates(ListTeamContractsHandler teamContracts, ContractReader contractReader,
-         ListObservedExchangesHandler observedExchanges) {
-      return new TrafficCandidates(teamContracts, contractReader, observedExchanges);
+         ListObservedExchangesHandler observedExchanges, PathDecisionJournal pathDecisions) {
+      return new TrafficCandidates(teamContracts, contractReader, observedExchanges, pathDecisions);
    }
 
    @Produces

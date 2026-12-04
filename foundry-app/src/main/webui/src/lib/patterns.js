@@ -1,0 +1,42 @@
+// What the Sources screen shows of the path patterns (PRD §19, Sources, zone
+// 2; E2.8, E2.12), read from the HTTP resources: the page writes what Foundry
+// returns, it never names a path itself.
+
+export const PATTERNS = '/api/traffic/path-patterns';
+
+// Where the name of a parameter comes from: « contract Order API 1.3 »,
+// « dictionary customers.csv », « segment before: carts », « a person's
+// correction ».
+export function origin(label, parameter) {
+  if (parameter.origin === 'previous-segment' && !parameter.detail) {
+    return label('ui.sources.patterns.origin.previous-segment.none');
+  }
+  return label(`ui.sources.patterns.origin.${parameter.origin}`, parameter.detail);
+}
+
+// The status as a person reads it and the kind of its chip.
+export function status(label, pattern) {
+  return { kind: pattern.status, text: label(`ui.sources.patterns.status.${pattern.status}`) };
+}
+
+// A decision of the journal: « karim corrected /orders/{orderId} into
+// /orders/history », its time apart.
+export function decisionText(label, decision) {
+  return decision.decision === 'corrected'
+    ? label('ui.sources.patterns.journal.corrected', decision.decider, decision.pattern, decision.corrected)
+    : label('ui.sources.patterns.journal.confirmed', decision.decider, decision.pattern);
+}
+
+// Only a pattern still to confirm offers « Confirm »; every pattern may be
+// corrected.
+export function confirmable(pattern) {
+  return pattern.status === 'proposed';
+}
+
+export function confirm(api, pattern) {
+  return api.post(`${PATTERNS}/confirmation`, { pattern: pattern.pattern });
+}
+
+export function correct(api, pattern, corrected) {
+  return api.post(`${PATTERNS}/correction`, { pattern: pattern.pattern, corrected });
+}

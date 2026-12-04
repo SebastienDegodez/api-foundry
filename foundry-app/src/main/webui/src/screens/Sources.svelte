@@ -12,6 +12,7 @@
     from '../lib/sources.js';
 
   let { api, label, onOpened, onRefusal, onClear } = $props();
+  import PathPatterns from './PathPatterns.svelte';
 
   let listener = $state(null);
   let candidates = $state(null);
@@ -45,6 +46,8 @@
     <h2>{label('ui.sources.title')}</h2>
     <p>{label('ui.sources.intro')}</p>
   </header>
+
+  <PathPatterns {api} {label} {onRefusal} {onClear} />
 
   <div class="columns">
     <section id="traffic-listener" class="zone card" aria-labelledby="traffic-listener-title">
