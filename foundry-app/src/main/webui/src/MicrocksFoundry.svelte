@@ -7,15 +7,17 @@
   // (E1.21). Every decision is taken by the HTTP resources, through the same
   // use cases as the CLI (E5.4): the component holds no business rule. Inside a
   // host page (host "microcks") it opens on the overview, sends the host's
-  // session and follows the host's theme; its language stays its user's own
-  // (NFR-008).
-  import { onMount } from 'svelte';
+  // session and follows the host's theme and language; standalone, its person
+  // chooses the language and the colours (lib/preferences.js).
+  import { onDestroy, onMount } from 'svelte';
   import { foundry, proposalPath } from './lib/foundry.js';
   import { labelOf } from './lib/labels.js';
   import { tally } from './lib/review.js';
   import { bearerToken } from './lib/session.js';
   import { saveWithSession } from './lib/download.js';
   import { adoptTheme } from './lib/theme.js';
+  import { LANGUAGE_KEY, THEME_KEY, PAPER, DEEP_INK, inherits, offersChoices, languageOf, themeOf, storageOf, recall,
+    keep, watchLanguage, watchSystemColours, latestOnly } from './lib/preferences.js';
   import theme from './theme/foundry-theme.css?inline';
   import Overview from './screens/Overview.svelte';
   import Generate from './screens/Generate.svelte';
@@ -35,13 +37,13 @@
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
 
-  const LANGUAGE_KEY = 'foundry.language';
   // « #admin » opens the Administration screen of the AI providers (E4.5): an
   // administrator may belong to no team space.
   const ADMINISTRATION = '#admin';
   const administration = window.location.hash === ADMINISTRATION;
   const host = $host();
   let language = $state('en');
+  let colours = $state(null);
   let labels = $state({});
   let settings = $state(null);
   let screen = $state(administration ? 'admin' : hostPage === 'microcks' ? 'overview' : 'generate');
@@ -58,27 +60,50 @@
   // « waiting for your decision »; the proposal's own until it is known.
   let pending = $derived(open?.pendingItems ?? (proposal ? tally(proposal.items).pending : 0));
 
+  const storage = storageOf(window);
+  const page = host.ownerDocument.documentElement;
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+
   function chosenLanguage() {
-    try {
-      return localStorage.getItem(LANGUAGE_KEY) || navigator.language || 'en';
-    } catch (unavailable) {
-      return navigator.language || 'en';
-    }
+    return languageOf({ hostPage, chosen: recall(storage, LANGUAGE_KEY), hostLanguage: page.lang,
+      browserLanguage: navigator.language });
   }
 
-  function remember(chosen) {
-    try {
-      localStorage.setItem(LANGUAGE_KEY, chosen);
-    } catch (unavailable) {
-      // The choice then lasts until the page is closed.
+  // Standalone, the element wears the colours itself (theme/foundry-theme.css)
+  // and tells its page, which index.html paints the same way.
+  function paint(wanted) {
+    colours = wanted;
+    if (!wanted) {
+      return;
     }
+    host.setAttribute('theme', wanted);
+    host.dispatchEvent(new CustomEvent('themechange', { detail: wanted, bubbles: true, composed: true }));
   }
+
+  function chosenColours() {
+    return themeOf({ hostPage, chosen: recall(storage, THEME_KEY), prefersDark: systemDark?.matches === true });
+  }
+
+  function chooseColours(event) {
+    keep(storage, THEME_KEY, event.target.value);
+    paint(event.target.value);
+  }
+
+  // What the element watches outside itself, stopped when it is removed
+  // (each visit of Foundry in Microcks mounts a new element).
+  const stops = [];
+  onDestroy(() => stops.splice(0).forEach(stop => stop()));
+  const nextAnswer = latestOnly();
 
   // The host page learns the language too: standalone, index.html gives it
   // to the whole document.
   async function speak(wanted) {
+    const latest = nextAnswer();
     language = wanted;
     const body = await api.ask('/api/messages');
+    if (!latest()) {
+      return;
+    }
     labels = body.messages;
     language = body.language;
     host.setAttribute('lang', body.language);
@@ -150,7 +175,7 @@
   }
 
   async function choose(event) {
-    remember(event.target.value);
+    keep(storage, LANGUAGE_KEY, event.target.value);
     await attempt(() => speak(event.target.value));
   }
 
@@ -179,6 +204,12 @@
 
   onMount(async () => {
     adoptTheme(host.ownerDocument, theme);
+    paint(chosenColours());
+    stops.push(watchSystemColours(systemDark, () => paint(chosenColours())));
+    if (inherits(hostPage)) {
+      // Inside Microcks, a change of the page's language reaches the element.
+      stops.push(watchLanguage(page, () => attempt(() => speak(chosenLanguage()))));
+    }
     if (administration) {
       await attempt(() => speak(chosenLanguage()));
       settings = await api.ask('/api/team-space').catch(() => null);
@@ -209,11 +240,18 @@
     </div>
     <span class="space-label">{label('ui.overview.space')}</span>
     <span id="space" class="space">{settings?.teamSpace ?? '—'}</span>
-    <label class="language" for="language">{label('ui.language')}</label>
-    <select id="language" value={language} onchange={choose}>
-      <option value="en">EN</option>
-      <option value="fr">FR</option>
-    </select>
+    {#if offersChoices(hostPage)}
+      <label class="choice" for="language">{label('ui.language')}</label>
+      <select id="language" value={language} onchange={choose}>
+        <option value="en">EN</option>
+        <option value="fr">FR</option>
+      </select>
+      <label class="choice" for="theme">{label('ui.theme')}</label>
+      <select id="theme" value={colours} onchange={chooseColours}>
+        <option value={PAPER}>{label('ui.theme.paper')}</option>
+        <option value={DEEP_INK}>{label('ui.theme.deep-ink')}</option>
+      </select>
+    {/if}
   </header>
 
   {#if screen !== 'onboarding' && screen !== 'admin'}
@@ -389,7 +427,7 @@
     color: var(--muted);
     font-size: 0.85em;
   }
-  .language {
+  .choice {
     font-size: 0.85em;
     color: var(--muted);
   }

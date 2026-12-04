@@ -60,8 +60,10 @@ root so that a host page (Microcks) keeps its own; `index.html` hosts it standal
 navigation and mounts the element there. Inside Microcks (`host="microcks"`) it opens on the
 overview, downloads with the session (fetch and Blob), sends the person's Microcks access token (`window.keycloak`, or the token function a host sets as its
 `session` property) as a bearer token, and follows the host's theme through the `--foundry-*` custom properties of
-`theme/foundry-theme.css`, which it adopts into the host document (Paper by default, Deep Ink under `.dark` or
-`<html data-theme="deep-ink">`); its language stays its user's own. Foundry serves `/component/*` without
+`theme/foundry-theme.css`, which it adopts into the host document (Paper by default, Deep Ink under Microcks v2's
+`<html data-theme="dark">` or Microcks 1.x's `body.dark`), and speaks the host page's `<html lang>`; it then offers no language or colour choice.
+Standalone, the element offers both, remembered in the browser (`foundry.language`, `foundry.theme`), the colours
+following the system until the person chooses. Foundry serves `/component/*` without
 authentication (static code, no data) accepts only tokens whose audience names it (`FOUNDRY_OIDC_AUDIENCE`, default `microcks-foundry`), and answers the
 cross-origin calls of the exact origins in `FOUNDRY_HOST_ORIGINS`
 ([Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract)). Maven builds it with
