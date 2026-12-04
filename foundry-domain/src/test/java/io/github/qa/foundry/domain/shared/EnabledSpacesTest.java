@@ -40,6 +40,7 @@ class EnabledSpacesTest {
       assertEquals(EnabledSpaces.only(List.of(PAYMENTS)), EnabledSpaces.only(List.of(PAYMENTS)));
       assertEquals(EnabledSpaces.only(List.of(PAYMENTS)).hashCode(), EnabledSpaces.only(List.of(PAYMENTS)).hashCode());
       assertEquals(EnabledSpaces.every(), EnabledSpaces.every());
+      assertNotEquals(EnabledSpaces.only(List.of(CLAIMS)).hashCode(), EnabledSpaces.only(List.of(PAYMENTS)).hashCode());
       assertNotEquals(EnabledSpaces.every(), EnabledSpaces.only(List.of(PAYMENTS)));
       assertNotEquals(EnabledSpaces.only(List.of(CLAIMS)), EnabledSpaces.only(List.of(PAYMENTS)));
       assertNotEquals(EnabledSpaces.every(), "*");

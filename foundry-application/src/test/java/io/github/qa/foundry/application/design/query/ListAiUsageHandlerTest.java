@@ -50,6 +50,16 @@ class ListAiUsageHandlerTest {
    }
 
    @Test
+   void providersFirstCalledAtOnceAreListedByName() {
+      journal.keep(PAYMENTS, SINCE, OPENAI);
+      journal.keep(CLAIMS, SINCE, COPILOT);
+
+      AiUsage usage = new ListAiUsageHandler(journal).handle(new ListAiUsage(SINCE));
+
+      assertEquals(List.of(new ProviderCalls(COPILOT, 1), new ProviderCalls(OPENAI, 1)), usage.providers());
+   }
+
+   @Test
    void listsAtMostFiftyCallsButCountsThemAll() {
       IntStream.range(0, 60).forEach(minute -> journal.keep(PAYMENTS, SINCE.plusSeconds(60L * minute), OPENAI));
 
