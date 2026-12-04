@@ -10,16 +10,16 @@ import java.util.SequencedMap;
 
 /**
  * Finds the journeys a team's traffic correlates (E3.1, §14 H9), pure and
- * deterministic. Of at most {@value #MOST_CALLS} calls, in the order they were
- * kept, each one that matches an operation of the contract belongs to the
- * session of its correlation header's value, else, when the rule falls back, of
- * its trace id; a call with neither is counted {@code uncorrelated}. At most
- * {@value #MOST_SESSIONS} sessions (the others counted {@code session});
- * consecutive calls of one operation are one step; a session of one step is no
- * journey ({@code single}). The sessions that start with the same operation are
- * one journey: the sequence most of them follow is proposed, the first observed
- * on a tie, the others are its variants, at most {@value #MOST_VARIANTS} (the
- * others counted {@code variant}).
+ * deterministic. Of the {@value #MOST_CALLS} most recent calls, in the order
+ * they were kept, each one that matches an operation of the contract belongs to
+ * the session of its correlation header's value, else, when the rule falls
+ * back, of its trace id; a call with neither is counted {@code uncorrelated}.
+ * At most {@value #MOST_SESSIONS} sessions (the others counted
+ * {@code session}); consecutive calls of one operation are one step; a session
+ * of one step is no journey ({@code single}). The sessions that start with the
+ * same operation are one journey: the sequence most of them follow is proposed,
+ * the first observed on a tie, the others are its variants, at most
+ * {@value #MOST_VARIANTS} (the others counted {@code variant}).
  */
 public final class JourneyFinder {
    static final int MOST_CALLS = 10_000;
@@ -31,8 +31,8 @@ public final class JourneyFinder {
       OperationTemplates templates = new OperationTemplates(
             operations.operations().stream().map(WorkflowOperation::key).toList());
       Sessions sessions = new Sessions(rule);
-      calls.stream().limit(MOST_CALLS).forEach(call -> templates.match(call.target(), NO_DECISION)
-            .ifPresent(match -> sessions.add(call.marks(), match.operation())));
+      calls.stream().skip(Math.max(0, calls.size() - MOST_CALLS)).forEach(call -> templates
+            .match(call.target(), NO_DECISION).ifPresent(match -> sessions.add(call.marks(), match.operation())));
       SequencedMap<OperationKey, Tallies> journeys = new LinkedHashMap<>();
       List<Session> journeySessions = sessions.all().stream().filter(Session::journey).toList();
       journeySessions.forEach(

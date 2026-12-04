@@ -133,7 +133,7 @@ class JourneyFinderTest {
    }
 
    @Test
-   void atMostAThousandSessionsAndTenThousandCallsAreRead() {
+   void atMostAThousandSessionsAndTheTenThousandMostRecentCallsAreRead() {
       IntStream.range(0, JourneyFinder.MOST_SESSIONS + 2).forEach(index -> call("h", index, "POST /orders"));
       call("h", 0, "GET /orders/{id}");
       call("h", JourneyFinder.MOST_SESSIONS + 1, "GET /orders/{id}");
@@ -143,8 +143,8 @@ class JourneyFinderTest {
       assertEquals(Map.of("single", JourneyFinder.MOST_SESSIONS - 1, "session", 3), counts(journeys));
 
       calls.clear();
-      IntStream.range(0, JourneyFinder.MOST_CALLS).forEach(index -> call("h", 1, "POST /orders"));
       call("h", 1, "GET /orders/{id}");
+      IntStream.range(0, JourneyFinder.MOST_CALLS).forEach(index -> call("h", 1, "POST /orders"));
       assertEquals(List.of(new WorkflowOmission("single", 1)),
             finder.find(operations(), FALLBACK, calls).omissions().omissions());
    }
