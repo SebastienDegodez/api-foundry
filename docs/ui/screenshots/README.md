@@ -98,3 +98,22 @@ reads of one class, one candidate « 2 calls »).
 Side by side with the mock-up: `v2-compare-review-traffic.png`, `docs/ui/Review.png` zones 2 and 3 →
 `v2-review-traffic-outside-contract-light.png` (zone 2: the technique filter « Observed traffic 3 »; zone 3: technique
 and algorithm, *Traced from* the calls, decision).
+
+## Unstable and masked fields, in the Microcks v2 shell
+
+Recorded from a local-only browser run against Foundry (a Quarkus test with the shared Microcks container, not
+committed): `payments-team`'s Collector exported 40 reads of payment `P-1` of Payments API 1.0, whose `createdAt` and
+`requestId` change at every call and whose payer's `email`, `iban` and `holder` arrive masked (`***`, `REDACTED`). The
+`/api/*` JSON answers Foundry gave to that browser are replayed as they were received, nothing in them edited; the
+English and French screens each replay the run in their language, which opened its own proposal, so the French
+*Review* tab counts the pending item of the English run (1). The same rules are asserted by
+`UnstableAndMaskedFieldsMicrocksIT`, which also imports the examples file in a real Microcks and reads the mock twice.
+
+| Screen | Shows |
+| --- | --- |
+| `v2-review-traffic-unstable-masked` | Review of the single candidate (« 40 calls »), origins *dictionary*, *generator* and *Microcks expression*. Preview: `createdAt` is `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `requestId` `{{ uuid() }}`, `status` stays `PAID`, `email` is an `example.com` address (`generators.format v1`), `iban` comes from the team dictionary `iban-fr.csv`, `holder` stays `***`. *Why this example* groups the fields by origin and flags « holder: masked by the sender, no format or dictionary to replace it: to complete ». |
+| `v2-review-traffic-unstable-masked-fr` | The same review in French (« expression Microcks », « holder: masqué par l'émetteur… : à compléter »). |
+
+Side by side with the mock-up: `v2-compare-review-traffic-unstable-masked.png`, `docs/ui/Review.png` zones 4 and 5 →
+`v2-review-traffic-unstable-masked-light.png` (zone 4: the preview with the expressions in place; zone 5: *Why this
+example* with the origin of each value and the field to complete).

@@ -19,7 +19,7 @@ final class TrafficDeduplication {
       CaseReading reading = contract.operation(match.operation())
             .map(operation -> operation.observedFields(call.status())).orElseGet(ObservedFields::none)
             .read(match.operation(), call.responseShape(), call.values(match));
-      cases.count(reading.key(), name -> call.candidate(match, name, reading.outside()));
+      cases.count(reading, name -> call.candidate(match, name, reading.outside()));
    }
 
    ObservedCases cases() {

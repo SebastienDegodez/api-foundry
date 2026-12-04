@@ -26,7 +26,7 @@ import java.util.Set;
  * traffic settings and the clock. The OTLP reception that fills the real log is
  * proven by the traffic reception tests.
  */
-final class InMemoryObservedCalls implements ExchangeLog, TeamTrafficSettings, TrafficClock {
+public final class InMemoryObservedCalls implements ExchangeLog, TeamTrafficSettings, TrafficClock {
    private static final Instant NOW = Instant.parse("2026-12-04T09:30:00Z");
    private static final String JSON = "application/json";
 
@@ -36,7 +36,7 @@ final class InMemoryObservedCalls implements ExchangeLog, TeamTrafficSettings, T
     * The team space received {@code times} times the call {@code GET /pastry/Chou}
     * answered {@code status}, with these bodies (blank: none), in JSON.
     */
-   void receive(TeamSpaceId teamSpaceId, int times, String request, int status, String requestBody,
+   public void receive(TeamSpaceId teamSpaceId, int times, String request, int status, String requestBody,
          String responseBody) {
       Span span = serverSpan(request, status, requestBody, responseBody);
       List<Span> spans = java.util.stream.IntStream.range(0, times).mapToObj(index -> span).toList();

@@ -64,6 +64,11 @@ describe('the Review screen', () => {
     expect(originKinds(item('GET /a', 'n', 'nominal', 'pending', ['unknown', 'gherkin']))).toEqual(['gherkin', 'unknown']);
   });
 
+  it('lists the Microcks expressions of a traffic item after the value sources and before what a person corrected', () => {
+    expect(originKinds(item('GET /a', 'traffic-1', 'traffic', 'pending', ['reviewer', 'expression', 'generator'])))
+      .toEqual(['generator', 'expression', 'reviewer']);
+  });
+
   it('names the class of an item by the values its technique set and a status that is not a success', () => {
     const boundary = { values: [{ path: 'request.body.price', value: '0.01', kind: 'technique' },
       { path: 'request.body.name', value: '"Eclair"', kind: 'dictionary' }] };

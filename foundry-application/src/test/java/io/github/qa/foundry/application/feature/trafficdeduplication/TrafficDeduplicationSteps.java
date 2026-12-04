@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.trafficdeduplication;
 
+import io.github.qa.foundry.application.feature.SeededDrawSource;
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.cucumber.datatable.DataTable;
@@ -88,7 +91,8 @@ public class TrafficDeduplicationSteps {
                contracts, contracts),
          contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic), new NoPathDecisions());
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
-         trafficCandidates, (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save));
+         trafficCandidates, (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save),
+         new RetrieveGenerationSettingsHandler(new InMemoryTeamFolder()), new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
    private ProposalReview proposal;

@@ -18,6 +18,7 @@ The detailed behaviour lives in one folder per feature:
 | [Team audit rules](team-audit-rules/README.md) | `RetrieveAuditRuleChoices` (from Contract governance) | `AuditRuleChoices` (version, sets, levels of `.foundry/rules/audit.yaml`) | E1.18, FR-118 |
 | [API ownership](api-ownership/README.md) | `IdentifyRepositoryOwner` (from Test design), gateway `InstanceBindings` | `ApiOwner` (shared kernel: the owner teams, none for a common API) | §11 Isolation, E5.6 |
 | [Path patterns](path-patterns/README.md) | `RetrieveTeamDictionaries` (from Test design) | `DictionaryValues` (name, field, values) | E2.8 |
+| [Unstable and masked fields](unstable-and-masked-fields/README.md) | `RetrieveGenerationSettings` (from Test design, only when a traffic candidate holds a masked value) | `GenerationSettings` (seed, examples mode, language, dictionaries) | E2.15, E1.7 |
 | [Team folder editing](team-folder-editing/README.md) | `RetrieveTeamFolder`, `ReviseTeamFolder` (from Proposal and decision) | `TeamFolderOverview`, `TeamFolderRevision` | E5.3, §10, §11 Isolation |
 
 Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`, `DictionaryNotFound`, `DictionaryLineEmpty`, `ConfidenceThresholdInvalid`, and for the first launch `TeamSpaceConfiguredInRepository`, `DeliveryChannelNotSupported`, `MicrocksAddressInvalid`, `ContractFilePatternInvalid`, `RepositoryNotReached`; none changes state or raises an event.

@@ -1,7 +1,9 @@
 package io.github.qa.foundry.application.teamcontext.api;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
+import java.util.Optional;
 
 /**
  * Handles {@link RetrieveGenerationSettings} from the team space's own folder:
@@ -17,9 +19,21 @@ public final class RetrieveGenerationSettingsHandler {
    }
 
    public GenerationSettings handle(RetrieveGenerationSettings query) {
+      return settings(query, teamFolder.configuration(query.teamSpaceId()).generationSeed());
+   }
+
+   /**
+    * The same settings when the team space has a seed, none otherwise: for a use
+    * case that goes on without drawing, such as keeping a masked value to complete
+    * (E2.15).
+    */
+   public Optional<GenerationSettings> handleIfSeeded(RetrieveGenerationSettings query) {
+      return teamFolder.configuration(query.teamSpaceId()).seed().map(seed -> settings(query, seed));
+   }
+
+   private GenerationSettings settings(RetrieveGenerationSettings query, Seed seed) {
       TeamConfiguration configuration = teamFolder.configuration(query.teamSpaceId());
-      return new GenerationSettings(configuration.generationSeed(), configuration.examples(),
-            configuration.pullRequestLanguage().code(),
+      return new GenerationSettings(seed, configuration.examples(), configuration.pullRequestLanguage().code(),
             teamFolder.readDictionaries(query.teamSpaceId()).stream()
                   .map(dictionary -> new DictionaryValues(dictionary.name().value(), dictionary.field(),
                         dictionary.values()))

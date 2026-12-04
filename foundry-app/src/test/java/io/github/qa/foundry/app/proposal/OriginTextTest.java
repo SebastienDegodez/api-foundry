@@ -17,7 +17,8 @@ class OriginTextTest {
          "gherkin features/pastry.feature#commander|scénario features/pastry.feature#commander|scenario features/pastry.feature#commander",
          "generators.format v1|générateur generators.format v1|generator generators.format v1",
          "technique boundary.values v1|fixé par la technique boundary.values v1|set by technique boundary.values v1",
-         "dispatch key|clé de dispatch Microcks|Microcks dispatch key"})
+         "dispatch key|clé de dispatch Microcks|Microcks dispatch key",
+         "microcks expression|expression Microcks, évaluée à chaque fois que Microcks sert l'exemple|Microcks expression, evaluated each time Microcks serves the example"})
    void eachOriginReadsInTheChosenLanguage(String origin, String french, String english) {
       assertEquals(french, OriginText.of(origin, Language.FRENCH));
       assertEquals(english, OriginText.of(origin, Language.ENGLISH));

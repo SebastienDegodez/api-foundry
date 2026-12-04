@@ -2,7 +2,6 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
-import java.util.stream.IntStream;
 
 /**
  * The scalar fields a contract declares for an operation and one response
@@ -22,13 +21,11 @@ final class ObservedFields {
 
    /**
     * The class of a call of that operation and response shape: one partition per
-    * field, and a note {@code OutsideContract} per field outside the contract.
+    * field, and the value it gave each field, whose notes {@code OutsideContract}
+    * its candidate carries.
     */
    CaseReading read(OperationKey operation, ResponseShape response, ObservedValues values) {
-      List<FieldPartition> partitions = fields.stream().map(field -> field.partitionIn(values)).toList();
-      List<ValueNote> outside = IntStream.range(0, fields.size()).filter(index -> partitions.get(index).isOutside())
-            .mapToObj(index -> fields.get(index).outsideNote()).toList();
-      return new CaseReading(new CaseKey(operation, new CaseSignature(response, new FieldPartitions(partitions))),
-            new ValueTraces(List.of(), outside));
+      FieldReadings readings = new FieldReadings(fields.stream().map(field -> field.readIn(values)).toList());
+      return new CaseReading(new CaseKey(operation, new CaseSignature(response, readings.partitions())), readings);
    }
 }
