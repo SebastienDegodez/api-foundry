@@ -128,7 +128,12 @@
     }
   }
 
+  // Each kind is a card holding a radio named by its title, never a <label>:
+  // the card's words (« contract ») must not label the fields below.
   async function chooseKind(chosen) {
+    if (kind === chosen && (chosen !== 'traffic-contract' || flowsRead)) {
+      return;
+    }
     kind = chosen;
     if (kind !== 'traffic-contract' || flowsRead) {
       return;
@@ -165,26 +170,28 @@
   </header>
 
   <div class="kinds" role="radiogroup" aria-labelledby="generate-heading">
-    <label class="kind" class:selected={kind === 'contract-examples'}>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="kind" class:selected={kind === 'contract-examples'} onclick={() => chooseKind('contract-examples')}>
       <span class="kind-name">
-        <input type="radio" name="kind" value="contract-examples" checked={kind === 'contract-examples'}
-          aria-labelledby="kind-contract-examples" onchange={() => chooseKind('contract-examples')}>
-        <span id="kind-contract-examples">{label('ui.generate.contractExamples')}</span>
+        <input type="radio" name="kind" value="contract-examples" checked={kind === 'contract-examples'} title={label('ui.generate.contractExamples')}
+          onchange={() => chooseKind('contract-examples')}>
+        <span>{label('ui.generate.contractExamples')}</span>
       </span>
       <span class="line"><strong>{label('ui.generate.from')}</strong> {label('ui.generate.contractExamples.from')}</span>
       <span class="line"><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.contractExamples.gives')}</span>
       <span class="chip">{label('ui.generate.noAi')}</span>
-    </label>
-    <label class="kind" class:selected={kind === 'traffic-contract'}>
+    </div>
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="kind" class:selected={kind === 'traffic-contract'} onclick={() => chooseKind('traffic-contract')}>
       <span class="kind-name">
-        <input type="radio" name="kind" value="traffic-contract" checked={kind === 'traffic-contract'}
-          aria-labelledby="kind-traffic-contract" onchange={() => chooseKind('traffic-contract')}>
-        <span id="kind-traffic-contract">{label('ui.generate.trafficContract')}</span>
+        <input type="radio" name="kind" value="traffic-contract" checked={kind === 'traffic-contract'} title={label('ui.generate.trafficContract')}
+          onchange={() => chooseKind('traffic-contract')}>
+        <span>{label('ui.generate.trafficContract')}</span>
       </span>
       <span class="line"><strong>{label('ui.generate.from')}</strong> {label('ui.generate.trafficContract.from')}</span>
       <span class="line"><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.trafficContract.gives')}</span>
       <span class="chip">{label('ui.generate.noAi')}</span>
-    </label>
+    </div>
   </div>
 
   <section class="card later-zone">
