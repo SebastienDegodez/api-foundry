@@ -26,7 +26,9 @@ final class FoundDivergences {
       if (listed.containsKey(key) || listed.size() < MOST_LISTED) {
          listed.computeIfAbsent(key, found -> new DivergenceTally(finding.detail().declared())).add(finding.detail(),
                trace);
-      } else if (unlisted.size() < MOST_COUNTED) {
+         return;
+      }
+      if (unlisted.size() < MOST_COUNTED) {
          unlisted.add(key);
       }
    }
