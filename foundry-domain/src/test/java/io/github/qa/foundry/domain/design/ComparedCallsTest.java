@@ -197,12 +197,11 @@ class ComparedCallsTest {
 
    @Test
    void aNameThatReadsAsAValueIsCountedNeverListed() {
-      OperationTally tally = operation(
-            compare(call("POST", "/shops/1/orders", "sk_test_abc=1&debug=1",
-                  "{\"customer\":{\"id\":\"C\",\"email\":\"e\"},\"9f86d081884c7d659a2feaa0c55ad015\":1,"
-                        + "\"3f2504e0-4f89-11d3-9a0c-0305e82c3301\":1,\"4111111111111111\":1,"
-                        + "\"aB3dE5gH7jK9mN1pQ3sT5vX7z\":1}",
-                  201, ANSWER)));
+      OperationTally tally = operation(compare(call("POST", "/shops/1/orders", "sk_test_abc=1&debug=1",
+            "{\"customer\":{\"id\":\"C\",\"email\":\"e\"},\"9f86d081884c7d659a2feaa0c55ad015\":1,"
+                  + "\"3f2504e0-4f89-11d3-9a0c-0305e82c3301\":1,\"4111111111111111\":1,"
+                  + "\"aB3dE5gH7jK9mN1pQ3sT5vX7z\":1}",
+            201, ANSWER)));
 
       assertEquals(List.of(List.of("debug"), 5),
             List.of(tally.divergences().stream().map(divergence -> divergence.key().place().field().path()).toList(),
