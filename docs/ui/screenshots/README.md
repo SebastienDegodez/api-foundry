@@ -5,6 +5,11 @@ standalone, its own page. The `v2-` PNGs show the web component `<microcks-found
 Microcks v2 shell, in its light and dark themes (1440 px wide, device scale factor 1, full page). They replay the
 `/api/*` responses Foundry gave during the journey ITs, so their data is the data those tests assert.
 
+Note: the `v2-` captures predate Foundry's inherited mode. The « Language » select they show inside Microcks no
+longer appears there: inside Microcks, Foundry takes Microcks' language (`<html lang>`) and theme and offers no
+language or colour choice; only Foundry's own page offers both ([Foundry inside Microcks](../../domain/event-model/microcks-integration/README.md#host-contract)).
+The `foundry-module-*` PNGs show the Microcks 1.x shell, which Foundry's documentation no longer puts forward.
+
 ## HAR import (Sources, zone 3), in the Microcks v2 shell
 
 The journey `HarImportJourneyIT` drives the same screen in Foundry's own page. The `v2-` screens replay `/api/*`

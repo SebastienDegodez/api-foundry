@@ -1,6 +1,6 @@
 # Foundry inside Microcks
 
-The web component `<microcks-foundry>` opens from the navigation of Microcks, inside Microcks' page: it works with the session the person already has in Microcks, follows Microcks' theme, Paper or Deep Ink, and speaks the language the person chose for Foundry, whatever Microcks speaks (E5.6 = FR-506, §11 Langues = NFR-008, PO answers H11 and H12 of 2026-11-15).
+The web component `<microcks-foundry>` opens from the navigation of Microcks, inside Microcks' page: it works with the session the person already has in Microcks, follows Microcks' theme, Paper or Deep Ink, and speaks Microcks' language (E5.6 = FR-506, §11 Langues = NFR-008, PO answer H12 of 2026-11-15). Standalone, with no Microcks around it, the element offers its own language and colour choices; inside Microcks it inherits both and offers neither (PO decision of 2026-12-04, which replaces the answer H11 of 2026-11-15 « the person's preference, even inside Microcks »; PRD §14 still states H11 until its owner updates it).
 
 Contexts: Proposal and decision gains one query, `SummarizeOpenProposals` (what waits for a decision over every proposal of a team space not yet approved), and its repository reads every proposal of a team space (`ProposalRepository.allIn`, P-I4). The rest belongs to the entry point `foundry-app` (the web component, its Microcks extension and the HTTP resources), which reads what existing queries answer: `RetrieveTeamSettings` ([team space](../team-space/README.md)), `ListDecisions` ([decision journal](../decision-journal/README.md)), `ListImportedApis` ([contracts imported in Microcks](../microcks-contracts/README.md)), `RetrieveProposal` and `DownloadExamplesArchive` ([proposal review](../proposal-review/README.md)). PRD: E5.6, §11 Langues, §19 Vue d'ensemble (intégrée à Microcks). Tested against Microcks 1.16.0 (uber JVM image) and Keycloak 26.2.5.
 
@@ -10,11 +10,12 @@ timeline
   section Host (Microcks)
     Navigation entry : mounts the element with Foundry's address
     Session : keycloak-js, the person's access token
-    Theme : body.dark (Deep Ink) or none (Paper)
+    Theme : body.dark or data-theme dark (Deep Ink), else Paper
+    Language : html lang
   section Element
     Bearer token on every call : no login of its own
     Theme tokens : --foundry-* custom properties
-    Language : the person's choice, never the host's
+    Language : the host's, no language or colour picker
   section Read Model
     Overview : zones 1 to 9 of §19
 ```
@@ -28,9 +29,10 @@ What a host page gives the element, and what the element takes from it. Microcks
 | Address of Foundry | attribute `base` (`https://foundry.example.com`) | prefixes every call with it |
 | Host | attribute `host="microcks"`, as the mock-up writes the element | opens on the overview; reads Microcks' session |
 | Session (PRD H12) | property `session`: a function answering the person's access token (a promise of it is fine); without it and with `host="microcks"`, Microcks' keycloak-js instance `window.keycloak` | sends `Authorization: Bearer <token>` on every call, after `updateToken` when the host offers it; never redirects to a login page. Without either (stand-alone), the browser's own Foundry session cookie |
-| Theme (E5.6) | class `dark` on an ancestor (Microcks' `body.dark`) or `data-theme="deep-ink"` on `<html>` | adopts its theme sheet (`theme/foundry-theme.css`, inlined in the module, never a file of its own) into the host document: `--foundry-*` custom properties only, Paper by default, Deep Ink under either marker; its shadow styles read only these properties, so a switch repaints at once, without reload |
+| Theme (E5.6) | Microcks v2: `data-theme="dark"` or `data-theme="light"` on `<html>` (key `microcks-theme`); Microcks 1.x: class `dark` on `body` | adopts its theme sheet (`theme/foundry-theme.css`, inlined in the module, never a file of its own) into the host document: `--foundry-*` custom properties only, Paper by default, Deep Ink under `<html data-theme="dark">` (drawn on Microcks v2's own surfaces `--surface`, `--border`, `--text`…) or `.dark`; its shadow styles read only these properties, so a switch repaints at once, without reload |
 | Downloads | nothing | inside a host, a download link (archive) is fetched with the bearer token and saved from a Blob under the name of `Content-Disposition`: the person neither leaves the host nor signs in again |
-| Language (NFR-008, H11) | nothing: the host's `<html lang>` is ignored | the person's choice (`localStorage['foundry.language']`), else the browser's preferred language; sets `lang` on the element only |
+| Language (NFR-008, PO 2026-12-04) | its page's `<html lang>` (Microcks v2 has no language setting of its own: `<html lang="en">`) | speaks that language, else the browser's preferred one; follows a change of `<html lang>` without reload; sets `lang` on the element only; offers no language choice, and a choice made standalone is ignored |
+| Colour choice (E5.6, PO 2026-12-04) | its theme (above) | offers no colour choice; a choice made standalone is ignored |
 
 Foundry's side of the contract:
 
@@ -83,27 +85,41 @@ Trigger: the person switches Microcks between light and dark.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Host event | class `dark` added to or removed from Microcks' `body` | — |
+| Trigger | Host event | Microcks v2's `<html data-theme>` switched between `light` and `dark` (Microcks 1.x: class `dark` on `body`) | — |
 | State change | — | none: CSS custom properties `--foundry-*` change by inheritance | — |
 | Outcome | Display | Paper or Deep Ink | `--foundry-page`, `--foundry-surface`, `--foundry-ink`, `--foundry-muted`, `--foundry-line`, `--foundry-primary`… |
 
-Rule: Deep Ink applies under `.dark` or `:root[data-theme="deep-ink"]`, Paper otherwise. The element defines no colour of its own outside these properties, and its fallbacks are the Paper values.
+Rule: inside Microcks, Deep Ink applies under Microcks v2's `<html data-theme="dark">` or Microcks 1.x's `body.dark`, Paper under `data-theme="light"` or no marker. Standalone, Foundry's own page sets `<html data-theme="deep-ink">` (or `paper`), never read from a host. The element defines no colour of its own outside these properties, and its fallbacks are the Paper values.
 
 Observed: the element's background and text colours are Deep Ink's less than 1 s after the switch, with no navigation.
 
-## Speak the person's language
+## Speak the host's language
 
-Trigger: the element is mounted, or the person picks a language in it.
+Trigger: the element is mounted inside Microcks, or Microcks' page changes its `<html lang>`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `GET /api/messages` | `Accept-Language`: the person's choice |
-| State change | — | the choice is remembered in the browser (`foundry.language`) | — |
+| Trigger | Query | `GET /api/messages` | `Accept-Language`: the host page's `lang`, else the browser's preferred language |
+| State change | — | none | — |
 | Outcome | Read Model | `UiMessages` | `Language`, `Messages` |
 
-Rule: the person's choice, else the browser's preferred language, resolved by the shared kernel's `Language` (French or English, English otherwise). The host's language is never read.
+Rule: the host page's language, else the browser's, resolved by the shared kernel's `Language` (French or English, English otherwise). Inside Microcks the element shows neither the language nor the colour choice; what the person chose standalone (`foundry.language`, `foundry.theme`) is not read.
 
-Observed: Microcks' `<html lang="en">` stays `en`; the element's `lang` is `fr` and its labels are French.
+Observed: Microcks' page with `<html lang="fr">`: the element's `lang` is `fr`, its labels are French, `#language` and `#theme` are absent; `<html lang>` back to `en`: English labels, no reload.
+
+## Choose the language and the colours standalone
+
+Trigger: Foundry's own page (`index.html`, no `host`) opens, or the person picks a language or colours in the element.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `GET /api/messages` | `Accept-Language`: the person's choice, else the browser's preferred language |
+| State change | — | each choice is remembered in the browser (`localStorage['foundry.language']`, `localStorage['foundry.theme']`: `paper` or `deep-ink`) | — |
+| Outcome | Display | `UiMessages`; Paper or Deep Ink | `Language`, `Messages`; attribute `theme` on the element, `data-theme` and `lang` on the page |
+
+Rules: the colours are the person's choice, else the system's (`prefers-color-scheme: dark` gives Deep Ink), applied before the first paint by `index.html`. Storage refused or missing (private window, blocked site data): the choice lasts until the page is closed. The element never sets a colour inside a host.
+
+Observed: Paper on a light system; Deep Ink chosen, then French: after a reload both are kept (`#theme` = `deep-ink`, `#language` = `fr`, page background `#263140`); on a dark system and no choice, Deep Ink.
 
 ## The overview
 
@@ -127,4 +143,4 @@ The screen Microcks shows (PRD §19, Vue d'ensemble, mock-up `docs/ui/FoundryMod
 | --- | --- | --- |
 | #63 | AC-01 Accès depuis Microcks (FR-506) | Open Foundry from Microcks, Summarize the open proposals, The overview |
 | #63 | AC-02 Thème suivi (FR-506) | Follow the host theme |
-| #63 | AC-03 Langue de l'utilisateur (NFR-008) | Speak the person's language |
+| #63 | AC-03 Langue (NFR-008), revised by the PO on 2026-12-04 | Speak the host's language, Choose the language and the colours standalone |

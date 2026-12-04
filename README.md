@@ -24,13 +24,16 @@ verdict. Microcks importe les artefacts, simule les API et teste les implémenta
 
 <!-- VIDEO: lien YouTube à ajouter -->
 
-![Foundry ouvert depuis la navigation d'un Microcks réel : en attente de décision, couverture par opération et par technique, livraisons et journal des décisions](docs/ui/screenshots/foundry-module-paper.png)
+![Foundry ouvert depuis la navigation de Microcks v2 (thème Deep Ink) : audit des contrats Order API et Payment API, constats et carte de correction](docs/ui/screenshots/v2-audit-contracts-dark.png)
 
-<sub>Foundry intégré à Microcks (thème Paper), capturé par le parcours `MicrocksModuleJourneyIT` sur un Microcks protégé par Keycloak.</sub>
+<sub>Foundry intégré au shell Microcks v2, thème Deep Ink hérité de Microcks. Les captures `v2-` de cette page précèdent
+le mode intégré actuel : le sélecteur « Language » qu'elles montrent n'apparaît plus dans Microcks, la langue et les
+couleurs viennent de Microcks.</sub>
 
 ## Sommaire
 
 - [Comment ça marche](#comment-ça-marche)
+- [Deux modes : autonome ou intégré à Microcks](#deux-modes--autonome-ou-intégré-à-microcks)
 - [Ce que fait Foundry](#ce-que-fait-foundry)
 - [Principes](#principes)
 - [Démarrer](#démarrer)
@@ -71,6 +74,37 @@ flowchart LR
 
 Rien ne quitte Foundry sans être passé par la revue puis la prévisualisation : la pull request ou le ZIP est la seule
 sortie, et Microcks ne déclenche jamais rien dans Foundry.
+
+## Deux modes : autonome ou intégré à Microcks
+
+Le même web component `<microcks-foundry>` s'ouvre de deux façons.
+
+```mermaid
+flowchart LR
+  subgraph Autonome["Mode autonome : la page de Foundry"]
+    I[index.html] --> E1[microcks-foundry]
+    E1 --> C1[Choix de la langue<br/>EN / FR]
+    E1 --> T1[Choix des couleurs<br/>clair Paper / sombre Deep Ink]
+    C1 --> S[(Navigateur<br/>retient les choix)]
+    T1 --> S
+  end
+  subgraph Integre["Mode intégré : dans Microcks"]
+    M[Microcks<br/>session, thème, langue] -->|hérités| E2["microcks-foundry<br/>host=microcks"]
+  end
+  E1 --> API[API de Foundry]
+  E2 -->|jeton de la session Microcks| API
+```
+
+| | Mode autonome | Intégré à Microcks |
+| --- | --- | --- |
+| Ouverture | la page de Foundry (`/`) | l'entrée « Foundry » de la navigation de Microcks (extension `component/microcks-extension.js`) |
+| Connexion | la connexion OIDC de Foundry | la session déjà ouverte dans Microcks, envoyée en jeton porteur ; aucune connexion de plus |
+| Langue | choisie dans Foundry (EN / FR), sinon celle du navigateur | celle de Microcks (`<html lang>` de sa page), sinon celle du navigateur ; pas de sélecteur |
+| Couleurs | choisies dans Foundry, clair (Paper) ou sombre (Deep Ink), sinon celles du système | le thème de Microcks, clair ou sombre, suivi sans rechargement ; pas de sélecteur |
+| Mémoire des choix | le navigateur retient la langue et les couleurs | rien à retenir : tout vient de Microcks |
+| Premier lancement | un espace sans configuration ouvre son parcours de premier lancement | s'ouvre sur la vue d'ensemble |
+
+Le détail du contrat avec l'hôte est dans [Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract).
 
 ## Ce que fait Foundry
 
@@ -141,8 +175,9 @@ captures viennent de ces parcours ([docs/ui/screenshots](docs/ui/screenshots/REA
 
 ### 5. Une IHM de revue intégrée à Microcks
 
-- **Web component `<microcks-foundry>`** : ouvert depuis la navigation de Microcks avec la session et le thème de
-  l'hôte (Paper ou Deep Ink), ou autonome avec un parcours de premier lancement.
+- **Web component `<microcks-foundry>`** : ouvert depuis la navigation de Microcks avec la session, le thème (Paper ou
+  Deep Ink) et la langue de l'hôte, ou autonome avec son propre choix de langue et de couleurs et un parcours de
+  premier lancement ([deux modes](#deux-modes--autonome-ou-intégré-à-microcks)).
 - **Revue** : accepter, corriger, rejeter chaque exemple ; **éditeur** avec validation du schéma en direct.
 - **Parité IHM / CLI** : chaque action de l'écran de revue a sa commande `foundry review`.
 
@@ -151,8 +186,9 @@ captures viennent de ces parcours ([docs/ui/screenshots](docs/ui/screenshots/REA
 - **Un espace isolé par équipe**, désigné par la revendication `groups` du jeton OIDC, configuré par son dossier
   `.foundry/` (graine, langue des PR, dépôts, dictionnaires, règles d'audit).
 - **Dictionnaires et seuil de confiance** édités dans l'IHM, livrés en pull request, jamais écrits en direct.
-- **Français et anglais** : IHM, CLI, explications et descriptions de PR ; la langue est celle de la personne, celle
-  des PR celle de l'équipe ; les artefacts ne sont jamais traduits.
+- **Français et anglais** : IHM, CLI, explications et descriptions de PR ; la langue de l'IHM est celle que la personne
+  choisit en mode autonome, celle de Microcks une fois intégré ; celle des PR est celle de l'équipe ; les artefacts ne
+  sont jamais traduits.
 
 ## Principes
 

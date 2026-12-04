@@ -6,17 +6,28 @@
   <title>Microcks Foundry</title>
   <link rel="icon" href="data:,">
   <!-- The web component <microcks-foundry> (PRD E5.6), built from src/main/webui. -->
+  <script>
+    // Standalone, the colours the person chose (or the system's) before the first paint.
+    try {
+      var chosen = localStorage.getItem('foundry.theme');
+      document.documentElement.dataset.theme = chosen === 'paper' || chosen === 'deep-ink' ? chosen
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'deep-ink' : 'paper';
+    } catch (unavailable) {}
+  </script>
   <script type="module" src="component/microcks-foundry.js"></script>
   <style>
     body { margin: 0; background: var(--foundry-page, #f5f7fb); }
+    /* Deep Ink from the first paint, before the component's theme sheet arrives. */
+    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #263140); }
   </style>
 </head>
 <body>
   <microcks-foundry></microcks-foundry>
   <script>
-    // Standalone, the page speaks the language its user chose in the component.
-    document.querySelector('microcks-foundry')
-      .addEventListener('languagechange', event => { document.documentElement.lang = event.detail; });
+    // Standalone, the page speaks the language and wears the colours its user chose in the component.
+    const foundry = document.querySelector('microcks-foundry');
+    foundry.addEventListener('languagechange', event => { document.documentElement.lang = event.detail; });
+    foundry.addEventListener('themechange', event => { document.documentElement.dataset.theme = event.detail; });
   </script>
 </body>
 </html>

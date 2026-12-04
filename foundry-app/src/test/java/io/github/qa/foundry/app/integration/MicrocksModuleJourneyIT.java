@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
  * §11 Langues = NFR-008; PRD §19, Vue d'ensemble intégrée à Microcks): Claire
  * signs in to a real Microcks protected by a real Keycloak, opens Foundry from
  * Microcks' navigation and works in it with Microcks' session, Microcks' theme
- * and her own language. One test per acceptance criterion.
+ * and Microcks' language. One test per acceptance criterion.
  */
 @QuarkusTest
 @TestProfile(InMicrocks.class)
@@ -149,27 +149,50 @@ class MicrocksModuleJourneyIT {
       }
    }
 
-   // AC-03 — Langue de l'utilisateur (NFR-008): Microcks en anglais et Claire qui
-   // a choisi le français → Foundry s'affiche en français
+   // AC-03 — Langue (NFR-008; PO 2026-12-04: intégré à Microcks, Foundry hérite
+   // de la langue et du thème de Microcks) → Foundry parle la langue de la page
+   // de Microcks, la suit quand elle change, et n'offre ni choix de langue ni
+   // choix de couleurs
    @Test
-   void AC03_foundryKeepsClairesFrenchInsideAnEnglishMicrocks() {
+   void AC03_foundrySpeaksMicrocksLanguageAndOffersNoChoiceOfItsOwn() {
       try (BrowserContext claires = MicrocksPage.browser(context.browser())) {
          Page page = claires.newPage();
+         page.addInitScript("localStorage.setItem('foundry.language', 'en')");
          MicrocksPage microcks = MicrocksPage.signedIn(page);
-         Locator language = microcks.openFoundry(foundry()).getByLabel("Language");
-         assertThat(language).isVisible();
-         language.selectOption("fr");
-         page.reload();
-         page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
+         page.evaluate("document.documentElement.lang = 'fr'");
 
          Locator foundry = microcks.openFoundry(foundry());
 
          assertThat(foundry.getByRole(AriaRole.HEADING,
                new Locator.GetByRoleOptions().setName("En attente de votre décision"))).isVisible();
          assertThat(foundry).hasAttribute("lang", "fr");
-         assertThat(page.locator("html")).hasAttribute("lang", "en");
+         assertThat(foundry.locator("#language")).hasCount(0);
+         assertThat(foundry.locator("#theme")).hasCount(0);
          assertThat(page.locator(".nav-pf-vertical")).containsText("APIs | Services");
          microcks.screenshot("foundry-module-french");
+
+         // Leaving Foundry removes its element, as the extension does when another
+         // entry opens; coming back mounts a new one: only that one answers the
+         // next change of language.
+         page.evaluate("document.querySelector('microcks-foundry').remove()");
+         assertThat(foundry).hasCount(0);
+         microcks.openFoundry(foundry());
+         assertThat(foundry.getByRole(AriaRole.HEADING,
+               new Locator.GetByRoleOptions().setName("En attente de votre décision"))).isVisible();
+         List<Request> labels = new CopyOnWriteArrayList<>();
+         page.onRequest(request -> {
+            if (request.url().endsWith("/api/messages")) {
+               labels.add(request);
+            }
+         });
+
+         page.evaluate("document.documentElement.lang = 'en'");
+         assertThat(
+               foundry.getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName("Waiting for your decision")))
+               .isVisible();
+         assertThat(foundry).hasAttribute("lang", "en");
+         page.waitForTimeout(500);
+         assertEquals(1, labels.size(), "one element asks for the labels, not one per visit");
       }
    }
 
