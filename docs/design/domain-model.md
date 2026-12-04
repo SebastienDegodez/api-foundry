@@ -228,8 +228,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | --- | --- | --- | --- | --- |
 | `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
-| `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from correlated sequences; each step references an operation and examples; identifiers consistent across steps (from Gherkin scenarios decided: `ComposeScenarioWorkflows`, previewed and downloaded without a proposal, [design.md](../architecture/design.md)) | E3.1–E3.4 |
-| `DesignStateTransitions` | QA | `Proposal` | One example per state, one workflow per transition path | E3.5 |
+| `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from correlated sequences; each step references an operation and examples; identifiers consistent across steps (from Gherkin scenarios decided: `ComposeScenarioWorkflows`, previewed and downloaded without a proposal, [design.md](../architecture/design.md); one per path of state transitions decided: `LifecycleComposer`, [resource lifecycle](../domain/event-model/resource-lifecycle/README.md)) | E3.1–E3.5 |
 | `AlignExamplesWithWorkflow` | QA | `Proposal` | Consistent examples for each step of an existing Arazzo | E3.8 |
 
 ### Contract governance
@@ -301,7 +300,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `ListPendingDecisions` | All | Items awaiting a decision in the space | Projection | E1.13, E5.1 |
 | `GetDecisionJournal` | All, audit | Beyond the human decisions `ListDecisions` returns, corrections included ([proposal.md](../architecture/proposal.md) § Decision journal): automatic decisions, AI calls | Append-only log | E1.13, E4.3, §11 |
 | `GetCoverageReport` | QA | Coverage by technique for the UI (the CLI's coverage per operation and its exit code are decided by story #31: `ReportOperationCoverage` and `CheckDelivery`, [proposal.md](../architecture/proposal.md)) | Projection for the UI | E5.2 |
-| `GetTransitionCoverage` | QA | Covered transitions over possible transitions | Computed | E3.5 |
 | `GetDelivery` | QA | PR, branch, or ZIP | Repository | E1.5 |
 | `GetTeamContext` | QA | Algorithms and versions, dictionaries, memory, skills | Snapshot, catalog, repository | E4.1, E4.2, E5.3 |
 | `GetTeamSpace` | Platform, team | Settings | Repository | E4.5 |
