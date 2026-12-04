@@ -21,8 +21,10 @@ The values never hold a secret: they name existing Secrets, whose keys the pod m
 |---|---|---|
 | `oidc.authServerUrl` | (required) | Issuer URL of the OIDC provider, reachable from the pods. Its tokens carry a `groups` claim listing the caller's team spaces. |
 | `oidc.clientId` | `microcks-foundry` | Client id of Foundry at the provider. |
+| `oidc.audience` | `microcks-foundry` | Audience every bearer token must name in its `aud` claim; a token issued for another client of the realm gets `401`. See [the default audience](#the-default-oidc-audience). |
 | `oidc.existingSecret` | `""` | Secret holding the client secret; empty: a public client. |
 | `oidc.clientSecretKey` | `client-secret` | Key of that Secret. |
+| `hostOrigins` | `[]` | Integrated in Microcks (E5.6): the exact origins of the pages that load the web component and call Foundry with the person's bearer token, for instance `[https://microcks.example.com]`. Scheme, host and optional port only: no `*`, no path, no regular expression (the schema refuses them). Empty: no other origin may call Foundry. |
 | `decisions.volume` | `{}` | Volume source of the decision journal directory (one `<team space>/decisions.jsonl` file each), mounted writable and shared by every replica, for instance a ReadWriteMany `persistentVolumeClaim: {claimName: foundry-decisions}`. Required when `replicaCount` > 1 (the chart refuses to render otherwise); empty with one replica: an `emptyDir`, lost with the pod. |
 | `teamSpaces.volume` | `{}` | Volume source of the team spaces directory (one `<team space>/.foundry/` folder each), mounted writable (a first launch records its choices there, E5.6), for instance `persistentVolumeClaim: {claimName: foundry-team-spaces}`; empty: an `emptyDir`. |
 | `githubApp.existingSecret` | `""` | Secret holding the GitHub App private key; empty: no key. |
@@ -44,3 +46,18 @@ The OTLP receiver holds at most 16 MiB of exports in flight (`foundry.otlp.http.
 
 Only the probes (`/q/health/*`) answer without a token: an anonymous browser is sent to the provider's sign-in, an
 API call needs a bearer token.
+
+## The default OIDC audience
+
+Foundry accepts a bearer token only when its `aud` claim names `oidc.audience`, `microcks-foundry` by default. Keycloak does not put a client's id in the `aud` of the tokens it issues to that client, so:
+
+- **Stand-alone**, add an *Audience* mapper to Foundry's own client (included client audience `microcks-foundry`), or set `oidc.audience` to an audience the provider already writes.
+- **Integrated in Microcks**, the person's token comes from Microcks' UI client (`microcks-app-js`): add the *Audience* mapper to that client, so its access tokens name `microcks-foundry`, and set `hostOrigins` to Microcks' origin:
+
+```shell
+helm upgrade foundry foundry-app/src/main/helm/foundry --namespace foundry --reuse-values \
+  --set oidc.authServerUrl=https://sso.example.com/realms/microcks \
+  --set 'hostOrigins={https://microcks.example.com}'
+```
+
+Without the mapper, every API call answers `401` although the person is signed in.

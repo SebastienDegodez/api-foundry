@@ -15,6 +15,8 @@ The chart never creates a `Secret` and its values hold no secret: they name an e
 
 `oidc.authServerUrl` is required: Foundry does not start without its OIDC provider, and the chart refuses to render without it. Every path but the probes and the static `/component/*` needs an identity: an anonymous browser is sent to the provider's sign-in, an API call carries a bearer token whose `groups` claim lists the caller's team spaces ([team spaces and identity](context-map.md#team-spaces-and-identity)). Behind the ingress, Foundry trusts the `X-Forwarded-*` headers so that the sign-in redirect keeps the browser's scheme.
 
+A bearer token is accepted only when its `aud` claim names `oidc.audience` (`microcks-foundry` by default), so that a token issued for another client of the same realm is refused. The provider must therefore write that audience, with an *Audience* mapper on the client that signs the person in: Foundry's own client stand-alone, Microcks' UI client when integrated ([Microcks integration](../domain/event-model/microcks-integration/README.md)). Integrated, `hostOrigins` lists Microcks' exact origin: Foundry answers cross-origin calls from it alone, without credentials (a bearer token, never a cookie); empty, no other origin may call Foundry.
+
 ## Storage
 
 - **Team spaces.** `teamSpaces.volume` is mounted read-only as `foundry.team-spaces.directory` (for instance a `PersistentVolumeClaim`). Empty, an `emptyDir` leaves every team space without settings or dictionaries. Foundry never writes there: a change to a team folder leaves as a pull request a person opens (E5.3).

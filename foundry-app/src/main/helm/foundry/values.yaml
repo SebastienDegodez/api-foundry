@@ -98,11 +98,21 @@ oidc:
   # https://sso.example.com/realms/foundry. Required: Foundry does not start without it.
   authServerUrl: ""
   clientId: microcks-foundry
+  # Audience every bearer token must name in its `aud` claim (E5.6): a token issued
+  # for another client of the realm is refused (401). Integrated in Microcks, the
+  # realm adds it to the tokens of Microcks' UI client with an Audience mapper.
+  audience: microcks-foundry
   # Name of the existing Secret holding the client secret, mounted as a file.
   # Empty: a public client, without secret.
   existingSecret: ""
   # Key of the Secret holding the client secret.
   clientSecretKey: client-secret
+
+# Integrated in Microcks (E5.6): the exact origins of the pages that load the web
+# component and call Foundry with the person's bearer token, for instance
+# [https://microcks.example.com]. No `*`, no path, no regular expression. Empty:
+# no other origin may call Foundry.
+hostOrigins: []
 
 # Team spaces: one folder per team space, each with its .foundry/ folder (settings
 # and dictionaries), mounted writable: a stand-alone team space's first launch
