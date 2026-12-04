@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.Exchange;
+import io.github.qa.foundry.domain.traffic.Flow;
 import io.github.qa.foundry.domain.traffic.ExchangeRequest;
 import io.github.qa.foundry.domain.traffic.ExchangeResponse;
 import io.github.qa.foundry.domain.traffic.Exchanges;
@@ -54,6 +55,15 @@ class InMemoryExchangeLogTest {
       assertEquals(557, InMemoryExchangeLog.characters(received(NOW, 0, List.of(exchange("{}")))));
       assertEquals(1114, InMemoryExchangeLog.characters(received(NOW, 0, List.of(exchange("{}"), exchange("{}")))));
       assertEquals(0, InMemoryExchangeLog.characters(received(NOW, 0, List.of())));
+   }
+
+   @Test
+   void countsTheServiceAndTheHostOfItsFlow() {
+      Exchange plain = exchange("{}");
+      // + orders-svc + orders.local → 10 + 12
+      Exchange named = new Exchange(Flow.observed(Optional.of("orders-svc"), Optional.of("orders.local")),
+            plain.call());
+      assertEquals(579, InMemoryExchangeLog.characters(received(NOW, 0, List.of(named))));
    }
 
    @Test

@@ -22,7 +22,7 @@ public final class ClassifyCompatibilityHandler {
     * The compatibility of a contract whose shape cannot be read, or would be too
     * large to compare: never a guess, never a refusal of what shows it.
     */
-   static final String UNAVAILABLE = "unavailable";
+   public static final String UNAVAILABLE = "unavailable";
 
    private final ContractShapes shapes;
 

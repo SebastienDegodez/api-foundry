@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.contractaudit;
 
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
@@ -91,16 +93,19 @@ public class ContractAuditSteps {
                new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
          sources, rulesets, sources, sources,
          new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-               new RetrieveDeclaredContractFilesHandler(sources)));
+               new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final ListContractAuditsHandler listContractAudits = new ListContractAuditsHandler(
          new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-               new RetrieveDeclaredContractFilesHandler(sources)));
+               new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final ListAuditRulesHandler listAuditRules = new ListAuditRulesHandler(rulesets);
    private final Map<TeamSpaceId, AuditOverview> runs = new HashMap<>();
    private RuntimeException refusal;
    private final RetrieveContractAuditHandler retrieveContractAudit = new RetrieveContractAuditHandler(
          new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-               new RetrieveDeclaredContractFilesHandler(sources)));
+               new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
 
    private AuditOverview lastRun;
    private Findings firstFindings;

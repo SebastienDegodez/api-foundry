@@ -27,6 +27,7 @@
   import Audit from './screens/Audit.svelte';
   import { AUDITS, auditCount } from './lib/audit.js';
   import Sources from './screens/Sources.svelte';
+  import Divergences from './screens/Divergences.svelte';
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
 
@@ -213,6 +214,8 @@
     </button>
     <button type="button" class="tab" aria-current={screen === 'sources' ? 'page' : undefined}
       onclick={() => (screen = 'sources')}>{label('ui.tab.sources')}</button>
+    <button type="button" class="tab" aria-current={screen === 'divergences' ? 'page' : undefined}
+      onclick={() => (screen = 'divergences')}>{label('ui.tab.divergences')}</button>
     <button type="button" class="tab" aria-current={screen === 'context' ? 'page' : undefined}
       onclick={() => (screen = 'context')}>{label('ui.tab.context')}</button>
   </nav>
@@ -256,6 +259,9 @@
     {#if screen === 'sources'}
       <Sources {api} {label} onOpened={generated} onRefusal={message => (refusal = message)}
         onClear={() => (refusal = '')} />
+    {/if}
+    {#if screen === 'divergences'}
+      <Divergences {api} {label} onRefusal={message => (refusal = message)} />
     {/if}
     {#if screen === 'context'}
       <Context {api} {label} onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />

@@ -4,9 +4,11 @@ import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.application.traffic.port.TrafficClock;
 import io.github.qa.foundry.domain.traffic.Exchange;
+import io.github.qa.foundry.domain.traffic.HostName;
 import io.github.qa.foundry.domain.traffic.HttpMessage;
 import io.github.qa.foundry.domain.traffic.MessageBody;
 import io.github.qa.foundry.domain.traffic.RequestLine;
+import io.github.qa.foundry.domain.traffic.ServiceName;
 import java.util.List;
 
 /**
@@ -37,6 +39,7 @@ public final class ListObservedExchangesHandler {
       HttpMessage response = exchange.response().message();
       return new ObservedExchange(line.method().value(), line.target().path(), line.target().query(),
             exchange.response().status().value(), request.headers().values(), request.body().map(MessageBody::content),
-            response.headers().values(), response.body().map(MessageBody::content));
+            response.headers().values(), response.body().map(MessageBody::content),
+            exchange.flow().service().map(ServiceName::value), exchange.flow().host().map(HostName::value));
    }
 }

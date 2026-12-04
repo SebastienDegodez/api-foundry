@@ -18,10 +18,15 @@ import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.logging.Logger;
+import java.util.logging.LogRecord;
+import java.util.logging.Handler;
+import java.util.ArrayList;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -357,6 +362,59 @@ class FileSystemTeamFolderTest {
 
       assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(PAYMENTS));
       assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(CLAIMS));
+   }
+
+   @Test
+   void sourcesPrimaryMicrocksDesignatesMicrocksAndAnythingElseTheRepository() throws IOException {
+      TeamSpaceId shop = new TeamSpaceId("shop-team");
+      write(PAYMENTS, "config.yaml", "sources:\n  primary: microcks\n");
+      write(CLAIMS, "config.yaml", "sources:\n  primary: gitlab\n");
+      write(shop, "config.yaml", "sources:\n  primary: [microcks]\n");
+
+      assertEquals(List.of(PrimarySource.MICROCKS, PrimarySource.GIT, PrimarySource.GIT, PrimarySource.GIT),
+            List.of(folder().primarySource(PAYMENTS), folder().primarySource(CLAIMS), folder().primarySource(shop),
+                  folder().primarySource(new TeamSpaceId("unknown-team"))));
+   }
+
+   @Test
+   void microcksInAnyCaseIsMicrocksAndAnUnknownValueIsWarnedOnceSanitized() throws IOException {
+      write(PAYMENTS, "config.yaml", "sources:\n  primary: MicroCKS\n");
+      write(CLAIMS, "config.yaml", "sources:\n  primary: \"gitlab\\u001b[31m <script>\"\n");
+      Logger logger = Logger.getLogger(FileSystemTeamFolder.class.getName());
+      List<String> warnings = new ArrayList<>();
+      Handler handler = new Handler() {
+         @Override
+         public void publish(LogRecord record) {
+            warnings.add(record.getLevel() + " " + record.getMessage());
+         }
+
+         @Override
+         public void flush() {
+         }
+
+         @Override
+         public void close() {
+         }
+      };
+      logger.addHandler(handler);
+      try {
+         FileSystemTeamFolder folder = folder();
+         assertEquals(List.of(PrimarySource.MICROCKS, PrimarySource.GIT, PrimarySource.GIT),
+               List.of(folder.primarySource(PAYMENTS), folder.primarySource(CLAIMS), folder.primarySource(CLAIMS)));
+      } finally {
+         logger.removeHandler(handler);
+      }
+      assertEquals(List.of("WARNING The primary source of " + CLAIMS.value()
+            + " is unknown (gitlab31mscript): the repository stays primary"), warnings);
+   }
+
+   @Test
+   void aConfigurationLinkedToAnotherTeamsFileDesignatesNoPrimarySource() throws IOException {
+      write(CLAIMS, "config.yaml", "sources:\n  primary: microcks\n");
+      Path foundry = Files.createDirectories(directory.resolve("payments-team/.foundry"));
+      Files.createSymbolicLink(foundry.resolve("config.yaml"), directory.resolve("claims-team/.foundry/config.yaml"));
+
+      assertEquals(PrimarySource.GIT, folder().primarySource(PAYMENTS));
    }
 
    private FileSystemTeamFolder folder() {

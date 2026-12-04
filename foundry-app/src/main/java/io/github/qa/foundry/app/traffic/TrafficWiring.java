@@ -10,6 +10,11 @@ import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.design.port.PathDecisionJournal;
 import io.github.qa.foundry.application.design.query.ListTrafficCandidatesHandler;
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
+import io.github.qa.foundry.application.design.query.TrafficFlows;
+import io.github.qa.foundry.application.design.query.BindTrafficFlowsHandler;
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTrafficMappingsHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamTrafficMappings;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.DrawSource;
@@ -131,9 +136,23 @@ public class TrafficWiring {
 
    @Produces
    @Singleton
-   TrafficCandidates trafficCandidates(ListTeamContractsHandler teamContracts, ContractReader contractReader,
-         ListObservedExchangesHandler observedExchanges, PathDecisionJournal pathDecisions) {
-      return new TrafficCandidates(teamContracts, contractReader, observedExchanges, pathDecisions);
+   TrafficCandidates trafficCandidates(TrafficFlows flows, ListObservedExchangesHandler observedExchanges,
+         PathDecisionJournal pathDecisions) {
+      return new TrafficCandidates(flows, observedExchanges, pathDecisions);
+   }
+
+   /** The correspondences each team space binds its flows by (E2.4). */
+   @Produces
+   @Singleton
+   TrafficFlows trafficFlows(ListTeamContractsHandler teamContracts, ContractReader contractReader,
+         MicrocksContracts microcks, TeamTrafficMappings mappings) {
+      return new TrafficFlows(teamContracts, contractReader, microcks, new RetrieveTrafficMappingsHandler(mappings));
+   }
+
+   @Produces
+   @Singleton
+   BindTrafficFlowsHandler bindTrafficFlows(TrafficFlows flows, ListObservedExchangesHandler observedExchanges) {
+      return new BindTrafficFlowsHandler(flows, observedExchanges);
    }
 
    @Produces

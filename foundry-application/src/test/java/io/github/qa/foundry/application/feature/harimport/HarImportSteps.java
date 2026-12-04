@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.harimport;
 
+import io.github.qa.foundry.application.design.query.TrafficFlows;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTrafficMappingsHandler;
+import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
@@ -87,7 +90,9 @@ public class HarImportSteps {
          teamSpace -> servedHosts(listServedHosts.handle(new ListServedHosts(teamSpace))), traffic, traffic, traffic);
    private final ListObservedExchangesHandler listObservedExchanges = new ListObservedExchangesHandler(traffic, traffic,
          traffic);
-   private final TrafficCandidates trafficCandidates = new TrafficCandidates(teamContracts, contractReader,
+   private final TrafficCandidates trafficCandidates = new TrafficCandidates(
+         new TrafficFlows(teamContracts, contractReader, contracts,
+               new RetrieveTrafficMappingsHandler(teamSpace -> TrafficMappings.none())),
          listObservedExchanges, new NoPathDecisions());
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
          trafficCandidates, new CandidatesEchoWriter(),

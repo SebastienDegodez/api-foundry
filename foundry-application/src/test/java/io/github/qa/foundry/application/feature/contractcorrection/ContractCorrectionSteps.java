@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.contractcorrection;
 
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
@@ -109,12 +111,15 @@ public class ContractCorrectionSteps {
          new ListTeamContractsHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), sources,
                declaredFiles, new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())), sources,
-         sources, new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-               new RetrieveDeclaredContractFilesHandler(sources)));
+         sources,
+         new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
+               new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(
          new RetrieveContractAuditHandler(
                new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-                     new RetrieveDeclaredContractFilesHandler(sources))),
+                     new RetrieveDeclaredContractFilesHandler(sources),
+                     new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT))),
          new RetrieveTeamContractHandler(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
                sources, declaredFiles, new RepositoryDeclaration(sources), sources),
          sources, sources);

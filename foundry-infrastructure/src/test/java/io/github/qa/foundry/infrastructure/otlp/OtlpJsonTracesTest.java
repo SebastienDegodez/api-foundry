@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.github.qa.foundry.application.traffic.port.TraceEncoding;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
+import io.github.qa.foundry.domain.traffic.BodyAttributes;
 import io.github.qa.foundry.domain.traffic.Span;
+import io.github.qa.foundry.domain.traffic.Spans;
 import io.github.qa.foundry.domain.traffic.SpanAttributes;
 import io.github.qa.foundry.domain.traffic.SpanKind;
 import java.io.ByteArrayInputStream;
@@ -135,6 +137,22 @@ class OtlpJsonTracesTest {
 
       assertEquals(OtlpProtobufTraces.LEAST,
             spans("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[" + spans + "]}]}]}").size());
+   }
+
+   @Test
+   void eachSpanTakesTheServiceNameOfItsResourceWhateverTheOrderOfItsFields() {
+      String span = "{\"kind\":2,\"attributes\":[{\"key\":\"http.request.method\",\"value\":{\"stringValue\":\"GET\"}},"
+            + "{\"key\":\"url.path\",\"value\":{\"stringValue\":\"/orders/A-1\"}},"
+            + "{\"key\":\"http.response.status_code\",\"value\":{\"intValue\":\"200\"}}%s]}";
+      String own = ",{\"key\":\"service.name\",\"value\":{\"stringValue\":\"own-svc\"}}";
+      String resource = "\"resource\":{\"attributes\":[{\"key\":\"host.name\",\"value\":{\"stringValue\":\"n\"}},"
+            + "{\"key\":\"service.name\",\"value\":{\"stringValue\":\"orders-svc\"}}]}";
+      String json = "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[" + span.formatted("") + "," + span.formatted(own)
+            + "]}]," + resource + "},{\"scopeSpans\":[{\"spans\":[" + span.formatted("") + "]}]}]}";
+
+      assertEquals(List.of("orders-svc", "own-svc", "-"),
+            new Spans(spans(json)).receive(BodyAttributes.standard()).exchanges().stream()
+                  .map(exchange -> exchange.flow().service().map(name -> name.value()).orElse("-")).toList());
    }
 
    private List<Span> spans(String json) {

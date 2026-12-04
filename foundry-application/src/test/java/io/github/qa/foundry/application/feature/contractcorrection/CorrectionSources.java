@@ -82,6 +82,7 @@ public final class CorrectionSources
    private final Map<TeamSpaceId, TeamSetup> setups = new HashMap<>();
    private final Map<TeamSpaceId, List<RepositoryScope>> bindings = new HashMap<>();
    private final Map<ApiIdentity, RepositoryName> importers = new HashMap<>();
+   private final Map<ApiIdentity, List<String>> labels = new HashMap<>();
    private final Map<TeamSpaceId, List<RepositoryName>> allowed = new HashMap<>();
    private final Map<String, ContractOutline> outlines = new HashMap<>();
    private final Map<String, String> revisions = new HashMap<>();
@@ -151,8 +152,9 @@ public final class CorrectionSources
 
    @Override
    public List<ImportedApi> importedApis() {
-      return imported.keySet().stream()
-            .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)).stream().toList(), List.of()))
+      return imported
+            .keySet().stream().map(api -> new ImportedApi(api,
+                  Optional.ofNullable(importers.get(api)).stream().toList(), labels.getOrDefault(api, List.of())))
             .toList();
    }
 
@@ -195,8 +197,16 @@ public final class CorrectionSources
       return new BoundRepositories(bindings.getOrDefault(teamSpaceId, List.of()));
    }
 
+   /**
+    * A label of the API, {@code key=value}, as its APIMetadata sets it in
+    * Microcks.
+    */
+   public void label(ApiIdentity api, String label) {
+      labels.computeIfAbsent(api, none -> new ArrayList<>()).add(label);
+   }
+
    /** The API's main artifact is imported into Microcks from this repository. */
-   void importFrom(ApiIdentity api, RepositoryName repository) {
+   public void importFrom(ApiIdentity api, RepositoryName repository) {
       importers.put(api, repository);
    }
 

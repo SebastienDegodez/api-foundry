@@ -16,6 +16,7 @@ import io.github.qa.foundry.domain.contract.PropertyNames;
 import io.github.qa.foundry.domain.contract.Ruleset;
 import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -23,8 +24,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The part of each source among the sources of its API (E2.4), by the API's
- * name whatever its version: the team's repository is primary when the API is
- * also in Microcks, whose copy is then secondary; a file plays no part.
+ * name and version: the team's repository is primary when the API is also in
+ * Microcks, whose copy is then secondary, unless the team designates Microcks
+ * primary; a file plays no part.
  */
 class SourceRolesTest {
    @Test
@@ -34,9 +36,11 @@ class SourceRolesTest {
    }
 
    @Test
-   void theVersionDoesNotSeparateTheCopiesOfOneApi() {
-      assertEquals(List.of("secondary", "primary"),
+   void aVersionOnlyOneSourceHoldsIsItsOwnPrimarySource() {
+      assertEquals(List.of("primary", "no-microcks-copy"),
             roles(audited(SourceKind.MICROCKS, "Order API", "1.3"), audited(SourceKind.GIT, "Order API", "1.4")));
+      assertEquals(List.of("primary", "no-microcks-copy"), roles(PrimarySource.MICROCKS,
+            audited(SourceKind.MICROCKS, "Order API", "1.3"), audited(SourceKind.GIT, "Order API", "2.0")));
    }
 
    @Test
@@ -45,8 +49,19 @@ class SourceRolesTest {
             audited(SourceKind.FILE, "Payment API", "2.1"), audited(SourceKind.MICROCKS, "Payment API", "2.1")));
    }
 
+   @Test
+   void microcksDesignatedPrimaryMakesTheRepositoryCopySecondary() {
+      assertEquals(List.of("primary", "secondary", "no-microcks-copy"),
+            roles(PrimarySource.MICROCKS, audited(SourceKind.MICROCKS, "Order API", "1.3"),
+                  audited(SourceKind.GIT, "Order API", "1.3"), audited(SourceKind.GIT, "Claims API", "0.9")));
+   }
+
    private static List<String> roles(ContractAudited... audits) {
-      return AuditOverview.of(List.of(audits), List.of(), List.of(), Set.of()).contracts().stream()
+      return roles(PrimarySource.GIT, audits);
+   }
+
+   private static List<String> roles(PrimarySource primary, ContractAudited... audits) {
+      return AuditOverview.of(List.of(audits), List.of(), List.of(), Set.of(), primary).contracts().stream()
             .map(AuditOverview.AuditSummary::role).toList();
    }
 

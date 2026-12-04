@@ -6,6 +6,7 @@ import io.github.qa.foundry.domain.contract.Findings;
 import io.github.qa.foundry.domain.contract.RuleIdentity;
 import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -35,19 +36,21 @@ public record AuditOverview(String ruleset, List<String> disabledRules, List<Aud
     * The overview of these audits, named after the ruleset of the latest one; the
     * contracts left out of the run by their key
     * ({@code microcks:Order API-1.3.yaml}); a contract read in Microcks whose API
-    * is among these common APIs is marked common.
+    * is among these common APIs is marked common; the part of each source as the
+    * team designates its primary source (E2.4).
     */
    public static AuditOverview of(List<ContractAudited> audits, List<String> unreached, List<String> unreadable,
-         Set<ApiIdentity> common) {
+         Set<ApiIdentity> common, PrimarySource primary) {
       Optional<AuditedRuleset> latest = audits.stream().max(Comparator.comparing(ContractAudited::auditedAt))
             .map(audited -> audited.audit().report().ruleset());
       return new AuditOverview(latest.map(AuditedRuleset::text).orElse(""), latest
             .map(ruleset -> ruleset.disabled().values().stream().map(RuleIdentity::text).toList()).orElse(List.of()),
-            summaries(audits, common), unreached, unreadable);
+            summaries(audits, common, primary), unreached, unreadable);
    }
 
-   private static List<AuditSummary> summaries(List<ContractAudited> audits, Set<ApiIdentity> common) {
-      SourceRoles roles = SourceRoles.of(audits);
+   private static List<AuditSummary> summaries(List<ContractAudited> audits, Set<ApiIdentity> common,
+         PrimarySource primary) {
+      SourceRoles roles = SourceRoles.of(audits, primary);
       return audits.stream().map(audited -> AuditSummary.of(audited, common, roles.of(audited))).toList();
    }
 

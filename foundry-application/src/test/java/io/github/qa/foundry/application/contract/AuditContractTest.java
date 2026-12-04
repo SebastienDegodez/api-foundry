@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.contract;
 
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryName;
@@ -126,7 +128,8 @@ class AuditContractTest {
       };
       RetrieveContractAuditHandler retrieve = new RetrieveContractAuditHandler(new OwnedAudits(audits,
             new ApiOwnership(microcks, new IdentifyRepositoryOwnerHandler(RepositoryOwners::none)),
-            new RetrieveDeclaredContractFilesHandler(NO_SETUPS)));
+            new RetrieveDeclaredContractFilesHandler(NO_SETUPS),
+            new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
 
       assertEquals(audit,
             retrieve.handle(new RetrieveContractAudit(PAYMENTS_TEAM, "microcks:Payment API-2.1.yaml")).audit());
@@ -184,11 +187,13 @@ class AuditContractTest {
             new ApiOwnership(noMicrocks,
                   new IdentifyRepositoryOwnerHandler(
                         () -> new RepositoryOwners(List.of(binding(PAYMENTS_TEAM, "payments/*"))))),
-            new RetrieveDeclaredContractFilesHandler(declared));
+            new RetrieveDeclaredContractFilesHandler(declared),
+            new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT));
       OwnedAudits moved = new OwnedAudits(audits, new ApiOwnership(noMicrocks,
             new IdentifyRepositoryOwnerHandler(() -> new RepositoryOwners(List.of(binding(PAYMENTS_TEAM, "payments/*"),
                   binding(new TeamSpaceId("orders-team"), "payments/payment-api"))))),
-            new RetrieveDeclaredContractFilesHandler(declared));
+            new RetrieveDeclaredContractFilesHandler(declared),
+            new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT));
 
       assertEquals(List.of("git:payment-api.yaml"), own.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts()
             .stream().map(summary -> summary.key()).toList());

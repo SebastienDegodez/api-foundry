@@ -22,6 +22,9 @@ import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
+import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
+import io.github.qa.foundry.application.teamcontext.port.TeamTrafficMappings;
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
 import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.query.FindRepositoryContractsHandler;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryDeclaration;
@@ -469,6 +472,28 @@ public class FoundryApp {
    @Singleton
    TeamMappings teamMappings(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
       return new FileSystemTeamMappings(directory);
+   }
+
+   /** The section {@code traffic} of each team's {@code mappings.yaml} (E2.4). */
+   @Produces
+   @Singleton
+   TeamTrafficMappings teamTrafficMappings(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamMappings(directory);
+   }
+
+   /**
+    * The primary source each team designates in its {@code config.yaml} (E2.4).
+    */
+   @Produces
+   @Singleton
+   TeamContractSources teamContractSources(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamFolder(directory);
+   }
+
+   @Produces
+   @Singleton
+   RetrievePrimarySourceHandler retrievePrimarySource(TeamContractSources sources) {
+      return new RetrievePrimarySourceHandler(sources);
    }
 
    @Produces

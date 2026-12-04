@@ -87,6 +87,39 @@ class OtlpProtobufTracesTest {
    }
 
    @Test
+   void eachSpanTakesTheServiceNameOfItsResourceWhateverTheOrderOfItsFields() throws IOException {
+      io.opentelemetry.proto.trace.v1.Span server = io.opentelemetry.proto.trace.v1.Span.newBuilder()
+            .setKind(io.opentelemetry.proto.trace.v1.Span.SpanKind.SPAN_KIND_SERVER)
+            .addAttributes(attribute("http.request.method", AnyValue.newBuilder().setStringValue("GET").build()))
+            .addAttributes(attribute("url.path", AnyValue.newBuilder().setStringValue("/orders/A-1").build()))
+            .addAttributes(attribute("http.response.status_code", AnyValue.newBuilder().setIntValue(200).build()))
+            .addAttributes(attribute("server.address", AnyValue.newBuilder().setStringValue("orders.local").build()))
+            .build();
+      io.opentelemetry.proto.trace.v1.Span named = server.toBuilder()
+            .addAttributes(attribute("service.name", AnyValue.newBuilder().setStringValue("own-svc").build())).build();
+      io.opentelemetry.proto.resource.v1.Resource resource = io.opentelemetry.proto.resource.v1.Resource.newBuilder()
+            .addAttributes(attribute("host.name", AnyValue.newBuilder().setStringValue("node-1").build()))
+            .addAttributes(attribute("service.name", AnyValue.newBuilder().setStringValue("orders-svc").build()))
+            .build();
+      java.io.ByteArrayOutputStream resourceLast = new java.io.ByteArrayOutputStream();
+      resourceLast.write(ResourceSpans.newBuilder()
+            .addScopeSpans(ScopeSpans.newBuilder().addSpans(server).addSpans(named)).build().toByteArray());
+      resourceLast.write(ResourceSpans.newBuilder().setResource(resource).build().toByteArray());
+      java.io.ByteArrayOutputStream export = new java.io.ByteArrayOutputStream();
+      com.google.protobuf.CodedOutputStream output = com.google.protobuf.CodedOutputStream.newInstance(export);
+      output.writeByteArray(1, resourceLast.toByteArray());
+      output.writeByteArray(1,
+            ResourceSpans.newBuilder().addScopeSpans(ScopeSpans.newBuilder().addSpans(server)).build().toByteArray());
+      output.flush();
+
+      assertEquals(List.of("orders-svc orders.local", "own-svc orders.local", "- orders.local"),
+            new Spans(spans(export.toByteArray())).receive(BodyAttributes.standard()).exchanges().stream()
+                  .map(exchange -> exchange.flow().service().map(name -> name.value()).orElse("-") + " "
+                        + exchange.flow().host().map(host -> host.value()).orElse("-"))
+                  .toList());
+   }
+
+   @Test
    void readsEveryKindOfSpan() {
       List<SpanKind> kinds = spans(export(List.of(0, 1, 2, 3, 4, 5, 9))).stream().map(Span::kind).toList();
 

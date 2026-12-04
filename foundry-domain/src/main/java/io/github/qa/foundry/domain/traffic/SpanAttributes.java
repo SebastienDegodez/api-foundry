@@ -10,8 +10,9 @@ import java.util.stream.Collectors;
  * The attributes of a span by name, each written as text, read after the HTTP
  * semantic conventions of OpenTelemetry ({@code http.request.method},
  * {@code url.path}, {@code url.query}, {@code http.response.status_code},
- * {@code http.request.header.<name>}, {@code http.response.header.<name>}) and
- * the team's body attributes (E2.2, E2.7).
+ * {@code http.request.header.<name>}, {@code http.response.header.<name>},
+ * {@code server.address}), its service ({@code service.name}) and the team's
+ * body attributes (E2.2, E2.4, E2.7).
  */
 public final class SpanAttributes {
    static final String METHOD = "http.request.method";
@@ -20,6 +21,9 @@ public final class SpanAttributes {
    private static final String STATUS = "http.response.status_code";
    private static final String REQUEST_HEADER = "http.request.header.";
    private static final String RESPONSE_HEADER = "http.response.header.";
+   /** The service of the span, its resource's as the OTLP reader gives it. */
+   public static final String SERVICE = "service.name";
+   private static final String HOST = "server.address";
    private static final String STATUS_CODE = "[1-5]\\d\\d";
 
    private final Map<String, String> attributes;
@@ -37,6 +41,11 @@ public final class SpanAttributes {
    /** Its status code: none without a status between 100 and 599. */
    Optional<StatusCode> status() {
       return value(STATUS).filter(status -> status.matches(STATUS_CODE)).map(Integer::valueOf).map(StatusCode::new);
+   }
+
+   /** The flow its {@code service.name} and {@code server.address} name. */
+   Flow flow() {
+      return Flow.observed(value(SERVICE), value(HOST));
    }
 
    HttpMessage request(AttributeNames body) {
