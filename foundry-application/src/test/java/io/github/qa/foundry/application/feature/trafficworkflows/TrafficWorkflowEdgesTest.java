@@ -97,7 +97,7 @@ class TrafficWorkflowEdgesTest {
             new ScriptedDeliveryChecks());
 
       assertThrows(ScenarioWorkflowOutdated.class, () -> download.handle(new DownloadTrafficWorkflow(TEAM, CONTRACT,
-            new CorrelationView("", true), "createorder-journey", "0".repeat(64))));
+            new CorrelationView("", true), "traffic-createorder", "0".repeat(64))));
    }
 
    private TrafficWorkflows build(CorrelationView correlation) {

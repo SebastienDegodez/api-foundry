@@ -10,15 +10,16 @@ import java.util.SequencedMap;
 
 /**
  * Finds the journeys a team's traffic correlates (E3.1, §14 H9), pure and
- * deterministic. Of the {@value #MOST_CALLS} most recent calls, in the order
- * they were kept, each one that matches an operation of the contract belongs to
- * the session of its correlation header's value, else, when the rule falls
- * back, of its trace id; a call with neither is counted {@code uncorrelated}.
- * At most {@value #MOST_SESSIONS} sessions (the others counted
- * {@code session}); consecutive calls of one operation are one step; a session
- * of one step is no journey ({@code single}). The sessions that start with the
- * same operation are one journey: the sequence most of them follow is proposed,
- * the first observed on a tie, the others are its variants, at most
+ * deterministic. Of the {@value #MOST_CALLS} most recent calls (the older ones
+ * counted {@code call}), in the order they were kept, each one that matches an
+ * operation of the contract belongs to the session of its correlation header's
+ * value, else, when the rule falls back, of its trace id; a call with neither
+ * is counted {@code uncorrelated}. At most {@value #MOST_SESSIONS} sessions
+ * (the others counted {@code session}); consecutive calls of one operation are
+ * one step; a session of one step is no journey ({@code single}). The sessions
+ * that start with the same operation are one journey: the sequence most of them
+ * follow is proposed, the sessions the header correlates first, then all, the
+ * first observed on a tie, the others are its variants, at most
  * {@value #MOST_VARIANTS} (the others counted {@code variant}).
  */
 public final class JourneyFinder {
@@ -31,15 +32,17 @@ public final class JourneyFinder {
       OperationTemplates templates = new OperationTemplates(
             operations.operations().stream().map(WorkflowOperation::key).toList());
       Sessions sessions = new Sessions(rule);
-      calls.stream().skip(Math.max(0, calls.size() - MOST_CALLS)).forEach(call -> templates
-            .match(call.target(), NO_DECISION).ifPresent(match -> sessions.add(call.marks(), match.operation())));
+      int older = Math.max(0, calls.size() - MOST_CALLS);
+      calls.stream().skip(older).forEach(call -> templates.match(call.target(), NO_DECISION)
+            .ifPresent(match -> sessions.add(call.marks(), match.operation())));
       SequencedMap<OperationKey, Tallies> journeys = new LinkedHashMap<>();
       List<Session> journeySessions = sessions.all().stream().filter(Session::journey).toList();
       journeySessions.forEach(
             session -> journeys.computeIfAbsent(session.steps().first(), first -> new Tallies()).count(session));
       List<Journey> found = journeys.values().stream().map(Tallies::journey).toList();
       return new Journeys(found,
-            new WorkflowOmissions(List.of(new WorkflowOmission("uncorrelated", sessions.uncorrelated()),
+            new WorkflowOmissions(List.of(new WorkflowOmission("call", older),
+                  new WorkflowOmission("uncorrelated", sessions.uncorrelated()),
                   new WorkflowOmission("single", sessions.all().size() - journeySessions.size()),
                   new WorkflowOmission("session", sessions.unread()),
                   new WorkflowOmission("variant", journeys.values().stream().mapToInt(Tallies::unlisted).sum()))));
@@ -146,14 +149,12 @@ public final class JourneyFinder {
       private final SequencedMap<OperationSequence, SessionTally> sequences = new LinkedHashMap<>();
 
       void count(Session session) {
-         sequences.merge(session.steps(), new SessionTally(1, session.source()),
-               (counted, added) -> new SessionTally(counted.sessions() + 1,
-                     counted.correlation() == CorrelationSource.HEADER ? counted.correlation() : added.correlation()));
+         sequences.merge(session.steps(), SessionTally.of(session.source()), SessionTally::plus);
       }
 
       /**
-       * The sequence most sessions follow, the first observed on a tie, and the
-       * others.
+       * The sequence most header sessions follow, then most sessions, the first
+       * observed on a tie, and the others.
        */
       Journey journey() {
          List<ObservedSequence> ranked = ranked();
@@ -167,7 +168,8 @@ public final class JourneyFinder {
 
       private List<ObservedSequence> ranked() {
          return sequences.entrySet().stream().map(entry -> new ObservedSequence(entry.getKey(), entry.getValue()))
-               .sorted(Comparator.comparingInt((ObservedSequence observed) -> observed.tally().sessions()).reversed())
+               .sorted(Comparator.comparingInt((ObservedSequence observed) -> observed.tally().header())
+                     .thenComparingInt(observed -> observed.tally().sessions()).reversed())
                .toList();
       }
    }

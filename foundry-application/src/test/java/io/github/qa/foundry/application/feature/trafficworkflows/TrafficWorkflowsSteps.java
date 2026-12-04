@@ -174,7 +174,8 @@ public class TrafficWorkflowsSteps {
 
    @Then("^la variante « ([^»]+) » est listée sur (\\d+) sessions$")
    public void variant(String operations, int sessions) {
-      assertEquals(List.of(new VariantView(List.of(operations.split(" → ")), sessions)), only().journey().variants());
+      assertEquals(List.of(new VariantView(List.of(operations.split(" → ")), sessions, 0)),
+            only().journey().variants());
    }
 
    @Then("^le fichier téléchargé est « ([^»]+) », le document prévisualisé$")

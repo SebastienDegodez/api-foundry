@@ -84,8 +84,9 @@ export function trafficWorkflow(trafficPreview, key) {
     .find(shown => trafficKey(shown.workflow.workflowId) === key) ?? null;
 }
 
-// Zone 2, the workflows from traffic: what correlates each, its sessions, its
-// steps and its status, « Needs review » when trace_id alone correlates it.
+// Zone 2, the workflows from traffic: what correlates each, its sessions (and
+// those trace_id alone correlates), its steps and its status, « Needs review »
+// when no session of it carries the header.
 export function trafficRows(label, trafficPreview, chosen = '') {
   return (trafficPreview?.workflows?.workflows ?? []).map(({ workflow, journey }) => {
     const state = status(trafficPreview, workflow);
@@ -96,9 +97,7 @@ export function trafficRows(label, trafficPreview, chosen = '') {
       selected: trafficKey(workflow.workflowId) === chosen,
       scenario: workflow.scenario,
       name: workflow.name,
-      builtFrom: journey.review
-        ? label('ui.workflows.builtFromTrace', journey.sessions)
-        : label('ui.workflows.builtFromTraffic', journey.correlation, journey.sessions),
+      builtFrom: journeyFrom(label, journey),
       steps: workflow.steps.length,
       status: shown,
       statusText: label(`ui.workflows.status.${shown}`)
@@ -106,11 +105,21 @@ export function trafficRows(label, trafficPreview, chosen = '') {
   });
 }
 
+function journeyFrom(label, journey) {
+  if (journey.review) {
+    return label('ui.workflows.builtFromTrace', journey.sessions);
+  }
+  return journey.traceSessions > 0
+    ? label('ui.workflows.builtFromMixed', journey.correlation, journey.sessions, journey.traceSessions)
+    : label('ui.workflows.builtFromTraffic', journey.correlation, journey.sessions);
+}
+
 // The other sequences of a journey: « POST /orders → GET /orders/{orderId} · 4
-// sessions ».
+// sessions », and those trace_id alone correlates when there are.
 export function variantRows(label, journey) {
-  return (journey?.variants ?? [])
-    .map(variant => label('ui.workflows.variant', variant.operations.join(' → '), variant.sessions));
+  return (journey?.variants ?? []).map(variant => variant.traceSessions > 0
+    ? label('ui.workflows.variantMixed', variant.operations.join(' → '), variant.sessions, variant.traceSessions)
+    : label('ui.workflows.variant', variant.operations.join(' → '), variant.sessions));
 }
 
 export function delivery(preview, workflow) {

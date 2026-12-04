@@ -59,7 +59,7 @@ class TrafficWorkflowsApiIT {
    void S1_eighteenSessionsCorrelatedByTheirHeaderGiveTheWorkflowOfTheirSequence() {
       JsonPath answer = build(upload()).then().statusCode(200).extract().jsonPath();
 
-      assertEquals("arazzo/createorder-journey.arazzo.yaml", answer.getString(WORKFLOW + ".workflow.file"),
+      assertEquals("arazzo/traffic-createorder.arazzo.yaml", answer.getString(WORKFLOW + ".workflow.file"),
             answer.prettify());
       assertEquals(JOURNEY, answer.getList(WORKFLOW + ".workflow.steps.operation"));
       assertEquals(List.of("x-correlation-id", SESSIONS, false),
@@ -75,10 +75,10 @@ class TrafficWorkflowsApiIT {
    void S3_theDownloadedFileIsThePreviewedDocumentWithoutAnyValueOfTheTraffic() {
       JsonPath answer = build(upload()).then().statusCode(200).extract().jsonPath();
 
-      String content = upload().multiPart("workflow", "createorder-journey")
+      String content = upload().multiPart("workflow", "traffic-createorder")
             .multiPart("previewed", answer.getString("deliveries[0].digest")).when().post("/api/workflows/traffic/file")
             .then().statusCode(200)
-            .header("Content-Disposition", equalTo("attachment; filename=\"createorder-journey.arazzo.yaml\""))
+            .header("Content-Disposition", equalTo("attachment; filename=\"traffic-createorder.arazzo.yaml\""))
             .extract().asString();
       assertEquals(answer.getString(WORKFLOW + ".workflow.document"), content);
       assertTrue(!content.contains("c0ffee") && !content.contains("ORD-7") && !content.contains("PAY-9"), content);

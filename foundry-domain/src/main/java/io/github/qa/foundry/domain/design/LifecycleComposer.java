@@ -24,7 +24,7 @@ public final class LifecycleComposer {
     * bounds.
     */
    public ComposedWorkflows compose(Lifecycles lifecycles, LinkedContract contract, Set<String> taken) {
-      WorkflowIds ids = new WorkflowIds(taken);
+      WorkflowIds ids = new WorkflowIds(taken, "lifecycle");
       List<LifecyclePaths> found = lifecycles.lifecycles().stream().map(lifecycle -> lifecycle.graph().paths())
             .toList();
       List<ScenarioWorkflow> workflows = IntStream.range(0, found.size())

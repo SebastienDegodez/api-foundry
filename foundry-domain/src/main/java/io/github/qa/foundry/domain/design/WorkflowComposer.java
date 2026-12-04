@@ -2,10 +2,8 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -25,11 +23,9 @@ public final class WorkflowComposer {
    static final int MOST_SCENARIOS = 100;
    static final int MOST_STEPS = 20;
    static final int LONGEST_STEP = 300;
-   private static final int LONGEST_ID = 64;
    private static final String UNNAMED = "workflow";
    private static final String MATCH = "match";
    private static final String CAPTURE = "capture";
-   private static final String JOURNEY = "-journey";
    private static final String ARROW = " → ";
    private static final String TRAFFIC = "traffic";
 
@@ -42,7 +38,7 @@ public final class WorkflowComposer {
     * the other sources (E3.4).
     */
    public ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, LinkedContract contract) {
-      Set<String> ids = new HashSet<>();
+      WorkflowIds ids = new WorkflowIds(Set.of(), UNNAMED);
       Map<String, Integer> omitted = new LinkedHashMap<>();
       omitted.put(MATCH, 0);
       omitted.put(CAPTURE, 0);
@@ -59,7 +55,7 @@ public final class WorkflowComposer {
                   String.valueOf(steps.size()));
          }
          workflows.add(new ScenarioWorkflow(
-               new WorkflowHeading(scenario.heading().title(), id(scenario.reference().name(), ids)),
+               new WorkflowHeading(scenario.heading().title(), ids.next(scenario.reference().name())),
                new WorkflowSteps(grounding.steps())));
       }
       return new ComposedWorkflows(workflows, new WorkflowOmissions(Stream
@@ -88,17 +84,18 @@ public final class WorkflowComposer {
 
    /**
     * The workflow of each journey (E3.1): its proposed sequence grounded step by
-    * step as a scenario's, each step the operation as text; its id the first
-    * operation's identifier in ASCII followed by {@value #JOURNEY}, its title the
-    * identifier of each step joined by {@value #ARROW}.
+    * step as a scenario's, each step the operation as text; its id
+    * {@code traffic-} and the first operation's identifier in ASCII, an id no
+    * scenario or lifecycle takes ({@link WorkflowIds}); its title the identifier
+    * of each step joined by {@value #ARROW}.
     */
    public List<JourneyWorkflow> compose(Journeys journeys, LinkedContract contract) {
-      Set<String> ids = new HashSet<>();
+      WorkflowIds ids = new WorkflowIds(Set.of(), UNNAMED);
       return journeys.journeys().stream().map(journey -> new JourneyWorkflow(journey, journey(journey, contract, ids)))
             .toList();
    }
 
-   private static ScenarioWorkflow journey(Journey journey, LinkedContract contract, Set<String> ids) {
+   private static ScenarioWorkflow journey(Journey journey, LinkedContract contract, WorkflowIds ids) {
       List<OperationKey> operations = journey.proposed().steps().operations();
       StepGrounding grounding = new StepGrounding(contract);
       IntStream.range(0, Math.min(MOST_STEPS, operations.size()))
@@ -108,7 +105,7 @@ public final class WorkflowComposer {
          grounding.flag(new StepHeading(MOST_STEPS + 1, operations.get(MOST_STEPS).value()), StepFlag.TOO_MANY_STEPS,
                String.valueOf(operations.size()));
       }
-      WorkflowId id = id(identifier(contract, operations.getFirst()) + JOURNEY, ids);
+      WorkflowId id = ids.journey(identifier(contract, operations.getFirst()));
       String title = operations.stream().map(operation -> identifier(contract, operation))
             .collect(Collectors.joining(ARROW));
       return new ScenarioWorkflow(
@@ -122,13 +119,4 @@ public final class WorkflowComposer {
             .orElse(operation.value());
    }
 
-   /** A name in ASCII, unique among the workflows of the request. */
-   private static WorkflowId id(String name, Set<String> ids) {
-      String ascii = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "-").replaceAll("^-+|-+$", "");
-      String base = ascii.isEmpty() ? UNNAMED : ascii.substring(0, Math.min(LONGEST_ID, ascii.length()));
-      String id = IntStream.iterate(1, rank -> rank + 1).mapToObj(rank -> rank == 1 ? base : base + "-" + rank)
-            .filter(candidate -> !ids.contains(candidate)).findFirst().orElseThrow();
-      ids.add(id);
-      return new WorkflowId(id);
-   }
 }

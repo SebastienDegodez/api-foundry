@@ -62,8 +62,35 @@ class JourneyFinderTest {
       sessions("t", 2, 1, PLACE_AND_PAY);
 
       Journey journey = finder.find(operations(), FALLBACK, calls).journeys().getFirst();
-      assertEquals(List.of(3, CorrelationSource.HEADER),
-            List.of(journey.proposed().tally().sessions(), journey.proposed().tally().correlation()));
+      assertEquals(List.of(new SessionTally(1, 2), 3, CorrelationSource.HEADER, false),
+            List.of(journey.proposed().tally(), journey.proposed().tally().sessions(),
+                  journey.proposed().tally().correlation(), journey.needsReview()));
+   }
+
+   @Test
+   void theSequenceTheHeaderCorrelatesIsProposedBeforeOneMoreSessionsFollowByTheirTraceAlone() {
+      sessions("t", 0, 3, PLACE_AND_PAY);
+      sessions("h", 3, 1, List.of("POST /orders", "GET /orders/{id}"));
+      sessions("t", 4, 1, List.of("POST /orders", "GET /orders/{id}"));
+
+      Journey journey = finder.find(operations(), FALLBACK, calls).journeys().getFirst();
+
+      assertEquals(List.of(List.of("POST /orders", "GET /orders/{id}"), new SessionTally(1, 1), false),
+            List.of(names(journey.proposed()), journey.proposed().tally(), journey.needsReview()));
+      assertEquals(List.of(new SessionTally(0, 3)),
+            journey.variants().variants().stream().map(ObservedSequence::tally).toList());
+   }
+
+   @Test
+   void withoutAnyHeaderSessionTheSequenceMostTracesFollowIsProposedAndNeedsReview() {
+      sessions("t", 0, 1, List.of("POST /orders", "GET /orders/{id}"));
+      sessions("t", 1, 2, PLACE_AND_PAY);
+
+      Journey journey = finder.find(operations(), FALLBACK, calls).journeys().getFirst();
+
+      assertEquals(List.of(PLACE_AND_PAY, new SessionTally(0, 2), CorrelationSource.TRACE, true),
+            List.of(names(journey.proposed()), journey.proposed().tally(), journey.proposed().tally().correlation(),
+                  journey.needsReview()));
    }
 
    @Test
@@ -145,7 +172,7 @@ class JourneyFinderTest {
       calls.clear();
       call("h", 1, "GET /orders/{id}");
       IntStream.range(0, JourneyFinder.MOST_CALLS).forEach(index -> call("h", 1, "POST /orders"));
-      assertEquals(List.of(new WorkflowOmission("single", 1)),
+      assertEquals(List.of(new WorkflowOmission("call", 1), new WorkflowOmission("single", 1)),
             finder.find(operations(), FALLBACK, calls).omissions().omissions());
    }
 
@@ -176,7 +203,7 @@ class JourneyFinderTest {
       assertEquals(List.of(TraceFallback.ON, TraceFallback.OFF),
             List.of(TraceFallback.of(true), TraceFallback.of(false)));
       assertFalse(new Journey(new ObservedSequence(new OperationSequence(List.of(new OperationKey("POST /orders"))),
-            new SessionTally(1, CorrelationSource.HEADER)), new JourneyVariants(List.of())).needsReview());
+            new SessionTally(1, 0)), new JourneyVariants(List.of())).needsReview());
    }
 
    /**

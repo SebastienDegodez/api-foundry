@@ -32,7 +32,7 @@ class JourneyWorkflowTest {
 
       ScenarioWorkflow workflow = journey.workflow();
       assertTrue(workflow.built());
-      assertEquals(List.of("createorder-journey", "createOrder → GET /orders/{id}"),
+      assertEquals(List.of("traffic-createorder", "createOrder → GET /orders/{id}"),
             List.of(workflow.heading().id().value(), workflow.heading().title().name()));
       assertEquals(List.of("POST /orders", "GET /orders/{id}"),
             workflow.steps().steps().stream().map(step -> step.heading().text()).toList());
@@ -55,7 +55,7 @@ class JourneyWorkflowTest {
                   journey(CorrelationSource.HEADER, "GET /orders/{id}", "GET /orders/{id}")),
             new LinkedContract(contract(), ProducerLinks.none()));
 
-      assertEquals(List.of("get-orders-id-journey", "get-orders-id-journey-2"),
+      assertEquals(List.of("traffic-get-orders-id", "traffic-get-orders-id-2"),
             workflows.stream().map(workflow -> workflow.workflow().heading().id().value()).toList());
    }
 
@@ -86,7 +86,7 @@ class JourneyWorkflowTest {
    private static Journey journey(CorrelationSource source, String... operations) {
       return new Journey(
             new ObservedSequence(new OperationSequence(Stream.of(operations).map(OperationKey::new).toList()),
-                  new SessionTally(3, source)),
+                  source == CorrelationSource.HEADER ? new SessionTally(3, 0) : new SessionTally(0, 3)),
             new JourneyVariants(List.of()));
    }
 

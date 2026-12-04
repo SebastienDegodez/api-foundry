@@ -6,10 +6,11 @@ package io.github.qa.foundry.domain.design;
  */
 public record Journey(ObservedSequence proposed, JourneyVariants variants) {
    /**
-    * Whether only trace ids correlate the sessions of its proposed sequence: a
-    * trace covers one call and its sub-calls, the workflow needs review (§14 H9).
+    * Whether no session of its proposed sequence carries the header, only trace
+    * ids correlate them: a trace covers one call and its sub-calls, the workflow
+    * needs review (§14 H9).
     */
    public boolean needsReview() {
-      return proposed.tally().correlation() == CorrelationSource.TRACE;
+      return proposed.tally().header() == 0;
    }
 }

@@ -26,7 +26,7 @@ Feature: Construire un workflow depuis des appels corrélés
       | GET /orders/{orderId}           |
       | GET /payments/{paymentId}       |
     When Claire construit les workflows depuis le trafic corrélé par « x-correlation-id », trace_id en secours
-    Then un workflow de 4 étapes est proposé depuis le trafic, dans le fichier « arazzo/createorder-journey.arazzo.yaml »
+    Then un workflow de 4 étapes est proposé depuis le trafic, dans le fichier « arazzo/traffic-createorder.arazzo.yaml »
     And ses étapes appellent dans l'ordre « POST /orders », « POST /orders/{orderId}/payments », « GET /orders/{orderId} », « GET /payments/{paymentId} »
     And il est corrélé par « x-correlation-id » sur 18 sessions, sans être marqué à revoir
     And la structure du workflow est validée par Foundry
@@ -37,7 +37,7 @@ Feature: Construire un workflow depuis des appels corrélés
       | POST /orders          |
       | GET /orders/{orderId} |
     When Claire construit les workflows depuis le trafic corrélé par « x-correlation-id », trace_id en secours
-    Then un workflow de 2 étapes est proposé depuis le trafic, dans le fichier « arazzo/createorder-journey.arazzo.yaml »
+    Then un workflow de 2 étapes est proposé depuis le trafic, dans le fichier « arazzo/traffic-createorder.arazzo.yaml »
     And il est corrélé par « trace_id » sur 2 sessions, marqué à revoir
 
   @AC-03 @edge-case
@@ -51,9 +51,9 @@ Feature: Construire un workflow depuis des appels corrélés
       | POST /orders          |
       | GET /orders/{orderId} |
     When Claire construit les workflows depuis le trafic corrélé par « x-correlation-id », trace_id en secours
-    Then un workflow de 4 étapes est proposé depuis le trafic, dans le fichier « arazzo/createorder-journey.arazzo.yaml »
+    Then un workflow de 4 étapes est proposé depuis le trafic, dans le fichier « arazzo/traffic-createorder.arazzo.yaml »
     And il est corrélé par « x-correlation-id » sur 14 sessions, sans être marqué à revoir
     And la variante « POST /orders → GET /orders/{orderId} » est listée sur 4 sessions
-    When Claire télécharge le workflow « createorder-journey » qu'elle a prévisualisé depuis le trafic
-    Then le fichier téléchargé est « createorder-journey.arazzo.yaml », le document prévisualisé
+    When Claire télécharge le workflow « traffic-createorder » qu'elle a prévisualisé depuis le trafic
+    Then le fichier téléchargé est « traffic-createorder.arazzo.yaml », le document prévisualisé
     And aucun échange brut n'apparaît dans le document : ni identifiant de corrélation, ni trace_id, ni valeur de chemin, d'en-tête ou de corps observée

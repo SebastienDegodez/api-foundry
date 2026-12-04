@@ -96,7 +96,7 @@ class TrafficWorkflowsJourneyIT {
          assertThat(page.locator("#workflow-checks [data-check='arazzo-1.1'] .outcome")).hasText("Passed");
          assertThat(page.locator("#workflow-document")).containsText("x-foundry-correlation: x-correlation-id");
          Download download = page.waitForDownload(() -> page.locator("#download-workflow").click());
-         assertEquals("createorder-journey.arazzo.yaml", download.suggestedFilename());
+         assertEquals("traffic-createorder.arazzo.yaml", download.suggestedFilename());
          String file = Files.readString(download.path(), StandardCharsets.UTF_8);
          assertFalse(file.contains("c0ffee") || file.contains("ORD-0") || file.contains("PAY-0"), file);
       }

@@ -91,12 +91,13 @@ public final class ComposeTrafficWorkflowsHandler {
                         .mapping()),
                   TRAFFIC),
             new JourneyView(WorkflowMark.correlation(journey.journey(), rule), journey.journey().needsReview(),
-                  journey.journey().proposed().tally().sessions(), journey.journey().variants().variants().stream()
-                        .map(ComposeTrafficWorkflowsHandler::variant).toList()));
+                  journey.journey().proposed().tally().sessions(), journey.journey().proposed().tally().trace(),
+                  journey.journey().variants().variants().stream().map(ComposeTrafficWorkflowsHandler::variant)
+                        .toList()));
    }
 
    private static VariantView variant(ObservedSequence sequence) {
       return new VariantView(sequence.steps().operations().stream().map(OperationKey::value).toList(),
-            sequence.tally().sessions());
+            sequence.tally().sessions(), sequence.tally().trace());
    }
 }

@@ -22,20 +22,22 @@ public record TrafficWorkflows(List<TrafficWorkflowView> workflows, List<UnreadV
 
    /**
     * How a journey was observed: the header that correlates it, or
-    * {@code trace_id}, whether it needs review (only {@code trace_id} correlates
-    * it), the sessions that follow its workflow and its other sequences.
+    * {@code trace_id}, whether it needs review (no session of its workflow carries
+    * the header), the sessions that follow its workflow, those of them only
+    * {@code trace_id} correlates, and its other sequences.
     */
-   public record JourneyView(String correlation, boolean review, int sessions, List<VariantView> variants) {
+   public record JourneyView(String correlation, boolean review, int sessions, int traceSessions,
+         List<VariantView> variants) {
       public JourneyView {
          variants = List.copyOf(variants);
       }
    }
 
    /**
-    * Another sequence of a journey: its operations and the sessions that follow
-    * it.
+    * Another sequence of a journey: its operations, the sessions that follow it
+    * and those of them only {@code trace_id} correlates.
     */
-   public record VariantView(List<String> operations, int sessions) {
+   public record VariantView(List<String> operations, int sessions, int traceSessions) {
       public VariantView {
          operations = List.copyOf(operations);
       }
