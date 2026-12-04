@@ -24,13 +24,13 @@ Context: Test design. Trigger: Proposal and decision, through the open host serv
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ConsolidateTrafficContract` (`application.design.api`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow), `Until: count` (optional: the calls of the flow read, in arrival order, the cut-off of a preview) |
+| Trigger | Query | `ConsolidateTrafficContract` (`application.design.api`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in arrival order |
 | Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own or common contracts |
 | Reads | Query | `ListPathPatterns`' naming (`PathPatterns`) | the decided pattern of each path: `path.naming v1` and the team's path decisions |
 | Then | Domain service | `TrafficConsolidation` | the calls of the flow, each with its decided pattern |
 | Then | Gateway | `GeneratedDocumentWriter` | the document as YAML text |
-| Outcome | Read Model | `ConsolidatedContract` | `Flow: text`, `Algorithms: list of text` (`schema.inference v1`, `path.naming v1`), `Operations: list of ConsolidatedOperationView` (`Method`, `Path`, `Calls: count`, `Fields: list of InferredFieldView` (`Place: query \| request \| response <status>`, `Path: text` — `customer.email`, `lines[].sku` —, `Required: yes/no`, `Present: count`, `Of: count`, `Types: list of (Type, Count)`, `Conflict: yes/no`)), `ToConfirm: list of PatternToConfirmView` (`Method`, `Pattern`, `Calls`), `LeftOut: count`, `Unread: list of (Kind, Count)` (`body`, `unreadable`, `field`, `status`, `name`, `query-name`), `Observed: count` (the calls of the flow read), `Document: text` |
+| Outcome | Read Model | `ConsolidatedContract` | `Flow: text`, `Algorithms: list of text` (`schema.inference v1`, `path.naming v1`), `Operations: list of ConsolidatedOperationView` (`Method`, `Path`, `Calls: count`, `Fields: list of InferredFieldView` (`Place: query \| request \| response <status>`, `Path: text` — `customer.email`, `lines[].sku` —, `Required: yes/no`, `Present: count`, `Of: count`, `Types: list of (Type, Count)`, `Conflict: yes/no`)), `ToConfirm: list of PatternToConfirmView` (`Method`, `Pattern`, `Calls`), `LeftOut: count`, `Unread: list of (Kind, Count)` (`body`, `unreadable`, `field`, `status`, `name`, `query-name`), `Document: text` |
 
 Rules of the consolidation (E2.4, E2.12):
 
@@ -38,7 +38,7 @@ Rules of the consolidation (E2.4, E2.12):
 - **Confirmed paths only.** Each call takes the pattern its path gets in the Sources screen (`path.naming v1`, then the team's decisions). A call whose pattern a person confirmed or corrected becomes a call of the operation `METHOD pattern`: `/orders/{orderId}` and `/orders/history`, both confirmed, are two paths of the document, written as confirmed. A call whose pattern is still proposed is left out of the document and its pattern listed in `ToConfirm` with its calls: a person confirms it first (E2.12).
 - **Operations.** In the order their first call arrived, at most 100; the calls of the others, and of a method OpenAPI does not name, are counted in `LeftOut`. Each path parameter of the pattern is a `path` parameter, required, a `string`. Each query parameter observed is a `query` parameter, required when every call of the operation carries it, a `string`; a credential parameter (`access_token`, `api_key`, `apikey`, `X-Amz-Signature`, `X-Amz-Credential`, `X-Amz-Security-Token`, as Traffic observation reads them, E2.17) is never one; a name that reads as a value (see **Names**), or past 50 per operation, is left out and counted (`query-name`). Headers are not consolidated.
 - **Bodies.** The request body is required when every call carries one. Each response status observed, at most 10 per operation in the order they arrived, is a response, described « Observed response », with the media type of its first body; the calls of the other statuses are counted (`status`). A JSON body (its media type names `json`) is inferred by `schema.inference v1`; any other body is a `string`.
-- **No count in the document.** The calls of each operation and of each status are in the read model, never in the document, so that the same patterns and shapes give the same document. A preview fixes its cut-off, the calls of the flow it read (`Observed`); the download consolidates those calls again (`Until`), so that traffic received since never changes the file.
+- **No count in the document.** The calls of each operation and of each status are in the read model, never in the document, so that the same patterns and shapes give the same document.
 
 Rules of `schema.inference v1` (PRD §8), for the bodies of one place (the request bodies of an operation, or its response bodies of one status):
 
@@ -47,14 +47,14 @@ Rules of `schema.inference v1` (PRD §8), for the bodies of one place (the reque
 - **Arrays.** The elements of every array observed at a place are one place, `items` (`lines[].sku`).
 - **Conflict, never decided.** A place observed with two types or more (`null` aside) is a conflict: `quantity` a number in 38 calls and a text in 2. Its schema has no `type`, no properties and no items, and carries `x-foundry-type-conflict`, the list of each type and its count, in the order of the counts (`integer` 38, `string` 2). The conflict is listed with the proportions (`Types`), `Conflict` yes. Foundry never picks one of them.
 - **Masked values.** A value its sender masked (`***`, `REDACTED`, as [Unstable and masked fields](../unstable-and-masked-fields/README.md) tells it, E2.15) counts as present, never as a type: a masked `amount` does not make it a conflict.
-- **Names.** A property name that reads as a value (an email, a UUID, a date, mostly digits such as `C-1042`, a known key or token prefix such as `AKIA`, `sk_live_`, `ghp_`, `eyJ`, a long hexadecimal run, a long high-entropy token) is never written: its members are one schema, `additionalProperties`, and counted (`name`). A place with at least 20 names, half of them seen in at most a quarter of its objects, is a map keyed by values: all its members are merged into `additionalProperties`, none of its names written, all counted.
+- **Names.** A property name that reads as a value (an email, a UUID, a date, a number of at least 4 digits such as `1042`, `C-1042`, an AWS access key `AKIA…` of 20 characters, a known key or token prefix such as `sk_live_`, `ghp_`, `eyJ`, a long hexadecimal run, a long high-entropy token that changes between lower case, upper case and digits at most characters) is never written: its members are one schema, `additionalProperties`, and counted (`name`). Names of words and versions stay names: `x509`, `h264`, `fy2024`, `iso3166Alpha2CountryCode`. A place with at least 20 names, most of them seen in one object only or reading as values, is a map keyed by values: its members are merged into `additionalProperties`, their names never written and counted (each member, not each distinct name), but for the names present in at least half of its objects, which stay properties. The variants of a union or the fields of a partial update are seen again from object to object: they stay properties. A map with fewer than 20 names whose names do not read as values (keyed by usernames, say) is still written name by name: Foundry cannot tell it from an object.
 - **No observed value.** The document carries names, types and required lists, never a value the traffic carried: no `example`, `enum`, `default` nor server. A masked value, a credential or a secret of the traffic can never reach it (§11 Données); the `no-secret` check of E1.10 reads the document before it leaves.
 - **Order.** Properties in the order they first appeared; the same traffic and decisions give the same document, byte for byte.
 
 Hostile input (§11 Données: traffic is untrusted; one exchange never fails the consolidation):
 
 - A body is read by Foundry's own strict reader: a body longer than 1 MiB, one that is not valid JSON (an unclosed string, a trailing comma, a number such as `1e99999999999` is read as a number token without ever being converted) counts as unreadable, its call still counted. No expression of a contract and no pattern of the team is ever run on an observed value.
-- Values nested deeper than 16 levels count as their type, their content unread. A property name longer than 128 characters is skipped. At most 200 bodies per place are read; each operation has its own budget, 2 MiB of body text and 400 fields, so that one operation never starves the next. What goes beyond is not added and is counted in `Unread` (`body`, `unreadable`, `field`), shown on the Generate screen. A body that repeats a property name keeps its first value.
+- Values nested deeper than 16 levels count as their type, their content unread. A property name longer than 128 characters is skipped. At most 200 bodies per place are read; each operation has its own budget, 2 MiB of body text and 400 fields, so that one operation never starves the next, and the whole document at most 4 000 fields, so that it stays well under the 3 Mi code points swagger-parser reads. What goes beyond is not added and is counted in `Unread` (`body`, `unreadable`, `field`), shown on the Generate screen. A body that repeats a property name keeps its first value.
 - Every name and text of the document is quoted in YAML unless it is plain-safe (a letter or `_`, then letters, digits, `_`, `.`, `-`, not `yes`, `no`, `on`, `off`, `true`, `false`, `null`; or a version such as `3.1.0`): a name such as `<<`, `2024-01-01` or `1_000` reads back as that name.
 
 Refusals (none changes state):
@@ -79,8 +79,8 @@ Context: Proposal and decision. Trigger: the person picks an unmatched flow and 
 
 Rules:
 
-- The checks of E1.10 run as before any delivery: the document is read by swagger-parser as the contract of the delivery (`openapi-valid`) and for secrets (`no-secret`: a key or token fails, a credential name is flagged), as the contract that leaves alone; no APIExamples file leaves with it, so the checks that read only those files have nothing to read and are shown not applicable.
-- Nothing is written anywhere. Refusals: those of `ConsolidateTrafficContract`.
+- The checks of E1.10 run as before any delivery: the document is read by swagger-parser as the contract of the delivery (`openapi-valid`), and its whole text is read for secrets (`no-secret`: a key or token fails, a credential is flagged), since Foundry wrote all of it (a contract a person wrote, such as one a correction changes, is never read whole); no APIExamples file leaves with it, so the checks that read only those files have nothing to read and are shown not applicable.
+- The preview is kept for its download (`PreviewedTrafficContracts`), by team space and digest, 15 minutes, the 10 latest of a team space and 64 Mi characters for all: kept in memory, never written to disk nor elsewhere. Refusals: those of `ConsolidateTrafficContract`.
 
 ## Download the contract of a flow
 
@@ -88,13 +88,13 @@ Context: Proposal and decision. Trigger: the person clicks « Download OpenAPI �
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `DownloadTrafficContract` (`application.proposal.query`) | `TeamSpaceId`, `Flow: text`, `Previewed: text` (the `Digest` of the preview the person read), `Until: count` (the `Observed` of that preview) |
-| Then | Query | `ConsolidateTrafficContract`, then `DeliveryChecks` | as for the preview |
+| Trigger | Query | `DownloadTrafficContract` (`application.proposal.query`) | `TeamSpaceId`, `Flow: text`, `Previewed: text` (the `Digest` of the preview the person read) |
+| Then | Gateway | `PreviewedTrafficContracts`, then `DeliveryChecks` | the preview kept by its digest; the checks as for the preview |
 | Outcome | Read Model | `TrafficContractFile` | `Name: text`, `Content: text` (YAML) |
 
 Rules:
 
-- The document is consolidated again from the calls the preview read and its digest must be the one previewed: else `TrafficContractOutdated` (decisions changed since, or retention dropped calls), so the file is always the one the person read (E1.10, principle 1).
+- The file is the document of the preview kept by its digest, whatever the traffic received or forgotten since (the exchange log is bounded) and whatever the decisions taken since: else, a preview never made, past its time, pushed out by newer ones or of another team space, `TrafficContractOutdated`; the person previews again. The file is always the one the person read (E1.10, principle 1).
 - A document with no operation (no pattern confirmed yet) is `TrafficContractEmpty`; a document a check fails on is `DeliveryBlocked`.
 - The pull request of a new contract is not offered: no repository path is known for an API that has no contract yet.
 
@@ -102,10 +102,9 @@ Refusals (none writes anything):
 
 | Refusal | When | HTTP |
 | --- | --- | --- |
-| `TrafficContractOutdated` | the document is no longer the one previewed | 409, « preview it again » |
+| `TrafficContractOutdated` | the preview is no longer kept | 409, « preview it again » |
 | `TrafficContractEmpty` | no operation: no path pattern of the flow is confirmed yet | 409 |
 | `DeliveryBlocked` | a check of E1.10 fails | 409 |
-| Those of `ConsolidateTrafficContract` | | |
 
 Observed: `TrafficContractPreview.Digest`, `.Checks`; `TrafficContractFile.Content` equal to the previewed `Document`.
 
@@ -115,4 +114,4 @@ Observed: `TrafficContractPreview.Digest`, `.Checks`; `TrafficContractFile.Conte
 | --- | --- |
 | Consolidate the contract of a flow | #46 AC-01 (required 40/40, optional 37/40), AC-02 (the conflict flagged with both types and their proportions, never decided), AC-03 (the confirmed patterns taken as written); zone 1 of the Generate mock-up (« Contract from traffic ») |
 | Preview the contract of a flow | #46 AC-03 (through the preview before any delivery) |
-| Download the contract of a flow | #46 AC-03 (no delivery before the preview; the traffic received after the preview does not change the file) |
+| Download the contract of a flow | #46 AC-03 (no delivery before the preview; the traffic received or forgotten after the preview does not change the file) |
