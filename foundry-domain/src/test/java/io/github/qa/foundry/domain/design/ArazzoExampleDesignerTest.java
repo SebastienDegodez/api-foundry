@@ -62,6 +62,9 @@ class ArazzoExampleDesignerTest {
       assertEquals(Map.of("orderId", "ORD-1"), read.chosen().example().scalars().parameters());
       assertEquals("PAID", read.chosen().example().scalars().body().get("/status"));
       assertEquals("ORD-1", read.chosen().example().scalars().body().get("/id"));
+      Example propagated = completed.designed().stream().findFirst().orElseThrow();
+      assertEquals(List.of("arazzo " + FROM_CREATE, "arazzo " + FROM_CREATE),
+            List.of(origin(propagated, "request.parameters.orderId"), origin(propagated, "response.body.id")));
       assertEquals(List.of("arazzo " + FROM_CREATE, "arazzo " + PAID), designed.values().values().stream()
             .map(trace -> trace.origin().source()).filter(source -> source.startsWith("arazzo")).distinct().toList());
    }
@@ -256,6 +259,10 @@ class ArazzoExampleDesignerTest {
       assertEquals(List.of(ExampleReuse.DESIGNED, Map.of("orderId", "ORD-7")),
             List.of(seven.provenance().reuse(), seven.chosen().example().scalars().parameters()));
       assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(completed, 1));
+      Example designed = completed.designed().stream().findFirst().orElseThrow();
+      assertEquals(List.of("arazzo ORD-7", "arazzo ORD-7", "arazzo " + PAID),
+            List.of(origin(designed, "request.parameters.orderId"), origin(designed, "response.body.id"),
+                  origin(designed, "response.body.status")));
    }
 
    @Test
@@ -269,6 +276,10 @@ class ArazzoExampleDesignerTest {
                         new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
                               exchange(Map.of("orderId", "$inputs.orderId"), Map.of(), List.of(PAID))))));
 
+      Example drawn = completed.designed().stream().findFirst().orElseThrow();
+      assertEquals(List.of("dispatch key", "dispatch key", "arazzo " + PAID),
+            List.of(origin(drawn, "request.parameters.orderId"), origin(drawn, "response.body.id"),
+                  origin(drawn, "response.body.status")));
       NamedExample designed = given(completed, 0).chosen().example();
       assertEquals(Map.of("orderId", "ORD-0-2"), designed.scalars().parameters());
       CompletedWorkflows twice = complete(contract,
@@ -473,6 +484,11 @@ class ArazzoExampleDesignerTest {
    private static WrittenCall read(String criterion) {
       return new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
             exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of("$statusCode == 200", criterion)));
+   }
+
+   private static String origin(Example example, String path) {
+      return example.values().values().stream().filter(trace -> trace.path().text().equals(path)).findFirst()
+            .orElseThrow(() -> new AssertionError(path + " in " + example.values())).origin().source();
    }
 
    private static WrittenCall inputRead(String criterion) {

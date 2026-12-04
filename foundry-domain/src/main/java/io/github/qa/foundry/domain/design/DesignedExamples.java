@@ -24,7 +24,6 @@ import java.util.stream.Stream;
  */
 final class DesignedExamples {
    private static final ExampleLabel LABEL = ExampleLabel.of(Technique.ARAZZO);
-   private static final String REQUEST_PATH = "$request.path.";
 
    private final DesignInputs inputs;
    private final List<Example> examples = new ArrayList<>();
@@ -86,21 +85,24 @@ final class DesignedExamples {
 
    /**
     * The design; when the operation's path ends with an identifier no requirement
-    * sets ({@code GET /orders/{orderId}}), designed again with the value it drew
-    * set, so that the body's {@code id} answers the resource the request names.
+    * sets ({@code GET /orders/{orderId}}), designed again with the value it drew,
+    * origin and all, on that identifier and on the body's {@code id}, so that the
+    * body answers the resource the request names. Only what the workflow writes is
+    * traced to it ({@code arazzo <expression>}).
     */
    private static Optional<Example> identified(ContractOperation operation, String name, StepRequirements requirements,
          ValueResolution trial) {
       Optional<Example> first = design(operation, name, requirements, trial.trial());
-      Optional<PropagatedValue> drawn = PropagatedValues.identifierOf(operation.operation())
+      Optional<DrawnIdentifier> drawn = PropagatedValues.identifierOf(operation.operation())
             .filter(parameter -> requirements.values().stream().noneMatch(value -> value.parameter().equals(parameter)))
-            .flatMap(parameter -> first.map(DesignedScalars::of)
-                  .flatMap(example -> Optional.ofNullable(example.scalars().parameters().get(parameter)))
-                  .map(value -> new PropagatedValue(parameter, new PropagatedSource(REQUEST_PATH + parameter, value))));
+            .flatMap(parameter -> first
+                  .flatMap(example -> example.values().values().stream()
+                        .filter(trace -> trace.path().equals(ValuePath.parameter(parameter))).findFirst())
+                  .map(trace -> new DrawnIdentifier(parameter, trace.resolved())));
       if (drawn.isEmpty()) {
          return design(operation, name, requirements, trial);
       }
-      return design(operation, name, requirements.with(drawn.get()), trial);
+      return design(operation, name, requirements, trial.with(drawn.get()));
    }
 
    /**

@@ -16,12 +16,6 @@ record StepRequirements(List<PropagatedValue> values, List<FieldCriterion> crite
       criteria = List.copyOf(criteria);
    }
 
-   /** The same requirements and one more value. */
-   StepRequirements with(PropagatedValue value) {
-      return new StepRequirements(
-            java.util.stream.Stream.concat(values.stream(), java.util.stream.Stream.of(value)).toList(), criteria);
-   }
-
    /**
     * Whether the example's parameters hold every propagated value, as text:
     * Microcks dispatches on the text of a path ({@code 007} is not {@code 7}).
