@@ -13,7 +13,7 @@ public record DivergenceModes(DivergenceMode team, Map<ApiIdentity, DivergenceMo
    }
 
    public static DivergenceModes standard() {
-      return new DivergenceModes(DivergenceMode.ALERT_PR_ON_DEMAND, Map.of());
+      return new DivergenceModes(DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND, Map.of());
    }
 
    /** The mode of this API: its own, else the team's. */

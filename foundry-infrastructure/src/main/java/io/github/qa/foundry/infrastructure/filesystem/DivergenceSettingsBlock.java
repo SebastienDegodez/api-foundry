@@ -35,7 +35,7 @@ final class DivergenceSettingsBlock {
    static DivergenceHandling read(JsonNode configuration) {
       JsonNode block = configuration.path("divergences");
       DivergenceMode team = text(block.path("mode")).flatMap(DivergenceMode::named)
-            .orElse(DivergenceMode.ALERT_PR_ON_DEMAND);
+            .orElse(DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND);
       ContractUpdateMode update = text(block.path("update")).flatMap(ContractUpdateMode::named)
             .orElse(ContractUpdateMode.DOCUMENTED_ONLY);
       return new DivergenceHandling(new DivergenceModes(team, overrides(block.path("apis"))),

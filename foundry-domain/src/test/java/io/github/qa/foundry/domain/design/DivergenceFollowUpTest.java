@@ -25,7 +25,7 @@ class DivergenceFollowUpTest {
    @Test
    void theDefaultModeAlertsAndWaitsForAPersonToJudgeTheContractOutdated() {
       DivergenceFollowUp followUp = new DivergenceFollowUp(RuleTreatment.REQUIRE_DECISION,
-            DivergenceMode.ALERT_PR_ON_DEMAND);
+            DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND);
 
       assertTrue(followUp.alerts());
       assertEquals(PullRequestTiming.ON_DEMAND, followUp.pullRequest());
@@ -38,8 +38,9 @@ class DivergenceFollowUpTest {
 
    @Test
    void alertAndPrAndPrOnlyLetTheTrafficIntoTheContractWithoutAJudgement() {
-      DivergenceFollowUp withAlert = new DivergenceFollowUp(RuleTreatment.SIGNAL, DivergenceMode.ALERT_AND_PR);
-      DivergenceFollowUp only = new DivergenceFollowUp(RuleTreatment.SIGNAL, DivergenceMode.PR_ONLY);
+      DivergenceFollowUp withAlert = new DivergenceFollowUp(RuleTreatment.SIGNAL,
+            DivergenceMode.ALERT_AND_PULL_REQUEST);
+      DivergenceFollowUp only = new DivergenceFollowUp(RuleTreatment.SIGNAL, DivergenceMode.PULL_REQUEST_ONLY);
 
       assertTrue(withAlert.alerts());
       assertEquals(PullRequestTiming.WITH_ALERT, withAlert.pullRequest());
@@ -53,14 +54,14 @@ class DivergenceFollowUpTest {
 
    @Test
    void anIgnoredDivergenceRaisesNothing() {
-      DivergenceFollowUp ignored = new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.PR_ONLY);
+      DivergenceFollowUp ignored = new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.PULL_REQUEST_ONLY);
 
       assertFalse(ignored.alerts());
       assertEquals(PullRequestTiming.NONE, ignored.pullRequest());
       assertFalse(ignored.departs(NOBODY));
       assertFalse(ignored.departs(Optional.of(DivergenceChoice.CONTRACT_OUTDATED)));
       assertFalse(ignored.awaitsDecision(NOBODY));
-      assertFalse(new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.ALERT_AND_PR).alerts());
+      assertFalse(new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.ALERT_AND_PULL_REQUEST).alerts());
    }
 
    @Test
@@ -91,16 +92,17 @@ class DivergenceFollowUpTest {
       DivergenceSubject status = subject(ORDER_API, "POST /orders", "201", DivergenceRule.VALUE_OUTSIDE_ENUM);
       DivergenceSubject header = subject(ORDER_API, "POST /orders", "201", DivergenceRule.HEADER_NOT_DECLARED);
       DivergenceHandling handling = new DivergenceHandling(
-            new DivergenceModes(DivergenceMode.ALERT_PR_ON_DEMAND, Map.of(ORDER_API, DivergenceMode.PR_ONLY)),
+            new DivergenceModes(DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND,
+                  Map.of(ORDER_API, DivergenceMode.PULL_REQUEST_ONLY)),
             new DivergencePolicy(new RuleTreatments(Map.of(DivergenceRule.HEADER_NOT_DECLARED, RuleTreatment.IGNORE)),
                   ContractUpdateMode.DOCUMENTED_ONLY));
       DivergenceDecisions none = new DivergenceDecisions(List.of());
 
-      assertEquals(new DivergenceFollowUp(RuleTreatment.REQUIRE_DECISION, DivergenceMode.PR_ONLY),
+      assertEquals(new DivergenceFollowUp(RuleTreatment.REQUIRE_DECISION, DivergenceMode.PULL_REQUEST_ONLY),
             none.followUp(status, handling));
-      assertEquals(new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.PR_ONLY),
+      assertEquals(new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.PULL_REQUEST_ONLY),
             none.followUp(header, handling));
-      assertEquals(new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.PR_ONLY),
+      assertEquals(new DivergenceFollowUp(RuleTreatment.IGNORE, DivergenceMode.PULL_REQUEST_ONLY),
             new DivergenceDecisions(List.of(decided(status, DivergenceChoice.RULE_IGNORED))).followUp(status,
                   handling));
       assertEquals(RuleTreatment.SIGNAL, RuleTreatments.standard().of(DivergenceRule.STATUS_NOT_DECLARED));
@@ -109,6 +111,16 @@ class DivergenceFollowUpTest {
    private static DivergenceSubject subject(ApiIdentity api, String operation, String part, DivergenceRule rule) {
       return new DivergenceSubject(api, new DivergencePoint(new OperationKey(operation), new DivergenceKey(
             new DivergencePlace(part, new DivergenceField(DivergenceLocation.BODY, FieldPath.of("status"))), rule)));
+   }
+
+   // §14: the three modes as .foundry/config.yaml writes them, none for any other
+   // text
+   @Test
+   void eachModeIsNamedAsTheTeamWritesIt() {
+      assertEquals(List.of("alert-pr-on-demand", "alert-and-pr", "pr-only"),
+            List.of(DivergenceMode.values()).stream().map(DivergenceMode::identifier).toList());
+      assertEquals(Optional.of(DivergenceMode.PULL_REQUEST_ONLY), DivergenceMode.named("pr-only"));
+      assertEquals(Optional.empty(), DivergenceMode.named("PR_ONLY"));
    }
 
    private static DivergenceDecided decided(DivergenceSubject subject, DivergenceChoice choice) {

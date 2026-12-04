@@ -1,7 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -10,18 +9,23 @@ import java.util.Optional;
  * request with it; or the pull request only, for contracts generated from code.
  */
 public enum DivergenceMode {
-   ALERT_PR_ON_DEMAND(PullRequestTiming.ON_DEMAND), ALERT_AND_PR(PullRequestTiming.WITH_ALERT), PR_ONLY(
-         PullRequestTiming.ONLY);
+   ALERT_PULL_REQUEST_ON_DEMAND("alert-pr-on-demand", PullRequestTiming.ON_DEMAND), ALERT_AND_PULL_REQUEST(
+         "alert-and-pr", PullRequestTiming.WITH_ALERT), PULL_REQUEST_ONLY("pr-only", PullRequestTiming.ONLY);
 
+   private final String identifier;
    private final PullRequestTiming timing;
 
-   DivergenceMode(PullRequestTiming timing) {
+   DivergenceMode(String identifier, PullRequestTiming timing) {
+      this.identifier = identifier;
       this.timing = timing;
    }
 
-   /** The mode as written: {@code alert-pr-on-demand}. */
+   /**
+    * The mode as written in {@code .foundry/config.yaml}:
+    * {@code alert-pr-on-demand}.
+    */
    public String identifier() {
-      return name().toLowerCase(Locale.ROOT).replace('_', '-');
+      return identifier;
    }
 
    /** The mode written so, none for any other text. */

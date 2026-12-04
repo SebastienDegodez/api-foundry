@@ -38,8 +38,8 @@ class FileSystemTeamDivergenceSettingsTest {
 
       DivergenceHandling handling = handling();
 
-      assertEquals(DivergenceMode.PR_ONLY, handling.modes().team());
-      assertEquals(Map.of(PASTRY, DivergenceMode.ALERT_AND_PR), handling.modes().apis());
+      assertEquals(DivergenceMode.PULL_REQUEST_ONLY, handling.modes().team());
+      assertEquals(Map.of(PASTRY, DivergenceMode.ALERT_AND_PULL_REQUEST), handling.modes().apis());
       assertEquals(ContractUpdateMode.ADD_NEW, handling.policy().update());
       assertEquals(Map.of(DivergenceRule.HEADER_NOT_DECLARED, RuleTreatment.IGNORE, DivergenceRule.STATUS_NOT_DECLARED,
             RuleTreatment.REQUIRE_DECISION), handling.policy().treatments().values());
@@ -66,11 +66,11 @@ class FileSystemTeamDivergenceSettingsTest {
 
       DivergenceHandling handling = handling();
 
-      assertEquals(DivergenceMode.ALERT_PR_ON_DEMAND, handling.modes().team());
+      assertEquals(DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND, handling.modes().team());
       assertEquals(ContractUpdateMode.DOCUMENTED_ONLY, handling.policy().update());
       assertEquals(Map.of(DivergenceRule.FIELD_NOT_DECLARED, RuleTreatment.IGNORE),
             handling.policy().treatments().values());
-      assertEquals(Map.of(PASTRY, DivergenceMode.PR_ONLY), handling.modes().apis());
+      assertEquals(Map.of(PASTRY, DivergenceMode.PULL_REQUEST_ONLY), handling.modes().apis());
    }
 
    @Test
@@ -92,8 +92,8 @@ class FileSystemTeamDivergenceSettingsTest {
       DivergenceHandling handling = handling();
 
       assertEquals(100, handling.modes().apis().size());
-      assertEquals(DivergenceMode.PR_ONLY, handling.modes().of(ApiIdentity.of("API 100", "1.0")));
-      assertEquals(DivergenceMode.ALERT_PR_ON_DEMAND, handling.modes().of(ApiIdentity.of("API 101", "1.0")));
+      assertEquals(DivergenceMode.PULL_REQUEST_ONLY, handling.modes().of(ApiIdentity.of("API 100", "1.0")));
+      assertEquals(DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND, handling.modes().of(ApiIdentity.of("API 101", "1.0")));
       assertEquals(Map.of(), handling.policy().treatments().values());
    }
 

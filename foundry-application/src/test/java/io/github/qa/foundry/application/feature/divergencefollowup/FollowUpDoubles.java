@@ -94,7 +94,7 @@ final class FollowUpDoubles
    @Override
    public DivergenceHandling handlingOf(TeamSpaceId teamSpaceId) {
       return new DivergenceHandling(
-            new DivergenceModes(modes.getOrDefault(teamSpaceId, DivergenceMode.ALERT_PR_ON_DEMAND), apiModes),
+            new DivergenceModes(modes.getOrDefault(teamSpaceId, DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND), apiModes),
             new DivergencePolicy(new RuleTreatments(treatments), update));
    }
 
