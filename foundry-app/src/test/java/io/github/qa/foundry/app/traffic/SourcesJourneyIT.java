@@ -79,7 +79,7 @@ class SourcesJourneyIT {
          assertThat(page.locator("#collector-configuration pre"))
                .containsText("endpoint: https://foundry.preprod.local:4318");
          assertThat(page.locator("#collector-configuration pre")).containsText("x-foundry-token: ${env:FOUNDRY_TOKEN}");
-         assertThat(candidate(page, "Order API 1.3").locator(".count")).hasText("3 candidates on 1 operation");
+         assertThat(candidate(page, "Order API 1.3").locator(".count")).hasText("2 candidates on 1 operation");
          assertThat(candidate(page, "Payment API 2.1").locator(".ownership")).hasText("common API");
          assertThat(candidate(page, "Shop API 1.0")).hasCount(0);
          screenshot(page, "sources");
@@ -99,12 +99,14 @@ class SourcesJourneyIT {
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = sourcesScreen(ines, "en");
          Locator order = candidate(page, "Order API 1.3");
-         assertThat(order.locator(".count")).hasText("3 candidates on 1 operation");
+         assertThat(order.locator(".count")).hasText("2 candidates on 1 operation");
 
          order.getByRole(AriaRole.BUTTON).click();
 
          assertThat(ReviewScreen.row(page, "GET /orders/{id}", "traffic-1")).isVisible();
-         assertThat(page.locator("#items > li")).hasCount(3);
+         assertThat(page.locator("#items > li")).hasCount(2);
+         assertThat(ReviewScreen.row(page, "GET /orders/{id}", "traffic-1").locator(".trace")).hasText("2 calls");
+         assertThat(ReviewScreen.row(page, "GET /orders/{id}", "traffic-2").locator(".trace")).hasText("1 call");
          screenshot(page, "sources-traffic-candidates-review");
       }
    }

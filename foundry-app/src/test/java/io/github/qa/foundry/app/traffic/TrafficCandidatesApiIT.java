@@ -5,7 +5,6 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
-import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -28,7 +27,9 @@ import org.junit.jupiter.api.Test;
  * proposal; Payment API 2.1 lives in Microcks only, so it is common and any
  * team opens its candidates; Shop API 1.0 is imported from shop/shop-api, bound
  * to shop-team: its candidates are shown, and opening them is refused (API
- * ownership rule). Needs Docker (Testcontainers).
+ * ownership rule). The two complete reads of an order fall in one class of
+ * {@code traffic.dedup v1}: one candidate stands for both (E2.16; FR-216).
+ * Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = OwnedApiSources.class, restrictToAnnotatedClass = true)
@@ -46,7 +47,10 @@ class TrafficCandidatesApiIT {
    OtlpReceiver receiver;
 
    // AC-04 — Exemples candidats, on an API the team owns; API ownership rule: a
-   // common API is proposed by any team, another team's API is only shown
+   // common API is proposed by any team, another team's API is only shown.
+   // Walking skeleton of S1_Claire obtient 3 candidats pour 120 lectures de
+   // pâtisserie réparties en 3 cas, chacun avec ses appels: one candidate per
+   // class, each with the calls it stands for, through the HTTP entry point
    @Test
    void AC04_theExchangesOfAnOwnedOrCommonApiBecomeAProposalAndThoseOfAnotherTeamsApiAreOnlyShown() {
       assertEquals(200,
@@ -56,7 +60,7 @@ class TrafficCandidatesApiIT {
             .body("apis.find { it.apiName == 'Order API' }.source", equalTo("git"))
             .body("apis.find { it.apiName == 'Order API' }.owners", contains("audit-team"))
             .body("apis.find { it.apiName == 'Order API' }.changeable", equalTo(true))
-            .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(3))
+            .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(2))
             .body("apis.find { it.apiName == 'Order API' }.operations", equalTo(1))
             .body("apis.find { it.apiName == 'Order API' }.incomplete", equalTo(1))
             .body("apis.find { it.apiName == 'Payment API' }.common", equalTo(true))
@@ -68,9 +72,11 @@ class TrafficCandidatesApiIT {
       JsonPath proposal = given().contentType("application/json")
             .body(Map.of("apiName", "Order API", "apiVersion", "1.3")).post("/api/traffic/candidates").then()
             .statusCode(201).body("items.operation", everyItem(equalTo("GET /orders/{id}")))
-            .body("items.technique", everyItem(equalTo("traffic"))).body("items.itemName", hasItem("traffic-3"))
+            .body("items.technique", everyItem(equalTo("traffic")))
+            .body("items.algorithm", everyItem(equalTo("traffic.dedup v1")))
+            .body("items.itemName", contains("traffic-1", "traffic-2")).body("items.observedCalls", contains(2, 1))
             .body("notes", empty()).extract().jsonPath();
-      assertEquals(3, proposal.getList("items").size());
+      assertEquals(2, proposal.getList("items").size());
       String files = String.join("\n", proposal.<String>getList("files.content"));
       assertFalse(files.contains("secret-of-ines") || files.contains("authorization"), files);
       List<String> reasons = proposal.getList("items.notes.flatten().reason");

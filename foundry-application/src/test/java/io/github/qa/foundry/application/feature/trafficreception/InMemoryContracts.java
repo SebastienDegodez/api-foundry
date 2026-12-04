@@ -33,7 +33,7 @@ import java.util.Optional;
  * are proven by the foundry-infrastructure tests and, against Microcks in a
  * container, by the foundry-app integration tests (§11 Tests).
  */
-final class InMemoryContracts
+public final class InMemoryContracts
       implements
          MicrocksContracts,
          RepositoryContractFiles,
@@ -47,7 +47,7 @@ final class InMemoryContracts
    private final Map<TeamSpaceId, List<RepositoryScope>> bindings = new HashMap<>();
    private final Map<ApiIdentity, RepositoryName> importers = new HashMap<>();
 
-   void importApi(ApiIdentity api, ContractDocument document) {
+   public void importApi(ApiIdentity api, ContractDocument document) {
       imported.put(api, document);
    }
 
