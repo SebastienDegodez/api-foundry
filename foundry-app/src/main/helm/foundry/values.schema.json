@@ -104,6 +104,15 @@
         "maxConnectionsPerAddress": { "type": "integer", "minimum": 1 }
       }
     },
+    "traffic": {
+      "description": "Traffic reception: the spans the queue between reception and keeping holds, one team space at most half.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["queueSpans"],
+      "properties": {
+        "queueSpans": { "type": "integer", "minimum": 1 }
+      }
+    },
     "microcks": {
       "description": "Microcks and Foundry's read-only service account; names an existing Secret and its key, never a secret value.",
       "type": "object",

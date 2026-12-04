@@ -17,7 +17,7 @@ import java.util.Optional;
  */
 final class InMemoryTrafficQueue implements TrafficQueue {
    /** The capacity of the scenarios that set none: the replica's default. */
-   static final QueueCapacity CAPACITY = new QueueCapacity(new SpanCount(8_192));
+   static final QueueCapacity CAPACITY = new QueueCapacity(new SpanCount(4_096));
 
    private final QueueCapacity capacity;
    private final Deque<QueuedTraces> queued = new ArrayDeque<>();

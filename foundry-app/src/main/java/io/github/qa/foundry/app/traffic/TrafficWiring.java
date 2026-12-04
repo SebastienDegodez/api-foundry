@@ -75,9 +75,18 @@ public class TrafficWiring {
       return new ForgetExpiredTrafficHandler(settings, log, clock);
    }
 
+   /**
+    * The queue between reception and keeping, of
+    * {@code foundry.traffic.queue-spans} spans: built when the receiver starts, a
+    * capacity below 1 stops the start, naming the setting.
+    */
    @Produces
    @Singleton
    TrafficQueue trafficQueue(@ConfigProperty(name = "foundry.traffic.queue-spans") int spans) {
+      if (spans < 1) {
+         throw new IllegalArgumentException(
+               "foundry.traffic.queue-spans (FOUNDRY_TRAFFIC_QUEUE_SPANS) must be at least 1 span, not " + spans);
+      }
       return new InMemoryTrafficQueue(new QueueCapacity(new SpanCount(spans)));
    }
 
