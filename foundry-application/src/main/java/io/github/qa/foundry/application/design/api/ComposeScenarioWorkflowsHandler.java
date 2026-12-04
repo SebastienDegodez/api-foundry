@@ -215,7 +215,7 @@ public final class ComposeScenarioWorkflowsHandler {
             workflow.heading().title().reference().feature(), workflow.heading().id().value(), built,
             built ? workflow.heading().id().file() : "",
             workflow.steps().steps().stream().map(step -> step(step, workflow)).toList(),
-            built ? writer.write(WorkflowDocument.of(workflow, contract.source()).mapping()) : "");
+            built ? writer.write(WorkflowDocument.of(workflow, contract.source()).mapping()) : "", "gherkin");
    }
 
    private static WorkflowStepView step(ComposedStep step, ScenarioWorkflow workflow) {

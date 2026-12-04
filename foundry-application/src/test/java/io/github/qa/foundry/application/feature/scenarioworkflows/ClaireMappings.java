@@ -14,11 +14,11 @@ import java.util.List;
  * file-system reader is proven by the foundry-infrastructure tests and the
  * walking skeleton.
  */
-final class ClaireMappings implements TeamMappings {
+public final class ClaireMappings implements TeamMappings {
    private final TeamSpaceId teamSpaceId;
    private final List<GherkinMapping> steps = new ArrayList<>();
 
-   ClaireMappings(TeamSpaceId teamSpaceId) {
+   public ClaireMappings(TeamSpaceId teamSpaceId) {
       this.teamSpaceId = teamSpaceId;
    }
 

@@ -1,6 +1,8 @@
 package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
+import io.github.qa.foundry.application.design.api.ReportTransitionCoverageHandler;
+import io.github.qa.foundry.application.design.api.TransitionCoverage;
 import io.github.qa.foundry.application.design.query.InspectContract;
 import io.github.qa.foundry.application.design.query.InspectContractHandler;
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverage;
@@ -34,15 +36,17 @@ public class CoverageResource {
    private final InspectContractHandler inspectContract;
    private final ReportOperationCoverageHandler reportOperationCoverage;
    private final ReportScenarioTracesHandler reportScenarioTraces;
+   private final ReportTransitionCoverageHandler reportTransitionCoverage;
    private final CallerTeamSpace caller;
 
    public CoverageResource(RetrieveSourceContractHandler retrieveSourceContract, InspectContractHandler inspectContract,
          ReportOperationCoverageHandler reportOperationCoverage, ReportScenarioTracesHandler reportScenarioTraces,
-         CallerTeamSpace caller) {
+         ReportTransitionCoverageHandler reportTransitionCoverage, CallerTeamSpace caller) {
       this.retrieveSourceContract = retrieveSourceContract;
       this.inspectContract = inspectContract;
       this.reportOperationCoverage = reportOperationCoverage;
       this.reportScenarioTraces = reportScenarioTraces;
+      this.reportTransitionCoverage = reportTransitionCoverage;
       this.caller = caller;
    }
 
@@ -54,7 +58,8 @@ public class CoverageResource {
             .orElse(List.of());
       return CoverageView.of(
             reportOperationCoverage.handle(new ReportOperationCoverage(proposal, caller.teamSpaceId(), operations)),
-            reportScenarioTraces.handle(new ReportScenarioTraces(proposal, caller.teamSpaceId())));
+            reportScenarioTraces.handle(new ReportScenarioTraces(proposal, caller.teamSpaceId())),
+            TransitionCoverage.none());
    }
 
    private List<OperationKey> operationsOf(SourceContract contract) {
