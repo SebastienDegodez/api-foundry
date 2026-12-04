@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    post:
+      callbacks:
+        cb: {$ref: "#/components/callbacks/cb"}
+      responses:
+        "200": {description: ok}
+components:
+  callbacks:
+    cb:
+      default:
+        post:
+          requestBody:
+            content:
+              application/json:
+                schema: {$ref: "${server}/CB-comp.json"}
+          responses:
+            "200": {description: ok}

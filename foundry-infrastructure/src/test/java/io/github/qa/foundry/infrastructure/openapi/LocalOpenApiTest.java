@@ -16,6 +16,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * A contract is hostile input (§11 Isolation): a {@code $ref} to a URL or to a
@@ -112,7 +115,7 @@ class LocalOpenApiTest {
    void aReferenceWrittenInAnExampleADefaultOrAnExtensionIsDataNotARefusal() {
       String contract = """
             openapi: 3.1.0
-            info: {title: t, version: '1', x-origin: {$ref: 'http://127.0.0.1:9/origin'}}
+            info: {title: t, version: '1'}
             paths:
               /x:
                 get:
@@ -142,6 +145,138 @@ class LocalOpenApiTest {
             result.getMessages().stream().filter(message -> message.startsWith(LocalOpenApi.EXTERNAL)).toList());
       assertTrue(result.getOpenAPI().getPaths().containsKey("/x"));
       assertEquals(0, hits.get());
+   }
+
+   /**
+    * The probes of the review (callback expressions named {@code default},
+    * {@code example} or {@code x-…}, a discriminator mapping, refs in example data
+    * and extensions, duplicate keys, aliases, escaped keys, several documents,
+    * OpenAPI 3.1 identifiers): through every resolving reader, no request reaches
+    * the server.
+    */
+   @ParameterizedTest
+   @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
+         "G", "H", "I"})
+   void noHostileContractReachesTheServerThroughAnyResolvingReader(String probe) {
+      String contract = probe(probe);
+      ContractDocument document = new ContractDocument("api.yaml", contract);
+
+      LocalOpenApi.read(contract, resolvingFully());
+      quietly(() -> new SwaggerContractReader().read(document));
+      quietly(() -> new SwaggerWorkflowContracts().read(document));
+
+      assertEquals(0, hits.get(), probe);
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "EXV", "G", "H",
+         "I"})
+   void theScanRefusesEveryProbeThatLeavesTheDocument(String probe) {
+      SwaggerParseResult result = LocalOpenApi.read(probe(probe), resolvingFully());
+
+      assertNull(result.getOpenAPI(), probe);
+      assertEquals(1, result.getMessages().size(), probe);
+      assertTrue(result.getMessages().getFirst().startsWith(LocalOpenApi.EXTERNAL), result.getMessages().toString());
+   }
+
+   /**
+    * The second barrier alone: with the scan bypassed, swagger-parser and the
+    * resolution of the references still fetch nothing and read no file.
+    */
+   @ParameterizedTest
+   @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
+         "G", "H", "I"})
+   void withoutTheScanSwaggerParserStillFetchesNothing(String probe) {
+      quietly(() -> LocalOpenApi.parse(probe(probe), resolvingFully()));
+      quietly(() -> LocalOpenApi.parse(probe(probe), resolvingEverything()));
+
+      assertEquals(0, hits.get(), probe);
+   }
+
+   @Test
+   void withoutTheScanSwaggerParserReadsNoFile() throws IOException {
+      Path secret = Files.writeString(directory.resolve("secret.yaml"),
+            "openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n"
+                  + "components: {schemas: {Secret: {type: object, properties: {leaked: {type: string}}}}}\n");
+
+      for (String reference : List.of(secret + "#/components/schemas/Secret",
+            "file://" + secret + "#/components/schemas/Secret")) {
+         for (String version : List.of("3.0.3", "3.1.0")) {
+            String contract = contract(reference).replace("openapi: 3.0.3", "openapi: " + version);
+            for (ParseOptions options : List.of(resolvingFully(), resolvingEverything())) {
+               SwaggerParseResult result = LocalOpenApi.parse(contract, options);
+
+               assertTrue(
+                     Optional.ofNullable(result.getOpenAPI())
+                           .map(api -> api.getPaths().get("/x").getGet().getResponses().get("200").getContent()
+                                 .get("application/json").getSchema())
+                           .map(schema -> schema.getProperties() == null
+                                 || !schema.getProperties().containsKey("leaked"))
+                           .orElse(true),
+                     reference + " " + version);
+            }
+         }
+      }
+   }
+
+   /**
+    * An identifier that would move the base of an internal reference to a file of
+    * the server reads nothing either.
+    */
+   @Test
+   void withoutTheScanAnIdentifierLeadsNoReferenceOut() throws IOException {
+      Path secret = Files.writeString(directory.resolve("base.json"),
+            "{\"components\": {\"schemas\": {\"Item\": {\"type\": \"object\", \"properties\": {\"leaked\": {}}}}}}");
+      String contract = """
+            openapi: 3.1.0
+            info: {title: t, version: '1'}
+            paths:
+              /x:
+                get:
+                  responses:
+                    '200':
+                      description: ok
+                      content:
+                        application/json:
+                          schema:
+                            $id: '%s'
+                            properties:
+                              item: {$ref: '#/components/schemas/Item'}
+                              other: {$dynamicRef: '%s#/components/schemas/Item'}
+            components:
+              schemas:
+                Item: {type: object, properties: {own: {type: string}}}
+            """.formatted(secret.toUri(), secret.toUri());
+
+      SwaggerParseResult result = LocalOpenApi.parse(contract, resolvingEverything());
+
+      assertTrue(result.getOpenAPI().toString().contains("own"), result.getMessages().toString());
+      assertTrue(!result.getOpenAPI().toString().contains("leaked"), result.getOpenAPI().toString());
+   }
+
+   @Test
+   void aDiscriminatorMapsOnlyInsideTheDocument() {
+      for (String mapping : List.of("'#/components/schemas/X'", "X")) {
+         assertEquals(Optional.empty(), LocalOpenApi.externalReference(discriminated(mapping)), mapping);
+      }
+      for (String mapping : List.of("'../x.json'", "'x.yaml'", "'http://127.0.0.1:9/x'", "'/etc/x'")) {
+         assertTrue(LocalOpenApi.externalReference(discriminated(mapping)).isPresent(), mapping);
+      }
+   }
+
+   @Test
+   void underCallbacksNothingIsExampleData() {
+      for (String expression : List.of("default", "example", "examples", "x-cb", "value")) {
+         String contract = """
+               callbacks:
+                 cb:
+                   %s:
+                     post: {requestBody: {content: {application/json: {schema: {$ref: '../c.json'}}}}}
+               """.formatted(expression);
+
+         assertEquals(Optional.of("../c.json"), LocalOpenApi.externalReference(contract), expression);
+      }
+      assertEquals(Optional.of("../e.json"), LocalOpenApi.externalReference("info: {x-e: {$ref: '../e.json'}}"));
    }
 
    @Test
@@ -179,6 +314,45 @@ class LocalOpenApiTest {
    @Test
    void aDocumentThatIsNoYamlIsRefusedBeforeSwaggerParserReadsIt() {
       assertNull(LocalOpenApi.read("[: not yaml", resolvingFully()).getOpenAPI());
+   }
+
+   private String server() {
+      return "http://127.0.0.1:" + server.getAddress().getPort();
+   }
+
+   private String probe(String name) {
+      try (var stream = LocalOpenApiTest.class.getResourceAsStream("/openapi/hostile/" + name + ".yaml")) {
+         return new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("${server}", server());
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
+   }
+
+   private static void quietly(Runnable reading) {
+      try {
+         reading.run();
+      } catch (RuntimeException refused) {
+         // a refusal is fine: only a request or a file read would not be
+      }
+   }
+
+   private static String discriminated(String mapping) {
+      return """
+            components:
+              schemas:
+                X: {type: object}
+                Y:
+                  oneOf: [{$ref: '#/components/schemas/X'}]
+                  discriminator: {propertyName: k, mapping: {x: %s}}
+            """.formatted(mapping);
+   }
+
+   private static ParseOptions resolvingEverything() {
+      ParseOptions options = resolvingFully();
+      options.setResolveCombinators(true);
+      options.setFlatten(true);
+      options.setValidateExternalRefs(true);
+      return options;
    }
 
    private static ParseOptions resolvingFully() {

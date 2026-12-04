@@ -1,0 +1,15 @@
+openapi: 3.1.0
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                $id: "${server}/F-id.json"
+                $schema: "${server}/F-schema.json"
+                $dynamicRef: "${server}/F-dyn.json"
+                type: object
