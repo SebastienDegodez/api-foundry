@@ -41,6 +41,23 @@ final class ReviewItems {
             .orElseThrow(() -> new ReviewItemNotFound(key));
    }
 
+   /**
+    * The team's rule accepts every pending item it accepts, in submission order
+    * (E4.3).
+    */
+   List<ItemVerdict> acceptAutomatically(AcceptanceRule rule) {
+      return items.stream().filter(item -> item.isAcceptedBy(rule)).map(item -> item.acceptAutomatically(rule))
+            .toList();
+   }
+
+   void requireAutomaticallyAccepted(ReviewItemKey key) {
+      item(key).requireAutomaticallyAccepted();
+   }
+
+   void cancelAutomaticAcceptance(ReviewItemKey key) {
+      item(key).cancelAutomaticAcceptance();
+   }
+
    /** The keys of the rejected items, in submission order. */
    List<ReviewItemKey> rejected() {
       return items.stream().filter(ReviewItem::isRejected).map(ReviewItem::key).toList();

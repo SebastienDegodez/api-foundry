@@ -8,13 +8,14 @@ import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
 import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Listens to what a proposal tells about itself and builds its review. */
 final class ProposalReviewBuilder implements ProposalDescription {
-   private final ReviewThreshold threshold;
+   private final AcceptanceSetting acceptance;
    private final List<ProposalReview.Item> items = new ArrayList<>();
    private final List<ProposalReview.Notice> notices = new ArrayList<>();
    private List<ProposalNote> notes = List.of();
@@ -25,7 +26,15 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    /** A builder that holds each item's score against that threshold (E4.3). */
    ProposalReviewBuilder(ReviewThreshold threshold) {
-      this.threshold = threshold;
+      this(new AcceptanceSetting(false, threshold));
+   }
+
+   /**
+    * A builder that also tells whether the team space allows automatic acceptance
+    * (E4.3).
+    */
+   ProposalReviewBuilder(AcceptanceSetting acceptance) {
+      this.acceptance = acceptance;
    }
 
    @Override
@@ -42,7 +51,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
       items.add(new ProposalReview.Item(key, provenance.technique(), provenance.algorithm(), decision,
             provenance.values(), provenance.notes(), provenance.scenario(), provenance.representedCalls(),
-            provenance.confidence(), provenance.confidence().isBelow(threshold.value())));
+            provenance.confidence(), provenance.confidence().isBelow(acceptance.threshold().value())));
    }
 
    @Override
@@ -67,6 +76,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    ProposalReview build() {
       return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items,
-            content.report().gaps(), pendingCount, approved, notices, notes, threshold.value(), !threshold.valid());
+            content.report().gaps(), pendingCount, approved, notices, notes, acceptance.threshold().value(),
+            !acceptance.threshold().valid(), acceptance.allowed());
    }
 }

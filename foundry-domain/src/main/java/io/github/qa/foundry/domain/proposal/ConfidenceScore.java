@@ -41,12 +41,21 @@ public record ConfidenceScore(List<OriginShare> shares) {
    }
 
    /**
-    * The score from 0.00 to 1.00, with two decimals rounded half up, for display;
-    * none when the item traces no value.
+    * The score from 0.00 to 1.00, with two decimals rounded down, for display, so
+    * that a score shown never reaches a threshold the item is below (a mean of
+    * 0.795 shows 0.79); none when the item traces no value.
     */
    public Optional<BigDecimal> score() {
       return Optional.of(values()).filter(count -> count > 0)
-            .map(count -> weighed().divide(BigDecimal.valueOf(count), DECIMALS, RoundingMode.HALF_UP));
+            .map(count -> weighed().divide(BigDecimal.valueOf(count), DECIMALS, RoundingMode.DOWN));
+   }
+
+   /**
+    * Whether one of its values comes from an origin a person must judge (E4.3): an
+    * AI, a masked value, an unknown origin.
+    */
+   public boolean needsAPerson() {
+      return shares.stream().anyMatch(share -> share.kind().needsAPerson());
    }
 
    /**

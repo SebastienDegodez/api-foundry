@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
@@ -25,6 +26,15 @@ class ConfigurationTextTest {
             Arguments.of("confidenceThreshold: \"0.7\"\n", "0.70"),
             Arguments.of("confidenceThreshold: '0.65' # team rule\n", "0.65"), Arguments.of("seed: 4211\n", "0.80"),
             Arguments.of("", "0.80"), Arguments.of("review:\n  confidenceThreshold: 0.5\n", "0.80"));
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"'autoAccept: true\n' | true", "'seed: 1\r\nautoAccept: true\r\n' | true",
+         "'autoAccept:true # team rule\n' | true", "'autoAccept: true' | true", "'autoAccept: yes\n' | false",
+         "'autoAccept: \"true\"\n' | false", "'autoAccept: trueish\n' | false", "'# autoAccept: true\n' | false",
+         "'review:\n  autoAccept: true\n' | false", "'' | false"})
+   void allowsAutomaticAcceptanceOnlyByTheTopLevelLineAutoAcceptTrue(String configuration, boolean allowed) {
+      assertEquals(allowed, new ConfigurationText(configuration).allowsAutomaticAcceptance());
    }
 
    @ParameterizedTest

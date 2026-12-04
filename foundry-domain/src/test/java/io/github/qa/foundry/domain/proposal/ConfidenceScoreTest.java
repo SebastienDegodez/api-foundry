@@ -27,9 +27,10 @@ class ConfidenceScoreTest {
          "memory customers.yaml, memory, 0.70", "traffic, traffic, 0.70", "dispatch key, dispatch, 0.60",
          "generators.format v1, generator, 0.60",
          "ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2, ai-skill, 0.50", "ai copilot-cli gpt-4.1, ai, 0.40",
-         "traffic masked, masked, 0.00", "an origin no kind writes, unknown, 0.00", "contracts, unknown, 0.00",
-         "reviewers, unknown, 0.00", "ai copilot-cli gpt-4.1 skill, unknown, 0.00",
-         "generators.format v0, unknown, 0.00", "traffic observed, unknown, 0.00", "'', unknown, 0.00"})
+         "ai copilot-cli gpt-4.1 skill payments-iban-rules, ai, 0.40", "traffic masked, masked, 0.00",
+         "an origin no kind writes, unknown, 0.00", "contracts, unknown, 0.00", "reviewers, unknown, 0.00",
+         "ai copilot-cli gpt-4.1 skill, unknown, 0.00", "generators.format v0, unknown, 0.00",
+         "traffic observed, unknown, 0.00", "'', unknown, 0.00"})
    void eachOriginTextWeighsAsItsKind(String origin, String kind, String weight) {
       OriginKind read = OriginKind.of(origin);
 
@@ -88,7 +89,7 @@ class ConfidenceScoreTest {
    void theThresholdIsComparedToTheExactMeanNotToTheRoundedScore() {
       ConfidenceScore almost = scoreOf("dictionary a.csv,".repeat(19) + "memory m.yaml");
 
-      assertEquals(Optional.of(new BigDecimal("0.80")), almost.score());
+      assertEquals(Optional.of(new BigDecimal("0.79")), almost.score());
       assertTrue(almost.isBelow(new BigDecimal("0.80")));
       assertFalse(almost.isBelow(new BigDecimal("0.79")));
    }
@@ -97,11 +98,11 @@ class ConfidenceScoreTest {
    void aValueOfUnknownOriginAndAMaskedValueWeighNothing() {
       ConfidenceScore traffic = scoreOf("microcks expression,traffic,traffic masked,an origin no kind writes");
 
-      assertEquals(Optional.of(new BigDecimal("0.43")), traffic.score());
+      assertEquals(Optional.of(new BigDecimal("0.42")), traffic.score());
       assertEquals(List.of(new OriginShare(OriginKind.EXPRESSION, 1), new OriginShare(OriginKind.TRAFFIC, 1),
             new OriginShare(OriginKind.MASKED, 1), new OriginShare(OriginKind.UNKNOWN, 1)), traffic.shares());
       assertEquals(
-            List.of(new BigDecimal("0.25"), new BigDecimal("0.18"), new BigDecimal("0.00"), new BigDecimal("0.00")),
+            List.of(new BigDecimal("0.25"), new BigDecimal("0.17"), new BigDecimal("0.00"), new BigDecimal("0.00")),
             traffic.contributions());
    }
 

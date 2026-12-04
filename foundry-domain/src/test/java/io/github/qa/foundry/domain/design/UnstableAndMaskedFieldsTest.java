@@ -242,6 +242,15 @@ class UnstableAndMaskedFieldsTest {
       SequencedMap<String, ExampleValue> parameters = new LinkedHashMap<>();
       cases.candidates().stream().findFirst().orElseThrow().request().parameters().forEach(parameters::put);
       assertEquals(new ExampleValue("\"***\""), parameters.get("token"));
+      assertTrue(origins(cases.candidates().stream().findFirst().orElseThrow())
+            .contains("request.parameters.token traffic masked"));
+   }
+
+   @Test
+   void aMaskedPathParameterIsTracedMaskedNotAsTraffic() {
+      Example candidate = candidate(read("***", "{\"stamp\":\"" + UUID_1 + "\"}"));
+
+      assertTrue(origins(candidate).contains("request.parameters.id traffic masked"), origins(candidate).toString());
    }
 
    @Test

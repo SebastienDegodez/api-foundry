@@ -125,6 +125,48 @@ Feature: Voir le score de confiance de chaque artefact
       | ai-skill | 1       | 0.50  | 0.17         |
       | ai       | 1       | 0.40  | 0.13         |
 
+  @AC-02 @edge-case
+  Scenario: S8b_Une valeur IA qui cite une skill sans son commit pèse comme une valeur IA sans skill
+    Given la revue de « API Pastry 2.0 » propose « IBAN from an untraced skill » avec les valeurs :
+      | chemin                  | origine                                          |
+      | request.parameters.name | contract                                         |
+      | request.body.iban       | ai copilot-cli gpt-4.1 skill payments-iban-rules |
+    When Claire ouvre la revue
+    Then le score de « IBAN from an untraced skill » est 0.70
+    And le détail du score de « IBAN from an untraced skill » est :
+      | origine  | valeurs | poids | contribution |
+      | contract | 1       | 1.00  | 0.50         |
+      | ai       | 1       | 0.40  | 0.20         |
+
+  @AC-03 @edge-case
+  Scenario: S8c_Un score affiché arrondi vers le bas n'atteint jamais le seuil sous lequel il est marqué
+    Given le fichier « .foundry/config.yaml » de l'équipe de Claire fixe « confidenceThreshold: 0.80 »
+    And la revue de « API Pastry 2.0 » propose « Almost » avec les valeurs :
+      | chemin             | origine                     |
+      | request.body.a     | dictionary pastry-names.csv |
+      | request.body.b     | dictionary pastry-names.csv |
+      | request.body.c     | dictionary pastry-names.csv |
+      | request.body.d     | dictionary pastry-names.csv |
+      | request.body.e     | dictionary pastry-names.csv |
+      | request.body.f     | dictionary pastry-names.csv |
+      | request.body.g     | dictionary pastry-names.csv |
+      | request.body.h     | dictionary pastry-names.csv |
+      | request.body.i     | dictionary pastry-names.csv |
+      | request.body.j     | dictionary pastry-names.csv |
+      | request.body.k     | dictionary pastry-names.csv |
+      | request.body.l     | dictionary pastry-names.csv |
+      | request.body.m     | dictionary pastry-names.csv |
+      | request.body.n     | dictionary pastry-names.csv |
+      | request.body.o     | dictionary pastry-names.csv |
+      | request.body.p     | dictionary pastry-names.csv |
+      | request.body.q     | dictionary pastry-names.csv |
+      | request.body.r     | dictionary pastry-names.csv |
+      | request.body.s     | dictionary pastry-names.csv |
+      | request.body.t     | memory customers.yaml       |
+    When Claire ouvre la revue
+    Then le score de « Almost » est 0.79
+    And « Almost » est marqué sous le seuil
+
   @AC-03 @edge-case
   Scenario: S9_Un fichier de configuration illisible ne fait pas échouer la revue et signale le seuil invalide
     Given le fichier « .foundry/config.yaml » de l'équipe de Claire ne se lit pas
@@ -145,11 +187,11 @@ Feature: Voir le score de confiance de chaque artefact
       | response.body.createdAt    | microcks expression |
       | response.body.label        | a plug-in we forgot |
     When Claire ouvre la revue
-    Then le score de « traffic-1 » est 0.43
+    Then le score de « traffic-1 » est 0.42
     And le détail du score de « traffic-1 » est :
       | origine    | valeurs | poids | contribution |
       | expression | 1       | 1.00  | 0.25         |
-      | traffic    | 1       | 0.70  | 0.18         |
+      | traffic    | 1       | 0.70  | 0.17         |
       | masked     | 1       | 0.00  | 0.00         |
       | unknown    | 1       | 0.00  | 0.00         |
 

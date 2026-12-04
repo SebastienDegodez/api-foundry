@@ -59,6 +59,36 @@ public final class ReviewItem {
       decision = VerdictKind.CORRECTED.itemDecision();
    }
 
+   /** Whether it awaits a decision the team's rule takes on its own (E4.3). */
+   boolean isAcceptedBy(AcceptanceRule rule) {
+      return isPending() && rule.accepts(proposed.change().provenance());
+   }
+
+   /**
+    * The team's rule accepts the item, keeping the score it reached and the
+    * threshold (E4.3).
+    */
+   ItemVerdict acceptAutomatically(AcceptanceRule rule) {
+      decision = VerdictKind.AUTOMATICALLY_ACCEPTED.itemDecision();
+      return new ItemVerdict(key(), Verdict.automaticallyAccepted(rule.reasonFor(proposed.change().provenance())));
+   }
+
+   /**
+    * Refused with {@link AutomaticAcceptanceNotFound} unless the team's rule
+    * accepted the item.
+    */
+   void requireAutomaticallyAccepted() {
+      if (decision != Decision.AUTOMATICALLY_ACCEPTED) {
+         throw new AutomaticAcceptanceNotFound(key());
+      }
+   }
+
+   /** A person cancels its automatic acceptance: it awaits a person (E4.3). */
+   void cancelAutomaticAcceptance() {
+      requireAutomaticallyAccepted();
+      decision = VerdictKind.ACCEPTANCE_CANCELLED.itemDecision();
+   }
+
    boolean isRejected() {
       return decision == Decision.REJECTED;
    }

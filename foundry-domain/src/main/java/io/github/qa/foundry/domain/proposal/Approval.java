@@ -56,6 +56,18 @@ final class Approval {
       draft = draft.describedAs(text);
    }
 
+   /**
+    * What withdrawing the example of that item from the approved snapshot delivers
+    * (E4.3): the snapshot's files without it, designed from the same contract,
+    * nothing left to cover.
+    */
+   ProposedDelivery withdrawal(RejectionFilter filter, ReviewItemKey key) {
+      ProposedContent approved = approvedSnapshot().content().content();
+      return new ProposedDelivery(new ProposedContent(approved.subject(),
+            filter.withoutRejected(approved.files(), List.of(key)), new CoverageReport(List.of())),
+            draft.proposed().contract());
+   }
+
    boolean isApproved() {
       return snapshot != null;
    }

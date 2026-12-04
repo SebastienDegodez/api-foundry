@@ -1,6 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
-import java.util.function.Supplier;
+import java.time.Instant;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Optional;
@@ -90,6 +90,41 @@ public final class Proposal {
    public synchronized ProposalItemDecided decide(ReviewItemKey key, Ruling ruling) {
       reviewed.decide(key, ruling.verdict().decision().itemDecision());
       return new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling);
+   }
+
+   /**
+    * The explicit rule of the team accepts, without a person, every pending item
+    * it accepts (E4.3, E1.13): each acceptance is stamped with the rule as its
+    * author and that time. None once approved.
+    *
+    * @return the acceptances, as the journal keeps them (PRD §11 Audit)
+    */
+   public synchronized List<ProposalItemDecided> acceptAutomatically(AcceptanceRule rule, Instant decidedAt) {
+      DecisionStamp stamp = new DecisionStamp(Reviewer.TEAM_RULE, decidedAt);
+      return reviewed.acceptAutomatically(rule).stream()
+            .map(verdict -> new ProposalItemDecided(new DecidedItem(identity.id(), verdict.key()),
+                  new Ruling(verdict.verdict(), stamp)))
+            .toList();
+   }
+
+   /**
+    * A person cancels the automatic acceptance of one item (E4.3): before approval
+    * the item awaits a person again; after it, the approved snapshot stays frozen
+    * (P-I2) and a withdrawal proposal of that identifier holds its files without
+    * the item's example, with no item to decide. Refused for an item the proposal
+    * does not hold (P-I3) and one the team's rule did not accept.
+    *
+    * @return the cancellation, as the journal keeps it, and the withdrawal, if any
+    */
+   public synchronized CancelledAcceptance cancelAutomaticAcceptance(ReviewItemKey key, DecisionStamp stamp,
+         ProposalId withdrawalId, RejectionFilter filter) {
+      Optional<Proposal> withdrawal = reviewed.cancelAutomaticAcceptance(key, filter)
+            .map(delivery -> submit(withdrawalId, identity.teamSpaceId(), delivery, List.of(), List.of(),
+                  List.of(new ProposalNote("AutomaticAcceptanceWithdrawn",
+                        List.of(key.operation().value(), key.itemName().value(), identity.id().value())))));
+      DecisionReason reason = new DecisionReason(withdrawal.map(proposal -> withdrawalId.value()).orElse(""));
+      return new CancelledAcceptance(new ProposalItemDecided(new DecidedItem(identity.id(), key),
+            new Ruling(Verdict.acceptanceCancelled(reason), stamp)), withdrawal);
    }
 
    /**

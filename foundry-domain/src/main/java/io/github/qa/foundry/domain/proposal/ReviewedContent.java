@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.proposal;
 
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -54,6 +55,31 @@ final class ReviewedContent {
    ConformanceFindings judge(ReviewItemKey key, ValueEdit edit, ValueConformance conformance) {
       material.requireTraced(key, edit.path());
       return approval.judge(key, edit, conformance);
+   }
+
+   /**
+    * The team's rule accepts the pending items it accepts; none once approved, the
+    * decisions being over (P-I2, E4.3).
+    */
+   List<ItemVerdict> acceptAutomatically(AcceptanceRule rule) {
+      if (approval.isApproved()) {
+         return List.of();
+      }
+      return material.acceptAutomatically(rule);
+   }
+
+   /**
+    * A person cancels the automatic acceptance of an item: before approval it
+    * awaits a person again; after, the frozen snapshot stays as it is (P-I2) and
+    * what a withdrawal would deliver is answered instead (E4.3).
+    */
+   Optional<ProposedDelivery> cancelAutomaticAcceptance(ReviewItemKey key, RejectionFilter filter) {
+      material.requireAutomaticallyAccepted(key);
+      if (approval.isApproved()) {
+         return Optional.of(approval.withdrawal(filter, key));
+      }
+      material.cancelAutomaticAcceptance(key);
+      return Optional.empty();
    }
 
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {

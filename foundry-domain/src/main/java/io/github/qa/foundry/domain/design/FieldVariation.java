@@ -30,7 +30,16 @@ record FieldVariation(ObservedField field, ObservedSeries series) {
     * schema does not enumerate (E2.15).
     */
    boolean isMasked() {
-      return field.isInBody() && series.isMasked() && !field.schema().enumeration().contains(first());
+      return field.isInBody() && holdsMaskedValue();
+   }
+
+   /**
+    * Whether its first value is one the sender masked, a value its schema does not
+    * enumerate, whatever the field: a body field, a path or a query parameter
+    * (E2.15).
+    */
+   private boolean holdsMaskedValue() {
+      return series.isMasked() && !field.schema().enumeration().contains(first());
    }
 
    /** Whether it is a field of the request, a parameter or a body field. */
@@ -69,11 +78,11 @@ record FieldVariation(ObservedField field, ObservedSeries series) {
    /**
     * The candidate with the value it copied from the first call for this field
     * traced to {@code traffic}, or to {@code traffic masked} when the sender
-    * masked it and no rank replaced it; a field the candidate traces already keeps
-    * its origin (E2.3, E2.15).
+    * masked it, a parameter as a body field, and no rank replaced it; a field the
+    * candidate traces already keeps its origin (E2.3, E2.15).
     */
    Example observed(Example candidate) {
-      return candidate.tracedAs(path(), first(), isMasked() ? ValueOrigin.masked() : ValueOrigin.observed());
+      return candidate.tracedAs(path(), first(), holdsMaskedValue() ? ValueOrigin.masked() : ValueOrigin.observed());
    }
 
    ExampleValue first() {

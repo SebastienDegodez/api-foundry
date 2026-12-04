@@ -270,6 +270,8 @@ class FileSystemTeamFolderTest {
       Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/config.yaml"));
 
       assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
+      assertTrue(folder().configurationUnreadable(PAYMENTS));
+      assertFalse(folder().configurationUnreadable(CLAIMS));
       assertEquals(List.of(), folder().repositories(PAYMENTS).names());
       assertEquals(Optional.empty(), folder().configuration(PAYMENTS).seed());
       assertEquals(Optional.of(new Seed("77")), folder().configuration(CLAIMS).seed());
@@ -282,6 +284,12 @@ class FileSystemTeamFolderTest {
       Files.write(file, new byte[]{'s', 'e', 'e', 'd', ':', ' ', (byte) 0xC3, (byte) 0x28, '\n'});
 
       assertEquals(Optional.empty(), folder().configurationText(PAYMENTS));
+      assertTrue(folder().configurationUnreadable(PAYMENTS));
+   }
+
+   @Test
+   void anAbsentConfigurationIsNotUnreadable() {
+      assertFalse(folder().configurationUnreadable(PAYMENTS));
    }
 
    @Test
@@ -291,6 +299,7 @@ class FileSystemTeamFolderTest {
       Files.createSymbolicLink(link, directory.resolve("payments-team/.foundry/shared/config.yaml"));
 
       assertEquals(Optional.of("seed: 4211\n"), folder().configurationText(PAYMENTS));
+      assertFalse(folder().configurationUnreadable(PAYMENTS));
       assertEquals(Optional.of(new Seed("4211")), folder().configuration(PAYMENTS).seed());
    }
 

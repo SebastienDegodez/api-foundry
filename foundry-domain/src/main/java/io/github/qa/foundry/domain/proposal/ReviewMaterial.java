@@ -35,6 +35,18 @@ final class ReviewMaterial {
       items.correct(key, correction);
    }
 
+   List<ItemVerdict> acceptAutomatically(AcceptanceRule rule) {
+      return items.acceptAutomatically(rule);
+   }
+
+   void requireAutomaticallyAccepted(ReviewItemKey key) {
+      items.requireAutomaticallyAccepted(key);
+   }
+
+   void cancelAutomaticAcceptance(ReviewItemKey key) {
+      items.cancelAutomaticAcceptance(key);
+   }
+
    List<ReviewItemKey> rejected() {
       return items.rejected();
    }
