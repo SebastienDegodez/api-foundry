@@ -241,16 +241,18 @@ public class HarImportSteps {
             "the other headers stay");
    }
 
-   @Then("API Pastry 2.0 a {int} candidats de la technique traffic pour « {word} {}»")
-   public void apiPastryHasTrafficCandidates(int candidates, String method, String path) {
+   @Then("les candidats de la technique traffic d'API Pastry 2.0 pour « {word} {}» représentent {int} appels")
+   public void apiPastryTrafficCandidatesStandFor(String method, String path, int calls) {
       importing.get();
       ApiTrafficCandidates pastry = trafficCandidates.of(PAYMENTS_TEAM).apis().stream()
             .filter(api -> api.api().equals(API_PASTRY)).findFirst().orElseThrow();
       OperationKey operation = new OperationKey(method + " " + path.strip());
-      assertEquals(Map.of(operation, (long) candidates),
-            Map.of(operation, pastry.examples().stream().filter(
-                  example -> example.operation().equals(operation) && example.technique().text().equals("traffic"))
-                  .count()));
+      assertEquals(Map.of(operation, calls),
+            Map.of(operation,
+                  pastry.cases().stream()
+                        .filter(found -> found.candidate().operation().equals(operation)
+                              && found.candidate().technique().text().equals("traffic"))
+                        .mapToInt(found -> found.calls().value()).sum()));
    }
 
    private static ServedHosts servedHosts(ServedHostNames names) {

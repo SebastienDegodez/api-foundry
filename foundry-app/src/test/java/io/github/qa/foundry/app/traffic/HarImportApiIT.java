@@ -27,10 +27,10 @@ import org.junit.jupiter.api.Test;
  * 2.0, served on {@code api-pastry.preprod.local}: the reference
  * {@code pastry-session.har} of 24 requests, 18 to that host and 6 to
  * {@code cdn.preprod.local}, gives 18 exchanges of payments-team, the others
- * ignored and counted, and the candidates of the API, unchanged; a HAR carrying
- * an authorization header is refused naming it; what is not a HAR, too large,
- * too deep or a decompression bomb is refused, never with a 500. Needs Docker
- * (Testcontainers).
+ * ignored and counted, and the candidates of the API, one per class of calls
+ * (E2.16); a HAR carrying an authorization header is refused naming it; what is
+ * not a HAR, too large, too deep or a decompression bomb is refused, never with
+ * a 500. Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = HarImportSources.class, restrictToAnnotatedClass = true)
@@ -51,9 +51,14 @@ class HarImportApiIT {
             .body("findAll { it.path == '/assets/app.js' }.size()", equalTo(0))
             .body("findAll { it.requestHeaders.containsKey(':authority') }.size()", equalTo(0))
             .body("find { it.path == '/pastry/Eclair%20Cafe' }.responseBody", containsString("Eclair Cafe"));
+      int candidates = given().get("/api/traffic/candidates").then().statusCode(200)
+            .body("apis.find { it.apiName == 'API Pastry HAR' }.changeable", equalTo(true)).extract()
+            .path("apis.find { it.apiName == 'API Pastry HAR' }.candidates");
+      // E2.16: the same 18 calls again fall in the classes already kept
+      importing(bytes(HarImportSources.SESSION)).then().statusCode(200).body("exchanges", equalTo(18));
+      assertEquals(before + 36, exchanges());
       given().get("/api/traffic/candidates").then().statusCode(200)
-            .body("apis.find { it.apiName == 'API Pastry HAR' }.candidates", equalTo(exchanges()))
-            .body("apis.find { it.apiName == 'API Pastry HAR' }.changeable", equalTo(true));
+            .body("apis.find { it.apiName == 'API Pastry HAR' }.candidates", equalTo(candidates));
    }
 
    // AC-03 — Données sensibles refusées

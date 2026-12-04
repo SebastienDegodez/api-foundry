@@ -77,7 +77,7 @@ class HarImportJourneyIT {
          page.locator("#candidates-filter").selectOption("all");
          assertThat(page.locator("#traffic-candidates .candidate")
                .filter(new Locator.FilterOptions().setHasText("API Pastry HAR 2.0")).locator(".count"))
-               .hasText("18 candidates on 1 operation");
+               .hasText("3 candidates on 1 operation");
          screenshot(page, "sources-har-import");
       }
    }

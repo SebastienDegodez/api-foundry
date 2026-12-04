@@ -15,7 +15,7 @@ refused with 422), and the `ui.*` labels of the message files as `/api/messages`
 
 | Screen | Shows |
 | --- | --- |
-| `v2-sources-har-import` | Zone 3 after the import of `pastry-session.har`: the masking note, *18 exchanges added · 6 requests ignored · 0 incomplete*, the reception report and the 18 candidates of API Pastry HAR 2.0, a common API. |
+| `v2-sources-har-import` | Zone 3 after the import of `pastry-session.har`: the masking note, *18 exchanges added · 6 requests ignored · 0 incomplete*, the reception report and the 18 candidates of API Pastry HAR 2.0, a common API (recorded before `traffic.dedup v1`, E2.16: the same session now gives 3 candidates, one per pastry size, which `HarImportJourneyIT` asserts). |
 | `v2-sources-har-import-fr` | The same import in French. |
 | `v2-sources-har-refused` | The HAR with an unmasked `Authorization` header refused: the message names the header to mask, nothing was kept. |
 | `v2-sources-har-refused-fr` | The same refusal in French. |
