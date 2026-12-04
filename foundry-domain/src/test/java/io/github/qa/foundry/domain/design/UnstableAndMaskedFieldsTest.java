@@ -86,8 +86,12 @@ class UnstableAndMaskedFieldsTest {
       Example candidate = candidate(read("P-1", "{\"stamp\":\"" + UUID_1 + "\",\"amount\":1}"),
             read("P-1", "{\"stamp\":\"" + UUID_2 + "\",\"amount\":2}"));
 
-      assertEquals(List.of(new ValueTrace(new ValuePath("response.body.stamp"), new ExampleValue("\"{{ uuid() }}\""),
-            ValueOrigin.microcksExpression())), candidate.values().values());
+      assertEquals(List.of(
+            new ValueTrace(new ValuePath("response.body.stamp"), new ExampleValue("\"{{ uuid() }}\""),
+                  ValueOrigin.microcksExpression()),
+            new ValueTrace(new ValuePath("request.parameters.id"), new ExampleValue("\"P-1\""), ValueOrigin.observed()),
+            new ValueTrace(new ValuePath("response.body.amount"), new ExampleValue("1"), ValueOrigin.observed())),
+            candidate.values().values());
       assertEquals(Optional.of(new ExampleValue("1")), member(responseBody(candidate), "amount"));
    }
 
@@ -116,7 +120,7 @@ class UnstableAndMaskedFieldsTest {
             order(UUID_2, "{\"id\":\"" + UUID_2 + "\"}"));
 
       assertEquals(Optional.of(new ExampleValue("\"" + UUID_1 + "\"")), member(responseBody(candidate), "id"));
-      assertEquals(List.of(), candidate.values().values());
+      assertEquals(List.of("request.parameters.orderId traffic", "response.body.id traffic"), origins(candidate));
    }
 
    @Test
@@ -125,7 +129,7 @@ class UnstableAndMaskedFieldsTest {
             read(UUID_2, "{\"payment\":{\"id\":\"" + UUID_2 + "\"}}"));
 
       assertEquals("{\"payment\":{\"id\":\"" + UUID_1 + "\"}}", responseBody(candidate).json().replace(" ", ""));
-      assertEquals(List.of(), candidate.values().values());
+      assertEquals(List.of("request.parameters.id traffic", "response.body.payment.id traffic"), origins(candidate));
    }
 
    @Test
@@ -167,7 +171,8 @@ class UnstableAndMaskedFieldsTest {
       assertEquals(Optional.of(new ExampleValue("\"" + UUID_1 + "\"")),
             member(candidate.request().body().orElseThrow(), "nonce"));
       assertEquals(Optional.of(new ExampleValue("\"" + UUID_1 + "\"")), member(responseBody(candidate), "nonce"));
-      assertEquals(List.of(), candidate.values().values());
+      assertEquals(List.of("request.body.email traffic", "request.body.nonce traffic", "response.body.nonce traffic"),
+            origins(candidate));
    }
 
    @ParameterizedTest(name = "{0} is masked")
@@ -199,9 +204,8 @@ class UnstableAndMaskedFieldsTest {
       assertTrue(email.endsWith("@example.com"), email);
       assertEquals(Optional.of(new ExampleValue("\"***\"")), member(candidate.request().body().orElseThrow(), "name"));
       assertTrue(member(candidate.request().body().orElseThrow(), "quantity").orElseThrow().isNumber());
-      assertEquals(List.of("request.body.email generators.format v1", "request.body.quantity generators.format v1"),
-            candidate.values().values().stream().map(value -> value.path().text() + " " + value.origin().source())
-                  .toList());
+      assertEquals(List.of("request.body.email generators.format v1", "request.body.quantity generators.format v1",
+            "request.body.name traffic masked", "response.body.nonce traffic masked"), origins(candidate));
       assertEquals(
             List.of(new ValueNote(new ValuePath("request.body.name"), "MaskedValueToComplete"),
                   new ValueNote(new ValuePath("response.body.nonce"), "MaskedValueToComplete")),
@@ -368,5 +372,11 @@ class UnstableAndMaskedFieldsTest {
    private static SchemaSpec object(SequencedMap<String, SchemaSpec> properties) {
       return new SchemaSpec(DeclaredValues.none(), new SchemaStructure(SchemaType.of("object"),
             new SchemaMembers(new Properties(properties), Optional.empty())));
+   }
+
+   /** Each traced value of the candidate as its path and its origin. */
+   private static List<String> origins(Example candidate) {
+      return candidate.values().values().stream().map(value -> value.path().text() + " " + value.origin().source())
+            .toList();
    }
 }

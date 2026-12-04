@@ -6,6 +6,10 @@ import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Optional;
+import java.util.Map;
+import java.math.BigDecimal;
+import io.github.qa.foundry.domain.proposal.ConfidenceScore;
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
@@ -67,7 +71,7 @@ public class UnstableAndMaskedFieldsSteps {
    private static final TeamSpaceId PAYMENTS_TEAM = new TeamSpaceId("payments-team");
    private static final ApiIdentity PAYMENTS_API = ApiIdentity.of("Payments API", "1.0");
    private static final String MASKED_VALUE_TO_COMPLETE = "MaskedValueToComplete";
-   private static final String OBSERVED = "observée";
+   private static final String OBSERVED = "non tracée";
 
    private final InMemoryObservedCalls traffic = new InMemoryObservedCalls();
    private final InMemoryContracts contracts = new InMemoryContracts();
@@ -184,7 +188,7 @@ public class UnstableAndMaskedFieldsSteps {
    @Then("^dans l'exemple proposé de « ([^»]+) », « ([^»]+) » garde la valeur reçue « ([^»]+) »$")
    public void theFieldKeepsTheReceivedValue(String operation, String field, String received) {
       assertEquals(received, requestMember(operation, field));
-      assertEquals(OBSERVED, origin(item(operation), "request.body." + field));
+      assertEquals("traffic masked", origin(item(operation), "request.body." + field));
    }
 
    @Then("^dans l'exemple proposé de « ([^»]+) », « ([^»]+) » vaut « ([^»]+) » ou « ([^»]+) », d'origine « ([^»]+) »$")
@@ -197,6 +201,20 @@ public class UnstableAndMaskedFieldsSteps {
    @Then("la proposition indique qu'il manque une graine pour remplacer les valeurs masquées")
    public void theProposalTellsASeedIsMissing() {
       assertEquals(List.of("MaskedValuesWithoutSeed"), proposal.notes().stream().map(ProposalNote::reason).toList());
+   }
+
+   // confidence-score.feature S9, S10: every value of a traffic item is weighed
+   @Then("^le score de confiance de l'exemple proposé de « ([^»]+) » est (\\d\\.\\d{2}), détaillé :$")
+   public void theConfidenceScoreIs(String operation, String score, DataTable expected) {
+      ConfidenceScore confidence = item(operation).confidence();
+      assertEquals(Optional.of(new BigDecimal(score)), confidence.score());
+      List<BigDecimal> contributions = confidence.contributions();
+      assertEquals(expected.asMaps(),
+            IntStream.range(0, contributions.size())
+                  .mapToObj(index -> Map.of("origine", confidence.shares().get(index).kind().text(), "valeurs",
+                        String.valueOf(confidence.shares().get(index).values()), "contribution",
+                        contributions.get(index).toPlainString()))
+                  .toList());
    }
 
    private ProposalReview.Item item(String operation) {

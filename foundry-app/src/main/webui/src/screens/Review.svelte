@@ -9,7 +9,7 @@
   // typed, shows the refusal under its field and blocks Accept while a value is
   // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { aiGenerated, clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
+  import { aiGenerated, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
@@ -160,6 +160,9 @@
     <div class="main">
       <section class="card examples" aria-labelledby="examples-heading">
         <h3 id="examples-heading" class="visually-hidden">{label('ui.examples')}</h3>
+        {#if proposal.thresholdInvalid}
+          <p class="threshold-invalid" role="alert">⚠ {label('ui.review.score.thresholdInvalid', proposal.threshold)}</p>
+        {/if}
         <div class="row heading" aria-hidden="true">
           <span>{label('ui.review.column.example')}</span>
           <span>{label('ui.review.column.technique')}</span>
@@ -200,7 +203,14 @@
                 {#if item.scenario}<code>{item.scenario.reference}</code>{:else if item.observedCalls}<span
                   class="calls">{observedCallsText(label, item)}</span>{:else}<span aria-hidden="true">—</span>{/if}
               </div>
-              <div class="score"><span aria-hidden="true">—</span></div>
+              <div class="score" class:below={confidenceOf(item).belowThreshold}>
+                {#if confidenceOf(item).score}
+                  <span class="score-value">{confidenceOf(item).score}</span>
+                  {#if confidenceOf(item).belowThreshold}
+                    <span class="below-threshold">{label('ui.review.score.below', proposal.threshold)}</span>
+                  {/if}
+                {:else}<span aria-hidden="true">—</span>{/if}
+              </div>
               <div class="decision">
                 {#if corrected(item)}<span class="corrected">{label('ui.decision.corrected')}</span>{/if}
                 {#if item.decision === 'pending' && editing !== itemKey(item)}
@@ -318,6 +328,29 @@
             {#if selected.scenario}<li>{label('ui.review.scenario', selected.scenario.reference)}</li>{/if}
             {#if selected.observedCalls}<li>{label('ui.review.observedCalls.why', observedCallsText(label, selected))}</li>{/if}
           </ul>
+          {@const confidence = confidenceOf(selected)}
+          <section class="confidence" class:below={confidence.belowThreshold} aria-labelledby="confidence-heading">
+            {#if confidence.score}
+              <h4 id="confidence-heading">{label('ui.review.score.heading', confidence.score)}
+                {#if confidence.belowThreshold}<span class="below-threshold">{label('ui.review.score.belowHeading',
+                  proposal.threshold)}</span>{/if}</h4>
+              <table class="shares">
+                <caption class="visually-hidden">{label('ui.review.score.caption')}</caption>
+                <tbody>
+                  {#each confidence.shares as share (share.kind)}
+                    <tr class="share share-{share.kind}">
+                      <th scope="row"><span class="origin origin-{share.kind}">{label(`ui.origin.kind.${share.kind}`)}</span></th>
+                      <td>{label('ui.review.score.share', share.values, share.weight)}</td>
+                      <td class="contribution">{share.contribution}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            {:else}
+              <h4 id="confidence-heading">{label('ui.review.score.none')}</h4>
+            {/if}
+            <p class="weights">{label('ui.review.score.weights', proposal.weights, proposal.threshold)}</p>
+          </section>
           <details class="all-values">
             <summary>{label('ui.review.values.all', selected.values.length)}</summary>
             <ul class="values">
@@ -560,6 +593,59 @@
   }
   .score {
     font-family: var(--mono);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+  }
+  .score.below .score-value, .confidence.below h4 {
+    color: var(--ai);
+  }
+  .below-threshold {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 0.75em;
+    font-weight: 600;
+    color: var(--ai);
+  }
+  .confidence h4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5em;
+  }
+  .shares {
+    border-collapse: collapse;
+    font-size: 0.88em;
+    width: 100%;
+  }
+  .shares th, .shares td {
+    text-align: left;
+    padding: 0.2em 0.4em 0.2em 0;
+    font-weight: normal;
+  }
+  .shares .contribution {
+    font-family: var(--mono);
+    text-align: right;
+  }
+  .threshold-invalid {
+    margin: 0 0 0.75em;
+    padding: 0.5em 0.75em;
+    border: 1px dashed var(--ai);
+    border-radius: 6px;
+    color: var(--ai);
+    font-size: 0.9em;
+  }
+  .origin.origin-masked {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
+  }
+  .origin.origin-ai-skill {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
+  }
+  .confidence .weights {
+    font-size: 0.8em;
+    color: var(--muted);
+    margin: 0.4em 0 0;
   }
   .decision {
     display: flex;

@@ -183,7 +183,20 @@ final class ReviewCommand implements Runnable {
 
    private String line(int number, JsonNode item) {
       return messages.text("review.item", number, messages.text("decision." + item.path("decision").asText()),
-            item.path("operation").asText(), item.path("itemName").asText(), item.path("technique").asText());
+            item.path("operation").asText(), item.path("itemName").asText(), item.path("technique").asText(),
+            score(item.path("confidence")));
+   }
+
+   /**
+    * The item's confidence score, marked when below the team's threshold (E4.3); a
+    * dash for an item without score or a Foundry that gives none.
+    */
+   private String score(JsonNode confidence) {
+      if (!confidence.path("score").isTextual()) {
+         return "—";
+      }
+      String score = confidence.path("score").asText();
+      return confidence.path("belowThreshold").asBoolean() ? messages.text("review.score.below", score) : score;
    }
 
    private String summary(List<JsonNode> items) {

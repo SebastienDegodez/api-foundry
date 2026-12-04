@@ -1,0 +1,4 @@
+seed: 4211
+prLanguage: en
+# Confidence threshold of the team (E4.3, E5.3): a review item scored below it is marked.
+confidenceThreshold: 0.96

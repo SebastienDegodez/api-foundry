@@ -16,7 +16,7 @@ import java.util.stream.Stream;
  * next design starts empty.
  */
 final class DispatchKeys {
-   private static final ValueOrigin ORIGIN = new ValueOrigin(ValueRank.GENERATORS, "dispatch key");
+   private static final ValueOrigin ORIGIN = ValueOrigin.dispatchKey();
    private static final int NUMBERED_CANDIDATES = 1000;
 
    private final Map<FieldAddress, TakenValues> taken = new HashMap<>();
