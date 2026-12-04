@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stands in for Copilot CLI: answers, as the value of gap 1, how many arguments it received and, as gap 2, its second
-# argument but for its prompt text, so that a test sees the argument list as the engine passed it, never a shell line.
+# Stands in for Copilot CLI: answers, as the value of gap 1, how many arguments it received and, as gap 2, its
+# arguments but for its prompt text, so that a test sees the argument list as the engine passed it, never a shell line.
 case "$1" in --prompt=*) prompt=yes ;; *) prompt=no ;; esac
-printf '{"1": %s, "2": "%s %s %s %s %s"}\n' "$#" "$prompt" "$2" "$3" "$4" "$5"
+printf '{"1": %s, "2": "%s %s %s %s %s %s"}\n' "$#" "$prompt" "$2" "$3" "$4" "$5" "$6"

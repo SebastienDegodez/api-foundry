@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,6 +11,7 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.Seed;
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.Duration;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -95,6 +97,28 @@ class AiGapsTest {
 
       assertTrue(accepts(label, "\"" + "a".repeat(510) + "\""));
       assertFalse(accepts(label, "\"" + "a".repeat(511) + "\""));
+   }
+
+   @ParameterizedTest(name = "{0} is refused before any arithmetic")
+   @ValueSource(strings = {"1E+999999999", "1e-999999999", "5E+99999", "0.5e1000", "1E+99999999999"})
+   void aNumberWithAnExponentOfMoreThanThreeDigitsIsRefusedAtOnce(String answer) {
+      ValueField price = number("price", "0.50", null, "0.50");
+      long started = System.nanoTime();
+
+      boolean accepted = assertDoesNotThrow(() -> accepts(price, answer));
+
+      assertFalse(accepted);
+      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(1)) < 0,
+            "the number was divided before being refused");
+   }
+
+   @Test
+   void aNumberWithAnExponentOfThreeDigitsIsCheckedAsAnyOther() {
+      ValueField price = number("price", "0.50", null, "0.50");
+
+      assertTrue(accepts(price, "1.5E+2"));
+      assertTrue(accepts(price, "1E+999"));
+      assertFalse(accepts(price, "1E-999"));
    }
 
    @Test

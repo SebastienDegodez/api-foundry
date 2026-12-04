@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.ai;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,11 @@ import io.github.qa.foundry.application.design.port.EnabledEngine;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
+import java.util.Set;
+import java.util.Map;
+import java.io.File;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -47,15 +53,15 @@ class CopilotCliEngineTest {
 
       Optional<AiAnswer> answer = engine("arguments", TIMEOUT).fill(question(hostile));
 
-      assertEquals(Optional.of(List.of(Optional.of("5"))), answer.map(AiAnswer::values));
+      assertEquals(Optional.of(List.of(Optional.of("6"))), answer.map(AiAnswer::values));
       assertFalse(Files.exists(marker), "a value of the question ran as a command");
    }
 
    @Test
-   void runsWithOnlyAnswerOutputItsModelAndNeitherShellNorWriteTools() {
+   void runsWithOnlyAnswerOutputItsModelNeitherShellNorWriteToolsAndNoBuiltInMcpServer() {
       Optional<AiAnswer> answer = engine("arguments", TIMEOUT).fill(question(PRICE, NAME));
 
-      assertEquals(Optional.of("\"yes -s --model=gpt-4.1 --deny-tool=shell --deny-tool=write\""),
+      assertEquals(Optional.of("\"yes -s --model=gpt-4.1 --deny-tool=shell --deny-tool=write --disable-builtin-mcps\""),
             answer.flatMap(answered -> answered.values().get(1)));
    }
 
@@ -87,10 +93,91 @@ class CopilotCliEngineTest {
    }
 
    @Test
-   void answersNothingWhenItCannotStart() {
+   void isNotEnabledAndAnswersNothingWhenItsExecutableCannotBeRun() {
       CopilotCliEngine missing = new CopilotCliEngine(script("missing"), "gpt-4.1", TIMEOUT);
 
+      assertEquals(List.of(), missing.enabled());
       assertEquals(Optional.empty(), missing.fill(question(PRICE)));
+   }
+
+   @Test
+   void findsABareExecutableNameOnThePath() {
+      CopilotCliEngine onPath = new CopilotCliEngine(Path.of("answers"), "gpt-4.1", TIMEOUT, 1,
+            Map.of("PATH", "/nonexistent" + File.pathSeparator + script("answers").getParent()));
+
+      assertEquals(List.of(new EnabledEngine(new AiProvider("copilot-cli"), "gpt-4.1")), onPath.enabled());
+      assertEquals(Optional.of("12.50"), onPath.fill(question(PRICE)).flatMap(answer -> answer.values().get(0)));
+      assertEquals(List.of(), new CopilotCliEngine(Path.of("answers"), "gpt-4.1", TIMEOUT, 1, Map.of()).enabled());
+   }
+
+   @Test
+   void answersNothingForANumberWithAHugeExponent() {
+      long started = System.nanoTime();
+
+      Optional<AiAnswer> answer = engine("huge", TIMEOUT).fill(question(PRICE, PRICE, PRICE));
+
+      assertEquals(Optional.of(List.of(Optional.empty(), Optional.of("12.50"), Optional.empty())),
+            answer.map(AiAnswer::values));
+      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(5)) < 0,
+            "the number was written out");
+   }
+
+   @Test
+   void answersNothingWhenANumberOverflowsItsExponent() {
+      Optional<AiAnswer> answer = assertDoesNotThrow(() -> engine("overflow", TIMEOUT).fill(question(PRICE, PRICE)));
+
+      assertTrue(answer.map(AiAnswer::values).map(values -> values.get(0).isEmpty()).orElse(true),
+            "a number beyond any exponent was kept");
+   }
+
+   @Test
+   void passesOnlyItsPathHomeTokenAndProxyNeverAnotherSecret() {
+      Map<String, String> instance = Map.of("PATH", System.getenv("PATH"), "HOME", "/home/foundry",
+            "COPILOT_GITHUB_TOKEN", "token", "HTTPS_PROXY", "http://proxy:3128", "FOUNDRY_OIDC_CLIENT_SECRET", "secret",
+            "GITHUB_TOKEN", "repository-token", "AWS_SECRET_ACCESS_KEY", "key");
+
+      String names = new CopilotCliEngine(script("environment"), "gpt-4.1", TIMEOUT, 1, instance).fill(question(NAME))
+            .flatMap(answer -> answer.values().get(0)).orElseThrow();
+
+      Set<String> passed = Set.of(names.replace("\"", "").trim().split(" +"));
+      assertTrue(passed.containsAll(Set.of("PATH", "HOME", "COPILOT_GITHUB_TOKEN", "HTTPS_PROXY")), names);
+      assertFalse(passed.contains("FOUNDRY_OIDC_CLIENT_SECRET"), names);
+      assertFalse(passed.contains("GITHUB_TOKEN"), names);
+      assertFalse(passed.contains("AWS_SECRET_ACCESS_KEY"), names);
+      Set<String> shell = Set.of("PWD", "SHLVL", "_", "OLDPWD");
+      assertTrue(passed.stream()
+            .allMatch(name -> CopilotCliEngine.PASSED_ENVIRONMENT.contains(name) || shell.contains(name)), names);
+   }
+
+   @Test
+   void answersNothingBeyondItsConcurrentRunsWithoutWaiting() throws Exception {
+      CopilotCliEngine one = new CopilotCliEngine(script("slow"), "gpt-4.1", Duration.ofSeconds(3), 1, System.getenv());
+      CompletableFuture<Optional<AiAnswer>> first = CompletableFuture.supplyAsync(() -> one.fill(question(PRICE)));
+      long waited = System.nanoTime();
+      while (ProcessHandle.current().descendants()
+            .noneMatch(process -> process.info().command().orElse("").endsWith("sh"))
+            && Duration.ofNanos(System.nanoTime() - waited).compareTo(TIMEOUT) < 0) {
+         Thread.onSpinWait();
+      }
+      long started = System.nanoTime();
+
+      Optional<AiAnswer> second = one.fill(question(PRICE));
+
+      assertEquals(Optional.empty(), second);
+      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(1)) < 0,
+            "the second question waited for the first");
+      assertEquals(Optional.empty(), first.get(10, TimeUnit.SECONDS));
+   }
+
+   @Test
+   void keepsTheAnswerOfARunThatLeavesAProcessHoldingItsOutput() {
+      long started = System.nanoTime();
+
+      Optional<AiAnswer> answer = engine("lingers", TIMEOUT).fill(question(PRICE));
+
+      assertEquals(Optional.of("12.50"), answer.flatMap(answered -> answered.values().get(0)));
+      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(5)) < 0,
+            "the run waited for the process it left");
    }
 
    @Test

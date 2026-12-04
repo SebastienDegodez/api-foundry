@@ -457,14 +457,16 @@ public class FoundryApp {
 
    /**
     * The AI engine the instance enables (E4.5): GitHub Copilot CLI when its
-    * executable and model are configured, none otherwise.
+    * executable can be run and its model is configured, none otherwise; at most
+    * {@code concurrent-runs} runs at once.
     */
    @Produces
    @Singleton
    AiEngine aiEngine(@ConfigProperty(name = "foundry.ai.copilot-cli.command") Optional<Path> command,
          @ConfigProperty(name = "foundry.ai.copilot-cli.model") Optional<String> model,
-         @ConfigProperty(name = "foundry.ai.copilot-cli.timeout", defaultValue = "60s") Duration timeout) {
-      return new CopilotCliEngine(command.orElse(null), model.orElse(null), timeout);
+         @ConfigProperty(name = "foundry.ai.copilot-cli.timeout", defaultValue = "60s") Duration timeout,
+         @ConfigProperty(name = "foundry.ai.copilot-cli.concurrent-runs", defaultValue = "2") int concurrentRuns) {
+      return new CopilotCliEngine(command.orElse(null), model.orElse(null), timeout, concurrentRuns, System.getenv());
    }
 
    @Produces

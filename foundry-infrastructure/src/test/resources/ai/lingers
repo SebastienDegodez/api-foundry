@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stands in for a Copilot CLI that leaves a process behind it, holding its output open, after it answered.
+sleep 30 &
+echo '{"1": 12.50}'
+sleep 0.3
