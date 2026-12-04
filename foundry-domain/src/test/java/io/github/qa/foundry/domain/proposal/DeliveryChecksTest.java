@@ -310,6 +310,24 @@ class DeliveryChecksTest {
       assertThrows(DeliveryBlocked.class, () -> keyed.checkedWholeWith(passing));
    }
 
+   @Test
+   void candidatesCheckedTogetherAreEachCheckedInOrder() {
+      DeliveryCandidate first = candidate();
+      DeliveryCandidate second = candidate();
+      List<DeliveryCandidate> checked = new ArrayList<>();
+      DeliveryChecks recording = candidate -> {
+         checked.add(candidate);
+         return report(candidate, CheckResult.passed(DeliveryCheck.NO_SECRET));
+      };
+
+      List<CheckReport> reports = recording.checkEach(List.of(first, second));
+
+      assertEquals(List.of(first, second), checked);
+      assertEquals(2, reports.size());
+      assertTrue(reports.stream().allMatch(CheckReport::deliverable));
+      assertEquals(List.of(), recording.checkEach(List.of()));
+   }
+
    /** A report of that candidate whose every check passed but the one given. */
    private static CheckReport report(DeliveryCandidate candidate, CheckResult result) {
       return new CheckReport(candidate, new CheckResults(Arrays.stream(DeliveryCheck.values())

@@ -21,7 +21,7 @@
   let preview = $state(null);
   let chosen = $state('');
   let previewed = $state(false);
-  let documents = $derived(documentRows(label, preview));
+  let documents = $derived(documentRows(label, preview, chosen));
   let workflow = $derived((preview?.workflows?.workflows ?? []).find(shown => shown.workflowId === chosen) ?? null);
   let steps = $derived(stepRows(label, workflow));
   let shippable = $derived(delivery(preview, workflow));
@@ -108,12 +108,12 @@
             <tbody>
               {#each documents as document (document.workflowId)}
                 <tr data-scenario={document.scenario} data-workflow={document.workflowId}
-                  aria-selected={document.workflowId === chosen}>
+                  aria-selected={document.selected}>
                   <td>
                     <button type="button" class="document" onclick={() => choose(document.workflowId)}>
                       <span class="badge">ARAZZO</span> <span class="name">{document.name}</span>
                     </button>
-                    {#if document.scenario === chosen}<span class="selected">{label('ui.workflows.selected')}</span>{/if}
+                    {#if document.selected}<span class="selected">{label('ui.workflows.selected')}</span>{/if}
                   </td>
                   <td class="built-from">{document.builtFrom}</td>
                   <td class="number">{document.steps}</td>

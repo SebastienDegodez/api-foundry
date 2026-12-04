@@ -49,10 +49,10 @@ const preview = {
 
 describe('the Workflows screen', () => {
   it('lists each scenario with what it is built from, its steps and its status', () => {
-    expect(documentRows(label, preview)).toEqual([
-      { workflowId: pay.workflowId, scenario: pay.scenario, name: 'Payer une commande', builtFrom: 'Gherkin · features/order-flow.feature',
+    expect(documentRows(label, preview, pay.workflowId)).toEqual([
+      { workflowId: pay.workflowId, selected: true, scenario: pay.scenario, name: 'Payer une commande', builtFrom: 'Gherkin · features/order-flow.feature',
         steps: 2, status: 'valid', statusText: '✓ Valid' },
-      { workflowId: cancel.workflowId, scenario: cancel.scenario, name: 'Annuler', builtFrom: 'Gherkin · features/order-flow.feature', steps: 1,
+      { workflowId: cancel.workflowId, selected: false, scenario: cancel.scenario, name: 'Annuler', builtFrom: 'Gherkin · features/order-flow.feature', steps: 1,
         status: 'not-built', statusText: '! Not built' }
     ]);
     expect(documentRows(label, { ...preview, deliveries: [{ ...preview.deliveries[0],
@@ -69,8 +69,8 @@ describe('the Workflows screen', () => {
     const twin = { ...pay, workflowId: 'payer-une-commande-2' };
     const both = { ...preview, workflows: { ...preview.workflows, workflows: [pay, twin] } };
     expect(validated(both, twin)).toBe(false);
-    expect(documentRows(label, both).map(row => [row.workflowId, row.status]))
-      .toEqual([['payer-une-commande', 'valid'], ['payer-une-commande-2', 'blocked']]);
+    expect(documentRows(label, both, twin.workflowId).map(row => [row.workflowId, row.status, row.selected]))
+      .toEqual([['payer-une-commande', 'valid', false], ['payer-une-commande-2', 'blocked', true]]);
   });
 
   it('shows each step with its operation, example, identifiers and criteria, or why it is flagged', () => {

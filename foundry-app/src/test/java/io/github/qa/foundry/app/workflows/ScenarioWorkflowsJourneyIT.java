@@ -60,6 +60,9 @@ class ScenarioWorkflowsJourneyIT {
          assertThat(documents.locator(".name"))
                .hasText(new String[]{"Payer une commande", "Annuler une commande payée"});
          assertThat(documents.locator(".status")).hasText(new String[]{"✓ Valid", "! Not built"});
+         assertThat(documents.nth(0)).hasAttribute("aria-selected", "true");
+         assertThat(page.locator("#workflow-documents tbody tr .selected")).hasCount(1);
+         assertThat(documents.nth(0).locator(".selected")).hasCount(1);
          assertThat(page.locator("#structure-validated")).hasText("Structure validated by Foundry");
          Locator steps = page.locator("#workflow-detail .step");
          assertThat(steps.locator(".operation")).hasText(new String[]{"POST /orders", "POST /orders/{orderId}/payments",
@@ -80,6 +83,10 @@ class ScenarioWorkflowsJourneyIT {
          assertTrue(file.startsWith("arazzo: 1.1.0"), file);
 
          documents.nth(1).locator("button.document").click();
+         assertThat(documents.nth(1)).hasAttribute("aria-selected", "true");
+         assertThat(documents.nth(0)).hasAttribute("aria-selected", "false");
+         assertThat(documents.nth(1).locator(".selected")).hasCount(1);
+         assertThat(page.locator("#workflow-documents tbody tr .selected")).hasCount(1);
          assertThat(page.locator("#workflow-detail .flag"))
                .hasText("! No operation of the contract for this step DELETE /orders/{orderId}");
          assertThat(page.locator("#preview-workflow")).hasCount(0);

@@ -142,14 +142,23 @@ class ParsedDeliveryChecksTest {
    // The contract parsed last is reused only for that very contract: a preview
    // of several workflows parses it once, another contract is parsed afresh.
    @Test
-   void theSameChecksReadEachContractAsItIs() {
+   void candidatesCheckedTogetherGetTheReportsEachGetsAlone() {
       SourceContract invalid = new SourceContract("api-pastry-2.0.yaml", "just: text\n");
+      List<DeliveryCandidate> candidates = List.of(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT)),
+            candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT)),
+            candidate(List.of(VALID_EXAMPLES), Optional.of(invalid)),
+            candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT)),
+            candidate(List.of(VALID_EXAMPLES), Optional.empty()));
 
-      assertEquals(List.of(), checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT))).failed());
-      assertEquals(List.of(), checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT))).failed());
-      assertEquals(DeliveryCheck.OPENAPI_VALID,
-            checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(invalid))).failed().get(0).check());
-      assertEquals(List.of(), checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT))).failed());
+      List<CheckReport> together = checks.checkEach(candidates);
+
+      assertEquals(candidates.stream().map(checks::check).map(CheckReport::failed).toList(),
+            together.stream().map(CheckReport::failed).toList());
+      assertEquals(
+            List.of(List.of(), List.of(), List.of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.OPERATION_KEYS_CONFORM),
+                  List.of()),
+            together.stream().limit(4)
+                  .map(report -> report.failed().stream().map(CheckResult::check).distinct().toList()).toList());
    }
 
    // A contract whose $ref leaves the document is invalid, never followed.

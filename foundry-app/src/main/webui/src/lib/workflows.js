@@ -51,12 +51,13 @@ function status(preview, workflow) {
 }
 
 // Zone 2, Documents: one row per scenario, built or not, keyed by its
-// workflow's id.
-export function documentRows(label, preview) {
+// workflow's id; the row of the workflow chosen is the one selected.
+export function documentRows(label, preview, chosen = '') {
   return (preview?.workflows?.workflows ?? []).map(workflow => {
     const state = status(preview, workflow);
     return {
       workflowId: workflow.workflowId,
+      selected: workflow.workflowId === chosen,
       scenario: workflow.scenario,
       name: workflow.name,
       builtFrom: label('ui.workflows.builtFrom', workflow.feature),
