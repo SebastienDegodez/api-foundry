@@ -3,6 +3,7 @@ package io.github.qa.foundry.infrastructure.openapi;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.qa.foundry.domain.contract.AddedOperation;
+import io.github.qa.foundry.domain.contract.ContractEdit;
 import io.github.qa.foundry.domain.contract.DepartedField;
 import io.github.qa.foundry.domain.contract.EnumExtension;
 import io.github.qa.foundry.domain.contract.OperationAddition;
@@ -14,6 +15,9 @@ import io.github.qa.foundry.infrastructure.openapi.YamlContractEditor.Removal;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractEditor.Replacement;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractEditor.TextLines;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -54,6 +58,8 @@ final class TrafficEdits {
 
    private final MappingNode root;
    private final TextLines text;
+   private final Map<String, PathItem> pathItems = new LinkedHashMap<>();
+   private final Set<String> planned = new HashSet<>();
 
    TrafficEdits(MappingNode root, TextLines text) {
       this.root = root;
@@ -93,10 +99,12 @@ final class TrafficEdits {
    }
 
    /**
-    * The operation at the end of its path item, or with a new path item at the end
-    * of {@code paths}; never one the contract declares.
+    * The operation at the end of its path item, or in a new path item at the end
+    * of {@code paths}, one per path however many operations it gets
+    * ({@link #pathItems()}); never one the contract declares, nor one planned
+    * already.
     */
-   Optional<Insertion> operation(OperationAddition edit) {
+   Optional<Planned> operation(OperationAddition edit) {
       String[] operation = edit.operation().value().split(" ", 2);
       if (operation.length < 2 || !PATH.matcher(operation[1]).matches()) {
          return Optional.empty();
@@ -108,18 +116,79 @@ final class TrafficEdits {
          int step = indent - paths.getKeyNode().getStartMark().getColumn();
          Optional<NodeTuple> item = items.getValue().stream()
                .filter(tuple -> path.equals(YamlContractEditor.scalar(tuple.getKeyNode()).orElse(""))).findFirst();
+         List<Integer> place = List.of(-1, planned.size());
          if (item.isPresent()) {
             return item.filter(YamlContractEditor::written).flatMap(found -> block(found.getValueNode()))
                   .filter(methods -> methods.getValue().stream()
                         .noneMatch(tuple -> method.equals(YamlContractEditor.scalar(tuple.getKeyNode()).orElse(""))))
-                  .flatMap(
-                        methods -> YamlContractEditor.lastLine(methods.getValue().getLast(), text).filter(text::holds)
-                              .map(after -> new Insertion(after, lines(method, edit.addition(), indent + step, step))));
+                  .filter(methods -> planned.add(edit.operation().value()))
+                  .flatMap(methods -> YamlContractEditor.lastLine(methods.getValue().getLast(), text)
+                        .filter(text::holds).map(after -> new Planned(place, List.of(),
+                              List.of(new Insertion(after, lines(method, edit.addition(), indent + step, step))))));
          }
          return YamlContractEditor.lastLine(items.getValue().getLast(), text).filter(text::holds)
-               .map(after -> new Insertion(after, Stream.concat(Stream.of(" ".repeat(indent) + path + ":"),
-                     lines(method, edit.addition(), indent + step, step).stream()).toList()));
+               .filter(after -> planned.add(edit.operation().value())).map(after -> {
+                  pathItems.computeIfAbsent(path, created -> new PathItem(after, new ArrayList<>())).lines()
+                        .addAll(lines(method, edit.addition(), indent + step, step));
+                  return new Planned(place, List.of(), List.of());
+               });
       }));
+   }
+
+   /**
+    * The new path items, each after the last line of {@code paths} with all the
+    * operations planned under it, in the order of their first one.
+    */
+   List<Insertion> pathItems() {
+      return paths().flatMap(paths -> block(paths.getValueNode())).map(items -> {
+         int indent = items.getValue().getFirst().getKeyNode().getStartMark().getColumn();
+         return pathItems.entrySet().stream()
+               .map(item -> new Insertion(item.getValue().after(), Stream
+                     .concat(Stream.of(" ".repeat(indent) + item.getKey() + ":"), item.getValue().lines().stream())
+                     .toList()))
+               .toList();
+      }).orElse(List.of());
+   }
+
+   /**
+    * Whether this contract holds what the edit meant: the values in the
+    * enumeration, the name out of its {@code required} list, the response, the
+    * operation; an edit of the audit holds as its place is checked when planned.
+    */
+   boolean holds(ContractEdit edit) {
+      return switch (edit) {
+         case EnumExtension extension -> field(extension.field()).flatMap(schema -> sequence(schema, "enum"))
+               .map(sequence -> sequence.getValue().stream().map(YamlContractEditor::scalar).flatMap(Optional::stream)
+                     .toList().containsAll(extension.values().stream().map(TrafficEdits::read).toList()))
+               .orElse(false);
+         case RequiredRelease release -> released(release);
+         case StatusDeclaration declaration ->
+            operation(declaration.operation().value()).flatMap(TrafficEdits::responses).flatMap(TrafficEdits::block)
+                  .flatMap(responses -> member(responses, declaration.response().status())).isPresent();
+         case OperationAddition addition -> operation(addition.operation().value()).isPresent();
+         default -> true;
+      };
+   }
+
+   private boolean released(RequiredRelease edit) {
+      List<String> names = edit.field().place().trail().names();
+      String name = names.getLast();
+      return schema(edit.field(), names.subList(0, names.size() - 1))
+            .map(object -> required(object).map(entry -> ((SequenceNode) entry.getValueNode()).getValue().stream()
+                  .noneMatch(node -> name.equals(YamlContractEditor.scalar(node).orElse(null)))).orElse(true))
+            .orElse(false);
+   }
+
+   /**
+    * A value given as JSON, as YAML reads it back: its text, or as JSON writes it.
+    */
+   private static String read(String value) {
+      try {
+         JsonNode node = JSON.readTree(value);
+         return node.isTextual() ? node.textValue() : node.toString();
+      } catch (Exception unreadable) {
+         return value;
+      }
    }
 
    private static List<String> lines(String method, AddedOperation operation, int indent, int step) {
@@ -355,6 +424,12 @@ final class TrafficEdits {
    private static Optional<MappingNode> block(Node node) {
       return YamlContractEditor.mapping(node)
             .filter(mapping -> mapping.getFlowStyle() == DumperOptions.FlowStyle.BLOCK);
+   }
+
+   /**
+    * A path item to add after a line, its operations' lines growing as planned.
+    */
+   private record PathItem(int after, List<String> lines) {
    }
 
    /**

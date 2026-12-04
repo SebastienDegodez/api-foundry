@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -81,18 +82,47 @@ public final class YamlContractEditor implements ContractEditor {
             case RequiredRelease release -> traffic.release(release).filter(change -> spans.add(change.place()))
                   .map(change -> change.into(replacements, lineChanges)).isPresent();
             case StatusDeclaration declaration -> traffic.status(declaration).map(lineChanges::add).isPresent();
-            case OperationAddition addition -> traffic.operation(addition).map(lineChanges::add).isPresent();
+            case OperationAddition addition ->
+               traffic.operation(addition).map(change -> change.into(replacements, lineChanges)).isPresent();
          };
          if (!planned) {
             refused.add(edit);
          }
       }
+      lineChanges.addAll(traffic.pathItems());
       replacements.stream().sorted(Comparator.comparing(Replacement::line).thenComparing(Replacement::start).reversed())
             .forEach(text::replace);
-      lineChanges.stream().sorted(Comparator.comparing(LineChange::line).thenComparing(LineChange::order).reversed())
-            .forEach(change -> change.applyTo(text));
-      return readable(text.joined()).map(revised -> new EditedContract(revised, refused))
+      applied(lineChanges).forEach(change -> change.applyTo(text));
+      List<ContractEdit> kept = edits.stream().filter(edit -> !refused.contains(edit)).toList();
+      return readable(text.joined()).filter(revised -> intended(revised, kept))
+            .map(revised -> new EditedContract(revised, refused))
             .orElseGet(() -> new EditedContract(content, List.copyOf(edits)));
+   }
+
+   /**
+    * The line changes in the order they apply: from the last line up; at one line,
+    * a removal after the insertions, and the insertions from the outermost to the
+    * deepest, each in the reverse of its planning, so that the text after a line
+    * reads deepest first, as YAML nests it (the value at the end of an enumeration
+    * before the response after it, before the operation after both), each in the
+    * order it was planned.
+    */
+   static List<LineChange> applied(List<LineChange> changes) {
+      Comparator<Integer> order = Comparator.<Integer, Integer>comparing(index -> changes.get(index).line())
+            .thenComparing(index -> changes.get(index).order()).reversed()
+            .thenComparing(index -> changes.get(index).depth()).thenComparing(Comparator.<Integer>reverseOrder());
+      return IntStream.range(0, changes.size()).boxed().sorted(order).map(changes::get).toList();
+   }
+
+   /**
+    * Whether the patched text holds what each kept edit meant: the values in the
+    * enumeration, the name out of its list, the response, the operation. A text
+    * where a line landed elsewhere (a value folded into the scalar above it) is
+    * not one.
+    */
+   private static boolean intended(String revised, List<ContractEdit> kept) {
+      TrafficEdits patched = new TrafficEdits(root(revised), TextLines.of(revised));
+      return kept.stream().allMatch(patched::holds);
    }
 
    /** The patched text, when the audit can still read it: else none. */
@@ -268,6 +298,9 @@ public final class YamlContractEditor implements ContractEditor {
 
       int order();
 
+      /** How deep the change is nested: the indentation of its first line. */
+      int depth();
+
       void applyTo(TextLines text);
    }
 
@@ -284,6 +317,12 @@ public final class YamlContractEditor implements ContractEditor {
       }
 
       @Override
+      public int depth() {
+         String first = lines.getFirst();
+         return first.length() - first.stripLeading().length();
+      }
+
+      @Override
       public void applyTo(TextLines text) {
          text.insert(this);
       }
@@ -293,6 +332,11 @@ public final class YamlContractEditor implements ContractEditor {
    record Removal(int line) implements LineChange {
       @Override
       public int order() {
+         return 0;
+      }
+
+      @Override
+      public int depth() {
          return 0;
       }
 

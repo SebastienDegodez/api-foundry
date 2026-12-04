@@ -177,6 +177,80 @@ class TrafficEditsTest {
             edit(CONTRACT, health).revised());
    }
 
+   // The enumeration, the response and the operations all end after the same
+   // line: the deepest change comes first, as YAML nests it, whatever the order
+   // of the edits; two operations of one new path share one path item
+   @Test
+   void nestsTheChangesThatEndAfterTheSameLine() {
+      String inline = HEAD + """
+            paths:
+              /orders:
+                post:
+                  responses:
+                    "201":
+                      description: Created
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            properties:
+                              status:
+                                type: string
+                                enum:
+                                  - PENDING
+                                  - PAID
+            """;
+      List<ContractEdit> edits = List.of(
+            new OperationAddition(new OperationKey("GET /health"),
+                  new AddedOperation(List.of(), new AddedResponse("200", "Observed response"))),
+            new StatusDeclaration(new OperationKey("POST /orders"), new AddedResponse("202", "Observed response")),
+            new OperationAddition(new OperationKey("GET /orders"),
+                  new AddedOperation(List.of(), new AddedResponse("200", "Observed response"))),
+            new EnumExtension(field("201", "status"), List.of("\"SHIPPED\"")),
+            new OperationAddition(new OperationKey("POST /health"),
+                  new AddedOperation(List.of(), new AddedResponse("201", "Observed response"))),
+            new OperationAddition(new OperationKey("GET /health"),
+                  new AddedOperation(List.of(), new AddedResponse("200", "Observed response"))));
+
+      EditedContract edited = editor.edit(inline, edits);
+
+      assertEquals(inline + """
+                                  - SHIPPED
+                    "202":
+                      description: Observed response
+                get:
+                  responses:
+                    "200":
+                      description: Observed response
+              /health:
+                get:
+                  responses:
+                    "200":
+                      description: Observed response
+                post:
+                  responses:
+                    "201":
+                      description: Observed response
+            """, edited.revised());
+      assertEquals(List.of(edits.getLast()), edited.refused());
+   }
+
+   // A response and a new operation after the last operation of the last path
+   @Test
+   void declaresTheStatusOfTheLastOperationBeforeTheNewPathItem() {
+      EditedContract edited = edit(CONTRACT,
+            new OperationAddition(new OperationKey("GET /health"),
+                  new AddedOperation(List.of(), new AddedResponse("200", "Observed response"))),
+            new StatusDeclaration(new OperationKey("GET /orders/{orderId}"),
+                  new AddedResponse("404", "Observed response")));
+
+      assertEquals(CONTRACT.replace("          description: An order\n",
+            "          description: An order\n        \"404\":\n          description: Observed response\n"
+                  + "  /health:\n    get:\n      responses:\n        \"200\":\n          description: Observed response\n"),
+            edited.revised());
+      assertEquals(List.of(), edited.refused());
+   }
+
    @Test
    void refusesWhatIsAlreadyDeclaredOrNotFound() {
       List<ContractEdit> edits = List.of(
