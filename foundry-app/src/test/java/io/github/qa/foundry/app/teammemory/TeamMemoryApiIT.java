@@ -51,6 +51,7 @@ class TeamMemoryApiIT {
    @BeforeEach
    void forgetWhatWasLearned() throws IOException {
       Files.deleteIfExists(Path.of(decisions, "payments-qa-team", "memory.jsonl"));
+      Files.deleteIfExists(Path.of(decisions, "payments-qa-team", "memory-discards.jsonl"));
       Files.deleteIfExists(Path.of(decisions, "claims-team", "memory.jsonl"));
    }
 
@@ -122,8 +123,11 @@ class TeamMemoryApiIT {
    void anotherTeamSpaceNeitherSeesNorPromotesTheValuesOfThisOne() throws IOException {
       Path journal = Path.of(decisions, "payments-qa-team", "memory.jsonl");
       Files.createDirectories(journal.getParent());
-      Files.writeString(journal, ("{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"CONFIRMED\","
-            + "\"author\":\"claire\",\"at\":\"2026-12-04T09:00:00Z\"}\n").repeat(3));
+      Files.writeString(journal,
+            java.util.stream.IntStream.range(1, 4)
+                  .mapToObj(proposal -> "{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"CONFIRMED\","
+                        + "\"proposal\":\"p" + proposal + "\",\"author\":\"claire\",\"at\":\"2026-12-04T09:00:00Z\"}\n")
+                  .collect(java.util.stream.Collectors.joining()));
 
       given().accept(ContentType.JSON).when().get("/api/team-memory").then().statusCode(200).body("proposed", empty());
       memory("preview", promotion("CUS-20931")).then().statusCode(404).body("reason", equalTo("LearnedValueNotFound"));

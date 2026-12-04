@@ -127,7 +127,7 @@ public class ExampleEditorSteps {
       assertEquals(Decision.ACCEPTED, item.decision());
       assertTrue(item.values().contains(new ValueProvenance(path, value, "reviewer")),
             () -> "values: " + item.values());
-      assertEquals(List.of(MemoryEntry.confirmed(LearnedValue.corrected(path, value).orElseThrow())),
+      assertEquals(List.of(MemoryEntry.confirmed(LearnedValue.corrected(path, value).orElseThrow(), PASTRY.value())),
             memory.memory(PAYMENTS).entries(), "the correction teaches the team memory (E4.2)");
       assertEquals(List.of(CLAIRE.name()), memory.authors());
    }

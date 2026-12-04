@@ -8,11 +8,14 @@ import java.util.regex.Pattern;
  * The text of a memory file revised by a promotion (E4.2): the value added as
  * one more list item, written like the last item of the file (its indentation
  * and its dash), every other line kept byte for byte and the file ending with a
- * line break of its own kind ({@code \r\n} when it has one). A file created by
- * a promotion is {@code <field>:} then {@code   - <value>}.
+ * line break of its own kind ({@code \r\n} when it has one); in a flow list
+ * without items below it ({@code customer.id: [CUS-1]}, {@code []}), the value
+ * added at the end of the list. A file created by a promotion is
+ * {@code <field>:} then {@code   - <value>}.
  */
 public record MemoryText(String value) {
    private static final Pattern ITEM = Pattern.compile("(?m)^([ \\t]*-[ \\t]+)");
+   private static final Pattern FLOW = Pattern.compile("(?m)^[^#\\r\\n]*:[ \\t]*\\[([^\\]\\r\\n]*?)[ \\t]*][ \\t]*$");
    private static final String FIRST_ITEM = "  - ";
 
    /** The file a first promotion of this value creates. */
@@ -22,6 +25,18 @@ public record MemoryText(String value) {
 
    /** This text with the value added as its last item. */
    public MemoryText adding(MemoryValue added) {
+      return inFlowList(added).orElseGet(() -> asListItem(added));
+   }
+
+   private Optional<MemoryText> inFlowList(MemoryValue added) {
+      Matcher flow = FLOW.matcher(value);
+      return Optional.of(flow).filter(list -> !ITEM.matcher(value).find() && list.find())
+            .map(list -> new MemoryText(value.substring(0, list.end(1))
+                  + Optional.of(", ").filter(separator -> !list.group(1).isBlank()).orElse("") + added.yamlItem()
+                  + value.substring(list.end(1))));
+   }
+
+   private MemoryText asListItem(MemoryValue added) {
       String ending = Optional.of("\r\n").filter(value::contains).orElse("\n");
       String body = Optional.of(value).filter(text -> text.isEmpty() || text.endsWith("\n")).orElse(value + ending);
       return new MemoryText(body + lastItemPrefix() + added.yamlItem() + ending);

@@ -1,7 +1,7 @@
 package io.github.qa.foundry.domain.teamcontext;
 
+import io.github.qa.foundry.domain.shared.CredentialName;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -19,9 +19,6 @@ public record MemoryField(String name) {
    private static final Pattern SHAPE = Pattern.compile("[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*");
    private static final Pattern INDEXES = Pattern.compile("\\[\\d+]");
    private static final List<String> PLACES = List.of("request.parameters.", "request.body.", "response.body.");
-   private static final Pattern CREDENTIAL = Pattern
-         .compile(".*(?:password|passwd|passphrase|secret|token|apikey|authorization|credential).*|pin|cvv|cvc");
-
    public MemoryField {
       if (!fits(name)) {
          throw new IllegalArgumentException("A memory field is a dotted name of at most " + LONGEST + " characters");
@@ -44,13 +41,13 @@ public record MemoryField(String name) {
    }
 
    /**
-    * Whether its last segment names a credential ({@code password},
-    * {@code accessToken}, {@code api_key}, {@code pin}): nothing is learned for it
-    * (§11 Données).
+    * Whether the whole name, any of its segments, names a credential
+    * ({@code password.value}, {@code userPwd}, {@code privateKey},
+    * {@code card.cvv}), as {@link CredentialName} reads it: nothing is learned for
+    * it (§11 Données).
     */
    public boolean namesCredential() {
-      String last = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-      return CREDENTIAL.matcher(last).matches();
+      return new CredentialName(name).isCredential();
    }
 
    /** Whether a memory file whose key is this text targets this field. */
@@ -58,9 +55,13 @@ public record MemoryField(String name) {
       return name.equalsIgnoreCase(Optional.ofNullable(key).orElse("").strip());
    }
 
-   /** The file a first promotion of this field creates: {@code <field>.yaml}. */
-   public DictionaryName fileName() {
-      return new DictionaryName(name + ".yaml");
+   /**
+    * The name of a file a promotion creates for it: {@code customer.id.yaml}, then
+    * numbered from the second one: {@code customer.id-2.yaml}.
+    */
+   public DictionaryName fileName(int number) {
+      String suffix = Optional.of(number).filter(taken -> taken > 1).map(taken -> "-" + taken).orElse("");
+      return new DictionaryName(name + suffix + ".yaml");
    }
 
    private static boolean fits(String name) {

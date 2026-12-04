@@ -21,6 +21,13 @@ Feature: Promouvoir les valeurs apprises par PR
     When Claire ouvre la mémoire de son équipe
     Then aucune valeur n'est proposée à la promotion
 
+  @AC-01 @edge-case
+  Scenario: S2b_Une valeur corrigée 3 fois dans la même proposition ne compte qu'une confirmation
+    Given Claire a corrigé « customer.id » en « CUS-20931 » 3 fois dans la même proposition
+    And Claire a corrigé « customer.id » en « CUS-20931 » dans 1 proposition
+    When Claire ouvre la mémoire de son équipe
+    Then aucune valeur n'est proposée à la promotion
+
   @AC-02 @happy-path
   Scenario: S3_Claire promeut CUS-20931 et une PR l'ajoute à .foundry/memory/customers.yaml
     Given le fichier « .foundry/memory/customers.yaml » de l'équipe de Claire, champ « customer.id », avec CUS-10001
@@ -55,6 +62,7 @@ Feature: Promouvoir les valeurs apprises par PR
   @AC-03 @isolation
   Scenario: S7_Les valeurs apprises par payments-team restent invisibles de claims-team
     Given Claire a corrigé « customer.id » en « CUS-20931 » dans 3 propositions
+    And « claims-team » a autorisé le dépôt « claims/claims-api »
     When un membre de « claims-team » ouvre la mémoire de son équipe
     Then aucune valeur n'est proposée à la promotion
     And la promotion de « CUS-20931 » de « customer.id » par « claims-team » est refusée sans qu'aucune PR ne soit préparée

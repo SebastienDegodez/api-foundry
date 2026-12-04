@@ -37,17 +37,18 @@ class FileMemoryJournalTest {
    void eachEntryIsOneLineOfItsTeamSpaceJournalReadBackInOrder() throws IOException {
       FileMemoryJournal journal = new FileMemoryJournal(directory, NOON);
 
-      journal.record(PAYMENTS, MemoryEntry.confirmed(CUSTOMER), "claire");
+      journal.record(PAYMENTS, MemoryEntry.confirmed(CUSTOMER, "p1"), "claire");
       journal.record(PAYMENTS, MemoryEntry.discarded(CUSTOMER), "karim");
 
       assertEquals(
-            List.of(
-                  "{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"CONFIRMED\",\"author\":\"claire\","
-                        + "\"at\":\"2026-12-04T12:00:00Z\"}",
-                  "{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"DISCARDED\",\"author\":\"karim\","
-                        + "\"at\":\"2026-12-04T12:00:00Z\"}"),
+            List.of("{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"CONFIRMED\","
+                  + "\"proposal\":\"p1\",\"author\":\"claire\",\"at\":\"2026-12-04T12:00:00Z\"}"),
             Files.readAllLines(directory.resolve("payments-qa-team").resolve("memory.jsonl")));
-      assertEquals(new TeamMemory(List.of(MemoryEntry.confirmed(CUSTOMER), MemoryEntry.discarded(CUSTOMER))),
+      assertEquals(
+            List.of("{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"DISCARDED\","
+                  + "\"proposal\":\"\",\"author\":\"karim\",\"at\":\"2026-12-04T12:00:00Z\"}"),
+            Files.readAllLines(directory.resolve("payments-qa-team").resolve("memory-discards.jsonl")));
+      assertEquals(new TeamMemory(List.of(MemoryEntry.discarded(CUSTOMER), MemoryEntry.confirmed(CUSTOMER, "p1"))),
             new FileMemoryJournal(directory, NOON).memory(PAYMENTS));
       assertEquals(new TeamMemory(List.of()), journal.memory(CLAIMS));
    }
@@ -60,7 +61,7 @@ class FileMemoryJournalTest {
                   "{\"field\":\"customer.id\",\"value\":\"x\",\"verdict\":\"FORGOTTEN\"}", "",
                   "{\"field\":\"customer.id\",\"value\":\"CUS-20931\",\"verdict\":\"CONFIRMED\",\"extra\":1}") + "\n");
 
-      assertEquals(new TeamMemory(List.of(MemoryEntry.confirmed(CUSTOMER))),
+      assertEquals(new TeamMemory(List.of(MemoryEntry.confirmed(CUSTOMER, ""))),
             new FileMemoryJournal(directory, NOON).memory(PAYMENTS));
    }
 
@@ -74,16 +75,34 @@ class FileMemoryJournalTest {
          }
       }
       FileMemoryJournal journal = new FileMemoryJournal(directory, NOON);
-      journal.record(PAYMENTS, MemoryEntry.confirmed(CUSTOMER), "claire");
+      journal.record(PAYMENTS, MemoryEntry.confirmed(CUSTOMER, "p1"), "claire");
 
       TeamMemory memory = journal.memory(PAYMENTS);
 
-      assertEquals(MemoryEntry.confirmed(CUSTOMER), memory.entries().getLast());
+      assertEquals(MemoryEntry.confirmed(CUSTOMER, "p1"), memory.entries().getLast());
       int oldRead = memory.entries().size() - 1;
       assertTrue(
             oldRead >= FileMemoryJournal.TAIL / old.length() - 2 && oldRead < FileMemoryJournal.TAIL / old.length(),
             "old lines read: " + oldRead);
       Files.writeString(file, "", StandardOpenOption.TRUNCATE_EXISTING);
       assertEquals(new TeamMemory(List.of()), journal.memory(PAYMENTS));
+   }
+
+   // AC-03: a discard is never cut with the old confirmations, so a value
+   // discarded for good never comes back however long the journal grows
+   @Test
+   void aDiscardIsKeptHoweverLongTheConfirmationsGrow() throws IOException {
+      FileMemoryJournal journal = new FileMemoryJournal(directory, NOON);
+      journal.record(PAYMENTS, MemoryEntry.discarded(CUSTOMER), "karim");
+      Path confirmations = directory.resolve("payments-qa-team").resolve("memory.jsonl");
+      String line = "{\"field\":\"order.id\",\"value\":\"ORD-1\",\"verdict\":\"CONFIRMED\",\"proposal\":\"p\"}\n";
+      try (var out = Files.newBufferedWriter(confirmations, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND)) {
+         for (long written = 0; written <= FileMemoryJournal.TAIL; written += line.length()) {
+            out.write(line);
+         }
+      }
+
+      assertTrue(journal.memory(PAYMENTS).discards(CUSTOMER));
    }
 }

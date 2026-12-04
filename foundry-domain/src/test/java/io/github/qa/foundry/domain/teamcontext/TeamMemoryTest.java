@@ -30,6 +30,28 @@ class TeamMemoryTest {
       assertEquals(Optional.empty(), memory.proposal(OTHER, NONE));
    }
 
+   // « dans 3 propositions »: one proposal corrected three times is one
+   // confirmation
+   @Test
+   void aValueCountsOneConfirmationPerProposal() {
+      TeamMemory memory = new TeamMemory(
+            List.of(MemoryEntry.confirmed(CUSTOMER, "p1"), MemoryEntry.confirmed(CUSTOMER, "p1"),
+                  MemoryEntry.confirmed(CUSTOMER, "p1"), MemoryEntry.confirmed(CUSTOMER, "p2")));
+
+      assertEquals(List.of(), memory.proposals(NONE));
+      assertEquals(List.of(new MemoryProposal(CUSTOMER, new Confirmations(3))),
+            new TeamMemory(java.util.stream.Stream
+                  .concat(memory.entries().stream(), java.util.stream.Stream.of(MemoryEntry.confirmed(CUSTOMER, "p3")))
+                  .toList()).proposals(NONE));
+   }
+
+   @Test
+   void aMarkWithoutProposalNamesNone() {
+      assertEquals("", new MemoryMark(MemoryVerdict.CONFIRMED, null).proposal());
+      assertEquals(MemoryVerdict.DISCARDED, MemoryEntry.discarded(CUSTOMER).verdict());
+      assertEquals("p1", MemoryEntry.confirmed(CUSTOMER, "p1").proposal());
+   }
+
    @Test
    void theMostConfirmedComeFirstThenByFieldAndValue() {
       List<MemoryEntry> entries = new ArrayList<>();
@@ -78,6 +100,18 @@ class TeamMemoryTest {
       assertTrue(files.hold(learned("customer.id", "CUS-2")));
    }
 
+   // A file named after the field that holds another field is not overwritten
+   @Test
+   void aNewFileTakesTheFirstFreeNameOfItsField() {
+      MemoryField status = new MemoryField("order.status");
+
+      assertEquals(new DictionaryName("order.status.yaml"), NONE.newFileFor(status));
+      assertEquals(new DictionaryName("order.status-3.yaml"),
+            new MemoryFiles(List.of(new TeamDictionary(new DictionaryName("Order.Status.yaml"), "other", List.of("x")),
+                  new TeamDictionary(new DictionaryName("order.status-2.yaml"), "another", List.of("y"))))
+                  .newFileFor(status));
+   }
+
    @Test
    void theThresholdIsThreeConfirmations() {
       assertEquals(new Confirmations(3), Confirmations.threshold());
@@ -91,7 +125,8 @@ class TeamMemoryTest {
    }
 
    private static List<MemoryEntry> confirmed(LearnedValue value, int times) {
-      return Collections.nCopies(times, MemoryEntry.confirmed(value));
+      return java.util.stream.IntStream.range(0, times)
+            .mapToObj(proposal -> MemoryEntry.confirmed(value, "proposal-" + proposal)).toList();
    }
 
    private static LearnedValue learned(String field, String value) {

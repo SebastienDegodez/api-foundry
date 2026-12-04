@@ -1,6 +1,10 @@
 package io.github.qa.foundry.domain.teamcontext;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.Optional;
 
 /**
@@ -22,5 +26,17 @@ public record MemoryFiles(List<TeamDictionary> files) {
    /** The first file whose field is this one; none when no file holds it. */
    public Optional<DictionaryName> fileFor(MemoryField field) {
       return files.stream().filter(file -> field.isNamed(file.field())).map(TeamDictionary::name).findFirst();
+   }
+
+   /**
+    * The file a promotion creates for a field no file holds: {@code <field>.yaml},
+    * or {@code <field>-2.yaml}, {@code -3} and on when a file of that name holds
+    * another field.
+    */
+   public DictionaryName newFileFor(MemoryField field) {
+      Set<String> taken = files.stream().map(file -> file.name().value().toLowerCase(Locale.ROOT))
+            .collect(Collectors.toSet());
+      return Stream.iterate(1, number -> number + 1).map(number -> field.fileName(number))
+            .filter(name -> !taken.contains(name.value().toLowerCase(Locale.ROOT))).findFirst().orElseThrow();
    }
 }

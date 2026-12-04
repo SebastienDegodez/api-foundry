@@ -91,7 +91,7 @@ public final class ReviseTeamFolder {
       LearnedValue proposed = LearnedValue.named(field, value)
             .filter(learned -> memory.journal().memory(teamSpaceId).proposal(learned, promoted).isPresent())
             .orElseThrow(() -> new LearnedValueNotFound(field, value));
-      DictionaryName name = promoted.fileFor(proposed.field()).orElseGet(() -> proposed.field().fileName());
+      DictionaryName name = promoted.fileFor(proposed.field()).orElseGet(() -> promoted.newFileFor(proposed.field()));
       String current = promoted.fileFor(proposed.field()).flatMap(file -> files.memoryText(teamSpaceId, file))
             .orElse("");
       MemoryText revised = Optional.of(current).filter(text -> !text.isEmpty()).map(MemoryText::new)

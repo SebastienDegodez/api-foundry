@@ -57,6 +57,7 @@ class TeamMemoryJourneyIT {
    @BeforeEach
    void forgetWhatWasLearned() throws IOException {
       Files.deleteIfExists(Path.of(decisions, "payments-qa-team", "memory.jsonl"));
+      Files.deleteIfExists(Path.of(decisions, "payments-qa-team", "memory-discards.jsonl"));
    }
 
    // AC-01, AC-02 — the value corrected three times is proposed, seen 3×, and

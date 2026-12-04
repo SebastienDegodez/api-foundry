@@ -8,18 +8,18 @@ import java.util.regex.Pattern;
  * a person wrote in place of a proposed value: a JSON string without its
  * quotes, a number or a boolean as written, a text that is not JSON as typed;
  * never an object, an array or {@code null}. At most {@value #LONGEST}
- * characters without control character. Never a value its sender masked
- * ({@code ***}, {@code xxxx}, {@code REDACTED}, {@code [masked]}) nor one
- * shaped as a key or token ({@code ghp_…}, {@code AKIA…}, a JSON web token):
- * such a value is never learned, so it never reaches a repository (§11
- * Données).
+ * characters without control character nor line or paragraph separator. Never a
+ * value its sender masked ({@code ***}, {@code xxxx}, {@code REDACTED},
+ * {@code [masked]}) nor one shaped as a key or token ({@code ghp_…},
+ * {@code AKIA…}, a JSON web token): such a value is never learned, so it never
+ * reaches a repository (§11 Données).
  */
 public record MemoryValue(String text) {
    static final int LONGEST = 128;
    private static final Pattern STRUCTURE = Pattern.compile("\\s*(?:[\\[{].*|null\\s*)", Pattern.DOTALL);
    private static final Pattern QUOTED = Pattern.compile("\"((?:[^\"\\\\]|\\\\[\"\\\\/])*)\"");
    private static final Pattern ESCAPED = Pattern.compile("\\\\([\"\\\\/])");
-   private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
+   private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}]");
    private static final Pattern MASKED = Pattern.compile(
          "(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\\[<({]?(?:redacted|masked|hidden|removed|filtered)[\\]>)}]?",
          Pattern.CASE_INSENSITIVE);

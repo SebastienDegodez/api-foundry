@@ -50,7 +50,7 @@ class TeamMemoryHandlersTest {
    @Test
    void eachCorrectionIsOneConfirmationByItsAuthor() {
       correct(PAYMENTS, "\"CUS-20931\"", 2);
-      remember.handle(new RememberCorrection(PAYMENTS, PATH, "\"CUS-20931\"", "karim"));
+      remember.handle(new RememberCorrection(PAYMENTS, "p-karim", PATH, "\"CUS-20931\"", "karim"));
 
       assertEquals(new TeamMemoryOverview(List.of(new ProposedValue("customer.id", "CUS-20931", 3)), List.of(), 3),
             retrieve.handle(new RetrieveTeamMemory(PAYMENTS)));
@@ -58,12 +58,36 @@ class TeamMemoryHandlersTest {
       assertEquals(new TeamMemoryOverview(List.of(), List.of(), 3), retrieve.handle(new RetrieveTeamMemory(CLAIMS)));
    }
 
+   // « dans 3 propositions »: three corrections in one proposal are one
+   // confirmation
+   @Test
+   void threeCorrectionsInOneProposalAreOneConfirmation() {
+      IntStream.range(0, 3)
+            .forEach(time -> remember.handle(new RememberCorrection(PAYMENTS, "p1", PATH, "\"CUS-20931\"", "claire")));
+      remember.handle(new RememberCorrection(PAYMENTS, "p2", PATH, "\"CUS-20931\"", "claire"));
+
+      assertEquals(List.of(), retrieve.handle(new RetrieveTeamMemory(PAYMENTS)).proposed());
+      assertEquals(4, journal.memory(PAYMENTS).entries().size());
+   }
+
+   // A field named after the field's file but holding another key is not
+   // overwritten: the promotion creates the next free name
+   @Test
+   void aPromotionDoesNotOverwriteAFileOfTheSameNameHoldingAnotherField() {
+      folder.store(PAYMENTS, "order.status.yaml", "status", List.of("NEW"));
+      correctStatus(3);
+
+      assertEquals(
+            new TeamFolderRevision(".foundry/memory/order.status-2.yaml", "", "order.status:\n  - \"SOLD OUT\"\n"),
+            revise.memory(PAYMENTS, "order.status", "SOLD OUT"));
+   }
+
    @Test
    void aCorrectionThatTeachesNothingOrADiscardedValueIsNotRecorded() {
-      remember.handle(new RememberCorrection(PAYMENTS, "request.body.password", "\"Secret-123\"", "claire"));
-      remember.handle(new RememberCorrection(PAYMENTS, PATH, "\"***\"", "claire"));
+      remember.handle(new RememberCorrection(PAYMENTS, "p1", "request.body.password", "\"Secret-123\"", "claire"));
+      remember.handle(new RememberCorrection(PAYMENTS, "p2", PATH, "\"***\"", "claire"));
       journal.record(PAYMENTS, MemoryEntry.discarded(learned("CUS-00000")), "claire");
-      remember.handle(new RememberCorrection(PAYMENTS, PATH, "\"CUS-00000\"", "claire"));
+      remember.handle(new RememberCorrection(PAYMENTS, "p3", PATH, "\"CUS-00000\"", "claire"));
 
       assertEquals(List.of(MemoryEntry.discarded(learned("CUS-00000"))), journal.memory(PAYMENTS).entries());
    }
@@ -118,9 +142,12 @@ class TeamMemoryHandlersTest {
 
    @Test
    void aPromotionWithoutFileForItsFieldCreatesOne() {
-      remember.handle(new RememberCorrection(PAYMENTS, "request.body.order.status", "\"SOLD OUT\"", "claire"));
-      remember.handle(new RememberCorrection(PAYMENTS, "request.body.order.status", "\"SOLD OUT\"", "claire"));
-      remember.handle(new RememberCorrection(PAYMENTS, "request.body.order.status", "\"SOLD OUT\"", "claire"));
+      remember.handle(
+            new RememberCorrection(PAYMENTS, "status-1", "request.body.order.status", "\"SOLD OUT\"", "claire"));
+      remember.handle(
+            new RememberCorrection(PAYMENTS, "status-2", "request.body.order.status", "\"SOLD OUT\"", "claire"));
+      remember.handle(
+            new RememberCorrection(PAYMENTS, "status-3", "request.body.order.status", "\"SOLD OUT\"", "claire"));
 
       assertEquals(new TeamFolderRevision(".foundry/memory/order.status.yaml", "", "order.status:\n  - \"SOLD OUT\"\n"),
             revise.memory(PAYMENTS, "order.status", "SOLD OUT"));
@@ -148,9 +175,14 @@ class TeamMemoryHandlersTest {
                   .name());
    }
 
+   private void correctStatus(int times) {
+      IntStream.range(0, times).forEach(time -> remember.handle(
+            new RememberCorrection(PAYMENTS, "status-" + time, "request.body.order.status", "\"SOLD OUT\"", "claire")));
+   }
+
    private void correct(TeamSpaceId teamSpace, String json, int times) {
-      IntStream.range(0, times)
-            .forEach(time -> remember.handle(new RememberCorrection(teamSpace, PATH, json, "claire")));
+      IntStream.range(0, times).forEach(
+            time -> remember.handle(new RememberCorrection(teamSpace, "proposal-" + time, PATH, json, "claire")));
    }
 
    /** The files of a folder whose every dictionary text is unreadable. */

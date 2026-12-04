@@ -56,6 +56,20 @@ class RevisedFileTest {
       assertDoesNotThrow(() -> clean.requireNoSecret(plain));
    }
 
+   // A credential under its key in a list, or in a flow list, is read beside
+   // its key, so it is blocked as on one line
+   @Test
+   void aCredentialListedUnderItsKeyIsBlocked() {
+      PullRequestText plain = new PullRequestText("Modifier .foundry/memory/customers.yaml", "Modifié dans Foundry");
+
+      assertThrows(DeliveryBlocked.class, () -> memory("user.pwd:\n  - hunter2\n").requireNoSecret(plain));
+      assertThrows(DeliveryBlocked.class,
+            () -> memory("# old\nuser.password: [hunter2, other]\n").requireNoSecret(plain));
+      assertThrows(DeliveryBlocked.class, () -> memory("authorization:\n- Bearer abc\n").requireNoSecret(plain));
+      assertDoesNotThrow(() -> memory("user.pwd:\n  - <password>\n").requireNoSecret(plain));
+      assertDoesNotThrow(() -> memory("customer.id: [CUS-1, CUS-2]\n").requireNoSecret(plain));
+   }
+
    private static RevisedFile memory(String revised) {
       return new RevisedFile(new DocumentPath(".foundry/memory/customers.yaml"),
             new FileRevision("customer.id:\n  - CUS-10001\n", revised));

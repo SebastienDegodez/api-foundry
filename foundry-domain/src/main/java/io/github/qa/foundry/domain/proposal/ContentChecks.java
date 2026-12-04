@@ -35,12 +35,25 @@ final class ContentChecks {
 
    /**
     * The secrets of these files, a credential an example may show only flagged,
-    * then those of this pull request text, which all fail: for a team folder
-    * change as for a delivery (E1.10, E5.3).
+    * then those of this pull request text, which all fail (E1.10).
     */
-   static List<CheckFinding> secretsIn(ProposedFiles proposed, PullRequestText text) {
+   private static List<CheckFinding> secretsIn(ProposedFiles proposed, PullRequestText text) {
       Stream<CheckFinding> files = proposed.stream().map(file -> new ScannedText(file.path(), file.content()))
             .flatMap(ContentChecks::secretsInExample);
+      Stream<CheckFinding> description = Stream.of(new ScannedText(PULL_REQUEST_TITLE, text.title().value()),
+            new ScannedText(PULL_REQUEST_BODY, text.body().value())).flatMap(ContentChecks::secretsInDescription);
+      return Stream.concat(files, description).toList();
+   }
+
+   /**
+    * The secrets of a team folder change (E5.3, E4.2), which all fail: a team
+    * folder holds no example that may show a credential, and each list item is
+    * read beside its key ({@link KeyedText}); then those of the pull request text.
+    */
+   static List<CheckFinding> secretsInTeamFolder(ProposedFiles proposed, PullRequestText text) {
+      Stream<CheckFinding> files = proposed.stream()
+            .map(file -> new ScannedText(file.path(), new KeyedText(file.content()).withItemsBesideTheirKeys()))
+            .flatMap(ContentChecks::secretsInDescription);
       Stream<CheckFinding> description = Stream.of(new ScannedText(PULL_REQUEST_TITLE, text.title().value()),
             new ScannedText(PULL_REQUEST_BODY, text.body().value())).flatMap(ContentChecks::secretsInDescription);
       return Stream.concat(files, description).toList();

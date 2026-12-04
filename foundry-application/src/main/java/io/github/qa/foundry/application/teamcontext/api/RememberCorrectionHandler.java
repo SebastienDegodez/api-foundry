@@ -22,7 +22,7 @@ public final class RememberCorrectionHandler {
 
    public void handle(RememberCorrection command) {
       LearnedValue.corrected(command.path(), command.value())
-            .filter(learned -> !journal.memory(command.teamSpaceId()).discards(learned)).ifPresent(
-                  learned -> journal.record(command.teamSpaceId(), MemoryEntry.confirmed(learned), command.author()));
+            .filter(learned -> !journal.memory(command.teamSpaceId()).discards(learned)).ifPresent(learned -> journal
+                  .record(command.teamSpaceId(), MemoryEntry.confirmed(learned, command.proposal()), command.author()));
    }
 }

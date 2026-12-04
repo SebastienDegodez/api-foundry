@@ -23,12 +23,12 @@ timeline
 ## Rules
 
 - **What is learned.** The field is the corrected path without its place in the example (`request.body.`, `response.body.`, `request.parameters.`) and without array indexes: a correction at `response.body[0].customer.id` teaches `customer.id`. The value is the text the person wrote: a JSON string without its quotes (`"SOLD_OUT"` is `SOLD_OUT`), a number or a boolean as written, a text that is not JSON as typed. Only a scalar is learned: an object, an array or `null` teaches nothing.
-- **Never a secret nor a masked value (§11 Données).** Nothing is learned from a field whose name names a credential (`password`, `secret`, `token`, `apiKey`, `authorization`, `credential`, …), nor a value the sender masked (`***`, `xxxx`, `REDACTED`, `[masked]`), nor a value shaped as a key or token (`ghp_…`, `AKIA…`, `xox…-`, `sk_live_…`, `AIza…`, a JSON web token, a private key header), nor a value holding a control character. The promotion pull request is also read by the no-secret check of E1.10, its file and its text.
+- **Never a secret nor a masked value (§11 Données).** Nothing is learned from a field whose name, anywhere in it, names a credential as the divergences read it (`password.value`, `secret.data`, `privateKey`, `accessKey`, `Cookie`, `userPwd`, `user.otp`, `cardCvv`, `ssn`, …), nor a value the sender masked (`***`, `xxxx`, `REDACTED`, `[masked]`), nor a value shaped as a key or token (`ghp_…`, `AKIA…`, `xox…-`, `sk_live_…`, `AIza…`, a JSON web token, a private key header), nor a value holding a control character or a line or paragraph separator. The promotion pull request is also read by the no-secret check of E1.10, its file, each list item read beside its key (`user.pwd:` then `- hunter2` reads as `user.pwd: hunter2`), and its text; any secret there fails.
 - **Bounds (untrusted input).** A field holds at most 128 characters, letters, digits, `_` and `-` in segments separated by `.`; a value at most 128 characters. Anything longer or of another shape is not learned, and is not found when a person asks to promote or discard it.
-- **Confirmations.** Each correction to a value is one confirmation of that field and value, whoever made it in the team. A value is proposed for promotion once it has **3** confirmations, as long as it was never discarded and no file of `.foundry/memory/` already holds it for that field.
+- **Confirmations.** Each proposal in which a value was corrected is one confirmation of that field and value, whoever made it in the team: correcting it again in the same proposal adds none. A value is proposed for promotion once confirmed in **3** proposals, as long as it was never discarded and no file of `.foundry/memory/` already holds it for that field.
 - **Discarded for good.** A discarded value is never proposed again for that field, however often it is corrected after.
 - **Isolation (§11).** A team space learns, reads, promotes and discards only its own values: another team's value is not found, as an unknown one.
-- **Journal.** The memory journal of a team space is `<foundry.decisions.directory>/<team space>/memory.jsonl`, one JSON line per confirmation or discard (field, value, verdict, author, time), appended under a file lock and shared by every replica; a line it cannot read is skipped (§11 Audit).
+- **Journal.** The memory journal of a team space is two files of `<foundry.decisions.directory>/<team space>/`, one JSON line per entry (field, value, verdict, proposal, author, time), appended under a file lock and shared by every replica; a line it cannot read is skipped (§11 Audit). The confirmations go to `memory.jsonl`, of which only the last 16 MiB are read; the discards go to `memory-discards.jsonl`, read whole and never cut, so that a value discarded for good never comes back.
 - **Reproducibility (§11).** Only the files of `.foundry/memory/` change a generation; the journal never does.
 
 ## Learn a corrected value
@@ -38,10 +38,10 @@ Context: Team context. Trigger: Proposal and decision, once a correction of an i
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `CorrectItem` (Proposal and decision) | `ProposalId`, `TeamSpaceId`, `Item`, `Reviewer`, `Correction (Path, Value)` |
-| Then | Command | `RememberCorrection` (Team context, published) | `TeamSpaceId: TeamSpaceId`, `Path: text`, `Value: text`, `Author: text` |
-| State change | Domain Event | `LearnedValueConfirmed` | `Value: LearnedValue (Field: MemoryField, Value: MemoryValue)`, `Author`, `At` |
+| Then | Command | `RememberCorrection` (Team context, published) | `TeamSpaceId: TeamSpaceId`, `Proposal: text`, `Path: text`, `Value: text`, `Author: text` |
+| State change | Domain Event | `LearnedValueConfirmed` | `Value: LearnedValue (Field: MemoryField, Value: MemoryValue)`, `Proposal`, `Author`, `At` |
 
-A correction that teaches nothing (a credential field, a masked or secret value, an object, a path out of bounds, a value already discarded) raises no event and never refuses the correction.
+A correction that teaches nothing (a credential field, a masked or secret value, an object, a path out of bounds, a value already discarded) raises no event and never refuses the correction; nor does a memory that cannot record it, which is logged.
 
 Observed: the confirmations of `customer.id` = `CUS-20931` in `TeamMemoryOverview` after three corrections.
 
@@ -90,7 +90,7 @@ Context: Proposal and decision, the circuit of [Team folder editing](../team-fol
 Rules:
 
 - Only a value the team space proposes is revised, else `LearnedValueNotFound`, before any pull request is prepared.
-- The file is the first file of `.foundry/memory/`, in file-name order, whose field is the learned field: the value is added as one more list item, written like its last item, every other line kept byte for byte. Without such a file, `.foundry/memory/<field>.yaml` is created (`customer.id:` then `  - CUS-20931`); the base must not hold it yet, else `TeamFolderOutdated`.
+- The file is the first file of `.foundry/memory/`, in file-name order, whose field is the learned field: the value is added as one more list item, written like its last item, every other line kept byte for byte; in a flow list without items below it (`customer.id: [CUS-1]`, `[]`), at the end of that list. Without such a file, `.foundry/memory/<field>.yaml` is created (`customer.id:` then `  - CUS-20931`), or `<field>-2.yaml`, `-3` and on when a file of that name holds another field; the base must not hold it yet, else `TeamFolderOutdated`.
 - The revised file must read as a generation reads it (one YAML key holding a list of scalars), else `MemoryFileNotReadable`.
 - A value is written plain when YAML reads it back as the same text, else between double quotes.
 - Then every rule of the team folder change applies: repository allowed first (`ForgeRepositoryNotFound`, §11 Isolation), the same edit naming the same branch `foundry/<file stem>-<hash>`, title and body in the team space's pull request language, the base holding the file as Foundry read it, one file in one commit, and no secret in the file nor in the pull request text (`DeliveryBlocked`, E1.10).

@@ -10,9 +10,9 @@ import java.util.stream.Collectors;
 /**
  * What a team space remembers of the values it learned while reviewing (E4.2,
  * PRD H1): its confirmations and discards, in journal order. A value is
- * proposed for promotion once confirmed {@value Confirmations#THRESHOLD} times,
- * as long as it was never discarded and no memory file holds it yet; a
- * discarded value is never proposed again.
+ * proposed for promotion once confirmed in {@value Confirmations#THRESHOLD}
+ * proposals, as long as it was never discarded and no memory file holds it yet;
+ * a discarded value is never proposed again.
  */
 public record TeamMemory(List<MemoryEntry> entries) {
    private static final Comparator<MemoryProposal> ORDER = Comparator
@@ -27,7 +27,9 @@ public record TeamMemory(List<MemoryEntry> entries) {
    /** The values proposed for promotion, the most confirmed first. */
    public List<MemoryProposal> proposals(MemoryFiles promoted) {
       Map<LearnedValue, Long> confirmed = entries.stream().filter(entry -> entry.is(MemoryVerdict.CONFIRMED))
-            .collect(Collectors.groupingBy(MemoryEntry::value, LinkedHashMap::new, Collectors.counting()));
+            .collect(Collectors.groupingBy(MemoryEntry::value, LinkedHashMap::new,
+                  Collectors.collectingAndThen(Collectors.mapping(MemoryEntry::proposal, Collectors.toSet()),
+                        proposals -> (long) proposals.size())));
       return confirmed.entrySet().stream()
             .map(counted -> new MemoryProposal(counted.getKey(), new Confirmations(counted.getValue().intValue())))
             .filter(proposal -> proposal.confirmations().reachThreshold())

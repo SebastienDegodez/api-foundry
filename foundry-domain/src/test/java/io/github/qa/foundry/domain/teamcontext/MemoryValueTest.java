@@ -48,6 +48,9 @@ class MemoryValueTest {
       assertEquals(Optional.of(new MemoryValue(longest)), MemoryValue.named(longest));
       assertEquals(Optional.empty(), MemoryValue.named(longest + "a"));
       assertEquals(Optional.empty(), MemoryValue.named("a\tb"));
+      assertEquals(Optional.empty(), MemoryValue.named("a\u0085b"));
+      assertEquals(Optional.empty(), MemoryValue.named("a\u2028b"));
+      assertEquals(Optional.empty(), MemoryValue.named("a\u2029b"));
       assertEquals(Optional.empty(), MemoryValue.named(" "));
       assertThrows(IllegalArgumentException.class, () -> new MemoryValue(longest + "a"));
       assertThrows(IllegalArgumentException.class, () -> new MemoryValue("a\nb"));

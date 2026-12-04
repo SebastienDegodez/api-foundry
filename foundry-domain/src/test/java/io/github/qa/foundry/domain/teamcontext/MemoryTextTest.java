@@ -37,7 +37,17 @@ class MemoryTextTest {
    @Test
    void aFileWithoutItemsTakesTheFirstItemShape() {
       assertEquals(new MemoryText("  - CUS-2\n"), new MemoryText("").adding(new MemoryValue("CUS-2")));
-      assertEquals(new MemoryText("customer.id: []\n  - CUS-2\n"),
+      assertEquals(new MemoryText("# ids\n  - CUS-2\n"), new MemoryText("# ids\n").adding(new MemoryValue("CUS-2")));
+   }
+
+   // A flow list gets the value at its end, every other byte kept
+   @Test
+   void aFlowListGetsTheValueAtItsEnd() {
+      assertEquals(new MemoryText("customer.id: [CUS-2]\n"),
             new MemoryText("customer.id: []\n").adding(new MemoryValue("CUS-2")));
+      assertEquals(new MemoryText("# ids\r\ncustomer.id: [CUS-1, \"a b\", CUS-2]  \r\n"),
+            new MemoryText("# ids\r\ncustomer.id: [CUS-1, \"a b\"]  \r\n").adding(new MemoryValue("CUS-2")));
+      assertEquals(new MemoryText("customer.id: [x]\n  - CUS-1\n  - CUS-2\n"),
+            new MemoryText("customer.id: [x]\n  - CUS-1\n").adding(new MemoryValue("CUS-2")));
    }
 }

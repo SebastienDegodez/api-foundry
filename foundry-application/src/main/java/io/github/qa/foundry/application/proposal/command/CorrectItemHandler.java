@@ -18,6 +18,7 @@ import io.github.qa.foundry.application.teamcontext.port.MemoryJournal;
  * {@code RememberCorrection}).
  */
 public final class CorrectItemHandler {
+   private static final System.Logger LOG = System.getLogger(CorrectItemHandler.class.getName());
    private final ItemDecisions decisions;
    private final CorrectionEffects effects;
 
@@ -39,8 +40,21 @@ public final class CorrectItemHandler {
    public void handle(CorrectItem command) {
       decisions.take(command.proposalId(), command.teamSpaceId(), command.reviewer(),
             (proposal, stamp) -> proposal.correct(command.key(), command.correction(), stamp, effects.editing()));
-      effects.memory().handle(new RememberCorrection(command.teamSpaceId(), command.correction().path().text(),
-            command.correction().value().text(), command.reviewer().name()));
+      remember(new RememberCorrection(command.teamSpaceId(), command.proposalId().value(),
+            command.correction().path().text(), command.correction().value().text(), command.reviewer().name()));
+   }
+
+   /**
+    * The correction is committed and journaled already: a memory that cannot learn
+    * it is logged, never a refusal of the correction.
+    */
+   private void remember(RememberCorrection correction) {
+      try {
+         effects.memory().handle(correction);
+      } catch (RuntimeException unlearned) {
+         LOG.log(System.Logger.Level.WARNING, "The team memory of {0} did not learn a correction: {1}",
+               correction.teamSpaceId().value(), unlearned.toString());
+      }
    }
 
    /** What a correction goes through: the example's editing, then the memory. */

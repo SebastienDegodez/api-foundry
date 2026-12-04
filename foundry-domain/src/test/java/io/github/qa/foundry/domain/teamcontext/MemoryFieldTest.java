@@ -57,7 +57,7 @@ class MemoryFieldTest {
    }
 
    @ParameterizedTest
-   @ValueSource(strings = {"customer.id", "pinned", "spinner", "token.count.value", "status", "cvvx"})
+   @ValueSource(strings = {"customer.id", "pinned", "spinner", "shipping", "options", "status", "cvvx"})
    void aFieldNamingNoCredentialIsNot(String name) {
       assertFalse(new MemoryField(name).namesCredential(), name);
    }
@@ -73,6 +73,7 @@ class MemoryFieldTest {
 
    @Test
    void itsFileIsNamedAfterIt() {
-      assertEquals(new DictionaryName("order.status.yaml"), new MemoryField("order.status").fileName());
+      assertEquals(new DictionaryName("order.status.yaml"), new MemoryField("order.status").fileName(1));
+      assertEquals(new DictionaryName("order.status-2.yaml"), new MemoryField("order.status").fileName(2));
    }
 }

@@ -52,6 +52,9 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.LearnedValueNotFound;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.function.Supplier;
 
 /**
@@ -84,9 +87,11 @@ public class TeamMemorySteps {
    private final RecordedMemoryJournal journal = new RecordedMemoryJournal();
    private final MemoryTeamFolder folder = new MemoryTeamFolder();
    private final RecordingForge forge = new RecordingForge();
-   private final RepositoryAccess access = new RepositoryAccess(teamSpace -> CLAIRE_TEAM.equals(teamSpace)
-         ? new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")))
-         : AllowedRepositories.none());
+   private final Map<TeamSpaceId, String> repositories = new HashMap<>(Map.of(CLAIRE_TEAM, "payments/order-api"));
+   private final RepositoryAccess access = new RepositoryAccess(
+         teamSpace -> Optional.ofNullable(repositories.get(teamSpace))
+               .map(repository -> new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, repository))))
+               .orElseGet(AllowedRepositories::none));
    private final RememberCorrectionHandler remember = new RememberCorrectionHandler(journal);
    private final RetrieveTeamMemoryHandler retrieveMemory = new RetrieveTeamMemoryHandler(journal, folder);
    private final DiscardLearnedValueHandler discard = new DiscardLearnedValueHandler(journal, folder);
@@ -105,12 +110,26 @@ public class TeamMemorySteps {
    private TeamFolderChangePreview preview;
    private ProposalReview review;
    private final List<RuntimeException> refusals = new ArrayList<>();
+   private int correctedProposals = 0;
 
-   @Given("^Claire a corrigé « ([^»]+) » en « ([^»]+) » dans (\\d+) propositions$")
+   @Given("^Claire a corrigé « ([^»]+) » en « ([^»]+) » dans (\\d+) propositions?$")
    public void claireCorrectedTheFieldInProposals(String field, String value, int proposalCount) {
       for (int proposal = 0; proposal < proposalCount; proposal++) {
          correct(field, value);
       }
+   }
+
+   @Given("^Claire a corrigé « ([^»]+) » en « ([^»]+) » (\\d+) fois dans la même proposition$")
+   public void claireCorrectedTheFieldTimesInOneProposal(String field, String value, int times) {
+      String proposal = nextProposal();
+      for (int time = 0; time < times; time++) {
+         remember.handle(new RememberCorrection(CLAIRE_TEAM, proposal, "request.body." + field, value, CLAIRE.name()));
+      }
+   }
+
+   @Given("^« ([^»]+) » a autorisé le dépôt « ([^»]+) »$")
+   public void theTeamAllowedTheRepository(String teamSpace, String repository) {
+      repositories.put(new TeamSpaceId(teamSpace), repository);
    }
 
    @Given("^le fichier « \\.foundry/memory/([^»]+) » de l'équipe de Claire, champ « ([^»]+) », avec ([^»]+)$")
@@ -230,14 +249,20 @@ public class TeamMemorySteps {
       attempt(() -> previewChange
             .handle(new PreviewTeamFolderChange(teamSpaceId, new MemoryPromotion(field, value), CLAIRE)));
       attempt(() -> openPullRequest.handle(new OpenTeamFolderPullRequest(teamSpaceId, new MemoryPromotion(field, value),
-            CLAIRE, RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))));
+            CLAIRE, RepositoryBranch.of(Forge.GITHUB, repositories.get(teamSpaceId), "main"))));
       assertEquals(2, refusals.size(), refusals::toString);
-      assertInstanceOf(LearnedValueNotFound.class, refusals.getFirst());
+      refusals.forEach(refusal -> assertInstanceOf(LearnedValueNotFound.class, refusal));
       assertEquals(List.of(), forge.opened());
    }
 
    private void correct(String field, String value) {
-      remember.handle(new RememberCorrection(CLAIRE_TEAM, "request.body." + field, value, CLAIRE.name()));
+      remember
+            .handle(new RememberCorrection(CLAIRE_TEAM, nextProposal(), "request.body." + field, value, CLAIRE.name()));
+   }
+
+   private String nextProposal() {
+      correctedProposals++;
+      return "proposal-" + correctedProposals;
    }
 
    private <T> T attempt(Supplier<T> action) {
