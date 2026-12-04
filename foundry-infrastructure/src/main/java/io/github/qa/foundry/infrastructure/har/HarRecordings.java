@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.exc.StreamConstraintsException;
+import io.github.qa.foundry.application.traffic.port.RecordingFieldRepeated;
 import io.github.qa.foundry.application.traffic.port.RecordingNotReadable;
 import io.github.qa.foundry.application.traffic.port.RecordingReader;
 import io.github.qa.foundry.application.traffic.port.RecordingTooLarge;
@@ -33,6 +34,8 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,9 +60,12 @@ import java.util.TreeMap;
  * {@value #MOST_TOKENS} tokens: of each entry only the fields an exchange needs
  * are read, every other value skipped unread, at most {@value #MOST_HEADERS}
  * headers a message (the others skipped), so that no entry is ever held as a
- * tree; at most the entries given, beyond, {@link RecordingTooLarge}; what is
- * not a HAR, {@link RecordingNotReadable}, whose message never quotes the file.
- * The caller bounds the stream.
+ * tree. A field it reads, met twice in one object (two {@code headers} of one
+ * request), is {@link RecordingFieldRepeated}; the headers of a message hold at
+ * most {@value #MOST_VALUE_CHARACTERS} characters, beyond,
+ * {@link RecordingTooLarge}. At most the entries given, beyond,
+ * {@link RecordingTooLarge}; what is not a HAR, {@link RecordingNotReadable},
+ * whose message never quotes the file. The caller bounds the stream.
  */
 public final class HarRecordings implements RecordingReader {
    static final int MOST_NESTING = 32;
@@ -93,10 +99,16 @@ public final class HarRecordings implements RecordingReader {
       try (JsonParser parser = JSON.createParser(file)) {
          expect(parser.nextToken(), JsonToken.START_OBJECT);
          Optional<Recording> recording = Optional.empty();
+         Set<String> read = new HashSet<>();
          while (parser.nextToken() == JsonToken.FIELD_NAME) {
             String field = parser.currentName();
             parser.nextToken();
-            recording = "log".equals(field) ? Optional.of(log(parser)) : skipped(parser, recording);
+            if ("log".equals(field)) {
+               once(read, field);
+               recording = Optional.of(log(parser));
+            } else {
+               parser.skipChildren();
+            }
          }
          expect(parser.nextToken(), null);
          return recording.orElseThrow(() -> new RecordingNotReadable(null));
@@ -112,10 +124,16 @@ public final class HarRecordings implements RecordingReader {
    private Recording log(JsonParser parser) throws IOException {
       expect(parser.currentToken(), JsonToken.START_OBJECT);
       Optional<Recording> recording = Optional.empty();
+      Set<String> read = new HashSet<>();
       while (parser.nextToken() == JsonToken.FIELD_NAME) {
-         String field = parser.currentName();
+         String name = parser.currentName();
          parser.nextToken();
-         recording = "entries".equals(field) ? Optional.of(entries(parser)) : skipped(parser, recording);
+         if ("entries".equals(name)) {
+            once(read, name);
+            recording = Optional.of(entries(parser));
+         } else {
+            parser.skipChildren();
+         }
       }
       return recording.orElseThrow(() -> new RecordingNotReadable(null));
    }
@@ -141,12 +159,13 @@ public final class HarRecordings implements RecordingReader {
          parser.skipChildren();
          return entry;
       }
+      Set<String> read = new HashSet<>();
       while (parser.nextToken() == JsonToken.FIELD_NAME) {
          String field = parser.currentName();
          parser.nextToken();
          switch (field) {
-            case "request" -> message(parser, entry.request, Map.of("method", "method", "url", "url"), "postData");
-            case "response" -> message(parser, entry.response, Map.of("status", "status"), "content");
+            case "request" -> message(parser, entry.request, Set.of("method", "url"), "postData", once(read, field));
+            case "response" -> message(parser, entry.response, Set.of("status"), "content", once(read, field));
             default -> parser.skipChildren();
          }
       }
@@ -156,20 +175,24 @@ public final class HarRecordings implements RecordingReader {
    /**
     * Reads a request or a response: its scalar fields, its headers and its body.
     */
-   private void message(JsonParser parser, Message message, Map<String, String> scalars, String bodyField)
+   private void message(JsonParser parser, Message message, Set<String> scalars, String bodyField, String side)
          throws IOException {
       if (parser.currentToken() != JsonToken.START_OBJECT) {
          parser.skipChildren();
          return;
       }
+      Set<String> read = new HashSet<>();
       while (parser.nextToken() == JsonToken.FIELD_NAME) {
          String field = parser.currentName();
          JsonToken value = parser.nextToken();
-         if (scalars.containsKey(field) && value.isScalarValue()) {
+         if (scalars.contains(field) && value.isScalarValue()) {
+            once(read, side + "." + field);
             message.scalars.put(field, parser.getValueAsString(""));
          } else if ("headers".equals(field)) {
-            headers(parser, message.headers);
+            once(read, side + "." + field);
+            headers(parser, message);
          } else if (bodyField.equals(field)) {
+            once(read, side + "." + field);
             body(parser, message);
          } else {
             parser.skipChildren();
@@ -177,18 +200,27 @@ public final class HarRecordings implements RecordingReader {
       }
    }
 
-   private static void headers(JsonParser parser, TreeMap<String, String> headers) throws IOException {
+   /**
+    * The headers of one message, at most {@value #MOST_HEADERS} of them and
+    * {@value #MOST_VALUE_CHARACTERS} characters, a repeated one collected, never
+    * joined until the message is read.
+    */
+   private static void headers(JsonParser parser, Message message) throws IOException {
       if (parser.currentToken() != JsonToken.START_ARRAY) {
          parser.skipChildren();
          return;
       }
-      int read = 0;
       while (parser.nextToken() != JsonToken.END_ARRAY) {
-         read++;
-         Map<String, String> header = read <= MOST_HEADERS ? pair(parser) : skippedPair(parser);
+         message.headerCount++;
+         Map<String, String> header = message.headerCount <= MOST_HEADERS ? pair(parser) : skippedPair(parser);
          String name = header.getOrDefault("name", "").strip().toLowerCase(Locale.ROOT);
+         String value = header.getOrDefault("value", "");
+         message.headerCharacters += name.length() + (long) value.length();
+         if (message.headerCharacters > MOST_VALUE_CHARACTERS) {
+            throw new RecordingTooLarge(RecordingTooLarge.Bound.VALUE_CHARACTERS, MOST_VALUE_CHARACTERS);
+         }
          if (!name.isEmpty() && !name.startsWith(":")) {
-            headers.merge(name, header.getOrDefault("value", ""), (first, second) -> first + JOINED + second);
+            message.headers.computeIfAbsent(name, unread -> new ArrayList<>()).add(value);
          }
       }
    }
@@ -200,7 +232,7 @@ public final class HarRecordings implements RecordingReader {
 
    /** The text fields of an object, any nested value skipped. */
    private static Map<String, String> pair(JsonParser parser) throws IOException {
-      Map<String, String> pair = new java.util.HashMap<>();
+      Map<String, String> pair = new HashMap<>();
       if (parser.currentToken() != JsonToken.START_OBJECT) {
          parser.skipChildren();
          return pair;
@@ -209,6 +241,7 @@ public final class HarRecordings implements RecordingReader {
          String field = parser.currentName();
          JsonToken value = parser.nextToken();
          if (value == JsonToken.VALUE_STRING && ("name".equals(field) || "value".equals(field))) {
+            onceIn(pair, "header." + field);
             pair.put(field, parser.getText());
          } else {
             parser.skipChildren();
@@ -218,16 +251,17 @@ public final class HarRecordings implements RecordingReader {
    }
 
    private void body(JsonParser parser, Message message) throws IOException {
-      Map<String, String> content = new java.util.HashMap<>();
+      Map<String, String> content = new HashMap<>();
       if (parser.currentToken() != JsonToken.START_OBJECT) {
          parser.skipChildren();
          return;
       }
       while (parser.nextToken() == JsonToken.FIELD_NAME) {
-         String field = parser.currentName();
+         String name = parser.currentName();
          JsonToken value = parser.nextToken();
-         if (value == JsonToken.VALUE_STRING && ("text".equals(field) || "encoding".equals(field))) {
-            content.put(field, parser.getText());
+         if (value == JsonToken.VALUE_STRING && ("text".equals(name) || "encoding".equals(name))) {
+            onceIn(content, "body." + name);
+            content.put(name, parser.getText());
          } else {
             parser.skipChildren();
          }
@@ -240,11 +274,6 @@ public final class HarRecordings implements RecordingReader {
       boolean encoded = BASE64.equalsIgnoreCase(content.getOrDefault("encoding", ""));
       return (encoded ? decoded(text) : Optional.of(text)).filter(body -> !body.isEmpty() && body.length() <= bodyLimit)
             .map(MessageBody::new);
-   }
-
-   private static <T> Optional<T> skipped(JsonParser parser, Optional<T> kept) throws IOException {
-      parser.skipChildren();
-      return kept;
    }
 
    private static Optional<URI> url(String text) {
@@ -289,6 +318,26 @@ public final class HarRecordings implements RecordingReader {
       return new RecordingNotReadable(pastABound);
    }
 
+   /**
+    * The field, the first time the object names it; a second time,
+    * {@link RecordingFieldRepeated}. {@code read} keeps only the fields this
+    * reader reads, never every key of the object.
+    */
+   private static String once(Set<String> read, String field) {
+      if (read.contains(field)) {
+         throw new RecordingFieldRepeated(field);
+      }
+      read.add(field);
+      return field;
+   }
+
+   /** As {@link #once}, for the fields already kept in that map. */
+   private static void onceIn(Map<String, String> kept, String field) {
+      if (kept.containsKey(field.substring(field.indexOf('.') + 1))) {
+         throw new RecordingFieldRepeated(field);
+      }
+   }
+
    private static void expect(JsonToken token, JsonToken expected) {
       if (token != expected) {
          throw new RecordingNotReadable(null);
@@ -297,9 +346,18 @@ public final class HarRecordings implements RecordingReader {
 
    /** What one side of an entry gave: its scalar fields, headers and body. */
    private static final class Message {
-      private final Map<String, String> scalars = new java.util.HashMap<>();
-      private final TreeMap<String, String> headers = new TreeMap<>();
+      private final Map<String, String> scalars = new HashMap<>();
+      private final TreeMap<String, List<String>> headers = new TreeMap<>();
       private Optional<MessageBody> body = Optional.empty();
+      private int headerCount;
+      private long headerCharacters;
+
+      /** Its headers, the values of a repeated one joined by {@code ", "}. */
+      Headers joinedHeaders() {
+         TreeMap<String, String> joined = new TreeMap<>();
+         headers.forEach((name, values) -> joined.put(name, String.join(JOINED, values)));
+         return new Headers(joined);
+      }
    }
 
    /** What one entry gave, a call when it is one. */
@@ -320,9 +378,8 @@ public final class HarRecordings implements RecordingReader {
                new ExchangeRequest(
                      new RequestLine(new HttpMethod(method.toUpperCase(Locale.ROOT)),
                            new RequestTarget(path, Optional.ofNullable(target.getRawQuery()))),
-                     new HttpMessage(new Headers(request.headers), request.body)),
-               new ExchangeResponse(new StatusCode(status),
-                     new HttpMessage(new Headers(response.headers), response.body)));
+                     new HttpMessage(request.joinedHeaders(), request.body)),
+               new ExchangeResponse(new StatusCode(status), new HttpMessage(response.joinedHeaders(), response.body)));
          return Optional.of(new RecordedCall(new HostName(target.getHost()), exchange));
       }
 

@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Handles {@link ListServedHosts}: the hosts the servers of every contract of
  * the team space name ({@link ListTeamContractsHandler}), whichever team owns
  * its API, lower-case, sorted, without duplicates (E2.17), and the sources that
- * did not answer. Reads only.
+ * did not answer, and the query parameters those contracts declare as API keys.
+ * Reads only.
  */
 public final class ListServedHostsHandler {
    private final ListTeamContractsHandler teamContracts;
@@ -24,10 +26,15 @@ public final class ListServedHostsHandler {
 
    public ServedHostNames handle(ListServedHosts query) {
       TeamContracts contracts = teamContracts.handle(new ListTeamContracts(query.teamSpaceId()));
-      return new ServedHostNames(
-            List.copyOf(contracts.contracts().stream().flatMap(
-                  contract -> servers.hostsOf(new ContractDocument(contract.artifact(), contract.content())).stream())
-                  .map(host -> host.toLowerCase(Locale.ROOT)).collect(Collectors.toCollection(TreeSet::new))),
-            contracts.unreached());
+      List<ContractDocument> documents = contracts.contracts().stream()
+            .map(contract -> new ContractDocument(contract.artifact(), contract.content())).toList();
+      return new ServedHostNames(sorted(documents.stream().flatMap(document -> servers.hostsOf(document).stream())),
+            contracts.unreached(),
+            sorted(documents.stream().flatMap(document -> servers.queryKeysOf(document).stream())));
+   }
+
+   private static List<String> sorted(Stream<String> names) {
+      return List.copyOf(names.map(name -> name.strip().toLowerCase(Locale.ROOT)).filter(name -> !name.isEmpty())
+            .collect(Collectors.toCollection(TreeSet::new)));
    }
 }

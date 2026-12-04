@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test;
  * masked, and which calls a recording keeps.
  */
 class RecordingTest {
-   private static final ServedHosts PASTRY = ServedHosts.named(List.of("API-Pastry.preprod.local", " "));
+   private static final ServedHosts PASTRY = ServedHosts.named(List.of("API-Pastry.preprod.local", " "),
+         List.of(" Subscription-Key ", " "));
 
    @ParameterizedTest(name = "{0}: «{1}» exposed: {2}")
    @CsvSource(delimiter = '|', value = {"authorization|Bearer eyJhbGciOiJIUzI1NiJ9.e30.c2VjcmV0|true",
@@ -78,7 +79,7 @@ class RecordingTest {
    @Test
    void aRecordingWithoutCallInScopeGivesNothing() {
       RecordingImport imported = new Recording(List.of(call("cdn.preprod.local", Map.of(), Map.of())),
-            new IgnoredEntries(0)).within(new ServedHosts(java.util.Set.of()));
+            new IgnoredEntries(0)).within(ServedHosts.named(List.of()));
 
       assertFalse(imported.any());
       assertEquals(1, imported.ignored().count());
@@ -88,18 +89,30 @@ class RecordingTest {
    @CsvSource(delimiter = '|', value = {"api_key=k-123&size=S|api_key|size=S",
          "size=S&Access_Token=eyJ0|access_token|size=S",
          "X-Amz-Signature=3f2a&X-Amz-Credential=AKIA%2F1|x-amz-credential,x-amz-signature|''",
-         "token=%2A%2A%2A&size=S|''|size=S", "key=&sig=xxxx|''|''", "code=redacted|''|''",
-         "size=S&keyword=k|''|size=S&keyword=k", "apikey=1&apikey=***|apikey|''",
-         "%ZZ=1&signature=%ZZ|signature|%ZZ=1"})
+         "code=FR&key=k1&token=t1&sig=s1&signature=s2|''|code=FR&key=k1&token=t1&sig=s1&signature=s2",
+         "subscription-key=abc&size=S|subscription-key|size=S", "Subscription-Key=%2A%2A%2A&size=S|''|size=S",
+         "api_key=&apikey=xxxx|''|''", "access_token=redacted|''|''", "size=S&keyword=k|''|size=S&keyword=k",
+         "apikey=1&apikey=***|apikey|''", "%ZZ=1&api_key=%ZZ|api_key|%ZZ=1"})
    void aCredentialQueryParameterIsExposedUnlessMaskedAndNeverKept(String query, String exposed, String kept) {
       Recording recording = new Recording(List.of(call("api-pastry.preprod.local", "/pastry?" + query)),
             new IgnoredEntries(0));
 
       assertEquals(exposed.isEmpty() ? List.of() : List.of(exposed.split(",")),
-            recording.exposedCredentials().queryParameters());
-      assertEquals(!exposed.isEmpty(), recording.exposedCredentials().any());
+            recording.exposedCredentials(PASTRY.credentials()).queryParameters());
+      assertEquals(!exposed.isEmpty(), recording.exposedCredentials(PASTRY.credentials()).any());
       assertEquals(kept.isEmpty() ? Optional.empty() : Optional.of(kept),
             recording.within(PASTRY).exchanges().stream().findFirst().orElseThrow().request().line().target().query());
+   }
+
+   @Test
+   void aNameAContractDeclaresIsACredentialOnlyForThatTeamSpace() {
+      Recording recording = new Recording(List.of(call("api-pastry.preprod.local", "/pastry?subscription-key=abc")),
+            new IgnoredEntries(0));
+
+      assertEquals(List.of(), recording.exposedCredentials().queryParameters());
+      assertEquals(List.of("subscription-key"), recording.exposedCredentials(PASTRY.credentials()).queryParameters());
+      assertEquals(java.util.Set.of("access_token", "api_key", "apikey", "x-amz-signature", "x-amz-credential",
+            "x-amz-security-token"), CredentialQuery.standard().names());
    }
 
    @Test

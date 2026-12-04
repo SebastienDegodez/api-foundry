@@ -10,6 +10,7 @@ import io.github.qa.foundry.domain.traffic.ExposedCredentials;
 import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
 import io.github.qa.foundry.domain.traffic.Recording;
 import io.github.qa.foundry.domain.traffic.RecordingImport;
+import io.github.qa.foundry.domain.traffic.ServedHosts;
 import java.time.Instant;
 
 /**
@@ -17,12 +18,13 @@ import java.time.Instant;
  * exchanges of the same model as an OTLP export (E2.2); a credential header its
  * author did not mask refuses the whole file with
  * {@link HarCarriesCredentials}, and so does a credential query parameter,
- * nothing of it kept (§11 Données); a contract source that does not answer
- * refuses it with {@code ContractSourcesUnreachable} from {@link ApiHosts}; the
- * calls to the hosts the team space's contracts are served at are appended to
- * that team space's log alone, without their credential headers and query
- * parameters, and what its retention no longer keeps is forgotten (H3); the
- * others are ignored and counted.
+ * those the team space's contracts declare as API keys included, nothing of it
+ * kept (§11 Données); a contract source that does not answer refuses it with
+ * {@code ContractSourcesUnreachable} from {@link ApiHosts}; the calls to the
+ * hosts the team space's contracts are served at are appended to that team
+ * space's log alone, without their credential headers and query parameters, and
+ * what its retention no longer keeps is forgotten (H3); the others are ignored
+ * and counted.
  */
 public final class ImportHarFileHandler {
    private final RecordingReader reader;
@@ -42,11 +44,12 @@ public final class ImportHarFileHandler {
 
    public HarImportReport handle(ImportHarFile command) {
       Recording recording = reader.recording(command.file());
-      ExposedCredentials exposed = recording.exposedCredentials();
+      ServedHosts served = hosts.servedTo(command.teamSpaceId());
+      ExposedCredentials exposed = recording.exposedCredentials(served.credentials());
       if (exposed.any()) {
          throw new HarCarriesCredentials(exposed.headers(), exposed.queryParameters());
       }
-      RecordingImport imported = recording.within(hosts.servedTo(command.teamSpaceId()));
+      RecordingImport imported = recording.within(served);
       if (imported.any()) {
          keep(command.teamSpaceId(), imported);
       }

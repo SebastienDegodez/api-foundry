@@ -55,6 +55,28 @@ class OpenApiServerHostsTest {
       assertEquals(List.of(), hosts("servers: 12\npaths: []\n"));
    }
 
+   @Test
+   void theApiKeysDeclaredInTheQueryAreNamedTheOthersNot() {
+      String content = """
+            openapi: 3.0.3
+            paths: {}
+            components:
+              securitySchemes:
+                subscription: {type: apiKey, in: query, name: subscription-key}
+                header: {type: apiKey, in: header, name: X-Api-Key}
+                cookie: {type: apiKey, in: cookie, name: session}
+                bearer: {type: http, scheme: bearer}
+                unnamed: {type: apiKey, in: query}
+            securityDefinitions:
+              legacy: {type: apiKey, in: query, name: " legacy_key "}
+            """;
+      ContractDocument document = new ContractDocument("openapi.yaml", content);
+
+      assertEquals(List.of("subscription-key", "legacy_key"), servers.queryKeysOf(document));
+      assertEquals(List.of(), servers.queryKeysOf(new ContractDocument("openapi.yaml", ": : not yaml [")));
+      assertEquals(List.of(), servers.queryKeysOf(new ContractDocument("openapi.yaml", "components: 12\n")));
+   }
+
    private List<String> hosts(String content) {
       return servers.hostsOf(new ContractDocument("openapi.yaml", content));
    }

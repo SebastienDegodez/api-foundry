@@ -153,12 +153,13 @@ public class TrafficWiring {
 
    /**
     * Translates Test design's answer into Traffic observation's: the hosts, or the
-    * refusal of a source that did not answer.
+    * refusal of a source that did not answer, with the query parameters the
+    * contracts declare as API keys.
     */
    static ServedHosts servedHosts(ServedHostNames names) {
       if (!names.unreached().isEmpty()) {
          throw new ContractSourcesUnreachable(names.unreached());
       }
-      return ServedHosts.named(names.hosts());
+      return ServedHosts.named(names.hosts(), names.queryKeys());
    }
 }

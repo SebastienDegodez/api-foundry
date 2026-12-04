@@ -245,7 +245,7 @@ public class HarImportSteps {
       if (!names.unreached().isEmpty()) {
          throw new ContractSourcesUnreachable(names.unreached());
       }
-      return ServedHosts.named(names.hosts());
+      return ServedHosts.named(names.hosts(), names.queryKeys());
    }
 
    private List<ObservedExchange> exchangesOf(TeamSpaceId teamSpace) {

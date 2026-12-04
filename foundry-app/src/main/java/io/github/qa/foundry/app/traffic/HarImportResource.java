@@ -8,6 +8,7 @@ import io.github.qa.foundry.application.traffic.command.HarCarriesCredentials;
 import io.github.qa.foundry.application.traffic.command.ImportHarFile;
 import io.github.qa.foundry.application.traffic.command.ImportHarFileHandler;
 import io.github.qa.foundry.application.traffic.port.ContractSourcesUnreachable;
+import io.github.qa.foundry.application.traffic.port.RecordingFieldRepeated;
 import io.github.qa.foundry.application.traffic.port.RecordingNotReadable;
 import io.github.qa.foundry.application.traffic.port.RecordingTooLarge;
 import jakarta.ws.rs.Consumes;
@@ -94,6 +95,11 @@ public class HarImportResource {
    @ServerExceptionMapper
    public RestResponse<Refusal> notReadable(RecordingNotReadable refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "HarNotReadable"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> fieldRepeated(RecordingFieldRepeated refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "HarFieldRepeated", refusal.field()));
    }
 
    @ServerExceptionMapper

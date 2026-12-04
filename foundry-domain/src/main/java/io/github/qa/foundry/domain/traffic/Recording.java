@@ -18,9 +18,17 @@ public record Recording(List<RecordedCall> calls, IgnoredEntries ignored) {
     * credential parameters of their queries (§11 Données).
     */
    public ExposedCredentials exposedCredentials() {
+      return exposedCredentials(CredentialQuery.standard());
+   }
+
+   /**
+    * The credential headers its calls carry unmasked, request or response, and the
+    * parameters of their queries these credentials name (§11 Données).
+    */
+   public ExposedCredentials exposedCredentials(CredentialQuery credentials) {
       return new ExposedCredentials(
             calls.stream().flatMap(RecordedCall::exposedCredentials).collect(Collectors.toCollection(TreeSet::new)),
-            calls.stream().flatMap(RecordedCall::exposedQueryCredentials)
+            calls.stream().flatMap(call -> call.exposedQueryCredentials(credentials))
                   .collect(Collectors.toCollection(TreeSet::new)));
    }
 
@@ -31,7 +39,7 @@ public record Recording(List<RecordedCall> calls, IgnoredEntries ignored) {
     */
    public RecordingImport within(ServedHosts hosts) {
       List<Exchange> kept = calls.stream().filter(call -> call.within(hosts))
-            .map(call -> call.exchange().withoutCredentials()).toList();
+            .map(call -> call.exchange().withoutCredentials(hosts.credentials())).toList();
       return new RecordingImport(new Exchanges(kept), ignored.plus(calls.size() - (long) kept.size()));
    }
 }

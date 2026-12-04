@@ -13,6 +13,7 @@ import java.util.Map;
  */
 final class InMemoryContractServers implements ContractServers {
    private final Map<String, List<String>> hosts = new HashMap<>();
+   private final Map<String, List<String>> queryKeys = new HashMap<>();
 
    void serve(String documentName, String host) {
       hosts.put(documentName, List.of(host));
@@ -20,6 +21,15 @@ final class InMemoryContractServers implements ContractServers {
 
    void serveNowhere(String documentName) {
       hosts.put(documentName, List.of());
+   }
+
+   void declareQueryKey(String documentName, String name) {
+      queryKeys.put(documentName, List.of(name));
+   }
+
+   @Override
+   public List<String> queryKeysOf(ContractDocument document) {
+      return queryKeys.getOrDefault(document.name(), List.of());
    }
 
    @Override

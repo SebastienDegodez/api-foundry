@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.qa.foundry.application.traffic.port.RecordingFieldRepeated;
 import io.github.qa.foundry.application.traffic.port.RecordingNotReadable;
 import io.github.qa.foundry.application.traffic.port.RecordingTooLarge;
 import io.github.qa.foundry.domain.traffic.Exchange;
@@ -190,6 +191,57 @@ class HarRecordingsTest {
             + "\"content\":{\"text\":\"" + "z".repeat(HarRecordings.MOST_VALUE_CHARACTERS + 1) + "\"}}}";
 
       RecordingTooLarge refusal = assertThrows(RecordingTooLarge.class, () -> reader.recording(har(entry)));
+      assertEquals(RecordingTooLarge.Bound.VALUE_CHARACTERS, refusal.bound());
+   }
+
+   @Test
+   void manyHeadersArraysInOneRequestAreRefusedBeforeTheirHeadersAreRead() {
+      String headers = "\"headers\":["
+            + String.join(",",
+                  java.util.Collections.nCopies(HarRecordings.MOST_HEADERS, "{\"name\":\"x-h\",\"value\":\"v\"}"))
+            + "]";
+      String entry = "{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\","
+            + String.join(",", java.util.Collections.nCopies(200, headers)) + "},\"response\":{\"status\":200}}";
+
+      RecordingFieldRepeated refusal = assertThrows(RecordingFieldRepeated.class, () -> reader.recording(har(entry)));
+      assertEquals("request.headers", refusal.field());
+      assertFalse(refusal.getMessage().contains("x-h"), refusal::getMessage);
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"{\"log\":{\"entries\":[]},\"log\":{\"entries\":[]}}",
+         "{\"log\":{\"entries\":[],\"entries\":[]}}", "{\"log\":{\"entries\":[{\"request\":{},\"request\":{}}]}}",
+         "{\"log\":{\"entries\":[{\"response\":{\"status\":200,\"status\":404}}]}}",
+         "{\"log\":{\"entries\":[{\"response\":{\"content\":{},\"content\":{}}}]}}",
+         "{\"log\":{\"entries\":[{\"response\":{\"content\":{\"text\":\"a\",\"text\":\"b\"}}}]}}",
+         "{\"log\":{\"entries\":[{\"request\":{\"headers\":[{\"name\":\"a\",\"name\":\"b\"}]}}]}}"})
+   void aFieldTheReaderReadsNamedTwiceInOneObjectIsRefused(String file) {
+      assertThrows(RecordingFieldRepeated.class, () -> reader.recording(stream(file)));
+   }
+
+   @Test
+   void unknownFieldsNamedTwiceAreSkippedAsAnyOther() {
+      Recording recording = reader.recording(stream("{\"log\":{\"x\":1,\"x\":2,\"entries\":[{\"_t\":1,\"_t\":2,"
+            + "\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\"},\"response\":{\"status\":200}}]}}"));
+
+      assertEquals(1, recording.calls().size());
+   }
+
+   @Test
+   void oneHeaderRepeatedUpToTheBoundIsJoinedOnceAndTheHeadersOfAMessageAreBounded() {
+      String value = "v".repeat(1024);
+      String repeated = String.join(",", java.util.Collections.nCopies(HarRecordings.MOST_HEADERS,
+            "{\"name\":\"x-h\",\"value\":\"" + value + "\"}"));
+      Recording recording = reader.recording(har("{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\","
+            + "\"headers\":[" + repeated + "]},\"response\":{\"status\":200}}"));
+      assertEquals(HarRecordings.MOST_HEADERS * (value.length() + 2) - 2,
+            recording.calls().get(0).exchange().request().message().headers().values().get("x-h").length());
+
+      String large = "w".repeat(HarRecordings.MOST_VALUE_CHARACTERS / 2);
+      String twoLarge = "{\"name\":\"x-a\",\"value\":\"" + large + "\"},{\"name\":\"x-b\",\"value\":\"" + large + "\"}";
+      RecordingTooLarge refusal = assertThrows(RecordingTooLarge.class,
+            () -> reader.recording(har("{\"request\":{\"method\":\"GET\",\"url\":\"http://api.local/a\","
+                  + "\"headers\":[" + twoLarge + "]},\"response\":{\"status\":200}}")));
       assertEquals(RecordingTooLarge.Bound.VALUE_CHARACTERS, refusal.bound());
    }
 
