@@ -41,7 +41,8 @@
       {#each rows as row (`${row.kind} ${row.api} ${row.operation} ${row.name ?? ''}`)}
         <tr data-kind={row.kind}>
           <td><span class="api">{row.api}</span></td>
-          <td><code class="operation">{row.operation}</code></td>
+          <td><code class="operation">{#each row.operation.split('/') as part, index (index)}{#if index > 0}<wbr
+                />/{/if}{part}{/each}</code></td>
           <td class="finding">{findingText(label, row, coverage.windowDays)}</td>
           <td class="impact {row.kind === 'unobserved' ? 'quiet' : 'non-breaking'}">{impactText(label, row)}</td>
           {#if !compact}
@@ -99,7 +100,10 @@
     font-size: 0.9em;
   }
   .operation {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+  }
+  .impact {
+    white-space: nowrap;
   }
   .api {
     font-family: var(--mono);
