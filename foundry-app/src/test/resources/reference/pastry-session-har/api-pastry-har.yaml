@@ -34,6 +34,11 @@ paths:
                 price: 4.4
                 status: available
 components:
+  securitySchemes:
+    subscription:
+      type: apiKey
+      in: query
+      name: subscription-key
   schemas:
     Pastry:
       type: object

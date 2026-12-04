@@ -5,9 +5,9 @@ Feature: Importer un fichier HAR comme trafic
   fournir du trafic même quand son application n'est pas instrumentée (E2.17). Les requêtes vers les hôtes où sont
   servis les contrats de son espace deviennent des échanges du même modèle que l'OTLP, gardés dans le même journal,
   si bien que les candidats et leur proposition fonctionnent sans changement ; les autres sont ignorées et comptées.
-  Un en-tête d'authentification que son auteur n'a pas masqué refuse tout le fichier (§11 Données). La lecture du
-  format HAR et ses bornes sont prouvées par les tests de foundry-infrastructure et de foundry-app, avec le HAR de
-  référence pastry-session.har.
+  Un en-tête d'authentification, ou une clé d'API dans l'URL, que son auteur n'a pas masqué refuse tout le fichier
+  (§11 Données). La lecture du format HAR et ses bornes sont prouvées par les tests de foundry-infrastructure et de
+  foundry-app, avec le HAR de référence pastry-session.har.
 
   Background:
     Given API Pastry 2.0, avec « GET /pastry/{name} », servie sur « http://api-pastry.preprod.local:8080/ » et importée dans Microcks
@@ -77,6 +77,21 @@ Feature: Importer un fichier HAR comme trafic
     When Claire importe « pastry-session.har » dans l'espace de payments-team
     Then le rapport d'import compte 18 échanges ajoutés
     And aucun échange importé de payments-team ne porte le paramètre d'URL « api_key », les autres paramètres restent
+
+  @AC-03 @edge-case
+  Scenario: S12_Un paramètre d'URL au nom courant, comme code ou token, n'est pas pris pour une clé et l'import passe
+    Given 2 requêtes de « pastry-session.har » visent « /pastry/Millefeuille?code=FR&token=page-2&key=size »
+    When Claire importe « pastry-session.har » dans l'espace de payments-team
+    Then le rapport d'import compte 18 échanges ajoutés
+    And les échanges importés de payments-team gardent la requête « code=FR&token=page-2&key=size »
+
+  @AC-03 @error-case
+  Scenario: S13_La clé d'API qu'un contrat déclare dans l'URL refuse l'import quand elle n'est pas masquée
+    Given API Pastry 2.0 déclare la clé d'API « subscription-key » dans l'URL
+    And 2 requêtes de « pastry-session.har » visent « /pastry/Millefeuille?subscription-key=9f86d081884c7d65 »
+    When Claire importe « pastry-session.har » dans l'espace de payments-team
+    Then l'import est refusé : le paramètre d'URL « subscription-key » est à masquer
+    And payments-team ne voit aucun échange importé
 
   @error-case
   Scenario: S10_Quand Microcks ne répond plus, l'import est refusé plutôt que de tout ignorer, et rien n'est gardé

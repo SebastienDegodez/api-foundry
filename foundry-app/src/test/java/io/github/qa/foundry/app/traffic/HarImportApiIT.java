@@ -91,6 +91,34 @@ class HarImportApiIT {
             .body("find { it.path == '/pastry/Tartelette' }.query", equalTo("lang=fr"));
    }
 
+   // AC-03 — the API key the contract in Microcks declares in the query
+   @Test
+   void AC03_theApiKeyTheContractDeclaresInTheQueryRefusesTheFileAndACommonNameDoesNot() {
+      importing(pastryCall("Tartelette", "subscription-key=9f86d081884c7d65")).then().statusCode(422)
+            .body("message", containsString("the query parameter subscription-key"))
+            .body("message", not(containsString("9f86d081884c7d65")));
+
+      importing(pastryCall("Chouquette", "code=FR&token=page-2&key=size")).then().statusCode(200).body("exchanges",
+            equalTo(1));
+      given().get("/api/traffic/exchanges").then().statusCode(200)
+            .body("find { it.path == '/pastry/Chouquette' }.query", equalTo("code=FR&token=page-2&key=size"));
+   }
+
+   @Test
+   void aRequestNamingItsHeadersTwiceIsRefusedWithoutReadingThem() {
+      String headers = "\"headers\":["
+            + String.join(",", java.util.Collections.nCopies(512, "{\"name\":\"x-h\",\"value\":\"v\"}")) + "]";
+      String har = "{\"log\":{\"entries\":[{\"request\":{\"method\":\"GET\",\"url\":"
+            + "\"http://api-pastry.preprod.local:8080/pastry/Huge\","
+            + String.join(",", java.util.Collections.nCopies(100, headers)) + "},\"response\":{\"status\":200}}]}}";
+
+      importing(har.getBytes(StandardCharsets.UTF_8)).then().statusCode(400).body("reason", equalTo("HarFieldRepeated"))
+            .body("message", containsString("request.headers"));
+      given().header("Accept-Language", "fr").contentType("application/octet-stream")
+            .body(har.getBytes(StandardCharsets.UTF_8)).post(HAR).then().statusCode(400)
+            .body("message", containsString("nomme deux fois le champ request.headers"));
+   }
+
    @Test
    void whenMicrocksDoesNotAnswerTheImportIsRefusedWith503InsteadOfIgnoringEveryCall() throws IOException {
       int before = exchanges();

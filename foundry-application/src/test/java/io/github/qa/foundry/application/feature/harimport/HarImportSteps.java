@@ -111,6 +111,11 @@ public class HarImportSteps {
       contracts.bind(BAKERY_TEAM, new RepositoryScope(Forge.GITHUB, repository));
    }
 
+   @Given("API Pastry 2.0 déclare la clé d'API « {word} » dans l'URL")
+   public void apiPastryDeclaresAQueryKey(String name) {
+      servers.declareQueryKey(PASTRY_CONTRACT.name(), name);
+   }
+
    @Given("Microcks ne répond plus à Foundry")
    public void microcksNoLongerAnswers() {
       contracts.stopMicrocks();
@@ -211,6 +216,13 @@ public class HarImportSteps {
             exchanges.stream().map(ObservedExchange::query).filter(Optional::isPresent).toList(), exchanges::toString);
       assertTrue(exchanges.stream().noneMatch(exchange -> exchange.query().orElse("").contains(parameter)),
             exchanges::toString);
+   }
+
+   @Then("les échanges importés de payments-team gardent la requête « {}»")
+   public void theImportedExchangesKeepTheQuery(String query) {
+      List<ObservedExchange> exchanges = exchangesOf(PAYMENTS_TEAM);
+      assertEquals(List.of(Optional.of(query.strip()), Optional.of(query.strip())),
+            exchanges.stream().map(ObservedExchange::query).filter(Optional::isPresent).toList(), exchanges::toString);
    }
 
    @Then("proposer les exemples d'API Pastry 2.0 depuis payments-team est refusé : elle appartient à bakery-team")

@@ -19,6 +19,8 @@ class OpenApiServerHostsTest {
             StandardCharsets.UTF_8);
 
       assertEquals(List.of("api-pastry.preprod.local"), hosts(content));
+      assertEquals(List.of("subscription-key"),
+            servers.queryKeysOf(new ContractDocument("api-pastry-har.yaml", content)));
    }
 
    @Test
