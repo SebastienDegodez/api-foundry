@@ -31,13 +31,13 @@ public record DeliveryCandidate(DeliveryContent content, Optional<SourceContract
    }
 
    /**
-    * The contract that leaves with the delivery: its contract when no file does,
-    * as for a contract correction or a contract consolidated from traffic, whose
-    * text is all that leaves; none when examples files leave, the contract they
-    * were designed from staying where it is.
+    * The content that would leave, its contract being Foundry's own text that
+    * leaves whole (a contract consolidated from traffic): once the checks, its
+    * contract read for secrets too, found no failure in it (P-I5).
     */
-   Optional<SourceContract> delivered() {
-      return contract.filter(any -> content.files().paths().isEmpty());
+   public DeliveryContent checkedWholeWith(DeliveryChecks checks) {
+      checks.check(this).readingItsContract().requireDeliverable(this);
+      return content;
    }
 
    /**
@@ -46,7 +46,7 @@ public record DeliveryCandidate(DeliveryContent content, Optional<SourceContract
     * on the text of the files and of the pull request (secrets, AI files).
     */
    public CheckReport report(List<CheckResult> formatResults) {
-      return new CheckReport(this, new CheckResults(
-            Stream.concat(formatResults.stream(), ContentChecks.of(content, delivered()).stream()).toList()));
+      return new CheckReport(this,
+            new CheckResults(Stream.concat(formatResults.stream(), ContentChecks.of(content).stream()).toList()));
    }
 }
