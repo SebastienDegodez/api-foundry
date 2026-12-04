@@ -139,7 +139,7 @@ class SourcesJourneyIT {
          assertThat(page.locator("#reception-status")).hasText("Réception en cours");
          assertThat(page.locator("#reception-report"))
                .hasText("5 échanges · 2 spans ignorés · 1 incomplets · conservés 7 jours");
-         assertThat(candidate(page, "Order API 1.3").locator(".count")).hasText("3 candidats sur 1 opération");
+         assertThat(candidate(page, "Order API 1.3").locator(".count")).hasText("2 candidats sur 1 opération");
          page.locator("#candidates-filter").selectOption("all");
          assertThat(candidate(page, "Payment API 2.1").locator(".ownership")).hasText("API commune");
          assertThat(candidate(page, "Shop API 1.0").locator(".ownership")).hasText("appartient à shop-team");

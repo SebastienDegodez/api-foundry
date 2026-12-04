@@ -49,6 +49,13 @@ export function observedCallsText(label, item) {
     item.observedCalls);
 }
 
+// The fields of an item whose observed value the contract does not allow
+// (notes OutsideContract), by their last name: amount for response.body.amount.
+export function outsideContractFields(item) {
+  return [...new Set((item.notes ?? []).filter(note => note.reason === 'OutsideContract')
+    .map(note => fieldOf(note.path)))];
+}
+
 // The last name of a path: price for request.body.price, name for
 // response.body[0].name.
 export function fieldOf(path) {

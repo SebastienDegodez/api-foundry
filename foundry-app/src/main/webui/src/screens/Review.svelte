@@ -9,7 +9,7 @@
   // typed, shows the refusal under its field and blocks Accept while a value is
   // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, shown, tally,
+  import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
@@ -176,6 +176,9 @@
                 <code class="operation">{item.operation}</code>
                 <button type="button" class="item-name" aria-pressed={itemKey(item) === itemKey(selected)}
                   onclick={() => (selectedKey = itemKey(item))}>{item.itemName}</button>
+                {#if outsideContractFields(item).length > 0}
+                  <span class="outside">⚠ {label('ui.review.outsideContract', outsideContractFields(item).join(', '))}</span>
+                {/if}
               </div>
               <div class="technique-cell">
                 <span class="technique">{techniqueLabel(labels, item.technique)}</span>
@@ -309,7 +312,7 @@
               <li class="note">{fieldOf(note.path)}{': '}{label(`ui.note.${note.reason}`)}</li>
             {/each}
             {#if selected.scenario}<li>{label('ui.review.scenario', selected.scenario.reference)}</li>{/if}
-            {#if selected.observedCalls}<li>{label('ui.review.observedCalls.why', selected.observedCalls)}</li>{/if}
+            {#if selected.observedCalls}<li>{label('ui.review.observedCalls.why', observedCallsText(label, selected))}</li>{/if}
           </ul>
           <details class="all-values">
             <summary>{label('ui.review.values.all', selected.values.length)}</summary>
@@ -523,6 +526,11 @@
   .trace code {
     color: var(--primary);
     overflow-wrap: anywhere;
+  }
+  .example .outside {
+    display: block;
+    font-size: 0.8em;
+    color: var(--ai);
   }
   .trace .calls {
     font-family: var(--mono);

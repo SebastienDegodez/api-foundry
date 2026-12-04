@@ -43,3 +43,24 @@ Mock-up on the left, the light screen on the right (Microcks sidebar cropped).
 | `v2-compare-divergence.png` | `docs/ui/Divergence.png`, zones 1 and 2 → `v2-audit-divergences-light.png` |
 | `v2-compare-pr-preview.png` | `docs/ui/PRPreview.png` → `v2-audit-correction-pull-request-light.png` |
 
+
+## EP-004: traffic deduplication, in the Microcks v2 shell
+
+Recorded from a local-only browser run against Foundry (a Quarkus test with the shared Microcks container, not
+committed): `audit-team`'s Collector exported 39 reads of Payment API 2.1 (30 payments found, 8 unknown answered 404,
+1 payment whose `amount` is the text `"forty"`), then Inès opened its candidates from Sources. The `/api/*` JSON answers
+Foundry gave to that browser are replayed as they were received, nothing in them edited; the English and French screens
+each replay the run in their language, which opened its own proposal, so the French *Review* tab counts the pending
+items of both runs (6). The same rule is asserted by `TrafficCandidatesApiIT` and `SourcesJourneyIT` (Order API: two
+reads of one class, one candidate « 2 calls »).
+
+| Screen | Shows |
+| --- | --- |
+| `v2-review-traffic-classes` | Review of the candidates from traffic: 39 calls give 3 candidates (`traffic.dedup v1`), *Traced from* « 30 calls », « 8 calls » (→ 404), « 1 call »; *Why this example* of the first: « stands for 30 calls of the same case ». |
+| `v2-review-traffic-classes-fr` | The same review in French (« 30 appels »). |
+| `v2-review-traffic-outside-contract` | The single call outside the contract kept as its own candidate, flagged « ⚠ Outside the contract: amount » in the list and in *Why this example*. |
+| `v2-review-traffic-outside-contract-fr` | The same in French (« Hors contrat : amount »). |
+
+Side by side with the mock-up: `v2-compare-review-traffic.png`, `docs/ui/Review.png` zones 2 and 3 →
+`v2-review-traffic-outside-contract-light.png` (zone 2: the technique filter « Observed traffic 3 »; zone 3: technique
+and algorithm, *Traced from* the calls, decision).
