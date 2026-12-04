@@ -68,7 +68,7 @@ class ReviewCommandsJourneyIT {
       Run preview = foundry("review", "preview", "--proposal", proposal);
       assertEquals(0, preview.exitCode(), preview.errors());
       assertTrue(preview.output().contains("examples/api-pastry-2.0.examples.yaml  +"), preview.output());
-      assertEquals(5, preview.output().lines().filter(line -> line.endsWith(" : passed")).count(), preview.output());
+      assertEquals(6, preview.output().lines().filter(line -> line.endsWith(" : passed")).count(), preview.output());
 
       Path body = Files.writeString(workspace.resolve("body.md"), "Relu par Claire.");
       Run described = foundry("review", "describe", "--proposal", proposal, "--title", "Pastry examples", "--body-file",
