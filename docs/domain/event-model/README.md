@@ -46,5 +46,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [AI provider administration](ai-provider-administration/README.md) | Test design, entry point |
 | [Resource lifecycle](resource-lifecycle/README.md) | Test design, Team context, Proposal and decision, entry point |
 | [Team memory](team-memory/README.md) | Team context, Proposal and decision, Test design |
+| [Team skills and agents](team-skills/README.md) | Team context, Test design |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

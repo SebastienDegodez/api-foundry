@@ -55,12 +55,25 @@ public final class ValueGaps implements ValueSource {
     * answer, or none, leaves its gap.
     */
    public AiValues filled(ValueOrigin origin, List<Optional<String>> answers) {
+      return filled(answers.stream().map(answer -> answer.map(json -> new GapAnswer(json, origin))).toList());
+   }
+
+   /**
+    * The AI's answers, one per gap in their order, each with its own origin (the
+    * skill it applied, E4.1), kept as {@link #filled(ValueOrigin, List)} keeps
+    * them.
+    */
+   public AiValues filled(List<Optional<GapAnswer>> answers) {
       List<ValueField> gaps = fields();
-      return new AiValues(origin,
+      return new AiValues(
             new GapAnswers(IntStream.range(0, Math.min(gaps.size(), answers.size())).boxed()
-                  .flatMap(index -> answers.get(index).map(ProposedValue::new)
-                        .filter(proposed -> proposed.fits(gaps.get(index))).stream()
-                        .map(proposed -> Map.entry(gaps.get(index).address(), proposed.value())))
+                  .flatMap(index -> answers.get(index)
+                        .filter(answer -> new ProposedValue(answer.json()).fits(gaps.get(index))).stream()
+                        .map(answer -> Map.entry(gaps.get(index).address(), accepted(answer))))
                   .toList()));
+   }
+
+   private static ResolvedValue accepted(GapAnswer answer) {
+      return new ResolvedValue(new ProposedValue(answer.json()).value(), answer.origin());
    }
 }

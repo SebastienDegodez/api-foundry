@@ -20,6 +20,10 @@ import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.query.ListAiEnginesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamSkillFiles;
+import io.github.qa.foundry.application.teamcontext.query.ListTeamSkillsHandler;
+import io.github.qa.foundry.infrastructure.skills.FileSystemTeamSkills;
 import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
@@ -444,9 +448,31 @@ public class FoundryApp {
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
          AlgorithmCatalog catalog, DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine,
-         AiUsageJournal aiUsageJournal) {
+         AiUsageJournal aiUsageJournal, RetrieveTeamSkillsHandler retrieveSkills) {
       return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
-            draws, retrieveAiChoice, engine, aiUsageJournal);
+            draws, retrieveAiChoice, engine, aiUsageJournal, retrieveSkills);
+   }
+
+   /**
+    * The skills and agents of the company ({@code <directory>/.foundry/skills/})
+    * and of each team space, read again at each call (E4.1).
+    */
+   @Produces
+   @Singleton
+   TeamSkillFiles teamSkillFiles(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamSkills(directory);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveTeamSkillsHandler retrieveTeamSkills(TeamSkillFiles files) {
+      return new RetrieveTeamSkillsHandler(files);
+   }
+
+   @Produces
+   @Singleton
+   ListTeamSkillsHandler listTeamSkills(TeamSkillFiles files) {
+      return new ListTeamSkillsHandler(files);
    }
 
    @Produces
