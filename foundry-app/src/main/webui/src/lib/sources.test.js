@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { aliases, candidatesText, collectorConfiguration, receptionReport, receptionStatus } from './sources.js';
+import { HAR, aliases, candidatesText, collectorConfiguration, harReport, importHar, receptionReport, receptionStatus }
+  from './sources.js';
 import { labelOf } from './labels.js';
 
 const labels = {
@@ -11,7 +12,8 @@ const labels = {
   'ui.sources.report.incomplete': '{0} incomplete',
   'ui.sources.report.retention': 'kept {0} days',
   'ui.sources.candidates.one': '{0} candidates on {1} operation',
-  'ui.sources.candidates.many': '{0} candidates on {1} operations'
+  'ui.sources.candidates.many': '{0} candidates on {1} operations',
+  'ui.sources.har.report': '{0} exchanges added · {1} requests ignored · {2} incomplete'
 };
 const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
 const listener = {
@@ -55,5 +57,18 @@ describe('the Sources screen', () => {
   it('counts the candidates of an API', () => {
     expect(candidatesText(label, { candidates: 12, operations: 1 })).toBe('12 candidates on 1 operation');
     expect(candidatesText(label, { candidates: 3, operations: 2 })).toBe('3 candidates on 2 operations');
+  });
+
+  it('posts a HAR file as it is and writes its import report (E2.17)', async () => {
+    const calls = [];
+    const api = { ask: async (path, options) => { calls.push([path, options]); return { exchanges: 18 }; } };
+    const file = new Blob(['{"log":{"entries":[]}}']);
+
+    expect(await importHar(api, file)).toEqual({ exchanges: 18 });
+    expect(calls).toEqual([[HAR, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' },
+      body: file }]]);
+    expect(HAR).toBe('/api/traffic/har');
+    expect(harReport(label, { exchanges: 18, ignored: 6, incomplete: 0 }))
+      .toBe('18 exchanges added · 6 requests ignored · 0 incomplete');
   });
 });

@@ -1,6 +1,9 @@
 package io.github.qa.foundry.app.traffic;
 
+import io.github.qa.foundry.application.design.api.ListServedHosts;
+import io.github.qa.foundry.application.design.api.ListServedHostsHandler;
 import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
+import io.github.qa.foundry.application.design.api.ServedHostNames;
 import io.github.qa.foundry.application.design.command.ProposeTrafficExamplesHandler;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
@@ -10,8 +13,10 @@ import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
 import io.github.qa.foundry.application.traffic.command.ForgetExpiredTrafficHandler;
+import io.github.qa.foundry.application.traffic.command.ImportHarFileHandler;
 import io.github.qa.foundry.application.traffic.command.IngestTracesHandler;
 import io.github.qa.foundry.application.traffic.command.KeepQueuedTracesHandler;
+import io.github.qa.foundry.application.traffic.port.ContractSourcesUnreachable;
 import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.application.traffic.port.TeamTrafficSettings;
 import io.github.qa.foundry.application.traffic.port.TrafficClock;
@@ -20,11 +25,14 @@ import io.github.qa.foundry.application.traffic.port.TrafficTokens;
 import io.github.qa.foundry.application.traffic.query.SummarizeTrafficReceptionHandler;
 import io.github.qa.foundry.infrastructure.clock.SystemTrafficClock;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
+import io.github.qa.foundry.infrastructure.har.HarRecordings;
+import io.github.qa.foundry.infrastructure.openapi.OpenApiServerHosts;
 import io.github.qa.foundry.infrastructure.otlp.OtlpTraces;
 import io.github.qa.foundry.infrastructure.persistence.traffic.InMemoryExchangeLog;
 import io.github.qa.foundry.infrastructure.persistence.traffic.InMemoryTrafficQueue;
 import io.github.qa.foundry.infrastructure.teamspace.ConfiguredTrafficTokens;
 import io.github.qa.foundry.domain.traffic.QueueCapacity;
+import io.github.qa.foundry.domain.traffic.ServedHosts;
 import io.github.qa.foundry.domain.traffic.SpanCount;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -39,7 +47,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * bounded queue between reception and keeping and the exchange log, both kept
  * in the replica's memory; Test design's candidates wired to its open host
  * service {@code ListTeamContracts} and to the proposal's
- * {@code SubmitProposal}.
+ * {@code SubmitProposal}; the HAR import wired to the HAR reader, within the
+ * bounds of {@link HarLimits}, and its port {@code ApiHosts} answered by Test
+ * design's open host service {@code ListServedHosts} (E2.17).
  */
 @Singleton
 public class TrafficWiring {
@@ -135,5 +145,31 @@ public class TrafficWiring {
    ProposeTrafficExamplesHandler proposeTrafficExamples(TrafficCandidates candidates, ApiExamplesWriter writer,
          SubmitProposalHandler submitProposal) {
       return new ProposeTrafficExamplesHandler(candidates, writer, submitProposal);
+   }
+
+   @Produces
+   @Singleton
+   ListServedHostsHandler listServedHosts(ListTeamContractsHandler teamContracts) {
+      return new ListServedHostsHandler(teamContracts, new OpenApiServerHosts());
+   }
+
+   @Produces
+   @Singleton
+   ImportHarFileHandler importHarFile(HarLimits limits, ListServedHostsHandler servedHosts,
+         TeamTrafficSettings settings, ExchangeLog log, TrafficClock clock) {
+      return new ImportHarFileHandler(new HarRecordings(limits.maxEntries(), limits.maxBodyCharacters()),
+            teamSpace -> servedHosts(servedHosts.handle(new ListServedHosts(teamSpace))), settings, log, clock);
+   }
+
+   /**
+    * Translates Test design's answer into Traffic observation's: the hosts, or the
+    * refusal of a source that did not answer, with the query parameters the
+    * contracts declare as API keys.
+    */
+   static ServedHosts servedHosts(ServedHostNames names) {
+      if (!names.unreached().isEmpty()) {
+         throw new ContractSourcesUnreachable(names.unreached());
+      }
+      return ServedHosts.named(names.hosts(), names.queryKeys());
    }
 }

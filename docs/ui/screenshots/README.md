@@ -5,6 +5,21 @@ standalone, its own page. The `v2-` PNGs show the web component `<microcks-found
 Microcks v2 shell, in its light and dark themes (1440 px wide, device scale factor 1, full page). They replay the
 `/api/*` responses Foundry gave during the journey ITs, so their data is the data those tests assert.
 
+## HAR import (Sources, zone 3), in the Microcks v2 shell
+
+The journey `HarImportJourneyIT` drives the same screen in Foundry's own page. The `v2-` screens replay `/api/*`
+answers written with the values that journey and `HarImportApiIT` assert for `payments-team` (the reference
+`pastry-session.har`: 18 exchanges added, 6 requests ignored; its variant with two `Authorization: Bearer` headers
+refused with 422), and the `ui.*` labels of the message files as `/api/messages` serves them. Each screen exists as
+`-light.png` and `-dark.png`.
+
+| Screen | Shows |
+| --- | --- |
+| `v2-sources-har-import` | Zone 3 after the import of `pastry-session.har`: the masking note, *18 exchanges added · 6 requests ignored · 0 incomplete*, the reception report and the 18 candidates of API Pastry HAR 2.0, a common API. |
+| `v2-sources-har-import-fr` | The same import in French. |
+| `v2-sources-har-refused` | The HAR with an unmasked `Authorization` header refused: the message names the header to mask, nothing was kept. |
+| `v2-sources-har-refused-fr` | The same refusal in French. |
+
 ## EP-003: contract audit, in the Microcks v2 shell
 
 Recorded from `ContractAuditJourneyIT`, `ContractCorrectionJourneyIT`, `TeamAuditRulesJourneyIT` and

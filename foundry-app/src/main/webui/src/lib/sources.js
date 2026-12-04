@@ -69,3 +69,17 @@ export function candidatesText(label, api) {
   return label(api.operations === 1 ? 'ui.sources.candidates.one' : 'ui.sources.candidates.many',
     api.candidates, api.operations);
 }
+
+// Zone 3: the HAR import (E2.17). The file is posted as it is, its bytes
+// unread by the page; Foundry bounds it, keeps the calls to the hosts of the
+// team's contracts and refuses a file carrying an unmasked credential.
+export const HAR = `${TRAFFIC}/har`;
+
+export function importHar(api, file) {
+  return api.ask(HAR, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+}
+
+// Zone 3: « 18 exchanges added · 6 requests ignored · 0 incomplete ».
+export function harReport(label, report) {
+  return label('ui.sources.har.report', report.exchanges, report.ignored, report.incomplete);
+}
