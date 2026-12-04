@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the Foundry Helm chart and asserts what Kubernetes would receive
-# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5; Azure DevOps; E2.1 span queue). Needs Helm 3 and Python 3 with
+# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5; Azure DevOps; E2.1 span queue; E5.6 host origins and OIDC audience). Needs Helm 3 and Python 3 with
 # PyYAML. HELM may name another Helm command, for instance:
 #   HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0" bash foundry-app/src/test/helm/chart-test.sh
 set -euo pipefail
@@ -29,6 +29,7 @@ decisions=(--set decisions.volume.persistentVolumeClaim.claimName=foundry-decisi
   --set githubApp.installUrl=https://github.com/apps/foundry/installations/new \
   --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions \
   --set ingress.host=foundry.preprod.example \
+  --set 'hostOrigins={https://microcks.preprod.example,http://localhost:8585}' \
   --set microcks.url=http://microcks.microcks:8080 \
   --set microcks.tokenUrl=https://sso.example/realms/microcks/protocol/openid-connect/token \
   --set microcks.existingSecret=foundry-microcks-reader >"$out/install.yaml"
@@ -121,12 +122,33 @@ for spans in 0 -1; do
   }
 done
 
+# E5.6: host origins are exact origins, never a wildcard, a path or a pattern; an audience is never empty.
+for origin in '*' 'https://*.example.com' 'https://microcks.example.com/' 'microcks.example.com' \
+  'https://Microcks.example.com' 'https://microcks.example.com.'; do
+  if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "hostOrigins[0]=$origin" \
+    >"$out/refused.yaml" 2>&1; then
+    echo "FAIL: the chart accepted the host origin $origin" >&2
+    exit 1
+  fi
+done
+if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set oidc.audience= >"$out/refused.yaml" 2>&1; then
+  echo "FAIL: the chart accepted an empty oidc.audience" >&2
+  exit 1
+fi
+
 for inline in githubApp.privateKey azureDevOps.token oidc.clientSecret microcks.clientSecret; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then
     echo "FAIL: the chart accepted a secret value under $inline" >&2
     exit 1
   fi
 done
+
+# E5.6: an operator's own audience reaches Foundry.
+"${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set oidc.audience=foundry-api >"$out/audience.yaml"
+grep -A1 'name: FOUNDRY_OIDC_AUDIENCE' "$out/audience.yaml" | grep -q 'value: "foundry-api"' || {
+  echo "FAIL: oidc.audience foundry-api is not rendered: $(grep -A1 FOUNDRY_OIDC_AUDIENCE "$out/audience.yaml")" >&2
+  exit 1
+}
 
 python3 -I "$here/chart_assertions.py" "$chart/values.yaml" "$out/install.yaml" "$out/no-secret.yaml"
 echo "Chart test passed."

@@ -98,6 +98,12 @@ check(env.get("FOUNDRY_AZURE_DEVOPS_TOKEN_KIND") == "pat", f"azure devops token 
 mounted_secret_file("oidc", "foundry-oidc", "client-secret", "client-secret", "FOUNDRY_OIDC_CLIENT_SECRET_PATH")
 check(env.get("FOUNDRY_OIDC_AUTH_SERVER_URL") == "https://sso.example/realms/foundry", f"oidc url: {env}")
 check(env.get("FOUNDRY_OIDC_CLIENT_ID") == "microcks-foundry", f"oidc client id: {env}")
+# E5.6: only tokens whose aud claim names Foundry, microcks-foundry unless the operator sets another.
+check(env.get("FOUNDRY_OIDC_AUDIENCE") == "microcks-foundry", f"oidc audience: {env.get('FOUNDRY_OIDC_AUDIENCE')}")
+# E5.6: Microcks' page, and only it, calls Foundry cross-origin.
+check(env.get("FOUNDRY_HOST_ORIGINS") == "https://microcks.preprod.example,http://localhost:8585",
+      f"host origins: {env.get('FOUNDRY_HOST_ORIGINS')}")
+check(values.get("hostOrigins") == [], f"hostOrigins must default to none: {values.get('hostOrigins')}")
 # Story #29 (E1.1): Foundry reads Microcks as a read-only service account, its secret a mounted file.
 mounted_secret_file("microcks", "foundry-microcks-reader", "client-secret", "client-secret",
                     "FOUNDRY_MICROCKS_CLIENT_SECRET_PATH")
@@ -130,8 +136,8 @@ check(values.get("githubApp") == {"appId": "", "apiUrl": "https://api.github.com
 check(values.get("azureDevOps") == {"apiUrl": "https://dev.azure.com", "tokenKind": "pat", "existingSecret": "",
                                     "tokenKey": "token"},
       f"azureDevOps values must name a Secret and a key only: {values.get('azureDevOps')}")
-check(values.get("oidc") == {"authServerUrl": "", "clientId": "microcks-foundry", "existingSecret": "",
-                             "clientSecretKey": "client-secret"},
+check(values.get("oidc") == {"authServerUrl": "", "clientId": "microcks-foundry", "audience": "microcks-foundry",
+                             "existingSecret": "", "clientSecretKey": "client-secret"},
       f"oidc values must name a Secret and a key only: {values.get('oidc')}")
 check(values.get("microcks") == {"url": "", "tokenUrl": "", "clientId": "foundry-reader", "existingSecret": "",
                                  "clientSecretKey": "client-secret"},
@@ -150,6 +156,7 @@ check("FOUNDRY_AZURE_DEVOPS_TOKEN_PATH" not in no_secret_env, "no Azure DevOps t
 check("FOUNDRY_OIDC_CLIENT_SECRET_PATH" not in no_secret_env, "no client secret path without oidc.existingSecret")
 check("FOUNDRY_MICROCKS_CLIENT_SECRET_PATH" not in no_secret_env,
       "no Microcks client secret path without microcks.existingSecret")
+check("FOUNDRY_HOST_ORIGINS" not in no_secret_env, "no cross-origin caller by default (E5.6)")
 check("FOUNDRY_MICROCKS_TOKEN_URL" not in no_secret_env, "no Microcks token endpoint without microcks.tokenUrl")
 no_secret_team_spaces = [volume for volume in no_secret_pod.get("volumes", []) if volume["name"] == "team-spaces"]
 check(no_secret_team_spaces == [{"name": "team-spaces", "emptyDir": {}}],

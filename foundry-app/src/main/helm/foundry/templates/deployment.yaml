@@ -60,9 +60,17 @@ spec:
               value: {{ required "oidc.authServerUrl: Foundry needs the issuer URL of its OIDC provider" .Values.oidc.authServerUrl | quote }}
             - name: FOUNDRY_OIDC_CLIENT_ID
               value: {{ .Values.oidc.clientId | quote }}
+            # Only tokens whose aud claim names Foundry (E5.6); another client's token is refused.
+            - name: FOUNDRY_OIDC_AUDIENCE
+              value: {{ .Values.oidc.audience | quote }}
             {{- if .Values.oidc.existingSecret }}
             - name: FOUNDRY_OIDC_CLIENT_SECRET_PATH
               value: {{ printf "%s/client-secret" (include "foundry.oidcSecretDir" .) | quote }}
+            {{- end }}
+            {{- with .Values.hostOrigins }}
+            # Integrated in Microcks (E5.6): the exact origins allowed to call Foundry cross-origin.
+            - name: FOUNDRY_HOST_ORIGINS
+              value: {{ join "," . | quote }}
             {{- end }}
             - name: FOUNDRY_TEAM_SPACES_DIRECTORY
               value: {{ include "foundry.teamSpacesDir" . | quote }}
