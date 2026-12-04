@@ -78,9 +78,8 @@ public final class ListFieldDivergencesHandler {
    }
 
    private static ComparedCall compared(ObservedExchange exchange) {
-      return new ComparedCall(TrafficCalls.call(exchange),
-            new CallTrail(exchange.traceId(), exchange.responseHeaders().keySet().stream()
-                  .map(name -> name.toLowerCase(Locale.ROOT)).distinct().sorted().toList()));
+      return new ComparedCall(TrafficCalls.call(exchange), new CallTrail(exchange.traceId(), exchange.responseHeaders()
+            .keySet().stream().map(name -> name.toLowerCase(Locale.ROOT)).distinct().sorted().toList()));
    }
 
    private static OperationDivergences operation(DivergentOperation operation) {
