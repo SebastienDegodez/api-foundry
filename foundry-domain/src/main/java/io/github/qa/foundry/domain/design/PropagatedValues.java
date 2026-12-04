@@ -15,8 +15,9 @@ import io.github.qa.foundry.domain.shared.OperationKey;
  * on the scalar field of the same normalized name, written against the field's
  * schema, at the rank of a technique, origin {@code arazzo <expression>}; a
  * value the field's schema does not accept is not written. The {@code id} of
- * the body of {@code GET /orders/{orderId}} takes the value of {@code orderId}.
- * Built for one example; an object or an array is composed from its members.
+ * the body of {@code GET /orders/{orderId}} takes the value of {@code orderId},
+ * and {@code orderId} the value a criterion asks of that {@code id}. Built for
+ * one example; an object or an array is composed from its members.
  */
 final class PropagatedValues implements ValueSource {
    private static final String ORIGIN = "arazzo ";
@@ -51,14 +52,23 @@ final class PropagatedValues implements ValueSource {
    /**
     * For the {@code id} of the response body of an operation whose path ends with
     * its identifier ({@code GET /orders/{orderId}}), the value that identifier
-    * takes: the resource answered is the one the request names.
+    * takes; for that identifier, the value a criterion asks of the {@code id}: the
+    * resource answered is the one the request names.
     */
    private Optional<Map.Entry<String, PropagatedSource>> identifier(ValueField field) {
-      if (!field.path().equals(ValuePath.responseBody().property(IDENTIFIER))) {
-         return Optional.empty();
+      return identifierOf(field.operation()).flatMap(parameter -> named(field, parameter));
+   }
+
+   private Optional<Map.Entry<String, PropagatedSource>> named(ValueField field, String parameter) {
+      if (field.path().equals(ValuePath.responseBody().property(IDENTIFIER))) {
+         return source(parameter);
       }
-      return identifierOf(field.operation()).flatMap(
-            parameter -> sources.entrySet().stream().filter(source -> source.getKey().equals(parameter)).findFirst());
+      return Optional.of(field).filter(asked -> asked.path().equals(ValuePath.parameter(parameter)))
+            .flatMap(asked -> source(IDENTIFIER));
+   }
+
+   private Optional<Map.Entry<String, PropagatedSource>> source(String name) {
+      return sources.entrySet().stream().filter(source -> source.getKey().equals(name)).findFirst();
    }
 
    /**

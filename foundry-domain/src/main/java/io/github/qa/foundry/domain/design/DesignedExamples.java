@@ -85,7 +85,8 @@ final class DesignedExamples {
 
    /**
     * The design; when the operation's path ends with an identifier no requirement
-    * sets ({@code GET /orders/{orderId}}), designed again with the value it drew,
+    * sets, nor a criterion on the body's {@code id}
+    * ({@code GET /orders/{orderId}}), designed again with the value it drew,
     * origin and all, on that identifier and on the body's {@code id}, so that the
     * body answers the resource the request names. Only what the workflow writes is
     * traced to it ({@code arazzo <expression>}).
@@ -93,8 +94,12 @@ final class DesignedExamples {
    private static Optional<Example> identified(ContractOperation operation, String name, StepRequirements requirements,
          ValueResolution trial) {
       Optional<Example> first = design(operation, name, requirements, trial.trial());
-      Optional<DrawnIdentifier> drawn = PropagatedValues.identifierOf(operation.operation())
+      Optional<DrawnIdentifier> drawn = PropagatedValues
+            .identifierOf(
+                  operation.operation())
             .filter(parameter -> requirements.values().stream().noneMatch(value -> value.parameter().equals(parameter)))
+            .filter(
+                  parameter -> requirements.criteria().stream().noneMatch(criterion -> "id".equals(criterion.field())))
             .flatMap(parameter -> first
                   .flatMap(example -> example.values().values().stream()
                         .filter(trace -> trace.path().equals(ValuePath.parameter(parameter))).findFirst())

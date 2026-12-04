@@ -419,6 +419,44 @@ class ArazzoExampleDesignerTest {
    }
 
    @Test
+   void aDrawnIdentifierGoesToTheIdOnlyAsItsSchemaAcceptsIt() {
+      ValueOrigin key = new ValueOrigin(ValueRank.TECHNIQUE, "dispatch key");
+      ValuePath id = ValuePath.responseBody().property("id");
+      DrawnIdentifier text = new DrawnIdentifier("orderId", new ResolvedValue(ExampleValue.ofText("ORD-0"), key));
+      DrawnIdentifier number = new DrawnIdentifier("orderId", new ResolvedValue(new ExampleValue("7"), key));
+
+      assertEquals(Optional.empty(),
+            text.valueOf(new ValueField(new OperationKey(GET_ORDER), id, "id", scalar("integer"), Optional.empty())));
+      assertEquals(Optional.of(new ResolvedValue(ExampleValue.ofText("7"), key)),
+            number.valueOf(new ValueField(new OperationKey(GET_ORDER), id, "id", scalar("string"), Optional.empty())));
+      assertEquals(Optional.of(new ResolvedValue(new ExampleValue("7"), key)),
+            number.valueOf(new ValueField(new OperationKey(GET_ORDER), id, "id", scalar("integer"), Optional.empty())));
+      assertEquals(Optional.of(new ResolvedValue(ExampleValue.ofText("ORD-0"), key)),
+            text.valueOf(new ValueField(new OperationKey(GET_ORDER), ValuePath.parameter("orderId"), "orderId",
+                  scalar("integer"), Optional.empty())));
+      assertEquals(Optional.empty(), text.valueOf(new ValueField(new OperationKey(GET_ORDER), id, "id",
+            object("id", scalar("string"), "status", scalar("string"), "total", scalar("number")), Optional.empty())));
+      assertEquals(Optional.empty(), text.valueOf(new ValueField(new OperationKey(GET_ORDER),
+            ValuePath.responseBody().property("status"), "status", scalar("string"), Optional.empty())));
+   }
+
+   @Test
+   void aCriterionOnTheIdNamesTheResourceTheRequestTakes() {
+      WorkflowContract contract = contract(creation(),
+            read(List.of(example("lue", Map.of("orderId", "ORD-0"), Map.of("/id", "ORD-0", "/status", "CREATED")))));
+
+      CompletedWorkflows completed = complete(contract,
+            workflow("w", new WrittenStep("nine", inputRead("$response.body#/id == 'ORD-9'"))));
+
+      NamedExample designed = given(completed, 0).chosen().example();
+      assertEquals(List.of(Map.of("orderId", "ORD-9"), "ORD-9"),
+            List.of(designed.scalars().parameters(), designed.scalars().body().get("/id")));
+      Example nine = completed.designed().stream().findFirst().orElseThrow();
+      assertEquals(List.of("arazzo $response.body#/id == 'ORD-9'", "arazzo $response.body#/id == 'ORD-9'"),
+            List.of(origin(nine, "request.parameters.orderId"), origin(nine, "response.body.id")));
+   }
+
+   @Test
    void theIdOfTheResourceTheRequestNamesTakesItsIdentifierNotOfAnotherResource() {
       PropagatedValues values = new StepRequirements(
             List.of(new PropagatedValue("customerId", new PropagatedSource("CUS-1", "CUS-1")),
