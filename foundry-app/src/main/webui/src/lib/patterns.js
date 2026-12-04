@@ -27,10 +27,14 @@ export function decisionText(label, decision) {
     : label('ui.sources.patterns.journal.confirmed', decision.decider, decision.pattern);
 }
 
-// Only a pattern still to confirm offers « Confirm »; every pattern may be
-// corrected.
+// Only a pattern still to confirm offers « Confirm ».
 export function confirmable(pattern) {
   return pattern.status === 'proposed';
+}
+
+// A pattern a person kept fixed has nothing left to correct: no « Correct ».
+export function correctable(pattern) {
+  return pattern.status !== 'corrected' || pattern.parameters.length > 0;
 }
 
 export function confirm(api, pattern) {

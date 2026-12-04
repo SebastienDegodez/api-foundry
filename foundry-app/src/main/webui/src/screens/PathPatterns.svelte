@@ -5,8 +5,8 @@
   // confirmed or corrected once by a person, and the journal of these
   // decisions (E2.12). Every pattern, name and status comes from the HTTP
   // resources.
-  import { onMount } from 'svelte';
-  import { PATTERNS, confirm, confirmable, correct, decisionText, origin, status } from '../lib/patterns.js';
+  import { onMount, tick } from 'svelte';
+  import { PATTERNS, confirm, confirmable, correct, correctable, decisionText, origin, status } from '../lib/patterns.js';
 
   let { api, label, onRefusal, onClear } = $props();
 
@@ -14,32 +14,55 @@
   let editing = $state(null);
   let corrected = $state('');
   let busy = $state(false);
+  let input = $state(null);
+  let opener = null;
 
   async function load() {
     list = await api.ask(PATTERNS);
   }
 
-  async function decide(action) {
+  // The buttons are enabled again before the correction closes, so that the
+  // focus can go back to one of them.
+  async function decide(action, saved = null) {
     busy = true;
+    let answered = false;
     try {
       list = await action();
-      editing = null;
+      answered = true;
       onClear();
     } catch (error) {
       onRefusal(error.message);
     } finally {
       busy = false;
     }
+    if (answered && editing) {
+      await close(saved);
+    }
   }
 
-  function edit(pattern) {
+  // The input takes the focus when the correction opens. When it closes, the
+  // focus goes back to the button that opened it, or once saved to the row of
+  // the corrected pattern, else to the card's title.
+  async function edit(pattern, event) {
+    opener = event.currentTarget;
     editing = pattern.pattern;
     corrected = pattern.pattern;
+    await tick();
+    input?.focus();
+  }
+
+  async function close(saved = null) {
+    editing = null;
+    await tick();
+    const row = saved && document.querySelector(`#path-patterns tr[data-pattern="${CSS.escape(saved)}"] button`);
+    const back = row || (opener?.isConnected ? opener : null) || document.getElementById('path-patterns-title');
+    back?.focus();
+    opener = null;
   }
 
   function save(event, pattern) {
     event.preventDefault();
-    decide(() => correct(api, pattern, corrected));
+    decide(() => correct(api, pattern, corrected), corrected.trim());
   }
 
   onMount(() => load().catch(error => onRefusal(error.message)));
@@ -47,10 +70,13 @@
 
 <section id="path-patterns" class="zone card" aria-labelledby="path-patterns-title">
   <div class="title-row">
-    <h3 id="path-patterns-title">{label('ui.sources.patterns')}</h3>
+    <h3 id="path-patterns-title" tabindex="-1">{label('ui.sources.patterns')}</h3>
     {#if list}<span class="algorithm">{label('ui.sources.patterns.algorithm', list.algorithm)}</span>{/if}
   </div>
   <p class="intro">{label('ui.sources.patterns.intro')}</p>
+  {#each list?.unreached ?? [] as source (source)}
+    <p class="unreached" role="status">{label(`ui.sources.patterns.unreached.${source}`)}</p>
+  {/each}
   {#if list && list.patterns.length > 0}
     <table>
       <thead>
@@ -86,9 +112,11 @@
                   aria-label={label('ui.sources.patterns.confirmOf', pattern.pattern)}
                   onclick={() => decide(() => confirm(api, pattern))}>{label('ui.sources.patterns.confirm')}</button>
               {/if}
-              <button type="button" class="link" disabled={busy}
-                aria-label={label('ui.sources.patterns.correctOf', pattern.pattern)}
-                onclick={() => edit(pattern)}>{label('ui.sources.patterns.correct')}</button>
+              {#if correctable(pattern)}
+                <button type="button" class="link" disabled={busy}
+                  aria-label={label('ui.sources.patterns.correctOf', pattern.pattern)}
+                  onclick={event => edit(pattern, event)}>{label('ui.sources.patterns.correct')}</button>
+              {/if}
             </td>
           </tr>
           {#if editing === pattern.pattern}
@@ -97,9 +125,9 @@
                 <form onsubmit={event => save(event, pattern)}>
                   <label for="corrected-pattern">{label('ui.sources.patterns.corrected', pattern.pattern)}</label>
                   <input id="corrected-pattern" type="text" spellcheck="false" autocomplete="off"
-                    bind:value={corrected} />
+                    bind:value={corrected} bind:this={input} />
                   <button type="submit" class="primary" disabled={busy}>{label('ui.sources.patterns.save')}</button>
-                  <button type="button" class="secondary" onclick={() => (editing = null)}>
+                  <button type="button" class="secondary" onclick={() => close()}>
                     {label('ui.sources.patterns.cancel')}</button>
                   <p class="hint">{label('ui.sources.patterns.correctHint')}</p>
                 </form>
@@ -109,6 +137,9 @@
         {/each}
       </tbody>
     </table>
+    {#if list.hidden > 0}
+      <p id="patterns-hidden" class="muted">{label('ui.sources.patterns.hidden', list.hidden)}</p>
+    {/if}
   {:else if list}
     <p class="muted">{label('ui.sources.patterns.none')}</p>
   {/if}
@@ -116,7 +147,7 @@
   {#if list}
     <h4>{label('ui.sources.patterns.journal')}</h4>
     <ul id="path-decisions" class="journal">
-      {#each list.decisions as decision (`${decision.decidedAt} ${decision.pattern}`)}
+      {#each list.decisions as decision, index (`${list.decisions.length - index}`)}
         <li><span>{decisionText(label, decision)}</span>
           <time datetime={decision.decidedAt}>{decision.decidedAt.replace('T', ' ').replace(/(:\d\d)(\.\d+)?Z$/, '$1 UTC')}</time></li>
       {:else}
@@ -292,6 +323,15 @@
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .unreached {
+    margin: 0 0 0.75em;
+    padding: 0.5em 0.75em;
+    background: var(--banner);
+    border: 1px solid var(--banner-line);
+    border-radius: 6px;
+    font-size: 0.9em;
   }
   .journal {
     list-style: none;

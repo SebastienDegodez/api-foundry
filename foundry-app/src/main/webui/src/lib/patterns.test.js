@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATTERNS, confirm, confirmable, correct, decisionText, origin, status } from './patterns.js';
+import { PATTERNS, confirm, confirmable, correct, correctable, decisionText, origin, status } from './patterns.js';
 import { labelOf } from './labels.js';
 
 const labels = {
@@ -33,6 +33,13 @@ describe('the path patterns of the Sources screen', () => {
     expect(confirmable({ status: 'proposed' })).toBe(true);
     expect(confirmable({ status: 'confirmed' })).toBe(false);
     expect(confirmable({ status: 'corrected' })).toBe(false);
+  });
+
+  it('offers Correct to every pattern but one a person kept fixed', () => {
+    expect(correctable({ status: 'proposed', parameters: [{ name: 'cartId' }] })).toBe(true);
+    expect(correctable({ status: 'corrected', parameters: [{ name: 'basketId' }] })).toBe(true);
+    expect(correctable({ status: 'proposed', parameters: [] })).toBe(true);
+    expect(correctable({ status: 'corrected', parameters: [] })).toBe(false);
   });
 
   it('writes each decision of the journal', () => {

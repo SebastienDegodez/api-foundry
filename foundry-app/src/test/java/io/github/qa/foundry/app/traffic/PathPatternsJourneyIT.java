@@ -106,11 +106,15 @@ class PathPatternsJourneyIT {
 
          pattern(page, "/orders/{id}")
                .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Correct /orders/{id}")).click();
+         assertThat(page.getByLabel("Corrected pattern of /orders/{id}")).isFocused();
          page.getByLabel("Corrected pattern of /orders/{id}").fill("/orders/history");
          screenshot(page, "sources-path-pattern-correction");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save the correction")).click();
 
          assertThat(pattern(page, "/orders/history").locator(".status")).hasText("Corrected");
+         assertThat(pattern(page, "/orders/history").getByRole(AriaRole.BUTTON)).hasCount(0);
+         assertThat(pattern(page, "/orders/{id}").getByRole(AriaRole.BUTTON,
+               new Locator.GetByRoleOptions().setName("Correct /orders/{id}"))).isFocused();
          assertThat(pattern(page, "/orders/{id}").locator(".calls")).hasText("2");
          assertThat(page.locator("#path-decisions li").first())
                .containsText("ines corrected /orders/{id} into /orders/history");
@@ -121,7 +125,11 @@ class PathPatternsJourneyIT {
             .body("patterns.find { it.pattern == '/orders/history' }.calls", equalTo(9))
             .body("patterns.find { it.pattern == '/orders/history' }.status", equalTo("corrected"))
             .body("patterns.find { it.pattern == '/orders/{id}' }.calls", equalTo(2))
-            .body("decisions[0].decider", equalTo("ines"));
+            .body("decisions[0].decider", equalTo("ines")).body("hidden", equalTo(0))
+            .body("unreached.size()", equalTo(0));
+      given().contentType("application/json").body(Map.of("pattern", "/carts/{cartId}"))
+            .post("/api/traffic/path-patterns/confirmation").then().statusCode(200)
+            .body("decisions.size()", equalTo(2));
       given().get("/api/traffic/candidates").then().statusCode(200)
             .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(2));
 
