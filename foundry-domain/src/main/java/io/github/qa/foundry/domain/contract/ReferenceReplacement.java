@@ -12,7 +12,7 @@ public record ReferenceReplacement(Reference reference, String corrected) implem
       }
    }
 
-   @Override
+   /** The line of the contract where the edit applies, from 1. */
    public Line line() {
       return reference.location().line();
    }

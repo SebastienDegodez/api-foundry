@@ -21,8 +21,11 @@ public record FieldDivergenceList(String algorithm, List<RuleView> rules, List<A
    public record RuleView(String rule, String impact, String level) {
    }
 
-   /** The operations of one API whose calls diverge from its contract. */
-   public record ApiDivergences(String apiName, String apiVersion, String source,
+   /**
+    * The operations of one API whose calls diverge from its contract, and where
+    * that contract was read: its source and its artifact.
+    */
+   public record ApiDivergences(String apiName, String apiVersion, String source, String artifact,
          List<OperationDivergences> operations) {
       public ApiDivergences {
          operations = List.copyOf(operations);

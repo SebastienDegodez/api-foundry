@@ -1,19 +1,16 @@
 package io.github.qa.foundry.application.proposal.command;
 
 import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
+import io.github.qa.foundry.application.contract.api.CorrectContract;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
-import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.query.ContractCorrections;
-import io.github.qa.foundry.application.proposal.query.ContractCorrections.PreparedCorrection;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
-import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
-import io.github.qa.foundry.domain.proposal.RevisedFile;
-import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.proposal.PullRequestText;
 
 /**
  * Handles {@link OpenContractCorrectionPullRequest} (E1.9, E1.15, principle 1).
@@ -30,35 +27,27 @@ import io.github.qa.foundry.domain.shared.RepositoryBranch;
  * remembers nothing: the pull request is the record of the correction.
  */
 public final class OpenContractCorrectionPullRequestHandler {
+   private final CorrectContractHandler correct;
+   private final ContractCorrectionWording wording;
    private final ContractCorrections corrections;
-   private final RepositoryAccess access;
-   private final PullRequestForge forge;
-   private final DeliveryChecks checks;
+   private final CorrectionPullRequests pullRequests;
 
    public OpenContractCorrectionPullRequestHandler(CorrectContractHandler correct,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
          ContractCorrectionWording wording, PullRequestForge forge, DeliveryChecks checks) {
-      this.corrections = new ContractCorrections(correct, classify, languages, wording);
-      this.access = access;
-      this.forge = forge;
-      this.checks = checks;
+      this.correct = correct;
+      this.wording = wording;
+      this.corrections = new ContractCorrections(classify, languages);
+      this.pullRequests = new CorrectionPullRequests(access, forge, checks);
    }
 
    public OpenedPullRequest handle(OpenContractCorrectionPullRequest command) {
-      PreparedCorrection prepared = corrections.prepare(command.teamSpaceId(), command.contract(), command.author());
-      RepositoryBranch base = prepared.correction().branch()
-            .orElseThrow(() -> new ContractNotInRepository(command.contract()));
-      if (!access.allows(command.teamSpaceId(), base.repository())) {
-         throw new ForgeRepositoryNotFound(base);
-      }
-      if (!ContractCorrections.digest(prepared.correction().revised()).equals(command.previewed())) {
-         throw new ContractCorrectionOutdated(command.contract());
-      }
-      if (prepared.correction().corrected() == 0) {
-         throw new ContractCorrectionEmpty(command.contract());
-      }
-      prepared.candidate().checkedWith(checks);
-      return forge.open(PullRequestDelivery.of(base, new RevisedFile(prepared.path(), prepared.revision()),
-            prepared.description()));
+      return pullRequests.open(command.teamSpaceId(),
+            corrections.prepared(command.teamSpaceId(),
+                  correct.handle(new CorrectContract(command.teamSpaceId(), command.contract())),
+                  (language, correction, compatibility) -> new PullRequestText(
+                        wording.title(language, correction.path()),
+                        wording.body(language, command.author().name(), correction, compatibility))),
+            command.previewed());
    }
 }

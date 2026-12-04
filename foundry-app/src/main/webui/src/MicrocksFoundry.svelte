@@ -30,6 +30,7 @@
   import Divergences from './screens/Divergences.svelte';
   import Workflows from './screens/Workflows.svelte';
   import { saveWorkflow } from './lib/workflows.js';
+  import Settings from './screens/Settings.svelte';
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
 
@@ -227,6 +228,8 @@
       onclick={() => (screen = 'divergences')}>{label('ui.tab.divergences')}</button>
     <button type="button" class="tab" aria-current={screen === 'context' ? 'page' : undefined}
       onclick={() => (screen = 'context')}>{label('ui.tab.context')}</button>
+    <button type="button" class="tab" aria-current={screen === 'settings' ? 'page' : undefined}
+      onclick={() => (screen = 'settings')}>{label('ui.tab.settings')}</button>
   </nav>
   {/if}
 
@@ -274,10 +277,13 @@
         onClear={() => (refusal = '')} />
     {/if}
     {#if screen === 'divergences'}
-      <Divergences {api} {label} onRefusal={message => (refusal = message)} />
+      <Divergences {api} {label} {labels} onRefusal={message => (refusal = message)} />
     {/if}
     {#if screen === 'context'}
       <Context {api} {label} onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
+    {/if}
+    {#if screen === 'settings'}
+      <Settings {api} {label} teamSpace={settings?.teamSpace ?? ''} onRefusal={message => (refusal = message)} />
     {/if}
     <p id="refusal" class="refusal" role="alert">{refusal}</p>
   </main>

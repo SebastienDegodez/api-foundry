@@ -3,7 +3,12 @@ package io.github.qa.foundry.infrastructure.openapi;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.EditedContract;
+import io.github.qa.foundry.domain.contract.AddedResponse;
 import io.github.qa.foundry.domain.contract.ContractEdit;
+import io.github.qa.foundry.domain.contract.EnumExtension;
+import io.github.qa.foundry.domain.contract.OperationAddition;
+import io.github.qa.foundry.domain.contract.RequiredRelease;
+import io.github.qa.foundry.domain.contract.StatusDeclaration;
 import io.github.qa.foundry.domain.contract.ReferenceReplacement;
 import io.github.qa.foundry.domain.contract.ResponseAddition;
 import java.io.StringReader;
@@ -17,6 +22,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -63,23 +69,60 @@ public final class YamlContractEditor implements ContractEditor {
       TextLines text = TextLines.of(content);
       List<ContractEdit> refused = new ArrayList<>();
       List<Replacement> replacements = new ArrayList<>();
-      List<Insertion> insertions = new ArrayList<>();
+      List<LineChange> lineChanges = new ArrayList<>();
       Set<List<Integer>> spans = new HashSet<>();
+      TrafficEdits traffic = new TrafficEdits(root, text);
       for (ContractEdit edit : edits) {
          boolean planned = switch (edit) {
             case ReferenceReplacement replacement -> replacement(root, text, replacement)
                   .filter(span -> spans.add(List.of(span.line(), span.start()))).map(replacements::add).isPresent();
-            case ResponseAddition addition -> insertion(root, text, addition).map(insertions::add).isPresent();
+            case ResponseAddition addition -> insertion(root, text, addition).map(lineChanges::add).isPresent();
+            case EnumExtension extension -> traffic.enumeration(extension).filter(change -> spans.add(change.place()))
+                  .map(change -> change.into(replacements, lineChanges)).isPresent();
+            case RequiredRelease release -> traffic.release(release).filter(change -> spans.add(change.place()))
+                  .map(change -> change.into(replacements, lineChanges)).isPresent();
+            case StatusDeclaration declaration -> traffic.status(declaration).map(lineChanges::add).isPresent();
+            case OperationAddition addition ->
+               traffic.operation(addition).map(change -> change.into(replacements, lineChanges)).isPresent();
          };
          if (!planned) {
             refused.add(edit);
          }
       }
+      lineChanges.addAll(traffic.pathItems());
       replacements.stream().sorted(Comparator.comparing(Replacement::line).thenComparing(Replacement::start).reversed())
             .forEach(text::replace);
-      insertions.stream().sorted(Comparator.comparing(Insertion::after).reversed()).forEach(text::insert);
-      return readable(text.joined()).map(revised -> new EditedContract(revised, refused))
+      applied(lineChanges).forEach(change -> change.applyTo(text));
+      List<ContractEdit> kept = edits.stream().filter(edit -> !refused.contains(edit)).toList();
+      return readable(text.joined()).filter(revised -> intended(revised, kept))
+            .map(revised -> new EditedContract(revised, refused))
             .orElseGet(() -> new EditedContract(content, List.copyOf(edits)));
+   }
+
+   /**
+    * The line changes in the order they apply: from the last line up; at one line,
+    * a removal after the insertions, and the insertions from the outermost to the
+    * deepest, each in the reverse of its planning, so that the text after a line
+    * reads deepest first, as YAML nests it (the value at the end of an enumeration
+    * before the response after it, before the operation after both), each in the
+    * order it was planned.
+    */
+   static List<LineChange> applied(List<LineChange> changes) {
+      Comparator<Integer> order = Comparator.<Integer, Integer>comparing(index -> changes.get(index).line())
+            .thenComparing(index -> changes.get(index).order()).reversed()
+            .thenComparing(index -> changes.get(index).depth()).thenComparing(Comparator.<Integer>reverseOrder());
+      return IntStream.range(0, changes.size()).boxed().sorted(order).map(changes::get).toList();
+   }
+
+   /**
+    * Whether the patched text holds what each kept edit meant: the values in the
+    * enumeration, the name out of its list, the response, the operation. A text
+    * where a line landed elsewhere (a value folded into the scalar above it) is
+    * not one.
+    */
+   private static boolean intended(String revised, List<ContractEdit> kept) {
+      TrafficEdits patched = new TrafficEdits(root(revised), TextLines.of(revised));
+      return kept.stream().allMatch(patched::holds);
    }
 
    /** The patched text, when the audit can still read it: else none. */
@@ -136,10 +179,11 @@ public final class YamlContractEditor implements ContractEditor {
             .filter(tuple -> method.equals(scalar(tuple.getKeyNode()).orElse("")))
             .filter(tuple -> tuple.getKeyNode().getStartMark().getLine() == line).filter(YamlContractEditor::written)
             .findFirst().flatMap(operation -> mapping(operation.getValueNode()))
-            .flatMap(operation -> responses(operation)).flatMap(responses -> insertion(responses, text, edit));
+            .flatMap(operation -> responses(operation))
+            .flatMap(responses -> insertion(responses, text, edit.response()));
    }
 
-   private static Optional<NodeTuple> responses(MappingNode operation) {
+   static Optional<NodeTuple> responses(MappingNode operation) {
       Predicate<NodeTuple> block = tuple -> mapping(tuple.getValueNode())
             .filter(responses -> responses.getFlowStyle() == DumperOptions.FlowStyle.BLOCK)
             .filter(responses -> !responses.getValue().isEmpty()).isPresent();
@@ -148,19 +192,19 @@ public final class YamlContractEditor implements ContractEditor {
             .filter(tuple -> operation.getFlowStyle() == DumperOptions.FlowStyle.BLOCK).findFirst();
    }
 
-   private static Optional<Insertion> insertion(NodeTuple responses, TextLines text, ResponseAddition edit) {
+   static Optional<Insertion> insertion(NodeTuple responses, TextLines text, AddedResponse response) {
       MappingNode statuses = (MappingNode) responses.getValueNode();
       return Optional.of(statuses.getValue().getFirst().getKeyNode()).filter(ScalarNode.class::isInstance)
             .map(ScalarNode.class::cast).flatMap(sibling -> lastLine(statuses.getValue().getLast(), text)
-                  .filter(text::holds).map(after -> insertion(responses, sibling, after, edit)));
+                  .filter(text::holds).map(after -> insertion(responses, sibling, after, response)));
    }
 
-   private static Insertion insertion(NodeTuple responses, ScalarNode sibling, int after, ResponseAddition edit) {
+   private static Insertion insertion(NodeTuple responses, ScalarNode sibling, int after, AddedResponse response) {
       int indent = sibling.getStartMark().getColumn();
       int step = indent - responses.getKeyNode().getStartMark().getColumn();
-      String key = quoted(edit.response().status(), sibling.getScalarStyle());
+      String key = quoted(response.status(), sibling.getScalarStyle());
       return new Insertion(after, List.of(" ".repeat(indent) + key + ":",
-            " ".repeat(indent + step) + "description: " + edit.response().description()));
+            " ".repeat(indent + step) + "description: " + response.description()));
    }
 
    private static String quoted(String status, DumperOptions.ScalarStyle style) {
@@ -177,7 +221,7 @@ public final class YamlContractEditor implements ContractEditor {
     * written on another line is refused; a block collection ends with its last
     * entry, a scalar or a flow collection with its last character.
     */
-   private static Optional<Integer> lastLine(NodeTuple entry, TextLines text) {
+   static Optional<Integer> lastLine(NodeTuple entry, TextLines text) {
       if (!written(entry)) {
          Mark key = entry.getKeyNode().getEndMark();
          return Optional.of(key.getLine()).filter(line -> text.aliasAfter(key));
@@ -185,7 +229,7 @@ public final class YamlContractEditor implements ContractEditor {
       return lastLine(entry.getValueNode(), text);
    }
 
-   private static Optional<Integer> lastLine(Node node, TextLines text) {
+   static Optional<Integer> lastLine(Node node, TextLines text) {
       if (node instanceof MappingNode mapping && mapping.getFlowStyle() == DumperOptions.FlowStyle.BLOCK
             && !mapping.getValue().isEmpty()) {
          return lastLine(mapping.getValue().getLast(), text);
@@ -212,7 +256,7 @@ public final class YamlContractEditor implements ContractEditor {
     * Whether this entry's value is written after its key: SnakeYAML gives an alias
     * the node of its anchor, which starts before.
     */
-   private static boolean written(NodeTuple entry) {
+   static boolean written(NodeTuple entry) {
       return entry.getValueNode().getStartMark().getIndex() >= entry.getKeyNode().getEndMark().getIndex();
    }
 
@@ -227,33 +271,86 @@ public final class YamlContractEditor implements ContractEditor {
       return Stream.empty();
    }
 
-   private static Optional<NodeTuple> entry(MappingNode mapping, String key) {
+   static Optional<NodeTuple> entry(MappingNode mapping, String key) {
       return mapping.getValue().stream().filter(tuple -> key.equals(scalar(tuple.getKeyNode()).orElse(""))).findFirst()
             .filter(YamlContractEditor::written);
    }
 
-   private static Optional<MappingNode> mapping(Node node) {
+   static Optional<MappingNode> mapping(Node node) {
       return Optional.ofNullable(node).filter(MappingNode.class::isInstance).map(MappingNode.class::cast);
    }
 
-   private static Optional<String> scalar(Node node) {
+   static Optional<String> scalar(Node node) {
       return Optional.ofNullable(node).filter(ScalarNode.class::isInstance).map(ScalarNode.class::cast)
             .map(ScalarNode::getValue);
    }
 
    /** The text of one line from one column to another, replaced. */
-   private record Replacement(int line, int start, int end, String text) {
+   record Replacement(int line, int start, int end, String text) {
+   }
+
+   /**
+    * A change of whole lines, applied from the last line up: lines inserted after
+    * a line, or a line removed; at the same line, an insertion before a removal.
+    */
+   sealed interface LineChange permits Insertion, Removal {
+      int line();
+
+      int order();
+
+      /** How deep the change is nested: the indentation of its first line. */
+      int depth();
+
+      void applyTo(TextLines text);
    }
 
    /** Lines inserted after a line. */
-   private record Insertion(int after, List<String> lines) {
+   record Insertion(int after, List<String> lines) implements LineChange {
+      @Override
+      public int line() {
+         return after;
+      }
+
+      @Override
+      public int order() {
+         return 1;
+      }
+
+      @Override
+      public int depth() {
+         String first = lines.getFirst();
+         return first.length() - first.stripLeading().length();
+      }
+
+      @Override
+      public void applyTo(TextLines text) {
+         text.insert(this);
+      }
+   }
+
+   /** A line removed, with its line ending. */
+   record Removal(int line) implements LineChange {
+      @Override
+      public int order() {
+         return 0;
+      }
+
+      @Override
+      public int depth() {
+         return 0;
+      }
+
+      @Override
+      public void applyTo(TextLines text) {
+         text.remove(line);
+      }
    }
 
    /**
     * A text as its lines and the line ending of each, so that it is joined again
     * byte for byte; the last line has no ending when the text has no final one.
     */
-   private static final class TextLines {
+   static final class TextLines {
       private final List<String> lines;
       private final List<String> endings;
 
@@ -312,6 +409,16 @@ public final class YamlContractEditor implements ContractEditor {
          String line = lines.get(replacement.line());
          lines.set(replacement.line(),
                line.substring(0, replacement.start()) + replacement.text() + line.substring(replacement.end()));
+      }
+
+      /** The line at that index, none outside the text. */
+      Optional<String> line(int index) {
+         return Optional.of(index).filter(this::holds).map(lines::get);
+      }
+
+      void remove(int line) {
+         lines.remove(line);
+         endings.remove(line);
       }
 
       void insert(Insertion insertion) {

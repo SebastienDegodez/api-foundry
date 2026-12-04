@@ -45,7 +45,7 @@ final class MessagesContractCorrectionWording implements ContractCorrectionWordi
     * suggested. » (E1.14); the version is the contract's own text, written as
     * code.
     */
-   private static String compatibility(Language language, ContractCompatibility compatibility) {
+   static String compatibility(Language language, ContractCompatibility compatibility) {
       if (compatibility.compatibility().equals("unavailable")) {
          return Messages.text(language, "pr.correction.compatibility.unavailable", compatibility.algorithm());
       }

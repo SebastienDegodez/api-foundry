@@ -10,8 +10,14 @@
   // « Review » opens the divergence detail of an operation (zones 1 to 4): the
   // field-level differences, what the contract declares, what the traffic
   // shows and the traces that prove it. Below the divergences, the coverage of
-  // each contract by its traffic, in both directions (3; E2.18).
+  // each contract by its traffic, in both directions (3; E2.18). Each
+  // divergence shows its follow-up by the team's mode and rules, and the detail
+  // asks « Who is right? » (zone 5; E2.6, E2.10, E2.13): the update of the
+  // contract opens in the preview of the contract correction.
   import { onMount, tick } from 'svelte';
+  import { FOLLOW_UPS, contractUpdatePullRequestPath, followUpOf, replaced, stateText } from '../lib/followUp.js';
+  import FollowUp from './divergences/FollowUp.svelte';
+  import AuditCorrection from './AuditCorrection.svelte';
   import { COVERAGE, windowText } from '../lib/contractCoverage.js';
   import ContractCoverage from './divergences/ContractCoverage.svelte';
   import { BINDINGS, CONTRACT_SOURCES, comparisonText, mappableApis, mappingSnippet, secondarySources,
@@ -20,7 +26,7 @@
     impactText, levelText, observedText, operationImpactText, operations, placeText,
     traceText } from '../lib/divergences.js';
 
-  let { api, label, onRefusal } = $props();
+  let { api, label, labels = {}, onRefusal } = $props();
 
   let sources = $state(null);
   let bindings = $state(null);
@@ -32,6 +38,8 @@
   let filter = $state('all');
   let reviewed = $state(null);
   let detailHeading = $state(null);
+  let followUps = $state(null);
+  let update = $state(null);
   let apis = $derived(mappableApis(bindings));
   let secondaries = $derived(secondarySources(sources));
   let rows = $derived(divergenceRows(divergences));
@@ -46,6 +54,7 @@
     api.ask(BINDINGS).then(answer => { bindings = answer; }).catch(refused);
     api.ask(FIELD_DIVERGENCES).then(answer => { divergences = answer; }).catch(refused);
     api.ask(COVERAGE).then(answer => { coverage = answer; }).catch(refused);
+    api.ask(FOLLOW_UPS).then(answer => { followUps = answer; }).catch(refused);
   }
 
   async function review(row) {
@@ -70,7 +79,10 @@
     <p>{label('ui.divergences.intro')}</p>
   </header>
 
-  {#if detail}
+  {#if update}
+    <AuditCorrection {api} {label} {labels} preview={update} crumb={label('ui.followUp.crumb')}
+      pullRequestPath={contractUpdatePullRequestPath(update)} onBack={() => (update = null)} />
+  {:else if detail}
     <section id="divergence-detail" class="zone card" aria-labelledby="divergence-detail-title">
       <button type="button" class="link back" onclick={() => (reviewed = null)}>← {label('ui.divergence.back')}</button>
       <div class="heading detail-heading">
@@ -100,6 +112,7 @@
               <th scope="col">{label('ui.divergences.impact')}</th>
               <th scope="col">{label('ui.divergences.level')}</th>
               <th scope="col">{label('ui.divergence.rule')}</th>
+              <th scope="col">{label('ui.followUp.column')}</th>
             </tr>
           </thead>
           <tbody>
@@ -111,6 +124,7 @@
                 <td class="impact {divergence.impact}">{impactText(label, divergence)}</td>
                 <td class="level {divergence.level}">{levelText(label, divergence)}</td>
                 <td><code class="rule">{divergence.rule}</code></td>
+                <td class="follow-up">{stateText(label, followUpOf(followUps, detail, divergence))}</td>
               </tr>
             {/each}
           </tbody>
@@ -151,6 +165,9 @@
           </ul>
         </section>
       </div>
+
+      <FollowUp {api} {label} operation={detail} {followUps} onRefusal={onRefusal}
+        onAnswered={answered => (followUps = replaced(followUps, answered))} onPreview={preview => (update = preview)} />
     </section>
   {:else}
   <section id="field-divergences" class="zone card" aria-labelledby="field-divergences-title">
@@ -173,6 +190,7 @@
               <th scope="col">{label('ui.divergences.finding')}</th>
               <th scope="col">{label('ui.divergences.impact')}</th>
               <th scope="col">{label('ui.divergences.level')}</th>
+              <th scope="col">{label('ui.followUp.column')}</th>
               <th scope="col"><span class="hidden">{label('ui.divergences.review')}</span></th>
             </tr>
           </thead>
@@ -189,6 +207,7 @@
                 <td class="finding">{findingText(label, row.divergence)}</td>
                 <td class="impact {row.divergence.impact}">{impactText(label, row.divergence)}</td>
                 <td class="level {row.divergence.level}">{levelText(label, row.divergence)}</td>
+                <td class="follow-up">{stateText(label, followUpOf(followUps, row, row.divergence))}</td>
                 <td class="actions">
                   <button type="button" class="link" aria-label={label('ui.divergences.reviewOf', row.operation, row.api)}
                     onclick={() => review(row)}>{label('ui.divergences.review')}</button>

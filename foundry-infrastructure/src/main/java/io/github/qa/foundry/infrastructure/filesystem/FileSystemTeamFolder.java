@@ -1,5 +1,7 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
+import io.github.qa.foundry.application.design.port.TeamDivergenceSettings;
+import io.github.qa.foundry.domain.design.DivergenceHandling;
 import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -59,7 +61,8 @@ public final class FileSystemTeamFolder
          TeamRepositories,
          TeamFolderFiles,
          TeamTrafficSettings,
-         TeamContractSources {
+         TeamContractSources,
+         TeamDivergenceSettings {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -128,6 +131,19 @@ public final class FileSystemTeamFolder
             days.canConvertToLong() && days.isIntegralNumber() && days.asLong() >= 1
                   ? RetentionPeriod.ofDays(days.asLong())
                   : RetentionPeriod.defaultPeriod());
+   }
+
+   /**
+    * How the team follows its divergences up (E2.6, E2.10, E2.13): the block
+    * {@code divergences} of its own {@code config.yaml}; the defaults without one.
+    */
+   @Override
+   public DivergenceHandling handlingOf(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return DivergenceHandling.standard();
+      }
+      return Optional.ofNullable(read(file)).map(DivergenceSettingsBlock::read).orElseGet(DivergenceHandling::standard);
    }
 
    /**

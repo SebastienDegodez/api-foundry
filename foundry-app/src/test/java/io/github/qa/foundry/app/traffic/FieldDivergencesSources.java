@@ -35,7 +35,7 @@ public final class FieldDivergencesSources implements QuarkusTestResourceLifecyc
    static final String TOKEN = "fdy_d1verg3nced1verg3nce";
    static final String CONTRACT = "reference/order-api-1.3-divergences/order-api.yaml";
    static final String METADATA = "reference/order-api-1.3-divergences/order-api-metadata.yaml";
-   private static final Set<Integer> EXPORTED_TO = ConcurrentHashMap.newKeySet();
+   private static final Set<String> EXPORTED_TO = ConcurrentHashMap.newKeySet();
 
    @Override
    public Map<String, String> start() {
@@ -54,7 +54,15 @@ public final class FieldDivergencesSources implements QuarkusTestResourceLifecyc
 
    /** The export of divergence-team's Collector, once per receiver port. */
    static void exported(int port) {
-      if (!EXPORTED_TO.add(port)) {
+      exported(port, TOKEN);
+   }
+
+   /**
+    * The same export by the Collector of the team space of this token, once per
+    * receiver port.
+    */
+   static void exported(int port, String token) {
+      if (!EXPORTED_TO.add(port + " " + token)) {
          return;
       }
       ScopeSpans.Builder scope = ScopeSpans.newBuilder();
@@ -64,7 +72,7 @@ public final class FieldDivergencesSources implements QuarkusTestResourceLifecyc
                   .setResource(Resource.newBuilder().addAttributes(text("service.name", "orders-svc")))
                   .addScopeSpans(scope))
             .build().toByteArray();
-      int status = OtlpExports.export(port, TOKEN, export).statusCode();
+      int status = OtlpExports.export(port, token, export).statusCode();
       if (status != 200) {
          throw new IllegalStateException("the export was answered " + status);
       }

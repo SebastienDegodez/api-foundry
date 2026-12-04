@@ -15,6 +15,7 @@ The detailed behaviour lives in one folder per feature:
 | [Team folder editing](team-folder-editing/README.md) | `PreviewTeamFolderChange` (Query), `OpenTeamFolderPullRequest` (refused with `TeamFolderUnchanged` and the refusals of Team context and of the forge) | none | E5.3 |
 | [Contract compatibility](contract-compatibility/README.md) | `PreviewContractCorrection` (Query), which carries the compatibility of the corrected contract | none | E1.14 |
 | [Contract correction](contract-correction/README.md) | `PreviewContractCorrection` (Query), `OpenContractCorrectionPullRequest` (refused with `ContractNotInRepository`, `ContractCorrectionOutdated`, `ContractCorrectionEmpty` and the refusals of the forge) | none | E1.9, E1.15, E2.4 |
+| [Divergence follow-up](divergence-follow-up/README.md) | `PreviewContractUpdate` (Query), `OpenContractUpdatePullRequest` (refused as `OpenContractCorrectionPullRequest`): the pull request of a contract judged outdated by its traffic | none | E2.10, E2.13 |
 | [Pipeline generation](pipeline-generation/README.md) | `ReportOperationCoverage` (Query), `ExportDelivery` (Query, refused with `DeliveryBlocked`) | none | E1.6, E1.10 |
 | [Coverage by operation and technique](coverage/README.md) | `RetrieveSourceContract` (Query), `ReportOperationCoverage` (Query), `ReportScenarioTraces` (Query) | none | E5.2 |
 | [Foundry inside Microcks](microcks-integration/README.md) | `SummarizeOpenProposals` (Query) | none | E5.6 |
