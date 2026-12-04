@@ -42,7 +42,7 @@ public final class YamlRejectionFilter implements RejectionFilter {
       ObjectNode content = read(file);
       ObjectNode operations = (ObjectNode) content.get("operations");
       held.forEach(key -> remove(operations, key));
-      return new ProposedFile(file.path(), write(content));
+      return new ProposedFile(file.path(), HeaderComment.of(file.content()) + write(content));
    }
 
    private static boolean holds(ProposedFile file, ReviewItemKey key) {

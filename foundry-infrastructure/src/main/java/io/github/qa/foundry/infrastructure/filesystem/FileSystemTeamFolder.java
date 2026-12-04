@@ -3,6 +3,8 @@ package io.github.qa.foundry.infrastructure.filesystem;
 import io.github.qa.foundry.application.design.port.TeamDivergenceSettings;
 import io.github.qa.foundry.domain.design.DivergenceHandling;
 import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
+import io.github.qa.foundry.application.teamcontext.port.TeamAiChoices;
+import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -62,7 +64,8 @@ public final class FileSystemTeamFolder
          TeamFolderFiles,
          TeamTrafficSettings,
          TeamContractSources,
-         TeamDivergenceSettings {
+         TeamDivergenceSettings,
+         TeamAiChoices {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -90,6 +93,20 @@ public final class FileSystemTeamFolder
       return new TeamConfiguration(text(configuration, "seed").map(Seed::new),
             PrLanguage.configured(text(configuration, "prLanguage").orElse(null)),
             ExamplesMode.configured(text(configuration, "examples").orElse(null)));
+   }
+
+   /**
+    * The AI provider its {@code config.yaml} names (E4.5):
+    * {@code ai: copilot-cli}; none without the file or the key, for {@code none},
+    * or for a value that is not a provider name: the team space then allows no AI.
+    */
+   @Override
+   public Optional<AiProvider> aiProviderOf(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return Optional.empty();
+      }
+      return text(read(file), "ai").flatMap(AiProvider::named);
    }
 
    /**

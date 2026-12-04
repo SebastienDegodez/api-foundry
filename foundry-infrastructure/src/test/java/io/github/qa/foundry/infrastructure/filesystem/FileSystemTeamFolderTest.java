@@ -19,6 +19,7 @@ import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import io.github.qa.foundry.domain.shared.PrimarySource;
+import io.github.qa.foundry.domain.shared.AiProvider;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -78,6 +79,22 @@ class FileSystemTeamFolderTest {
       assertFalse(folder().repositories(PAYMENTS).allows(orderApi));
       assertFalse(folder().repositories(CLAIMS).allows(orderApi));
       assertFalse(folder().repositories(new TeamSpaceId("absent-team")).allows(orderApi));
+   }
+
+   @Test
+   void readsTheAiProviderItsConfigurationNames() throws IOException {
+      write(PAYMENTS, "config.yaml", "seed: 4211\nai: copilot-cli\n");
+
+      assertEquals(Optional.of(new AiProvider("copilot-cli")), folder().aiProviderOf(PAYMENTS));
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"seed: 4211\n", "ai: none\n", "ai: Copilot CLI; rm -rf\n", "ai:\n  - copilot-cli\n", ""})
+   void allowsNoAiUnlessItsConfigurationNamesAProvider(String configuration) throws IOException {
+      write(PAYMENTS, "config.yaml", configuration);
+
+      assertEquals(Optional.empty(), folder().aiProviderOf(PAYMENTS));
+      assertEquals(Optional.empty(), folder().aiProviderOf(new TeamSpaceId("absent-team")));
    }
 
    @Test

@@ -1,14 +1,16 @@
 <script>
   // The Context screen (PRD §19, Contexte; E5.3): the header (zone 1), the
   // audit rules of the team with their levels (zone 2, E1.18), the
-  // dictionaries of the team (zone 3) and its confidence threshold (zone 6).
+  // dictionaries of the team (zone 3), and in zone 6 the AI engines the
+  // instance enables with the one the space uses (E4.5, read only) and its
+  // confidence threshold.
   // An edit is never written by Foundry: it is previewed as the pull request
   // it would open (the zones 2 to 4 of Prévisualisation avant PR), then opened
   // by the person onto a repository their team space allows. Foundry refuses
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
-  import { chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount }
-    from '../lib/context.js';
+  import { aiEngineRows, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
+    valueCount } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear } = $props();
@@ -24,6 +26,7 @@
   let opened = $state(null);
   let refused = $state(null);
   let rules = $state(null);
+  let aiEngines = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
 
@@ -105,9 +108,18 @@
     }
   }
 
+  async function loadAiEngines() {
+    try {
+      aiEngines = await api.ask('/api/ai-engines');
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
   onMount(() => {
     load();
     loadRules();
+    loadAiEngines();
   });
 </script>
 
@@ -189,8 +201,34 @@
         {/if}
       </section>
 
-      <section class="card" aria-labelledby="threshold-heading">
-        <h3 id="threshold-heading">{label('ui.context.threshold')}</h3>
+      <section id="ai-optional" class="card" aria-labelledby="ai-heading">
+        <h3 id="ai-heading">{label('ui.context.ai')}</h3>
+        <p class="hint">{label('ui.context.ai.intro')}</p>
+        {#if aiEngines}
+          <table id="ai-engines" aria-labelledby="ai-heading">
+            <thead>
+              <tr>
+                <th scope="col">{label('ui.context.ai.engine')}</th>
+                <th scope="col">{label('ui.context.ai.forThisSpace')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each aiEngineRows(aiEngines) as row (row.provider ?? 'none')}
+                <tr class:used={row.used}>
+                  <td>{engineName(label, row.provider)}{#if row.model}<br><code class="model">{row.model}</code>{/if}</td>
+                  <td>
+                    <label class="use"><input type="radio" name="ai-engine" checked={row.used} disabled>
+                      {label(row.used ? 'ui.context.ai.used' : 'ui.context.ai.use')}</label>
+                    {#if row.provider === null}<span class="hint">{label('ui.context.ai.noneHint')}</span>{/if}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <p class="hint">{label('ui.context.ai.choose')}</p>
+        {/if}
+        <section class="threshold" aria-labelledby="threshold-heading">
+        <h4 id="threshold-heading">{label('ui.context.threshold')}</h4>
         <div class="slider">
           <label class="hidden" for="threshold">{label('ui.context.threshold')}</label>
           <input id="threshold" type="range" min="0" max="1" step="0.01" bind:value={threshold}>
@@ -202,6 +240,7 @@
         <p class="hint">{label('ui.context.thresholdHint')}</p>
         <button type="button" class="primary" onclick={previewThreshold}>{label('ui.context.previewPullRequest')}</button>
         {#if refused?.where === 'threshold'}<p class="refused" role="alert">{refused.message}</p>{/if}
+        </section>
       </section>
     </div>
   {/if}
@@ -433,6 +472,38 @@
   textarea {
     font-family: var(--mono);
     font-size: 0.85em;
+  }
+  .threshold {
+    margin-top: 1.25em;
+  }
+  .threshold h4 {
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.5em;
+  }
+  label.use {
+    display: inline-flex;
+    gap: 0.4em;
+    align-items: center;
+    font-size: 1em;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+    margin: 0;
+  }
+  tr.used label.use {
+    font-weight: 600;
+  }
+  .model {
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  #ai-engines .hint {
+    display: block;
+    margin: 0.2em 0 0;
   }
   .hint {
     font-size: 0.8em;

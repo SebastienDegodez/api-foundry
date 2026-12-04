@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 
 /**
@@ -7,7 +8,8 @@ import io.github.qa.foundry.domain.shared.AlgorithmRef;
  * {@code contract}, the team dictionary that gave it
  * ({@code dictionary pastry-names.csv}), the versioned algorithm that generated
  * it ({@code generators.format v1}, E1.12), or the technique that set it on the
- * field it varies ({@code technique boundary.values v1}, E1.2).
+ * field it varies ({@code technique boundary.values v1}, E1.2), or the AI that
+ * filled a gap ({@code ai copilot-cli gpt-4.1}, E4.5).
  */
 public record ValueOrigin(ValueRank rank, String source) {
    private static final ValueOrigin CONTRACT = new ValueOrigin(ValueRank.CONTRACT, "contract");
@@ -41,6 +43,14 @@ public record ValueOrigin(ValueRank rank, String source) {
     */
    static ValueOrigin microcksExpression() {
       return MICROCKS_EXPRESSION;
+   }
+
+   /**
+    * A value the AI of rank 6 proposed for a gap: {@code ai <provider> <model>}
+    * (E4.5, §11 Audit).
+    */
+   public static ValueOrigin suggestedBy(AiProvider provider, String model) {
+      return new ValueOrigin(ValueRank.AI, "ai " + provider.identifier() + " " + model);
    }
 
    /** A value a deterministic generator of rank 5 produced. */

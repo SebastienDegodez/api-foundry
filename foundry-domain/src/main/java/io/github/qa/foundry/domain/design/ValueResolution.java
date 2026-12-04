@@ -9,8 +9,10 @@ import java.util.Optional;
  * The value resolution of PRD §9 for one generation (E1.8): the examples mode
  * and one source per available rank, asked in rank order; the first value wins,
  * with its origin. Ranks 2, 3, 4 and 6 come with their stories, each as one
- * more source ({@link #with}). Within one design, each example of an operation
- * takes its own path parameters ({@link #renewed}).
+ * more source ({@link #with}); the number {@code generators.format} only
+ * guesses (no maximum) is asked after rank 6 ({@link GuessedNumbers}). Within
+ * one design, each example of an operation takes its own path parameters
+ * ({@link #renewed}).
  */
 public final class ValueResolution {
    private final ExamplesMode mode;
@@ -26,8 +28,8 @@ public final class ValueResolution {
     * team's seed, from the source of draws (rank 5), in this mode and language.
     */
    public static ValueResolution of(Seed seed, ExamplesMode mode, ValueLanguage language, DrawSource draws) {
-      return new ValueResolution(mode,
-            ValueChain.of(List.of(new ContractValues(), new FormatGenerators(seed, language, draws))));
+      return new ValueResolution(mode, ValueChain.of(List.of(new ContractValues(),
+            new FormatGenerators(seed, language, draws), new GuessedNumbers(seed, draws))));
    }
 
    /** The same resolution with one more source, placed by its rank. */

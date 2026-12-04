@@ -84,6 +84,14 @@ public record Example(ExampleHeading heading, TracedExchange traced) {
       return new Example(heading, new TracedExchange(exchange(), values().noted(List.of(note))));
    }
 
+   /**
+    * Whether one of its values comes from the AI: the example then goes to the AI
+    * examples file (E4.4).
+    */
+   public boolean isSuggestedByAi() {
+      return values().holdsAiValue();
+   }
+
    /** Whether the contract accepts every value of the example (E1.3). */
    public boolean isValid() {
       return traced.isValid();

@@ -30,6 +30,20 @@ public final class ExampleSet {
       return keeping(Example::isValid);
    }
 
+   /** The examples one of whose values comes from the AI (E4.4). */
+   public ExampleSet suggestedByAi() {
+      return keeping(Example::isSuggestedByAi);
+   }
+
+   /** The examples none of whose values comes from the AI. */
+   public ExampleSet withoutAi() {
+      return keeping(example -> !example.isSuggestedByAi());
+   }
+
+   public boolean isEmpty() {
+      return examples.isEmpty();
+   }
+
    ExampleSet keeping(Predicate<Example> kept) {
       return new ExampleSet(examples.stream().filter(kept).toList());
    }
