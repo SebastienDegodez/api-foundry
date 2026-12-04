@@ -108,7 +108,7 @@ public final class OpenAiCompatibleEngine implements AiEngine {
 
    private Optional<HttpRequest> request(AiQuestion question) {
       ObjectNode body = AiAnswerText.JSON.createObjectNode().put("model", engine.model()).put("temperature", 0);
-      body.putArray("messages").addObject().put("role", "user").put("content", AiPrompt.of(question.fields()));
+      body.putArray("messages").addObject().put("role", "user").put("content", AiPrompt.of(question));
       HttpRequest.Builder request = HttpRequest.newBuilder(endpoint.completions()).timeout(endpoint.timeout())
             .header("Content-Type", "application/json").header("Accept", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
@@ -148,7 +148,8 @@ public final class OpenAiCompatibleEngine implements AiEngine {
       Optional<JsonNode> response = AiAnswerText.jsonObject(new String(body, StandardCharsets.UTF_8));
       Optional<AiAnswer> answer = response.map(json -> json.path("choices").path(0).path("message").path("content"))
             .filter(JsonNode::isTextual).flatMap(content -> AiAnswerText.jsonObject(content.textValue()))
-            .map(values -> new AiAnswer(model(response.get()), AiAnswerText.values(values, question.fields().size())));
+            .map(values -> new AiAnswer(model(response.get()), AiAnswerText.values(values, question.fields().size()),
+                  AiAnswerText.skills(values, question.fields().size())));
       if (answer.isEmpty()) {
          LOG.warning("The OpenAI-compatible endpoint answered no JSON object: "
                + "the gaps of this generation stay without AI value");
