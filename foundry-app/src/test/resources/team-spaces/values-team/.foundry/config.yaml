@@ -1,0 +1,6 @@
+seed: 4211
+prLanguage: fr
+# The team space whose traffic proposes values to its dictionaries (E4.7).
+repositories:
+  github:
+    - payments/order-api

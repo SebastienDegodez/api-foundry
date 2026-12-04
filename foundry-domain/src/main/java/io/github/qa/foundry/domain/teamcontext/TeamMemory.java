@@ -42,6 +42,15 @@ public record TeamMemory(List<MemoryEntry> entries) {
       return proposals(promoted).stream().filter(proposal -> proposal.value().equals(value)).findFirst();
    }
 
+   /**
+    * The values discarded for good, each once, in journal order: the team memory
+    * and the values observed in traffic propose none of them (E4.2, E4.7).
+    */
+   public List<LearnedValue> discarded() {
+      return entries.stream().filter(entry -> entry.is(MemoryVerdict.DISCARDED)).map(MemoryEntry::value).distinct()
+            .toList();
+   }
+
    /** Whether this value was discarded for good. */
    public boolean discards(LearnedValue value) {
       return entries.stream().filter(entry -> entry.is(MemoryVerdict.DISCARDED)).map(MemoryEntry::value)

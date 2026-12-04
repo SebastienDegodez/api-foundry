@@ -132,4 +132,14 @@ class TeamMemoryTest {
    private static LearnedValue learned(String field, String value) {
       return LearnedValue.named(field, value).orElseThrow();
    }
+
+   // The discards are shared with the values observed in traffic (E4.7): each
+   // value once, in journal order, never a confirmed one
+   @Test
+   void givesEachDiscardedValueOnceInJournalOrder() {
+      TeamMemory memory = new TeamMemory(List.of(MemoryEntry.discarded(STATUS), MemoryEntry.confirmed(CUSTOMER, "p1"),
+            MemoryEntry.discarded(OTHER), MemoryEntry.discarded(STATUS)));
+
+      assertEquals(List.of(STATUS, OTHER), memory.discarded());
+   }
 }
