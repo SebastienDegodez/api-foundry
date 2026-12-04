@@ -14,12 +14,19 @@ import java.util.Map;
  * team space. The journal kept on disk is proven by the foundry-infrastructure
  * and foundry-app tests.
  */
-final class RecordedMemoryJournal implements MemoryJournal {
+public final class RecordedMemoryJournal implements MemoryJournal {
    private final Map<TeamSpaceId, List<MemoryEntry>> entries = new HashMap<>();
+   private final List<String> authors = new ArrayList<>();
 
    @Override
    public void record(TeamSpaceId teamSpaceId, MemoryEntry entry, String author) {
       entries.computeIfAbsent(teamSpaceId, space -> new ArrayList<>()).add(entry);
+      authors.add(author);
+   }
+
+   /** The author of each entry, in the order they were recorded. */
+   public List<String> authors() {
+      return List.copyOf(authors);
    }
 
    @Override

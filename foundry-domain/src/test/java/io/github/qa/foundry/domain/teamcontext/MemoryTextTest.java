@@ -1,0 +1,43 @@
+package io.github.qa.foundry.domain.teamcontext;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * A memory file revised by a promotion (E4.2): one more list item written like
+ * its last one, every other line kept byte for byte; a new file holding one key
+ * and one item.
+ */
+class MemoryTextTest {
+   @Test
+   void aNewFileHoldsTheFieldAndTheValue() {
+      assertEquals(new MemoryText("order.status:\n  - SOLD_OUT\n"),
+            MemoryText.created(LearnedValue.named("order.status", "SOLD_OUT").orElseThrow()));
+      assertEquals(new MemoryText("order.status:\n  - \"SOLD OUT\"\n"),
+            MemoryText.created(LearnedValue.named("order.status", "SOLD OUT").orElseThrow()));
+   }
+
+   @Test
+   void theValueIsAddedLikeTheLastItem() {
+      assertEquals(new MemoryText("customer.id:\n  - CUS-10001\n  - CUS-20931\n"),
+            new MemoryText("customer.id:\n  - CUS-10001\n").adding(new MemoryValue("CUS-20931")));
+      assertEquals(new MemoryText("# ids\ncustomer.id:\n- CUS-1\n\t-  CUS-2\n\t-  CUS-3\n"),
+            new MemoryText("# ids\ncustomer.id:\n- CUS-1\n\t-  CUS-2\n").adding(new MemoryValue("CUS-3")));
+   }
+
+   @Test
+   void theFileKeepsItsLineEndingAndALastLineWithoutOne() {
+      assertEquals(new MemoryText("customer.id:\r\n  - CUS-1\r\n  - CUS-2\r\n"),
+            new MemoryText("customer.id:\r\n  - CUS-1\r\n").adding(new MemoryValue("CUS-2")));
+      assertEquals(new MemoryText("customer.id:\n  - CUS-1\n  - CUS-2\n"),
+            new MemoryText("customer.id:\n  - CUS-1").adding(new MemoryValue("CUS-2")));
+   }
+
+   @Test
+   void aFileWithoutItemsTakesTheFirstItemShape() {
+      assertEquals(new MemoryText("  - CUS-2\n"), new MemoryText("").adding(new MemoryValue("CUS-2")));
+      assertEquals(new MemoryText("customer.id: []\n  - CUS-2\n"),
+            new MemoryText("customer.id: []\n").adding(new MemoryValue("CUS-2")));
+   }
+}

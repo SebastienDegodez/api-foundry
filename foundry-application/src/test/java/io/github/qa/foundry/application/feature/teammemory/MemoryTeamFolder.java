@@ -21,11 +21,11 @@ import java.util.TreeMap;
  * list items. The YAML reader of the files on disk is proven by the
  * foundry-infrastructure and foundry-app tests.
  */
-final class MemoryTeamFolder implements TeamFolder, TeamFolderFiles {
+public final class MemoryTeamFolder implements TeamFolder, TeamFolderFiles {
    private final Map<TeamSpaceId, Map<String, String>> memory = new HashMap<>();
 
    /** A memory file of the team space holding this field and these values. */
-   void store(TeamSpaceId teamSpaceId, String file, String field, List<String> values) {
+   public void store(TeamSpaceId teamSpaceId, String file, String field, List<String> values) {
       StringBuilder text = new StringBuilder(field).append(":\n");
       values.forEach(value -> text.append("  - ").append(value).append('\n'));
       memory.computeIfAbsent(teamSpaceId, space -> new TreeMap<>()).put(file, text.toString());

@@ -17,6 +17,7 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
+import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.domain.shared.AiProvider;
@@ -432,6 +433,47 @@ class FileSystemTeamFolderTest {
       Files.createSymbolicLink(foundry.resolve("config.yaml"), directory.resolve("claims-team/.foundry/config.yaml"));
 
       assertEquals(PrimarySource.GIT, folder().primarySource(PAYMENTS));
+   }
+
+   // E4.2, rank 4: the .yaml and .yml files of .foundry/memory/ in file-name
+   // order, read again at every call; their texts for a promotion
+   @Test
+   void readsTheMemoryFilesInNameOrderAndTheirTexts() throws IOException {
+      write(PAYMENTS, "memory/customers.yaml", "customer.id:\n  - CUS-10001\n");
+      write(PAYMENTS, "memory/a-status.yml", "order.status: [SOLD_OUT]\n");
+      write(PAYMENTS, "memory/notes.txt", "not a memory file\n");
+
+      assertEquals(
+            List.of(new TeamDictionary(new DictionaryName("a-status.yml"), "order.status", List.of("SOLD_OUT")),
+                  new TeamDictionary(new DictionaryName("customers.yaml"), "customer.id", List.of("CUS-10001"))),
+            folder().readMemory(PAYMENTS));
+      assertEquals(Optional.of("customer.id:\n  - CUS-10001\n"),
+            folder().memoryText(PAYMENTS, new DictionaryName("customers.yaml")));
+      assertEquals(Optional.empty(), folder().memoryText(PAYMENTS, new DictionaryName("notes.txt")));
+      assertEquals(Optional.empty(), folder().memoryText(PAYMENTS, new DictionaryName("../config.yaml")));
+      assertEquals(List.of(), folder().readMemory(CLAIMS));
+      assertEquals(Optional.empty(), folder().memoryText(CLAIMS, new DictionaryName("customers.yaml")));
+   }
+
+   @Test
+   void aMemoryFileOfAnotherShapeIsNotReadable() throws IOException {
+      write(PAYMENTS, "memory/customers.yaml", "customer.id: CUS-10001\n");
+
+      assertEquals(new DictionaryName("customers.yaml"),
+            assertThrows(MemoryFileNotReadable.class, () -> folder().readMemory(PAYMENTS)).name());
+   }
+
+   // §11 Isolation: a memory file linked to another team's file is not read
+   @Test
+   void aMemoryFileLinkedToAnotherTeamsFileIsNotReadable() throws IOException {
+      write(CLAIMS, "memory/claims.yaml", "claim.id:\n  - C-1042\n");
+      Path link = directory.resolve("payments-team/.foundry/memory/claims.yaml");
+      Files.createDirectories(link.getParent());
+      Files.createSymbolicLink(link, directory.resolve("claims-team/.foundry/memory/claims.yaml"));
+
+      assertEquals(new DictionaryName("claims.yaml"),
+            assertThrows(MemoryFileNotReadable.class, () -> folder().readMemory(PAYMENTS)).name());
+      assertThrows(MemoryFileNotReadable.class, () -> folder().memoryText(PAYMENTS, new DictionaryName("claims.yaml")));
    }
 
    private FileSystemTeamFolder folder() {
