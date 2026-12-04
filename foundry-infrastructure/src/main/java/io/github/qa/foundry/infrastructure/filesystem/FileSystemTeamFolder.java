@@ -1,5 +1,7 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
+import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -49,7 +51,13 @@ import java.util.stream.Stream;
  * {@link DictionaryNotReadable}. A {@code config.yaml} whose real path leaves
  * its team space's folder reads as absent: no seed, no repository allowed.
  */
-public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories, TeamFolderFiles, TeamTrafficSettings {
+public final class FileSystemTeamFolder
+      implements
+         TeamFolder,
+         TeamRepositories,
+         TeamFolderFiles,
+         TeamTrafficSettings,
+         TeamContractSources {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -131,6 +139,11 @@ public final class FileSystemTeamFolder implements TeamFolder, TeamRepositories,
       JsonNode enabled = Optional.ofNullable(read(file)).map(configuration -> configuration.path("traffic"))
             .orElse(MissingNode.getInstance()).path("enabled");
       return enabled.isBoolean() && !enabled.booleanValue() ? ReceptionSwitch.OFF : ReceptionSwitch.ON;
+   }
+
+   @Override
+   public PrimarySource primarySource(TeamSpaceId teamSpaceId) {
+      return PrimarySource.GIT;
    }
 
    private static List<String> texts(JsonNode names) {

@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.contractaudit;
 
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
@@ -41,7 +43,8 @@ class LeftOutContractsTest {
                new RetrieveDeclaredContractFilesHandler(sources), new RepositoryDeclaration(sources), sources, sources),
          sources, new TeamRulesets(new RetrieveAuditRuleChoicesHandler(sources)), sources, sources,
          new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-               new RetrieveDeclaredContractFilesHandler(sources)));
+               new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final List<String> logged = new ArrayList<>();
    private final Handler capture = new Handler() {
       @Override

@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.trafficreception;
 
+import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
+import io.github.qa.foundry.application.design.query.TrafficFlows;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTrafficMappingsHandler;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
@@ -110,10 +113,12 @@ public class TrafficReceptionSteps {
    private final SummarizeTrafficReceptionHandler summarizeReception = new SummarizeTrafficReceptionHandler(traffic,
          traffic, traffic, traffic);
    private final TrafficCandidates trafficCandidates = new TrafficCandidates(
-         new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
-               contracts, new RetrieveDeclaredContractFilesHandler(contracts), new RepositoryDeclaration(contracts),
-               contracts, contracts),
-         contractReader, listObservedExchanges, new NoPathDecisions());
+         new TrafficFlows(
+               new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
+                     contracts, new RetrieveDeclaredContractFilesHandler(contracts),
+                     new RepositoryDeclaration(contracts), contracts, contracts),
+               contractReader, contracts, new RetrieveTrafficMappingsHandler(teamSpace -> TrafficMappings.none())),
+         listObservedExchanges, new NoPathDecisions());
    private final ListTrafficCandidatesHandler listTrafficCandidates = new ListTrafficCandidatesHandler(
          trafficCandidates);
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(

@@ -21,12 +21,14 @@ import io.github.qa.foundry.domain.contract.ResponseAddition;
 /**
  * Handles {@link CorrectContract} (E1.9, E1.15): the last audit of that key in
  * the caller's team space ({@code ContractAuditNotFound} otherwise, §11
- * Isolation), the contract as its source holds it now
- * ({@link ContractNoLongerFound} otherwise) and still the caller's to change,
- * its own or a common API ({@code ApiOwnedByAnotherTeam} otherwise: an importer
- * may have moved it to another team since the audit, API ownership rule), the
- * corrections the domain decides from its outline, applied to its original text
- * by the {@link ContractEditor}. Writes nothing, records nothing.
+ * Isolation) and the primary source of its API
+ * ({@code ContractIsSecondarySource} otherwise, E2.4), the contract as its
+ * source holds it now ({@link ContractNoLongerFound} otherwise) and still the
+ * caller's to change, its own or a common API ({@code ApiOwnedByAnotherTeam}
+ * otherwise: an importer may have moved it to another team since the audit, API
+ * ownership rule), the corrections the domain decides from its outline, applied
+ * to its original text by the {@link ContractEditor}. Writes nothing, records
+ * nothing.
  */
 public final class CorrectContractHandler {
    private final RetrieveContractAuditHandler audits;
@@ -43,7 +45,7 @@ public final class CorrectContractHandler {
    }
 
    public ContractCorrection handle(CorrectContract query) {
-      var audit = audits.handle(new RetrieveContractAudit(query.teamSpaceId(), query.contract())).audit();
+      var audit = audits.primary(new RetrieveContractAudit(query.teamSpaceId(), query.contract())).audit();
       AuditedContract audited = audit.contract();
       LocatedTeamContract located = contracts
             .handle(new RetrieveTeamContract(query.teamSpaceId(), audited.origin().source().identifier(),

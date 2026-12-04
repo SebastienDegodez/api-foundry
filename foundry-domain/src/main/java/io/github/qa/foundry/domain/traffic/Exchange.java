@@ -4,16 +4,29 @@ import java.util.stream.Stream;
 
 /**
  * One HTTP call the observed service answered, normalised from an HTTP server
- * span (E2.7): its request and its response, with their headers and bodies as
- * the sender recorded them (E2.2).
+ * span (E2.7): the flow it belongs to (E2.4), its request and its response,
+ * with their headers and bodies as the sender recorded them (E2.2).
  */
-public record Exchange(ExchangeRequest request, ExchangeResponse response) {
+public record Exchange(Flow flow, HttpCall call) {
+   /** An exchange of no named flow. */
+   public Exchange(ExchangeRequest request, ExchangeResponse response) {
+      this(Flow.unnamed(), new HttpCall(request, response));
+   }
+
+   public ExchangeRequest request() {
+      return call.request();
+   }
+
+   public ExchangeResponse response() {
+      return call.response();
+   }
+
    /**
     * Whether the exchange carries its response body: without it, the candidate
     * example it gives is marked incomplete (E2.3).
     */
    public boolean complete() {
-      return response.message().body().isPresent();
+      return response().message().body().isPresent();
    }
 
    /**
@@ -21,7 +34,7 @@ public record Exchange(ExchangeRequest request, ExchangeResponse response) {
     * (§11 Données, E2.17).
     */
    Stream<String> exposedCredentials() {
-      return Stream.concat(request.message().exposedCredentials(), response.message().exposedCredentials());
+      return Stream.concat(request().message().exposedCredentials(), response().message().exposedCredentials());
    }
 
    /**
@@ -29,7 +42,7 @@ public record Exchange(ExchangeRequest request, ExchangeResponse response) {
     * (§11 Données, E2.17).
     */
    Stream<String> exposedQueryCredentials(CredentialQuery credentials) {
-      return request.line().target().exposedCredentials(credentials);
+      return request().line().target().exposedCredentials(credentials);
    }
 
    /**
@@ -37,10 +50,13 @@ public record Exchange(ExchangeRequest request, ExchangeResponse response) {
     * Données, E2.17).
     */
    Exchange withoutCredentials(CredentialQuery credentials) {
-      return new Exchange(
-            new ExchangeRequest(
-                  new RequestLine(request.line().method(), request.line().target().withoutCredentials(credentials)),
-                  request.message().withoutCredentials()),
-            new ExchangeResponse(response.status(), response.message().withoutCredentials()));
+      ExchangeRequest request = request();
+      return new Exchange(flow,
+            new HttpCall(
+                  new ExchangeRequest(
+                        new RequestLine(request.line().method(),
+                              request.line().target().withoutCredentials(credentials)),
+                        request.message().withoutCredentials()),
+                  new ExchangeResponse(response().status(), response().message().withoutCredentials())));
    }
 }

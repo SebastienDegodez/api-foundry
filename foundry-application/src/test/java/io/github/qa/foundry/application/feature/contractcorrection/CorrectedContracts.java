@@ -35,13 +35,13 @@ import java.util.Set;
  * infrastructure test proves the same operations and references at the same
  * lines).
  */
-final class CorrectedContracts {
-   static final ApiIdentity ORDER_API = ApiIdentity.of("Order API", "1.3");
+public final class CorrectedContracts {
+   public static final ApiIdentity ORDER_API = ApiIdentity.of("Order API", "1.3");
    static final Site POST_ORDERS = Site.operation(new OperationKey("POST /orders"));
    static final Site GET_ORDER = Site.operation(new OperationKey("GET /orders/{orderId}"));
    static final Site GET_SHIPMENTS = Site.operation(new OperationKey("GET /shipments"));
-   static final String ADRESS = "#/components/schemas/Adress";
-   static final String ADDRESS = "#/components/schemas/Address";
+   public static final String ADRESS = "#/components/schemas/Adress";
+   public static final String ADDRESS = "#/components/schemas/Address";
    static final int REFERENCE_LINE = 24;
    static final int POST_LINE = 10;
    static final int LAST_RESPONSE_LINE = 36;
@@ -53,12 +53,12 @@ final class CorrectedContracts {
    }
 
    /** The reference contract: both defects. */
-   static String withBothDefects() {
+   public static String withBothDefects() {
       return text("openapi.yaml");
    }
 
    /** The corrected version of every variant. */
-   static String corrected() {
+   public static String corrected() {
       return text("openapi.corrected.yaml");
    }
 
@@ -85,7 +85,7 @@ final class CorrectedContracts {
     * The outline of a variant: its lines shifted by {@code shift}, the reference
     * of line 24 as written, and whether {@code POST /orders} declares its 400.
     */
-   static ContractOutline outline(int shift, String written, boolean declares400) {
+   public static ContractOutline outline(int shift, String written, boolean declares400) {
       int moved = declares400 ? 2 : 0;
       List<DeclaredResponse> created = new ArrayList<>(List.of(new DeclaredResponse("201", ResponseBody.WITH_EXAMPLE)));
       if (declares400) {

@@ -1,5 +1,8 @@
 package io.github.qa.foundry.app.contract;
 
+import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
+import io.github.qa.foundry.application.contract.query.ListContractSourcesHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
 import io.github.qa.foundry.application.contract.query.OwnedAudits;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.contract.command.AuditContractsHandler;
@@ -102,7 +105,16 @@ public class AuditWiring {
     */
    @Produces
    @Singleton
-   OwnedAudits ownedAudits(ContractAudits audits, ApiOwnership ownership, TeamSetups setups) {
-      return new OwnedAudits(audits, ownership, new RetrieveDeclaredContractFilesHandler(setups));
+   OwnedAudits ownedAudits(ContractAudits audits, ApiOwnership ownership, TeamSetups setups,
+         RetrievePrimarySourceHandler primarySource) {
+      return new OwnedAudits(audits, ownership, new RetrieveDeclaredContractFilesHandler(setups), primarySource);
+   }
+
+   /** The primary and secondary source of each contract (E2.4). */
+   @Produces
+   @Singleton
+   ListContractSourcesHandler listContractSources(ListTeamContractsHandler teamContracts, ContractOutlines outlines,
+         RetrievePrimarySourceHandler primarySource, ClassifyCompatibilityHandler classify) {
+      return new ListContractSourcesHandler(teamContracts, outlines, primarySource, classify);
    }
 }

@@ -18,4 +18,13 @@ public final class RetrieveContractAuditHandler {
    public ContractAudited handle(RetrieveContractAudit query) {
       return audits.one(query.teamSpaceId(), query.contract());
    }
+
+   /**
+    * The audit of that key when its contract is the primary source of its API;
+    * {@link ContractIsSecondarySource} when it is the secondary, which Foundry
+    * never changes (E2.4).
+    */
+   public ContractAudited primary(RetrieveContractAudit query) {
+      return audits.primary(query.teamSpaceId(), query.contract());
+   }
 }

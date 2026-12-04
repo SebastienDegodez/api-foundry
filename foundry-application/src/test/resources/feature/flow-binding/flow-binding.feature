@@ -1,0 +1,99 @@
+@flow-binding
+Feature: Rattacher chaque flux à son contrat
+
+  Inès, propriétaire du contrat Order API, voit chaque flux observé rattaché au bon contrat, et la seule source primaire
+  désignée comme modifiable, afin de comparer chaque flux au bon contrat sans que la source secondaire soit jamais
+  modifiée (E2.4). Un flux, le trafic d'un service, se rattache par son service.name, sinon par le label
+  foundry.service-name de l'APIMetadata de l'API dans Microcks, sinon par une ligne de la section traffic de
+  .foundry/mappings.yaml (§14) ; jamais à l'API d'une autre équipe (§11 Isolation). La lecture du service.name dans un
+  export OTLP, la lecture des labels contre un Microcks en conteneur et la lecture de mappings.yaml sont prouvées par les
+  tests de foundry-infrastructure et de foundry-app.
+
+  Background:
+    Given API Pastry 2.0, avec « GET /pastry/{name} », et Order API 1.3, avec « GET /orders/{id} », importées dans Microcks sans dépôt, donc communes
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Le flux api-pastry est rattaché directement à API Pastry 2.0
+    When le Collector de payments-team exporte 3 lectures « GET /pastry/Eclair » du service « api-pastry »
+    Then le flux « api-pastry » est rattaché à API Pastry 2.0 par son service.name, avec 3 échanges
+    And le trafic non rattaché de payments-team est vide
+
+  @AC-01 @happy-path
+  Scenario: S2_Les appels d'un flux rattaché ne sont candidats que de son contrat
+    Given Pastry Archive 1.0, avec « GET /pastry/{name} », importée dans Microcks sans dépôt
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » du service « api-pastry »
+    Then les candidats du trafic de payments-team ne concernent que API Pastry 2.0, avec 1 candidat
+
+  @AC-02 @happy-path
+  Scenario: S3_Le label APIMetadata rattache orders-svc à Order API 1.3
+    Given le label « foundry.service-name=orders-svc » posé sur Order API 1.3 par son APIMetadata dans Microcks
+    When le Collector de payments-team exporte 2 lectures « GET /orders/C-1042 » du service « orders-svc »
+    Then le flux « orders-svc » est rattaché à Order API 1.3 par un label Microcks, avec 2 échanges
+    And Order API 1.3 annonce les correspondances « service-name:order-api » et « microcks-label:orders-svc »
+
+  @AC-02 @happy-path
+  Scenario: S4_Sans label, la ligne de mappings.yaml rattache orders-svc à Order API 1.3
+    Given le fichier .foundry/mappings.yaml de payments-team qui rattache « orders-svc » à Order API 1.3
+    When le Collector de payments-team exporte 2 lectures « GET /orders/C-1042 » du service « orders-svc »
+    Then le flux « orders-svc » est rattaché à Order API 1.3 par une correspondance de l'équipe, avec 2 échanges
+
+  @AC-02 @rules
+  Scenario: S5_Le label Microcks passe avant la ligne de mappings.yaml
+    Given le label « foundry.service-name=orders-svc » posé sur Order API 1.3 par son APIMetadata dans Microcks
+    And le fichier .foundry/mappings.yaml de payments-team qui rattache « orders-svc » à API Pastry 2.0
+    When le Collector de payments-team exporte 2 lectures « GET /orders/C-1042 » du service « orders-svc »
+    Then le flux « orders-svc » est rattaché à Order API 1.3 par un label Microcks, avec 2 échanges
+
+  @AC-02 @edge-case
+  Scenario: S6_Deux versions du même nom ne rattachent rien par le nom, la ligne de mappings.yaml choisit la version
+    Given API Pastry 1.0, avec « GET /pastry/{name} », importée dans Microcks sans dépôt
+    And le fichier .foundry/mappings.yaml de payments-team qui rattache « api-pastry » à API Pastry 1.0
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » du service « api-pastry »
+    Then le flux « api-pastry » est rattaché à API Pastry 1.0 par une correspondance de l'équipe, avec 2 échanges
+
+  @AC-03 @happy-path
+  Scenario: S7_Microcks désigné primaire, seule la copie de Microcks est corrigée
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And la configuration de payments-team qui désigne Microcks source primaire
+    And l'audit des contrats de payments-team qu'Inès lance
+    When Inès demande la correction de la copie « git:openapi.yaml »
+    Then la correction est refusée : « git:openapi.yaml » est une source secondaire, sa source primaire est « microcks:Order API-1.3.yaml »
+    And la correction de « microcks:Order API-1.3.yaml » corrige la référence mal orthographiée
+    And l'audit montre « git:openapi.yaml » secondaire et « microcks:Order API-1.3.yaml » primaire
+
+  @AC-03 @happy-path
+  Scenario: S8_La source secondaire est comparée à la primaire et jamais modifiée
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And la copie « openapi.yaml » du dépôt qui ne déclare plus « GET /orders/{orderId} »
+    And la configuration de payments-team qui désigne Microcks source primaire
+    When Inès liste les sources des contrats de payments-team
+    Then Order API 1.3 a pour source primaire « microcks:Order API-1.3.yaml » et pour source secondaire « git:openapi.yaml », qui en diffère sur 1 opération
+
+  @AC-03 @rules
+  Scenario: S9_Sans désignation, le dépôt reste la source primaire
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And l'audit des contrats de payments-team qu'Inès lance
+    When Inès demande la correction de la copie « microcks:Order API-1.3.yaml »
+    Then la correction est refusée : « microcks:Order API-1.3.yaml » est une source secondaire, sa source primaire est « git:openapi.yaml »
+    When Inès liste les sources des contrats de payments-team
+    Then Order API 1.3 a pour source primaire « git:openapi.yaml » et pour source secondaire « microcks:Order API-1.3.yaml », identique
+
+  @AC-04 @happy-path
+  Scenario: S10_Un flux sans correspondance est listé dans le trafic non rattaché avec son hôte
+    When le Collector de payments-team exporte 2 lectures « GET /points/L-7 » du service « loyalty-svc » sur l'hôte « loyalty.preprod.local »
+    Then le trafic non rattaché de payments-team liste « loyalty-svc » sur l'hôte « loyalty.preprod.local », avec 2 échanges
+    And aucun flux n'est rattaché
+
+  @isolation
+  Scenario: S11_Un flux n'est jamais rattaché à l'API d'une autre équipe
+    Given Shop API 1.0, avec « GET /baskets/{id} », importée dans Microcks depuis le dépôt shop/shop-api que l'administrateur lie à shop-team
+    And le fichier .foundry/mappings.yaml de payments-team qui rattache « shop-svc » à Shop API 1.0
+    When le Collector de payments-team exporte 1 lecture « GET /baskets/B-1 » du service « shop-api »
+    And le Collector de payments-team exporte 1 lecture « GET /baskets/B-2 » du service « shop-svc »
+    Then le trafic non rattaché de payments-team liste « shop-api » et « shop-svc »
+    And Shop API 1.0 n'est pas parmi les contrats que payments-team voit rattachés
+
+  @bounds
+  Scenario: S12_Au-delà de 100 flux non rattachés, les suivants sont seulement comptés
+    When le Collector de payments-team exporte 1 lecture « GET /points/L-7 » de chacun des services « svc-1 » à « svc-102 »
+    Then le trafic non rattaché de payments-team liste 100 flux, de « svc-1 » à « svc-100 », et en compte 2 de plus

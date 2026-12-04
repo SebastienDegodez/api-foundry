@@ -1,7 +1,5 @@
 package io.github.qa.foundry.application.design.query;
 
-import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
-import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.design.port.PathDecisionJournal;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchanges;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
@@ -37,13 +35,13 @@ public final class TrafficCandidates {
    private static final String CONTENT_TYPE = "content-type";
    private static final MediaType JSON = new MediaType("application/json");
 
-   private final TeamRestContracts contracts;
+   private final TrafficFlows flows;
    private final ListObservedExchangesHandler observedExchanges;
    private final PathDecisionJournal pathDecisions;
 
-   public TrafficCandidates(ListTeamContractsHandler teamContracts, ContractReader contractReader,
-         ListObservedExchangesHandler observedExchanges, PathDecisionJournal pathDecisions) {
-      this.contracts = new TeamRestContracts(teamContracts, contractReader);
+   public TrafficCandidates(TrafficFlows flows, ListObservedExchangesHandler observedExchanges,
+         PathDecisionJournal pathDecisions) {
+      this.flows = flows;
       this.observedExchanges = observedExchanges;
       this.pathDecisions = pathDecisions;
    }
@@ -58,7 +56,7 @@ public final class TrafficCandidates {
             .map(TrafficCandidates::call).toList());
       PathDecisions decisions = new PathDecisions(
             pathDecisions.decisions(teamSpaceId).stream().map(PathPatternDecided::decision).toList());
-      TeamRestContracts.Read read = contracts.of(teamSpaceId);
+      TeamRestContracts.Read read = flows.contracts(teamSpaceId);
       Map<ApiIdentity, ApiTrafficCandidates> byApi = new LinkedHashMap<>();
       read.contracts().stream()
             .map(contract -> new ApiTrafficCandidates(contract.contract().api(), contract.source(), contract.owner(),

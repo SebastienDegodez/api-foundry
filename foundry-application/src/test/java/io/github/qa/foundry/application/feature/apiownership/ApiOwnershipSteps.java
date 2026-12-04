@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.apiownership;
 
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.domain.teamcontext.GherkinMappings;
@@ -115,17 +117,20 @@ public class ApiOwnershipSteps {
                (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save),
                new SeededDrawSource()));
    private final ListContractAuditsHandler listAudits = new ListContractAuditsHandler(
-         new OwnedAudits(sources, ownership, new RetrieveDeclaredContractFilesHandler(sources)));
+         new OwnedAudits(sources, ownership, new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final AuditContractsHandler auditContracts = new AuditContractsHandler(
          new ListTeamContractsHandler(ownership, sources, new RetrieveDeclaredContractFilesHandler(sources),
                new RepositoryDeclaration(sources), sources, sources),
          content -> outline(outlined.get(content)),
          new TeamRulesets(new RetrieveAuditRuleChoicesHandler(teamSpace -> Optional.empty())),
          () -> java.time.Instant.parse("2026-12-03T10:00:00Z"), sources,
-         new OwnedAudits(sources, ownership, new RetrieveDeclaredContractFilesHandler(sources)));
+         new OwnedAudits(sources, ownership, new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final RetrieveContractAuditHandler retrieveAudit = new RetrieveContractAuditHandler(
          new OwnedAudits(sources, new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)),
-               new RetrieveDeclaredContractFilesHandler(sources)));
+               new RetrieveDeclaredContractFilesHandler(sources),
+               new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT)));
    private final CorrectContractHandler correctContract = new CorrectContractHandler(retrieveAudit,
          new RetrieveTeamContractHandler(ownership, sources, new RetrieveDeclaredContractFilesHandler(sources),
                new RepositoryDeclaration(sources), sources),

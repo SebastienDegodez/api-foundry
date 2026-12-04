@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.unstableandmaskedfields;
 
+import io.github.qa.foundry.application.design.query.TrafficFlows;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTrafficMappingsHandler;
+import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,11 +76,12 @@ public class UnstableAndMaskedFieldsSteps {
    private final InMemoryTeamFolder teamFolder = new InMemoryTeamFolder();
    private final WrittenExamples written = new WrittenExamples();
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
-         new TrafficCandidates(
+         new TrafficCandidates(new TrafficFlows(
                new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
                      contracts, new RetrieveDeclaredContractFilesHandler(contracts),
                      new RepositoryDeclaration(contracts), contracts, contracts),
-               contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic), new NoPathDecisions()),
+               contractReader, contracts, new RetrieveTrafficMappingsHandler(teamSpace -> TrafficMappings.none())),
+               new ListObservedExchangesHandler(traffic, traffic, traffic), new NoPathDecisions()),
          written, new SubmitProposalHandler(proposals::save), new RetrieveGenerationSettingsHandler(teamFolder),
          new SeededDrawSource());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);

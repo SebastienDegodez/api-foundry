@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.trafficdeduplication;
 
+import io.github.qa.foundry.application.design.query.TrafficFlows;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTrafficMappingsHandler;
+import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
@@ -86,10 +89,12 @@ public class TrafficDeduplicationSteps {
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final TrafficCandidates trafficCandidates = new TrafficCandidates(
-         new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
-               contracts, new RetrieveDeclaredContractFilesHandler(contracts), new RepositoryDeclaration(contracts),
-               contracts, contracts),
-         contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic), new NoPathDecisions());
+         new TrafficFlows(
+               new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
+                     contracts, new RetrieveDeclaredContractFilesHandler(contracts),
+                     new RepositoryDeclaration(contracts), contracts, contracts),
+               contractReader, contracts, new RetrieveTrafficMappingsHandler(teamSpace -> TrafficMappings.none())),
+         new ListObservedExchangesHandler(traffic, traffic, traffic), new NoPathDecisions());
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
          trafficCandidates, (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save),
          new RetrieveGenerationSettingsHandler(new InMemoryTeamFolder()), new SeededDrawSource());

@@ -1,0 +1,10 @@
+# The flows binding-team binds to an API (E2.4, PRD §14): checkout-svc reads payments, and an entry naming another
+# team's API binds nothing.
+traffic:
+  - service: checkout-svc
+    api: Payment API
+    version: "2.1"
+  - service: basket-svc
+    api: Shop API
+    version: "1.0"
+  - service: incomplete-svc

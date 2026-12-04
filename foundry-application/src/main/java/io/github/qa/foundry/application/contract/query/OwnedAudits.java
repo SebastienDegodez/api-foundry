@@ -7,6 +7,7 @@ import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFiles;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -35,11 +36,14 @@ public final class OwnedAudits {
    private final ContractAudits audits;
    private final ApiOwnership ownership;
    private final RetrieveDeclaredContractFilesHandler declared;
+   private final RetrievePrimarySourceHandler primarySource;
 
-   public OwnedAudits(ContractAudits audits, ApiOwnership ownership, RetrieveDeclaredContractFilesHandler declared) {
+   public OwnedAudits(ContractAudits audits, ApiOwnership ownership, RetrieveDeclaredContractFilesHandler declared,
+         RetrievePrimarySourceHandler primarySource) {
       this.audits = audits;
       this.ownership = ownership;
       this.declared = declared;
+      this.primarySource = primarySource;
    }
 
    /**
@@ -71,6 +75,15 @@ public final class OwnedAudits {
          throw new ContractAuditNotFound(contract);
       }
       return audited;
+   }
+
+   /**
+    * The audit of that key, as {@link #one}, when its contract is the primary
+    * source of its API (E2.4); {@link ContractIsSecondarySource}, naming the key
+    * of the primary copy, when it is the secondary.
+    */
+   public ContractAudited primary(TeamSpaceId teamSpaceId, String contract) {
+      return one(teamSpaceId, contract);
    }
 
    /**

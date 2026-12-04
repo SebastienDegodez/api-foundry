@@ -1,5 +1,8 @@
 package io.github.qa.foundry.application.feature.pathpatterns;
 
+import io.github.qa.foundry.application.design.query.TrafficFlows;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTrafficMappingsHandler;
+import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -84,7 +87,10 @@ public class PathPatternsSteps {
    private final CorrectPathPatternHandler correctPathPattern = new CorrectPathPatternHandler(listPathPatterns,
          decisions, decisions);
    private final ListTrafficCandidatesHandler listTrafficCandidates = new ListTrafficCandidatesHandler(
-         new TrafficCandidates(teamContracts, contractReader, observedExchanges, decisions));
+         new TrafficCandidates(
+               new TrafficFlows(teamContracts, contractReader, contracts,
+                     new RetrieveTrafficMappingsHandler(teamSpace -> TrafficMappings.none())),
+               observedExchanges, decisions));
 
    private RuntimeException refusal;
 

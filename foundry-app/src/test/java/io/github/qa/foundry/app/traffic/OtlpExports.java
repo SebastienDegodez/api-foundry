@@ -37,6 +37,7 @@ final class OtlpExports {
    static final String PAYMENTS_TOKEN = "fdy_5b0e9c71d4a2e83f2a";
    static final String CLAIMS_TOKEN = "fdy_c1a1m5c1a1m5c1a1m5";
    static final String AUDIT_TOKEN = "fdy_aud1taud1taud1t0rder";
+   static final String BINDING_TOKEN = "fdy_b1nd1ngb1nd1ngb1nd1ng";
    static final String PROTOBUF = "application/x-protobuf";
    private static final HttpClient CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
          .connectTimeout(Duration.ofSeconds(10)).build();
@@ -82,6 +83,37 @@ final class OtlpExports {
                   .setResource(Resource.newBuilder().addAttributes(text("service.name", "orders-svc")))
                   .addScopeSpans(scope))
             .build().toByteArray();
+   }
+
+   /**
+    * The HTTP server calls of one service, as its Collector names it, on that host
+    * when given.
+    */
+   record ServiceCalls(String service, String host, List<ServerCall> calls) {
+   }
+
+   /**
+    * An export of these services' calls: one resource per service, its
+    * {@code service.name} on the resource as OpenTelemetry SDKs set it, its host
+    * on each span ({@code server.address}) when given (E2.4).
+    */
+   static byte[] export(List<ServiceCalls> services) {
+      ExportTraceServiceRequest.Builder request = ExportTraceServiceRequest.newBuilder();
+      services.forEach(service -> {
+         ScopeSpans.Builder scope = ScopeSpans.newBuilder();
+         service.calls().forEach(call -> {
+            List<KeyValue> attributes = new java.util.ArrayList<>(attributes(call));
+            if (!service.host().isBlank()) {
+               attributes.add(text("server.address", service.host()));
+            }
+            scope.addSpans(Span.newBuilder().setName(call.method() + " " + call.path())
+                  .setKind(Span.SpanKind.SPAN_KIND_SERVER).addAllAttributes(attributes));
+         });
+         request.addResourceSpans(ResourceSpans.newBuilder()
+               .setResource(Resource.newBuilder().addAttributes(text("service.name", service.service())))
+               .addScopeSpans(scope));
+      });
+      return request.build().toByteArray();
    }
 
    private static List<KeyValue> attributes(ServerCall call) {
