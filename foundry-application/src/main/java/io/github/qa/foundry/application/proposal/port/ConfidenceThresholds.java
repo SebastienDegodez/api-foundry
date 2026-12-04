@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.proposal.port;
 
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.ConfidenceThreshold;
 import java.math.BigDecimal;
 
 /**
@@ -14,7 +15,7 @@ import java.math.BigDecimal;
 @FunctionalInterface
 public interface ConfidenceThresholds {
    /** The threshold of a team space that names none. */
-   ConfidenceThresholds UNSET = teamSpaceId -> new BigDecimal("0.80");
+   ConfidenceThresholds UNSET = teamSpaceId -> ConfidenceThreshold.unset().value();
 
    BigDecimal of(TeamSpaceId teamSpaceId);
 }
