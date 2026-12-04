@@ -29,6 +29,10 @@ final class QueryPairs {
          return;
       }
       int equals = pair.indexOf(EQUALS);
-      reader.accept(equals < 0 ? pair : pair.substring(0, equals), equals < 0 ? "" : pair.substring(equals + 1));
+      if (equals < 0) {
+         reader.accept(pair, "");
+         return;
+      }
+      reader.accept(pair.substring(0, equals), pair.substring(equals + 1));
    }
 }

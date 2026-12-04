@@ -156,6 +156,7 @@ class TrafficCoverageTest {
       assertEquals(List.of("a", "b c", "%zz", "d"), QueryNames.of("a&b+c=1&%zz&d=&a=2").names());
       assertEquals(List.of(), QueryNames.of("").names());
       assertEquals(List.of("a"), QueryNames.of("&a").names());
+      assertEquals(List.of("a"), QueryNames.of("=x&a").names());
       assertEquals(List.of("x".repeat(381) + "A"), QueryNames.of("x".repeat(381) + "%41=1").names());
    }
 
