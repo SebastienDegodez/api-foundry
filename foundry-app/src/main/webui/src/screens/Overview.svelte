@@ -8,9 +8,11 @@
   // only, from the HTTP resources; a zone whose feature
   // is not built yet shows its empty state, never an invented figure.
   import { onMount } from 'svelte';
+  import { COVERAGE, coverageRows } from '../lib/contractCoverage.js';
   import { coveragePath } from '../lib/coverage.js';
   import { builtBy, deliveries, latestEntries } from '../lib/overview.js';
   import { clockTime } from '../lib/review.js';
+  import ContractCoverage from './divergences/ContractCoverage.svelte';
   import Coverage from './overview/Coverage.svelte';
   import OperationCoverage from './overview/OperationCoverage.svelte';
 
@@ -18,6 +20,8 @@
 
   let journal = $state([]);
   let contracts = $state(null);
+  let traffic = $state(null);
+  let trafficRows = $derived(coverageRows(traffic));
   let pending = $derived(open?.pendingItems ?? 0);
   let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
@@ -46,7 +50,8 @@
   onMount(async () => {
     await Promise.all([
       api.ask('/api/decisions').then(body => { journal = body.entries; }).catch(() => { journal = []; }),
-      api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; })
+      api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; }),
+      api.ask(COVERAGE).then(body => { traffic = body; }).catch(() => { traffic = null; })
     ]);
   });
 </script>
@@ -93,19 +98,23 @@
     <div class="main">
       <section class="zone panel contract-traffic" aria-labelledby="contract-traffic-title">
         <h3 id="contract-traffic-title">{label('ui.overview.contractVsTraffic')}</h3>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{label('ui.overview.column.api')}</th>
-              <th scope="col">{label('ui.overview.column.operation')}</th>
-              <th scope="col">{label('ui.overview.column.finding')}</th>
-              <th scope="col">{label('ui.overview.column.impact')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td colspan="4" class="empty">{label('ui.overview.contractVsTraffic.none')}</td></tr>
-          </tbody>
-        </table>
+        {#if trafficRows.length > 0}
+          <ContractCoverage coverage={traffic} {label} compact />
+        {:else}
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{label('ui.overview.column.api')}</th>
+                <th scope="col">{label('ui.overview.column.operation')}</th>
+                <th scope="col">{label('ui.overview.column.finding')}</th>
+                <th scope="col">{label('ui.overview.column.impact')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="4" class="empty">{label('ui.overview.contractVsTraffic.none')}</td></tr>
+            </tbody>
+          </table>
+        {/if}
       </section>
       <OperationCoverage {label} {labels} {coverage} empty={noCoverage} />
     </div>

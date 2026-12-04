@@ -67,4 +67,12 @@ public final class ParameterSpecs {
             .or(() -> values.parameter(parameter, schema)).ifPresent(found -> resolved.put(parameter, found)));
       return new ExampleParameters(resolved);
    }
+
+   /**
+    * Whether the operation declares a parameter of that name, in its path, query
+    * or headers (E2.18).
+    */
+   boolean declares(String name) {
+      return parameters.containsKey(name);
+   }
 }

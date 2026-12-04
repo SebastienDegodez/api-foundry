@@ -4,8 +4,12 @@
   // changed (4), and the traffic no contract claims, each flow with its host
   // and the line that would bind it (5; E2.4). Foundry never writes that line
   // itself: the person adds it to her team folder, or sets the label in
-  // Microcks. Every figure comes from the HTTP resources.
+  // Microcks. Below the divergences, the coverage of each contract by its
+  // traffic, in both directions (3; E2.18). Every figure comes from the HTTP
+  // resources.
   import { onMount, tick } from 'svelte';
+  import { COVERAGE } from '../lib/contractCoverage.js';
+  import ContractCoverage from './divergences/ContractCoverage.svelte';
   import { BINDINGS, CONTRACT_SOURCES, comparisonText, mappableApis, mappingSnippet, secondarySources,
     sourceText } from '../lib/flows.js';
 
@@ -13,6 +17,7 @@
 
   let sources = $state(null);
   let bindings = $state(null);
+  let coverage = $state(null);
   let mapping = $state(null);
   let chosen = $state(0);
   let snippet = $state(null);
@@ -20,7 +25,8 @@
   let secondaries = $derived(secondarySources(sources));
 
   async function load() {
-    [sources, bindings] = await Promise.all([api.ask(CONTRACT_SOURCES), api.ask(BINDINGS)]);
+    [sources, bindings, coverage] = await Promise.all([api.ask(CONTRACT_SOURCES), api.ask(BINDINGS),
+      api.ask(COVERAGE)]);
   }
 
   async function addMapping(service) {
@@ -38,6 +44,14 @@
     <h2>{label('ui.divergences.title')}</h2>
     <p>{label('ui.divergences.intro')}</p>
   </header>
+
+  <section id="contract-coverage" class="zone card" aria-labelledby="contract-coverage-title">
+    <h3 id="contract-coverage-title">{label('ui.coverage.traffic.title')}</h3>
+    {#if coverage}<p class="intro">{label('ui.coverage.traffic.intro', coverage.windowDays)}</p>{/if}
+    <div class="scroll">
+      <ContractCoverage {coverage} {label} />
+    </div>
+  </section>
 
   <section id="secondary-sources" class="zone card" aria-labelledby="secondary-sources-title">
     <h3 id="secondary-sources-title">{label('ui.divergences.secondary')}</h3>

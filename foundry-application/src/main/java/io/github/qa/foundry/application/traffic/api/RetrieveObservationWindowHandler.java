@@ -14,6 +14,6 @@ public final class RetrieveObservationWindowHandler {
    }
 
    public ObservationWindow handle(RetrieveObservationWindow query) {
-      return new ObservationWindow(0);
+      return new ObservationWindow(settings.settingsOf(query.teamSpaceId()).retention().days());
    }
 }

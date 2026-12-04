@@ -1,0 +1,215 @@
+package io.github.qa.foundry.domain.design;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.SequencedMap;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The coverage of a contract by its calls (E2.18) over the rules and bounds the
+ * scenarios of contract-traffic-coverage.feature do not reach: a call whose
+ * reading fails, the operations and names never listed, the bounds of each
+ * list, the reading of a query.
+ */
+class TrafficCoverageTest {
+   private static final NamingOrigin CONTRACT = new NamingOrigin(NamingSource.CONTRACT, "Order API 1.3");
+   private static final SchemaSpec TEXT = new SchemaSpec(DeclaredValues.none(),
+         new SchemaStructure(SchemaType.of("string"), SchemaMembers.none()));
+
+   @Test
+   void aCallWhoseReadingFailsIsCountedAndTheOthersGoOn() {
+      Function<ObservedPath, DecidedPattern> failing = path -> {
+         if (path.segments().count() > 4) {
+            throw new PathPatternInvalid(path.value());
+         }
+         return proposed("/orders/{orderId}/history");
+      };
+
+      CoverageReport report = measure(contract("GET /orders"), failing,
+            Stream.of(bound("GET", "/orders/1/history/x", ""), bound("GET", "/orders/1/history", "")));
+
+      assertEquals(List.of("GET /orders/{orderId}/history 1 proposed"), undocumented(report));
+      assertEquals(Map.of(CoverageOmission.UNREAD_CALL, 1), report.omissions().made());
+   }
+
+   @Test
+   void anOperationOpenApiDoesNotNameOrWhosePathReadsAsAValueIsNeverListed() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed(path.value()),
+            Stream.of(bound("FETCH", "/orders/history", ""), bound("GET", "/keys/sk_live_abcdefgh", ""),
+                  bound("GET", "/notes/" + "n".repeat(129), ""), bound("GET", "/notes/" + "n".repeat(128), "")));
+
+      assertEquals(List.of("GET /notes/" + "n".repeat(128) + " 1 proposed"), undocumented(report));
+      assertEquals(Map.of(CoverageOmission.WITHHELD_OPERATION, 3), report.omissions().made());
+   }
+
+   @Test
+   void theCallsOfOneUndocumentedOperationAreCountedTogetherWithTheStatusOfItsPattern() {
+      Function<ObservedPath, DecidedPattern> confirmed = path -> new DecidedPattern(
+            PathPattern.parse("/orders/{orderId}/history", CONTRACT), PatternStatus.CONFIRMED);
+
+      CoverageReport report = measure(contract("GET /orders"), confirmed,
+            Stream.of(bound("GET", "/orders/1/history", ""), bound("get", "/orders/2/history", ""),
+                  bound("DELETE", "/orders/2/history", "")));
+
+      assertEquals(List.of("GET /orders/{orderId}/history 2 confirmed", "DELETE /orders/{orderId}/history 1 confirmed"),
+            undocumented(report));
+   }
+
+   @Test
+   void pastOneHundredOperationsNotObservedTheOthersAreCounted() {
+      List<String> operations = IntStream.range(0, 103).mapToObj(index -> "GET /items" + word(index)).toList();
+
+      CoverageReport report = measure(contract(operations.toArray(String[]::new)), path -> proposed("/"),
+            Stream.of(bound("GET", "/items" + word(0), "")));
+
+      List<OperationKey> unobserved = report.findings().operations().unobserved();
+      assertEquals(List.of(100, "GET /items" + word(1), "GET /items" + word(100)),
+            List.of(unobserved.size(), unobserved.getFirst().value(), unobserved.getLast().value()));
+      assertEquals(Map.of(CoverageOmission.UNOBSERVED, 2), report.omissions().made());
+   }
+
+   @Test
+   void exactlyOneHundredOperationsNotObservedAreAllListed() {
+      CoverageReport report = measure(
+            contract(IntStream.range(0, 100).mapToObj(index -> "GET /items" + word(index)).toArray(String[]::new)),
+            path -> proposed("/"), Stream.of());
+
+      assertEquals(100, report.findings().operations().unobserved().size());
+      assertEquals(Map.of(), report.omissions().made());
+   }
+
+   @Test
+   void pastOneHundredParametersTheirUsesAreCountedAKeptOneStillCounts() {
+      String hundred = IntStream.range(0, 60).mapToObj(index -> "a" + word(index) + "=1")
+            .reduce((first, second) -> first + "&" + second).orElseThrow();
+      String more = IntStream.range(0, 50).mapToObj(index -> "b" + word(index) + "=1")
+            .reduce((first, second) -> first + "&" + second).orElseThrow();
+
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"),
+            Stream.of(unbound("GET", "/orders", hundred), unbound("GET", "/orders", more + "&aaa=2")));
+
+      List<UndocumentedParameter> parameters = report.findings().parameters();
+      assertEquals(List.of(100, "aaa", new Presence(2, 2), "bbn"), List.of(parameters.size(),
+            parameters.getFirst().key().name(), parameters.getFirst().presence(), parameters.getLast().key().name()));
+      assertEquals(Map.of(CoverageOmission.PARAMETER, 10), report.omissions().made());
+   }
+
+   @Test
+   void aDeclaredNameIsNotListedAndANameCarriedTwiceByOneCallCountsOnce() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"),
+            Stream.of(unbound("GET", "/orders", "status=PAID&size=1&size=2&"), unbound("GET", "/orders", "")));
+
+      assertEquals(List.of("GET /orders size 1/2"), parameters(report));
+   }
+
+   @Test
+   void aCredentialATooLongNameOrANameThatReadsAsAValueIsWithheld() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"),
+            Stream.of(unbound("GET", "/orders", "API_KEY=1&" + "n".repeat(129) + "=1&" + "n".repeat(128)
+                  + "=1&2024-01-31=1&" + "x".repeat(385) + "%41=1")));
+
+      assertEquals(List.of("GET /orders " + "n".repeat(128) + " 1/1"), parameters(report));
+      assertEquals(Map.of(CoverageOmission.WITHHELD_PARAMETER, 4), report.omissions().made());
+   }
+
+   @Test
+   void anUnboundCallThatMatchesNothingIsNotThisApis() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/baskets"),
+            Stream.of(unbound("GET", "/baskets", "")));
+
+      assertEquals(List.of(), undocumented(report));
+      assertEquals(List.of(new OperationKey("GET /orders")), report.findings().operations().unobserved());
+   }
+
+   @Test
+   void aPathKeptFixedMatchesOnlyAnExactTemplate() {
+      PathDecisions decisions = new PathDecisions(List.of(new PathCorrection(
+            PathPattern.parse("/orders/{orderId}", CONTRACT), PathPattern.parse("/orders/history", CONTRACT))));
+      CoverageReport report = new TrafficCoverage(contract("GET /orders/{orderId}"),
+            new CoverageReading(new PathReading(decisions, path -> proposed("/orders/history")),
+                  new HiddenParameters(Set.of())))
+            .measure(new CoverageCalls(List.of(bound("GET", "/orders/history", ""))));
+
+      assertEquals(List.of("GET /orders/history 1 proposed"), undocumented(report));
+   }
+
+   @Test
+   void aQueryIsReadForItsFirstSixtyFourNamesTheOthersCountedValuesNeverRead() {
+      String query = IntStream.range(0, 70).mapToObj(index -> "q" + word(index) + "=v%ZZ")
+            .reduce((first, second) -> first + "&" + second).orElseThrow() + "&qaa=again&=empty&&q%20b+c";
+
+      QueryNames names = QueryNames.of(query);
+
+      assertEquals(List.of(64, "qaa", "qcl", 7),
+            List.of(names.names().size(), names.names().getFirst(), names.names().getLast(), names.unread()));
+      assertEquals(List.of("a", "b c", "%zz", "d"), QueryNames.of("a&b+c=1&%zz&d=&a=2").names());
+      assertEquals(List.of(), QueryNames.of("").names());
+   }
+
+   private static CoverageReport measure(RestContract contract, Function<ObservedPath, DecidedPattern> patterns,
+         Stream<CoverageCall> calls) {
+      return new TrafficCoverage(contract, new CoverageReading(new PathReading(new PathDecisions(List.of()), patterns),
+            new HiddenParameters(Set.of("api_key")))).measure(new CoverageCalls(calls.toList()));
+   }
+
+   private static List<String> undocumented(CoverageReport report) {
+      return report.findings().operations().undocumented().stream()
+            .map(operation -> operation.operation().operation().key() + " " + operation.calls() + " "
+                  + operation.operation().status().name().toLowerCase(java.util.Locale.ROOT))
+            .toList();
+   }
+
+   private static List<String> parameters(CoverageReport report) {
+      return report
+            .findings().parameters().stream().map(parameter -> parameter.key().operation().value() + " "
+                  + parameter.key().name() + " " + parameter.presence().present() + "/" + parameter.presence().of())
+            .toList();
+   }
+
+   private static DecidedPattern proposed(String pattern) {
+      return new DecidedPattern(PathPattern.parse(pattern, CONTRACT), PatternStatus.PROPOSED);
+   }
+
+   private static CoverageCall bound(String method, String path, String query) {
+      return new CoverageCall(call(method, path, query), CallAttachment.BOUND);
+   }
+
+   private static CoverageCall unbound(String method, String path, String query) {
+      return new CoverageCall(call(method, path, query), CallAttachment.UNBOUND);
+   }
+
+   private static ObservedCall call(String method, String path, String query) {
+      return new ObservedCall(
+            new ObservedRequest(new CallTarget(method, path), new ObservedInput(query, Optional.empty())),
+            new ObservedResponse("200", Optional.empty()));
+   }
+
+   private static RestContract contract(String... operations) {
+      List<ContractOperation> declared = new ArrayList<>();
+      for (String operation : operations) {
+         SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+         parameters.put("status", TEXT);
+         declared.add(new ContractOperation(new OperationKey(operation),
+               new OperationSpec(new RequestSpec(new ParameterSpecs(parameters), Optional.empty()),
+                     new ResponseSpecs(List.of(new ResponseSpec("200", Optional.empty()))))));
+      }
+      return new RestContract(ApiIdentity.of("Order API", "1.3"),
+            new ContractPaths(new ContractOperations(declared), new UnresolvedReferences(List.of())));
+   }
+
+   /** A word of letters only: {@code aa}, {@code ab}… */
+   private static String word(int index) {
+      return "" + (char) ('a' + index / 26) + (char) ('a' + index % 26);
+   }
+}
