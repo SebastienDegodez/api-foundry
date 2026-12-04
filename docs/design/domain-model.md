@@ -195,7 +195,6 @@ Memory (E4.2, H1) is decided by #89: no `MemoryCandidate` aggregate; the learned
 
 | Candidate | Why not | Instead |
 | --- | --- | --- |
-| `ArazzoWorkflow` | Deterministic output with construction invariants only; the repository holds the truth | Value objects built by `WorkflowComposer` (decided for Gherkin scenarios: `ScenarioWorkflow`, [design.md](../architecture/design.md)); persisted as `Proposal` review items for correlated sequences (`Example` and `ExampleSet` are decided value objects) |
 | `Exchange` | High-volume immutable fact without lifecycle | Append-only `ExchangeLog` with retention (§11, H3) |
 | `AuditReport`, `Coverage` | Computed results | Value objects and projections |
 | `AiEngine` | No business rule | Decided: the gateway `AiEngine` and its adapters ([design.md](../architecture/design.md) § Gateways) |
@@ -224,7 +223,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | --- | --- | --- | --- | --- |
 | `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
-| `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from correlated sequences; each step references an operation and examples; identifiers consistent across steps (from Gherkin scenarios decided: `ComposeScenarioWorkflows`, previewed and downloaded without a proposal, [design.md](../architecture/design.md)) | E3.1–E3.4 |
 | `DesignStateTransitions` | QA | `Proposal` | One example per state, one workflow per transition path | E3.5 |
 | `AlignExamplesWithWorkflow` | QA | `Proposal` | Consistent examples for each step of an existing Arazzo | E3.8 |
 
@@ -410,4 +408,3 @@ Only what a slice needs is built. T1 covers Test design (examples), Contract gov
 | DM-07 | Knowing when a PR is merged | E2.10, E4.2 | Without a forge signal, promotions and fixes stay "proposed" until the repository revision is read |
 | DM-08 | Order between built-in generators and plugins at rank 5 of §9 | §8, §9 | Must be deterministic (E1.7) |
 | DM-10 | Refuse a flow labelled production | H5, principle 6 | Guard in the OTLP ACL, before `ExchangeLog` |
-| DM-11 | Journey correlation: trace id or business identifier | H9, E3.4 | Conditions `ComposeWorkflows` from traffic |
