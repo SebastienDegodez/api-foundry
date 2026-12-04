@@ -155,6 +155,17 @@ class TrafficCoverageTest {
             List.of(names.names().size(), names.names().getFirst(), names.names().getLast(), names.unread()));
       assertEquals(List.of("a", "b c", "%zz", "d"), QueryNames.of("a&b+c=1&%zz&d=&a=2").names());
       assertEquals(List.of(), QueryNames.of("").names());
+      assertEquals(List.of("a"), QueryNames.of("&a").names());
+      assertEquals(List.of("x".repeat(381) + "A"), QueryNames.of("x".repeat(381) + "%41=1").names());
+   }
+
+   @Test
+   void anUndocumentedOperationWhoseParameterNameIsTooLongIsNeverListed() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/orders/{" + "n".repeat(128) + "}"),
+            Stream.of(bound("GET", "/orders/1", "")));
+
+      assertEquals(List.of(), undocumented(report));
+      assertEquals(Map.of(CoverageOmission.WITHHELD_OPERATION, 1), report.omissions().made());
    }
 
    private static CoverageReport measure(RestContract contract, Function<ObservedPath, DecidedPattern> patterns,

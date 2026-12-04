@@ -60,6 +60,15 @@ Feature: Mesurer la couverture du contrat par le trafic
     When le Collector de payments-team exporte 1 appel « GET /orders » dont la requête porte 80 noms différents du service « order-api »
     Then la couverture de Order API 1.3 liste 64 paramètres non documentés et compte 16 noms non lus
 
+  @AC-01 @rules
+  Scenario: S10_Une API présente dans le dépôt et dans Microcks est mesurée une fois, sa copie du dépôt d'abord, et le trafic d'une autre API ne compte jamais pour elle
+    Given la copie « openapi.yaml » de Order API 1.3 dans le dépôt payments/order-api de payments-team, où « GET /orders » déclare aussi le paramètre « size »
+    And Payment API 2.1, commune, importée dans Microcks avec « GET /payments »
+    When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « size=1&page=2 » du service « payment-api »
+    Then la couverture de payments-team mesure Order API 1.3 une seule fois, depuis le dépôt
+    And la couverture de Order API 1.3 affiche « GET /orders » non observée depuis 7 jours, sans alerte
+    And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
+
   @isolation
   Scenario: S9_L'API d'une autre équipe n'est jamais mesurée, et le trafic d'un espace n'est jamais lu par un autre
     Given Shop API 1.0, avec « GET /baskets/{basketId} », importée dans Microcks depuis le dépôt shop/shop-api, lié par l'administrateur à shop-team

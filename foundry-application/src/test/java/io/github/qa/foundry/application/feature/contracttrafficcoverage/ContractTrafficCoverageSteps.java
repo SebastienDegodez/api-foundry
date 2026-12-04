@@ -36,6 +36,12 @@ import io.github.qa.foundry.domain.contract.OperationOutlines;
 import io.github.qa.foundry.domain.contract.OutlineBody;
 import io.github.qa.foundry.domain.contract.PropertyNames;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.teamcontext.TeamSetup;
+import io.github.qa.foundry.domain.teamcontext.DeliveryPlan;
+import io.github.qa.foundry.domain.teamcontext.DeliveryChannel;
+import io.github.qa.foundry.domain.teamcontext.ContractSource;
+import io.github.qa.foundry.domain.shared.ContractFilePattern;
+import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryName;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -65,6 +71,7 @@ public class ContractTrafficCoverageSteps {
    private static final TeamSpaceId PAYMENTS_TEAM = new TeamSpaceId("payments-team");
    private static final Duration NOW = Duration.ZERO;
    private static final String GET = "GET";
+   private static final String FILE = "openapi.yaml";
 
    private final CorrectionSources sources = new CorrectionSources();
    private final InMemoryContractReader contractReader = new InMemoryContractReader();
@@ -98,6 +105,29 @@ public class ContractTrafficCoverageSteps {
       importApi(api, Map.of("GET /baskets/{basketId}", List.of("basketId")));
       sources.importFrom(api, new RepositoryName(Forge.GITHUB, "shop/shop-api"));
       sources.bind(new TeamSpaceId("shop-team"), new RepositoryScope(Forge.GITHUB, "shop/*"));
+   }
+
+   @Given("^la copie « openapi\\.yaml » de Order API 1\\.3 dans le dépôt payments/order-api de payments-team, où « GET /orders » déclare aussi le paramètre « size »$")
+   public void orderApiInTheRepository() {
+      ApiIdentity api = ApiIdentity.of("Order API", "1.3");
+      RepositoryName repository = new RepositoryName(Forge.GITHUB, "payments/order-api");
+      sources.importFrom(api, repository);
+      sources.setUp(PAYMENTS_TEAM, new TeamSetup(new ContractSource(repository, new ContractFilePattern(FILE)),
+            new DeliveryPlan(DeliveryChannel.named("zip"), Optional.empty())));
+      sources.bind(PAYMENTS_TEAM, new RepositoryScope(Forge.GITHUB, "payments/*"));
+      sources.allow(PAYMENTS_TEAM, repository);
+      sources.commit(ContractLocation.of(Forge.GITHUB, repository.value(), "main", FILE), "dépôt " + api.displayName(),
+            outline(api));
+      Map<String, List<String>> operations = new LinkedHashMap<>();
+      operations.put("GET /orders", List.of("status", "size"));
+      operations.put("GET /orders/{orderId}", List.of("orderId"));
+      operations.put("DELETE /orders/{orderId}", List.of("orderId"));
+      contractReader.prepare(FILE, CoverageContracts.contract(api, operations));
+   }
+
+   @Given("^Payment API 2\\.1, commune, importée dans Microcks avec « GET /payments »$")
+   public void paymentApiInMicrocks() {
+      importApi(ApiIdentity.of("Payment API", "2.1"), Map.of("GET /payments", List.of()));
    }
 
    @Given("^le Collector de payments-team qui a exporté il y a (\\d+) jours (\\d+) appels « (\\w+) ([^»]+) » du service « ([^»]+) »$")
@@ -199,6 +229,12 @@ public class ContractTrafficCoverageSteps {
             List.of(api.parameters().size(), api.omitted()));
    }
 
+   @Then("^la couverture de payments-team mesure Order API 1\\.3 une seule fois, depuis le dépôt$")
+   public void orderApiIsMeasuredOnceFromItsRepository() {
+      assertEquals(List.of("git"), measure(PAYMENTS_TEAM).apis().stream()
+            .filter(api -> api.apiName().equals("Order API")).map(ApiCoverage::source).toList());
+   }
+
    @Then("^la couverture de payments-team ne mesure pas Shop API 1\\.0$")
    public void shopApiIsNotMeasured() {
       ContractCoverage measured = measure(PAYMENTS_TEAM);
@@ -244,9 +280,12 @@ public class ContractTrafficCoverageSteps {
 
    private void importApi(ApiIdentity api, Map<String, List<String>> operations) {
       String artifact = api.name().value() + "-" + api.version().value() + ".yaml";
-      sources.importApi(api, artifact, "contrat " + api.displayName(),
-            new ContractOutline(api, new OutlineBody(new OperationOutlines(List.of()),
-                  new ContractTerms(new ContractReferences(List.of(), Set.of()), new PropertyNames(List.of())))));
+      sources.importApi(api, artifact, "contrat " + api.displayName(), outline(api));
       contractReader.prepare(artifact, CoverageContracts.contract(api, operations));
+   }
+
+   private static ContractOutline outline(ApiIdentity api) {
+      return new ContractOutline(api, new OutlineBody(new OperationOutlines(List.of()),
+            new ContractTerms(new ContractReferences(List.of(), Set.of()), new PropertyNames(List.of()))));
    }
 }

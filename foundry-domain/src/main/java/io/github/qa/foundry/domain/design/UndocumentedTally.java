@@ -9,8 +9,8 @@ import java.util.SequencedMap;
  * document, by method and decided pattern in the order their first call
  * arrived, each with its calls; at most {@value #ROWS}, the calls of the others
  * counted. An operation whose method OpenAPI does not name, or whose pattern
- * holds a fixed segment longer than {@value #LONGEST_SEGMENT} characters or
- * that reads as a value ({@link ValueLikeName}), is never kept: its calls are
+ * holds a segment longer than {@value #LONGEST_SEGMENT} characters or that
+ * reads as a value ({@link ValueLikeName}), is never kept: its calls are
  * counted withheld (§11 Données).
  */
 final class UndocumentedTally {
@@ -35,8 +35,7 @@ final class UndocumentedTally {
    }
 
    private static boolean withheld(TrafficOperation operation) {
-      return !operation.described() || operation.pattern().segments().stream()
-            .filter(segment -> segment.named().isEmpty()).map(PatternSegment::text)
+      return !operation.described() || operation.pattern().segments().stream().map(PatternSegment::text)
             .anyMatch(text -> text.length() > LONGEST_SEGMENT || ValueLikeName.reads(text));
    }
 

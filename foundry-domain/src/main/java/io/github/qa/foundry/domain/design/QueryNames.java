@@ -25,17 +25,22 @@ record QueryNames(List<String> names, int unread) {
       SequencedSet<String> names = new LinkedHashSet<>();
       int unread = 0;
       int start = 0;
-      while (start <= query.length()) {
-         int end = end(query, start);
-         unread += unread(name(query.substring(start, end)), names);
-         start = end + 1;
+      while (start >= 0) {
+         int end = query.indexOf(PAIRS, start);
+         unread += unread(name(pair(query, start, end)), names);
+         start = next(end);
       }
       return new QueryNames(List.copyOf(names), unread);
    }
 
-   private static int end(String query, int start) {
-      int end = query.indexOf(PAIRS, start);
-      return end < 0 ? query.length() : end;
+   /** The pair from start to the next separator, or to the end of the query. */
+   private static String pair(String query, int start, int end) {
+      return end < 0 ? query.substring(start) : query.substring(start, end);
+   }
+
+   /** Where the pair after it starts, none past the last. */
+   private static int next(int end) {
+      return end < 0 ? end : end + 1;
    }
 
    private static String name(String pair) {
