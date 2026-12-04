@@ -23,6 +23,7 @@ import java.util.stream.Stream;
  */
 final class DesignedExamples {
    private static final ExampleLabel LABEL = ExampleLabel.of(Technique.ARAZZO);
+   private static final String REQUEST_PATH = "$request.path.";
 
    private final DesignInputs inputs;
    private final List<Example> examples = new ArrayList<>();
@@ -43,41 +44,75 @@ final class DesignedExamples {
          return given(operation, earlier.get(), requirements);
       }
       Optional<ContractOperation> found = inputs.contract().operation(operation.key());
-      Optional<NamedExample> trial = found
-            .flatMap(contract -> design(contract, name, requirements, inputs.resolution().renewed()))
-            .map(DesignedScalars::of);
-      if (trial.isEmpty()) {
+      ValueResolution trial = inputs.resolution().trial();
+      Optional<Example> designed = found
+            .flatMap(contract -> identified(contract, unique(operation, name), requirements, trial));
+      if (designed.isEmpty()) {
          return new FlaggedStep(StepFlag.NO_EXAMPLE, operation.key().value());
       }
-      Optional<String> refused = requirements.refusedBy(trial.get());
+      NamedExample scalars = DesignedScalars.of(designed.get());
+      Optional<String> refused = requirements.refusedBy(scalars);
       if (refused.isPresent()) {
          return new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, refused.get());
       }
-      if (!requirements.heldBy(trial.get()) || dispatchedElsewhere(operation, trial.get(), operation.examples())) {
+      if (!requirements.heldBy(scalars) || dispatchedElsewhere(operation, scalars)) {
          return new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, operation.key().value());
       }
-      Optional<Example> designed = found
-            .flatMap(contract -> design(contract, unique(operation, name), requirements, inputs.resolution()));
-      NamedExample scalars = designed.map(DesignedScalars::of).orElse(trial.get());
-      if (designed.isEmpty() || !requirements.heldBy(scalars) || dispatchedElsewhere(operation, scalars,
-            Stream.concat(operation.examples().stream(), earlier(operation).map(DesignedScalars::of)).toList())) {
-         return new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, operation.key().value());
-      }
+      inputs.resolution().adopt(trial);
       examples.add(designed.get());
       return given(operation, scalars, requirements);
    }
 
    /**
-    * Whether Microcks would serve another of these examples for the same request:
-    * one takes the same value at each path parameter it dispatches on (PRD §5).
-    * The examples a trial design is held against are the contract's; the example
-    * kept is held against those designed earlier too.
+    * The path parameter values the named examples of each operation take, taken
+    * before any design: a new example draws another ({@code ORD-0-2}) rather than
+    * one Microcks would serve for a named example (PRD §5).
     */
-   private static boolean dispatchedElsewhere(WorkflowOperation operation, NamedExample designed,
-         List<NamedExample> others) {
+   void reserve(WorkflowOperations operations) {
+      operations.operations()
+            .forEach(operation -> inputs.contract().operation(operation.key())
+                  .ifPresent(contract -> operation.parameters().stream()
+                        .filter(declared -> declared.place() == ParameterPlace.PATH)
+                        .forEach(declared -> contract.specification().request().parameters().schema(declared.name())
+                              .ifPresent(schema -> operation.examples().stream()
+                                    .flatMap(example -> Optional
+                                          .ofNullable(example.scalars().parameters().get(declared.name())).stream())
+                                    .forEach(value -> inputs.resolution()
+                                          .take(new ValueField(operation.key(), ValuePath.parameter(declared.name()),
+                                                declared.name(), schema, Optional.empty()),
+                                                ScenarioCell.json(schema, value)))))));
+   }
+
+   /**
+    * The design; when the operation's path ends with an identifier no requirement
+    * sets ({@code GET /orders/{orderId}}), designed again with the value it drew
+    * set, so that the body's {@code id} answers the resource the request names.
+    */
+   private static Optional<Example> identified(ContractOperation operation, String name, StepRequirements requirements,
+         ValueResolution trial) {
+      Optional<Example> first = design(operation, name, requirements, trial.trial());
+      Optional<PropagatedValue> drawn = PropagatedValues.identifierOf(operation.operation())
+            .filter(parameter -> requirements.values().stream().noneMatch(value -> value.parameter().equals(parameter)))
+            .flatMap(parameter -> first.map(DesignedScalars::of)
+                  .flatMap(example -> Optional.ofNullable(example.scalars().parameters().get(parameter)))
+                  .map(value -> new PropagatedValue(parameter, new PropagatedSource(REQUEST_PATH + parameter, value))));
+      if (drawn.isEmpty()) {
+         return design(operation, name, requirements, trial);
+      }
+      return design(operation, name, requirements.with(drawn.get()), trial);
+   }
+
+   /**
+    * Whether Microcks would serve another example for the same request: one of the
+    * operation, named in the contract or designed earlier, takes the same value at
+    * each path parameter it dispatches on (PRD §5).
+    */
+   private boolean dispatchedElsewhere(WorkflowOperation operation, NamedExample designed) {
       List<String> keys = operation.parameters().stream().filter(declared -> declared.place() == ParameterPlace.PATH)
             .map(DeclaredParameter::name).toList();
-      return !keys.isEmpty() && others.stream().anyMatch(other -> keys.stream().allMatch(
+      Stream<NamedExample> others = Stream.concat(operation.examples().stream(),
+            earlier(operation).map(DesignedScalars::of));
+      return !keys.isEmpty() && others.anyMatch(other -> keys.stream().allMatch(
             key -> Objects.equals(other.scalars().parameters().get(key), designed.scalars().parameters().get(key))));
    }
 
@@ -90,9 +125,8 @@ final class DesignedExamples {
    }
 
    /**
-    * The nominal exchange with the requirements set. A trial is designed with a
-    * renewed resolution, so that a design that is not kept takes no path value
-    * from the ones kept.
+    * The nominal exchange with the requirements set, designed with a trial
+    * resolution: the path values it takes are kept only with the example.
     */
    private static Optional<Example> design(ContractOperation operation, String name, StepRequirements requirements,
          ValueResolution resolution) {

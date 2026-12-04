@@ -31,7 +31,7 @@ final class WorkflowCompletion {
    private final StepSources sources;
    private final CompletionLog log = new CompletionLog();
 
-   WorkflowCompletion(WorkflowOperations operations, DesignedExamples designed) {
+   WorkflowCompletion(SourcedOperations operations, DesignedExamples designed) {
       this.sources = new StepSources(operations, designed);
    }
 
@@ -49,9 +49,9 @@ final class WorkflowCompletion {
    }
 
    private StepOutcome outcome(String workflowId, WrittenStep step) {
-      Optional<WorkflowOperation> found = step.call().operation().in(sources.operations());
+      Optional<WorkflowOperation> found = sources.operations().named(step.call().operation());
       if (found.isEmpty()) {
-         return new FlaggedStep(StepFlag.NO_OPERATION, step.call().operation().detail());
+         return new FlaggedStep(StepFlag.NO_OPERATION, sources.operations().detail(step.call().operation()));
       }
       WorkflowOperation operation = found.get();
       if (operation.success().isEmpty()) {
@@ -125,7 +125,7 @@ final class WorkflowCompletion {
    }
 
    /** The operations of the contract and the examples designed in the request. */
-   private record StepSources(WorkflowOperations operations, DesignedExamples designed) {
+   private record StepSources(SourcedOperations operations, DesignedExamples designed) {
    }
 
    /**

@@ -38,6 +38,7 @@ class ArazzoExampleDesignerTest {
    private static final String GET_ORDER = "GET /orders/{orderId}";
    private static final String FROM_CREATE = "$steps.create.outputs.orderId";
    private static final String PAID = "$response.body#/status == 'PAID'";
+   private static final WrittenSource ORDER_API = new WrittenSource("order-api", "../order-api-2.0.yaml");
 
    private final ArazzoExampleDesigner designer = new ArazzoExampleDesigner();
 
@@ -241,7 +242,7 @@ class ArazzoExampleDesignerTest {
    }
 
    @Test
-   void aNewExampleMicrocksWouldServeAtTheSamePathAsAnAcceptedOneFlagsTheStep() {
+   void aNewExampleDrawsAPathValueNoAcceptedExampleTakesAndItsBodyIdAnswersIt() {
       WorkflowContract contract = contract(creation(),
             read(List.of(example("lue", Map.of("orderId", "ORD-0"), Map.of("/id", "ORD-0", "/status", "CREATED")))));
 
@@ -251,8 +252,74 @@ class ArazzoExampleDesignerTest {
                         new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
                               exchange(Map.of("orderId", "$inputs.orderId"), Map.of(), List.of(PAID))))));
 
-      assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(completed, 0));
-      assertEquals(List.of(), completed.designed().stream().toList());
+      NamedExample designed = given(completed, 0).chosen().example();
+      assertEquals(Map.of("orderId", "ORD-0-2"), designed.scalars().parameters());
+      assertEquals(List.of("ORD-0-2", "PAID"),
+            List.of(designed.scalars().body().get("/id"), designed.scalars().body().get("/status")));
+   }
+
+   @Test
+   void theContractStandsForTheSourceDescriptionWhoseStepsItResolvesMost() {
+      WrittenWorkflow workflow = workflow("w", step("create", "$sourceDescriptions.orders.createOrder"),
+            step("read", "$sourceDescriptions.orders.getOrder"),
+            step("pay", "$sourceDescriptions.payments.createOrder"),
+            new WrittenStep("path",
+                  new WrittenCall(
+                        new WrittenOperation(Optional.empty(),
+                              Optional.of("{$sourceDescriptions.payments.url}#/paths/~1refunds/post")),
+                        exchange(Map.of(), Map.of(), List.of()))));
+
+      CompletedWorkflows completed = designer
+            .complete(
+                  new WrittenWorkflows(List.of(workflow),
+                        List.of(new WrittenSource("payments", "../payments.yaml"),
+                              new WrittenSource("orders", "../o.yaml"))),
+                  new ArazzoContract(orders(), rest()), RESOLUTION);
+
+      assertEquals(new OperationKey(CREATE_ORDER), given(completed, 0).chosen().operation().key());
+      assertEquals(new OperationKey(GET_ORDER), given(completed, 1).chosen().operation().key());
+      assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, "payments.createOrder"), outcome(completed, 2));
+      assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, "payments"), outcome(completed, 3));
+   }
+
+   @Test
+   void onEqualStepsTheSourceWhoseUrlNamesTheContractFileWins() {
+      List<WrittenSource> sources = List.of(new WrittenSource("other", "https://example.com/other.yaml"),
+            new WrittenSource("orders", "https://example.com/api/order-api-2.0.yaml?raw=1"));
+      WrittenWorkflow workflow = workflow("w", step("a", "$sourceDescriptions.other.createOrder"),
+            step("b", "$sourceDescriptions.orders.createOrder"));
+
+      CompletedWorkflows completed = designer.complete(new WrittenWorkflows(List.of(workflow), sources),
+            new ArazzoContract(orders(), rest()), RESOLUTION);
+
+      assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, "other.createOrder"), outcome(completed, 0));
+      assertInstanceOf(GivenExample.class, outcome(completed, 1));
+      assertEquals(Optional.empty(), ArazzoSources.contractOf(new WrittenWorkflows(List.of(),
+            List.of(new WrittenSource("x", "a.yaml"), new WrittenSource("y", "b.yaml"))), orders()));
+      assertEquals(Optional.of("orders"),
+            ArazzoSources.contractOf(new WrittenWorkflows(List.of(), sources.subList(1, 2)), orders()));
+   }
+
+   @Test
+   void aNumericCriterionIsHeldByTheSameNumberHoweverWritten() {
+      WorkflowContract contract = contract(creation(), read(List.of(
+            example("lue", Map.of("orderId", "ORD-1"), Map.of("/id", "ORD-1", "/status", "PAID", "/total", "42.5")))));
+
+      CompletedWorkflows completed = complete(contract, workflow("w", step("create", "createOrder"),
+            new WrittenStep("read", read("$response.body#/total == '42.50'"))));
+
+      assertEquals(List.of("lue", ExampleReuse.REUSED),
+            List.of(given(completed, 1).chosen().example().name(), given(completed, 1).provenance().reuse()));
+   }
+
+   @Test
+   void onlyAParameterNamedAsAnIdentifierEndsThePathOfTheResource() {
+      assertEquals(
+            List.of(Optional.of("orderId"), Optional.of("order_id"), Optional.of("order-id"), Optional.empty(),
+                  Optional.empty(), Optional.empty()),
+            List.of("GET /orders/{orderId}", "GET /orders/{order_id}", "GET /orders/{order-id}", "GET /orders/{paid}",
+                  "GET /grid/{grid}", "POST /orders/{orderId}/payments").stream()
+                  .map(key -> PropagatedValues.identifierOf(new OperationKey(key))).toList());
    }
 
    @Test
@@ -304,8 +371,8 @@ class ArazzoExampleDesignerTest {
    }
 
    private CompletedWorkflows complete(WorkflowContract contract, WrittenWorkflow... workflows) {
-      return designer.complete(new WrittenWorkflows(List.of(workflows)), new ArazzoContract(contract, rest()),
-            RESOLUTION);
+      return designer.complete(new WrittenWorkflows(List.of(workflows), List.of(ORDER_API)),
+            new ArazzoContract(contract, rest()), RESOLUTION);
    }
 
    private static WorkflowContract orders() {

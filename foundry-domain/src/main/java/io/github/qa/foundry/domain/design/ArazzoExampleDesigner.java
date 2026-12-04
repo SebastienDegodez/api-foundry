@@ -7,15 +7,21 @@ package io.github.qa.foundry.domain.design;
  * propagate to it and the values its criteria ask (reused, never duplicated),
  * else a new example of the technique {@code arazzo} with them set, or flagged
  * when none can be. The workflows share the examples designed: one operation,
- * the same values, one example. Pure and deterministic.
+ * the same values, one example. Of the source descriptions the document
+ * declares, the contract stands for one ({@link ArazzoSources}). Pure and
+ * deterministic.
  */
 public final class ArazzoExampleDesigner {
    static final int MOST_WORKFLOWS = 20;
 
    public CompletedWorkflows complete(WrittenWorkflows written, ArazzoContract contract, ValueResolution resolution) {
       DesignedExamples designed = new DesignedExamples(contract.rest(), resolution.renewed());
-      return new CompletedWorkflows(written.workflows().stream().limit(MOST_WORKFLOWS)
-            .map(workflow -> new WorkflowCompletion(contract.workflow().operations(), designed).complete(workflow))
-            .toList(), designed.examples());
+      designed.reserve(contract.workflow().operations());
+      SourcedOperations operations = new SourcedOperations(contract.workflow().operations(),
+            ArazzoSources.contractOf(written, contract.workflow()));
+      return new CompletedWorkflows(
+            written.workflows().stream().limit(MOST_WORKFLOWS)
+                  .map(workflow -> new WorkflowCompletion(operations, designed).complete(workflow)).toList(),
+            designed.examples());
    }
 }

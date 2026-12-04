@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.design.port.ArazzoNotReadable;
 import io.github.qa.foundry.domain.design.ArazzoDocument;
+import io.github.qa.foundry.domain.design.WrittenSource;
 import io.github.qa.foundry.domain.design.WrittenStep;
 import io.github.qa.foundry.domain.design.WrittenWorkflows;
 import java.io.IOException;
@@ -63,7 +64,7 @@ class JacksonArazzoReaderTest {
    }
 
    @Test
-   void aStepOnAnotherSourceDescriptionNamesNoOperationAndALiteralNumberIsRead() {
+   void readsTheSourceDescriptionsAndEachOperationAsWrittenAndALiteralNumber() {
       String content = valid("../order-api-1.3.yaml", """
               - stepId: pay
                 operationId: $sourceDescriptions.payments-api.payOrder
@@ -82,9 +83,14 @@ class JacksonArazzoReaderTest {
                 type: openapi
             """);
 
-      List<WrittenStep> steps = reader.read(document(content)).workflows().getFirst().steps();
+      WrittenWorkflows read = reader.read(document(content));
+      List<WrittenStep> steps = read.workflows().getFirst().steps();
 
-      assertEquals(List.of(Optional.empty(), Optional.empty()),
+      assertEquals(List.of(new WrittenSource("order-api", "../order-api-1.3.yaml"),
+            new WrittenSource("payments-api", "../payments-api.yaml")), read.sources());
+      assertEquals(
+            List.of(Optional.of("$sourceDescriptions.payments-api.payOrder"),
+                  Optional.of("{$sourceDescriptions.payments-api.url}#/paths/~1payments/post")),
             List.of(steps.get(0).call().operation().identifier(), steps.get(1).call().operation().path()));
       assertEquals(Optional.of("$sourceDescriptions.order-api.getOrder"), steps.get(2).call().operation().identifier());
       assertEquals(Map.of("page", "3"), steps.get(2).call().exchange().parameters());

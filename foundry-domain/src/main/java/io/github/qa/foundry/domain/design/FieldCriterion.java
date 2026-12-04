@@ -12,4 +12,9 @@ public record FieldCriterion(String field, String value) {
    String pointer() {
       return "/" + field;
    }
+
+   /** Whether the text answers the value: equal, or the same number. */
+   boolean answeredBy(String answered) {
+      return ScalarText.same(value, answered);
+   }
 }

@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import io.github.qa.foundry.domain.shared.OperationKey;
 
 /**
  * The values a step of an existing Arazzo sets on its example (E3.8): the
@@ -18,6 +21,7 @@ import java.util.SequencedMap;
 final class PropagatedValues implements ValueSource {
    private static final String ORIGIN = "arazzo ";
    private static final String IDENTIFIER = "id";
+   private static final Pattern LAST_PARAMETER = Pattern.compile("/\\{([A-Za-z0-9]+(?:Id|ID|_id|-id|_ID|-ID))}$");
 
    private final SequencedMap<String, PropagatedSource> sources;
 
@@ -50,11 +54,20 @@ final class PropagatedValues implements ValueSource {
     * takes: the resource answered is the one the request names.
     */
    private Optional<Map.Entry<String, PropagatedSource>> identifier(ValueField field) {
-      String operation = field.operation().value();
       if (!field.path().equals(ValuePath.responseBody().property(IDENTIFIER))) {
          return Optional.empty();
       }
-      return sources.entrySet().stream().filter(source -> operation.endsWith("/{" + source.getKey() + "}"))
-            .filter(source -> ValueField.normalized(source.getKey()).endsWith(IDENTIFIER)).findFirst();
+      return identifierOf(field.operation()).flatMap(
+            parameter -> sources.entrySet().stream().filter(source -> source.getKey().equals(parameter)).findFirst());
+   }
+
+   /**
+    * The identifier the operation's path ends with: a parameter named as an
+    * identifier ({@code orderId}, {@code order_id}, {@code order-id}), not
+    * {@code {paid}} nor {@code {grid}}.
+    */
+   static Optional<String> identifierOf(OperationKey operation) {
+      Matcher last = LAST_PARAMETER.matcher(operation.value());
+      return Optional.of(last).filter(Matcher::find).map(found -> found.group(1));
    }
 }

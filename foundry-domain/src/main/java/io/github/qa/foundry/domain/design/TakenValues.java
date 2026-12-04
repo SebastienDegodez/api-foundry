@@ -10,6 +10,13 @@ import java.util.Set;
 final class TakenValues {
    private final Set<ExampleValue> values = new HashSet<>();
 
+   /** The same values, taken apart from these from now on. */
+   TakenValues copy() {
+      TakenValues copied = new TakenValues();
+      copied.values.addAll(values);
+      return copied;
+   }
+
    /** Takes the value; whether no example had taken it yet. */
    boolean take(ExampleValue value) {
       return values.add(value);

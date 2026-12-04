@@ -16,16 +16,22 @@ record StepRequirements(List<PropagatedValue> values, List<FieldCriterion> crite
       criteria = List.copyOf(criteria);
    }
 
+   /** The same requirements and one more value. */
+   StepRequirements with(PropagatedValue value) {
+      return new StepRequirements(
+            java.util.stream.Stream.concat(values.stream(), java.util.stream.Stream.of(value)).toList(), criteria);
+   }
+
    /** Whether the example's parameters hold every propagated value. */
    boolean propagatedTo(NamedExample example) {
       return values.stream()
-            .allMatch(value -> value.value().equals(example.scalars().parameters().get(value.parameter())));
+            .allMatch(value -> ScalarText.same(value.value(), example.scalars().parameters().get(value.parameter())));
    }
 
    /** Whether the example holds every propagated value and every criterion. */
    boolean heldBy(NamedExample example) {
       return propagatedTo(example) && criteria.stream()
-            .allMatch(criterion -> criterion.value().equals(example.scalars().body().get(criterion.pointer())));
+            .allMatch(criterion -> criterion.answeredBy(example.scalars().body().get(criterion.pointer())));
    }
 
    /**
@@ -34,7 +40,7 @@ record StepRequirements(List<PropagatedValue> values, List<FieldCriterion> crite
     */
    Optional<String> refusedBy(NamedExample example) {
       return criteria.stream().filter(criterion -> example.scalars().body().containsKey(criterion.pointer()))
-            .filter(criterion -> !criterion.value().equals(example.scalars().body().get(criterion.pointer())))
+            .filter(criterion -> !criterion.answeredBy(example.scalars().body().get(criterion.pointer())))
             .map(FieldCriterion::field).findFirst();
    }
 

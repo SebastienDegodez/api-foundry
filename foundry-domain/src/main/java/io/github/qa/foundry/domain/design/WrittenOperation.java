@@ -4,6 +4,9 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * How a written step names its operation (E3.8): its {@code operationId}
@@ -11,11 +14,14 @@ import java.util.Set;
  * or its {@code operationPath}
  * ({@code {$sourceDescriptions.order-api.url}#/paths/~1orders/post}); none for
  * a step that calls a workflow. The source description it names is never
- * fetched: the contract given is the only one read.
+ * fetched: the contract given is the only one read, and a step qualified by
+ * another source description names none of its operations
+ * ({@link ArazzoSources}).
  */
 public record WrittenOperation(Optional<String> identifier, Optional<String> path) {
    private static final String QUALIFIED = "$sourceDescriptions.";
    private static final String PATHS = "#/paths/";
+   private static final Pattern SOURCE = Pattern.compile("^\\{?\\$sourceDescriptions\\.([^.}]+)\\.");
    private static final Set<String> METHODS = Set.of("get", "put", "post", "delete", "options", "head", "patch",
          "trace");
 
@@ -28,11 +34,24 @@ public record WrittenOperation(Optional<String> identifier, Optional<String> pat
    }
 
    /**
-    * What a flag names: its {@code operationId} when it is a plain name, else
-    * nothing.
+    * The source description it is qualified by: {@code order-api} of
+    * {@code $sourceDescriptions.order-api.createOrder} or of
+    * {@code {$sourceDescriptions.order-api.url}#/paths/~1orders/post}.
     */
-   String detail() {
-      return identifier.map(WrittenOperation::unqualified).filter(StepGrounding::plain).orElse("");
+   Optional<String> source() {
+      return Stream.concat(identifier.stream(), path.stream()).map(SOURCE::matcher).filter(Matcher::find)
+            .map(found -> found.group(1)).findFirst();
+   }
+
+   /**
+    * What a flag names: its {@code operationId} when it is a plain name, else
+    * nothing; prefixed by its source description when it is not the contract's
+    * ({@code payments-api.payOrder}).
+    */
+   String detail(Optional<String> contract) {
+      String operation = identifier.map(WrittenOperation::unqualified).filter(StepGrounding::plain).orElse("");
+      return source().filter(StepGrounding::plain).filter(named -> contract.filter(named::equals).isEmpty())
+            .map(named -> operation.isEmpty() ? named : named + "." + operation).orElse(operation);
    }
 
    private static String unqualified(String identifier) {
