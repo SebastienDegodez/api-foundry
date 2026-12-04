@@ -10,7 +10,9 @@ import io.github.qa.foundry.domain.shared.AlgorithmRef;
  * ({@code memory customers.yaml}), the versioned algorithm that generated it
  * ({@code generators.format v1}, E1.12), or the technique that set it on the
  * field it varies ({@code technique boundary.values v1}, E1.2), or the AI that
- * filled a gap ({@code ai copilot-cli gpt-4.1}, E4.5).
+ * filled a gap ({@code ai copilot-cli gpt-4.1}, E4.5), naming the skill it
+ * applied ({@code ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2},
+ * E4.1).
  */
 public record ValueOrigin(ValueRank rank, String source) {
    private static final ValueOrigin CONTRACT = new ValueOrigin(ValueRank.CONTRACT, "contract");
@@ -60,6 +62,15 @@ public record ValueOrigin(ValueRank rank, String source) {
     */
    public static ValueOrigin suggestedBy(AiProvider provider, String model) {
       return new ValueOrigin(ValueRank.AI, "ai " + provider.identifier() + " " + model);
+   }
+
+   /**
+    * A value the AI of rank 6 proposed for a gap by applying a skill of the
+    * company or of the team: {@code ai <provider> <model> skill <citation>}, the
+    * citation {@code <name>@<commit>} (E4.1, §11 Audit).
+    */
+   public static ValueOrigin suggestedBy(AiProvider provider, String model, String skill) {
+      return new ValueOrigin(ValueRank.AI, suggestedBy(provider, model).source() + " skill " + skill);
    }
 
    /** A value a deterministic generator of rank 5 produced. */

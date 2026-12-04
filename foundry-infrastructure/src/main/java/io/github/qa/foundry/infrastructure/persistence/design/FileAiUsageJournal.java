@@ -42,16 +42,16 @@ import java.util.function.Consumer;
  * file beyond {@value #LARGEST_FILE} bytes first makes it
  * {@code ai-calls.previous.jsonl}, dropping the one before, so a team space
  * keeps at most twice that; a call's input is cut at {@value #LONGEST_INPUT}
- * characters, its model and skill at {@value #LONGEST_NAME}. Read under a
- * shared lock, a line at a time and handed over at once, so that reading holds
- * no more than one call: a previous file last written before the time asked is
- * not opened, and a line kept before it is not parsed; a line it cannot read is
- * skipped with a warning. Within this process, each team space's journal is
- * written or read by one thread at a time, other team spaces never waiting. A
- * call that cannot be appended, or a journal that cannot be read, is logged and
- * answered false, never an error. A team space reads only its own files; the
- * team spaces with a journal are the folders of the directory named as a team
- * space, at most {@value #SPACES}.
+ * characters, its model at {@value #LONGEST_NAME} and its skill at
+ * {@value #LONGEST_SKILL}. Read under a shared lock, a line at a time and
+ * handed over at once, so that reading holds no more than one call: a previous
+ * file last written before the time asked is not opened, and a line kept before
+ * it is not parsed; a line it cannot read is skipped with a warning. Within
+ * this process, each team space's journal is written or read by one thread at a
+ * time, other team spaces never waiting. A call that cannot be appended, or a
+ * journal that cannot be read, is logged and answered false, never an error. A
+ * team space reads only its own files; the team spaces with a journal are the
+ * folders of the directory named as a team space, at most {@value #SPACES}.
  */
 public final class FileAiUsageJournal implements AiUsageJournal {
    static final String FILE = "ai-calls.jsonl";
@@ -59,6 +59,8 @@ public final class FileAiUsageJournal implements AiUsageJournal {
    static final long LARGEST_FILE = 4L * 1024 * 1024;
    static final int LONGEST_INPUT = 2000;
    static final int LONGEST_NAME = 64;
+   /** The skills sent with a call, {@code <name>@<commit>} each (E4.1). */
+   static final int LONGEST_SKILL = 512;
    static final int SPACES = 1000;
    private static final System.Logger LOG = System.getLogger(FileAiUsageJournal.class.getName());
    private static final byte[] NEW_LINE = {'\n'};
@@ -219,13 +221,13 @@ public final class FileAiUsageJournal implements AiUsageJournal {
    record Line(String at, String provider, String model, String skill, String input, int accepted, int asked) {
       static Line of(Instant at, AiCalled call) {
          return new Line(at.toString(), call.provider().identifier(), cut(call.model(), LONGEST_NAME),
-               cut(call.skill(), LONGEST_NAME), cut(call.input(), LONGEST_INPUT), call.score().accepted(),
+               cut(call.skill(), LONGEST_SKILL), cut(call.input(), LONGEST_INPUT), call.score().accepted(),
                call.score().asked());
       }
 
       AiCallEntry entry(TeamSpaceId teamSpaceId) {
          return new AiCallEntry(teamSpaceId, Instant.parse(at),
-               new AiCalled(new AiProvider(provider), cut(model, LONGEST_NAME), cut(skill, LONGEST_NAME),
+               new AiCalled(new AiProvider(provider), cut(model, LONGEST_NAME), cut(skill, LONGEST_SKILL),
                      cut(input, LONGEST_INPUT), new AiScore(accepted, asked)));
       }
 

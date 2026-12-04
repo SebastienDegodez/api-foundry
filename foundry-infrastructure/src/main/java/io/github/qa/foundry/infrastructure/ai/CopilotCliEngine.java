@@ -53,7 +53,9 @@ import java.util.stream.Stream;
  * a process that cannot start or an output without one JSON object. A number of
  * the answer whose scale or precision goes beyond {@value #LONGEST_NUMBER} is
  * no answer. The prompt holds the gaps only (operation, path, field name and
- * schema), never a value; neither the prompt nor the output is logged.
+ * schema), never a value, and the skills of the company and of the team as
+ * instructions (E4.1): they never add an argument, a tool or a setting, the
+ * argument list above being fixed; neither the prompt nor the output is logged.
  */
 public final class CopilotCliEngine implements AiEngine {
    static final AiProvider PROVIDER = new AiProvider("copilot-cli");
@@ -141,9 +143,10 @@ public final class CopilotCliEngine implements AiEngine {
          runs.release();
       }
       try {
-         return folder.flatMap(empty -> output(executable, empty, prompt(question.fields())))
+         return folder.flatMap(empty -> output(executable, empty, AiPrompt.of(question)))
                .flatMap(AiAnswerText::jsonObject)
-               .map(answer -> new AiAnswer(settings.model(), AiAnswerText.values(answer, question.fields().size())));
+               .map(answer -> new AiAnswer(settings.model(), AiAnswerText.values(answer, question.fields().size()),
+                     AiAnswerText.skills(answer, question.fields().size())));
       } finally {
          folder.ifPresent(CopilotCliEngine::delete);
       }

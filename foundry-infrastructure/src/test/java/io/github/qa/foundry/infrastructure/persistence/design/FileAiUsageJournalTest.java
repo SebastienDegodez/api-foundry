@@ -76,12 +76,12 @@ class FileAiUsageJournalTest {
    void cutsTheInputModelAndSkillToTheirBound() {
       FileAiUsageJournal journal = journal();
 
-      journal.record(PAYMENTS, new AiCalled(new AiProvider("openai"), "m".repeat(100), "s".repeat(100),
+      journal.record(PAYMENTS, new AiCalled(new AiProvider("openai"), "m".repeat(100), "s".repeat(600),
             "i".repeat(3000), new AiScore(0, 1)));
 
       AiCalled kept = calls(journal, PAYMENTS).get(0).call();
       assertEquals(FileAiUsageJournal.LONGEST_NAME, kept.model().length());
-      assertEquals(FileAiUsageJournal.LONGEST_NAME, kept.skill().length());
+      assertEquals(FileAiUsageJournal.LONGEST_SKILL, kept.skill().length());
       assertEquals(FileAiUsageJournal.LONGEST_INPUT, kept.input().length());
    }
 
