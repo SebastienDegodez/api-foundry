@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiGenerated, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
+import { aiGenerated, automaticAcceptance, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -120,5 +120,19 @@ describe('the Review screen', () => {
 
     expect(confidenceOf({ values: [], confidence })).toBe(confidence);
     expect(confidenceOf({ values: [] })).toEqual({ score: null, belowThreshold: false, shares: [] });
+  });
+});
+
+describe('the team rule of automatic acceptance (zone 1)', () => {
+  it('is on from the threshold, paused while the threshold is not valid, off otherwise', () => {
+    expect(automaticAcceptance({ automaticAcceptance: true, thresholdInvalid: false })).toBe('on');
+    expect(automaticAcceptance({ automaticAcceptance: true, thresholdInvalid: true })).toBe('paused');
+    expect(automaticAcceptance({ automaticAcceptance: false, thresholdInvalid: false })).toBe('off');
+    expect(automaticAcceptance(null)).toBe('off');
+  });
+
+  it('counts an example the team rule accepted as accepted', () => {
+    expect(tally([{ decision: 'automatically_accepted' }, { decision: 'accepted' }, { decision: 'pending' }]))
+      .toEqual({ accepted: 2, rejected: 0, pending: 1 });
   });
 });

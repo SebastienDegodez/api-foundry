@@ -1,0 +1,6 @@
+seed: 4211
+prLanguage: en
+# Confidence threshold of the team (E4.3, E5.3): a review item scored below it is marked.
+confidenceThreshold: 0.90
+# The team lets Foundry accept on its own the examples at or above the threshold (E4.3, E1.13).
+autoAccept: true

@@ -20,7 +20,7 @@ timeline
 
 ## Rules
 
-- **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13).
+- **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13), except by the team's explicit rule, whose acceptances are journaled with the author `team rule` ([automatic acceptance](../automatic-acceptance/README.md), E4.3).
 - **When.** The time of a decision comes from the `DecisionClock` gateway, read by the handler: the domain reads no clock.
 - **What is journaled.** One entry per decision taken through `AcceptItem`, `RejectItem` or `CorrectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`, `CorrectedValueNotTraced`, `CorrectedPathNotWritable`) changes nothing and appends nothing.
 - **One journal whatever the entry point.** A decision taken from the Review screen or from `foundry review` of the CLI is the same entry: same item, decision, reason and reviewer (E5.4).
@@ -37,7 +37,7 @@ Trigger: a person reviewing a proposal accepts, rejects or corrects one of its i
 | Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer` |
 | Trigger | Command | `RejectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Reason: DecisionReason` |
 | Trigger | Command | `CorrectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Correction: Correction` |
-| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: VerdictKind, one of Accepted \| Rejected \| Corrected`, `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
+| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: VerdictKind, one of Accepted \| Rejected \| Corrected \| AutomaticallyAccepted \| AcceptanceCancelled`, `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
 | Outcome | Read Model | `DecisionHistory` | see [Read the journal](#read-the-journal) |
 
 Observed: `DecisionHistory.Entries[]` with its `Reviewer`, `Item`, `Decision`, `Reason` and `DecidedAt`.

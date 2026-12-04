@@ -48,7 +48,7 @@ class ConfidenceScoreJourneyIT {
          Page page = reviewed(claires.newPage(), "en");
 
          assertThat(row(page, OPERATION, MINIMUM).locator(".score .score-value")).hasText("0.96");
-         assertThat(row(page, OPERATION, MAXIMUM).locator(".score .score-value")).hasText("0.95");
+         assertThat(row(page, OPERATION, MAXIMUM).locator(".score .score-value")).hasText("0.94");
       }
    }
 

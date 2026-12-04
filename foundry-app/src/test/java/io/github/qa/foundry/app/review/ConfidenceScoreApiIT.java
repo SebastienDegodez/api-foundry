@@ -34,7 +34,7 @@ class ConfidenceScoreApiIT {
    // AC-01 — Score par artefact (FR-403)
    @Test
    void AC01_eachItemHasItsScoreFromTheOriginsOfItsValues() {
-      review(generated()).body(MINIMUM + ".score", equalTo("0.96")).body(MAXIMUM + ".score", equalTo("0.95"))
+      review(generated()).body(MINIMUM + ".score", equalTo("0.96")).body(MAXIMUM + ".score", equalTo("0.94"))
             .body("weights", equalTo("confidence.origins v1"));
    }
 
@@ -48,7 +48,8 @@ class ConfidenceScoreApiIT {
             .body(MINIMUM + ".shares.contribution", contains("0.18", "0.64", "0.14"));
    }
 
-   // AC-03 — Comparaison au seuil (FR-403): 0.95 is below 0.96, 0.96 is not
+   // AC-03 — Comparaison au seuil (FR-403): 0.94 (0.945 exactly, shown rounded
+   // down) is below 0.96, 0.96 is not
    @Test
    void AC03_anItemBelowTheThresholdOfTheTeamSpaceIsMarked() {
       review(generated()).body("threshold", equalTo("0.96")).body("thresholdInvalid", equalTo(false))

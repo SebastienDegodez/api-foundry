@@ -60,6 +60,9 @@ final class ReviewCommand implements Runnable {
       JsonNode proposal = instance(options).proposal(options.proposal);
       output.println(messages.text("review.heading", proposal.path("proposalId").asText(),
             proposal.path("apiName").asText(), proposal.path("apiVersion").asText()));
+      if (proposal.path("thresholdInvalid").asBoolean()) {
+         output.println(messages.text("review.thresholdInvalid", proposal.path("threshold").asText()));
+      }
       List<JsonNode> items = items(proposal);
       for (int index = 0; index < items.size(); index++) {
          output.println(line(index + 1, items.get(index)));
@@ -200,8 +203,8 @@ final class ReviewCommand implements Runnable {
    }
 
    private String summary(List<JsonNode> items) {
-      return messages.text("review.summary", count(items, "accepted"), count(items, "rejected"),
-            count(items, "pending"));
+      return messages.text("review.summary", count(items, "accepted") + count(items, "automatically_accepted"),
+            count(items, "rejected"), count(items, "pending"));
    }
 
    private static long count(List<JsonNode> items, String decision) {

@@ -99,9 +99,12 @@ export function corrected(item) {
   return item.values.some(value => value.kind === 'reviewer');
 }
 
+// An item accepted by a person or by the team rule (E4.3).
+const ACCEPTED = ['accepted', 'automatically_accepted'];
+
 export function tally(items) {
   return {
-    accepted: items.filter(item => item.decision === 'accepted').length,
+    accepted: items.filter(item => ACCEPTED.includes(item.decision)).length,
     rejected: items.filter(item => item.decision === 'rejected').length,
     pending: items.filter(item => item.decision === 'pending').length
   };
@@ -115,6 +118,15 @@ export function valuesByOrigin(item) {
     kind,
     fields: [...new Set(item.values.filter(value => value.kind === kind).map(value => fieldOf(value.path)))]
   }));
+}
+
+// Zone 1: the team's rule of automatic acceptance (E4.3): on from its
+// threshold, paused while the threshold is not valid, off otherwise.
+export function automaticAcceptance(proposal) {
+  if (!proposal?.automaticAcceptance) {
+    return 'off';
+  }
+  return proposal.thresholdInvalid ? 'paused' : 'on';
 }
 
 // The time of a decision as the review shows it: hours and minutes on a

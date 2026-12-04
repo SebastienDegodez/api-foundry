@@ -24,3 +24,9 @@ export function deliveries(entries) {
 export function latestEntries(entries, count = 4) {
   return entries.slice(0, count);
 }
+
+// Zone 9: how many examples the team's rule accepted on its own (E4.3), as the
+// journal keeps them.
+export function automaticallyAccepted(entries) {
+  return entries.filter(entry => entry.decision === 'automatically_accepted').length;
+}

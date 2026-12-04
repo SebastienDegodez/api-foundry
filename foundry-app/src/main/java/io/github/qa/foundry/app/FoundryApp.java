@@ -1,6 +1,13 @@
 package io.github.qa.foundry.app;
 
 import io.github.qa.foundry.infrastructure.microcks.ImporterRepositories;
+import io.github.qa.foundry.application.proposal.command.AcceptAutomaticallyHandler;
+import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptanceHandler;
+import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
+import io.github.qa.foundry.application.proposal.port.TeamAcceptanceRules;
+import io.github.qa.foundry.application.teamcontext.api.AutomaticAcceptanceSetting;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAutomaticAcceptance;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAutomaticAcceptanceHandler;
 import io.github.qa.foundry.application.design.command.ProposeImportedApiExamplesHandler;
 import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
@@ -442,10 +449,44 @@ public class FoundryApp {
       return new RetrieveImportedContractHandler(microcks);
    }
 
+   /**
+    * A submission followed by the team's explicit rule of automatic acceptance
+    * (E4.3): deny by default, journaled, only when the checks of E1.10 find
+    * nothing.
+    */
    @Produces
    @Singleton
-   SubmitProposalHandler submitProposal(UnitOfWork unitOfWork) {
-      return new SubmitProposalHandler(unitOfWork);
+   SubmitProposalHandler submitProposal(UnitOfWork unitOfWork, AcceptAutomaticallyHandler acceptAutomatically) {
+      return new SubmitProposalHandler(unitOfWork, acceptAutomatically::handle);
+   }
+
+   @Produces
+   @Singleton
+   AcceptAutomaticallyHandler acceptAutomatically(ProposalRepository proposals, UnitOfWork unitOfWork,
+         DecisionJournal journal, DecisionClock clock, DeliveryGate gate, TeamAcceptanceRules rules) {
+      return new AcceptAutomaticallyHandler(proposals, unitOfWork, journal, clock, gate, rules);
+   }
+
+   @Produces
+   @Singleton
+   CancelAutomaticAcceptanceHandler cancelAutomaticAcceptance(ProposalRepository proposals, UnitOfWork unitOfWork,
+         DecisionJournal journal, DecisionClock clock, RejectionFilter rejectionFilter) {
+      return new CancelAutomaticAcceptanceHandler(proposals, unitOfWork, journal, clock, rejectionFilter);
+   }
+
+   /**
+    * Whether each team space allows automatic acceptance, and its threshold, as
+    * Team context reads them from its {@code config.yaml} (E4.3): deny by default.
+    */
+   @Produces
+   @Singleton
+   TeamAcceptanceRules teamAcceptanceRules(TeamFolderFiles files) {
+      RetrieveAutomaticAcceptanceHandler settings = new RetrieveAutomaticAcceptanceHandler(files);
+      return teamSpace -> {
+         AutomaticAcceptanceSetting setting = settings.handle(new RetrieveAutomaticAcceptance(teamSpace));
+         return new AcceptanceSetting(setting.allowed(),
+               new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()));
+      };
    }
 
    @Produces
@@ -572,8 +613,8 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   RetrieveProposalHandler retrieveProposal(ProposalRepository proposals, TeamFolderFiles files) {
-      return new RetrieveProposalHandler(proposals, confidenceThresholds(files));
+   RetrieveProposalHandler retrieveProposal(ProposalRepository proposals, TeamAcceptanceRules rules) {
+      return RetrieveProposalHandler.withAcceptance(proposals, rules);
    }
 
    /**
