@@ -598,7 +598,7 @@
     font-size: 0.8em;
     color: var(--muted);
   }
-  .refused-heading {
+  .card .refused-heading {
     font-size: 0.75em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
