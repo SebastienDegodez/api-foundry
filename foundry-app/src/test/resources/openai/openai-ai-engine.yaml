@@ -1,0 +1,96 @@
+openapi: 3.0.3
+info:
+  title: OpenAI-compatible AI engine
+  version: 1.0.0
+  description: >-
+    The OpenAI-compatible endpoint Foundry asks as an AI engine, simulated by Microcks in the tests of foundry-app
+    (PRD §11 Tests): no provider is ever called.  The request's model picks the answer (JSON_BODY
+    dispatcher): gpt-4o-mini fills the first gap with 12.50; quota-model answers 429; failing-model answers 500;
+    huge-model answers a number of a billion digits; prose-model answers prose without JSON.
+paths:
+  /chat/completions:
+    post:
+      operationId: createChatCompletion
+      summary: Create a chat completion
+      x-microcks-operation:
+        dispatcher: JSON_BODY
+        dispatcherRules: |-
+          {"exp": "/model", "operator": "equals", "cases": {"gpt-4o-mini": "fills", "quota-model": "quota", "failing-model": "failure", "huge-model": "huge", "prose-model": "prose", "default": "fills"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, messages]
+              properties:
+                model:
+                  type: string
+                messages:
+                  type: array
+                  items:
+                    type: object
+            examples:
+              fills:
+                value: {model: gpt-4o-mini, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+              quota:
+                value: {model: quota-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+              failure:
+                value: {model: failing-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+              huge:
+                value: {model: huge-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+              prose:
+                value: {model: prose-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+      responses:
+        "200":
+          description: The completion
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                fills:
+                  value:
+                    id: chatcmpl-1
+                    object: chat.completion
+                    model: gpt-4o-mini
+                    choices:
+                      - index: 0
+                        message: {role: assistant, content: '{"1": 12.50}'}
+                        finish_reason: stop
+                huge:
+                  value:
+                    id: chatcmpl-2
+                    object: chat.completion
+                    model: huge-model
+                    choices:
+                      - index: 0
+                        message: {role: assistant, content: '{"1": 1e999999999}'}
+                        finish_reason: stop
+                prose:
+                  value:
+                    id: chatcmpl-3
+                    object: chat.completion
+                    model: prose-model
+                    choices:
+                      - index: 0
+                        message: {role: assistant, content: I would rather not answer.}
+                        finish_reason: stop
+        "429":
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                quota:
+                  value: {error: {message: quota dépassé, type: insufficient_quota}}
+        "500":
+          description: Provider failure
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                failure:
+                  value: {error: {message: internal error, type: server_error}}

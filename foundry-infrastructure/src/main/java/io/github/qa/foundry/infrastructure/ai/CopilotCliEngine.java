@@ -10,7 +10,9 @@ import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.port.AiQuestion;
 import io.github.qa.foundry.application.design.port.AskedField;
 import io.github.qa.foundry.application.design.port.EnabledEngine;
+import io.github.qa.foundry.application.design.port.EngineConnection;
 import io.github.qa.foundry.domain.shared.AiProvider;
+import io.github.qa.foundry.domain.shared.EnabledSpaces;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.File;
@@ -69,6 +71,8 @@ public final class CopilotCliEngine implements AiEngine {
    static final Set<String> PASSED_ENVIRONMENT = Set.of("PATH", "HOME", "COPILOT_GITHUB_TOKEN", "GH_TOKEN",
          "COPILOT_HOME", "COPILOT_GH_HOST", "GH_HOST", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy",
          "http_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS");
+   /** Where its token comes from, as the administrator reads it. */
+   static final String TOKEN = "COPILOT_GITHUB_TOKEN";
    private static final Duration WATCH = Duration.ofMillis(20);
    private static final Pattern MODEL = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}");
    private static final Logger LOG = Logger.getLogger(CopilotCliEngine.class.getName());
@@ -103,10 +107,19 @@ public final class CopilotCliEngine implements AiEngine {
     */
    public CopilotCliEngine(Path command, String model, Duration timeout, int concurrentRuns,
          Map<String, String> environment) {
+      this(command, model, timeout, concurrentRuns, environment, EnabledSpaces.every());
+   }
+
+   /**
+    * The same engine, serving only the team spaces the administrator enabled it
+    * for (E4.5).
+    */
+   public CopilotCliEngine(Path command, String model, Duration timeout, int concurrentRuns,
+         Map<String, String> environment, EnabledSpaces spaces) {
       this.environment = passed(environment);
       this.command = Optional.ofNullable(command).filter(path -> model != null && MODEL.matcher(model).matches())
             .flatMap(path -> executable(path, this.environment));
-      this.settings = new Settings(Optional.ofNullable(model).orElse(""), timeout);
+      this.settings = new Settings(Optional.ofNullable(model).orElse(""), timeout, spaces);
       int bounded = Math.max(1, concurrentRuns);
       this.runs = new Semaphore(bounded);
       this.readers = Executors.newFixedThreadPool(bounded, task -> {
@@ -118,7 +131,8 @@ public final class CopilotCliEngine implements AiEngine {
 
    @Override
    public List<EnabledEngine> enabled() {
-      return command.map(path -> List.of(new EnabledEngine(PROVIDER, settings.model()))).orElse(List.of());
+      return command.map(path -> List.of(new EnabledEngine(PROVIDER, settings.model(), settings.spaces(),
+            new EngineConnection(path.toString(), TOKEN)))).orElse(List.of());
    }
 
    @Override
@@ -354,7 +368,9 @@ public final class CopilotCliEngine implements AiEngine {
       }
    }
 
-   /** The model it names and how long one run may take. */
-   private record Settings(String model, Duration timeout) {
+   /**
+    * The model it names, how long one run may take and the team spaces it serves.
+    */
+   private record Settings(String model, Duration timeout, EnabledSpaces spaces) {
    }
 }

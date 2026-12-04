@@ -3,6 +3,7 @@ package io.github.qa.foundry.application.design.command;
 import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.port.AiQuestion;
 import io.github.qa.foundry.application.design.port.AskedField;
+import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoice;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.domain.design.ExampleDesign;
@@ -27,10 +28,12 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 final class AiGapFilling {
    private final RetrieveAiChoiceHandler retrieveChoice;
    private final AiEngine engine;
+   private final AiUsageJournal journal;
 
-   AiGapFilling(RetrieveAiChoiceHandler retrieveChoice, AiEngine engine) {
+   AiGapFilling(RetrieveAiChoiceHandler retrieveChoice, AiEngine engine, AiUsageJournal journal) {
       this.retrieveChoice = retrieveChoice;
       this.engine = engine;
+      this.journal = journal;
    }
 
    ExampleDesign design(TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract,
