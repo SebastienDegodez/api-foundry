@@ -23,17 +23,18 @@ export function buildForm(contract, features) {
   return form;
 }
 
-// The same uploads, the scenario and the digest of the document previewed:
-// Foundry builds again and gives the file only if it is still that document.
-export function fileForm(contract, features, scenario, digest) {
+// The same uploads, the workflow's id (two scenarios may share a reference,
+// never an id) and the digest of the document previewed: Foundry builds again
+// and gives the file only if it is still that document.
+export function fileForm(contract, features, workflowId, digest) {
   const form = buildForm(contract, features);
-  form.append('scenario', scenario);
+  form.append('workflow', workflowId);
   form.append('previewed', digest);
   return form;
 }
 
 export function delivery(preview, workflow) {
-  return (preview?.deliveries ?? []).find(candidate => candidate.scenario === workflow?.scenario) ?? null;
+  return (preview?.deliveries ?? []).find(candidate => candidate.workflowId === workflow?.workflowId) ?? null;
 }
 
 // « Structure validated by Foundry » only when the check arazzo-1.1 passed.
@@ -49,11 +50,13 @@ function status(preview, workflow) {
   return delivery(preview, workflow)?.checks?.deliverable ? 'valid' : 'blocked';
 }
 
-// Zone 2, Documents: one row per scenario, built or not.
+// Zone 2, Documents: one row per scenario, built or not, keyed by its
+// workflow's id.
 export function documentRows(label, preview) {
   return (preview?.workflows?.workflows ?? []).map(workflow => {
     const state = status(preview, workflow);
     return {
+      workflowId: workflow.workflowId,
       scenario: workflow.scenario,
       name: workflow.name,
       builtFrom: label('ui.workflows.builtFrom', workflow.feature),

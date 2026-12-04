@@ -14,7 +14,11 @@ public record ScenarioWorkflowsPreview(ScenarioWorkflows workflows, List<Workflo
       deliveries = List.copyOf(deliveries);
    }
 
-   /** The delivery of one built workflow, by its scenario's reference. */
-   public record WorkflowDeliveryView(String scenario, String file, String digest, DeliveryVerdict checks) {
+   /**
+    * The delivery of one built workflow, by its id (unique in the request) and its
+    * scenario's reference.
+    */
+   public record WorkflowDeliveryView(String scenario, String workflowId, String file, String digest,
+         DeliveryVerdict checks) {
    }
 }

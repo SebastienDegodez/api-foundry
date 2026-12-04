@@ -180,6 +180,24 @@ class WorkflowComposerTest {
    }
 
    @Test
+   void aCapturedValueThatNamesNoEnumeratedFieldIsCountedNotWritten() {
+      StepPatterns patterns = patterns(Map.of("Claire crée une commande pour {client}", "POST /orders",
+            "Claire relit la commande au statut {status} en {devise}", "GET /orders/{orderId}", "Claire consulte {x}",
+            "GET /inconnue"));
+
+      ComposedWorkflows composed = compose(
+            List.of(scenario("Payer une commande", "Claire crée une commande pour <client>",
+                  "Claire relit la commande au statut PAID en EUR", "Claire consulte tout")),
+            patterns, orderApi());
+
+      assertEquals(List.of(new WorkflowOmission("capture", 2)), composed.omissions().omissions());
+      List<GroundedStep> steps = grounded(composed.workflows().getFirst());
+      assertEquals(
+            List.of(List.of("$statusCode == 201"), List.of("$statusCode == 200", "$response.body#/status == 'PAID'")),
+            steps.stream().map(step -> step.wiring().criteria().conditions()).toList());
+   }
+
+   @Test
    void theDocumentWritesTheWorkflowWithItsSourceStepsCriteriaInputsAndOutputs() {
       ScenarioWorkflow workflow = single(compose(List
             .of(scenario("Payer une commande", "Claire crée une commande", "Claire relit la commande au statut PAID")),

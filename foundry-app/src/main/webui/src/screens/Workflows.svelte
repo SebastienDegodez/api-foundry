@@ -22,7 +22,7 @@
   let chosen = $state('');
   let previewed = $state(false);
   let documents = $derived(documentRows(label, preview));
-  let workflow = $derived((preview?.workflows?.workflows ?? []).find(shown => shown.scenario === chosen) ?? null);
+  let workflow = $derived((preview?.workflows?.workflows ?? []).find(shown => shown.workflowId === chosen) ?? null);
   let steps = $derived(stepRows(label, workflow));
   let shippable = $derived(delivery(preview, workflow));
   let checks = $derived(checkRows(label, shippable?.checks));
@@ -36,7 +36,7 @@
   async function build() {
     try {
       preview = await api.form(SCENARIO_WORKFLOWS, buildForm(contract, features));
-      chosen = preview.workflows.workflows[0]?.scenario ?? '';
+      chosen = preview.workflows.workflows[0]?.workflowId ?? '';
       previewed = false;
       building = false;
       onClear();
@@ -45,14 +45,14 @@
     }
   }
 
-  function choose(scenario) {
-    chosen = scenario;
+  function choose(workflowId) {
+    chosen = workflowId;
     previewed = false;
   }
 
   async function download() {
     try {
-      await save(SCENARIO_WORKFLOW_FILE, fileForm(contract, features, workflow.scenario, shippable.digest));
+      await save(SCENARIO_WORKFLOW_FILE, fileForm(contract, features, workflow.workflowId, shippable.digest));
       onClear();
     } catch (error) {
       onRefusal(error.message);
@@ -106,10 +106,11 @@
               </tr>
             </thead>
             <tbody>
-              {#each documents as document (document.scenario)}
-                <tr data-scenario={document.scenario} aria-selected={document.scenario === chosen}>
+              {#each documents as document (document.workflowId)}
+                <tr data-scenario={document.scenario} data-workflow={document.workflowId}
+                  aria-selected={document.workflowId === chosen}>
                   <td>
-                    <button type="button" class="document" onclick={() => choose(document.scenario)}>
+                    <button type="button" class="document" onclick={() => choose(document.workflowId)}>
                       <span class="badge">ARAZZO</span> <span class="name">{document.name}</span>
                     </button>
                     {#if document.scenario === chosen}<span class="selected">{label('ui.workflows.selected')}</span>{/if}

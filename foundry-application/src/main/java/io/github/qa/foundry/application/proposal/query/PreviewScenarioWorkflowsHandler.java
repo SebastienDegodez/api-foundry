@@ -32,7 +32,7 @@ public final class PreviewScenarioWorkflowsHandler {
    }
 
    private WorkflowDeliveryView delivery(ScenarioWorkflowView workflow, PreviewScenarioWorkflows query) {
-      return new WorkflowDeliveryView(workflow.scenario(), workflow.file(),
+      return new WorkflowDeliveryView(workflow.scenario(), workflow.workflowId(), workflow.file(),
             ContractCorrections.digest(workflow.document()),
             DeliveryVerdict.of(checks.check(new WorkflowDelivery(workflow, query.contract()).candidate())));
    }

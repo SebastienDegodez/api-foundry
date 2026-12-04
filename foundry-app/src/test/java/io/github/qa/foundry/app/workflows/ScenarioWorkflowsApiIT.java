@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -33,7 +34,8 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * at the use-case level in foundry-application (scenario-workflows.feature).
  * {@code POST /api/workflows/scenarios}, multipart {@code contract},
  * {@code features} and {@code featurePaths}; {@code POST
- * /api/workflows/scenarios/file} adds {@code scenario} and {@code previewed}.
+ * /api/workflows/scenarios/file} adds {@code workflow} (the workflow's id) and
+ * {@code previewed}.
  */
 @QuarkusTest
 @TestSecurity(user = "claire", roles = "journeys-team")
@@ -80,11 +82,62 @@ class ScenarioWorkflowsApiIT {
       download("0".repeat(64)).then().statusCode(409).body("reason", equalTo("ScenarioWorkflowOutdated"));
 
       JsonPath answer = build(upload()).then().statusCode(200).extract().jsonPath();
-      String digest = answer.getString("deliveries.find { it.scenario == '" + PAY + "' }.digest");
+      String digest = answer.getString("deliveries.find { it.workflowId == 'payer-une-commande' }.digest");
       String content = download(digest).then().statusCode(200)
             .header("Content-Disposition", equalTo("attachment; filename=\"payer-une-commande.arazzo.yaml\"")).extract()
             .asString();
       assertEquals(answer.getString(PAY_WORKFLOW + ".document"), content);
+   }
+
+   // S10_Les pas du contexte (Background) du fichier ouvrent chaque workflow,
+   // avant ceux du scénario — AC-02; S11_Deux scénarios de même nom donnent deux
+   // workflows, chacun téléchargé par son identifiant — AC-01. The real Gherkin
+   // reader runs the feature's background, then the rule's, before each
+   // scenario's own steps; a file that is not UTF-8 is counted, not an error.
+   @Test
+   void S10_S11_backgroundStepsOpenEachWorkflowAndTwinScenariosAreDownloadedByTheirIds() {
+      String feature = """
+            Feature: Parcours de commande
+
+              Background:
+                Given Claire crée une commande
+
+              Rule: Paiement
+                Background:
+                  Given Claire paie la commande
+
+                Scenario: Relire le paiement
+                  When Claire relit le paiement
+
+                Scenario: Relire le paiement
+                  When Claire relit la commande au statut PAID
+                  And Claire relit le paiement
+            """;
+      Supplier<RequestSpecification> request = () -> given().header("Accept-Language", "fr")
+            .multiPart("contract", resource(DATASET + "order-api-1.3.yaml").toFile(), "application/yaml")
+            .multiPart("features", FEATURE, feature.getBytes(StandardCharsets.UTF_8), "text/plain")
+            .multiPart("featurePaths", FEATURE).multiPart("features", "features/latin.feature",
+                  new byte[]{'F', 'e', 'a', (byte) 0xE9, (byte) 0xFF}, "text/plain")
+            .multiPart("featurePaths", "features/latin.feature");
+
+      JsonPath answer = build(request.get()).then().statusCode(200).extract().jsonPath();
+
+      assertEquals(List.of("relire-le-paiement", "relire-le-paiement-2"),
+            answer.getList("workflows.workflows.workflowId"), answer.prettify());
+      assertEquals(
+            List.of(List.of("createOrder", "payOrder", "getPayment"),
+                  List.of("createOrder", "payOrder", "getOrder", "getPayment")),
+            answer.getList("workflows.workflows.collect { it.steps.collect { s -> s.stepId } }"));
+      assertEquals(List.of("relire-le-paiement", "relire-le-paiement-2"), answer.getList("deliveries.workflowId"));
+      assertEquals(List.of(Map.of("kind", "feature", "count", 1)), answer.getList("workflows.unread"));
+
+      String digest = answer.getString("deliveries.find { it.workflowId == 'relire-le-paiement-2' }.digest");
+      String content = request.get().multiPart("workflow", "relire-le-paiement-2").multiPart("previewed", digest).when()
+            .post("/api/workflows/scenarios/file").then().statusCode(200)
+            .header("Content-Disposition", equalTo("attachment; filename=\"relire-le-paiement-2.arazzo.yaml\""))
+            .extract().asString();
+      assertEquals(answer.getString("workflows.workflows.find { it.workflowId == 'relire-le-paiement-2' }.document"),
+            content);
    }
 
    private static Response build(RequestSpecification request) {
@@ -92,7 +145,7 @@ class ScenarioWorkflowsApiIT {
    }
 
    private static Response download(String previewed) {
-      return upload().multiPart("scenario", PAY).multiPart("previewed", previewed).when()
+      return upload().multiPart("workflow", "payer-une-commande").multiPart("previewed", previewed).when()
             .post("/api/workflows/scenarios/file");
    }
 

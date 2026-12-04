@@ -32,6 +32,19 @@ final class StepGrounding {
       steps.add(new ComposedStep(heading, verdict(heading, matched)));
    }
 
+   /**
+    * How many values the step captured that name no enumerated field of its
+    * operation (an outline {@code <placeholder>} among them): they become no
+    * criterion.
+    */
+   int ignored(MatchedStep matched) {
+      return operations.find(matched.operation())
+            .map(operation -> (int) matched.captures().keySet().stream()
+                  .filter(name -> operation.fields().stream().map(EnumeratedField::name).noneMatch(name::equals))
+                  .count())
+            .orElse(0);
+   }
+
    List<ComposedStep> steps() {
       return List.copyOf(steps);
    }

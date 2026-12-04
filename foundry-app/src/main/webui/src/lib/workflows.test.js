@@ -22,8 +22,8 @@ const labels = {
 const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
 
 const pay = {
-  scenario: 'features/order-flow.feature#payer-une-commande', name: 'Payer une commande',
-  feature: 'features/order-flow.feature', built: true, file: 'arazzo/payer-une-commande.arazzo.yaml',
+  scenario: 'features/order-flow.feature#payer-une-commande', workflowId: 'payer-une-commande',
+  name: 'Payer une commande', feature: 'features/order-flow.feature', built: true, file: 'arazzo/payer-une-commande.arazzo.yaml',
   steps: [
     { position: 1, text: 'Claire crée une commande', stepId: 'createOrder', operation: 'POST /orders',
       example: 'commande-creee', inputs: [], outputs: [{ name: 'orderId', expression: '$response.body#/id' }],
@@ -35,23 +35,24 @@ const pay = {
   ]
 };
 const cancel = {
-  scenario: 'features/order-flow.feature#annuler', name: 'Annuler', feature: 'features/order-flow.feature',
+  scenario: 'features/order-flow.feature#annuler', workflowId: 'annuler', name: 'Annuler',
+  feature: 'features/order-flow.feature',
   built: false, file: '', document: '',
   steps: [{ position: 1, text: 'Claire annule la commande', stepId: '', operation: '', example: '', inputs: [],
     outputs: [], criteria: [], flag: 'NoOperation', detail: 'DELETE /orders/{orderId}' }]
 };
 const preview = {
   workflows: { workflows: [pay, cancel], unread: [{ kind: 'pattern', count: 1 }, { kind: 'feature', count: 2 }] },
-  deliveries: [{ scenario: pay.scenario, file: pay.file, digest: 'abc',
+  deliveries: [{ scenario: pay.scenario, workflowId: pay.workflowId, file: pay.file, digest: 'abc',
     checks: { deliverable: true, checks: [{ check: 'arazzo-1.1', outcome: 'passed', findings: [] }] } }]
 };
 
 describe('the Workflows screen', () => {
   it('lists each scenario with what it is built from, its steps and its status', () => {
     expect(documentRows(label, preview)).toEqual([
-      { scenario: pay.scenario, name: 'Payer une commande', builtFrom: 'Gherkin · features/order-flow.feature',
+      { workflowId: pay.workflowId, scenario: pay.scenario, name: 'Payer une commande', builtFrom: 'Gherkin · features/order-flow.feature',
         steps: 2, status: 'valid', statusText: '✓ Valid' },
-      { scenario: cancel.scenario, name: 'Annuler', builtFrom: 'Gherkin · features/order-flow.feature', steps: 1,
+      { workflowId: cancel.workflowId, scenario: cancel.scenario, name: 'Annuler', builtFrom: 'Gherkin · features/order-flow.feature', steps: 1,
         status: 'not-built', statusText: '! Not built' }
     ]);
     expect(documentRows(label, { ...preview, deliveries: [{ ...preview.deliveries[0],
@@ -62,6 +63,14 @@ describe('the Workflows screen', () => {
   it('says the structure is validated only when the Arazzo check passed', () => {
     expect(validated(preview, pay)).toBe(true);
     expect(validated(preview, cancel)).toBe(false);
+  });
+
+  it('tells apart two workflows of scenarios sharing a reference by their ids', () => {
+    const twin = { ...pay, workflowId: 'payer-une-commande-2' };
+    const both = { ...preview, workflows: { ...preview.workflows, workflows: [pay, twin] } };
+    expect(validated(both, twin)).toBe(false);
+    expect(documentRows(label, both).map(row => [row.workflowId, row.status]))
+      .toEqual([['payer-une-commande', 'valid'], ['payer-une-commande-2', 'blocked']]);
   });
 
   it('shows each step with its operation, example, identifiers and criteria, or why it is flagged', () => {
@@ -91,12 +100,12 @@ describe('the Workflows screen', () => {
     expect(unreadRows(label, preview)).toEqual(['1 step pattern not read', '2 feature files not read']);
   });
 
-  it('sends the contract, each feature with its path, then the scenario and the digest previewed', () => {
+  it('sends the contract, each feature with its path, then the workflow id and the digest previewed', () => {
     const contract = new File(['openapi: 3.0.3'], 'order-api-1.3.yaml');
     const feature = new File(['Feature: x'], 'order-flow.feature');
-    const form = fileForm(contract, [feature], pay.scenario, 'abc');
+    const form = fileForm(contract, [feature], pay.workflowId, 'abc');
     expect(form.getAll('featurePaths')).toEqual(['order-flow.feature']);
-    expect(form.get('scenario')).toBe(pay.scenario);
+    expect(form.get('workflow')).toBe('payer-une-commande');
     expect(form.get('previewed')).toBe('abc');
     expect(buildForm(contract, []).getAll('features')).toEqual([]);
     expect(SCENARIO_WORKFLOWS).toBe('/api/workflows/scenarios');

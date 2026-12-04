@@ -154,6 +154,11 @@ public class ScenarioWorkflowsSteps {
       features.scenario(path, name, steps);
    }
 
+   @Given("^le fichier « ([^»]+) » dont le contexte \\(Background\\) a les pas :$")
+   public void background(String path, List<String> steps) {
+      features.background(path, steps);
+   }
+
    @Given("^le fichier « ([^»]+) » avec le scénario « ([^»]+) » dont le pas fait (\\d+) caractères$")
    public void longStep(String path, String name, int length) {
       String start = "Claire crée une commande ";
@@ -188,12 +193,18 @@ public class ScenarioWorkflowsSteps {
 
    @When("^Claire télécharge le workflow de « ([^»]+) » sans l'avoir prévisualisé$")
    public void downloadUnpreviewed(String name) {
-      fetch(name, () -> "0".repeat(64));
+      fetch(composedId(name), () -> "0".repeat(64));
    }
 
    @When("^Claire télécharge le workflow de « ([^»]+) » qu'elle a prévisualisé$")
    public void downloadPreviewed(String name) {
-      fetch(name, () -> delivery(name).digest());
+      fetch(workflow(name).workflowId(), () -> delivery(name).digest());
+   }
+
+   @When("^Claire télécharge le workflow « ([^»]+) » qu'elle a prévisualisé$")
+   public void downloadPreviewedById(String workflowId) {
+      fetch(workflowId, () -> previewed.deliveries().stream()
+            .filter(delivery -> delivery.workflowId().equals(workflowId)).findFirst().orElseThrow().digest());
    }
 
    @Then("^un document Arazzo 1\\.1 de (\\d+) étapes est proposé pour « ([^»]+) », dans le fichier « ([^»]+) »$")
@@ -263,7 +274,7 @@ public class ScenarioWorkflowsSteps {
       assertEquals("", workflow.document());
       assertEquals("", workflow.file());
       assertTrue(
-            previewed.deliveries().stream().noneMatch(delivery -> delivery.scenario().equals(workflow.scenario())));
+            previewed.deliveries().stream().noneMatch(delivery -> delivery.workflowId().equals(workflow.workflowId())));
    }
 
    @Then("^l'étape « ([^»]+) » est signalée « ([^»]+) » pour « ([^»]+) »$")
@@ -291,13 +302,32 @@ public class ScenarioWorkflowsSteps {
    @Then("^le téléchargement est refusé : le workflow de « ([^»]+) » n'est plus celui prévisualisé$")
    public void outdated(String name) {
       ScenarioWorkflowOutdated outdated = assertInstanceOf(ScenarioWorkflowOutdated.class, refusal);
-      assertEquals(reference(name), outdated.scenario());
+      assertEquals(composedId(name), outdated.workflowId());
    }
 
    @Then("^le fichier Arazzo téléchargé est « ([^»]+) » et son contenu est le document prévisualisé$")
    public void downloadedAsPreviewed(String name) {
       assertEquals(name, downloaded.name());
       assertEquals(workflow("Payer une commande").document(), downloaded.content());
+   }
+
+   @Then("^le fichier Arazzo téléchargé est « ([^»]+) » et son contenu est le document prévisualisé du workflow « ([^»]+) », de (\\d+) étapes$")
+   public void downloadedAsPreviewedById(String name, String workflowId, int steps) {
+      ScenarioWorkflowView workflow = workflows().workflows().stream()
+            .filter(view -> view.workflowId().equals(workflowId)).findFirst().orElseThrow();
+      assertEquals(name, downloaded.name());
+      assertEquals(workflow.document(), downloaded.content());
+      assertEquals(steps, workflow.steps().size());
+   }
+
+   @Then("^(\\d+) workflows sont proposés pour le scénario « ([^»]+) » : « ([^»]+) » et « ([^»]+) »$")
+   public void sameReference(int count, String name, String first, String second) {
+      assertEquals(List.of(first, second), workflows().workflows().stream()
+            .filter(workflow -> workflow.name().equals(name)).map(ScenarioWorkflowView::workflowId).toList());
+      assertEquals(List.of(first, second),
+            previewed.deliveries().stream().map(WorkflowDeliveryView::workflowId).toList());
+      assertEquals(count, previewed.deliveries().stream().map(WorkflowDeliveryView::scenario)
+            .filter(reference(name)::equals).count());
    }
 
    @Then("la construction est refusée : Order API 1.3 appartient à l'équipe des commandes")
@@ -313,14 +343,20 @@ public class ScenarioWorkflowsSteps {
       orderApi.body("getOrder", example, "/status", status);
    }
 
-   private void fetch(String name, Supplier<String> digest) {
+   private void fetch(String workflowId, Supplier<String> digest) {
       refusal = null;
       try {
-         downloaded = download.handle(new DownloadScenarioWorkflow(PAYMENTS_TEAM, CONTRACT, features.documents(),
-               reference(name), digest.get()));
+         downloaded = download.handle(
+               new DownloadScenarioWorkflow(PAYMENTS_TEAM, CONTRACT, features.documents(), workflowId, digest.get()));
       } catch (RuntimeException refused) {
          refusal = refused;
       }
+   }
+
+   /** The id of the workflow of that scenario, composed without a preview. */
+   private String composedId(String name) {
+      return compose.handle(new ComposeScenarioWorkflows(PAYMENTS_TEAM, CONTRACT, features.documents())).workflows()
+            .stream().filter(workflow -> workflow.name().equals(name)).findFirst().orElseThrow().workflowId();
    }
 
    private static String reference(String name) {
@@ -338,8 +374,8 @@ public class ScenarioWorkflowsSteps {
    }
 
    private WorkflowDeliveryView delivery(String name) {
-      String scenario = workflow(name).scenario();
-      return previewed.deliveries().stream().filter(delivery -> delivery.scenario().equals(scenario)).findFirst()
+      String workflowId = workflow(name).workflowId();
+      return previewed.deliveries().stream().filter(delivery -> delivery.workflowId().equals(workflowId)).findFirst()
             .orElseThrow(() -> new AssertionError("no delivery for " + name + " in " + previewed.deliveries()));
    }
 

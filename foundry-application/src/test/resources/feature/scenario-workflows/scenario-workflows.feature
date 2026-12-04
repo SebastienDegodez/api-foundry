@@ -136,3 +136,33 @@ Feature: Construire un workflow Arazzo depuis un scénario Gherkin
     And son pas est signalé « StepTooLong »
     And 1 motif est compté non lu
     And un document Arazzo 1.1 de 4 étapes est proposé pour « Payer une commande », dans le fichier « arazzo/payer-une-commande.arazzo.yaml »
+
+  @AC-02 @edge-case
+  Scenario: S10_Les pas du contexte (Background) du fichier ouvrent chaque workflow, avant ceux du scénario
+    Given le fichier « features/order-flow.feature » dont le contexte (Background) a les pas :
+      | Claire crée une commande |
+      | Claire paie la commande  |
+    And le fichier « features/order-flow.feature » avec le scénario « Relire le paiement » et ses pas :
+      | Claire relit le paiement |
+    When Claire construit les workflows
+    Then un document Arazzo 1.1 de 3 étapes est proposé pour « Relire le paiement », dans le fichier « arazzo/relire-le-paiement.arazzo.yaml »
+    And les étapes de « Relire le paiement » sont :
+      | étape       | opération                       | exemple          |
+      | createOrder | POST /orders                    | commande-creee   |
+      | payOrder    | POST /orders/{orderId}/payments | paiement-accepte |
+      | getPayment  | GET /payments/{paymentId}       | paiement-lu      |
+
+  @AC-01 @edge-case
+  Scenario: S11_Deux scénarios de même nom donnent deux workflows, chacun téléchargé par son identifiant
+    Given le fichier « features/order-flow.feature » avec le scénario « Payer une commande » et ses pas :
+      | Claire crée une commande |
+      | Claire paie la commande  |
+    And le fichier « features/order-flow.feature » avec le scénario « Payer une commande » et ses pas :
+      | Claire crée une commande                 |
+      | Claire paie la commande                  |
+      | Claire relit la commande au statut PAID  |
+      | Claire relit le paiement                 |
+    When Claire prévisualise les workflows
+    Then 2 workflows sont proposés pour le scénario « Payer une commande » : « payer-une-commande » et « payer-une-commande-2 »
+    When Claire télécharge le workflow « payer-une-commande-2 » qu'elle a prévisualisé
+    Then le fichier Arazzo téléchargé est « payer-une-commande-2.arazzo.yaml » et son contenu est le document prévisualisé du workflow « payer-une-commande-2 », de 4 étapes

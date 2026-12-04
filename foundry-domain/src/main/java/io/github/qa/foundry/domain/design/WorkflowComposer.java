@@ -2,10 +2,13 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Composes the Arazzo workflow of each Gherkin scenario from the contract (E3.1
@@ -13,7 +16,8 @@ import java.util.stream.IntStream;
  * {@value #MOST_STEPS} steps a scenario and {@value #LONGEST_STEP} characters a
  * step; each step takes the operation of the first step pattern it matches,
  * then is grounded or flagged ({@link StepGrounding}). A workflow is built only
- * when every step is grounded.
+ * when every step is grounded. A captured value that names no enumerated field
+ * of the operation becomes no criterion and is counted {@code capture}.
  */
 public final class WorkflowComposer {
    static final int MOST_SCENARIOS = 100;
@@ -21,16 +25,22 @@ public final class WorkflowComposer {
    static final int LONGEST_STEP = 300;
    private static final int LONGEST_ID = 64;
    private static final String UNNAMED = "workflow";
+   private static final String MATCH = "match";
+   private static final String CAPTURE = "capture";
 
    public ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, WorkflowContract contract) {
       Set<String> ids = new HashSet<>();
-      int[] abandoned = new int[1];
+      Map<String, Integer> omitted = new LinkedHashMap<>();
+      omitted.put(MATCH, 0);
+      omitted.put(CAPTURE, 0);
       List<ScenarioWorkflow> workflows = new ArrayList<>();
       for (Scenario scenario : scenarios.stream().limit(MOST_SCENARIOS).toList()) {
          StepGrounding grounding = new StepGrounding(contract.operations());
          List<String> steps = scenario.steps();
-         IntStream.range(0, Math.min(MOST_STEPS, steps.size())).forEach(
-               index -> abandoned[0] += step(grounding, new StepHeading(index + 1, steps.get(index)), patterns));
+         IntStream.range(0, Math.min(MOST_STEPS, steps.size()))
+               .mapToObj(index -> step(grounding, new StepHeading(index + 1, steps.get(index)), patterns))
+               .flatMap(List::stream)
+               .forEach(omission -> omitted.merge(omission.kind(), omission.count(), Integer::sum));
          if (steps.size() > MOST_STEPS) {
             grounding.flag(new StepHeading(MOST_STEPS + 1, steps.get(MOST_STEPS)), StepFlag.TOO_MANY_STEPS,
                   String.valueOf(steps.size()));
@@ -38,21 +48,28 @@ public final class WorkflowComposer {
          workflows.add(new ScenarioWorkflow(new WorkflowHeading(scenario.heading().title(), id(scenario, ids)),
                new WorkflowSteps(grounding.steps())));
       }
-      return new ComposedWorkflows(workflows,
-            new WorkflowOmissions(List.of(new WorkflowOmission("scenario", scenarios.size() - workflows.size()),
-                  new WorkflowOmission("pattern", patterns.unread()), new WorkflowOmission("match", abandoned[0]))));
+      return new ComposedWorkflows(workflows, new WorkflowOmissions(Stream
+            .concat(
+                  Stream.of(new WorkflowOmission("scenario", scenarios.size() - workflows.size()),
+                        new WorkflowOmission("pattern", patterns.unread())),
+                  omitted.entrySet().stream().map(entry -> new WorkflowOmission(entry.getKey(), entry.getValue())))
+            .toList()));
    }
 
-   /** Grounds or flags one step; answers how many pattern matches it abandoned. */
-   private static int step(StepGrounding grounding, StepHeading heading, StepPatterns patterns) {
+   /**
+    * Grounds or flags one step; answers the pattern matches it abandoned and the
+    * captured values it ignored.
+    */
+   private static List<WorkflowOmission> step(StepGrounding grounding, StepHeading heading, StepPatterns patterns) {
       if (heading.text().length() > LONGEST_STEP) {
          grounding.flag(heading, StepFlag.STEP_TOO_LONG, String.valueOf(LONGEST_STEP));
-         return 0;
+         return List.of();
       }
       PatternMatch match = patterns.match(heading.text());
       match.step().ifPresentOrElse(matched -> grounding.ground(heading, matched),
             () -> grounding.flag(heading, StepFlag.NO_OPERATION, ""));
-      return match.abandoned();
+      return List.of(new WorkflowOmission(MATCH, match.abandoned()),
+            new WorkflowOmission(CAPTURE, match.step().map(grounding::ignored).orElse(0)));
    }
 
    /** The reference's name in ASCII, unique among the workflows of the request. */

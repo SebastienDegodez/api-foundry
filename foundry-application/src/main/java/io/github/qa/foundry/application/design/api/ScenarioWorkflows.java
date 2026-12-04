@@ -48,7 +48,7 @@ public record ScenarioWorkflows(List<ScenarioWorkflowView> workflows, List<Unrea
 
    /**
     * What was not read, by kind ({@code feature}, {@code scenario},
-    * {@code pattern}, {@code match}).
+    * {@code pattern}, {@code match}, {@code capture}).
     */
    public record UnreadView(String kind, int count) {
    }
