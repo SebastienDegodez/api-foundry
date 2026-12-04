@@ -28,7 +28,8 @@ import java.util.stream.IntStream;
  * in its own trace (trace id {@code n} on 32 hexadecimal characters), the first
  * 37 without {@code customer.email}, 12 answered with the status
  * {@code SHIPPED} (the 1st, 2nd, 3rd of each ten), all with the header
- * {@code x-request-id} the contract does not declare; nobody reads an order.
+ * {@code x-request-id} the contract does not declare and the header
+ * {@code x-order-version} it declares; nobody reads an order.
  */
 public final class FieldDivergencesSources implements QuarkusTestResourceLifecycleManager {
    static final String TOKEN = "fdy_d1verg3nced1verg3nce";
@@ -83,6 +84,7 @@ public final class FieldDivergencesSources implements QuarkusTestResourceLifecyc
                   text("http.request.body.content", customer),
                   text("http.response.header.content-type", "application/json"),
                   text("http.response.header.x-request-id", "req-" + index),
+                  text("http.response.header.x-order-version", "1"),
                   text("http.response.body.content", "{\"id\":\"O-" + index + "\",\"status\":\"" + status + "\"}")))
             .build();
    }

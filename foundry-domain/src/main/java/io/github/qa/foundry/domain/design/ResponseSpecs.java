@@ -1,6 +1,5 @@
 package io.github.qa.foundry.domain.design;
 
-import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -9,15 +8,36 @@ import java.util.stream.Stream;
 public final class ResponseSpecs {
    private static final String BAD_REQUEST = "400";
    private static final String UNPROCESSABLE = "422";
+   private static final String DEFAULT = "default";
+   private static final String RANGE = "XX";
    private final List<ResponseSpec> responses;
+   private final DeclaredHeaders headers;
 
+   /** Responses that declare no header. */
    public ResponseSpecs(List<ResponseSpec> responses) {
-      this.responses = List.copyOf(responses);
+      this(responses, DeclaredHeaders.none());
    }
 
    /** The responses and the headers each status declares (E2.9). */
    public ResponseSpecs(List<ResponseSpec> responses, DeclaredHeaders headers) {
-      this(responses);
+      this.responses = List.copyOf(responses);
+      this.headers = headers;
+   }
+
+   /**
+    * The declared response a call answered with that status takes: the one of its
+    * code, else of its range ({@code 4XX}), else {@code default}; none when the
+    * operation declares none of them (E2.9).
+    */
+   Optional<ResponseSpec> answering(String status) {
+      return Stream.of(status, status.substring(0, Math.min(1, status.length())) + RANGE, DEFAULT).flatMap(
+            declared -> responses.stream().filter(response -> response.status().equalsIgnoreCase(declared)).limit(1))
+            .findFirst();
+   }
+
+   /** Whether the response the call takes declares that header. */
+   boolean declaresHeader(ResponseSpec response, String name) {
+      return headers.declares(response.status(), name);
    }
 
    Stream<String> fieldNames() {
