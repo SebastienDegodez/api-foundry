@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -68,6 +69,19 @@ public record Example(ExampleHeading heading, TracedExchange traced) {
 
    public ExampleResponse response() {
       return traced.response();
+   }
+
+   /**
+    * The same example exchanging {@code rewritten}, the value at the trace's path
+    * traced in place of what was traced and noted there (E2.14, E2.15).
+    */
+   Example rewritten(ExampleExchange rewritten, ValueTrace trace) {
+      return new Example(heading, new TracedExchange(rewritten, values().traced(trace)));
+   }
+
+   /** The same example with that note on one of its values (E2.15). */
+   Example noted(ValueNote note) {
+      return new Example(heading, new TracedExchange(exchange(), values().noted(List.of(note))));
    }
 
    /** Whether the contract accepts every value of the example (E1.3). */

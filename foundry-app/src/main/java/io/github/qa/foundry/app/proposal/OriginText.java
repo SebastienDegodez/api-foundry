@@ -9,14 +9,16 @@ import java.util.Locale;
  * The origin of a value (E1.8) as the review shows it, in the request's
  * language (E1.21): the core writes it {@code contract},
  * {@code dictionary <file>}, {@code gherkin <scenario>},
- * {@code technique <algorithm>}, {@code dispatch key} or the versioned
- * generator ({@code generators.format v1}); each kind has its message
- * {@code origin.<kind>}, the rest of the text as its parameter.
+ * {@code technique <algorithm>}, {@code dispatch key},
+ * {@code microcks expression} (a field that changes at every observed call,
+ * E2.14) or the versioned generator ({@code generators.format v1}); each kind
+ * has its message {@code origin.<kind>}, the rest of the text as its parameter.
  */
 enum OriginText {
    CONTRACT("contract", "origin.contract"), DISPATCH("dispatch key", "origin.dispatch"), DICTIONARY("dictionary ",
-         "origin.dictionary"), GHERKIN("gherkin ",
-               "origin.gherkin"), TECHNIQUE("technique ", "origin.technique"), REVIEWER("reviewer", "origin.reviewer");
+         "origin.dictionary"), GHERKIN("gherkin ", "origin.gherkin"), TECHNIQUE("technique ",
+               "origin.technique"), REVIEWER("reviewer",
+                     "origin.reviewer"), EXPRESSION("microcks expression", "origin.expression");
 
    private final String prefix;
    private final String key;
@@ -29,8 +31,8 @@ enum OriginText {
    /**
     * The kind of an origin, as the review's chips name it: {@code contract},
     * {@code dispatch}, {@code dictionary}, {@code gherkin}, {@code technique},
-    * {@code reviewer} (a person corrected the value, E5.1), else
-    * {@code generator}.
+    * {@code reviewer} (a person corrected the value, E5.1), {@code expression} (a
+    * Microcks expression, E2.14), else {@code generator}.
     */
    static String kind(String origin) {
       return Arrays.stream(values()).filter(kind -> origin.startsWith(kind.prefix)).findFirst()

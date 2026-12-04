@@ -11,6 +11,7 @@ import io.github.qa.foundry.domain.shared.AlgorithmRef;
  */
 public record ValueOrigin(ValueRank rank, String source) {
    private static final ValueOrigin CONTRACT = new ValueOrigin(ValueRank.CONTRACT, "contract");
+   private static final ValueOrigin MICROCKS_EXPRESSION = new ValueOrigin(ValueRank.TECHNIQUE, "microcks expression");
 
    /** A value the contract declares. */
    public static ValueOrigin contract() {
@@ -30,6 +31,16 @@ public record ValueOrigin(ValueRank rank, String source) {
    static ValueOrigin setBy(ExampleLabel label) {
       return new ValueOrigin(ValueRank.TECHNIQUE,
             "technique " + label.algorithm().map(AlgorithmRef::text).orElseGet(() -> label.technique().text()));
+   }
+
+   /**
+    * A Microcks expression written in place of a field that changes at every
+    * observed call ({@code {{ uuid() }}}): Microcks evaluates it each time it
+    * serves the example (E2.14). It is no rank of PRD §9: like a technique's
+    * value, it is set on the field, not resolved.
+    */
+   static ValueOrigin microcksExpression() {
+      return MICROCKS_EXPRESSION;
    }
 
    /** A value a deterministic generator of rank 5 produced. */

@@ -47,3 +47,5 @@ components:
               format: email
             iban:
               type: string
+            holder:
+              type: string

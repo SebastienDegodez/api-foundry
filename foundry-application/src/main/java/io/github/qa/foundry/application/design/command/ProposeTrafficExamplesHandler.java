@@ -5,9 +5,15 @@ import io.github.qa.foundry.application.design.query.ApiTrafficCandidates;
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.proposal.api.SubmitProposal;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.proposal.api.SubmittedFile;
+import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.domain.design.DrawSource;
-import io.github.qa.foundry.application.proposal.api.SubmittedFile;
+import io.github.qa.foundry.domain.design.ObservedCases;
+import io.github.qa.foundry.domain.design.ValueLanguage;
+import io.github.qa.foundry.domain.design.ValueResolution;
+import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -21,7 +27,11 @@ import java.util.Optional;
  * (method, path values, query, bodies and status: no header, trace or span of
  * the raw traffic, §11 Données) and submitted as a proposal, one review item
  * per candidate attached to its operation, a candidate without response body
- * noted {@code IncompleteExchange} (E2.3, E1.5). Refused with
+ * noted {@code IncompleteExchange} (E2.3, E1.5). A response field that changed
+ * at every call of its class is a Microcks expression (E2.14); a body value the
+ * sender masked takes the value the resolution of PRD §9 gives it, the team
+ * space's generation settings asked for only then, or is noted
+ * {@code MaskedValueToComplete} (E2.15). Refused with
  * {@link TrafficCandidatesNotFound} when no exchange matches the API, and with
  * {@code ApiOwnedByAnotherTeam} for an API of another team: only its own team,
  * or any team for a common API, proposes its examples (API ownership rule).
@@ -48,15 +58,27 @@ public final class ProposeTrafficExamplesHandler {
             .filter(candidates -> candidates.api().equals(command.api())).findFirst()
             .orElseThrow(() -> new TrafficCandidatesNotFound(command.api()));
       api.owner().requireChangeBy(command.teamSpaceId(), api.api());
+      ObservedCases cases = api.cases().unmasked(() -> resolution(command.teamSpaceId()));
       ApiIdentity identity = api.api();
       ApiSlug slug = ApiSlug.of(identity);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
-            apiExamplesWriter.write(identity, api.examples()));
+            apiExamplesWriter.write(identity, cases.candidates()));
       submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), identity.name().value(),
             identity.version().value(), slug.value(), List.of(file),
-            api.cases().stream().map(found -> ExampleDrafts.draft(found.candidate()).observing(found.calls().value()))
+            cases.stream().map(found -> ExampleDrafts.draft(found.candidate()).observing(found.calls().value()))
                   .toList(),
             List.of(), List.of(), List.of(),
             Optional.of(new SubmittedFile(api.contract().name(), api.contract().content()))));
+   }
+
+   /**
+    * The value resolution of PRD §9 for the team space, as a generation builds it:
+    * the contract, the team's dictionaries, {@code generators.format v1} drawing
+    * from its seed; refused with {@code SeedMissing} without seed (E1.7).
+    */
+   private ValueResolution resolution(TeamSpaceId teamSpaceId) {
+      GenerationSettings settings = retrieveSettings.handle(new RetrieveGenerationSettings(teamSpaceId));
+      return ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
+            .with(TeamDictionaryDrafts.dictionaries(settings, draws));
    }
 }

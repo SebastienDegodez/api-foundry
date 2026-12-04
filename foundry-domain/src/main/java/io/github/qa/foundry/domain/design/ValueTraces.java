@@ -21,6 +21,16 @@ public record ValueTraces(List<ValueTrace> values, List<ValueNote> notes) {
       return new ValueTraces(values.stream().filter(trace -> !trace.path().isWithin(path)).toList(), notes);
    }
 
+   /**
+    * The same traces with {@code trace} in place of the values and the notes at
+    * its path or within it (E2.14, E2.15).
+    */
+   ValueTraces traced(ValueTrace trace) {
+      return new ValueTraces(Stream
+            .concat(values.stream().filter(value -> !value.path().isWithin(trace.path())), Stream.of(trace)).toList(),
+            notes.stream().filter(note -> !note.path().isWithin(trace.path())).toList());
+   }
+
    /** The same traces with these notes added. */
    ValueTraces noted(List<ValueNote> added) {
       return new ValueTraces(values, Stream.concat(notes.stream(), added.stream()).toList());
