@@ -16,11 +16,17 @@ public final class OperationTally {
       judged.judge(DivergencePlace.calls());
    }
 
-   /** What one call, read in full, showed. */
+   /**
+    * What one call showed; a call one of whose bodies was not read is counted
+    * unread.
+    */
    void keep(CallFindings findings, Optional<String> trace) {
       findings.scopes().judged().forEach(judged::judge);
       judged.unread().unnamed(findings.scopes().unnamed());
       findings.findings().forEach(finding -> found.add(finding, trace));
+      if (findings.scopes().partlyUnread()) {
+         unread();
+      }
    }
 
    /** One call not read. */

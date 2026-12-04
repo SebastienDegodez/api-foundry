@@ -32,6 +32,7 @@ final class BodyComparison {
    }
 
    void walk(FieldPath path, SchemaSpec schema, ObservedObject object) {
+      findings.judge(DivergencePlace.body(part, path));
       Properties properties = schema.structure().members().properties();
       Set<String> required = Set.copyOf(properties.required());
       List<String> declared = properties.names();
@@ -72,11 +73,11 @@ final class BodyComparison {
    }
 
    private void undeclared(FieldPath path) {
-      if (ObservedName.listable(path.last())) {
-         found(path, DivergenceRule.FIELD_NOT_DECLARED, FindingDetail.none());
-      } else {
+      if (!ObservedName.listable(path.last())) {
          findings.unnamed(1);
+         return;
       }
+      found(path, DivergenceRule.FIELD_NOT_DECLARED, FindingDetail.none());
    }
 
    private void valued(FieldPath path, DivergenceRule rule, DeclaredField declared, ExampleValue value) {
@@ -84,6 +85,6 @@ final class BodyComparison {
    }
 
    private void found(FieldPath path, DivergenceRule rule, FindingDetail detail) {
-      findings.found(DivergenceKey.of(part, DivergenceLocation.BODY, path.text(), rule), detail);
+      findings.found(DivergenceKey.of(part, DivergenceLocation.BODY, path, rule), detail);
    }
 }

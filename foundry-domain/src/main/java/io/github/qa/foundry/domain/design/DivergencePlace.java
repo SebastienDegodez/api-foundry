@@ -11,14 +11,14 @@ public record DivergencePlace(String part, DivergenceField field) {
 
    /**
     * The calls the field could be judged on, by name: every call for a status or a
-    * parameter, those of its status for a header, those that carried the body of
-    * that part for a body field.
+    * parameter, those of its status for a header, those that carried the object
+    * holding it, in the body of that part, for a body field.
     */
    String scope() {
       return switch (field.location()) {
          case STATUS, QUERY, PATH -> CALLS;
          case HEADER -> part;
-         case BODY -> part + BODY;
+         case BODY -> body(part, field.parent());
       };
    }
 
@@ -26,7 +26,8 @@ public record DivergencePlace(String part, DivergenceField field) {
       return CALLS;
    }
 
-   static String body(String part) {
-      return part + BODY;
+   /** The calls whose body of that part carried the object at that path. */
+   static String body(String part, FieldPath object) {
+      return part + BODY + object.names();
    }
 }

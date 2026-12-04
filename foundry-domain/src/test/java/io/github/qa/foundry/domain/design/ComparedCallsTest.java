@@ -64,8 +64,8 @@ class ComparedCallsTest {
             call("POST", "/shops/1/orders", "", "{\"customer\":{},\"tags\":[1]}", 201, ANSWER)));
 
       assertEquals(List.of("request body customer required-field-absent 1/3",
-            "request body customer value-outside-type 1/3", "request body customer.id required-field-absent 1/3",
-            "request body customer.email required-field-absent 1/3"), found);
+            "request body customer value-outside-type 1/3", "request body customer.id required-field-absent 1/1",
+            "request body customer.email required-field-absent 1/1"), found);
    }
 
    @Test
@@ -156,6 +156,71 @@ class ComparedCallsTest {
 
       assertEquals(List.of(ObservedObject.LARGEST, 1),
             List.of(body.length(), ObservedObject.read(new ExampleValue(body)).orElseThrow().names().size()));
+   }
+
+   @Test
+   void aNestedFieldIsJudgedOnTheCallsWhereItsObjectWasPresent() {
+      List<String> found = divergences(compare(call("POST", "/shops/1/orders", "", "{\"total\":1}", 201, ANSWER),
+            call("POST", "/shops/1/orders", "", "{\"customer\":{\"id\":\"C\"}}", 201, ANSWER),
+            call("POST", "/shops/1/orders", "", ORDER, 201, ANSWER)));
+
+      assertEquals(List.of("request body customer required-field-absent 1/3",
+            "request body customer.email required-field-absent 1/2"), found);
+   }
+
+   @Test
+   void aDivergenceCountsACallOnceSoThatItNeverConcernsMoreCallsThanItWasJudgedOn() {
+      SchemaSpec holder = Schemas.object("a", Schemas.object("c", Schemas.scalar("string")));
+      RestContract dotted = contract(operation("POST /dotted", new ParameterSpecs(new LinkedHashMap<>()), holder,
+            List.of(response("200", Schemas.object())), DeclaredHeaders.none()));
+
+      ContractDivergences divergences = new ComparedCalls(
+            List.of(call("POST", "/dotted", "", "{\"a\":{\"b\":1},\"a.b\":2}", 200, "{}"),
+                  call("POST", "/dotted", "", "{\"a.b\":2}", 200, "{}")))
+            .compare(dotted, new PathDecisions(List.of()));
+
+      assertEquals(List.of("request body a.b field-not-declared 1/1", "request body a.b field-not-declared 2/2"),
+            divergences(divergences));
+   }
+
+   @Test
+   void aCallWhoseBodyIsNotReadKeepsWhatItShowsBesidesItsBody() {
+      ContractDivergences divergences = compare(
+            call("POST", "/shops/1/orders", "debug=1", "{\"customer\":", 500, ANSWER, "x-request-id"),
+            call("POST", "/shops/1/orders", "", ORDER, 201, "{\"status\":", "x-request-id"));
+
+      assertEquals(List.of("500 status  status-not-declared 1/2",
+            "request query debug query-parameter-not-declared 1/2", "201 header x-request-id header-not-declared 1/1"),
+            divergences(divergences));
+      assertEquals(2, operation(divergences).unreadCalls());
+   }
+
+   @Test
+   void aNameThatReadsAsAValueIsCountedNeverListed() {
+      OperationTally tally = operation(
+            compare(call("POST", "/shops/1/orders", "sk_test_abc=1&debug=1",
+                  "{\"customer\":{\"id\":\"C\",\"email\":\"e\"},\"9f86d081884c7d659a2feaa0c55ad015\":1,"
+                        + "\"3f2504e0-4f89-11d3-9a0c-0305e82c3301\":1,\"4111111111111111\":1,"
+                        + "\"aB3dE5gH7jK9mN1pQ3sT5vX7z\":1}",
+                  201, ANSWER)));
+
+      assertEquals(List.of(List.of("debug"), 5),
+            List.of(tally.divergences().stream().map(divergence -> divergence.key().place().field().path()).toList(),
+                  tally.unnamedFields()));
+   }
+
+   @Test
+   void anObjectOrAnArrayIsNeverNamedNorAValueOnAFieldNamedLikeACredentialInAnyCase() {
+      List<String> credentials = List.of("userPwd", "accessToken", "card.cvv", "pin", "passphrase", "otp_code",
+            "customer-ssn", "accessKey", "x-api-key", "clientSecrets", "PRIVATE_KEY");
+
+      assertEquals(List.of(Optional.empty(), Optional.empty()),
+            List.of(NamedValue.of("status", new ExampleValue("{\"a\":1}")).json(),
+                  NamedValue.of("status", new ExampleValue("[1]")).json()));
+      assertEquals(List.of(), credentials.stream().filter(field -> !NamedValue.credential(field)).toList());
+      assertEquals(List.of("shipping", "pinned", "options", "status", "tokenizer"),
+            List.of("shipping", "pinned", "options", "status", "tokenizer").stream()
+                  .filter(field -> !NamedValue.credential(field)).toList());
    }
 
    @Test

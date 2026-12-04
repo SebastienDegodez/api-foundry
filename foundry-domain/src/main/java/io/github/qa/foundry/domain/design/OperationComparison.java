@@ -2,7 +2,8 @@ package io.github.qa.foundry.domain.design;
 
 /**
  * The comparison of one operation with the calls that reached it, each read
- * once (E2.9): a call whose body is too large, or whose reading failed, is
+ * once (E2.9): a call whose body is too large or malformed is counted unread,
+ * what it shows besides that body kept; a call whose reading fails otherwise is
  * counted unread, never failing the list (§11 Données).
  */
 final class OperationComparison {

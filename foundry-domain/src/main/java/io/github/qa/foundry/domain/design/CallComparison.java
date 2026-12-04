@@ -23,17 +23,14 @@ final class CallComparison {
    }
 
    /**
-    * What the call shows.
-    *
-    * @throws UnreadableBody
-    *            for a body Foundry does not read
+    * What the call shows, at most one finding of each divergence.
     */
    CallFindings compare(ObservedCall call, CallTrail trail) {
       CallFindings findings = new CallFindings();
       String status = call.status();
       Optional<ResponseSpec> answering = specification.responses().answering(status);
       if (answering.isEmpty()) {
-         findings.found(DivergenceKey.of(status, DivergenceLocation.STATUS, "", DivergenceRule.STATUS_NOT_DECLARED),
+         findings.found(DivergenceKey.named(status, DivergenceLocation.STATUS, "", DivergenceRule.STATUS_NOT_DECLARED),
                FindingDetail.none());
       }
       SequencedMap<String, ExampleValue> query = call.request().input().queryParameters();
@@ -53,7 +50,7 @@ final class CallComparison {
       findings.unnamed(Math.max(0, names.size() - MOST_NAMES));
       names.stream().limit(MOST_NAMES).filter(name -> listed(name, findings))
             .filter(name -> parameters.schema(name).isEmpty() && match.values().value(name).isEmpty())
-            .forEach(name -> findings.found(DivergenceKey.of(DivergencePlace.REQUEST, DivergenceLocation.QUERY, name,
+            .forEach(name -> findings.found(DivergenceKey.named(DivergencePlace.REQUEST, DivergenceLocation.QUERY, name,
                   DivergenceRule.QUERY_PARAMETER_NOT_DECLARED), FindingDetail.none()));
    }
 
@@ -65,7 +62,7 @@ final class CallComparison {
          Optional<ExampleValue> path = match.values().value(name).map(ExampleValue::ofText);
          DivergenceLocation location = path.isPresent() ? DivergenceLocation.PATH : DivergenceLocation.QUERY;
          path.or(() -> Optional.ofNullable(query.get(name))).flatMap(value -> FieldPartition.outsideText(schema, value))
-               .ifPresent(rule -> findings.found(DivergenceKey.of(DivergencePlace.REQUEST, location, name, rule),
+               .ifPresent(rule -> findings.found(DivergenceKey.named(DivergencePlace.REQUEST, location, name, rule),
                      FindingDetail.valued(new DeclaredField(false, schema), NamedValue.withheld())));
       });
    }
@@ -76,14 +73,16 @@ final class CallComparison {
             .filter(name -> listed(name, findings))
             .filter(name -> !specification.responses().declaresHeader(response, name))
             .forEach(name -> findings.found(
-                  DivergenceKey.of(status, DivergenceLocation.HEADER, name, DivergenceRule.HEADER_NOT_DECLARED),
+                  DivergenceKey.named(status, DivergenceLocation.HEADER, name, DivergenceRule.HEADER_NOT_DECLARED),
                   FindingDetail.none()));
    }
 
    /**
     * A body walked along its declared object schema, when it is a JSON object: a
     * body of another media type reads as one JSON string ({@link ObservedBody}),
-    * never judged.
+    * never judged. What the walk finds is kept only when the whole body is read; a
+    * body Foundry does not read marks the call unread, and what the call shows
+    * besides its body is kept.
     */
    private static void body(String part, Optional<SchemaSpec> schema, Optional<ObservedBody> observed,
          CallFindings findings) {
@@ -91,10 +90,15 @@ final class CallComparison {
       if (declared.isEmpty() || observed.isEmpty()) {
          return;
       }
-      ObservedObject.read(observed.orElseThrow().value()).ifPresent(object -> {
-         findings.judge(DivergencePlace.body(part));
-         new BodyComparison(part, findings).walk(FieldPath.root(), declared.orElseThrow(), object);
-      });
+      CallFindings read = new CallFindings();
+      try {
+         ObservedObject.read(observed.orElseThrow().value()).ifPresent(
+               object -> new BodyComparison(part, read).walk(FieldPath.root(), declared.orElseThrow(), object));
+      } catch (UnreadableBody unreadable) {
+         findings.unread();
+         return;
+      }
+      findings.keep(read);
    }
 
    private static boolean listed(String name, CallFindings findings) {

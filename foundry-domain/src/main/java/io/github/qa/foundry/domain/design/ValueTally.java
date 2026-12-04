@@ -34,8 +34,8 @@ final class ValueTally {
    private void name(String json) {
       if (named.containsKey(json) || named.size() < MOST_VALUES) {
          named.merge(json, 1, Integer::sum);
-      } else {
-         unnamed.other();
+         return;
       }
+      unnamed.other();
    }
 }

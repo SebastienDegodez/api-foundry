@@ -64,6 +64,9 @@ describe('the field-level divergences of each contract', () => {
     expect(filterCounts(rows)).toEqual({ all: 3, breaking: 2, 'non-breaking': 1 });
     expect(filtered(rows, 'non-breaking').map(row => row.divergence.field)).toEqual(['x-request-id']);
     expect(divergenceRows(null)).toEqual([]);
+    expect(rows.map(row => row.unreadCalls)).toEqual([0, 0, 0]);
+    const unread = { apis: [{ ...list.apis[0], operations: [{ ...list.apis[0].operations[0], unreadCalls: 2 }] }] };
+    expect(divergenceRows(unread)[0].unreadCalls).toBe(2);
   });
 
   it('gives each operation listed its API and source for the detail', () => {

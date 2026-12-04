@@ -172,7 +172,12 @@
             {#each shown as row (row.key)}
               <tr class="divergence {row.divergence.impact}">
                 <td class="api">{row.api}</td>
-                <td><code class="operation">{row.operation}</code></td>
+                <td>
+                  <code class="operation">{row.operation}</code>
+                  {#if row.unreadCalls > 0}
+                    <span class="unread">{label('ui.divergence.unread', row.unreadCalls)}</span>
+                  {/if}
+                </td>
                 <td class="finding">{findingText(label, row.divergence)}</td>
                 <td class="impact {row.divergence.impact}">{impactText(label, row.divergence)}</td>
                 <td class="level {row.divergence.level}">{levelText(label, row.divergence)}</td>
@@ -508,6 +513,12 @@
     flex-wrap: wrap;
     gap: 0.4em;
     align-items: baseline;
+  }
+  .unread {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.8em;
   }
   .trace {
     border: 1px solid var(--line);

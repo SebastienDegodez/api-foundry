@@ -19,6 +19,7 @@ export function divergenceRows(list) {
       key: `${api.apiName} ${api.apiVersion} ${operation.operation} ${index}`,
       api: `${api.apiName} ${api.apiVersion}`,
       operation: operation.operation,
+      unreadCalls: operation.unreadCalls ?? 0,
       divergence
     }))));
 }
