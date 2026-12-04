@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders the Foundry Helm chart and asserts what Kubernetes would receive
-# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5; Azure DevOps). Needs Helm 3 and Python 3 with
+# (story #8, AC-01 and AC-02; NFR-005, NFR-003; story #32, PRD H12; story #29, E1.1; E1.5; Azure DevOps; E2.1 span queue). Needs Helm 3 and Python 3 with
 # PyYAML. HELM may name another Helm command, for instance:
 #   HELM="docker run --rm -v $PWD:$PWD -w $PWD alpine/helm:3.19.0" bash foundry-app/src/test/helm/chart-test.sh
 set -euo pipefail
@@ -102,6 +102,24 @@ if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" \
   echo "FAIL: the chart accepted azureDevOps.tokenKind=password" >&2
   exit 1
 fi
+
+# E2.1, §11 Scalabilité: the span queue is the operator's to size (4096 by default), never below 1 span.
+"${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set traffic.queueSpans=2048 >"$out/queue.yaml"
+grep -A1 'name: FOUNDRY_TRAFFIC_QUEUE_SPANS' "$out/queue.yaml" | grep -q 'value: "2048"' || {
+  echo "FAIL: traffic.queueSpans 2048 is not rendered: $(grep -A1 FOUNDRY_TRAFFIC_QUEUE_SPANS "$out/queue.yaml")" >&2
+  exit 1
+}
+for spans in 0 -1; do
+  if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "traffic.queueSpans=$spans" \
+    >"$out/refused.yaml" 2>&1; then
+    echo "FAIL: the chart accepted traffic.queueSpans=$spans" >&2
+    exit 1
+  fi
+  grep -q "queueSpans" "$out/refused.yaml" || {
+    echo "FAIL: the refusal does not name traffic.queueSpans: $(cat "$out/refused.yaml")" >&2
+    exit 1
+  }
+done
 
 for inline in githubApp.privateKey azureDevOps.token oidc.clientSecret microcks.clientSecret; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "$inline=inline-value" >"$out/refused.yaml" 2>&1; then

@@ -143,15 +143,8 @@ class TrafficReceptionApiIT {
       assertEquals("HTTP/1.1 401 Unauthorized",
             OtlpExports.declaredLengthAnswer(receiver.port(), "fdy_unknown0000000000", 1_000_000));
 
-      HttpResponse<String> chunked = java.net.http.HttpClient.newHttpClient().send(
-            java.net.http.HttpRequest
-                  .newBuilder(java.net.URI.create("http://localhost:" + receiver.port() + "/v1/traces"))
-                  .header("Content-Type", OtlpExports.PROTOBUF).header("x-foundry-token", OtlpExports.PAYMENTS_TOKEN)
-                  .POST(java.net.http.HttpRequest.BodyPublishers
-                        .ofInputStream(() -> new java.io.ByteArrayInputStream(OtlpExports.session())))
-                  .build(),
-            HttpResponse.BodyHandlers.ofString());
-      assertEquals(411, chunked.statusCode());
+      assertEquals("HTTP/1.1 411 Length Required",
+            OtlpExports.chunkedAnswer(receiver.port(), OtlpExports.PAYMENTS_TOKEN));
    }
 
    // M1, E2.1: exports that stall hold the in-flight budget only until the

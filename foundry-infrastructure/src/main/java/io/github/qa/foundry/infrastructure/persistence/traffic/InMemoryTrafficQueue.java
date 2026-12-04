@@ -12,7 +12,8 @@ import java.util.Optional;
  * The queue between the reception of exports and the keeping of their
  * exchanges, in the replica's memory (E2.1, §11 Scalabilité): first in first
  * out, an export admitted by the {@link QueueCapacity}
- * ({@code foundry.traffic.queue-spans}); safe for the receiver's threads.
+ * ({@code foundry.traffic.queue-spans}, 4 096 spans by default, one team space
+ * at most half); safe for the receiver's threads.
  */
 public final class InMemoryTrafficQueue implements TrafficQueue {
    private final QueueCapacity capacity;
