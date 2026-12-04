@@ -45,9 +45,12 @@ public final class SpanAttributes {
       return value(STATUS).filter(status -> status.matches(STATUS_CODE)).map(Integer::valueOf).map(StatusCode::new);
    }
 
-   /** The flow its {@code service.name} and {@code server.address} name. */
-   Flow flow() {
-      return Flow.observed(value(SERVICE), value(HOST));
+   /**
+    * Where its exchange comes from: the flow its {@code service.name} and
+    * {@code server.address} name, and its trace (E2.4, E2.9).
+    */
+   ExchangeOrigin origin() {
+      return new ExchangeOrigin(Flow.observed(value(SERVICE), value(HOST)), value(TRACE).flatMap(TraceId::read));
    }
 
    HttpMessage request(AttributeNames body) {

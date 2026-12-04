@@ -21,6 +21,16 @@ record KeptSpan(SpanKind kind, Map<String, String> texts) {
             .ifPresent(service -> spans.forEach(span -> span.texts().putIfAbsent(SpanAttributes.SERVICE, service)));
    }
 
+   /**
+    * The attributes of a span with its own trace id, as hexadecimal text, in place
+    * of any attribute a sender named {@value SpanAttributes#TRACE} (E2.9).
+    */
+   static Map<String, String> traced(Map<String, String> texts, Optional<String> trace) {
+      texts.remove(SpanAttributes.TRACE);
+      trace.ifPresent(hexadecimal -> texts.put(SpanAttributes.TRACE, hexadecimal));
+      return texts;
+   }
+
    Span span() {
       return new Span(kind, new SpanAttributes(texts));
    }

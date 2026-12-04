@@ -18,7 +18,7 @@ public record Span(SpanKind kind, SpanAttributes attributes) {
    public Optional<Exchange> exchange(BodyAttributes bodies) {
       return Optional.of(kind).filter(SpanKind.SERVER::equals).flatMap(server -> attributes.requestLine())
             .flatMap(line -> attributes.status()
-                  .map(status -> new Exchange(attributes.flow(),
+                  .map(status -> new Exchange(attributes.origin(),
                         new HttpCall(new ExchangeRequest(line, attributes.request(bodies.request())),
                               new ExchangeResponse(status, attributes.response(bodies.response()))))));
    }
