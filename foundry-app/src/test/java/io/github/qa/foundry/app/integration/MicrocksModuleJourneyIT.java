@@ -165,7 +165,8 @@ class MicrocksModuleJourneyIT {
 
          assertThat(foundry.getByRole(AriaRole.HEADING,
                new Locator.GetByRoleOptions().setName("En attente de votre décision"))).isVisible();
-         assertThat(foundry).hasAttribute("lang", "fr");
+         assertThat(foundry.locator(".foundry")).hasAttribute("lang", "fr");
+         assertEquals(null, foundry.getAttribute("lang"), "the element leaves its lang attribute to its host");
          assertThat(foundry.locator("#language")).hasCount(0);
          assertThat(foundry.locator("#theme")).hasCount(0);
          assertThat(page.locator(".nav-pf-vertical")).containsText("APIs | Services");
@@ -190,7 +191,7 @@ class MicrocksModuleJourneyIT {
          assertThat(
                foundry.getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName("Waiting for your decision")))
                .isVisible();
-         assertThat(foundry).hasAttribute("lang", "en");
+         assertThat(foundry.locator(".foundry")).hasAttribute("lang", "en");
          page.waitForTimeout(500);
          assertEquals(1, labels.size(), "one element asks for the labels, not one per visit");
       }
