@@ -11,11 +11,11 @@ import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 
 /**
- * Walking skeleton of story #58 through the real entry point: the team space
- * {@code ai-team} allows Copilot CLI in its {@code config.yaml}, the instance
- * enables it with a scripted executable in its place
- * ({@code src/test/resources/ai/copilot}, no network), and the generation of
- * API Pastry 2.0 fills the price no deterministic source gives.
+ * Walking skeleton of the AI gap filling (E4.4, E4.5) through the real entry
+ * point: the team space {@code ai-team} allows Copilot CLI in its
+ * {@code config.yaml}, the instance enables it with a scripted executable in
+ * its place ({@code src/test/resources/ai/copilot}, no network), and the
+ * generation of API Pastry 2.0 fills the price no deterministic source gives.
  */
 @QuarkusTest
 @TestSecurity(user = "karim", roles = "ai-team")

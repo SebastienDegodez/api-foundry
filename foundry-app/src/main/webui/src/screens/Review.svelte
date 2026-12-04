@@ -9,7 +9,7 @@
   // typed, shows the refusal under its field and blocks Accept while a value is
   // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
+  import { aiGenerated, clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
@@ -170,12 +170,16 @@
         </div>
         <ul id="items" aria-labelledby="examples-heading">
           {#each visible as item (itemKey(item))}
-            <li id={itemKey(item)} class="row item {item.decision}" class:selected={itemKey(item) === itemKey(selected)}>
+            <li id={itemKey(item)} class="row item {item.decision}" class:selected={itemKey(item) === itemKey(selected)}
+              class:ai={aiGenerated(item)}>
               <div class="example">
                 <span class="number">#{item.number}</span>
                 <code class="operation">{item.operation}</code>
                 <button type="button" class="item-name" aria-pressed={itemKey(item) === itemKey(selected)}
                   onclick={() => (selectedKey = itemKey(item))}>{item.itemName}</button>
+                {#if aiGenerated(item)}
+                  <span class="ai-generated">{label('ui.review.aiGenerated')}</span>
+                {/if}
                 {#if outsideContractFields(item).length > 0}
                   <span class="outside">⚠ {label('ui.review.outsideContract', outsideContractFields(item).join(', '))}</span>
                 {/if}
@@ -518,6 +522,24 @@
     border-radius: 999px;
     padding: 0 0.45em;
     background: var(--surface);
+  }
+  .origin.origin-ai {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
+  }
+  .item.ai {
+    border: 1px dashed var(--ai);
+  }
+  .item.ai.selected {
+    box-shadow: 0 0 0 1px var(--ai);
+  }
+  .ai-generated {
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--ai);
+  }
+  .ai-generated::before {
+    content: '✧ ';
   }
   .origin.origin-reviewer {
     border-color: var(--primary);

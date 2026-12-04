@@ -18,6 +18,7 @@ import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHand
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.query.ListAiEnginesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.infrastructure.ai.CopilotCliEngine;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
@@ -446,6 +447,12 @@ public class FoundryApp {
    @Singleton
    RetrieveAiChoiceHandler retrieveAiChoice(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
       return new RetrieveAiChoiceHandler(new FileSystemTeamFolder(directory));
+   }
+
+   @Produces
+   @Singleton
+   ListAiEnginesHandler listAiEngines(AiEngine engine, RetrieveAiChoiceHandler retrieveAiChoice) {
+      return new ListAiEnginesHandler(engine, retrieveAiChoice);
    }
 
    /**

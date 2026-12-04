@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount }
+import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName }
   from './context.js';
 import { labelOf } from './labels.js';
 
@@ -37,5 +37,20 @@ describe('the Context screen', () => {
     expect(thresholdText('0.9')).toBe('0.90');
     expect(thresholdText(0.8)).toBe('0.80');
     expect(thresholdText('high')).toBe('high');
+  });
+
+  it('lists each engine the instance enables then No AI, the space\'s choice marked', () => {
+    const engines = [{ provider: 'copilot-cli', model: 'gpt-4.1' }];
+    expect(aiEngineRows({ engines, chosen: 'copilot-cli' })).toEqual([
+      { provider: 'copilot-cli', model: 'gpt-4.1', used: true }, { provider: null, model: null, used: false }]);
+    expect(aiEngineRows({ engines, chosen: null }).map(row => row.used)).toEqual([false, true]);
+    expect(aiEngineRows({ engines: [] })).toEqual([{ provider: null, model: null, used: true }]);
+  });
+
+  it('names an engine as its users do', () => {
+    const label = key => ({ 'ui.context.ai.none': 'No AI' }[key]);
+    expect(engineName(label, 'copilot-cli')).toBe('GitHub Copilot CLI');
+    expect(engineName(label, 'other-engine')).toBe('other-engine');
+    expect(engineName(label, null)).toBe('No AI');
   });
 });

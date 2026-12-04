@@ -1,9 +1,12 @@
 package io.github.qa.foundry.application.teamcontext.api;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamAiChoices;
-import java.util.Optional;
 
-/** Handles {@link RetrieveAiChoice} from the team space's own folder (E4.5). */
+/**
+ * Handles {@link RetrieveAiChoice} from the team space's own folder, read again
+ * on every call: the provider its {@code config.yaml} names, none when it
+ * allows no AI (E4.5).
+ */
 public final class RetrieveAiChoiceHandler {
    private final TeamAiChoices choices;
 
@@ -12,6 +15,6 @@ public final class RetrieveAiChoiceHandler {
    }
 
    public AiChoice handle(RetrieveAiChoice query) {
-      return new AiChoice(Optional.empty());
+      return new AiChoice(choices.aiProviderOf(query.teamSpaceId()));
    }
 }

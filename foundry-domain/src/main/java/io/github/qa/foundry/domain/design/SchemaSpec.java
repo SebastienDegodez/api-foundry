@@ -50,6 +50,14 @@ public record SchemaSpec(DeclaredValues declared, SchemaDefinition definition) {
       return structure().bodyFields(path);
    }
 
+   /**
+    * The schema as the AI is told about a gap (E4.5): one JSON object of its type,
+    * format, pattern, bounds, lengths and {@code multipleOf}; never a value.
+    */
+   public String description() {
+      return SchemaDescription.of(this);
+   }
+
    boolean isScalar() {
       return structure().isScalar();
    }

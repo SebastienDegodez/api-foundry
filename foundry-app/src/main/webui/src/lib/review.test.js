@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
+import { aiGenerated, clockTime, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -107,5 +107,11 @@ describe('the Review screen', () => {
       { path: 'request.parameters.amount', reason: 'OutsideContract' },
       { path: 'request.body.size', reason: 'OutsideContract' }] })).toEqual(['amount', 'size']);
     expect(outsideContractFields({})).toEqual([]);
+  });
+
+  it('flags an item holding a value an AI filled, and only it', () => {
+    expect(aiGenerated({ values: [{ kind: 'contract' }, { kind: 'ai' }] })).toBe(true);
+    expect(aiGenerated({ values: [{ kind: 'generator' }, { kind: 'dictionary' }] })).toBe(false);
+    expect(aiGenerated({ values: [] })).toBe(false);
   });
 });

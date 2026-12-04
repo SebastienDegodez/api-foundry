@@ -92,10 +92,18 @@ public final class FileSystemTeamFolder
             ExamplesMode.configured(text(configuration, "examples").orElse(null)));
    }
 
-   /** The AI provider its {@code config.yaml} names (key {@code ai}, E4.5). */
+   /**
+    * The AI provider its {@code config.yaml} names (E4.5):
+    * {@code ai: copilot-cli}; none without the file or the key, for {@code none},
+    * or for a value that is not a provider name: the team space then allows no AI.
+    */
    @Override
    public Optional<AiProvider> aiProviderOf(TeamSpaceId teamSpaceId) {
-      return Optional.empty();
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return Optional.empty();
+      }
+      return text(read(file), "ai").flatMap(AiProvider::named);
    }
 
    /**

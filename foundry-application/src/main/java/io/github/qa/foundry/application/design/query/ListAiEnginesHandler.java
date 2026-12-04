@@ -1,11 +1,15 @@
 package io.github.qa.foundry.application.design.query;
 
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.port.EnabledEngine;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoice;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import java.util.List;
-import java.util.Optional;
 
-/** Handles {@link ListAiEngines}. */
+/**
+ * Handles {@link ListAiEngines}: the engines the instance enables and the one
+ * the team space chose, when the instance enables it (E4.5).
+ */
 public final class ListAiEnginesHandler {
    private final AiEngine engine;
    private final RetrieveAiChoiceHandler retrieveChoice;
@@ -16,6 +20,8 @@ public final class ListAiEnginesHandler {
    }
 
    public AiEngines handle(ListAiEngines query) {
-      return new AiEngines(List.of(), Optional.empty());
+      List<EnabledEngine> engines = engine.enabled();
+      return new AiEngines(engines, retrieveChoice.handle(new RetrieveAiChoice(query.teamSpaceId())).provider()
+            .filter(chosen -> engines.stream().anyMatch(enabled -> enabled.provider().equals(chosen))));
    }
 }

@@ -3,7 +3,7 @@ info:
   title: API Pastry
   version: "2.0"
   description: >-
-    Reference contract of story #58: creating a pastry sends a name its contract declares and a price without example,
+    Reference contract of the AI gap filling (E4.4, E4.5): creating a pastry sends a name its contract declares and a price without example,
     without maximum and without dictionary, a gap a team space that allows the AI asks it to fill (rank 6 of PRD §9).
 paths:
   /pastry:

@@ -53,7 +53,7 @@ public final class YamlExampleCorrector implements ExampleCorrector {
          return file;
       }
       write(example, correction.path().text(), value(correction.value().text()));
-      return new ProposedFile(file.path(), text(content));
+      return new ProposedFile(file.path(), HeaderComment.of(file.content()) + text(content));
    }
 
    /** The names and indexes of a path: {@code response.body[0].name}. */
