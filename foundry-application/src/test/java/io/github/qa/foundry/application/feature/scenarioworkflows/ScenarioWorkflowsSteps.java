@@ -24,6 +24,15 @@ import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDelivery
 import io.github.qa.foundry.application.feature.nominalexamples.ContractMother;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
 import io.github.qa.foundry.application.proposal.api.CheckVerdict;
+import io.github.qa.foundry.application.contract.api.ProposeContractLinksHandler;
+import io.github.qa.foundry.application.design.api.ScenarioWorkflows.DeducedLinkView;
+import io.github.qa.foundry.application.design.api.ScenarioWorkflows.LinkParameterView;
+import io.github.qa.foundry.application.proposal.query.ContractCorrections;
+import io.github.qa.foundry.application.proposal.query.ContractLinksFile;
+import io.github.qa.foundry.application.proposal.query.ContractLinksOutdated;
+import io.github.qa.foundry.application.proposal.query.ContractLinksPreview;
+import io.github.qa.foundry.application.proposal.query.DownloadContractLinks;
+import io.github.qa.foundry.application.proposal.query.DownloadContractLinksHandler;
 import io.github.qa.foundry.application.proposal.query.DownloadScenarioWorkflow;
 import io.github.qa.foundry.application.proposal.query.DownloadScenarioWorkflowHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewScenarioWorkflows;
@@ -34,6 +43,10 @@ import io.github.qa.foundry.application.proposal.query.ScenarioWorkflowsPreview;
 import io.github.qa.foundry.application.proposal.query.ScenarioWorkflowsPreview.WorkflowDeliveryView;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinksHandler;
+import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
+import io.github.qa.foundry.domain.contract.ContractEdit;
+import io.github.qa.foundry.domain.contract.LinkAddition;
 import io.github.qa.foundry.domain.contract.ContractOutline;
 import io.github.qa.foundry.domain.contract.ContractReferences;
 import io.github.qa.foundry.domain.contract.ContractTerms;
@@ -87,16 +100,22 @@ public class ScenarioWorkflowsSteps {
    private final ClaireFeatures features = new ClaireFeatures();
    private final ClaireMappings mappings = new ClaireMappings(PAYMENTS_TEAM);
    private final OrderApiWorkflowContract orderApi = new OrderApiWorkflowContract();
+   private final ClaireLinks links = new ClaireLinks(PAYMENTS_TEAM);
+   private final PaymentsTraffic traffic = new PaymentsTraffic();
    private final ComposeScenarioWorkflowsHandler compose = new ComposeScenarioWorkflowsHandler(
          new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), contractReader),
          features, new RetrieveGherkinMappingsHandler(mappings), new PreparedWorkflowContracts(orderApi::contract),
-         new FlatWorkflowDocuments());
+         new FlatWorkflowDocuments(), new RetrieveTeamLinksHandler(links),
+         new ListObservedExchangesHandler(traffic, traffic, traffic));
    private final ScriptedDeliveryChecks checks = new ScriptedDeliveryChecks();
-   private final PreviewScenarioWorkflowsHandler preview = new PreviewScenarioWorkflowsHandler(compose, checks);
+   private final PreviewScenarioWorkflowsHandler preview = new PreviewScenarioWorkflowsHandler(compose, checks,
+         new ProposeContractLinksHandler(sources));
    private final DownloadScenarioWorkflowHandler download = new DownloadScenarioWorkflowHandler(compose, checks);
+   private final DownloadContractLinksHandler contractDownload = new DownloadContractLinksHandler(preview);
 
    private ScenarioWorkflowsPreview previewed;
    private ScenarioWorkflowFile downloaded;
+   private ContractLinksFile downloadedContract;
    private RuntimeException refusal;
 
    public ScenarioWorkflowsSteps() {
@@ -244,12 +263,13 @@ public class ScenarioWorkflowsSteps {
 
    @Then("^l'étape « ([^»]+) » produit « ([^»]+) » depuis « ([^»]+) »$")
    public void produces(String stepId, String output, String expression) {
-      assertEquals(List.of(new StepOutputView(output, expression)), step(stepId).outputs());
+      assertEquals(List.of(new StepOutputView(output, expression, "contract")), step(stepId).outputs());
    }
 
    @Then("^l'étape « ([^»]+) » consomme « ([^»]+) » produit par « ([^»]+) »$")
    public void consumes(String stepId, String parameter, String producer) {
-      assertEquals(List.of(new StepInputView(parameter, "path", producer, parameter)), step(stepId).inputs());
+      assertEquals(List.of(new StepInputView(parameter, "path", producer, parameter, "contract")),
+            step(stepId).inputs());
       assertTrue(workflow("Payer une commande").document()
             .contains("value: $steps." + producer + ".outputs." + parameter + "\n"));
    }
@@ -335,6 +355,121 @@ public class ScenarioWorkflowsSteps {
       ApiOwnedByAnotherTeam refused = assertInstanceOf(ApiOwnedByAnotherTeam.class, refusal);
       assertEquals(ORDER_API, refused.api());
       assertEquals(List.of(ORDERS_TEAM), refused.owner().teams());
+   }
+
+   @Given("^le paiement « ([^»]+) » paie la commande ([^ ]+) et renvoie le paymentId ([^ ]+)$")
+   public void paymentWithItsPaymentId(String example, String order, String paymentId) {
+      orderApi.parameter("payOrder", example, "orderId", order);
+      orderApi.body("payOrder", example, "/paymentId", paymentId);
+   }
+
+   @Given("^la relecture « ([^»]+) » relit la commande ([^ ]+) au statut ([^ ]+)$")
+   public void orderReading(String example, String id, String status) {
+      reading(example, id, status);
+   }
+
+   @Given("^l'en-tête « Location: ([^»]+) » observé sur (\\d+) créations « ([^»]+) » qui renvoient l'id ([^ ]+)$")
+   public void observedLocations(String location, int creations, String operation, String id) {
+      traffic.creations(PAYMENTS_TEAM, operation, creations, location,
+            "{\"id\":\"" + id + "\",\"status\":\"CREATED\"}");
+   }
+
+   @Given("^\\.foundry/dictionaries/links\\.yaml de l'équipe de Claire déclare les liens :$")
+   public void declaredLinks(DataTable declared) {
+      declared.asMaps().forEach(
+            row -> links.link(row.get("opération"), row.get("cible"), row.get("paramètre"), row.get("expression")));
+   }
+
+   @Given("^le contrat Order API 1\\.3 reçoit l'entrée links en (\\d+) lignes$")
+   public void patchedContract(int lines) {
+      sources.revise(CONTRACT.content(), CONTRACT.content() + "\n" + IntStream.range(0, lines)
+            .mapToObj(line -> "# links entry, line " + (line + 1)).collect(Collectors.joining("\n")));
+   }
+
+   @When("^Claire valide le workflow de « ([^»]+) »$")
+   public void validate(String name) {
+      build();
+      assertTrue(workflow(name).built(), workflow(name).toString());
+   }
+
+   @When("Claire télécharge le contrat avec ses links sans l'avoir prévisualisé")
+   public void downloadContractUnpreviewed() {
+      fetchContract("0".repeat(64));
+   }
+
+   @When("Claire télécharge le contrat avec ses links qu'elle a prévisualisé")
+   public void downloadContractPreviewed() {
+      fetchContract(previewed.links().digest());
+   }
+
+   @Then("^le lien de « ([^»]+) » vers la relecture « ([^»]+) » est déduit de l'en-tête Location observé sur (\\d+) créations$")
+   public void deduced(String operation, String target, int calls) {
+      assertEquals(List.of(List.of(operation, target, String.valueOf(calls))), workflows().deducedLinks().stream()
+            .map(link -> List.of(link.operation(), link.target(), String.valueOf(link.calls()))).toList());
+   }
+
+   @Then("^dans « ([^»]+) », l'étape « ([^»]+) » consomme « ([^»]+) » que « ([^»]+) » produit depuis « ([^»]+) », par le lien « ([^»]+) »$")
+   public void chainedBy(String name, String consumer, String parameter, String producer, String expression,
+         String origin) {
+      ScenarioWorkflowView workflow = workflow(name);
+      assertEquals(List.of(new StepInputView(parameter, "path", producer, parameter, origin)),
+            step(workflow, consumer).inputs());
+      assertEquals(List.of(new StepOutputView(parameter, expression, origin)), step(workflow, producer).outputs());
+      assertTrue(workflow.document().contains("value: $steps." + producer + ".outputs." + parameter + "\n"),
+            workflow.document());
+   }
+
+   @Then("^l'ajout de (\\d+) entrée links au contrat Order API 1\\.3 est proposé : sous la réponse (\\d+) de « ([^»]+) », le lien « ([^»]+) » donne à « ([^»]+) » la valeur « ([^»]+) », déduit de (\\d+) en-têtes Location$")
+   public void linksProposed(int entries, String status, String operation, String name, String parameter,
+         String expression, int calls) {
+      ContractLinksPreview proposed = previewed.links();
+      assertEquals(CONTRACT_FILE, proposed.file());
+      assertEquals(entries, proposed.links().size(), proposed.toString());
+      DeducedLinkView link = proposed.links().getFirst();
+      assertEquals(List.of(operation, status, name, String.valueOf(calls)),
+            List.of(link.operation(), link.status(), link.targetId(), String.valueOf(link.calls())));
+      assertEquals(List.of(new LinkParameterView(parameter, expression)), link.parameters());
+      List<ContractEdit> asked = sources.edits().getLast();
+      assertEquals(entries, asked.size());
+      LinkAddition addition = assertInstanceOf(LinkAddition.class, asked.getFirst());
+      assertEquals(List.of(operation, status, name, name), List.of(addition.site().operation().value(),
+            addition.site().status(), addition.link().heading().name(), addition.link().call().operation()));
+      assertEquals(Map.of(parameter, expression), addition.link().call().parameters());
+      assertTrue(addition.link().heading().description().contains(String.valueOf(calls)));
+   }
+
+   @Then("^le patch proposé est minimal : (\\d+) lignes ajoutées, aucune retirée$")
+   public void minimalPatch(int added) {
+      assertEquals(List.of(added, 0), List.of(previewed.links().addedLines(), previewed.links().removedLines()));
+   }
+
+   @Then("le téléchargement du contrat est refusé : ce n'est plus le patch prévisualisé")
+   public void contractOutdated() {
+      ContractLinksOutdated outdated = assertInstanceOf(ContractLinksOutdated.class, refusal);
+      assertEquals(CONTRACT_FILE, outdated.contract());
+   }
+
+   @Then("^le contrat téléchargé est « ([^»]+) », le patch prévisualisé$")
+   public void contractDownloaded(String name) {
+      assertEquals(null, refusal);
+      assertEquals(name, downloadedContract.name());
+      assertEquals(previewed.links().digest(), ContractCorrections.digest(downloadedContract.content()));
+      assertTrue(downloadedContract.content().startsWith(CONTRACT.content() + "\n"), downloadedContract.content());
+   }
+
+   private void fetchContract(String digest) {
+      refusal = null;
+      try {
+         downloadedContract = contractDownload
+               .handle(new DownloadContractLinks(PAYMENTS_TEAM, CONTRACT, features.documents(), digest));
+      } catch (RuntimeException refused) {
+         refusal = refused;
+      }
+   }
+
+   private static WorkflowStepView step(ScenarioWorkflowView workflow, String stepId) {
+      return workflow.steps().stream().filter(step -> step.stepId().equals(stepId)).findFirst()
+            .orElseThrow(() -> new AssertionError("no step " + stepId + " in " + workflow));
    }
 
    private void reading(String example, String id, String status) {

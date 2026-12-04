@@ -6,10 +6,12 @@ import java.util.List;
  * Published read model: the workflow of each scenario, built or not, and what
  * was not read (E3.1 to E3.4). Evolution rule: additions only.
  */
-public record ScenarioWorkflows(List<ScenarioWorkflowView> workflows, List<UnreadView> unread) {
+public record ScenarioWorkflows(List<ScenarioWorkflowView> workflows, List<UnreadView> unread,
+      List<DeducedLinkView> deducedLinks) {
    public ScenarioWorkflows {
       workflows = List.copyOf(workflows);
       unread = List.copyOf(unread);
+      deducedLinks = List.copyOf(deducedLinks);
    }
 
    /**
@@ -38,12 +40,34 @@ public record ScenarioWorkflows(List<ScenarioWorkflowView> workflows, List<Unrea
       }
    }
 
-   /** A parameter of a step fed by the output of an earlier step. */
-   public record StepInputView(String parameter, String in, String fromStep, String output) {
+   /**
+    * A parameter of a step fed by the output of an earlier step, and the origin of
+    * the link that feeds it: {@code contract}, {@code dictionary} or
+    * {@code location} (E3.4).
+    */
+   public record StepInputView(String parameter, String in, String fromStep, String output, String origin) {
    }
 
-   /** An output of a step and its runtime expression. */
-   public record StepOutputView(String name, String expression) {
+   /** An output of a step, its runtime expression and the origin of its link. */
+   public record StepOutputView(String name, String expression, String origin) {
+   }
+
+   /**
+    * A link deduced from the {@code Location} header the traffic shows that a
+    * built workflow chains (E3.4, E3.7): the operation whose response gives it and
+    * the status of that response, the operation it leads to and its
+    * {@code operationId} (empty when it has no plain one), the value of each
+    * parameter and how many observed calls it is deduced from.
+    */
+   public record DeducedLinkView(String operation, String status, String target, String targetId,
+         List<LinkParameterView> parameters, int calls) {
+      public DeducedLinkView {
+         parameters = List.copyOf(parameters);
+      }
+   }
+
+   /** A parameter of a link and its runtime expression. */
+   public record LinkParameterView(String name, String expression) {
    }
 
    /**

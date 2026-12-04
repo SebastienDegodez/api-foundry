@@ -23,6 +23,22 @@ public record WorkflowSteps(List<ComposedStep> steps) {
       return List.copyOf(outputs.values());
    }
 
+   /**
+    * The identifiers its steps give each other through links of that origin: the
+    * operation of the producing step and that of the consuming one.
+    */
+   public List<StepChain> chains(LinkSource origin) {
+      Map<StepId, GroundedStep> grounded = new LinkedHashMap<>();
+      steps.stream().map(ComposedStep::verdict).filter(GroundedStep.class::isInstance).map(GroundedStep.class::cast)
+            .forEach(step -> grounded.put(step.call().id(), step));
+      return grounded.values().stream()
+            .flatMap(step -> step.wiring().inputs().inputs().stream().filter(input -> input.output().origin() == origin)
+                  .map(input -> new StepChain(
+                        grounded.get(input.output().producer()).call().example().operation().key(),
+                        step.call().example().operation().key())))
+            .toList();
+   }
+
    /** Built when it has steps and every one is grounded. */
    public boolean built() {
       return !steps.isEmpty() && steps.stream().allMatch(step -> step.verdict() instanceof GroundedStep);

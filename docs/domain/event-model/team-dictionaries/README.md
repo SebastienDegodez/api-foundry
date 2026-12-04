@@ -34,7 +34,7 @@ Observed: `DictionaryList.Names`.
 
 ## Give a generation the team's dictionaries
 
-Context: Team context. Same trigger as [Give a generation its settings](../value-resolution/README.md#give-a-generation-its-settings). `RetrieveGenerationSettings` reads the `.csv`, `.yaml` and `.yml` files of `.foundry/dictionaries/` of the caller's team space, in file-name order, every time it is asked: the next generation reads a dictionary changed in the repository.
+Context: Team context. Same trigger as [Give a generation its settings](../value-resolution/README.md#give-a-generation-its-settings). `RetrieveGenerationSettings` reads the `.csv`, `.yaml` and `.yml` files of `.foundry/dictionaries/` of the caller's team space, in file-name order, every time it is asked: the next generation reads a dictionary changed in the repository. `links.yaml` is left out: it holds the links the team declares between its operations ([Workflows from Gherkin scenarios](../scenario-workflows/README.md#read-the-links-the-team-declares)), not values.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

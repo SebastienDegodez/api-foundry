@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
 
@@ -20,6 +21,11 @@ public final class PathValues {
    /** The value the path gives that parameter, if it is one of the template's. */
    Optional<String> value(String name) {
       return Optional.ofNullable(values.get(name));
+   }
+
+   /** The names of the template's parameters, in path order. */
+   List<String> names() {
+      return List.copyOf(values.sequencedKeySet());
    }
 
    int count() {

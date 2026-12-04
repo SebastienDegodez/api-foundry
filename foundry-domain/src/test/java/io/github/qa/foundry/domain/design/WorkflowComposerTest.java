@@ -238,6 +238,96 @@ class WorkflowComposerTest {
             List.of(StepFlag.values()).stream().map(StepFlag::code).toList());
    }
 
+   @Test
+   void aStepTriesTheContractsLinksThenTheTeamsThenThoseDeducedFromTheLocationHeader() {
+      WorkflowContract bare = contract(
+            operation("POST /orders", "createOrder", 201,
+                  List.of(example("commande-creee", Map.of(), Map.of("/id", "ORD-1", "/ref", "ORD-1"))), List.of(),
+                  List.of()),
+            operation("GET /orders/{orderId}", "getOrder", 200,
+                  List.of(example("lue", Map.of("orderId", "ORD-1"), Map.of("/status", "PAID"))),
+                  List.of(new EnumeratedField("status", List.of("PAID"))), List.of()));
+      WorkflowContract linked = contract(operation("POST /orders", "createOrder", 201,
+            List.of(example("commande-creee", Map.of(), Map.of("/id", "ORD-1", "/ref", "ORD-1"))), List.of(),
+            List.of(link("getOrder", "orderId", "$response.body#/id"))), bare.operations().operations().get(1));
+      ProducerLinks located = traced("$response.body#/ref", LinkSource.LOCATION);
+      ProducerLinks both = traced("$response.body#/ref", LinkSource.LOCATION)
+            .and(traced("$response.body#/id", LinkSource.DICTIONARY));
+      List<Scenario> scenarios = List
+            .of(scenario("Relire", "Claire crée une commande", "Claire relit la commande au statut PAID"));
+
+      assertEquals("$response.body#/id contract",
+            chained(composer.compose(scenarios, orderPatterns(), new LinkedContract(linked, both))));
+      assertEquals("$response.body#/id dictionary",
+            chained(composer.compose(scenarios, orderPatterns(), new LinkedContract(bare, both))));
+      ComposedWorkflows deduced = composer.compose(scenarios, orderPatterns(), new LinkedContract(bare, located));
+      assertEquals("$response.body#/ref location", chained(deduced));
+      assertEquals(List.of(new StepChain(new OperationKey("POST /orders"), new OperationKey("GET /orders/{orderId}"))),
+            single(deduced).steps().chains(LinkSource.LOCATION));
+      assertEquals(List.of(), single(deduced).steps().chains(LinkSource.DICTIONARY));
+      assertEquals(LinkSource.LOCATION, single(deduced).steps().outputs(new StepId("createOrder")).getFirst().origin());
+      assertEquals("$response.body#/id contract", chained(composer.compose(scenarios, orderPatterns(), linked)));
+      ProducerLinks elsewhere = new ProducerLinks(List.of(new ProducerLink(new OperationKey("POST /payments"),
+            new TracedLink(link("getOrder", "orderId", "$response.body#/id"), LinkSource.DICTIONARY)))).and(located);
+      assertEquals("$response.body#/ref location",
+            chained(composer.compose(scenarios, orderPatterns(), new LinkedContract(bare, elsewhere))));
+   }
+
+   @Test
+   void onlyTheDeducedLinksABuiltWorkflowChainsThroughTheLocationAreProposed() {
+      WorkflowContract bare = contract(
+            operation("POST /orders", "createOrder", 201,
+                  List.of(example("commande-creee", Map.of(), Map.of("/id", "ORD-1"))), List.of(), List.of()),
+            operation("GET /orders/{orderId}", "getOrder", 200,
+                  List.of(example("lue", Map.of("orderId", "ORD-1"), Map.of("/status", "PAID"))),
+                  List.of(new EnumeratedField("status", List.of("PAID"))), List.of()),
+            operation("GET /carts/{cartId}", "getCart", 200, List.of(), List.of(), List.of()));
+      DeducedLink order = deduced("GET /orders/{orderId}");
+      DeducedLinks deduced = new DeducedLinks(List.of(order, deduced("GET /carts/{cartId}")));
+      List<Scenario> scenarios = List
+            .of(scenario("Relire", "Claire crée une commande", "Claire relit la commande au statut PAID"));
+
+      ComposedWorkflows composed = composer.compose(scenarios, orderPatterns(),
+            new LinkedContract(bare, deduced.asProducerLinks()));
+      ComposedWorkflows declared = composer.compose(scenarios, orderPatterns(),
+            new LinkedContract(bare, new ProducerLinks(List.of(new ProducerLink(order.link().operation(),
+                  new TracedLink(order.link().link().link(), LinkSource.DICTIONARY))))));
+      ComposedWorkflows unbuilt = composer.compose(List.of(
+            scenario("Relire", "Claire crée une commande", "Claire relit la commande au statut PAID", "Claire danse")),
+            orderPatterns(), new LinkedContract(bare, deduced.asProducerLinks()));
+
+      assertEquals(List.of(order), deduced.chainedIn(composed.workflows()));
+      assertEquals(List.of(), deduced.chainedIn(declared.workflows()));
+      assertEquals(List.of(), deduced.chainedIn(unbuilt.workflows()));
+      assertEquals(List.of(),
+            new DeducedLinks(List.of(new DeducedLink(new ProducerLink(order.link().operation(),
+                  new TracedLink(new ContractLink(new LinkTarget(Optional.of("getOrder"), Optional.empty()),
+                        List.of(new LinkParameter("orderId", "$response.body#/id"))), LinkSource.LOCATION)),
+                  1))).chainedIn(composed.workflows()));
+   }
+
+   private static DeducedLink deduced(String target) {
+      return new DeducedLink(new ProducerLink(new OperationKey("POST /orders"),
+            new TracedLink(
+                  new ContractLink(new LinkTarget(Optional.empty(), Optional.of(new OperationKey(target))),
+                        List.of(
+                              new LinkParameter(target.contains("cart") ? "cartId" : "orderId", "$response.body#/id"))),
+                  LinkSource.LOCATION)),
+            3);
+   }
+
+   private static ProducerLinks traced(String expression, LinkSource origin) {
+      return new ProducerLinks(List.of(new ProducerLink(new OperationKey("POST /orders"),
+            new TracedLink(new ContractLink(
+                  new LinkTarget(Optional.empty(), Optional.of(new OperationKey("GET /orders/{orderId}"))),
+                  List.of(new LinkParameter("orderId", expression))), origin))));
+   }
+
+   private static String chained(ComposedWorkflows composed) {
+      ChainedInput input = grounded(single(composed)).get(1).wiring().inputs().inputs().getFirst();
+      return input.output().expression() + " " + input.output().origin().code();
+   }
+
    private ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, WorkflowContract contract) {
       return composer.compose(scenarios, patterns, contract);
    }
