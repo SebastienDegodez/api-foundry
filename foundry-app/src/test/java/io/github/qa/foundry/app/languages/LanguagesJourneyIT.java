@@ -43,7 +43,8 @@ class LanguagesJourneyIT {
             .isVisible();
       claire.reload();
       assertThat(claire.locator("html")).hasAttribute("lang", "fr");
-      claire.getByLabel("Contrat").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
+      claire.getByLabel("Contrat", new Page.GetByLabelOptions().setExact(true))
+            .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       claire.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Générer les exemples")).click();
       claire.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Approuver")).click();
       // Three nominal examples and, since story #10, the declared 404 of reading a

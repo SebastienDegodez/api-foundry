@@ -57,7 +57,8 @@ class ReviewParityJourneyIT {
       try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
          Page page = claires.newPage();
          page.navigate(index.toString());
-         page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
+         page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
+               .setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
          page.getByLabel("Boundary values").check();
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
          String onScreen = page.locator(".proposal-id code").textContent();
