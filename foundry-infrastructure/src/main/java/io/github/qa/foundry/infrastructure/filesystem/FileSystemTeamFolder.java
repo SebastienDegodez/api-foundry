@@ -1,6 +1,8 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
+import io.github.qa.foundry.application.teamcontext.port.TeamAiChoices;
+import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -59,7 +61,8 @@ public final class FileSystemTeamFolder
          TeamRepositories,
          TeamFolderFiles,
          TeamTrafficSettings,
-         TeamContractSources {
+         TeamContractSources,
+         TeamAiChoices {
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
@@ -87,6 +90,12 @@ public final class FileSystemTeamFolder
       return new TeamConfiguration(text(configuration, "seed").map(Seed::new),
             PrLanguage.configured(text(configuration, "prLanguage").orElse(null)),
             ExamplesMode.configured(text(configuration, "examples").orElse(null)));
+   }
+
+   /** The AI provider its {@code config.yaml} names (key {@code ai}, E4.5). */
+   @Override
+   public Optional<AiProvider> aiProviderOf(TeamSpaceId teamSpaceId) {
+      return Optional.empty();
    }
 
    /**

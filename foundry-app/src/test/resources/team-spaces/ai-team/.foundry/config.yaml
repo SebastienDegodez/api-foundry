@@ -1,0 +1,4 @@
+seed: 4211
+prLanguage: en
+# The AI provider this team space allows to fill the values no deterministic source gives (E4.5, rank 6 of PRD §9).
+ai: copilot-cli

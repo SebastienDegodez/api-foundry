@@ -17,6 +17,9 @@ import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
+import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
+import io.github.qa.foundry.infrastructure.ai.CopilotCliEngine;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
@@ -434,9 +437,27 @@ public class FoundryApp {
    @Singleton
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
-         AlgorithmCatalog catalog, DrawSource draws) {
+         AlgorithmCatalog catalog, DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine) {
       return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
-            draws);
+            draws, retrieveAiChoice, engine);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveAiChoiceHandler retrieveAiChoice(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new RetrieveAiChoiceHandler(new FileSystemTeamFolder(directory));
+   }
+
+   /**
+    * The AI engine the instance enables (E4.5): GitHub Copilot CLI when its
+    * executable and model are configured, none otherwise.
+    */
+   @Produces
+   @Singleton
+   AiEngine aiEngine(@ConfigProperty(name = "foundry.ai.copilot-cli.command") Optional<Path> command,
+         @ConfigProperty(name = "foundry.ai.copilot-cli.model") Optional<String> model,
+         @ConfigProperty(name = "foundry.ai.copilot-cli.timeout", defaultValue = "60s") Duration timeout) {
+      return new CopilotCliEngine(command.orElse(null), model.orElse(null), timeout);
    }
 
    @Produces

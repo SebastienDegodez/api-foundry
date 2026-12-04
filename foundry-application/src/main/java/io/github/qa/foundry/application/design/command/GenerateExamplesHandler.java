@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.design.command;
 
+import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.proposal.api.CoverageGapDraft;
@@ -10,6 +11,7 @@ import io.github.qa.foundry.application.proposal.api.SubmittedNotice;
 import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.CoverageGap;
@@ -38,6 +40,18 @@ import java.util.Optional;
  * ({@code UnusedDictionary}, story #55) as a proposal.
  */
 public final class GenerateExamplesHandler {
+   private static final AiEngine NO_ENGINE = new AiEngine() {
+      @Override
+      public java.util.List<io.github.qa.foundry.application.design.port.EnabledEngine> enabled() {
+         return java.util.List.of();
+      }
+
+      @Override
+      public Optional<io.github.qa.foundry.application.design.port.AiAnswer> fill(
+            io.github.qa.foundry.application.design.port.AiQuestion question) {
+         return Optional.empty();
+      }
+   };
    private final RetrieveGenerationSettingsHandler retrieveSettings;
    private final ContractReader contractReader;
    private final ApiExamplesWriter apiExamplesWriter;
@@ -48,6 +62,17 @@ public final class GenerateExamplesHandler {
    public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
          ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
          DrawSource draws) {
+      this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws,
+            new RetrieveAiChoiceHandler(teamSpace -> Optional.empty()), NO_ENGINE);
+   }
+
+   /**
+    * The same handler on an instance whose AI engine a team space may choose
+    * (E4.5).
+    */
+   public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
+         DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine) {
       this.retrieveSettings = retrieveSettings;
       this.contractReader = contractReader;
       this.apiExamplesWriter = apiExamplesWriter;
