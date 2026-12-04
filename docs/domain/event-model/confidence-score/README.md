@@ -18,7 +18,7 @@ timeline
 
 ## Weights `confidence.origins v1`
 
-The kind of an origin is read from its text, as the Review screen's chips name it. Unknown text weighs as a generator.
+The kind of an origin is read from its text, as the Review screen's chips name it. A text no kind reads is `unknown` and weighs nothing: a value whose origin Foundry cannot name earns no trust.
 
 | Kind | Origin text | Weight | Why |
 | --- | --- | --- | --- |
@@ -29,17 +29,21 @@ The kind of an origin is read from its text, as the Review screen's chips name i
 | `gherkin` | `gherkin <scenario>` | 0.90 | §9 rank 2 |
 | `dictionary` | `dictionary <file>` | 0.80 | §9 rank 3 |
 | `memory` | `memory <file>` | 0.70 | §9 rank 4 |
+| `traffic` | `traffic` | 0.70 | a value copied from an observed call, as the sender sent it (E2.3, E2.16): real, but one sample |
 | `dispatch` | `dispatch key` | 0.60 | §9 rank 5, a numbered key |
-| `generator` | `generators.format v1`, any other text | 0.60 | §9 rank 5 |
+| `generator` | `<algorithm> v<version>`, such as `generators.format v1` | 0.60 | §9 rank 5 |
 | `ai-skill` | `ai <provider> <model> skill <name>@<commit>` | 0.50 | §9 rank 6, guided by a versioned skill of the company or the team (E4.1) |
 | `ai` | `ai <provider> <model>` | 0.40 | §9 rank 6 |
+| `masked` | `traffic masked` | 0.00 | a body value the sender masked, kept for a person to complete (E2.15) |
+| `unknown` | any other text | 0.00 | no kind names it |
 
 Rules:
 
 - **Score.** The mean weight of the item's values: the sum of each value's weight divided by the number of values, with two decimals, rounded half up. An example whose values all come from the contract scores 1.00; one contract value, three generated values and one AI value score (1.00 + 3 × 0.60 + 0.40) / 5 = 0.64.
-- **Share per origin.** For each kind present, in the order of the table: its number of values, its weight and its contribution, number × weight / number of values, with two decimals (contract 1 × 1.00 / 5 = 0.20, generator 3 × 0.60 / 5 = 0.36, ai 1 × 0.40 / 5 = 0.08). The contributions add up to the score, give or take a rounding of 0.01.
+- **Share per origin.** For each kind present, in the order of the table: its number of values, its weight and its contribution, number × weight / number of values, rounded to two decimals by largest remainder so that the contributions always add up exactly to the score (contract 1 × 1.00 / 5 = 0.20, generator 3 × 0.60 / 5 = 0.36, ai 1 × 0.40 / 5 = 0.08). Each contribution is first cut down to the hundredth; the hundredths still missing to reach the score go one each to the shares that lost the most, the first in the order of the table on a tie: contract, gherkin, dictionary and memory, one value each, score 0.85 with 0.25, 0.23, 0.20 and 0.17.
 - **No value, no score.** An item that traces no value (a technique without values) has no score: the review shows none and never marks it below the threshold.
-- **Threshold.** An item is below the threshold when its score is strictly lower than the team's `ConfidenceThreshold` (`confidenceThreshold` of `.foundry/config.yaml`, 0.80 when absent, E5.3); a score equal to the threshold is not below. A threshold the configuration writes wrongly counts as the default 0.80: the Context screen shows it to be fixed, and the review never fails on it.
+- **Threshold.** An item is below the threshold when the exact mean weight of its values, not the score rounded for display, is strictly lower than the team's `ConfidenceThreshold` (`confidenceThreshold` of `.foundry/config.yaml`, 0.80 when absent, E5.3); a mean equal to the threshold is not below. Nineteen dictionary values and one memory value have a mean of 0.795: the review shows 0.80 and marks the item below a threshold of 0.80. A threshold the configuration writes wrongly (`0.955`, `0,95`, `95%`), or a `.foundry/config.yaml` that cannot be read, counts as the default 0.80 and the review says so (`ThresholdInvalid` = yes, a warning above the examples): the Context screen shows it to be fixed, and the review never fails on it. An absent threshold is the default 0.80 and is not invalid.
+- **What an automatic decision may rely on.** A decision taken without a person (E4.3) may accept an item only when its `Score` is present and not below the threshold and the item carries no blocking note, and never while `ThresholdInvalid` is yes: a threshold nobody wrote rightly decides nothing.
 - **Determinism.** The same values give the same score: no draw, decimal arithmetic only. A correction changes the corrected value's origin to `reviewer`, so the score of a corrected item is read again from its values.
 
 ## Score each item of a proposal under review
@@ -49,10 +53,10 @@ Context: Proposal and decision, reading Team context through its open host servi
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Reads | Query (published by Team context) | `RetrieveConfidenceThreshold` | `TeamSpaceId: TeamSpaceId` → `ConfidenceThreshold` |
-| Outcome | Read Model | `ProposalReview` | `Threshold: decimal`, `Weights: AlgorithmRef` (`confidence.origins v1`), `Items[].Confidence: ConfidenceScore (Score: decimal?, Shares: list of (Kind: text, Values: count, Weight: decimal, Contribution: decimal))`, `Items[].BelowThreshold: yes/no`; the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
+| Reads | Query (published by Team context) | `RetrieveConfidenceThreshold` | `TeamSpaceId: TeamSpaceId` → `ConfidenceThresholdSetting (Threshold: ConfidenceThreshold, Valid: yes/no)` |
+| Outcome | Read Model | `ProposalReview` | `Threshold: decimal`, `ThresholdInvalid: yes/no`, `Weights: AlgorithmRef` (`confidence.origins v1`), `Items[].Confidence: ConfidenceScore (Score: decimal?, Shares: list of (Kind: text, Values: count, Weight: decimal, Contribution: decimal))`, `Items[].BelowThreshold: yes/no`; the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
 
-Refusal: an absent proposal returns `ProposalNotFound`, as every read of a proposal. The threshold is read from the caller's team space only (§11 Isolation).
+Refusal: an absent proposal returns `ProposalNotFound`, as every read of a proposal; it is looked for before the threshold is read. The threshold is read from the caller's team space only (§11 Isolation).
 
 Observed:
 
@@ -60,6 +64,8 @@ Observed:
 - an example of one contract value, three generated values and one AI value: `Score` = 0.64, shares `contract` 0.20, `generator` 0.36, `ai` 0.08;
 - a team threshold of 0.80: the example at 0.64 `BelowThreshold` = yes, the one at 1.00 no;
 - an item without values: no `Score`, `BelowThreshold` = no;
+- an expression, a traffic value, a masked value and a value of unknown origin: `Score` = 0.43, shares `expression` 0.25, `traffic` 0.18, `masked` 0.00, `unknown` 0.00;
+- `confidenceThreshold: 0,95`: `Threshold` = 0.80, `ThresholdInvalid` = yes;
 - an AI value naming the skill it applied weighs 0.50, one naming none 0.40: contract, skill-guided AI and AI score 0.63.
 
 The Review screen shows the score in zone 3 (column Score, in amber with « below 0.80 » under the threshold) and its shares in zone 5 (« Confidence score »). `foundry review list` prints it at the end of each item's line.

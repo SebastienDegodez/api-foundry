@@ -13,6 +13,7 @@ import io.github.qa.foundry.app.proposal.MessagesTeamFolderWording;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
 import io.github.qa.foundry.application.teamcontext.api.ReviseTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.ConfidenceThresholdSetting;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThreshold;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresholdHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
@@ -110,6 +111,8 @@ import io.github.qa.foundry.application.proposal.query.PreparePullRequestDescrip
 import io.github.qa.foundry.application.proposal.query.ReportOperationCoverageHandler;
 import io.github.qa.foundry.application.proposal.query.ReportScenarioTracesHandler;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.proposal.port.ConfidenceThresholds;
+import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
 import io.github.qa.foundry.application.proposal.query.RetrieveSourceContractHandler;
 import io.github.qa.foundry.application.proposal.query.SummarizeOpenProposalsHandler;
 import io.github.qa.foundry.app.shared.Messages;
@@ -570,15 +573,25 @@ public class FoundryApp {
    @Produces
    @Singleton
    RetrieveProposalHandler retrieveProposal(ProposalRepository proposals, TeamFolderFiles files) {
+      return new RetrieveProposalHandler(proposals, confidenceThresholds(files));
+   }
+
+   /**
+    * The confidence threshold of each team space, as Team context reads it from
+    * its {@code config.yaml} (E4.3, E5.3).
+    */
+   private static ConfidenceThresholds confidenceThresholds(TeamFolderFiles files) {
       RetrieveConfidenceThresholdHandler thresholds = new RetrieveConfidenceThresholdHandler(files);
-      return new RetrieveProposalHandler(proposals,
-            teamSpace -> thresholds.handle(new RetrieveConfidenceThreshold(teamSpace)).value());
+      return teamSpace -> {
+         ConfidenceThresholdSetting setting = thresholds.handle(new RetrieveConfidenceThreshold(teamSpace));
+         return new ReviewThreshold(setting.threshold().value(), setting.valid());
+      };
    }
 
    @Produces
    @Singleton
-   SummarizeOpenProposalsHandler summarizeOpenProposals(ProposalRepository proposals) {
-      return new SummarizeOpenProposalsHandler(proposals);
+   SummarizeOpenProposalsHandler summarizeOpenProposals(ProposalRepository proposals, TeamFolderFiles files) {
+      return new SummarizeOpenProposalsHandler(proposals, confidenceThresholds(files));
    }
 
    @Produces

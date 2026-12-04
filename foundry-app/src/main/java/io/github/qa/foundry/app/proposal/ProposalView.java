@@ -4,6 +4,7 @@ import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.domain.proposal.ConfidenceScore;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
+import io.github.qa.foundry.domain.proposal.OriginShare;
 import io.github.qa.foundry.domain.proposal.RepresentedCalls;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.Language;
@@ -11,18 +12,20 @@ import jakarta.ws.rs.core.HttpHeaders;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.Locale;
 
 /**
  * A proposal under review as JSON: the API it is about, its files and items,
  * what it could not cover, its notices in the request's language and the notes
- * on the proposal as a whole, the confidence threshold of the team space and
- * the versioned weights its items are scored with ({@code confidence.origins
+ * on the proposal as a whole, the confidence threshold of the team space,
+ * whether the team space writes it wrongly (it then counts as 0.80), and the
+ * versioned weights its items are scored with ({@code confidence.origins
  * v1}, E4.3, E4.6).
  */
 public record ProposalView(String proposalId, String apiName, String apiVersion, List<FileView> files,
       List<ItemView> items, List<GapView> uncovered, int pendingCount, boolean approved, List<NoticeView> notices,
-      List<NoteOnProposalView> notes, String threshold, String weights) {
+      List<NoteOnProposalView> notes, String threshold, boolean thresholdInvalid, String weights) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -47,12 +50,15 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
    public record ConfidenceView(String score, boolean belowThreshold, List<ShareView> shares) {
       static ConfidenceView of(ProposalReview.Item item) {
          ConfidenceScore confidence = item.confidence();
+         List<BigDecimal> contributions = confidence.contributions();
          return new ConfidenceView(confidence.score().map(BigDecimal::toPlainString).orElse(null),
-               item.belowThreshold(),
-               confidence.shares().stream()
-                     .map(share -> new ShareView(share.kind().text(), share.values(),
-                           share.kind().weight().toPlainString(), confidence.contribution(share).toPlainString()))
-                     .toList());
+               item.belowThreshold(), IntStream.range(0, contributions.size())
+                     .mapToObj(index -> share(confidence.shares().get(index), contributions.get(index))).toList());
+      }
+
+      private static ShareView share(OriginShare share, BigDecimal contribution) {
+         return new ShareView(share.kind().text(), share.values(), share.kind().weight().toPlainString(),
+               contribution.toPlainString());
       }
    }
 
@@ -113,7 +119,7 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
             review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
             review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList(),
             review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList(),
-            review.threshold().toPlainString(), ConfidenceScore.WEIGHTS.text());
+            review.threshold().toPlainString(), review.thresholdInvalid(), ConfidenceScore.WEIGHTS.text());
    }
 
    private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {

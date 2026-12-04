@@ -21,6 +21,8 @@ import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
+import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
+import io.github.qa.foundry.application.teamcontext.api.ConfidenceThresholdSetting;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThreshold;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresholdHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
@@ -36,6 +38,8 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,6 +60,7 @@ public class ConfidenceScoreSteps {
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
    private static final ProposalId PASTRY = new ProposalId("api-pastry-2.0");
    private static final OperationKey OPERATION = new OperationKey("GET /pastries/{name}");
+   private static final String UNREADABLE = "<unreadable>";
 
    private final InMemoryProposalRepository proposals = new InMemoryProposalRepository();
    private final Map<TeamSpaceId, String> configurations = new HashMap<>();
@@ -63,7 +68,7 @@ public class ConfidenceScoreSteps {
    private final RetrieveConfidenceThresholdHandler retrieveThreshold = new RetrieveConfidenceThresholdHandler(
          new ConfigurationTexts(configurations));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals,
-         teamSpace -> retrieveThreshold.handle(new RetrieveConfidenceThreshold(teamSpace)).value());
+         teamSpace -> threshold(retrieveThreshold.handle(new RetrieveConfidenceThreshold(teamSpace))));
    private final CorrectItemHandler correctItem = new CorrectItemHandler(proposals, proposals::save,
          new InMemoryDecisionJournal(), new FixedDecisionClock(),
          new ExampleEditing((delivery, key, edit) -> ConformanceFindings.none(), (files, key, correction) -> files));
@@ -93,6 +98,11 @@ public class ConfidenceScoreSteps {
    @Given("^le fichier « \\.foundry/config\\.yaml » de l'équipe « ([^»]+) » fixe « ([^»]+) »$")
    public void anotherTeamSets(String teamSpace, String line) {
       configurations.put(new TeamSpaceId(teamSpace), "seed: 4211\n" + line + "\n");
+   }
+
+   @Given("^le fichier « \\.foundry/config\\.yaml » de l'équipe de Claire ne se lit pas$")
+   public void claireSConfigurationCannotBeRead() {
+      configurations.put(PAYMENTS, UNREADABLE);
    }
 
    @When("^l'équipe de Claire écrit « ([^»]+) » dans « \\.foundry/config\\.yaml »$")
@@ -126,6 +136,8 @@ public class ConfidenceScoreSteps {
                   share.kind().weight().toPlainString(), "contribution",
                   confidence.contribution(share).toPlainString()))
             .toList();
+      assertEquals(confidence.score().orElseThrow(),
+            confidence.contributions().stream().reduce(BigDecimal.ZERO, BigDecimal::add), "contributions add up");
       assertEquals(expected.asMaps(), shares);
    }
 
@@ -148,6 +160,20 @@ public class ConfidenceScoreSteps {
    public void hasNoScore(String example) {
       assertEquals(Optional.empty(), item(example).confidence().score());
       assertTrue(item(example).confidence().shares().isEmpty());
+   }
+
+   @Then("^le seuil de la revue est signalé invalide$")
+   public void theThresholdIsInvalid() {
+      assertTrue(review.thresholdInvalid(), "seuil invalide");
+   }
+
+   @Then("^le seuil de la revue n'est pas signalé invalide$")
+   public void theThresholdIsValid() {
+      assertFalse(review.thresholdInvalid(), "seuil valide");
+   }
+
+   private static ReviewThreshold threshold(ConfidenceThresholdSetting setting) {
+      return new ReviewThreshold(setting.threshold().value(), setting.valid());
    }
 
    private void submitted() {
@@ -178,6 +204,9 @@ public class ConfidenceScoreSteps {
 
       @Override
       public Optional<String> configurationText(TeamSpaceId teamSpaceId) {
+         if (UNREADABLE.equals(texts.get(teamSpaceId))) {
+            throw new UncheckedIOException(new IOException("config.yaml cannot be read"));
+         }
          return Optional.ofNullable(texts.get(teamSpaceId));
       }
 

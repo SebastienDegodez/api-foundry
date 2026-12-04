@@ -26,7 +26,7 @@ import java.util.Optional;
  */
 public record ProposalReview(ProposalId proposalId, ProposalSubject subject, List<ProposedFile> files, List<Item> items,
       List<CoverageGap> uncovered, int pendingCount, boolean approved, List<Notice> notices, List<ProposalNote> notes,
-      BigDecimal threshold) {
+      BigDecimal threshold, boolean thresholdInvalid) {
 
    /**
     * One review item: its key, the technique and versioned algorithm that produced

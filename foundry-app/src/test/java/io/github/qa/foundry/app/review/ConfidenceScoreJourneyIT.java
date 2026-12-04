@@ -66,7 +66,7 @@ class ConfidenceScoreJourneyIT {
          assertThat(why.locator(".shares tbody th")).hasText(new String[]{"technique", "contract", "dictionary"});
          assertThat(why.locator(".shares tbody td:not(.contribution)"))
                .hasText(new String[]{"2 × 1.00", "7 × 1.00", "2 × 0.80"});
-         assertThat(why.locator(".shares .contribution")).hasText(new String[]{"0.18", "0.64", "0.15"});
+         assertThat(why.locator(".shares .contribution")).hasText(new String[]{"0.18", "0.64", "0.14"});
          assertThat(why.locator(".confidence .weights"))
                .hasText("Fixed weights confidence.origins v1 by origin of the values; team threshold 0.96");
          screenshot(page, "review-confidence-score");
@@ -86,6 +86,26 @@ class ConfidenceScoreJourneyIT {
          assertThat(row(page, OPERATION, MAXIMUM).locator(".score.below .below-threshold")).hasText("sous 0.96");
          assertThat(row(page, OPERATION, MINIMUM).locator(".score")).not().hasClass(Pattern.compile("below"));
          screenshot(page, "review-confidence-below-fr");
+      }
+   }
+
+   @Test
+   @TestSecurity(user = "Claire", roles = "confidence-invalid-team")
+   void aThresholdThatIsNotValidIsSaidAboveTheExamples() {
+      try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
+         Page page = reviewed(claires.newPage(), "en");
+
+         assertThat(page.locator(".threshold-invalid")).containsText("is not valid");
+         assertThat(page.locator(".threshold-invalid")).containsText("0.80");
+      }
+   }
+
+   @Test
+   void aValidThresholdSaysNothingAboveTheExamples() {
+      try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
+         Page page = reviewed(claires.newPage(), "en");
+
+         assertThat(page.locator(".threshold-invalid")).hasCount(0);
       }
    }
 

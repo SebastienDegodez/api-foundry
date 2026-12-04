@@ -8,13 +8,13 @@ import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
-import java.math.BigDecimal;
+import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Listens to what a proposal tells about itself and builds its review. */
 final class ProposalReviewBuilder implements ProposalDescription {
-   private final BigDecimal threshold;
+   private final ReviewThreshold threshold;
    private final List<ProposalReview.Item> items = new ArrayList<>();
    private final List<ProposalReview.Notice> notices = new ArrayList<>();
    private List<ProposalNote> notes = List.of();
@@ -24,7 +24,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    private boolean approved;
 
    /** A builder that holds each item's score against that threshold (E4.3). */
-   ProposalReviewBuilder(BigDecimal threshold) {
+   ProposalReviewBuilder(ReviewThreshold threshold) {
       this.threshold = threshold;
    }
 
@@ -42,7 +42,7 @@ final class ProposalReviewBuilder implements ProposalDescription {
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
       items.add(new ProposalReview.Item(key, provenance.technique(), provenance.algorithm(), decision,
             provenance.values(), provenance.notes(), provenance.scenario(), provenance.representedCalls(),
-            provenance.confidence(), provenance.confidence().isBelow(threshold)));
+            provenance.confidence(), provenance.confidence().isBelow(threshold.value())));
    }
 
    @Override
@@ -67,6 +67,6 @@ final class ProposalReviewBuilder implements ProposalDescription {
 
    ProposalReview build() {
       return new ProposalReview(proposalId, content.subject(), content.files().stream().toList(), items,
-            content.report().gaps(), pendingCount, approved, notices, notes, threshold);
+            content.report().gaps(), pendingCount, approved, notices, notes, threshold.value(), !threshold.valid());
    }
 }

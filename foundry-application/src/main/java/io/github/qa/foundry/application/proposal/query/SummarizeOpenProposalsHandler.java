@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.proposal.query;
 
 import io.github.qa.foundry.application.proposal.port.ConfidenceThresholds;
+import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
@@ -12,9 +13,16 @@ import java.util.List;
  */
 public final class SummarizeOpenProposalsHandler {
    private final ProposalRepository proposals;
+   private final ConfidenceThresholds thresholds;
 
-   public SummarizeOpenProposalsHandler(ProposalRepository proposals) {
+   public SummarizeOpenProposalsHandler(ProposalRepository proposals, ConfidenceThresholds thresholds) {
       this.proposals = proposals;
+      this.thresholds = thresholds;
+   }
+
+   /** A handler that holds the scores against the default threshold, 0.80. */
+   public SummarizeOpenProposalsHandler(ProposalRepository proposals) {
+      this(proposals, ConfidenceThresholds.UNSET);
    }
 
    public OpenProposalsSummary handle(SummarizeOpenProposals query) {
@@ -26,8 +34,9 @@ public final class SummarizeOpenProposalsHandler {
    }
 
    private List<ProposalReview> reviewsIn(TeamSpaceId teamSpaceId) {
+      ReviewThreshold threshold = thresholds.of(teamSpaceId);
       return proposals.allIn(teamSpaceId).stream().map(proposal -> {
-         ProposalReviewBuilder review = new ProposalReviewBuilder(ConfidenceThresholds.UNSET.of(teamSpaceId));
+         ProposalReviewBuilder review = new ProposalReviewBuilder(threshold);
          proposal.describeTo(review);
          return review.build();
       }).toList();

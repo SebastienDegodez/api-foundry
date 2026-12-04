@@ -31,7 +31,7 @@ export function shown(items, technique) {
 // traffic saw change (E2.14), what a technique set and what a person
 // corrected; a kind the screen does not know comes last.
 const ORIGIN_ORDER = ['contract', 'gherkin', 'dictionary', 'dispatch', 'memory', 'generator', 'ai', 'expression',
-  'technique', 'reviewer'];
+  'technique', 'reviewer', 'traffic', 'masked'];
 
 // The kinds of origin of an item's values, each once, always in the same order
 // so that two rows read alike.

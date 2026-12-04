@@ -160,6 +160,9 @@
     <div class="main">
       <section class="card examples" aria-labelledby="examples-heading">
         <h3 id="examples-heading" class="visually-hidden">{label('ui.examples')}</h3>
+        {#if proposal.thresholdInvalid}
+          <p class="threshold-invalid" role="alert">⚠ {label('ui.review.score.thresholdInvalid', proposal.threshold)}</p>
+        {/if}
         <div class="row heading" aria-hidden="true">
           <span>{label('ui.review.column.example')}</span>
           <span>{label('ui.review.column.technique')}</span>
@@ -622,6 +625,18 @@
   .shares .contribution {
     font-family: var(--mono);
     text-align: right;
+  }
+  .threshold-invalid {
+    margin: 0 0 0.75em;
+    padding: 0.5em 0.75em;
+    border: 1px dashed var(--ai);
+    border-radius: 6px;
+    color: var(--ai);
+    font-size: 0.9em;
+  }
+  .origin.origin-masked {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
   }
   .origin.origin-ai-skill {
     border: 1px dashed var(--ai);

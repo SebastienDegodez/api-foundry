@@ -45,14 +45,26 @@ class ConfidenceScoreApiIT {
       review(generated()).body(MINIMUM + ".shares.kind", contains("technique", "contract", "dictionary"))
             .body(MINIMUM + ".shares.values", contains(2, 7, 2))
             .body(MINIMUM + ".shares.weight", contains("1.00", "1.00", "0.80"))
-            .body(MINIMUM + ".shares.contribution", contains("0.18", "0.64", "0.15"));
+            .body(MINIMUM + ".shares.contribution", contains("0.18", "0.64", "0.14"));
    }
 
    // AC-03 — Comparaison au seuil (FR-403): 0.95 is below 0.96, 0.96 is not
    @Test
    void AC03_anItemBelowTheThresholdOfTheTeamSpaceIsMarked() {
-      review(generated()).body("threshold", equalTo("0.96")).body(MAXIMUM + ".belowThreshold", equalTo(true))
-            .body(MINIMUM + ".belowThreshold", equalTo(false));
+      review(generated()).body("threshold", equalTo("0.96")).body("thresholdInvalid", equalTo(false))
+            .body(MAXIMUM + ".belowThreshold", equalTo(true)).body(MINIMUM + ".belowThreshold", equalTo(false));
+   }
+
+   @Test
+   @TestSecurity(user = "Claire", roles = "confidence-invalid-team")
+   void aThresholdWrittenWithACommaIsHeldAsTheDefaultOneAndSaidInvalid() {
+      review(generated()).body("threshold", equalTo("0.80")).body("thresholdInvalid", equalTo(true))
+            .body(MAXIMUM + ".belowThreshold", equalTo(false));
+   }
+
+   @Test
+   void anUnknownProposalIsNotFoundWhateverTheThreshold() {
+      given().accept(ContentType.JSON).when().get("/api/proposals/{id}", "no-such-proposal").then().statusCode(404);
    }
 
    @Test
