@@ -1,0 +1,13 @@
+# The step patterns of the team that builds Arazzo workflows from its Gherkin scenarios.
+gherkin:
+  steps:
+    - pattern: "Claire crée une commande"
+      operation: POST /orders
+    - pattern: "Claire paie la commande"
+      operation: POST /orders/{orderId}/payments
+    - pattern: "Claire relit la commande au statut {status}"
+      operation: GET /orders/{orderId}
+    - pattern: "Claire relit le paiement"
+      operation: GET /payments/{paymentId}
+    - pattern: "Claire annule la commande"
+      operation: DELETE /orders/{orderId}
