@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT, buildForm, checkRows, contractForm, documentRows, fileForm,
-  linksProposal, saveWorkflow, stepRows, unreadRows, validated } from './workflows.js';
+import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT, TRAFFIC_WORKFLOWS, TRAFFIC_WORKFLOW_FILE, buildForm, checkRows,
+  contractForm, documentRows, fileForm, linksProposal, saveWorkflow, stepRows, trafficFileForm, trafficForm, trafficKey,
+  trafficRows, trafficWorkflow, unreadRows, validated, variantRows } from './workflows.js';
 import { labelOf } from './labels.js';
 
 const labels = {
   'ui.workflows.builtFrom': 'Gherkin · {0}',
+  'ui.workflows.builtFromTraffic': 'Traffic · {0} · {1} sessions',
+  'ui.workflows.builtFromTrace': 'Traffic · trace_id only · {0} sessions',
+  'ui.workflows.status.review': '! Needs review',
+  'ui.workflows.variant': '{0} · {1} sessions',
+  'ui.workflows.unread.uncorrelated.many': '{0} calls correlated by neither the header nor trace_id',
   'ui.workflows.status.valid': '✓ Valid',
   'ui.workflows.status.blocked': '✕ Checks failed',
   'ui.workflows.status.not-built': '! Not built',
@@ -156,5 +162,64 @@ describe('the Workflows screen', () => {
 
     const refused = async () => ({ ok: false, statusText: 'Conflict', json: async () => ({ message: 'outdated' }) });
     await expect(saveWorkflow('/x', null, new FormData(), 'fr', page, refused)).rejects.toThrow('outdated');
+  });
+});
+
+const journey = (workflowId, review, sessions, variants = []) => ({
+  workflow: { ...pay, scenario: workflowId, workflowId, name: 'createOrder → getOrder', feature: '',
+    file: `arazzo/${workflowId}.arazzo.yaml` },
+  journey: { correlation: review ? 'trace_id' : 'x-correlation-id', review, sessions, variants }
+});
+const traffic = {
+  workflows: {
+    workflows: [journey('createorder-journey', false, 14,
+      [{ operations: ['POST /orders', 'GET /orders/{orderId}'], sessions: 4 }]), journey('refund-journey', true, 2)],
+    unread: [{ kind: 'uncorrelated', count: 3 }]
+  },
+  deliveries: ['createorder-journey', 'refund-journey'].map(workflowId => ({ scenario: workflowId, workflowId,
+    file: `arazzo/${workflowId}.arazzo.yaml`, digest: `digest-${workflowId}`,
+    checks: { deliverable: true, checks: [{ check: 'arazzo-1.1', outcome: 'passed', findings: [] }] } }))
+};
+
+describe('the workflows from traffic', () => {
+  it('lists each journey with what correlates it, its sessions, and needs review when trace_id alone does', () => {
+    expect(trafficRows(label, traffic, trafficKey('createorder-journey'))
+      .map(row => [row.key, row.selected, row.builtFrom, row.steps, row.status, row.statusText])).toEqual([
+      ['traffic:createorder-journey', true, 'Traffic · x-correlation-id · 14 sessions', 2, 'valid', '✓ Valid'],
+      ['traffic:refund-journey', false, 'Traffic · trace_id only · 2 sessions', 2, 'review', '! Needs review']
+    ]);
+    expect(trafficRows(label, null)).toEqual([]);
+  });
+
+  it('keeps a workflow not built or blocked as such, whatever correlates it', () => {
+    const blocked = { ...traffic, deliveries: [] };
+    expect(trafficRows(label, blocked).map(row => row.status)).toEqual(['blocked', 'blocked']);
+  });
+
+  it('finds the workflow from traffic of a key, never one of a scenario', () => {
+    expect(trafficWorkflow(traffic, 'traffic:refund-journey').journey.sessions).toBe(2);
+    expect(trafficWorkflow(traffic, 'refund-journey')).toBeNull();
+    expect(trafficWorkflow(null, 'traffic:refund-journey')).toBeNull();
+  });
+
+  it('lists the other sequences of a journey with their sessions', () => {
+    expect(variantRows(label, traffic.workflows.workflows[0].journey))
+      .toEqual(['POST /orders → GET /orders/{orderId} · 4 sessions']);
+    expect(variantRows(label, null)).toEqual([]);
+  });
+
+  it('counts the calls nothing correlates', () => {
+    expect(unreadRows(label, traffic)).toEqual(['3 calls correlated by neither the header nor trace_id']);
+  });
+
+  it('sends the contract and the correlation, then the workflow and the digest previewed', () => {
+    const contract = new File(['openapi: 3.0.3'], 'order-api-1.3.yaml');
+    const form = trafficFileForm(contract, { header: 'x-correlation-id', traceFallback: false }, 'createorder-journey',
+      'abc');
+    expect([form.get('header'), form.get('traceFallback'), form.get('workflow'), form.get('previewed')])
+      .toEqual(['x-correlation-id', 'false', 'createorder-journey', 'abc']);
+    expect(form.get('contract').name).toBe('order-api-1.3.yaml');
+    expect(trafficForm(contract, { header: 'x-request-id', traceFallback: true }).get('traceFallback')).toBe('true');
+    expect([TRAFFIC_WORKFLOWS, TRAFFIC_WORKFLOW_FILE]).toEqual(['/api/workflows/traffic', '/api/workflows/traffic/file']);
   });
 });

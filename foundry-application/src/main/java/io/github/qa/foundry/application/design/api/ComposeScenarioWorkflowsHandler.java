@@ -77,10 +77,8 @@ public final class ComposeScenarioWorkflowsHandler {
    private final RetrieveGherkinMappingsHandler mappings;
    private final WorkflowContracts contracts;
    private final GeneratedDocumentWriter writer;
-   private final RetrieveTeamLinksHandler teamLinks;
-   private final ListObservedExchangesHandler observedExchanges;
+   private final WorkflowLinkSources links;
    private final WorkflowComposer composer = new WorkflowComposer();
-   private final LocationLinks locations = new LocationLinks();
 
    public ComposeScenarioWorkflowsHandler(ApiChangeRights rights, ScenarioReader scenarioReader,
          RetrieveGherkinMappingsHandler mappings, WorkflowContracts contracts, GeneratedDocumentWriter writer,
@@ -90,8 +88,7 @@ public final class ComposeScenarioWorkflowsHandler {
       this.mappings = mappings;
       this.contracts = contracts;
       this.writer = writer;
-      this.teamLinks = teamLinks;
-      this.observedExchanges = observedExchanges;
+      this.links = new WorkflowLinkSources(teamLinks, observedExchanges);
    }
 
    public ScenarioWorkflows handle(ComposeScenarioWorkflows query) {
@@ -101,82 +98,20 @@ public final class ComposeScenarioWorkflowsHandler {
       List<Scenario> scenarios = read.stream().flatMap(Optional::stream).flatMap(List::stream).toList();
       int unreadFeatures = query.features().size() - (int) read.stream().filter(Optional::isPresent).count();
       WorkflowContract contract = contracts.read(query.contract());
-      DeducedLinks deduced = locations.deduce(contract.operations(), calls(query));
+      DeducedLinks deduced = links.deduced(contract, links.exchanges(query.teamSpaceId()));
       ComposedWorkflows composed = composer.compose(scenarios, patterns(query),
-            new LinkedContract(contract, declared(query, contract).and(deduced.asProducerLinks())));
+            new LinkedContract(contract, links.declared(query.teamSpaceId(), contract).and(deduced.asProducerLinks())));
       return new ScenarioWorkflows(
-            composed.workflows().stream().map(workflow -> view(workflow, contract)).toList(), Stream
-                  .concat(Stream.of(new UnreadView("feature", unreadFeatures)),
-                        composed.omissions().omissions().stream()
-                              .map(omission -> new UnreadView(omission.kind(), omission.count())))
+            composed.workflows().stream()
+                  .map(workflow -> WorkflowViews.view(workflow, workflow.heading().title().reference().text(),
+                        workflow.heading().title().reference().feature(),
+                        () -> writer.write(WorkflowDocument.of(workflow, contract.source()).mapping())))
+                  .toList(),
+            Stream.concat(Stream.of(new UnreadView("feature", unreadFeatures)),
+                  composed.omissions().omissions().stream()
+                        .map(omission -> new UnreadView(omission.kind(), omission.count())))
                   .filter(unread -> unread.count() > 0).toList(),
             deduced.chainedIn(composed.workflows()).stream().map(link -> view(link, contract)).toList());
-   }
-
-   /**
-    * The exchanges of the team space whose success response carries a
-    * {@code Location} on the host it reached, the most recent
-    * {@value LocationLinks#MOST_CALLS}, oldest first.
-    */
-   private List<LocationCall> calls(ComposeScenarioWorkflows query) {
-      Deque<LocationCall> recent = new ArrayDeque<>();
-      observedExchanges.handle(new ListObservedExchanges(query.teamSpaceId())).stream()
-            .filter(exchange -> exchange.status() / 100 == 2).flatMap(exchange -> located(exchange).stream())
-            .forEach(call -> {
-               recent.addLast(call);
-               if (recent.size() > LocationLinks.MOST_CALLS) {
-                  recent.removeFirst();
-               }
-            });
-      return List.copyOf(recent);
-   }
-
-   private static Optional<LocationCall> located(ObservedExchange exchange) {
-      return Optional.ofNullable(exchange.responseHeaders().get(LOCATION))
-            .filter(location -> onItsHost(location, exchange.host()))
-            .map(location -> new LocationCall(new CallTarget(exchange.method(), exchange.path()),
-                  new LocatedAnswer(location, exchange.responseBody().orElse(""))));
-   }
-
-   /**
-    * Whether a {@code Location} names a resource of the host the exchange reached:
-    * a path ({@code /orders/ORD-1}, never {@code //other/…}), or an absolute URL
-    * whose host is that one, known; another API's resource never links two
-    * operations of this contract.
-    */
-   static boolean onItsHost(String location, Optional<String> host) {
-      String written = location.strip();
-      if (written.startsWith("/")) {
-         return !written.startsWith("//");
-      }
-      try {
-         String named = new URI(written).getHost();
-         return named != null && host.map(reached -> reached.split(":", 2)[0])
-               .filter(reached -> reached.equalsIgnoreCase(named)).isPresent();
-      } catch (URISyntaxException unreadable) {
-         return false;
-      }
-   }
-
-   /**
-    * The links the team declares whose operation and target the contract holds, of
-    * origin {@code dictionary}.
-    */
-   private ProducerLinks declared(ComposeScenarioWorkflows query, WorkflowContract contract) {
-      List<OperationKey> held = contract.operations().operations().stream().map(WorkflowOperation::key).toList();
-      return new ProducerLinks(teamLinks.handle(new RetrieveTeamLinks(query.teamSpaceId())).links().stream()
-            .map(ComposeScenarioWorkflowsHandler::declared).filter(link -> held.contains(link.operation())
-                  && link.link().link().target().operation().filter(held::contains).isPresent())
-            .toList());
-   }
-
-   private static ProducerLink declared(TeamLinkView link) {
-      return new ProducerLink(new OperationKey(link.operation()),
-            new TracedLink(
-                  new ContractLink(new LinkTarget(Optional.empty(), Optional.of(new OperationKey(link.target()))),
-                        link.parameters().stream()
-                              .map(parameter -> new LinkParameter(parameter.name(), parameter.expression())).toList()),
-                  LinkSource.DICTIONARY));
    }
 
    private static DeducedLinkView view(DeducedLink deduced, WorkflowContract contract) {
@@ -209,31 +144,4 @@ public final class ComposeScenarioWorkflowsHandler {
             .map(mapping -> new PatternMapping(new StepPattern(mapping.source()), mapping.operation())).toList());
    }
 
-   private ScenarioWorkflowView view(ScenarioWorkflow workflow, WorkflowContract contract) {
-      boolean built = workflow.built();
-      return new ScenarioWorkflowView(workflow.heading().title().reference().text(), workflow.heading().title().name(),
-            workflow.heading().title().reference().feature(), workflow.heading().id().value(), built,
-            built ? workflow.heading().id().file() : "",
-            workflow.steps().steps().stream().map(step -> step(step, workflow)).toList(),
-            built ? writer.write(WorkflowDocument.of(workflow, contract.source()).mapping()) : "");
-   }
-
-   private static WorkflowStepView step(ComposedStep step, ScenarioWorkflow workflow) {
-      int position = step.heading().position();
-      String text = step.heading().text();
-      return switch (step.verdict()) {
-         case GroundedStep grounded -> new WorkflowStepView(position, text, grounded.call().id().value(),
-               grounded.call().example().operation().key().value(), grounded.call().example().example().name(),
-               grounded.wiring().inputs().inputs().stream()
-                     .map(input -> new StepInputView(input.parameter().name(), input.parameter().place().code(),
-                           input.output().producer().value(), input.output().name(), input.output().origin().code()))
-                     .toList(),
-               workflow.steps().outputs(grounded.call().id()).stream()
-                     .map(output -> new StepOutputView(output.name(), output.expression(), output.origin().code()))
-                     .toList(),
-               grounded.wiring().criteria().conditions(), "", "");
-         case FlaggedStep flagged -> new WorkflowStepView(position, text, "", "", "", List.of(), List.of(), List.of(),
-               flagged.flag().code(), flagged.detail());
-      };
-   }
 }
