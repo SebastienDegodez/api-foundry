@@ -64,7 +64,8 @@ class CoverageJourneyIT {
       try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
          Page page = claires.newPage();
          page.navigate(index.toString());
-         page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
+         page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
+               .setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
          page.getByLabel("Boundary values").check();
          page.getByLabel("Equivalence partitions").check();
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
@@ -98,7 +99,8 @@ class CoverageJourneyIT {
          Page page = claires.newPage();
          page.navigate(index.toString());
          page.getByLabel("Language").selectOption("fr");
-         page.getByLabel("Contrat").setInputFiles(ReferenceDatasets.path(PAYMENT_CONTRACT));
+         page.getByLabel("Contrat", new Page.GetByLabelOptions().setExact(true))
+               .setInputFiles(ReferenceDatasets.path(PAYMENT_CONTRACT));
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Générer les exemples")).click();
          assertThat(page.locator("#items > li").first()).isVisible();
 

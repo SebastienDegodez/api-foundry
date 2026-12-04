@@ -23,10 +23,10 @@ enum SecretKind {
    GOOGLE_API_KEY("google-api-key", "\\b(?<value>AIza[0-9A-Za-z_-]{35})"),
    JSON_WEB_TOKEN("json-web-token", "\\b(?<value>eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,})"),
    AUTHORIZATION("authorization",
-         "(?i)\\bauthorization[\"']?\\s*[:=]\\s*[\"']?(?:(?:bearer|basic|token|digest)\\s+)?(?<value>[^\\s\"',]+)"),
-   PASSWORD("password", "(?i)\\b(?:password|passwd|pwd)[\"']?\\s*[:=]\\s*[\"']?(?<value>[^\\s\"',]+)"),
-   CLIENT_SECRET("client-secret", "(?i)\\bclient[_-]?secret[\"']?\\s*[:=]\\s*[\"']?(?<value>[0-9a-f]{32,})\\b"),
-   API_KEY("api-key", "(?i)\\bx-api-key[\"']?\\s*[:=]\\s*[\"']?(?<value>[0-9a-f]{32,})\\b");
+         "(?i)\\bauthorization[\"']?[ \\t]*[:=][ \\t]*[\"']?(?:(?:bearer|basic|token|digest)[ \\t]+)?(?<value>[^\\s\"',]+)"),
+   PASSWORD("password", "(?i)\\b(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[^\\s\"',]+)"),
+   CLIENT_SECRET("client-secret", "(?i)\\bclient[_-]?secret[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"),
+   API_KEY("api-key", "(?i)\\bx-api-key[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b");
    // @formatter:on
 
    /**

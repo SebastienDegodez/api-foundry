@@ -54,9 +54,10 @@ class NominalZipJourneyIT {
       Page page = context.newPage();
       Response response = page.navigate(index.toString());
       assertEquals(200, response.status(), "the web page is served at " + index);
-      assertThat(page.getByLabel("Contract")).isVisible();
+      assertThat(page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))).isVisible();
 
-      page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
+      page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
+            .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
       Locator accept = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Accept"));
       // Three nominal examples and, since story #10, the declared 404 of reading a

@@ -125,3 +125,10 @@ Feature: Corriger son contrat par un patch minimal
     And la pull request est refusée : le contrôle « openapi-valid » est en échec
     And la forge n'a rien reçu
 
+  @checks
+  Scenario: S12_Les jetons d'exemple que le contrat montre déjà ne bloquent pas sa correction
+    Given Order API 1.3 dans « openapi.yaml » du dépôt payments/order-api de payments-team, avec la référence mal orthographiée, la création de commande sans réponse 4xx et un schéma Login dont la propriété « password » montre en exemple un jeton JWT et une clé AWS de documentation
+    And l'audit des contrats de payments-team
+    When Inès demande la correction de « git:openapi.yaml »
+    Then les 2 constats sont corrigés
+    And la prévisualisation montre les 5 contrôles de livraison passés, dans l'ordre du catalogue

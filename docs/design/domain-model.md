@@ -241,7 +241,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added | E2.13 |
 | `AuditContract` | Contract owner, CLI | none (domain service) | Team rules and levels (the built-in ruleset `foundry v1`, its explained findings and the SARIF report are decided: `AuditContracts`, `AuditContract`, [contract.md](../architecture/contract.md)) | E1.18 |
 | `ProposeAuditFix` | Contract owner | `Proposal` | Corrected contract as a minimal patch | E1.9, E1.15 |
-| `ConsolidateContractFromTraffic` | Developer | `Proposal` | OpenAPI consolidated when no contract exists | E2.4 |
 | `ProposeContractLinks` | Engine | `Proposal` | `links` deduced from traffic | E3.7 |
 
 ### Proposal and decision

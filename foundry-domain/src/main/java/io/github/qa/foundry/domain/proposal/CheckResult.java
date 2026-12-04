@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** The result of one check of E1.10: the check and what it found. */
 public record CheckResult(DeliveryCheck check, List<CheckFinding> findings) {
@@ -25,6 +26,11 @@ public record CheckResult(DeliveryCheck check, List<CheckFinding> findings) {
          return CheckOutcome.PASSED;
       }
       return CheckOutcome.FLAGGED;
+   }
+
+   /** This result with more findings, after its own. */
+   CheckResult adding(List<CheckFinding> more) {
+      return new CheckResult(check, Stream.concat(findings.stream(), more.stream()).toList());
    }
 
    boolean failed() {

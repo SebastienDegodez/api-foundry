@@ -2,6 +2,8 @@ package io.github.qa.foundry.application.design.query;
 
 import io.github.qa.foundry.application.design.port.PathDecisionJournal;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
+import io.github.qa.foundry.application.traffic.api.ObservedExchange;
+import io.github.qa.foundry.domain.design.ObservedCall;
 import io.github.qa.foundry.domain.design.ObservedCalls;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -45,5 +47,13 @@ public final class TrafficCandidates {
       return new TrafficCandidateList(
             byApi.values().stream().filter(candidates -> candidates.examples().stream().findAny().isPresent()).toList(),
             observed.read().unreached());
+   }
+
+   /**
+    * The exchange as Test design reads it: its target, its query, its bodies with
+    * the media type of their {@code content-type} header, JSON when none.
+    */
+   public static ObservedCall call(ObservedExchange exchange) {
+      return TrafficCalls.call(exchange);
    }
 }

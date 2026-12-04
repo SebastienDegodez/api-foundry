@@ -180,6 +180,21 @@ class PathNamingV1Test {
       }
    }
 
+   @Test
+   void eachPathTakesThePatternOfItsGroupEachDistinctPathDecidedOnce() {
+      ObservedPaths paths = new ObservedPaths(
+            List.of(new ObservedPath("/orders/O-1"), new ObservedPath("/orders/O-2"), new ObservedPath("/orders/O-1")));
+      PathDecisions decisions = new PathDecisions(List.of(new PathConfirmation(pattern("/orders/{orderId}"))));
+
+      java.util.function.Function<ObservedPath, DecidedPattern> decided = paths.decided(naming(), decisions);
+
+      assertEquals("/orders/{orderId} CONFIRMED", decided.apply(new ObservedPath("/orders/O-1")).pattern().text() + " "
+            + decided.apply(new ObservedPath("/orders/O-1")).status());
+      assertEquals(decided.apply(new ObservedPath("/orders/O-2")), decided.apply(new ObservedPath("/orders/O-1")));
+      assertEquals(paths.grouped(naming(), decisions).getFirst().decided(),
+            decided.apply(new ObservedPath("/orders/O-2")));
+   }
+
    private static PathPattern pattern(String text) {
       return PathPattern.parse(text, NamingOrigin.person());
    }

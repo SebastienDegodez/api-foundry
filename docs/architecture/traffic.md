@@ -42,6 +42,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `ForgetExpiredTraffic` | Command | `application.traffic.command` | `ExchangeLog` (each team space it keeps), `TeamTrafficSettings`, `TrafficClock`; run every ten minutes by the receiver | H3 |
 | `ImportHarFile` | Command, answers the `HarImportReport` (exchanges, ignored, incomplete) | `application.traffic.command` | `RecordingReader`, `ApiHosts` (the composition root wires it to `ListServedHosts` of Test design), `TeamTrafficSettings` (the retention), `TrafficClock`, `ExchangeLog` (append, then forget past the retention) | E2.17, E2.2, H3, §11 Données |
 | `ListObservedExchanges` | Query (published to Test design), Read Model list of `ObservedExchange` (plain records, with the service and host of each exchange's flow and the trace id of its span) | `application.traffic.api` | `ExchangeLog`, `TeamTrafficSettings`, `TrafficClock` | E2.3, E2.4 |
+| `CredentialParameters` | Published language (to Test design): whether a query parameter name always carries a credential, the names of `CredentialQuery.standard()` | `application.traffic.api` | none | E2.4, E2.17, §11 Données |
 
 ## Gateways
 

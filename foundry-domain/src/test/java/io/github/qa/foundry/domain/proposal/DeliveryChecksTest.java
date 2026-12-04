@@ -107,8 +107,9 @@ class DeliveryChecksTest {
       return Stream.of("-----BEGIN PUBLIC KEY-----", "ghp_" + "a".repeat(35), "token: xghp_" + "a".repeat(36),
             "AKIAIOSFODNN7EXAMPL", "AKIAIOSFODNN7EXAMPLEX", "akiaiosfodnn7example", "xoxb-123456789",
             "name: Millefeuille", "password: <your-password>", "password: ${PASSWORD}", "password: '{{password}}'",
-            "password: \"********\"", "password:", "Authorization: Bearer {{token}}", "Authorization: <token>",
-            "Authorization: Bearer ${TOKEN}", "sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc", "eyJhbGciOiJIUzI1NiJ9");
+            "password: \"********\"", "password:", "password:\n  type: string", "authorization:\n  description: who",
+            "Authorization: Bearer {{token}}", "Authorization: <token>", "Authorization: Bearer ${TOKEN}",
+            "sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc", "eyJhbGciOiJIUzI1NiJ9");
    }
 
    @ParameterizedTest
@@ -276,6 +277,37 @@ class DeliveryChecksTest {
       assertEquals("body", new PullRequestText("foundry: examples", "body").body().value());
       assertThrows(PullRequestTitleMissing.class, () -> new PullRequestText(null, "body"));
       assertThrows(PullRequestTitleMissing.class, () -> new PullRequestText("  ", "body"));
+   }
+
+   @Test
+   void aContractFoundryWroteIsReadWholeForSecretsAContractAPersonWroteIsNot() {
+      SourceContract contract = new SourceContract("orders-svc.openapi.yaml",
+            "paths:\n  /orders:\n    get:\n      parameters:\n      - name: AKIAIOSFODNN7EXAMPLE\n");
+      DeliveryCandidate candidate = new DeliveryCandidate(delivered(), Optional.of(contract));
+      CheckReport report = report(candidate, CheckResult.passed(DeliveryCheck.NO_SECRET));
+
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, "orders-svc.openapi.yaml", "aws-access-key")),
+            report.readingItsContract().results().get(DeliveryCheck.NO_SECRET.ordinal()).findings());
+      assertEquals(List.of(), report.results().get(DeliveryCheck.NO_SECRET.ordinal()).findings());
+      assertEquals(true, report.deliverable());
+      assertEquals(false, report.readingItsContract().deliverable());
+      assertEquals(List.of(),
+            report(new DeliveryCandidate(delivered(), Optional.empty()), CheckResult.passed(DeliveryCheck.NO_SECRET))
+                  .readingItsContract().failed());
+   }
+
+   @Test
+   void aContractFoundryWroteLeavesOnlyOnceNoCheckFailedOnItsWholeText() {
+      DeliveryContent content = delivered();
+      DeliveryCandidate clean = new DeliveryCandidate(content,
+            Optional.of(new SourceContract("a.openapi.yaml", "openapi: 3.1.0\n")));
+      DeliveryCandidate keyed = new DeliveryCandidate(content,
+            Optional.of(new SourceContract("a.openapi.yaml", "x: AKIAIOSFODNN7EXAMPLE\n")));
+      DeliveryChecks passing = candidate -> report(candidate, CheckResult.passed(DeliveryCheck.NO_SECRET));
+
+      assertEquals(content, clean.checkedWholeWith(passing));
+      assertEquals(content, keyed.checkedWith(passing));
+      assertThrows(DeliveryBlocked.class, () -> keyed.checkedWholeWith(passing));
    }
 
    /** A report of that candidate whose every check passed but the one given. */

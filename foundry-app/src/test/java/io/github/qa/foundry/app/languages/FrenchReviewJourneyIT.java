@@ -49,7 +49,8 @@ class FrenchReviewJourneyIT {
       assertThat(page.locator("#team-space"))
             .hasText("Espace d'équipe : payments-team · graine 4211 · exemples complets");
 
-      page.getByLabel("Contrat").setInputFiles(ReferenceDatasets.path(CONTRACT));
+      page.getByLabel("Contrat", new Page.GetByLabelOptions().setExact(true))
+            .setInputFiles(ReferenceDatasets.path(CONTRACT));
       page.getByLabel("Valeurs limites").check();
       page.getByLabel("Partitions d'équivalence").check();
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Générer les exemples")).click();

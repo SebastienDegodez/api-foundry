@@ -9,6 +9,7 @@ The detailed behaviour lives in one folder per feature:
 | --- | --- | --- | --- |
 | [Traffic reception](traffic-reception/README.md) | `IngestTraces` (Command, event `TracesQueued`), `KeepQueuedTraces` (Command, event `TrafficReceived`), `ForgetExpiredTraffic` (Command), `SummarizeTrafficReception` (Query), `ListObservedExchanges` (Query of the open host service `application.traffic.api`) | `QueuedTraces`, `KeptTraces`, `ReceptionReport`, `TrafficReceptionSummary`, `ObservedExchange` | E2.1, E2.2, E2.5, E2.7, H3 |
 | [Flow binding](flow-binding/README.md) | `KeepQueuedTraces`, `ImportHarFile`: each exchange keeps its `Flow` (the `service.name` of its span's resource, its host); `ListObservedExchanges` publishes them | `ObservedExchange` (`Service`, `Host`) | E2.4, §11 Données |
+| [Contract from traffic](contract-from-traffic/README.md) | `ListObservedExchanges` (unchanged), read by Test design to consolidate the contract of a flow | `ObservedExchange` | E2.4 |
 | [Field divergences](field-divergences/README.md) | `KeepQueuedTraces`: each exchange keeps the trace id of its span; `ListObservedExchanges` publishes it | `ObservedExchange` (`TraceId`) | E2.9, §11 Données |
 | [HAR import](har-import/README.md) | `ImportHarFile` (Command, event `TrafficReceived`), through the port `ApiHosts` | `HarImportReport` | E2.17, E2.2, H3 |
 

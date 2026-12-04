@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -25,6 +27,17 @@ public final class ObservedPaths {
             .collect(Collectors.groupingBy(decided -> decided.pattern().pattern().text(), LinkedHashMap::new,
                   Collectors.toList()))
             .values().stream().map(ObservedPaths::group).toList();
+   }
+
+   /**
+    * The decided pattern of each of these paths: the pattern
+    * {@code path.naming v1} proposes for it once the decisions apply, each
+    * distinct path decided once (E2.8, E2.12).
+    */
+   public Function<ObservedPath, DecidedPattern> decided(PathNamingV1 naming, PathDecisions decisions) {
+      Function<ObservedPath, PathPattern> proposals = naming.proposals(this);
+      Map<ObservedPath, DecidedPattern> decided = new HashMap<>();
+      return path -> decided.computeIfAbsent(path, observed -> decisions.decide(proposals.apply(observed), observed));
    }
 
    private static PathPatternGroup group(List<DecidedPath> decided) {

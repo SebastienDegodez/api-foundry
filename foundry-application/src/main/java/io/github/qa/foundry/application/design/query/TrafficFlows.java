@@ -13,11 +13,13 @@ import io.github.qa.foundry.domain.design.BindingRule;
 import io.github.qa.foundry.domain.design.Correspondence;
 import io.github.qa.foundry.domain.design.CorrespondenceTable;
 import io.github.qa.foundry.domain.design.Correspondences;
+import io.github.qa.foundry.domain.design.FlowBinding;
 import io.github.qa.foundry.domain.design.FlowName;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -63,6 +65,14 @@ public final class TrafficFlows {
       return new CorrespondenceTable(read.contracts().stream().filter(contract -> contract.owner().admits(teamSpaceId))
             .map(contract -> contract.contract().api()).distinct()
             .map(api -> new ApiCorrespondences(api, correspondences(api, labels, mapped))).toList());
+   }
+
+   /**
+    * The API one of the team's own or common contracts a rule binds that flow to,
+    * none when it is unmatched (E2.4).
+    */
+   public Optional<ApiIdentity> bindingOf(TeamSpaceId teamSpaceId, FlowName flow) {
+      return table(teamSpaceId, contracts(teamSpaceId)).bind(flow).map(FlowBinding::api);
    }
 
    /**
