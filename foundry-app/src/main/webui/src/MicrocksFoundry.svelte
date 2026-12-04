@@ -286,7 +286,7 @@
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
     {/if}
     {#if screen === 'workflows'}
-      <Workflows {api} {label} save={saveWorkflowFile} onRefusal={message => (refusal = message)}
+      <Workflows {api} {label} save={saveWorkflowFile} onGenerated={generated} onRefusal={message => (refusal = message)}
         onClear={() => (refusal = '')} />
     {/if}
     {#if screen === 'sources'}

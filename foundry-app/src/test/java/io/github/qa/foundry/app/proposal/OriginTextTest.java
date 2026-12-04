@@ -18,6 +18,7 @@ class OriginTextTest {
          "generators.format v1|générateur generators.format v1|generator generators.format v1",
          "technique boundary.values v1|fixé par la technique boundary.values v1|set by technique boundary.values v1",
          "dispatch key|clé de dispatch Microcks|Microcks dispatch key",
+         "arazzo $steps.create.outputs.orderId|fixé par le workflow Arazzo : $steps.create.outputs.orderId|stated by the Arazzo workflow: $steps.create.outputs.orderId",
          "microcks expression|expression Microcks, évaluée à chaque fois que Microcks sert l'exemple|Microcks expression, evaluated each time Microcks serves the example",
          "ai copilot-cli gpt-4.1|proposé par l'IA copilot-cli gpt-4.1|suggested by the AI copilot-cli gpt-4.1"})
    void eachOriginReadsInTheChosenLanguage(String origin, String french, String english) {
@@ -27,7 +28,7 @@ class OriginTextTest {
 
    @ParameterizedTest(name = "{0} is of kind {1}")
    @CsvSource(delimiter = '|', value = {"ai copilot-cli gpt-4.1|ai", "generators.format v1|generator",
-         "airline-codes|generator"})
+         "arazzo ORD-7|arazzo", "airline-codes|generator"})
    void anAiOriginIsOfItsOwnKind(String origin, String kind) {
       assertEquals(kind, OriginText.kind(origin));
    }

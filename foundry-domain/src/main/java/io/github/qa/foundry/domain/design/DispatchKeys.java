@@ -39,6 +39,22 @@ final class DispatchKeys {
             .or(() -> resolved);
    }
 
+   /**
+    * The same values taken, apart from these from now on: a trial design takes its
+    * values there, and they are adopted only when its example is kept.
+    */
+   DispatchKeys copy() {
+      DispatchKeys copied = new DispatchKeys();
+      taken.forEach((address, values) -> copied.taken.put(address, values.copy()));
+      return copied;
+   }
+
+   /** Takes every value a trial took, as the trial took them. */
+   void adopt(DispatchKeys trial) {
+      taken.clear();
+      trial.taken.forEach((address, values) -> taken.put(address, values.copy()));
+   }
+
    /** The value a technique set on the path parameter, taken. */
    void take(ValueField field, ExampleValue value) {
       of(field).take(value);

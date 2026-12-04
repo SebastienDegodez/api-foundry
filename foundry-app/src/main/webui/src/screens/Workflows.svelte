@@ -14,15 +14,26 @@
   // traffic shows its sessions, its variants and « Needs review » when trace_id
   // alone correlates it. The document is previewed with the checks of E1.10,
   // then downloaded as previewed: Foundry builds it again and refuses a
-  // document that changed.
-  import { CORRELATION_HEADER, SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT, SCENARIO_WORKFLOW_FILE,
-    TRAFFIC_WORKFLOWS, TRAFFIC_WORKFLOW_FILE, buildForm, checkRows, contractForm, delivery, documentRows, fileForm,
+  // document that changed. « Complete an Arazzo » sends the contract and an
+  // existing Arazzo document: each step gets an example, reused from the
+  // contract or new and proposed for review, the identifiers propagated from
+  // step to step (E3.8); zones 2 and 3 then show that document's workflows and
+  // steps.
+  import { ARAZZO_EXAMPLES, CORRELATION_HEADER, SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT,
+    SCENARIO_WORKFLOW_FILE, TRAFFIC_WORKFLOWS, TRAFFIC_WORKFLOW_FILE, arazzoForm, buildForm, checkRows,
+    completionRows, completionSteps, completionUnread, contractForm, delivery, documentRows, fileForm,
     linksProposal, stepRows, trafficFileForm, trafficForm, trafficKey, trafficRows, trafficWorkflow, unreadRows,
     validated, variantRows } from '../lib/workflows.js';
 
-  let { api, label, save, onRefusal, onClear } = $props();
+  let { api, label, save, onGenerated, onRefusal, onClear } = $props();
 
   let building = $state(false);
+  let completing = $state(false);
+  let arazzoContractInput = $state(null);
+  let arazzoInput = $state(null);
+  let arazzoContract = $state(null);
+  let arazzo = $state(null);
+  let completion = $state(null);
   let fromTraffic = $state(false);
   let trafficContractInput = $state(null);
   let trafficContract = $state(null);
@@ -37,15 +48,18 @@
   let preview = $state(null);
   let chosen = $state('');
   let previewed = $state(false);
-  let documents = $derived([...documentRows(label, preview, chosen), ...trafficRows(label, trafficPreview, chosen)]);
-  let journey = $derived(trafficWorkflow(trafficPreview, chosen));
-  let workflow = $derived(journey?.workflow
-    ?? (preview?.workflows?.workflows ?? []).find(shown => shown.workflowId === chosen) ?? null);
+  let documents = $derived(completion ? completionRows(label, completion, chosen)
+    : [...documentRows(label, preview, chosen), ...trafficRows(label, trafficPreview, chosen)]);
+  let journey = $derived(completion ? null : trafficWorkflow(trafficPreview, chosen));
+  let workflow = $derived(completion
+    ? completion.examples.workflows.find(shown => shown.workflowId === chosen) ?? null
+    : journey?.workflow ?? (preview?.workflows?.workflows ?? []).find(shown => shown.workflowId === chosen) ?? null);
   let shownPreview = $derived(journey ? trafficPreview : preview);
-  let steps = $derived(stepRows(label, workflow));
+  let steps = $derived(completion ? completionSteps(label, workflow) : stepRows(label, workflow));
   let shippable = $derived(delivery(shownPreview, workflow));
   let checks = $derived(checkRows(label, shippable?.checks));
-  let unread = $derived([...unreadRows(label, preview), ...unreadRows(label, trafficPreview)]);
+  let unread = $derived(completion ? completionUnread(label, completion)
+    : [...unreadRows(label, preview), ...unreadRows(label, trafficPreview)]);
   let proposal = $derived(journey ? null : linksProposal(label, preview));
   let variants = $derived(variantRows(label, journey?.journey));
 
@@ -54,9 +68,29 @@
     features = [...featuresInput.files];
   }
 
+  function pickArazzo() {
+    arazzoContract = arazzoContractInput.files[0] ?? null;
+    arazzo = arazzoInput.files[0] ?? null;
+  }
+
+  async function complete() {
+    try {
+      completion = await api.form(ARAZZO_EXAMPLES, arazzoForm(arazzoContract, arazzo));
+      preview = null;
+      trafficPreview = null;
+      chosen = completion.examples.workflows[0]?.workflowId ?? '';
+      previewed = false;
+      completing = false;
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
   async function build() {
     try {
       preview = await api.form(SCENARIO_WORKFLOWS, buildForm(contract, features));
+      completion = null;
       chosen = preview.workflows.workflows[0]?.workflowId ?? '';
       previewed = false;
       building = false;
@@ -75,6 +109,7 @@
       const chosenCorrelation = { header: header.trim() || CORRELATION_HEADER, traceFallback };
       trafficPreview = await api.form(TRAFFIC_WORKFLOWS, trafficForm(trafficContract, chosenCorrelation));
       correlation = chosenCorrelation;
+      completion = null;
       const first = trafficPreview.workflows.workflows[0]?.workflow.workflowId;
       chosen = first ? trafficKey(first) : chosen;
       previewed = false;
@@ -120,9 +155,11 @@
     </div>
     <div class="ways">
       <button type="button" id="build-from-gherkin" class="secondary" aria-expanded={building}
-        onclick={() => (building = !building)}>{label('ui.workflows.fromGherkin')}</button>
+        onclick={() => { building = !building; completing = false; fromTraffic = false; }}>{label('ui.workflows.fromGherkin')}</button>
+      <button type="button" id="complete-arazzo" class="secondary" aria-expanded={completing}
+        onclick={() => { completing = !completing; building = false; fromTraffic = false; }}>{label('ui.workflows.fromArazzo')}</button>
       <button type="button" id="build-from-traffic" class="primary" aria-expanded={fromTraffic}
-        onclick={() => (fromTraffic = !fromTraffic)}>{label('ui.workflows.fromTraffic')}</button>
+        onclick={() => { fromTraffic = !fromTraffic; building = false; completing = false; }}>{label('ui.workflows.fromTraffic')}</button>
     </div>
   </header>
 
@@ -137,6 +174,23 @@
       <p>
         <button type="button" id="build-workflows" class="primary" disabled={!contract}
           onclick={build}>{label('ui.workflows.build')}</button>
+      </p>
+    </section>
+  {/if}
+
+  {#if completing}
+    <section id="arazzo-sources" class="card" aria-labelledby="arazzo-sources-title">
+      <h3 id="arazzo-sources-title">{label('ui.workflows.fromArazzo')}</h3>
+      <p class="intro">{label('ui.workflows.arazzo.intro')}</p>
+      <label for="arazzo-contract">{label('ui.workflows.contract')}</label>
+      <input id="arazzo-contract" type="file" accept=".yaml,.yml,.json" bind:this={arazzoContractInput}
+        onchange={pickArazzo} />
+      <label for="arazzo-document">{label('ui.workflows.arazzo.file')}</label>
+      <input id="arazzo-document" type="file" accept=".yaml,.yml,.json" bind:this={arazzoInput}
+        onchange={pickArazzo} />
+      <p>
+        <button type="button" id="complete-examples" class="primary" disabled={!arazzoContract || !arazzo}
+          onclick={complete}>{label('ui.workflows.arazzo.complete')}</button>
       </p>
     </section>
   {/if}
@@ -197,9 +251,9 @@
 
     {#if workflow}
       <section id="workflow-detail" class="card" aria-labelledby="workflow-detail-title">
-        <h3 id="workflow-detail-title">{workflow.name}</h3>
+        <h3 id="workflow-detail-title">{workflow.name ?? workflow.workflowId}</h3>
         <p class="chips">
-          {#if validated(shownPreview, workflow)}
+          {#if !completion && validated(shownPreview, workflow)}
             <span class="chip" id="structure-validated">{label('ui.workflows.validated')}</span>
           {/if}
           <span class="chip warning">{label('ui.workflows.notInMicrocks')}</span>
@@ -217,10 +271,12 @@
                   <p class="flag" data-flag={step.flag}>! {step.flagText}</p>
                 {:else}
                   <code class="operation">{step.method} {step.path}</code>
-                  <p class="example">{step.example}</p>
-                  {#each step.inputs as input}<p class="input">{input}</p>{/each}
-                  {#each step.outputs as output}<code class="output">{output}</code>{/each}
-                  <p class="criteria">{step.criteria}</p>
+                  <p class="example">{step.example}
+                    {#if step.reuse}<span class="chip reuse {step.reuse}">{step.reuseText}</span>{/if}</p>
+                  {#each step.values ?? [] as value}<p class="value">{value}</p>{/each}
+                  {#each step.inputs ?? [] as input}<p class="input">{input}</p>{/each}
+                  {#each step.outputs ?? [] as output}<code class="output">{output}</code>{/each}
+                  {#if step.criteria}<p class="criteria">{step.criteria}</p>{/if}
                 {/if}
               </div>
             </li>
@@ -234,7 +290,16 @@
             </ul>
           </section>
         {/if}
-        {#if workflow.built}
+        {#if completion}
+          {#if completion.proposal}
+            <p class="actions">
+              <button type="button" id="review-arazzo-examples" class="primary"
+                onclick={() => onGenerated(completion.proposal)}>{label('ui.workflows.arazzo.review')}</button>
+            </p>
+          {:else}
+            <p class="intro" id="nothing-new">{label('ui.workflows.arazzo.nothingNew')}</p>
+          {/if}
+        {:else if workflow.built}
           <p class="actions">
             <button type="button" id="preview-workflow" class="primary" aria-expanded={previewed}
               onclick={() => (previewed = !previewed)}>{label('ui.workflows.preview')}</button>
@@ -557,6 +622,22 @@
   .flag {
     color: var(--ai);
     font-weight: 600;
+  }
+  .chip.reuse {
+    margin-left: 0.4em;
+    font-size: 0.75em;
+  }
+  .chip.reused {
+    color: var(--accepted);
+    border-color: var(--accepted);
+  }
+  .chip.designed {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+  .value {
+    font-family: var(--mono);
+    color: var(--primary);
   }
   h4 {
     margin: 0.5em 0;
