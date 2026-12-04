@@ -10,6 +10,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
+import io.swagger.v3.parser.util.DeserializationUtils;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -62,8 +63,10 @@ public final class LocalOpenApi {
    private static final List<String> EVERY_HOST = List.of("*");
    private static final String NOT_FOLLOWED = "#/x-foundry-reference-not-followed";
    private static final String IDENTIFIER = "$id";
-   private static final List<String> REFERENCES = List.of(REFERENCE, "$dynamicRef", "$recursiveRef", "operationRef",
-         "externalValue");
+   private static final List<String> SCHEMA_REFERENCES = List.of(REFERENCE, "$dynamicRef", "$recursiveRef");
+   private static final String OPERATION_REFERENCE = "operationRef";
+   private static final String EXTERNAL_VALUE = "externalValue";
+   private static final String LINKS = "links";
    private static final ObjectMapper JSON = new ObjectMapper();
    private static final ObjectMapper YAML = YAMLMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
          .build();
@@ -100,16 +103,17 @@ public final class LocalOpenApi {
    /**
     * The second barrier alone, without the scan. A read that resolves nothing is
     * swagger-parser's own, which follows nothing. A resolving read gives
-    * swagger-parser the document as JSON in which every reference that leaves it
-    * points to {@value #NOT_FOLLOWED} instead and every {@code $id} is taken out
-    * (no base can lead a reference out), with every URL it could still meet
-    * checked and every host denied: it can neither fetch nor read a file.
+    * swagger-parser its own tree of the text, as JSON, in which every reference
+    * that leaves it points to {@value #NOT_FOLLOWED} instead and every schema
+    * {@code $id} is taken out (no base can lead a reference out), with every URL
+    * it could still meet checked and every host denied: it can neither fetch nor
+    * read a file, and reads a legitimate contract as it would read the text.
     */
    static SwaggerParseResult parse(String content, ParseOptions options) {
       if (!options.isResolve() && !options.isResolveFully()) {
          return new OpenAPIV3Parser().readContents(content, null, guarded(options));
       }
-      Optional<JsonNode> document = document(content);
+      Optional<JsonNode> document = swaggerTree(content);
       if (document.isEmpty()) {
          return SwaggerParseResult.ofError(EXTERNAL + UNREADABLE);
       }
@@ -136,11 +140,13 @@ public final class LocalOpenApi {
    }
 
    /**
-    * The document kept inside itself, every node read (nothing is example data
-    * here): each reference that leaves it ({@code $ref}, {@code $dynamicRef},
-    * {@code $recursiveRef}, {@code operationRef}, {@code externalValue}, a
-    * discriminator mapping) points to {@value #NOT_FOLLOWED}, and each {@code $id}
-    * is taken out.
+    * The document kept inside itself, each node read where swagger-parser reads a
+    * reference (example data aside, which it never resolves): a textual
+    * {@code $ref}, {@code $dynamicRef} or {@code $recursiveRef}, the
+    * {@code operationRef} of a link, the {@code externalValue} of a named example
+    * and a discriminator mapping that leave it point to {@value #NOT_FOLLOWED};
+    * the {@code $id} of a schema is taken out. Names of properties, required
+    * fields and example data stay as written.
     */
    private static JsonNode kept(JsonNode document) {
       Deque<Visit> visits = new ArrayDeque<>();
@@ -148,18 +154,13 @@ public final class LocalOpenApi {
       while (!visits.isEmpty()) {
          Visit visit = visits.pop();
          if (visit.node() instanceof ObjectNode object) {
-            object.remove(IDENTIFIER);
-            REFERENCES.stream().filter(name -> object.has(name) && !internal(object.get(name)))
-                  .forEach(name -> object.put(name, NOT_FOLLOWED));
-            List<String> mapped = new ArrayList<>();
-            object.fieldNames().forEachRemaining(mapped::add);
-            mapped.stream().filter(name -> visit.under(DISCRIMINATOR, MAPPING))
-                  .filter(name -> !mappedInside(object.get(name))).forEach(name -> object.put(name, NOT_FOLLOWED));
+            keptInside(visit, object);
          }
          Iterator<Map.Entry<String, JsonNode>> fields = visit.node().fields();
          while (fields.hasNext()) {
             Map.Entry<String, JsonNode> field = fields.next();
-            visits.push(visit.child(field.getValue(), field.getKey()));
+            Optional.of(visit.child(field.getValue(), field.getKey())).filter(child -> !exampleData(child))
+                  .ifPresent(visits::push);
          }
          if (visit.node().isArray()) {
             visit.node().elements().forEachRemaining(element -> visits.push(visit.child(element, ITEM)));
@@ -168,7 +169,48 @@ public final class LocalOpenApi {
       return document;
    }
 
-   /** The YAML document of the text; none when it is unreadable. */
+   /** The references of one object that leave the document, pointed inside. */
+   private static void keptInside(Visit visit, ObjectNode object) {
+      if (schema(visit)) {
+         object.remove(IDENTIFIER);
+      }
+      List<String> references = new ArrayList<>(SCHEMA_REFERENCES);
+      Optional.of(OPERATION_REFERENCE).filter(name -> visit.key(1).equals(LINKS)).ifPresent(references::add);
+      Optional.of(EXTERNAL_VALUE).filter(name -> visit.key(1).equals(EXAMPLES)).ifPresent(references::add);
+      references.stream().filter(name -> object.path(name).isTextual() && !internal(object.get(name)))
+            .forEach(name -> object.put(name, NOT_FOLLOWED));
+      List<String> mapped = new ArrayList<>();
+      object.fieldNames().forEachRemaining(mapped::add);
+      mapped.stream().filter(name -> visit.under(DISCRIMINATOR, MAPPING))
+            .filter(name -> !mappedInside(object.get(name))).forEach(name -> object.put(name, NOT_FOLLOWED));
+   }
+
+   /** The node is a schema: the value of a schema keyword or an entry of one. */
+   private static boolean schema(Visit visit) {
+      String key = visit.key(0);
+      String holder = visit.key(1);
+      return SCHEMA_KEYS.contains(key) || SCHEMA_MAPS.contains(holder)
+            || ITEM.equals(key) && SCHEMA_LISTS.contains(holder);
+   }
+
+   /**
+    * The tree swagger-parser builds of the text (its YAML loader, aliases and
+    * merge keys expanded within its limits); none when it is unreadable.
+    */
+   private static Optional<JsonNode> swaggerTree(String content) {
+      try {
+         return Optional.ofNullable(
+               DeserializationUtils.deserializeIntoTree(content, null, new ParseOptions(), new SwaggerParseResult()))
+               .filter(tree -> !tree.isMissingNode());
+      } catch (RuntimeException unreadable) {
+         return Optional.empty();
+      }
+   }
+
+   /**
+    * The YAML document of the text, read strictly; none when it is unreadable,
+    * holds a key twice or several documents.
+    */
    private static Optional<JsonNode> document(String content) {
       try (MappingIterator<JsonNode> documents = YAML.readerFor(JsonNode.class).readValues(content)) {
          JsonNode root = documents.hasNextValue() ? documents.nextValue() : null;
@@ -204,10 +246,11 @@ public final class LocalOpenApi {
 
    /**
     * The first reference that leaves the text ({@code $ref} or discriminator
-    * mapping); {@value #UNREADABLE} when the text is no YAML or holds a key twice.
+    * mapping), read in the tree swagger-parser builds; {@value #UNREADABLE} when
+    * the text is no YAML, holds a key twice or several documents.
     */
    static Optional<String> external(String content) {
-      Optional<JsonNode> root = document(content);
+      Optional<JsonNode> root = document(content).flatMap(strict -> swaggerTree(content));
       if (root.isEmpty()) {
          return Optional.of(UNREADABLE);
       }

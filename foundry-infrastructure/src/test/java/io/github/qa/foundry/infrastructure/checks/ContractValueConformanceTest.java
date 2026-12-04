@@ -249,7 +249,7 @@ class ContractValueConformanceTest {
     */
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
-         "G", "H", "I"})
+         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
    void noHostileContractReachesTheServer(String probe) throws IOException {
       AtomicInteger hits = new AtomicInteger();
       HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -259,7 +259,8 @@ class ContractValueConformanceTest {
          exchange.close();
       });
       server.start();
-      try (var stream = getClass().getResourceAsStream("/openapi/hostile/" + probe + ".yaml")) {
+      try (var stream = getClass()
+            .getResourceAsStream("/openapi/hostile/" + (probe.contains(".") ? probe : probe + ".yaml"))) {
          String contract = new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("${server}",
                "http://127.0.0.1:" + server.getAddress().getPort());
 

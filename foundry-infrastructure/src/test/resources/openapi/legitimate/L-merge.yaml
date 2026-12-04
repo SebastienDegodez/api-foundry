@@ -1,0 +1,10 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+x-base: &base {description: ok}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          <<: *base
+          content: {application/json: {schema: {type: string}}}

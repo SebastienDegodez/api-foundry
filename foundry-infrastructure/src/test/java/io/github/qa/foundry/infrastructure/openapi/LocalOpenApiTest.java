@@ -9,14 +9,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.domain.design.ContractDocument;
+import io.swagger.v3.core.util.Json;
+import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -156,7 +158,7 @@ class LocalOpenApiTest {
     */
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
-         "G", "H", "I"})
+         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
    void noHostileContractReachesTheServerThroughAnyResolvingReader(String probe) {
       String contract = probe(probe);
       ContractDocument document = new ContractDocument("api.yaml", contract);
@@ -170,7 +172,7 @@ class LocalOpenApiTest {
 
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "EXV", "G", "H",
-         "I"})
+         "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
    void theScanRefusesEveryProbeThatLeavesTheDocument(String probe) {
       SwaggerParseResult result = LocalOpenApi.read(probe(probe), resolvingFully());
 
@@ -185,7 +187,7 @@ class LocalOpenApiTest {
     */
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
-         "G", "H", "I"})
+         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
    void withoutTheScanSwaggerParserStillFetchesNothing(String probe) {
       quietly(() -> LocalOpenApi.parse(probe(probe), resolvingFully()));
       quietly(() -> LocalOpenApi.parse(probe(probe), resolvingEverything()));
@@ -252,6 +254,23 @@ class LocalOpenApiTest {
 
       assertTrue(result.getOpenAPI().toString().contains("own"), result.getMessages().toString());
       assertTrue(!result.getOpenAPI().toString().contains("leaked"), result.getOpenAPI().toString());
+   }
+
+   /**
+    * A legitimate contract reads as swagger-parser reads its text: aliases and
+    * merge keys expanded, properties named {@code $id} or {@code operationRef},
+    * required fields and example data as written.
+    */
+   @ParameterizedTest
+   @ValueSource(strings = {"L-alias", "L-merge", "L-props"})
+   void aLegitimateContractReadsAsSwaggerParserReadsIt(String name) {
+      String contract = resource("/openapi/legitimate/" + name + ".yaml");
+
+      for (ParseOptions options : List.of(resolvingFully(), resolvingEverything())) {
+         assertEquals(Json.pretty(new OpenAPIV3Parser().readContents(contract, null, options).getOpenAPI()),
+               Json.pretty(LocalOpenApi.read(contract, options).getOpenAPI()), name);
+      }
+      assertEquals(Optional.empty(), LocalOpenApi.externalReference(contract));
    }
 
    @Test
@@ -321,8 +340,13 @@ class LocalOpenApiTest {
    }
 
    private String probe(String name) {
-      try (var stream = LocalOpenApiTest.class.getResourceAsStream("/openapi/hostile/" + name + ".yaml")) {
-         return new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("${server}", server());
+      return resource("/openapi/hostile/" + (name.contains(".") ? name : name + ".yaml")).replace("${server}",
+            server());
+   }
+
+   private static String resource(String name) {
+      try (var stream = LocalOpenApiTest.class.getResourceAsStream(name)) {
+         return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
       } catch (IOException unreadable) {
          throw new UncheckedIOException(unreadable);
       }
