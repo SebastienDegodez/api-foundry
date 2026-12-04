@@ -105,6 +105,10 @@ export FOUNDRY_AZURE_DEVOPS_URL=https://dev.azure.com   # the default; an Azure 
 export FOUNDRY_TRAFFIC_TOKENS_PATH=/srv/foundry/traffic-tokens   # one <team space>=<token> line each; unset, all refused
 export FOUNDRY_OTLP_ENDPOINT=https://foundry.example.com:4318   # what the Sources screen tells a Collector to export to
 export FOUNDRY_OTLP_HTTP_PORT=4318   # the default
+# Optional: GitHub Copilot CLI as the AI engine a team space may choose (ai: copilot-cli in its config.yaml);
+# its token stays in the environment (COPILOT_GITHUB_TOKEN). Tests run a scripted executable instead, never Copilot.
+export FOUNDRY_AI_COPILOT_CLI_COMMAND=/usr/local/bin/copilot
+export FOUNDRY_AI_COPILOT_CLI_MODEL=gpt-4.1
 mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev
 ```
 
