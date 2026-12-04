@@ -84,9 +84,11 @@ class FileSystemTeamTransitionsTest {
    }
 
    @Test
-   void aNamedPipeReadsAsNoTransitionWithoutHoldingTheRequest() throws Exception {
+   void aNamedPipeReadsAsNoTransition() throws Exception {
+      Path mkfifo = Path.of("/usr/bin/mkfifo");
+      assumeTrue(Files.isExecutable(mkfifo), "mkfifo is available");
       Path dictionaries = Files.createDirectories(directory.resolve("orders-team/.foundry/dictionaries"));
-      Process fifo = new ProcessBuilder("mkfifo", dictionaries.resolve("transitions.yaml").toString()).start();
+      Process fifo = new ProcessBuilder(mkfifo.toString(), dictionaries.resolve("transitions.yaml").toString()).start();
       assumeTrue(fifo.waitFor() == 0, "mkfifo is available");
 
       assertEquals(List.of(), assertTimeoutPreemptively(Duration.ofSeconds(5),
