@@ -16,7 +16,7 @@ import java.util.stream.Stream;
  */
 final class FoundDivergences {
    static final int MOST_LISTED = 50;
-   static final int MOST_COUNTED = 10_000;
+   static final int MOST_COUNTED = 1_000;
 
    private final SequencedMap<DivergenceKey, DivergenceTally> listed = new LinkedHashMap<>();
    private final Set<DivergenceKey> unlisted = new HashSet<>();
