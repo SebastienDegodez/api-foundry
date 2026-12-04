@@ -225,7 +225,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from correlated sequences; each step references an operation and examples; identifiers consistent across steps (from Gherkin scenarios decided: `ComposeScenarioWorkflows`, previewed and downloaded without a proposal, [design.md](../architecture/design.md); one per path of state transitions decided: `LifecycleComposer`, [resource lifecycle](../domain/event-model/resource-lifecycle/README.md)) | E3.1–E3.5 |
-| `AlignExamplesWithWorkflow` | QA | `Proposal` | Consistent examples for each step of an existing Arazzo | E3.8 |
+| `AlignExamplesWithWorkflow` | QA | `Proposal` | Consistent examples for each step of an existing Arazzo (decided: `GenerateArazzoExamples`, [examples of an existing Arazzo](../domain/event-model/arazzo-examples/README.md)) | E3.8 |
 
 ### Contract governance
 
