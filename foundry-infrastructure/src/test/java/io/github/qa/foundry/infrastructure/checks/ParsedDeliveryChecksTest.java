@@ -1,7 +1,9 @@
 package io.github.qa.foundry.infrastructure.checks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.sun.net.httpserver.HttpServer;
 import io.github.qa.foundry.domain.proposal.CheckFinding;
 import io.github.qa.foundry.domain.proposal.CheckOutcome;
 import io.github.qa.foundry.domain.proposal.CheckReport;
@@ -21,6 +23,7 @@ import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,6 +31,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -133,6 +137,43 @@ class ParsedDeliveryChecksTest {
             List.of(new CheckFinding(FindingReason.SCHEMA_VIOLATION, EXAMPLES_FILE,
                   "/operations/GET ~1pastry/nominal/request : string found, object expected")),
             report.failed().get(0).findings());
+   }
+
+   // The contract parsed last is reused only for that very contract: a preview
+   // of several workflows parses it once, another contract is parsed afresh.
+   @Test
+   void theSameChecksReadEachContractAsItIs() {
+      SourceContract invalid = new SourceContract("api-pastry-2.0.yaml", "just: text\n");
+
+      assertEquals(List.of(), checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT))).failed());
+      assertEquals(List.of(), checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT))).failed());
+      assertEquals(DeliveryCheck.OPENAPI_VALID,
+            checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(invalid))).failed().get(0).check());
+      assertEquals(List.of(), checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(CONTRACT))).failed());
+   }
+
+   // A contract whose $ref leaves the document is invalid, never followed.
+   @Test
+   void aContractWithAnExternalReferenceIsCheckedWithoutFollowingIt() throws IOException {
+      AtomicInteger hits = new AtomicInteger();
+      HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+      server.createContext("/", exchange -> {
+         hits.incrementAndGet();
+         exchange.sendResponseHeaders(404, -1);
+         exchange.close();
+      });
+      server.start();
+      String remote = "http://127.0.0.1:" + server.getAddress().getPort() + "/x";
+      try {
+         CheckReport report = checks.check(candidate(List.of(VALID_EXAMPLES), Optional.of(new SourceContract(
+               "api-pastry-2.0.yaml",
+               "openapi: 3.0.3\ninfo: {title: t, version: '1'}\n" + "paths:\n  /x: {$ref: '" + remote + "'}\n"))));
+
+         assertFalse(report.failed().isEmpty());
+         assertEquals(0, hits.get());
+      } finally {
+         server.stop(0);
+      }
    }
 
    @Test
