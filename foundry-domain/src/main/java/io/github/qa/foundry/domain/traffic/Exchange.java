@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.traffic;
 
+import java.util.stream.Stream;
+
 /**
  * One HTTP call the observed service answered, normalised from an HTTP server
  * span (E2.7): its request and its response, with their headers and bodies as
@@ -12,5 +14,33 @@ public record Exchange(ExchangeRequest request, ExchangeResponse response) {
     */
    public boolean complete() {
       return response.message().body().isPresent();
+   }
+
+   /**
+    * The names of the credential headers its request or response carries unmasked
+    * (§11 Données, E2.17).
+    */
+   Stream<String> exposedCredentials() {
+      return Stream.concat(request.message().exposedCredentials(), response.message().exposedCredentials());
+   }
+
+   /**
+    * The names of the credential parameters its request's query carries unmasked
+    * (§11 Données, E2.17).
+    */
+   Stream<String> exposedQueryCredentials(CredentialQuery credentials) {
+      return request.line().target().exposedCredentials(credentials);
+   }
+
+   /**
+    * The same exchange without its credential headers and query parameters (§11
+    * Données, E2.17).
+    */
+   Exchange withoutCredentials(CredentialQuery credentials) {
+      return new Exchange(
+            new ExchangeRequest(
+                  new RequestLine(request.line().method(), request.line().target().withoutCredentials(credentials)),
+                  request.message().withoutCredentials()),
+            new ExchangeResponse(response.status(), response.message().withoutCredentials()));
    }
 }

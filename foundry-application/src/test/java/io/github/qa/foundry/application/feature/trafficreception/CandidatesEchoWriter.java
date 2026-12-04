@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
  * that a scenario can check what a proposed file carries; the APIExamples YAML
  * writer itself is proven by the foundry-infrastructure tests.
  */
-final class CandidatesEchoWriter implements ApiExamplesWriter {
+public final class CandidatesEchoWriter implements ApiExamplesWriter {
    @Override
    public String write(ApiIdentity api, ExampleSet examples) {
       return api.displayName() + "\n"
