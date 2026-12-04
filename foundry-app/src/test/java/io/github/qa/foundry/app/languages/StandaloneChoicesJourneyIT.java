@@ -50,7 +50,6 @@ class StandaloneChoicesJourneyIT {
       try (BrowserContext claires = browser(ColorScheme.LIGHT)) {
          Page page = claires.newPage();
          List<Request> labels = labelRequests(page);
-               "overview");
          page.navigate(index.toString());
          Locator foundry = page.locator("microcks-foundry");
          assertThat(page.locator("#team-space")).containsText("Team space");
