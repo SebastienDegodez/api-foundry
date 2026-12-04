@@ -6,6 +6,7 @@ import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
 import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryFiles;
@@ -33,7 +34,7 @@ import java.util.Optional;
  * are proven by the foundry-infrastructure tests and, against Microcks in a
  * container, by the foundry-app integration tests (§11 Tests).
  */
-final class InMemoryContracts
+public final class InMemoryContracts
       implements
          MicrocksContracts,
          RepositoryContractFiles,
@@ -46,8 +47,9 @@ final class InMemoryContracts
    private final Map<TeamSpaceId, TeamSetup> setups = new HashMap<>();
    private final Map<TeamSpaceId, List<RepositoryScope>> bindings = new HashMap<>();
    private final Map<ApiIdentity, RepositoryName> importers = new HashMap<>();
+   private boolean microcksDown;
 
-   void importApi(ApiIdentity api, ContractDocument document) {
+   public void importApi(ApiIdentity api, ContractDocument document) {
       imported.put(api, document);
    }
 
@@ -59,12 +61,20 @@ final class InMemoryContracts
       setups.put(teamSpaceId, setup);
    }
 
-   void bind(TeamSpaceId teamSpaceId, RepositoryScope scope) {
+   public void bind(TeamSpaceId teamSpaceId, RepositoryScope scope) {
       bindings.computeIfAbsent(teamSpaceId, unbound -> new ArrayList<>()).add(scope);
+   }
+
+   /** Microcks no longer answers: every read of its APIs fails. */
+   public void stopMicrocks() {
+      microcksDown = true;
    }
 
    @Override
    public List<ImportedApi> importedApis() {
+      if (microcksDown) {
+         throw new MicrocksUnavailable();
+      }
       return imported.keySet().stream()
             .map(api -> new ImportedApi(api, Optional.ofNullable(importers.get(api)).stream().toList(), List.of()))
             .toList();
@@ -108,7 +118,7 @@ final class InMemoryContracts
    }
 
    /** The API's main artifact is imported into Microcks from this repository. */
-   void importFrom(ApiIdentity api, RepositoryName repository) {
+   public void importFrom(ApiIdentity api, RepositoryName repository) {
       importers.put(api, repository);
    }
 

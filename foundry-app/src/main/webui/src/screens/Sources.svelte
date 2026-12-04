@@ -3,13 +3,14 @@
   // traffic listener with its protocols, the team token masked, the body
   // attributes it reads, its reception report and the candidate examples each
   // API received (3; E2.1, E2.2, E2.3, E2.7), and the configuration of a
-  // standard Collector (4). Zones 2 (contracts and traffic mapping) and 5
+  // standard Collector (4), and the import of a HAR file a browser recorded
+  // (3; E2.17), its credentials masked by the person first. Zones 2 (contracts and traffic mapping) and 5
   // (repositories) come with the binding of each flow to its contract (E2.4).
   // Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
   import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
-  import { CANDIDATES, TRAFFIC, aliases, candidatesText, collectorConfiguration, receptionReport, receptionStatus }
-    from '../lib/sources.js';
+  import { CANDIDATES, TRAFFIC, aliases, candidatesText, collectorConfiguration, harReport, importHar,
+    receptionReport, receptionStatus } from '../lib/sources.js';
 
   let { api, label, onOpened, onRefusal, onClear } = $props();
 
@@ -19,6 +20,9 @@
   let filter = $state(MINE);
   let shown = $derived(filtered(candidates?.apis ?? [], filter));
   let status = $derived(receptionStatus(label, listener));
+  let harFile = $state(null);
+  let harImporting = $state(false);
+  let harImported = $state(null);
 
   async function load() {
     listener = await api.ask(TRAFFIC);
@@ -34,6 +38,21 @@
       onRefusal(error.message);
     } finally {
       opening = null;
+    }
+  }
+
+  async function importFile(event) {
+    event.preventDefault();
+    harImporting = true;
+    harImported = null;
+    try {
+      harImported = await importHar(api, harFile);
+      onClear();
+      await load();
+    } catch (error) {
+      onRefusal(error.message);
+    } finally {
+      harImporting = false;
     }
   }
 
@@ -79,6 +98,25 @@
 
       <h4>{label('ui.sources.reception')}</h4>
       <p id="reception-report" class="report">{listener ? receptionReport(label, listener) : '—'}</p>
+
+      <h4>{label('ui.sources.har')}</h4>
+      <form id="har-import" class="har" onsubmit={importFile}>
+        <p class="har-intro">{label('ui.sources.har.intro')}</p>
+        <p id="har-masking" class="masking" role="note">{label('ui.sources.har.masking')}</p>
+        <span class="har-file">{label('ui.sources.har.file')}</span>
+        <span class="har-pick">
+          <label class="secondary pick">{label('ui.sources.har.choose')}
+            <input id="har-file" type="file" accept=".har,.json,.gz,application/json"
+              onchange={event => { harFile = event.currentTarget.files?.[0] ?? null; harImported = null; }} />
+          </label>
+          <code id="har-name">{harFile?.name ?? label('ui.sources.har.none')}</code>
+        </span>
+        <button type="submit" class="primary" disabled={!harFile || harImporting}>
+          {harImporting ? label('ui.sources.har.importing') : label('ui.sources.har.import')}</button>
+        {#if harImported}
+          <p id="har-report" class="report" role="status">{harReport(label, harImported)}</p>
+        {/if}
+      </form>
 
       <h4>{label('ui.sources.candidates')}</h4>
       {#if candidates}
@@ -317,6 +355,55 @@
   }
   .empty {
     color: var(--muted);
+  }
+  .har {
+    display: grid;
+    gap: 0.5em;
+    justify-items: start;
+  }
+  .har p {
+    margin: 0;
+  }
+  .har-intro {
+    font-size: 0.9em;
+  }
+  .masking {
+    font-size: 0.85em;
+    color: var(--ai);
+    border-left: 0.2em solid var(--ai);
+    padding-left: 0.6em;
+  }
+  .har-file {
+    font-size: 0.9em;
+  }
+  .har-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    max-width: 100%;
+  }
+  .pick {
+    display: inline-block;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0.4em 0.9em;
+    cursor: pointer;
+  }
+  .pick:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .pick input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+  #har-name {
+    color: var(--muted);
+    overflow-wrap: anywhere;
   }
   .configuration {
     margin: 0.75em 0 0;
