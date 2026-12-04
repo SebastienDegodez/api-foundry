@@ -18,7 +18,7 @@ import java.util.Map;
  * {@code CucumberScenarioReaderTest} and the walking skeleton on the reference
  * {@code order-flow.feature}).
  */
-final class ClaireFeatures implements ScenarioReader {
+public final class ClaireFeatures implements ScenarioReader {
    private final Map<String, List<Scenario>> scenarios = new LinkedHashMap<>();
    private final Map<String, List<String>> backgrounds = new LinkedHashMap<>();
 

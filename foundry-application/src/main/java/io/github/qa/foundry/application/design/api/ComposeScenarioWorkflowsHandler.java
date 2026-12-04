@@ -30,6 +30,7 @@ import io.github.qa.foundry.domain.design.GroundedStep;
 import io.github.qa.foundry.domain.design.LinkParameter;
 import io.github.qa.foundry.domain.design.LinkSource;
 import io.github.qa.foundry.domain.design.LinkTarget;
+import io.github.qa.foundry.domain.design.LifecycleComposer;
 import io.github.qa.foundry.domain.design.LinkedContract;
 import io.github.qa.foundry.domain.design.LocatedAnswer;
 import io.github.qa.foundry.domain.design.LocationCall;
@@ -43,6 +44,7 @@ import io.github.qa.foundry.domain.design.SuccessStatus;
 import io.github.qa.foundry.domain.design.TracedLink;
 import io.github.qa.foundry.domain.design.StepPattern;
 import io.github.qa.foundry.domain.design.StepPatterns;
+import io.github.qa.foundry.domain.design.StateTransitionsV1;
 import io.github.qa.foundry.domain.design.WorkflowComposer;
 import io.github.qa.foundry.domain.design.WorkflowContract;
 import io.github.qa.foundry.domain.design.WorkflowDocument;
@@ -54,6 +56,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -65,22 +68,30 @@ import java.util.stream.Stream;
  * domain deduces from the {@code Location} headers of the team space's traffic
  * (at most {@value LocationLinks#MOST_CALLS} exchanges read); the domain
  * composes one workflow per scenario and the writer writes the document of each
- * built one. Nothing is stored.
+ * built one. After the workflows of the scenarios, one workflow per path of
+ * each lifecycle of the contract ({@code state.transitions v1}, E3.5), its
+ * transitions described along the contract's and the team's links, its steps
+ * grounded with the links of three sources, marked {@code state-transitions}.
+ * Nothing is stored.
  */
 public final class ComposeScenarioWorkflowsHandler {
    static final int MOST_FEATURES = 20;
    static final int LONGEST_FEATURE = 256 * 1024;
    private static final String LOCATION = "location";
+   private static final String GHERKIN = "gherkin";
+   private static final String STATE_TRANSITIONS = "state-transitions";
 
    private final ApiChangeRights rights;
    private final ScenarioReader scenarioReader;
    private final RetrieveGherkinMappingsHandler mappings;
    private final WorkflowContracts contracts;
    private final GeneratedDocumentWriter writer;
-   private final RetrieveTeamLinksHandler teamLinks;
+   private final TeamDeclaredLinks teamLinks;
    private final ListObservedExchangesHandler observedExchanges;
    private final WorkflowComposer composer = new WorkflowComposer();
    private final LocationLinks locations = new LocationLinks();
+   private final StateTransitionsV1 transitions = new StateTransitionsV1();
+   private final LifecycleComposer lifecycleComposer = new LifecycleComposer();
 
    public ComposeScenarioWorkflowsHandler(ApiChangeRights rights, ScenarioReader scenarioReader,
          RetrieveGherkinMappingsHandler mappings, WorkflowContracts contracts, GeneratedDocumentWriter writer,
@@ -90,7 +101,7 @@ public final class ComposeScenarioWorkflowsHandler {
       this.mappings = mappings;
       this.contracts = contracts;
       this.writer = writer;
-      this.teamLinks = teamLinks;
+      this.teamLinks = new TeamDeclaredLinks(teamLinks);
       this.observedExchanges = observedExchanges;
    }
 
@@ -102,15 +113,25 @@ public final class ComposeScenarioWorkflowsHandler {
       int unreadFeatures = query.features().size() - (int) read.stream().filter(Optional::isPresent).count();
       WorkflowContract contract = contracts.read(query.contract());
       DeducedLinks deduced = locations.deduce(contract.operations(), calls(query));
-      ComposedWorkflows composed = composer.compose(scenarios, patterns(query),
-            new LinkedContract(contract, declared(query, contract).and(deduced.asProducerLinks())));
+      ProducerLinks declared = teamLinks.of(query.teamSpaceId(), contract);
+      LinkedContract linked = new LinkedContract(contract, declared.and(deduced.asProducerLinks()));
+      ComposedWorkflows composed = composer.compose(scenarios, patterns(query), linked);
+      ComposedWorkflows lifecycles = lifecycleComposer.compose(
+            transitions.lifecycles(new LinkedContract(contract, declared)), linked,
+            composed.workflows().stream().map(workflow -> workflow.heading().id().value()).collect(Collectors.toSet()));
+      List<ScenarioWorkflow> workflows = Stream.concat(composed.workflows().stream(), lifecycles.workflows().stream())
+            .toList();
       return new ScenarioWorkflows(
-            composed.workflows().stream().map(workflow -> view(workflow, contract)).toList(), Stream
-                  .concat(Stream.of(new UnreadView("feature", unreadFeatures)),
-                        composed.omissions().omissions().stream()
-                              .map(omission -> new UnreadView(omission.kind(), omission.count())))
-                  .filter(unread -> unread.count() > 0).toList(),
-            deduced.chainedIn(composed.workflows()).stream().map(link -> view(link, contract)).toList());
+            Stream.concat(composed.workflows().stream().map(workflow -> view(workflow, contract, GHERKIN)),
+                  lifecycles.workflows().stream().map(workflow -> view(workflow, contract, STATE_TRANSITIONS)))
+                  .toList(),
+            Stream.of(Stream.of(new UnreadView("feature", unreadFeatures)),
+                  composed.omissions().omissions().stream()
+                        .map(omission -> new UnreadView(omission.kind(), omission.count())),
+                  lifecycles.omissions().omissions().stream()
+                        .map(omission -> new UnreadView(omission.kind(), omission.count())))
+                  .flatMap(unread -> unread).filter(unread -> unread.count() > 0).toList(),
+            deduced.chainedIn(workflows).stream().map(link -> view(link, contract)).toList());
    }
 
    /**
@@ -158,27 +179,6 @@ public final class ComposeScenarioWorkflowsHandler {
       }
    }
 
-   /**
-    * The links the team declares whose operation and target the contract holds, of
-    * origin {@code dictionary}.
-    */
-   private ProducerLinks declared(ComposeScenarioWorkflows query, WorkflowContract contract) {
-      List<OperationKey> held = contract.operations().operations().stream().map(WorkflowOperation::key).toList();
-      return new ProducerLinks(teamLinks.handle(new RetrieveTeamLinks(query.teamSpaceId())).links().stream()
-            .map(ComposeScenarioWorkflowsHandler::declared).filter(link -> held.contains(link.operation())
-                  && link.link().link().target().operation().filter(held::contains).isPresent())
-            .toList());
-   }
-
-   private static ProducerLink declared(TeamLinkView link) {
-      return new ProducerLink(new OperationKey(link.operation()),
-            new TracedLink(
-                  new ContractLink(new LinkTarget(Optional.empty(), Optional.of(new OperationKey(link.target()))),
-                        link.parameters().stream()
-                              .map(parameter -> new LinkParameter(parameter.name(), parameter.expression())).toList()),
-                  LinkSource.DICTIONARY));
-   }
-
    private static DeducedLinkView view(DeducedLink deduced, WorkflowContract contract) {
       ContractLink link = deduced.link().link().link();
       OperationKey producer = deduced.link().operation();
@@ -209,13 +209,13 @@ public final class ComposeScenarioWorkflowsHandler {
             .map(mapping -> new PatternMapping(new StepPattern(mapping.source()), mapping.operation())).toList());
    }
 
-   private ScenarioWorkflowView view(ScenarioWorkflow workflow, WorkflowContract contract) {
+   private ScenarioWorkflowView view(ScenarioWorkflow workflow, WorkflowContract contract, String builtFrom) {
       boolean built = workflow.built();
       return new ScenarioWorkflowView(workflow.heading().title().reference().text(), workflow.heading().title().name(),
             workflow.heading().title().reference().feature(), workflow.heading().id().value(), built,
             built ? workflow.heading().id().file() : "",
             workflow.steps().steps().stream().map(step -> step(step, workflow)).toList(),
-            built ? writer.write(WorkflowDocument.of(workflow, contract.source()).mapping()) : "");
+            built ? writer.write(WorkflowDocument.of(workflow, contract.source()).mapping()) : "", builtFrom);
    }
 
    private static WorkflowStepView step(ComposedStep step, ScenarioWorkflow workflow) {
