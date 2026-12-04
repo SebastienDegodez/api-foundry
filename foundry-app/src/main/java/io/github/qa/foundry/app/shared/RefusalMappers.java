@@ -46,6 +46,8 @@ import io.github.qa.foundry.domain.teamcontext.ConfidenceThresholdInvalid;
 import io.github.qa.foundry.domain.teamcontext.DictionaryLineEmpty;
 import io.github.qa.foundry.domain.teamcontext.ConfigurationNotFound;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotFound;
+import io.github.qa.foundry.domain.teamcontext.LearnedValueNotFound;
+import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
 import io.github.qa.foundry.domain.proposal.TeamFolderUnchanged;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
@@ -246,6 +248,16 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> dictionaryNotReadable(DictionaryNotReadable refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "DictionaryNotReadable", refusal.name().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> learnedValueNotFound(LearnedValueNotFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "LearnedValueNotFound", refusal.field(), refusal.value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> memoryFileNotReadable(MemoryFileNotReadable refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "MemoryFileNotReadable", refusal.name().value()));
    }
 
    @ServerExceptionMapper

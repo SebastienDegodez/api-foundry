@@ -4,6 +4,7 @@ import io.github.qa.foundry.app.proposal.CallerReviewer;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.application.proposal.command.ConfidenceThresholdEdit;
 import io.github.qa.foundry.application.proposal.command.DictionaryEdit;
+import io.github.qa.foundry.application.proposal.command.MemoryPromotion;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
 import io.github.qa.foundry.application.proposal.command.TeamFolderEdit;
@@ -28,9 +29,10 @@ import org.jboss.resteasy.reactive.RestResponse;
 
 /**
  * The caller's team folder as the Context screen edits it (E5.3): its
- * dictionaries and its confidence threshold, the preview of the pull request of
- * an edit, and its opening onto a repository the team space allows. Nothing is
- * written in the team folder: every change leaves as a pull request.
+ * dictionaries, its confidence threshold and the learned values it promotes
+ * into its memory (E4.2), the preview of the pull request of an edit, and its
+ * opening onto a repository the team space allows. Nothing is written in the
+ * team folder: every change leaves as a pull request.
  */
 @Path("/api/team-folder")
 @Produces(MediaType.APPLICATION_JSON)
@@ -85,6 +87,23 @@ public class TeamFolderResource {
       return open(new ConfidenceThresholdEdit(threshold(edited)), edited.forge(), edited.repository(), edited.base());
    }
 
+   @POST
+   @Path("memory/preview")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public TeamFolderChangePreview previewMemory(MemoryInput input) {
+      MemoryInput promoted = Optional.ofNullable(input).orElse(new MemoryInput(null, null, null, null, null));
+      return preview(new MemoryPromotion(promoted.field(), promoted.value()));
+   }
+
+   @POST
+   @Path("memory/pull-request")
+   @Consumes(MediaType.APPLICATION_JSON)
+   public RestResponse<OpenedPullRequestView> openMemory(MemoryInput input) {
+      MemoryInput promoted = Optional.ofNullable(input).orElse(new MemoryInput(null, null, null, null, null));
+      return open(new MemoryPromotion(promoted.field(), promoted.value()), promoted.forge(), promoted.repository(),
+            promoted.base());
+   }
+
    private TeamFolderChangePreview preview(TeamFolderEdit edit) {
       return previewChange.handle(new PreviewTeamFolderChange(caller.teamSpaceId(), edit, reviewer.reviewer()));
    }
@@ -117,6 +136,14 @@ public class TeamFolderResource {
     * and base branch on their forge ({@code github} unless named).
     */
    public record ThresholdInput(String threshold, String forge, String repository, String base) {
+   }
+
+   /**
+    * A learned value promoted into {@code .foundry/memory/} (E4.2) and, to open
+    * its pull request, the repository and base branch on their forge
+    * ({@code github} unless named).
+    */
+   public record MemoryInput(String field, String value, String forge, String repository, String base) {
    }
 
    /** The pull request opened, as JSON: its address and its branch. */

@@ -18,7 +18,9 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * Prepares the pull request of a team folder change (E5.3): Team context
  * revises the edit, refusing one a generation could not read; the revised file
  * gives its branch and its line differences, and the title and body are written
- * in the team space's pull request language. Nothing is written.
+ * in the team space's pull request language. A change holding a secret, in its
+ * file or its text, is refused with {@code DeliveryBlocked} (E1.10). Nothing is
+ * written.
  */
 public final class TeamFolderChanges {
    private final ReviseTeamFolder revise;
@@ -38,8 +40,10 @@ public final class TeamFolderChanges {
             new FileRevision(revision.current(), revision.revised()));
       LineDifferences differences = file.revision().differences();
       Language language = languages.of(teamSpaceId);
-      return new PreparedChange(file, differences, new PullRequestText(wording.title(language, revision.path()),
-            wording.body(language, author.name(), differences.added(), differences.removed())));
+      PullRequestText description = new PullRequestText(wording.title(language, revision.path()),
+            wording.body(language, author.name(), differences.added(), differences.removed()));
+      file.requireNoSecret(description);
+      return new PreparedChange(file, differences, description);
    }
 
    /** A team folder change ready for its pull request. */

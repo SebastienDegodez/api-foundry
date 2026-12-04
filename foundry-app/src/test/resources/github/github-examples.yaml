@@ -16,7 +16,10 @@
 # (E5.3) is taken only as the one file .foundry/config.yaml whose confidence threshold alone went from 0.80 to 0.90,
 # in a commit titled "Modifier .foundry/config.yaml" on the head of main, on a branch foundry/config-<hash>, with the
 # body "Modifié dans Foundry par claire : 1 ligne ajoutée, 1 retirée.", read first as the trees of main hold it:
-# .foundry/config.yaml with the threshold 0.80 (blob 91ed9b8). The branch outdated holds another config.yaml, the
+# .foundry/config.yaml with the threshold 0.80 (blob 91ed9b8). A promotion of the team memory (E4.2) is taken only as
+# the one file .foundry/memory/customers.yaml (blob fe6243c, CUS-10001) with CUS-20931 added, titled "Modifier
+# .foundry/memory/customers.yaml", on a branch foundry/customers-<hash>, with the body "Modifié dans Foundry par
+# claire : 1 ligne ajoutée, aucune retirée.". The branch outdated holds another config.yaml, the
 # branch bare none. The correction of an audited contract (E1.15) is taken only as the one file openapi.yaml with a
 # response 400 added to each of its six operations and nothing else changed, onto main whose tree holds openapi.yaml
 # as Foundry read it (blob 0b92dd2), in a commit titled "foundry: fix the audit findings of openapi.yaml", on a branch
@@ -512,6 +515,27 @@ operations:
             mode: '100644'
             type: blob
             sha: 91ed9b86a6a8d733d71c703a472336c544df5d42
+          - path: memory
+            mode: '040000'
+            type: tree
+            sha: 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d
+    main-memory:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          tree_sha: 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d
+          truncated: false
+          tree:
+          - path: customers.yaml
+            mode: '100644'
+            type: blob
+            sha: fe6243c2c2cb6cc9b25904229a9caa9de9272589
     outdated-root:
       request:
         parameters:
@@ -614,6 +638,23 @@ operations:
         mediaType: application/json
         body:
           sha: 7c1e2a5b3d4f6e8a0b2c3d4e5f6a7b8c9d0e1f2a
+    memory-tree:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          base_tree: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+          tree:
+          - path: .foundry/memory/customers.yaml
+            mode: '100644'
+            type: blob
+            content: "customer.id:\n  - CUS-10001\n  - CUS-20931\n"
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
     team-folder-tree:
       request:
         parameters:
@@ -679,6 +720,21 @@ operations:
         mediaType: application/json
         body:
           sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    memory-commit:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          message: Modifier .foundry/memory/customers.yaml
+          tree: 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+          parents:
+          - 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: 6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a
     team-folder-commit:
       request:
         parameters:
@@ -741,6 +797,22 @@ operations:
           object:
             type: commit
             sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    memory-branch:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          ref: refs/heads/foundry/customers-0a1b2c3d
+          sha: 6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/customers-0a1b2c3d
+          object:
+            type: commit
+            sha: 6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a
     team-folder-branch:
       request:
         parameters:
@@ -837,6 +909,27 @@ operations:
           title: 'foundry: examples for Order API 1.3'
           head:
             ref: foundry/order-api-1.3-7f3a9c2e
+          base:
+            ref: main
+    memory-pull-request:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          title: Modifier .foundry/memory/customers.yaml
+          body: 'Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.'
+          head: foundry/customers-0a1b2c3d
+          base: main
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 44
+          html_url: https://github.com/payments/order-api/pull/44
+          title: Modifier .foundry/memory/customers.yaml
+          head:
+            ref: foundry/customers-0a1b2c3d
           base:
             ref: main
     team-folder-pull-request:

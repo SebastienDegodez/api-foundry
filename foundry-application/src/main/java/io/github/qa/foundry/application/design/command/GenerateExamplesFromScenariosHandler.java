@@ -66,8 +66,9 @@ public final class GenerateExamplesFromScenariosHandler {
       ApiIdentity api = contract.api();
       TeamDictionaries dictionaries = TeamDictionaryDrafts.dictionaries(settings, draws);
       ScenarioCoverage coverage = scenarioLinks.of(command.teamSpaceId(), contract, command.features());
-      ExampleSet examples = designer.design(contract, coverage, ValueResolution
-            .of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws).with(dictionaries));
+      ExampleSet examples = designer.design(contract, coverage,
+            ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
+                  .with(dictionaries).with(TeamDictionaryDrafts.memory(settings, draws)));
       ApiSlug slug = ApiSlug.of(api);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
             apiExamplesWriter.write(api, examples.valid()));

@@ -86,7 +86,7 @@ public final class GenerateExamplesHandler {
       ExampleDesign design = aiGapFilling.design(command.teamSpaceId(), catalog.designerFor(command.techniques()),
             contract,
             ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
-                  .with(dictionaries));
+                  .with(dictionaries).with(TeamDictionaryDrafts.memory(settings, draws)));
       ApiSlug slug = ApiSlug.of(api);
       submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
             api.version().value(), slug.value(), files(api, slug, design.examples()),

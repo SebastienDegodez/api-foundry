@@ -1,7 +1,7 @@
 # Event model — Team context
 
 Context: Team context (`teamcontext`, Supporting). Tactical design: [docs/architecture/teamcontext.md](../../architecture/teamcontext.md).
-Team context reads the `.foundry/` folder of one team space; only the first launch writes it (`SetUpTeamSpace`, event `TeamSpaceSetUp`). Every query takes the caller's `TeamSpaceId` and reads only that team space's folder (§11 Isolation).
+Team context reads the `.foundry/` folder of one team space; only the first launch writes it (`SetUpTeamSpace`, event `TeamSpaceSetUp`). The team memory keeps what it learns in its own journal, never in that folder (events `LearnedValueConfirmed`, `LearnedValueDiscarded`). Every query takes the caller's `TeamSpaceId` and reads only that team space's folder (§11 Isolation).
 
 The detailed behaviour lives in one folder per feature:
 
@@ -24,6 +24,7 @@ The detailed behaviour lives in one folder per feature:
 | [Contract from traffic](contract-from-traffic/README.md) | `RetrieveTeamDictionaries` (unchanged), read by Test design to name the path parameters, as for [path patterns](path-patterns/README.md) | `DictionaryValues` | E2.8, E2.4 |
 | [Workflows from Gherkin scenarios](scenario-workflows/README.md) | `RetrieveGherkinMappings` (unchanged), read by Test design for the step pattern of each step of a workflow; `.foundry/mappings.yaml` read as no mapping when it is larger than 1 MiB, outside the team space's folder or unreadable; `RetrieveTeamLinks` (from Test design), gateway `TeamLinkFiles` (`.foundry/dictionaries/links.yaml`, left out of the value dictionaries) | `MappedScenarios`, `TeamLinks` | E3.1, E3.4, §14 |
 | [AI gap filling](ai-gap-filling/README.md) | `RetrieveAiChoice` (from Test design), gateway `TeamAiChoices` (key `ai` of `config.yaml`) | `AiChoice` | E4.5 |
+| [Team memory](team-memory/README.md) | `RememberCorrection` (Command from Proposal and decision, event `LearnedValueConfirmed`), `RetrieveTeamMemory`, `DiscardLearnedValue` (Command, event `LearnedValueDiscarded`), `ReviseTeamFolder` (a memory file), `RetrieveGenerationSettings` (with the memory files), gateway `MemoryJournal` | `TeamMemoryOverview`, `TeamFolderRevision`, `GenerationSettings.Memory` | E4.2, H1, §9 rank 4, §11 Isolation |
 | [Team folder editing](team-folder-editing/README.md) | `RetrieveTeamFolder`, `ReviseTeamFolder` (from Proposal and decision) | `TeamFolderOverview`, `TeamFolderRevision` | E5.3, §10, §11 Isolation |
 
-Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `DictionaryNotReadable`, `DictionaryNotFound`, `DictionaryLineEmpty`, `ConfidenceThresholdInvalid`, and for the first launch `TeamSpaceConfiguredInRepository`, `DeliveryChannelNotSupported`, `MicrocksAddressInvalid`, `ContractFilePatternInvalid`, `RepositoryNotReached`; none changes state or raises an event.
+Refusals: `SeedMissing`, `LearnedValueNotFound`, `MemoryFileNotReadable`, `ExamplesModeNotSupported`, `DictionaryNotReadable`, `DictionaryNotFound`, `DictionaryLineEmpty`, `ConfidenceThresholdInvalid`, and for the first launch `TeamSpaceConfiguredInRepository`, `DeliveryChannelNotSupported`, `MicrocksAddressInvalid`, `ContractFilePatternInvalid`, `RepositoryNotReached`; none changes state or raises an event.

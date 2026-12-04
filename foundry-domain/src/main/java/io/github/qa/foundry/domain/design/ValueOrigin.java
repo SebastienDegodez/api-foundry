@@ -6,8 +6,9 @@ import io.github.qa.foundry.domain.shared.AlgorithmRef;
 /**
  * Where a value came from (E1.8): its rank in PRD §9 and its source as text,
  * {@code contract}, the team dictionary that gave it
- * ({@code dictionary pastry-names.csv}), the versioned algorithm that generated
- * it ({@code generators.format v1}, E1.12), or the technique that set it on the
+ * ({@code dictionary pastry-names.csv}), the promoted memory file that gave it
+ * ({@code memory customers.yaml}), the versioned algorithm that generated it
+ * ({@code generators.format v1}, E1.12), or the technique that set it on the
  * field it varies ({@code technique boundary.values v1}, E1.2), or the AI that
  * filled a gap ({@code ai copilot-cli gpt-4.1}, E4.5).
  */
@@ -23,6 +24,14 @@ public record ValueOrigin(ValueRank rank, String source) {
    /** A value a team dictionary of rank 3 gave: {@code dictionary <file>}. */
    public static ValueOrigin dictionary(String file) {
       return new ValueOrigin(ValueRank.DICTIONARY, "dictionary " + file);
+   }
+
+   /**
+    * A value the promoted memory of rank 4 gave: {@code memory <file>}, a file of
+    * {@code .foundry/memory/} (E4.2).
+    */
+   public static ValueOrigin memory(String file) {
+      return new ValueOrigin(ValueRank.MEMORY, "memory " + file);
    }
 
    /**

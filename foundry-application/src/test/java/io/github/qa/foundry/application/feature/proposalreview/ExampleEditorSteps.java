@@ -19,7 +19,11 @@ import io.github.qa.foundry.application.proposal.api.ValueDraft;
 import io.github.qa.foundry.application.proposal.command.AcceptItem;
 import io.github.qa.foundry.application.proposal.command.AcceptItemHandler;
 import io.github.qa.foundry.application.proposal.command.CorrectItem;
+import io.github.qa.foundry.application.feature.teammemory.RecordedMemoryJournal;
 import io.github.qa.foundry.application.proposal.command.CorrectItemHandler;
+import io.github.qa.foundry.application.teamcontext.api.RememberCorrectionHandler;
+import io.github.qa.foundry.domain.teamcontext.LearnedValue;
+import io.github.qa.foundry.domain.teamcontext.MemoryEntry;
 import io.github.qa.foundry.application.proposal.query.ListDecisions;
 import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
@@ -67,8 +71,9 @@ public class ExampleEditorSteps {
    private final LineExamples examples = new LineExamples();
    private final ContractRules contract = new ContractRules();
    private final ValidateEditedValueHandler validate = new ValidateEditedValueHandler(proposals, contract);
+   private final RecordedMemoryJournal memory = new RecordedMemoryJournal();
    private final CorrectItemHandler correctItem = new CorrectItemHandler(proposals, proposals::save, journal, clock,
-         new ExampleEditing(contract, examples));
+         new ExampleEditing(contract, examples), new RememberCorrectionHandler(memory));
    private final AcceptItemHandler acceptItem = new AcceptItemHandler(proposals, proposals::save, journal, clock);
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final ListDecisionsHandler listDecisions = new ListDecisionsHandler(journal, proposals);
@@ -122,6 +127,9 @@ public class ExampleEditorSteps {
       assertEquals(Decision.ACCEPTED, item.decision());
       assertTrue(item.values().contains(new ValueProvenance(path, value, "reviewer")),
             () -> "values: " + item.values());
+      assertEquals(List.of(MemoryEntry.confirmed(LearnedValue.corrected(path, value).orElseThrow(), PASTRY.value())),
+            memory.memory(PAYMENTS).entries(), "the correction teaches the team memory (E4.2)");
+      assertEquals(List.of(CLAIRE.name()), memory.authors());
    }
 
    @Then("^l'éditeur refuse la saisie : hors de l'enum « ([^»]+) »$")
@@ -143,6 +151,7 @@ public class ExampleEditorSteps {
       assertEquals(Decision.PENDING, item().decision());
       assertTrue(item().values().stream().noneMatch(traced -> traced.origin().equals("reviewer")));
       assertEquals(List.of(), listDecisions.handle(ListDecisions.on(PAYMENTS, PASTRY)).entries());
+      assertEquals(List.of(), memory.memory(PAYMENTS).entries(), "a refused correction teaches nothing");
       assertEquals(PRICE_AT_MINIMUM.itemName().value(), example);
       assertFalse(retrieveProposal.handle(new RetrieveProposal(PASTRY, PAYMENTS)).files().get(0).content()
             .contains(LineExamples.line(PRICE_AT_MINIMUM, path, value)), "the example keeps its value");

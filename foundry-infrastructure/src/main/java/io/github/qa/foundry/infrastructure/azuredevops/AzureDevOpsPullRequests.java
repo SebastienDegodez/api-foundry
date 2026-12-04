@@ -12,6 +12,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
 import io.github.qa.foundry.domain.proposal.BaseFile;
+import io.github.qa.foundry.domain.proposal.BlobId;
 import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
@@ -63,6 +64,12 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
    private static final List<Integer> WRITE_RIGHTS = List.of(16, 16384);
    private static final String NO_COMMIT = "0000000000000000000000000000000000000000";
    private static final String HEADS = "refs/heads/";
+   /**
+    * The blob a base holds at a path where it holds no file: the empty text's, so
+    * that a file a team folder change creates (E4.2) is expected absent, and a
+    * file created there since is never overwritten.
+    */
+   private static final String ABSENT = BlobId.of("").value();
    /** A branch someone holds already: the creation found it there. */
    private static final Set<String> HELD = Set.of("staleOldObjectId", "refNameConflict");
    /** A branch Foundry's identity may not create. */
@@ -252,7 +259,8 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
        */
       private void expect(BaseFile file, String base) {
          AzureDevOpsAnswer item = item("/" + file.path(), base);
-         if (item.is(404) || !file.blob().value().equals(refusedWrite(item).path("objectId").asText())) {
+         String held = item.is(404) ? ABSENT : refusedWrite(item).path("objectId").asText();
+         if (!file.blob().value().equals(held)) {
             throw new TeamFolderOutdated(delivery.base(), file.path());
          }
       }

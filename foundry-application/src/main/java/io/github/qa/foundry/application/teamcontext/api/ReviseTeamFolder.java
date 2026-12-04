@@ -1,6 +1,18 @@
 package io.github.qa.foundry.application.teamcontext.api;
 
+import io.github.qa.foundry.application.teamcontext.port.MemoryJournal;
+import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
+import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
+import io.github.qa.foundry.domain.teamcontext.LearnedValue;
+import io.github.qa.foundry.domain.teamcontext.LearnedValueNotFound;
+import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
+import io.github.qa.foundry.domain.teamcontext.MemoryFiles;
+import io.github.qa.foundry.domain.teamcontext.MemoryText;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.ConfidenceThreshold;
 import io.github.qa.foundry.domain.teamcontext.ConfigurationNotFound;
@@ -11,23 +23,36 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryText;
 
 /**
  * Published query: a file of a team space's folder revised by an edit, a
- * dictionary or the confidence threshold (E5.3). An edit a generation could not
- * read is refused: a blank line of a dictionary ({@code DictionaryLineEmpty}),
- * a dictionary of another shape ({@code DictionaryNotReadable}), a threshold
- * out of its range ({@code ConfidenceThresholdInvalid}); a dictionary the team
- * space does not have is {@code DictionaryNotFound} (§11 Isolation), a
- * threshold edit without a configuration of its own is
- * {@code ConfigurationNotFound}. An edited dictionary is written with the line
- * endings of its file. It writes nothing.
+ * dictionary, the confidence threshold (E5.3) or a memory file a learned value
+ * is promoted to (E4.2). An edit a generation could not read is refused: a
+ * blank line of a dictionary ({@code DictionaryLineEmpty}), a dictionary of
+ * another shape ({@code DictionaryNotReadable}), a threshold out of its range
+ * ({@code ConfidenceThresholdInvalid}); a dictionary the team space does not
+ * have is {@code DictionaryNotFound} (§11 Isolation), a threshold edit without
+ * a configuration of its own is {@code ConfigurationNotFound}. An edited
+ * dictionary is written with the line endings of its file. It writes nothing.
  */
 public final class ReviseTeamFolder {
    private static final String DICTIONARIES = ".foundry/dictionaries/";
    private static final String CONFIGURATION = ".foundry/config.yaml";
 
+   private static final String MEMORY = ".foundry/memory/";
+
    private final TeamFolderFiles files;
+   private final TeamMemorySource memory;
 
    public ReviseTeamFolder(TeamFolderFiles files) {
+      this(files, new TeamMemorySource(teamSpaceId -> List.of(), MemoryJournal.none()));
+   }
+
+   /** The same revisions, and that of a memory file (E4.2). */
+   public ReviseTeamFolder(TeamFolderFiles files, TeamFolder folder, MemoryJournal journal) {
+      this(files, new TeamMemorySource(folder::readMemory, journal));
+   }
+
+   private ReviseTeamFolder(TeamFolderFiles files, TeamMemorySource memory) {
       this.files = files;
+      this.memory = memory;
    }
 
    /** The dictionary of the team space with this edited text. */
@@ -52,4 +77,39 @@ public final class ReviseTeamFolder {
       ConfigurationText revised = current.withThreshold(ConfidenceThreshold.written(threshold));
       return new TeamFolderRevision(CONFIGURATION, current.value(), revised.value());
    }
+
+   /**
+    * The memory file of the team space with this learned value added (E4.2): the
+    * first file of {@code .foundry/memory/} whose field is the value's, or
+    * {@code .foundry/memory/<field>.yaml} created; refused with
+    * {@code LearnedValueNotFound} unless the team space's memory proposes the
+    * value, and with {@code MemoryFileNotReadable} when the revised file would not
+    * read as a generation reads it.
+    */
+   public TeamFolderRevision memory(TeamSpaceId teamSpaceId, String field, String value) {
+      MemoryFiles promoted = new MemoryFiles(memory.promoted().apply(teamSpaceId));
+      LearnedValue proposed = LearnedValue.named(field, value)
+            .filter(learned -> memory.journal().memory(teamSpaceId).proposal(learned, promoted).isPresent())
+            .orElseThrow(() -> new LearnedValueNotFound(field, value));
+      DictionaryName name = promoted.fileFor(proposed.field()).orElseGet(() -> promoted.newFileFor(proposed.field()));
+      String current = promoted.fileFor(proposed.field()).flatMap(file -> files.memoryText(teamSpaceId, file))
+            .orElse("");
+      MemoryText revised = Optional.of(current).filter(text -> !text.isEmpty()).map(MemoryText::new)
+            .map(text -> text.adding(proposed.value())).orElseGet(() -> MemoryText.created(proposed));
+      readable(name, revised.value());
+      return new TeamFolderRevision(MEMORY + name.value(), current, revised.value());
+   }
+
+   private void readable(DictionaryName name, String text) {
+      try {
+         files.readDictionary(name, text);
+      } catch (DictionaryNotReadable unreadable) {
+         throw new MemoryFileNotReadable(name);
+      }
+   }
+
+   /** Where a memory revision reads the promoted files and the learned values. */
+   private record TeamMemorySource(Function<TeamSpaceId, List<TeamDictionary>> promoted, MemoryJournal journal) {
+   }
+
 }

@@ -91,6 +91,7 @@ public final class ProposeTrafficExamplesHandler {
       return retrieveSettings.handleIfSeeded(new RetrieveGenerationSettings(teamSpaceId))
             .map(settings -> ValueResolution
                   .of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
-                  .with(TeamDictionaryDrafts.dictionaries(settings, draws)));
+                  .with(TeamDictionaryDrafts.dictionaries(settings, draws))
+                  .with(TeamDictionaryDrafts.memory(settings, draws)));
    }
 }

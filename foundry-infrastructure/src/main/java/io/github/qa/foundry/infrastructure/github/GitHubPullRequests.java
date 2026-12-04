@@ -12,6 +12,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
 import io.github.qa.foundry.domain.proposal.BaseFile;
+import io.github.qa.foundry.domain.proposal.BlobId;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.shared.Forge;
 import java.net.URI;
@@ -40,6 +41,12 @@ final class GitHubPullRequests implements PullRequestForge {
    private static final String CONTENTS_WRITE = "contents:write";
    private static final String PULL_REQUESTS_WRITE = "pull_requests:write";
    private static final String SHA = "sha";
+   /**
+    * The blob a base holds at a path where it holds no file: the empty text's, so
+    * that a file a team folder change creates (E4.2) is expected absent, and a
+    * file created there since is never overwritten.
+    */
+   private static final String ABSENT = BlobId.of("").value();
 
    private final GitHubApp app;
 
@@ -107,7 +114,7 @@ final class GitHubPullRequests implements PullRequestForge {
          for (String name : file.path().split("/")) {
             blob = blob.flatMap(tree -> entry(tree, name));
          }
-         if (!blob.equals(Optional.of(file.blob().value()))) {
+         if (!blob.orElse(ABSENT).equals(file.blob().value())) {
             throw new TeamFolderOutdated(delivery.base(), file.path());
          }
       }

@@ -39,6 +39,11 @@ import io.github.qa.foundry.application.teamcontext.port.TeamSetups;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetupHandler;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamSetups;
 import io.github.qa.foundry.infrastructure.persistence.teamcontext.FileSetupJournal;
+import io.github.qa.foundry.infrastructure.persistence.teamcontext.FileMemoryJournal;
+import io.github.qa.foundry.application.teamcontext.port.MemoryJournal;
+import io.github.qa.foundry.application.teamcontext.api.RememberCorrectionHandler;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamMemoryHandler;
+import io.github.qa.foundry.application.teamcontext.command.DiscardLearnedValueHandler;
 import io.github.qa.foundry.infrastructure.teamspace.ConfiguredTeamBindings;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamMappings;
 import io.github.qa.foundry.infrastructure.gherkin.CucumberScenarioReader;
@@ -585,9 +590,32 @@ public class FoundryApp {
    @Produces
    @Singleton
    CorrectItemHandler correctItem(ProposalRepository proposals, UnitOfWork unitOfWork, DecisionJournal journal,
-         DecisionClock clock, ValueConformance valueConformance) {
+         DecisionClock clock, ValueConformance valueConformance, MemoryJournal memory) {
       return new CorrectItemHandler(proposals, unitOfWork, journal, clock,
-            new ExampleEditing(valueConformance, new YamlExampleCorrector()));
+            new ExampleEditing(valueConformance, new YamlExampleCorrector()), new RememberCorrectionHandler(memory));
+   }
+
+   /**
+    * The team memory (E4.2, PRD H1): the values each team space learned while
+    * reviewing, one {@code <team space>/memory.jsonl} each under the directory set
+    * by {@code foundry.decisions.directory}, beside the decision journal.
+    */
+   @Produces
+   @Singleton
+   MemoryJournal memoryJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileMemoryJournal(directory, Clock.systemUTC());
+   }
+
+   @Produces
+   @Singleton
+   RetrieveTeamMemoryHandler retrieveTeamMemory(MemoryJournal memory, TeamFolder teamFolder) {
+      return new RetrieveTeamMemoryHandler(memory, teamFolder);
+   }
+
+   @Produces
+   @Singleton
+   DiscardLearnedValueHandler discardLearnedValue(MemoryJournal memory, TeamFolder teamFolder) {
+      return new DiscardLearnedValueHandler(memory, teamFolder);
    }
 
    /**
@@ -720,8 +748,8 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   ReviseTeamFolder reviseTeamFolder(TeamFolderFiles files) {
-      return new ReviseTeamFolder(files);
+   ReviseTeamFolder reviseTeamFolder(TeamFolderFiles files, TeamFolder teamFolder, MemoryJournal memory) {
+      return new ReviseTeamFolder(files, teamFolder, memory);
    }
 
    @Produces
