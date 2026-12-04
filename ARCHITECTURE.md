@@ -46,7 +46,7 @@ new scheme is one more class. Its exit code reflects only the validity of the ar
 action of the Review screen and of the delivery preview on a proposal of the shared Foundry instance: proposals live in
 that instance, so the CLI calls its HTTP resources (`--foundry-url` or `FOUNDRY_URL`, the person's bearer token in
 `FOUNDRY_TOKEN`, sent over HTTPS only), which run the same commands as the Review screen; `--item` is the item's number
-in the proposal, as `foundry review list` and the Review screen show it. The HTTP client of that instance,
+in the proposal, as `foundry review list` and the Review screen show it; `foundry review list` also prints each item's confidence score, marked when it is below the team's threshold ([confidence score](docs/domain/event-model/confidence-score/README.md)). The HTTP client of that instance,
 `FoundryInstance`, is an adapter of `foundry-infrastructure` (`infrastructure.foundry`); the CLI only translates options
 into its calls. Its command `foundry audit --contract <source> [--sarif <file>]` (story #25, E1.9, E1.19) audits a contract with
 the same ruleset as the Audit screen, prints each finding and writes its SARIF 2.1.0 report; it exits `2` when a finding

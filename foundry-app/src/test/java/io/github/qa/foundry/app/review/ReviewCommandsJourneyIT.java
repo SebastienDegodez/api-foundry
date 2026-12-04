@@ -53,6 +53,8 @@ class ReviewCommandsJourneyIT {
       assertTrue(list.output().startsWith("Proposal " + proposal + ": API Pastry 2.0"), list.output());
       long items = list.output().lines().filter(line -> line.startsWith("#")).count();
       assertTrue(list.output().contains("#1  pending  "), list.output());
+      assertTrue(list.output().lines().filter(line -> line.startsWith("#"))
+            .anyMatch(line -> line.matches(".*\\)  [01]\\.\\d{2}( below the threshold)?$")), list.output());
       assertTrue(list.output().contains("0 accepted · 0 rejected · " + items + " pending"), list.output());
 
       Run rejected = foundry("review", "reject", "--proposal", proposal, "--item", "1", "--reason", "doublon");

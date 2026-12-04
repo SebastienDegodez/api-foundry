@@ -122,3 +122,10 @@ export function valuesByOrigin(item) {
 export function clockTime(instant, language) {
   return new Date(instant).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
+
+// The confidence score of an item (E4.3, E4.6) as Foundry computes it: its
+// score (null without traced value), whether it is below the team's threshold,
+// and the share of each origin; none for a Foundry that gives no score.
+export function confidenceOf(item) {
+  return item.confidence ?? { score: null, belowThreshold: false, shares: [] };
+}

@@ -13,6 +13,8 @@ import io.github.qa.foundry.app.proposal.MessagesTeamFolderWording;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
 import io.github.qa.foundry.application.teamcontext.api.ReviseTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThreshold;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresholdHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
@@ -567,8 +569,10 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   RetrieveProposalHandler retrieveProposal(ProposalRepository proposals) {
-      return new RetrieveProposalHandler(proposals);
+   RetrieveProposalHandler retrieveProposal(ProposalRepository proposals, TeamFolderFiles files) {
+      RetrieveConfidenceThresholdHandler thresholds = new RetrieveConfidenceThresholdHandler(files);
+      return new RetrieveProposalHandler(proposals,
+            teamSpace -> thresholds.handle(new RetrieveConfidenceThreshold(teamSpace)).value());
    }
 
    @Produces

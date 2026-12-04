@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiGenerated, clockTime, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
+import { aiGenerated, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -113,5 +113,12 @@ describe('the Review screen', () => {
     expect(aiGenerated({ values: [{ kind: 'contract' }, { kind: 'ai' }] })).toBe(true);
     expect(aiGenerated({ values: [{ kind: 'generator' }, { kind: 'dictionary' }] })).toBe(false);
     expect(aiGenerated({ values: [] })).toBe(false);
+  });
+
+  it('gives an item its confidence score as Foundry computes it, and none for a Foundry that gives no score', () => {
+    const confidence = { score: '0.64', belowThreshold: true, shares: [{ kind: 'ai', values: 1, weight: '0.40', contribution: '0.08' }] };
+
+    expect(confidenceOf({ values: [], confidence })).toBe(confidence);
+    expect(confidenceOf({ values: [] })).toEqual({ score: null, belowThreshold: false, shares: [] });
   });
 });
