@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.application.proposal.port.ConfidenceThresholds;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
@@ -26,7 +27,7 @@ public final class SummarizeOpenProposalsHandler {
 
    private List<ProposalReview> reviewsIn(TeamSpaceId teamSpaceId) {
       return proposals.allIn(teamSpaceId).stream().map(proposal -> {
-         ProposalReviewBuilder review = new ProposalReviewBuilder();
+         ProposalReviewBuilder review = new ProposalReviewBuilder(ConfidenceThresholds.UNSET.of(teamSpaceId));
          proposal.describeTo(review);
          return review.build();
       }).toList();
