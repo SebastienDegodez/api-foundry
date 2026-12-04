@@ -24,6 +24,20 @@ public final class EnumeratedValues {
       return values.contains(value);
    }
 
+   /**
+    * The enumerated value an observed one is: the same JSON, or the same number
+    * ({@code 1.0} is {@code 1}), each read safely (E2.16); none when it is outside
+    * the enumeration.
+    */
+   Optional<ExampleValue> declared(ExampleValue value) {
+      if (values.contains(value)) {
+         return Optional.of(value);
+      }
+      return ObservedNumber.of(value).flatMap(number -> values.stream().filter(
+            candidate -> ObservedNumber.of(candidate).filter(declared -> declared.compareTo(number) == 0).isPresent())
+            .findFirst());
+   }
+
    /** Whether the schema enumerates its values. */
    boolean enumerates() {
       return !values.isEmpty();

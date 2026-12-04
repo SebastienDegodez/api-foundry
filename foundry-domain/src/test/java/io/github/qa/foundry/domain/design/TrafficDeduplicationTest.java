@@ -53,6 +53,21 @@ class TrafficDeduplicationTest {
             Arguments.of("prices over the bound, one too long to parse: one class, noted",
                   read("/pastry/Chou", "", "200", body("S", "1000")),
                   read("/pastry/Chou", "", "200", body("S", LONG_NUMBER)), 1, "response.body.price"),
+            Arguments.of("prices whose exponent no decimal holds: one class, noted",
+                  read("/pastry/Chou", "", "200", body("S", "1e9999999999")),
+                  read("/pastry/Chou", "", "200", body("S", "1e-9999999999")), 1, "response.body.price"),
+            Arguments.of("a price of a scale past the safe range: outside, noted",
+                  read("/pastry/Chou", "", "200", body("S", "1e-2000")),
+                  read("/pastry/Chou", "", "200", body("S", "1000")), 1, "response.body.price"),
+            Arguments.of("an enumerated number written 1, then 1.0: one class",
+                  read("/pastry/Chou", "", "200", json("{\"portions\":1}")),
+                  read("/pastry/Chou", "", "200", json("{\"portions\":1.0}")), 1, ""),
+            Arguments.of("two enumerated numbers: two classes",
+                  read("/pastry/Chou", "", "200", json("{\"portions\":1}")),
+                  read("/pastry/Chou", "", "200", json("{\"portions\":2}")), 2, ""),
+            Arguments.of("an enumerated number no decimal holds, then one not enumerated: one class, noted",
+                  read("/pastry/Chou", "", "200", json("{\"portions\":1e9999999999}")),
+                  read("/pastry/Chou", "", "200", json("{\"portions\":3}")), 1, "response.body.portions"),
             Arguments.of("a price written as text: outside", read("/pastry/Chou", "", "200", body("S", "\"cheap\"")),
                   read("/pastry/Chou", "", "200", body("S", "1000")), 1, "response.body.price"),
             Arguments.of("a nested field present, then absent: two classes",
@@ -155,8 +170,9 @@ class TrafficDeduplicationTest {
       SchemaSpec pastry = object(Map.of("name", text, "size", scalar("string", sizes, NumericRange.none()), "price",
             scalar("number", EnumeratedValues.none(),
                   new NumericRange(Optional.of(bound("0.01")), Optional.of(bound("999.99")))),
-            "available", scalar("boolean", EnumeratedValues.none(), NumericRange.none()), "baker",
-            object(Map.of("email", text))));
+            "available", scalar("boolean", EnumeratedValues.none(), NumericRange.none()), "portions", scalar("number",
+                  new EnumeratedValues(List.of(new ExampleValue("1"), new ExampleValue("2"))), NumericRange.none()),
+            "baker", object(Map.of("email", text))));
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
       parameters.put("name", text);
       parameters.put("size", scalar("string", sizes, NumericRange.none()));

@@ -1,6 +1,5 @@
 package io.github.qa.foundry.domain.design;
 
-import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
@@ -10,11 +9,11 @@ import java.util.Optional;
  * other value the schema allows; {@code outside} for a value it does not allow:
  * its type, its enumeration, its numeric bounds. Traffic is untrusted: a
  * contract's pattern and format are never run on an observed value, and a
- * number of more than {@value #LONGEST_NUMBER} characters is outside any bound
- * without being parsed.
+ * number Foundry does not read safely ({@link ObservedNumber}) is outside any
+ * bound without being parsed. An enumerated number is the declared value it
+ * equals ({@code 1.0} is {@code 1}).
  */
 record FieldPartition(String text) {
-   static final int LONGEST_NUMBER = 64;
    static final FieldPartition ABSENT = new FieldPartition("absent");
    static final FieldPartition VALID = new FieldPartition("valid");
    static final FieldPartition OUTSIDE = new FieldPartition("outside");
@@ -46,23 +45,23 @@ record FieldPartition(String text) {
    }
 
    private static FieldPartition judged(SchemaSpec schema, ExampleValue value) {
-      if (!admits(schema, value)) {
+      if (!schema.type().admits(value) || !withinBounds(schema.range(), value)) {
          return OUTSIDE;
       }
-      if (schema.enumeration().enumerates() || schema.isBoolean()) {
+      if (schema.enumeration().enumerates()) {
+         return schema.enumeration().declared(value).map(declared -> new FieldPartition(declared.json()))
+               .orElse(OUTSIDE);
+      }
+      if (schema.isBoolean()) {
          return new FieldPartition(value.json());
       }
       return VALID;
-   }
-
-   private static boolean admits(SchemaSpec schema, ExampleValue value) {
-      return schema.type().admits(value) && schema.enumeration().accepts(value) && withinBounds(schema.range(), value);
    }
 
    private static boolean withinBounds(NumericRange range, ExampleValue value) {
       if (!value.isNumber() || range.minimum().isEmpty() && range.maximum().isEmpty()) {
          return true;
       }
-      return value.json().length() <= LONGEST_NUMBER && range.admits(new BigDecimal(value.json()));
+      return ObservedNumber.of(value).filter(range::admits).isPresent();
    }
 }
