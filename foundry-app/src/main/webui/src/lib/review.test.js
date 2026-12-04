@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockTime, corrected, fieldOf, latestDecisions, numbered, originKinds, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
+import { clockTime, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -86,5 +86,21 @@ describe('the Review screen', () => {
       { path: 'response.body.size', kind: 'contract' }];
     expect(valuesByOrigin({ values })).toEqual([{ kind: 'contract', fields: ['size'] },
       { kind: 'dictionary', fields: ['name'] }, { kind: 'technique', fields: ['price'] }]);
+  });
+
+  it('reads the calls a traffic item stands for in its « Traced from » cell, nothing for another item', () => {
+    const label = (key, ...values) => ({ 'ui.review.observedCalls.one': '{0} call',
+      'ui.review.observedCalls.many': '{0} calls' })[key].replace('{0}', values[0]);
+    expect([{ observedCalls: 120 }, { observedCalls: 1 }, { observedCalls: null }, {}]
+      .map(item => observedCallsText(label, item))).toEqual(['120 calls', '1 call', '', '']);
+  });
+
+  it('names the fields of an item outside the contract once each, by their last name', () => {
+    expect(outsideContractFields({ notes: [
+      { path: 'response.body.amount', reason: 'OutsideContract' },
+      { path: 'response.body', reason: 'IncompleteExchange' },
+      { path: 'request.parameters.amount', reason: 'OutsideContract' },
+      { path: 'request.body.size', reason: 'OutsideContract' }] })).toEqual(['amount', 'size']);
+    expect(outsideContractFields({})).toEqual([]);
   });
 });

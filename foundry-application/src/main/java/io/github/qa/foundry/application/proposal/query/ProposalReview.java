@@ -8,6 +8,7 @@ import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.proposal.RepresentedCalls;
 import io.github.qa.foundry.domain.proposal.ScenarioProvenance;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
@@ -26,10 +27,12 @@ public record ProposalReview(ProposalId proposalId, ProposalSubject subject, Lis
    /**
     * One review item: its key, the technique and versioned algorithm that produced
     * it, its decision, its values with their origins and what its producer reports
-    * about them, and the scenario it comes from, if any (E1.3).
+    * about them, the scenario it comes from, if any (E1.3), and the observed calls
+    * it stands for, if any (E2.16).
     */
    public record Item(ReviewItemKey key, String technique, Optional<AlgorithmRef> algorithm, Decision decision,
-         List<ValueProvenance> values, List<ItemNote> notes, Optional<ScenarioProvenance> scenario) {
+         List<ValueProvenance> values, List<ItemNote> notes, Optional<ScenarioProvenance> scenario,
+         Optional<RepresentedCalls> representedCalls) {
    }
 
    /**

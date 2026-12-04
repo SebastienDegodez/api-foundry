@@ -39,7 +39,9 @@ Every command and query that names an existing proposal (`AcceptItem`, `RejectIt
 | `ProposalSubject` | Value Object | API name, API version, file-name stem (`ApiSlug` text from Test design) |
 | `ProposedFile` | Value Object | repository path, content as text |
 | `ReviewItemKey` | Value Object | `OperationKey`, item name |
-| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `boundary-values`, `gherkin`), the `AlgorithmRef` it ran when it has one (`boundary.values v1`, story #12, E1.12), its `ItemValues`: its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8), and an optional `ScenarioProvenance` (story #18, E1.3) |
+| `Provenance` | Value Object | the technique that produced the item, as text (`nominal`, `boundary-values`, `gherkin`), the `AlgorithmRef` it ran when it has one (`boundary.values v1`, story #12, E1.12), its `ItemValues`: its `ValueProvenance` list and its `ItemNote` list (story #16, E1.8), and its `TraceSource`: an optional `ScenarioProvenance` (story #18, E1.3) and optional `RepresentedCalls` (E2.16) |
+| `TraceSource` | Value Object | where an item is traced from, the Review's « Traced from »: the scenario it comes from, if any, and the observed calls it stands for, if any |
+| `RepresentedCalls` | Value Object | how many observed calls a traffic item stands for, from 1 (`traffic.dedup v1`, E2.16) |
 | `ScenarioProvenance` | Value Object | the scenario an item comes from: its reference (`features/pastry.feature#commander-un-millefeuille`) and the origin of its link (`tag`, `reference`, `pattern`), as text (story #18, E1.3) |
 | `ValueProvenance` | Value Object | one value of the item: its path (`response.body.price`), the value as JSON text, its origin as text (`contract`, `generators.format v1`) |
 | `ItemNote` | Value Object | what the producer reports about a value of the item: its path and a reason (`NoRequiredField`); the entry point picks the text |
@@ -168,7 +170,7 @@ The only part of the context other contexts call (CONTRIBUTING.md § Where code 
 | Published record | Kind | Fields | Mapped inside to |
 | --- | --- | --- | --- |
 | `SubmittedFile` | Value Object of the published contract | repository path (text), content (text) | `ProposedFile`; as the contract, `SourceContract` |
-| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), algorithm (`AlgorithmRef`, optional, story #12), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default), scenario (optional `ScenarioDraft`, story #18), severity (text `breaking` or `compatible`, optional, story #21) | `ReviewItemKey` (operation, item name), `Provenance` (technique, algorithm, values, notes, scenario) and `Severity` of a new `ReviewItem`, `Decision` = `Pending` |
+| `ReviewItemDraft` | Value Object of the published contract | operation (`OperationKey`), item name (text), technique (text), algorithm (`AlgorithmRef`, optional, story #12), values (list of `ValueDraft`, empty by default), notes (list of `NoteDraft`, empty by default), scenario (optional `ScenarioDraft`, story #18), severity (text `breaking` or `compatible`, optional, story #21), observed calls (count, optional: the calls a traffic candidate stands for, E2.16) | `ReviewItemKey` (operation, item name), `Provenance` (technique, algorithm, values, notes, scenario) and `Severity` of a new `ReviewItem`, `Decision` = `Pending` |
 | `ScenarioDraft` | Value Object of the published contract | scenario reference (text), link origin (text: `tag`, `reference`, `pattern`) | `ScenarioProvenance` |
 | `ValueDraft` | Value Object of the published contract | path (text), value (JSON text), origin (text) | `ValueProvenance` |
 | `NoteDraft` | Value Object of the published contract | path (text), reason (text) | `ItemNote` |

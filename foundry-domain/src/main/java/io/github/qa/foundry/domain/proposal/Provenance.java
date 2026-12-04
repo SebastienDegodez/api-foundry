@@ -11,9 +11,13 @@ import java.util.Optional;
  * (E1.8), and the scenario it comes from, if any (E1.3).
  */
 public record Provenance(Producer producer, ItemTrace trace) {
+   public Provenance(String technique, Optional<AlgorithmRef> algorithm, ItemValues traced, TraceSource source) {
+      this(new Producer(technique, algorithm), new ItemTrace(traced, source));
+   }
+
    public Provenance(String technique, Optional<AlgorithmRef> algorithm, ItemValues traced,
          Optional<ScenarioProvenance> scenario) {
-      this(new Producer(technique, algorithm), new ItemTrace(traced, scenario));
+      this(technique, algorithm, traced, TraceSource.of(scenario));
    }
 
    /** The provenance of an item no scenario produced. */
@@ -54,6 +58,11 @@ public record Provenance(Producer producer, ItemTrace trace) {
    /** The scenario the item comes from, if any (E1.3). */
    public Optional<ScenarioProvenance> scenario() {
       return trace.scenario();
+   }
+
+   /** The observed calls the item stands for, if any (E2.16). */
+   public Optional<RepresentedCalls> representedCalls() {
+      return trace.calls();
    }
 
    public List<ValueProvenance> values() {

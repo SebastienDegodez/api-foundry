@@ -44,7 +44,16 @@ public record FieldPath(List<String> names) {
 
    /** Where the field sits in an example's request body. */
    ValuePath inRequestBody() {
-      ValuePath path = ValuePath.requestBody();
+      return under(ValuePath.requestBody());
+   }
+
+   /** Where the field sits in an example's response body. */
+   ValuePath inResponseBody() {
+      return under(ValuePath.responseBody());
+   }
+
+   private ValuePath under(ValuePath body) {
+      ValuePath path = body;
       for (String name : names) {
          path = path.property(name);
       }

@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.SequencedMap;
 
 /**
  * One call observed in traffic, as Test design reads it: its request and its
@@ -18,17 +19,41 @@ public record ObservedCall(ObservedRequest request, ObservedResponse response) {
     * raw traffic (§11 Données); noted {@value #INCOMPLETE} on its response body
     * when the call lacks it.
     */
-   Example candidate(OperationMatch match, ExampleName name) {
+   Example candidate(OperationMatch match, ExampleName name, ValueTraces outside) {
       ObservedInput input = request.input();
-      ExampleRequest example = new ExampleRequest(
-            new ExampleParameters(match.values().withParameters(input.queryParameters())),
+      ExampleRequest example = new ExampleRequest(new ExampleParameters(parameters(match)),
             input.body().map(ObservedBody::value));
       return new Example(new ExampleKey(match.operation(), name), ExampleLabel.of(Technique.TRAFFIC),
-            new ExampleExchange(example, response.example()), new ValueTraces(List.of(), notes()));
+            new ExampleExchange(example, response.example()), outside.noted(notes()));
    }
 
    CallTarget target() {
       return request.target();
+   }
+
+   String status() {
+      return response.status();
+   }
+
+   ResponseShape responseShape() {
+      return response.shape();
+   }
+
+   /**
+    * What the call carries that a field of its operation is read from (E2.16): its
+    * path and query values, its bodies.
+    */
+   ObservedValues values(OperationMatch match) {
+      return new ObservedValues(new ObservedParameters(parameters(match)),
+            new ObservedBodies(document(request.input().body()), document(response.body())));
+   }
+
+   private SequencedMap<String, ExampleValue> parameters(OperationMatch match) {
+      return match.values().withParameters(request.input().queryParameters());
+   }
+
+   private static ObservedDocument document(Optional<ObservedBody> body) {
+      return body.map(observed -> ObservedDocument.of(observed.value().json())).orElse(ObservedDocument.EMPTY);
    }
 
    private List<ValueNote> notes() {

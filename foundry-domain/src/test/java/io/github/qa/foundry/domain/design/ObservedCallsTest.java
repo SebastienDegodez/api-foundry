@@ -28,7 +28,7 @@ class ObservedCallsTest {
          "GET, /bakers/karim/pastry/Flan, GET /bakers/{baker}/pastry/{name}", "GET, /pastry/, none",
          "GET, /pastry/Tarte/slices, none", "DELETE, /pastry/Tarte, none", "GET, /orders/42, none"})
    void aCallBelongsToTheOperationWhoseTemplateItMatchesAnExactPathFirst(String method, String path, String operation) {
-      List<String> operations = calls(call(method, path, "", Optional.of("{}"))).candidatesFor(PASTRY).stream()
+      List<String> operations = calls(call(method, path, "", Optional.of("{}"))).casesFor(PASTRY).candidates().stream()
             .map(example -> example.operation().value()).toList();
 
       assertEquals("none".equals(operation) ? List.of() : List.of(operation), operations);
@@ -38,7 +38,7 @@ class ObservedCallsTest {
    void theCandidateKeepsThePathValuesTheQueryAndTheBodiesDecoded() {
       Example candidate = calls(call("GET", "/bakers/Jean%20Paul/pastry/Mille-feuille",
             "size=S&flavour=caf%C3%A9&size=M&empty=&flag&name=other", Optional.of("{\"name\":\"Mille-feuille\"}")))
-            .candidatesFor(PASTRY).stream().findFirst().orElseThrow();
+            .casesFor(PASTRY).candidates().stream().findFirst().orElseThrow();
 
       assertEquals("baker=\"Jean Paul\" name=\"Mille-feuille\" size=\"S\" flavour=\"café\" empty=\"\" flag=\"\"",
             parameters(candidate));
@@ -57,7 +57,7 @@ class ObservedCallsTest {
                   new ObservedInput("", Optional.of(new ObservedBody("size=S", new MediaType("text/plain"))))),
             new ObservedResponse("204", Optional.empty()));
 
-      Example candidate = calls(call).candidatesFor(PASTRY).stream().findFirst().orElseThrow();
+      Example candidate = calls(call).casesFor(PASTRY).candidates().stream().findFirst().orElseThrow();
 
       assertEquals(Optional.of(new ExampleValue("\"size=S\"")), candidate.request().body());
       assertEquals(new ExampleResponse("204", Optional.empty()), candidate.response());
@@ -65,14 +65,17 @@ class ObservedCallsTest {
    }
 
    @Test
-   void candidatesAreNumberedPerOperationInArrivalOrder() {
+   void candidatesAreNumberedPerOperationInTheOrderTheirClassAppears() {
       ObservedCalls calls = calls(call("GET", "/pastry/Eclair", "", Optional.of("{}")),
-            call("GET", "/pastry", "", Optional.of("[]")), call("GET", "/pastry/Tarte", "", Optional.of("{}")));
+            call("GET", "/pastry", "", Optional.of("[]")),
+            answered(call("GET", "/pastry/Tarte", "", Optional.empty()), "404"),
+            call("GET", "/pastry/Chou", "", Optional.of("{}")));
 
       assertEquals(List.of("GET /pastry/{name} traffic-1", "GET /pastry traffic-1", "GET /pastry/{name} traffic-2"),
-            calls.candidatesFor(PASTRY).stream().map(example -> example.operation().value() + " " + example.name())
-                  .toList());
-      assertEquals(Technique.TRAFFIC, calls.candidatesFor(PASTRY).stream().findFirst().orElseThrow().technique());
+            calls.casesFor(PASTRY).candidates().stream()
+                  .map(example -> example.operation().value() + " " + example.name()).toList());
+      assertEquals(Technique.TRAFFIC,
+            calls.casesFor(PASTRY).candidates().stream().findFirst().orElseThrow().technique());
    }
 
    @ParameterizedTest(name = "{0} ? {1} → {2}")
@@ -81,21 +84,25 @@ class ObservedCallsTest {
          "/pastry/a+b|q=a+b&r=a%2Bb|name=\"a+b\" q=\"a b\" r=\"a+b\"",
          "/pastry/caf%C3%A9%|q=%C3%28|name=\"café%\" q=\"%C3%28\""})
    void aBadEscapeIsKeptAsObservedAndAPlusIsASpaceOnlyInTheQuery(String path, String query, String expected) {
-      Example candidate = calls(call("GET", path, query, Optional.of("{}"))).candidatesFor(PASTRY).stream().findFirst()
-            .orElseThrow();
+      Example candidate = calls(call("GET", path, query, Optional.of("{}"))).casesFor(PASTRY).candidates().stream()
+            .findFirst().orElseThrow();
 
       assertEquals(expected, parameters(candidate));
    }
 
    @Test
-   void aContractReceivesAtMostAHundredCandidatesTheFirstReceived() {
-      ObservedCalls calls = new ObservedCalls(java.util.stream.IntStream.rangeClosed(1, 101)
-            .mapToObj(index -> call("GET", "/pastry/p" + index, "", Optional.of("{}"))).toList());
+   void aContractKeepsAtMostAHundredClassesTheFirstToAppearAndStillCountsTheirCalls() {
+      List<ObservedCall> classes = java.util.stream.IntStream.rangeClosed(1, 101).mapToObj(
+            index -> answered(call("GET", "/pastry/p" + index, "", Optional.empty()), String.valueOf(199 + index)))
+            .toList();
+      ObservedCalls calls = new ObservedCalls(java.util.stream.Stream
+            .concat(classes.stream(), java.util.stream.Stream.of(classes.getFirst(), classes.get(99))).toList());
 
-      List<Example> candidates = calls.candidatesFor(PASTRY).stream().toList();
+      List<ObservedCase> cases = calls.casesFor(PASTRY).stream().toList();
 
-      assertEquals(List.of(100, "name=\"p1\"", "name=\"p100\""),
-            List.of(candidates.size(), parameters(candidates.get(0)), parameters(candidates.get(99))));
+      assertEquals(List.of(100, "name=\"p1\"", 2, "name=\"p100\"", 2),
+            List.of(cases.size(), parameters(cases.get(0).candidate()), cases.get(0).calls().value(),
+                  parameters(cases.get(99).candidate()), cases.get(99).calls().value()));
    }
 
    private static String parameters(Example example) {
@@ -103,6 +110,10 @@ class ObservedCallsTest {
       example.request().parameters()
             .forEach((name, value) -> text.append(name).append('=').append(value.json()).append(' '));
       return text.toString().strip();
+   }
+
+   private static ObservedCall answered(ObservedCall call, String status) {
+      return new ObservedCall(call.request(), new ObservedResponse(status, call.response().body()));
    }
 
    private static ObservedCalls calls(ObservedCall... calls) {

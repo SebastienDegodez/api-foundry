@@ -15,7 +15,7 @@ refused with 422), and the `ui.*` labels of the message files as `/api/messages`
 
 | Screen | Shows |
 | --- | --- |
-| `v2-sources-har-import` | Zone 3 after the import of `pastry-session.har`: the masking note, *18 exchanges added · 6 requests ignored · 0 incomplete*, the reception report and the 18 candidates of API Pastry HAR 2.0, a common API. |
+| `v2-sources-har-import` | Zone 3 after the import of `pastry-session.har`: the masking note, *18 exchanges added · 6 requests ignored · 0 incomplete*, the reception report and the 18 candidates of API Pastry HAR 2.0, a common API (recorded before `traffic.dedup v1`, E2.16: the same session now gives 3 candidates, one per pastry size, which `HarImportJourneyIT` asserts). |
 | `v2-sources-har-import-fr` | The same import in French. |
 | `v2-sources-har-refused` | The HAR with an unmasked `Authorization` header refused: the message names the header to mask, nothing was kept. |
 | `v2-sources-har-refused-fr` | The same refusal in French. |
@@ -71,9 +71,30 @@ Each screen exists as `-light.png` and `-dark.png`.
 | `v2-sources-path-patterns` | Sources, the *Path patterns* card (path.naming v1): `/orders/{id}` named after the contract Order API 1.3 (3 calls, `/orders/history` among them), `/carts/{cartId}` named after the segment before it; both *To confirm*, no decision yet. |
 | `v2-sources-path-patterns-fr` | The same card in French. |
 | `v2-sources-path-pattern-correction` | *Correct* opened on `/orders/{id}`: the pattern it should be, `/orders/history`, written in the inline form. |
-| `v2-sources-path-patterns-corrected` | After the confirmation of `/carts/{cartId}` and the correction to `/orders/history`, then 8 more calls: `/orders/history` is its own pattern, *Corrected*, 9 calls, with no *Correct* left since a person kept it fixed; `/orders/{id}` keeps `C-1042` and `C-1099`; the path decisions journal, most recent first, with the decider and the time; the candidates of Order API 1.3 drop to 2. |
+| `v2-sources-path-patterns-corrected` | After the confirmation of `/carts/{cartId}` and the correction to `/orders/history`, then 8 more calls: `/orders/history` is its own pattern, *Corrected*, 9 calls, with no *Correct* left since a person kept it fixed; `/orders/{id}` keeps `C-1042` and `C-1099`; the path decisions journal, most recent first, with the decider and the time; the candidates of Order API 1.3 drop to 2 (recorded before `traffic.dedup v1`, E2.16: `C-1042` and `C-1099` are now one class, hence one candidate). |
 | `v2-sources-path-patterns-corrected-fr` | The same, in French. |
 
 The mock-ups have no zone for path patterns: the card sits at the top of the Sources screen and takes the table style
 of its zone 2 (*Contracts*, the traffic mapping column). `v2-compare-sources-path-patterns.png` puts
 `docs/ui/Sources.png` next to `v2-sources-path-patterns-light.png` (Microcks sidebar cropped).
+
+## EP-004: traffic deduplication, in the Microcks v2 shell
+
+Recorded from a local-only browser run against Foundry (a Quarkus test with the shared Microcks container, not
+committed): `audit-team`'s Collector exported 39 reads of Payment API 2.1 (30 payments found, 8 unknown answered 404,
+1 payment whose `amount` is the text `"forty"`), then Inès opened its candidates from Sources. The `/api/*` JSON answers
+Foundry gave to that browser are replayed as they were received, nothing in them edited; the English and French screens
+each replay the run in their language, which opened its own proposal, so the French *Review* tab counts the pending
+items of both runs (6). The same rule is asserted by `TrafficCandidatesApiIT` and `SourcesJourneyIT` (Order API: two
+reads of one class, one candidate « 2 calls »).
+
+| Screen | Shows |
+| --- | --- |
+| `v2-review-traffic-classes` | Review of the candidates from traffic: 39 calls give 3 candidates (`traffic.dedup v1`), *Traced from* « 30 calls », « 8 calls » (→ 404), « 1 call »; *Why this example* of the first: « stands for 30 calls of the same case ». |
+| `v2-review-traffic-classes-fr` | The same review in French (« 30 appels »). |
+| `v2-review-traffic-outside-contract` | The single call outside the contract kept as its own candidate, flagged « ⚠ Outside the contract: amount » in the list and in *Why this example*. |
+| `v2-review-traffic-outside-contract-fr` | The same in French (« Hors contrat : amount »). |
+
+Side by side with the mock-up: `v2-compare-review-traffic.png`, `docs/ui/Review.png` zones 2 and 3 →
+`v2-review-traffic-outside-contract-light.png` (zone 2: the technique filter « Observed traffic 3 »; zone 3: technique
+and algorithm, *Traced from* the calls, decision).

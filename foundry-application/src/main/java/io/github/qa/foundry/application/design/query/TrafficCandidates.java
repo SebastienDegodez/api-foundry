@@ -62,7 +62,7 @@ public final class TrafficCandidates {
       Map<ApiIdentity, ApiTrafficCandidates> byApi = new LinkedHashMap<>();
       read.contracts().stream()
             .map(contract -> new ApiTrafficCandidates(contract.contract().api(), contract.source(), contract.owner(),
-                  contract.document(), calls.candidatesFor(contract.contract(), decisions)))
+                  contract.document(), calls.casesFor(contract.contract(), decisions)))
             .forEach(candidates -> byApi.putIfAbsent(candidates.api(), candidates));
       return new TrafficCandidateList(
             byApi.values().stream().filter(candidates -> candidates.examples().stream().findAny().isPresent()).toList(),

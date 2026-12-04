@@ -7,8 +7,9 @@ import java.util.List;
  */
 public final class ObservedCalls {
    /**
-    * The most candidates one contract receives, the first in arrival order: a
-    * review stays readable, and deduplication (E2.16) will make them fewer.
+    * The most classes, hence candidates, one contract receives, the first to
+    * appear: a review stays readable and the classes kept stay bounded whatever
+    * the traffic (E2.16).
     */
    public static final int CANDIDATE_LIMIT = 100;
 
@@ -19,24 +20,25 @@ public final class ObservedCalls {
    }
 
    /**
-    * The candidate examples of the contract: one per call that matches one of its
-    * operations, attached to that operation, in arrival order, at most
-    * {@value #CANDIDATE_LIMIT}; a call that matches none gives none (E2.3).
+    * The classes of the calls that match one of the contract's operations, by
+    * {@code traffic.dedup v1}: one candidate example per class, attached to its
+    * operation, in the order the classes appear, at most
+    * {@value #CANDIDATE_LIMIT}, each with the calls it stands for; a call that
+    * matches none is in none (E2.3, E2.16).
     */
-   public ExampleSet candidatesFor(RestContract contract) {
-      return candidatesFor(contract, new PathDecisions(List.of()));
+   public ObservedCases casesFor(RestContract contract) {
+      return casesFor(contract, new PathDecisions(List.of()));
    }
 
    /**
-    * The candidate examples of the contract, as above, a path a person kept fixed
-    * matching only an operation of that exact path (E2.12).
+    * The classes of the calls that match the contract, as above, a path a person
+    * kept fixed matching only an operation of that exact path (E2.12).
     */
-   public ExampleSet candidatesFor(RestContract contract, PathDecisions decisions) {
+   public ObservedCases casesFor(RestContract contract, PathDecisions decisions) {
       OperationTemplates templates = new OperationTemplates(contract.operationKeys());
-      CandidateNumbers numbers = new CandidateNumbers();
-      return new ExampleSet(calls.stream()
-            .flatMap(call -> templates.match(call.target(), decisions).stream()
-                  .map(match -> call.candidate(match, numbers.next(match.operation()))))
-            .limit(CANDIDATE_LIMIT).toList());
+      TrafficDeduplication deduplication = new TrafficDeduplication(contract);
+      calls.forEach(
+            call -> templates.match(call.target(), decisions).ifPresent(match -> deduplication.observe(call, match)));
+      return deduplication.cases();
    }
 }

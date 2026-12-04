@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.traffic;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.github.qa.foundry.app.review.ReviewScreen.screenshot;
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -130,8 +131,14 @@ class PathPatternsJourneyIT {
       given().contentType("application/json").body(Map.of("pattern", "/carts/{cartId}"))
             .post("/api/traffic/path-patterns/confirmation").then().statusCode(200)
             .body("decisions.size()", equalTo(2));
+      // /orders/history is no candidate; C-1042 and C-1099 are one class (E2.16)
       given().get("/api/traffic/candidates").then().statusCode(200)
-            .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(2));
+            .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(1));
+      // that one candidate stands for C-1042 and C-1099 only: none of the 9
+      // /orders/history calls leaked into it
+      given().contentType("application/json").body(Map.of("apiName", "Order API", "apiVersion", "1.3"))
+            .post("/api/traffic/candidates").then().statusCode(201)
+            .body("items.operation", contains("GET /orders/{id}")).body("items.observedCalls", contains(2));
 
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = sourcesScreen(ines, "en");

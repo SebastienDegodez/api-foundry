@@ -55,7 +55,7 @@ Feature: Importer un fichier HAR comme trafic
   @AC-01 @happy-path
   Scenario: S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP
     When Claire importe « pastry-session.har » dans l'espace de payments-team
-    Then API Pastry 2.0 a 18 candidats de la technique traffic pour « GET /pastry/{name} »
+    Then les candidats de la technique traffic d'API Pastry 2.0 pour « GET /pastry/{name} » représentent 18 appels
 
   @edge-case
   Scenario: S7_Un HAR dont aucune requête ne vise un hôte des contrats n'ajoute rien
@@ -104,5 +104,5 @@ Feature: Importer un fichier HAR comme trafic
   Scenario: S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée
     Given API Pastry 2.0 est importée dans Microcks depuis le dépôt « bakery/api-pastry », que l'administrateur lie à bakery-team
     When Claire importe « pastry-session.har » dans l'espace de payments-team
-    Then API Pastry 2.0 a 18 candidats de la technique traffic pour « GET /pastry/{name} »
+    Then les candidats de la technique traffic d'API Pastry 2.0 pour « GET /pastry/{name} » représentent 18 appels
     And proposer les exemples d'API Pastry 2.0 depuis payments-team est refusé : elle appartient à bakery-team

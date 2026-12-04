@@ -44,7 +44,6 @@ Feature: Transformer un trafic OTLP en exemples candidats
     Then la proposition d'API Pastry 2.0 a ces candidats :
       | opération          | candidat  | technique | incomplet |
       | GET /pastry/{name} | traffic-1 | traffic   | non       |
-      | GET /pastry/{name} | traffic-2 | traffic   | non       |
       | GET /pastry        | traffic-1 | traffic   | oui       |
     And le candidat traffic-1 de « GET /pastry/{name} » a le paramètre name « "Millefeuille" » et le corps de réponse « {"name":"Millefeuille","price":4.5} »
     And aucun fichier proposé ne contient « authorization » ni « secret-of-karim »

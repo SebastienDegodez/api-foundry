@@ -15,13 +15,14 @@ import java.util.Optional;
  * negatives. {@code gherkin} is the technique of the examples a linked Gherkin
  * scenario produces (E1.3): no code selects it, the scenarios do.
  * {@code traffic} is the technique of the candidate examples observed traffic
- * gives (E2.3): no code selects it either, the received exchanges do.
+ * gives (E2.3): no code selects it either, the received exchanges do; it runs
+ * {@code traffic.dedup v1}, one candidate per class of calls (E2.16).
  */
 public enum Technique {
    NOMINAL("nominal", null), DECLARED_ERROR("declared-error", null), CONSTRAINT_NEGATIVE("constraint-negative",
          null), BOUNDARY_VALUES("boundary-values", new AlgorithmRef("boundary.values", 1)), EQUIVALENCE_PARTITIONS(
-               "equivalence-partitions",
-               new AlgorithmRef("equivalence.partitions", 1)), GHERKIN("gherkin", null), TRAFFIC("traffic", null);
+               "equivalence-partitions", new AlgorithmRef("equivalence.partitions", 1)), GHERKIN("gherkin",
+                     null), TRAFFIC("traffic", new AlgorithmRef("traffic.dedup", 1));
 
    private final String text;
    private final AlgorithmRef algorithm;

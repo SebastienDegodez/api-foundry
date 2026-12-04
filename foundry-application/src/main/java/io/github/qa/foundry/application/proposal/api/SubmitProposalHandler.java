@@ -21,7 +21,9 @@ import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.Provenance;
 import io.github.qa.foundry.domain.proposal.ReviewItem;
 import io.github.qa.foundry.domain.proposal.ReviewItemKey;
+import io.github.qa.foundry.domain.proposal.RepresentedCalls;
 import io.github.qa.foundry.domain.proposal.ScenarioProvenance;
+import io.github.qa.foundry.domain.proposal.TraceSource;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 
@@ -61,8 +63,10 @@ public final class SubmitProposalHandler {
                         new ItemValues(draft.values().stream()
                               .map(value -> new ValueProvenance(value.path(), value.value(), value.origin())).toList(),
                               draft.notes().stream().map(note -> new ItemNote(note.path(), note.reason())).toList()),
-                        draft.scenario()
-                              .map(scenario -> new ScenarioProvenance(scenario.reference(), scenario.link()))),
+                        new TraceSource(
+                              draft.scenario()
+                                    .map(scenario -> new ScenarioProvenance(scenario.reference(), scenario.link())),
+                              draft.observedCalls().map(RepresentedCalls::new))),
                   draft.severity().map(Severity::named).orElse(Severity.COMPATIBLE));
    }
 

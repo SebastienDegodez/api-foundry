@@ -152,8 +152,8 @@ class PathNamingV1Test {
 
       assertEquals(fixed, decisions.keepsFixed(new ObservedPath(path)));
       assertEquals(fixed ? List.of() : List.of("GET /orders/{orderId}"),
-            new ObservedCalls(List.of(call)).candidatesFor(contract("Order API", "GET /orders/{orderId}"), decisions)
-                  .stream().map(example -> example.operation().value()).toList());
+            new ObservedCalls(List.of(call)).casesFor(contract("Order API", "GET /orders/{orderId}"), decisions)
+                  .candidates().stream().map(example -> example.operation().value()).toList());
    }
 
    @Test
