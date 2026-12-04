@@ -125,14 +125,19 @@ class ContractFromTrafficApiIT {
       String document = preview.getString("contract.document");
 
       String file = given().queryParam("flow", FLOW).queryParam("previewed", preview.getString("digest"))
-            .get("/api/traffic/contracts/file").then().statusCode(200)
-            .header("Content-Disposition", containsString("orders-svc.openapi.yaml")).extract().asString();
+            .queryParam("until", preview.getInt("contract.observed")).get("/api/traffic/contracts/file").then()
+            .statusCode(200).header("Content-Disposition", containsString("orders-svc.openapi.yaml")).extract()
+            .asString();
 
       assertEquals(document, file);
       assertTrue(read(file).getPaths().get("/orders").getPost().getParameters().stream()
             .noneMatch(parameter -> parameter.getName().equals("api_key")), file);
       List.of(ContractFromTrafficSources.PASSWORD, ContractFromTrafficSources.KEY, "secret-of-ines", "***",
-            "Lea Durand", "example.com", "C-1042", "O-7").forEach(value -> assertFalse(file.contains(value), value));
+            "Lea Durand", "example.com", "C-1042", "O-7", "sk_live", "2024-01-31", "Observed in")
+            .forEach(value -> assertFalse(file.contains(value), value));
+      assertEquals(List.of(Map.of("kind", "unreadable", "count", 1), Map.of("kind", "name", "count", 4),
+            Map.of("kind", "query-name", "count", 1)), preview.getList("contract.unread"));
+      assertTrue(file.contains("additionalProperties"), file);
    }
 
    // E2.4, §11 Isolation — a flow the team space never observed, another team's

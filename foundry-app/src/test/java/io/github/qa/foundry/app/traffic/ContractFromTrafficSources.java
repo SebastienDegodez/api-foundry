@@ -23,8 +23,9 @@ import java.util.stream.IntStream;
  * times and a text twice, the masked {@code ***} as payment holder twice), 3
  * reads ({@code /orders/C-1042}, {@code /orders/C-1099},
  * {@code /orders/history}) and 3 hostile creations (a truncated body, an
- * exponent no number holds, an {@code api_key} in the query and a password);
- * every call carries Inès' bearer token, as the export helper writes it.
+ * exponent no number holds, an {@code api_key} and a bare {@code sk_live_abc}
+ * in the query, a password and a map keyed by a key, an email, a date and an
+ * id); every call carries Inès' bearer token, as the export helper writes it.
  */
 public final class ContractFromTrafficSources implements QuarkusTestResourceLifecycleManager {
    static final String FLOW = "orders-svc";
@@ -58,7 +59,9 @@ public final class ContractFromTrafficSources implements QuarkusTestResourceLife
       calls.add(new BodyCall("GET", "/orders/history", "", "", 200, "[{\"id\":\"C-1042\"}]"));
       calls.add(new BodyCall("POST", "/orders", "", "{\"customer\":{\"id\":\"C-90\"", 201, "{}"));
       calls.add(new BodyCall("POST", "/orders", "", "{\"total\":1e99999999999}", 201, "{}"));
-      calls.add(new BodyCall("POST", "/orders", "api_key=" + KEY + "&page=2", "{\"password\":\"" + PASSWORD + "\"}",
+      calls.add(new BodyCall(
+            "POST", "/orders", "api_key=" + KEY + "&page=2&sk_live_abc", "{\"password\":\"" + PASSWORD
+                  + "\",\"keys\":{\"" + KEY + "\":1,\"lea.durand@example.com\":2," + "\"2024-01-31\":3,\"C-1042\":4}}",
             201, "{}"));
       int status = OtlpExports.export(port, OtlpExports.ORDERS_TOKEN, OtlpExports.exportBodies(FLOW, calls))
             .statusCode();

@@ -9,14 +9,18 @@ import java.util.List;
  * {@code schema.inference v1} deduced, required or optional with their counts,
  * a type conflict flagged with each type and its count; the patterns still to
  * confirm, left out of the document (E2.12); the calls of the operations past
- * the limit, left out.
+ * the limit, left out; what the inference did not read or write, by kind
+ * ({@code body}, {@code unreadable}, {@code field}, {@code status},
+ * {@code name}, {@code query-name}); how many calls of the flow it read, the
+ * cut-off a download reuses.
  */
 public record ConsolidatedContract(String flow, List<String> algorithms, List<ConsolidatedOperationView> operations,
-      List<PatternToConfirmView> toConfirm, int leftOut, String document) {
+      List<PatternToConfirmView> toConfirm, int leftOut, List<UnreadView> unread, int observed, String document) {
    public ConsolidatedContract {
       algorithms = List.copyOf(algorithms);
       operations = List.copyOf(operations);
       toConfirm = List.copyOf(toConfirm);
+      unread = List.copyOf(unread);
    }
 
    /** Whether the document has no operation: no pattern is confirmed yet. */
@@ -46,6 +50,10 @@ public record ConsolidatedContract(String flow, List<String> algorithms, List<Co
 
    /** A type a field was seen with ({@code number}) and how often. */
    public record TypeCountView(String type, int count) {
+   }
+
+   /** What the inference did not read or did not write, by kind, and how many. */
+   public record UnreadView(String kind, int count) {
    }
 
    /** A pattern still proposed, its calls left out of the document. */

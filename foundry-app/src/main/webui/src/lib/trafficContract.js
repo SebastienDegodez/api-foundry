@@ -15,10 +15,12 @@ export function previewPath(flow) {
   return `${TRAFFIC_CONTRACTS}?flow=${encodeURIComponent(flow)}`;
 }
 
-// The file is downloaded only as previewed: Foundry consolidates it again and
-// refuses it when its digest is no longer the one the person read.
-export function filePath(flow, digest) {
-  return `${TRAFFIC_CONTRACTS}/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`;
+// The file is downloaded only as previewed: Foundry consolidates again the
+// calls the preview read (until), and refuses the file when its digest is no
+// longer the one the person read.
+export function filePath(flow, digest, until) {
+  return `${TRAFFIC_CONTRACTS}/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`
+    + (until ? `&until=${encodeURIComponent(until)}` : '');
 }
 
 function calls(label, count) {
@@ -86,4 +88,14 @@ export function checkRows(label, checks) {
 // checks.
 export function downloadable(preview) {
   return Boolean(preview && preview.contract.operations.length > 0 && preview.checks.deliverable);
+}
+
+// What the inference did not read or did not write, never silent: bodies past
+// the limits, unreadable bodies, fields past the budget, statuses past the
+// limit, names that read as values.
+export function unreadRows(label, contract) {
+  return (contract?.unread ?? []).map(omission => ({
+    kind: omission.kind,
+    text: label(`ui.trafficContract.unread.${omission.kind}`, omission.count)
+  }));
 }

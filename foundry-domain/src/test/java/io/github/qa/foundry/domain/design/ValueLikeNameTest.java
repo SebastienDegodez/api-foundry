@@ -1,0 +1,31 @@
+package io.github.qa.foundry.domain.design;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * A name observed in traffic that reads as a value is never written (§11
+ * Données).
+ */
+class ValueLikeNameTest {
+   @ParameterizedTest
+   @ValueSource(strings = {"lea.durand@example.com", "a@b.co", "123e4567-e89b-12d3-a456-426614174000",
+         "123E4567-E89B-12D3-A456-426614174000", "2024-01-31", "2024-01-31T10:00:00Z", "1042", "C-1042", "007",
+         "AKIAIOSFODNN7EXAMPLE", "ASIAIOSFODNN7EXAMPLE", "AIzaSyD-abcdefgh", "eyJhbGciOiJIUzI1NiJ9", "sk_live_abc",
+         "SK_TEST_x", "rk_live_1", "pk_test_z", "ghp_abc", "github_pat_x", "xoxb-1", "9f86d081884c", "DEADBEEF0001",
+         "x7Kq9mZp2Lw8Rt4Vn6Yb"})
+   void readsAsAValue(String name) {
+      assertEquals(true, ValueLikeName.reads(name), name);
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"customer", "email", "customerId", "address1", "sha256", "line_2", "v2", "@type", "a@b",
+         "user@localhost", "AKIA", "AKIAshort", "eyJ", "deadbeefcafe", "abcdef01234", "abcd-01-31",
+         "abcdefab-cdef-abcd-efab-cdefabcdefag", "abcdefabxcdef-abcd-efab-cdefabcdefab", "paymentMethodIdentifier1",
+         "customerIdentifier2", "shippingAddressLine2", "createdAt", "x-request-id", "a1b2c"})
+   void readsAsAName(String name) {
+      assertEquals(false, ValueLikeName.reads(name), name);
+   }
+}

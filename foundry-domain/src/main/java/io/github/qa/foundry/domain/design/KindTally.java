@@ -19,6 +19,14 @@ final class KindTally {
       return counts.values().stream().mapToInt(Integer::intValue).sum();
    }
 
+   int masked() {
+      return counts.getOrDefault(ObservedKind.MASKED, 0);
+   }
+
+   void mergeInto(KindTally target) {
+      counts.forEach((kind, count) -> target.counts.merge(kind, count, Integer::sum));
+   }
+
    int objects() {
       return counts.getOrDefault(ObservedKind.OBJECT, 0);
    }

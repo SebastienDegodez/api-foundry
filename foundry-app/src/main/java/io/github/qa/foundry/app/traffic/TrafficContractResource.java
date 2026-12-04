@@ -21,6 +21,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import java.util.Optional;
+import java.util.OptionalInt;
 import org.jboss.resteasy.reactive.RestResponse;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -28,8 +29,10 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
  * The OpenAPI consolidated from the traffic of a flow of the caller's team
  * space that has no contract (E2.4; Generate screen, zone 1, « Contract from
  * traffic »): previewed with the checks of E1.10, then downloaded with the
- * digest of that preview. Translates the request into the use cases' inputs;
- * the rules live in Test design and Proposal and decision.
+ * digest of that preview and the number of calls it read ({@code until}), so
+ * that calls received since never change the file. Translates the request into
+ * the use cases' inputs; the rules live in Test design and Proposal and
+ * decision.
  */
 @Path("/api/traffic/contracts")
 public class TrafficContractResource {
@@ -55,9 +58,11 @@ public class TrafficContractResource {
    @GET
    @Path("/file")
    @Produces({YAML, MediaType.APPLICATION_JSON})
-   public RestResponse<String> file(@QueryParam("flow") String flow, @QueryParam("previewed") String previewed) {
+   public RestResponse<String> file(@QueryParam("flow") String flow, @QueryParam("previewed") String previewed,
+         @QueryParam("until") Integer until) {
       TrafficContractFile file = download.handle(new DownloadTrafficContract(caller.teamSpaceId(),
-            required(flow, "flow"), required(previewed, "previewed")));
+            required(flow, "flow"), required(previewed, "previewed"),
+            Optional.ofNullable(until).filter(calls -> calls > 0).map(OptionalInt::of).orElse(OptionalInt.empty())));
       return RestResponse.ResponseBuilder.ok(file.content(), YAML)
             .header("Content-Disposition", "attachment; filename=\"" + file.name() + "\"").build();
    }

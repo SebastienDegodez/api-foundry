@@ -8,7 +8,9 @@ import java.util.SequencedMap;
  * The query parameters the calls of an operation carried, by name in the order
  * they first appeared, each with the number of calls that carried it; at most
  * {@value #NAMES} names of at most {@value #LONGEST_NAME} characters, never a
- * hidden one. Only names are kept, never a value.
+ * hidden one. Only names are kept, never a value; a name that reads as a value
+ * ({@link ValueLikeName}: {@code ?sk_live_abc}) or past the limits is left out
+ * and counted.
  */
 final class QueryTally {
    static final int NAMES = 50;
@@ -22,11 +24,18 @@ final class QueryTally {
       this.hidden = hidden;
    }
 
-   void add(ObservedCall call) {
+   void add(ObservedCall call, InferenceBudget budget) {
       call.request().input().queryParameters().keySet().stream().filter(name -> !name.isBlank())
-            .filter(name -> name.length() <= LONGEST_NAME).filter(name -> !hidden.hides(name))
-            .filter(name -> counts.containsKey(name) || counts.size() < NAMES)
-            .forEach(name -> counts.merge(name, 1, Integer::sum));
+            .filter(name -> !hidden.hides(name)).forEach(name -> count(name, budget));
+   }
+
+   private void count(String name, InferenceBudget budget) {
+      boolean kept = counts.containsKey(name)
+            || counts.size() < NAMES && name.length() <= LONGEST_NAME && !ValueLikeName.reads(name);
+      if (kept) {
+         counts.merge(name, 1, Integer::sum);
+      }
+      budget.omit(Omission.QUERY_NAME, kept ? 0 : 1);
    }
 
    /** Its parameters, a parameter required when every call carried it. */

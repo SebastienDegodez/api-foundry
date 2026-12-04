@@ -25,6 +25,7 @@ final class BodyReader {
    private static final String ESCAPED = "\"\\/bfnrt";
    private static final String UNESCAPED = "\"\\/\b\f\n\r\t";
    private static final int HEXADECIMAL = 16;
+   private static final String HEXADECIMAL_DIGITS = "0123456789abcdef";
    private static final int UNICODE_DIGITS = 4;
    private static final char LOWEST_CHARACTER = 0x20;
 
@@ -114,7 +115,8 @@ final class BodyReader {
    private BodyValue string() {
       int start = position;
       name();
-      if (MaskedText.masks(new ExampleValue(text.substring(start, position)))) {
+      boolean candidate = position - start <= MaskedText.LONGEST + 2;
+      if (candidate && MaskedText.masks(new ExampleValue(text.substring(start, position)))) {
          return new BodyScalar(ObservedKind.MASKED);
       }
       return new BodyScalar(ObservedKind.STRING);
@@ -151,7 +153,7 @@ final class BodyReader {
       int code = 0;
       for (int digit = 0; digit < UNICODE_DIGITS; digit++) {
          position++;
-         int value = Character.digit(text.charAt(position), HEXADECIMAL);
+         int value = HEXADECIMAL_DIGITS.indexOf(Character.toLowerCase(text.charAt(position)));
          require(value >= 0);
          code = code * HEXADECIMAL + value;
       }

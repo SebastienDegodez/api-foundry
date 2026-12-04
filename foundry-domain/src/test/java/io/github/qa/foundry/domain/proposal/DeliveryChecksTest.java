@@ -278,6 +278,21 @@ class DeliveryChecksTest {
       assertThrows(PullRequestTitleMissing.class, () -> new PullRequestText("  ", "body"));
    }
 
+   @Test
+   void theContractThatLeavesAloneIsReadForSecretsTheOneExamplesAreDesignedFromIsNot() {
+      SourceContract contract = new SourceContract("orders-svc.openapi.yaml",
+            "paths:\n  /orders:\n    get:\n      parameters:\n      - name: AKIAIOSFODNN7EXAMPLE\n");
+      DeliveryCandidate alone = new DeliveryCandidate(delivered(), Optional.of(contract));
+      DeliveryCandidate withExamples = new DeliveryCandidate(delivered(new ProposedFile(EXAMPLES, "kind: APIExamples")),
+            Optional.of(contract));
+
+      CheckResult noSecret = ContentChecks.of(alone.content(), alone.delivered()).get(0);
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, "orders-svc.openapi.yaml", "aws-access-key")),
+            noSecret.findings());
+      assertEquals(Optional.empty(), withExamples.delivered());
+      assertEquals(Optional.empty(), new DeliveryCandidate(delivered(), Optional.empty()).delivered());
+   }
+
    /** A report of that candidate whose every check passed but the one given. */
    private static CheckReport report(DeliveryCandidate candidate, CheckResult result) {
       return new CheckReport(candidate, new CheckResults(Arrays.stream(DeliveryCheck.values())

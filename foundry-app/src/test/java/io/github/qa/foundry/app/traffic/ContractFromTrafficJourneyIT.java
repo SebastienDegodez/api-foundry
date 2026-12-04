@@ -66,7 +66,8 @@ class ContractFromTrafficJourneyIT {
    void AC01_AC02_AC03_karimPreviewsThenDownloadsTheContractOfOrdersSvc() throws IOException {
       try (BrowserContext karim = ReviewScreen.browser(context.browser())) {
          Page page = generateScreen(karim, "en");
-         page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("Contract from traffic")).check();
+         page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("Contract from traffic").setExact(true))
+               .check();
          assertThat(page.locator("#traffic-flow option")).containsText(new String[]{"orders-svc"});
          page.locator("#traffic-flow").selectOption("orders-svc");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Preview changes")).click();
@@ -81,10 +82,12 @@ class ContractFromTrafficJourneyIT {
                .hasText(new String[]{"/orders", "/orders/{orderId}", "/orders/history"});
          assertThat(page.locator("#traffic-contract-checks [data-check='openapi-valid']")).containsText("Passed");
          assertThat(page.locator("#traffic-contract-document")).containsText("openapi: 3.1.0");
+         assertThat(page.locator("#traffic-contract-unread [data-unread='name']"))
+               .hasText("4 names that read as values (emails, ids, keys), never written");
          screenshot(page, "generate-contract-from-traffic");
 
          Download download = page.waitForDownload(
-               () -> page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Download OpenAPI")).click());
+               () -> page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Download OpenAPI")).click());
          assertEquals("orders-svc.openapi.yaml", download.suggestedFilename());
          String file = Files.readString(download.path(), StandardCharsets.UTF_8);
          assertTrue(file.startsWith("openapi: 3.1.0"), file);
@@ -96,7 +99,8 @@ class ContractFromTrafficJourneyIT {
    void theZoneSpeaksFrench() {
       try (BrowserContext karim = ReviewScreen.browser(context.browser())) {
          Page page = generateScreen(karim, "fr");
-         page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("Contrat depuis le trafic")).check();
+         page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("Contrat depuis le trafic").setExact(true))
+               .check();
          page.locator("#traffic-flow").selectOption("orders-svc");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Prévisualiser les changements")).click();
          Locator post = page.locator("#traffic-contract .operation[data-operation='POST /orders']");

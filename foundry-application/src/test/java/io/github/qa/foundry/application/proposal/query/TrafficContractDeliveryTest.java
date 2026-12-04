@@ -28,6 +28,6 @@ class TrafficContractDeliveryTest {
    }
 
    private static ConsolidatedContract contract(String flow) {
-      return new ConsolidatedContract(flow, List.of(), List.of(), List.of(), 0, "openapi: 3.1.0\n");
+      return new ConsolidatedContract(flow, List.of(), List.of(), List.of(), 0, List.of(), 0, "openapi: 3.1.0\n");
    }
 }

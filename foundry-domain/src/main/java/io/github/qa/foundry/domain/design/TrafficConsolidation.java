@@ -41,11 +41,11 @@ public final class TrafficConsolidation {
       List<OperationCalls> described = operations.stream().filter(operation -> operation.operation().described())
             .limit(OPERATIONS).toList();
       int leftOut = decided.get(true).size() - described.stream().mapToInt(operation -> operation.calls().size()).sum();
-      InferenceBudget budget = new InferenceBudget();
+      Omissions omissions = new Omissions();
       List<ConsolidatedOperation> consolidated = described.stream()
-            .map(operation -> operation.consolidated(hidden, budget)).toList();
+            .map(operation -> operation.consolidated(hidden, omissions)).toList();
       return new ConsolidatedDocument(document(consolidated),
-            new ConsolidationReport(consolidated, new PendingCalls(toConfirm, leftOut)));
+            new ConsolidationReport(consolidated, new Unread(new PendingCalls(toConfirm, leftOut), omissions)));
    }
 
    private static SequencedMap<String, List<PatternedCall>> grouped(List<PatternedCall> calls) {

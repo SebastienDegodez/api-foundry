@@ -31,12 +31,22 @@ public record DeliveryCandidate(DeliveryContent content, Optional<SourceContract
    }
 
    /**
+    * The contract that leaves with the delivery: its contract when no file does,
+    * as for a contract correction or a contract consolidated from traffic, whose
+    * text is all that leaves; none when examples files leave, the contract they
+    * were designed from staying where it is.
+    */
+   Optional<SourceContract> delivered() {
+      return contract.filter(any -> content.files().paths().isEmpty());
+   }
+
+   /**
     * The report of the checks on this candidate: the results of the format checks
     * given (OpenAPI, APIExamples schema, operation keys), then the domain's checks
     * on the text of the files and of the pull request (secrets, AI files).
     */
    public CheckReport report(List<CheckResult> formatResults) {
-      return new CheckReport(this,
-            new CheckResults(Stream.concat(formatResults.stream(), ContentChecks.of(content).stream()).toList()));
+      return new CheckReport(this, new CheckResults(
+            Stream.concat(formatResults.stream(), ContentChecks.of(content, delivered()).stream()).toList()));
    }
 }

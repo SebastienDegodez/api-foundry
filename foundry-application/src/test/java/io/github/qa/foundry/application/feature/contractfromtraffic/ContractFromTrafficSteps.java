@@ -56,6 +56,7 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.TrafficMappings;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -202,8 +203,8 @@ public class ContractFromTrafficSteps {
    @When("Karim télécharge l'OpenAPI qu'il a prévisualisé")
    public void karimDownloadsPreviewed() {
       refusal = null;
-      downloaded = attempt(() -> download
-            .handle(new DownloadTrafficContract(ORDERS_TEAM, previewed.contract().flow(), previewed.digest())));
+      downloaded = attempt(() -> download.handle(new DownloadTrafficContract(ORDERS_TEAM, previewed.contract().flow(),
+            previewed.digest(), OptionalInt.of(previewed.contract().observed()))));
    }
 
    @When("Karim télécharge l'OpenAPI du flux « {word} » après l'avoir prévisualisé")
@@ -318,6 +319,20 @@ public class ContractFromTrafficSteps {
    public void downloadedFile(String name) {
       assertEquals(name, downloaded.name());
       assertEquals(previewed.contract().document(), downloaded.content());
+   }
+
+   @When("le Collector de orders-team exporte ensuite {int} créations « POST \\/orders » de « {word} » sans customer")
+   public void laterOrders(int count, String service) {
+      traffic.export(ORDERS_TEAM, service,
+            IntStream.range(0, count).mapToObj(index -> created(100 + index, "{\"quantity\":2}")).toList());
+   }
+
+   @Then("le document prévisualisé ne rend plus « customer » obligatoire")
+   public void customerNoLongerRequired() {
+      assertEquals(
+            List.of(REQUEST_SCHEMA + " > required[0]: quantity"), previewed.contract().document().lines()
+                  .filter(line -> line.startsWith(REQUEST_SCHEMA + " > required[")).toList(),
+            previewed.contract().document());
    }
 
    @Then("le fichier téléchargé n'a que le chemin « {word} »")

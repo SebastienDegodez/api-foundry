@@ -7,31 +7,22 @@ import java.util.Optional;
 import java.util.SequencedMap;
 
 /**
- * What the objects and arrays observed at one place held: the tallies of their
- * properties, in the order they first appeared, and of their elements, all one
- * place, {@code items}. A new place is added only while the budget lasts.
+ * What the objects and arrays observed at one place held: their members
+ * ({@link MemberTallies}) and their elements, all one place, {@code items}. A
+ * new place is added only while the budget lasts.
  */
 final class NestedTallies {
-   private static final String PROPERTIES = "properties";
-   private static final String REQUIRED = "required";
    private static final String ITEMS = "items";
 
-   private final SequencedMap<String, SchemaTally> properties = new LinkedHashMap<>();
+   private final MemberTallies members = new MemberTallies();
    private final List<SchemaTally> items = new ArrayList<>();
 
-   void addMembers(BodyMembers members, InferenceBudget budget) {
-      members.forEach((name, value) -> property(name, budget).ifPresent(tally -> tally.add(value, budget)));
+   void addMembers(BodyMembers observed, InferenceBudget budget) {
+      observed.forEach((name, value) -> members.add(name, value, budget));
    }
 
    void addElements(List<BodyValue> elements, InferenceBudget budget) {
       elements.forEach(element -> items(budget).ifPresent(tally -> tally.add(element, budget)));
-   }
-
-   private Optional<SchemaTally> property(String name, InferenceBudget budget) {
-      if (!properties.containsKey(name) && budget.place()) {
-         properties.put(name, new SchemaTally());
-      }
-      return Optional.ofNullable(properties.get(name));
    }
 
    private Optional<SchemaTally> items(InferenceBudget budget) {
@@ -41,27 +32,29 @@ final class NestedTallies {
       return items.stream().findFirst();
    }
 
-   /**
-    * Its schema entries: the properties and the required ones, those present in
-    * every one of the objects observed; the items.
-    */
+   /** Its schema entries: those of its members, then the items. */
    SequencedMap<String, DocumentNode> schema(int objects) {
-      SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>();
-      SequencedMap<String, DocumentNode> schemas = new LinkedHashMap<>();
-      properties.forEach((name, tally) -> schemas.put(name, tally.schema()));
-      List<DocumentNode> required = properties.entrySet().stream()
-            .filter(property -> property.getValue().present() == objects)
-            .map(property -> (DocumentNode) Documents.text(property.getKey())).toList();
-      Optional.of(schemas).filter(map -> !map.isEmpty())
-            .ifPresent(map -> entries.put(PROPERTIES, new DocumentMapping(map)));
-      Optional.of(required).filter(list -> !list.isEmpty())
-            .ifPresent(list -> entries.put(REQUIRED, new DocumentSequence(list)));
+      SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>(members.schema(objects));
       items.forEach(tally -> entries.put(ITEMS, tally.schema()));
       return entries;
    }
 
    void fields(SchemaPath at, int objects, List<InferredField> into) {
-      properties.forEach((name, tally) -> tally.listed(at.property(name), objects, into));
+      members.fields(at, objects, into);
       items.forEach(tally -> tally.unlisted(at.items(), into));
+   }
+
+   int hiddenNames(int objects) {
+      return members.hiddenNames(objects) + items.stream().mapToInt(SchemaTally::hiddenNames).sum();
+   }
+
+   void mergeInto(NestedTallies target) {
+      members.mergeInto(target.members);
+      items.forEach(tally -> {
+         if (target.items.isEmpty()) {
+            target.items.add(new SchemaTally());
+         }
+         tally.mergeInto(target.items.getFirst());
+      });
    }
 }

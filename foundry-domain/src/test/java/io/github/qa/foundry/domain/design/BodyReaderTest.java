@@ -30,8 +30,8 @@ class BodyReaderTest {
    @ParameterizedTest
    @ValueSource(strings = {"", " ", "{", "}", "[", "[1,]", "{\"a\":1,}", "{\"a\" 1}", "{a:1}", "{1:2}", "{\"a\":}",
          "01", "1.", ".5", "-", "+1", "1e", "1e+", "--1", "0x10", "tru", "nul", "falsy", "\"open", "\"\\x\"",
-         "\"\\u12G4\"", "\"\\u12\"", "{} x", "[1] [2]", "\"a\tb\"", "\"\u0001\"", "NaN", "Infinity", "[1 2]",
-         "{\"a\":1 \"b\":2}"})
+         "\"\\u12G4\"", "\"\\u\u0661\u0662\u0663\u0664\"", "\"\\u12\"", "{} x", "[1] [2]", "\"a\tb\"", "\"\u0001\"",
+         "NaN", "Infinity", "[1 2]", "{\"a\":1 \"b\":2}"})
    void anInvalidBodyIsUnreadable(String body) {
       assertEquals("unreadable", shape(body));
    }
@@ -39,6 +39,12 @@ class BodyReaderTest {
    @Test
    void escapesAreDecodedInNames() {
       assertEquals("{ab:integer,\"/\\\b\f\n\r\t:integer}", shape("{\"a\\u0062\":1,\"\\\"\\/\\\\\\b\\f\\n\\r\\t\":2}"));
+   }
+
+   @Test
+   void aLongStringIsNeverReadAsMasked() {
+      assertEquals("string", shape("\"" + "*".repeat(MaskedText.LONGEST + 1) + "\""));
+      assertEquals("masked", shape("\"" + "*".repeat(MaskedText.LONGEST) + "\""));
    }
 
    @Test

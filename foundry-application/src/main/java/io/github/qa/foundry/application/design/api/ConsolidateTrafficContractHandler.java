@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.design.api.ConsolidatedContract.Consolid
 import io.github.qa.foundry.application.design.api.ConsolidatedContract.InferredFieldView;
 import io.github.qa.foundry.application.design.api.ConsolidatedContract.PatternToConfirmView;
 import io.github.qa.foundry.application.design.api.ConsolidatedContract.TypeCountView;
+import io.github.qa.foundry.application.design.api.ConsolidatedContract.UnreadView;
 import io.github.qa.foundry.application.design.port.GeneratedDocumentWriter;
 import io.github.qa.foundry.application.design.query.PathPatterns;
 import io.github.qa.foundry.application.design.query.TrafficCandidates;
@@ -33,10 +34,11 @@ import java.util.function.Function;
  * read as one by their key), each with the pattern its path takes in the
  * Sources screen ({@link PathPatterns}), consolidated into an OpenAPI 3.1
  * document by {@code schema.inference v1}, written by the
- * {@link GeneratedDocumentWriter}. A flow a rule binds to one of the team's own
- * or common contracts has a contract ({@link TrafficFlowBound}); a flow the
- * team space never observed is {@link TrafficFlowNotFound}, another team's
- * traffic never read (§11 Isolation). Reads only.
+ * {@link GeneratedDocumentWriter}; with a cut-off, only the first calls of the
+ * flow, those a preview read. A flow a rule binds to one of the team's own or
+ * common contracts has a contract ({@link TrafficFlowBound}); a flow the team
+ * space never observed is {@link TrafficFlowNotFound}, another team's traffic
+ * never read (§11 Isolation). Reads only.
  */
 public final class ConsolidateTrafficContractHandler {
    private static final List<String> ALGORITHMS = List.of(SchemaInferenceV1.REFERENCE.text(),
@@ -58,10 +60,10 @@ public final class ConsolidateTrafficContractHandler {
    public ConsolidatedContract handle(ConsolidateTrafficContract query) {
       TeamSpaceId teamSpaceId = query.teamSpaceId();
       FlowName flow = new FlowName(query.flow().strip());
-      List<ObservedExchange> exchanges = observedExchanges.handle(new ListObservedExchanges(teamSpaceId)).stream()
-            .filter(exchange -> exchange.service().map(service -> new FlowName(service).key().equals(flow.key()))
-                  .orElse(false))
-            .toList();
+      List<ObservedExchange> exchanges = observedExchanges
+            .handle(new ListObservedExchanges(teamSpaceId)).stream().filter(exchange -> exchange.service()
+                  .map(service -> new FlowName(service).key().equals(flow.key())).orElse(false))
+            .limit(query.until().orElse(Integer.MAX_VALUE)).toList();
       if (exchanges.isEmpty()) {
          throw new TrafficFlowNotFound(query.flow());
       }
@@ -79,7 +81,10 @@ public final class ConsolidateTrafficContractHandler {
                   .map(pattern -> new PatternToConfirmView(pattern.operation().method(),
                         pattern.operation().pattern().text(), pattern.calls()))
                   .toList(),
-            consolidated.report().pending().leftOut(), writer.write(consolidated.document()));
+            consolidated.report().pending().leftOut(),
+            consolidated.report().omissions().made().entrySet().stream()
+                  .map(omission -> new UnreadView(omission.getKey().code(), omission.getValue())).toList(),
+            exchanges.size(), writer.write(consolidated.document()));
    }
 
    private static ConsolidatedOperationView view(ConsolidatedOperation operation) {

@@ -13,14 +13,17 @@ import java.util.stream.Collectors;
  * what they give: each path parameter of its pattern, required, a string; each
  * query parameter observed, required when every call carried it, a string; its
  * request body, required when every call carried one; each response status, at
- * most {@value #STATUSES} in the order they came, « Observed in N calls », with
- * the media type of its first body. Headers are not consolidated.
+ * most {@value #STATUSES} in the order they came, the calls of the others
+ * counted, with the media type of its first body. The counts of calls stay out
+ * of the document, in the report: the same calls give the same document.
+ * Headers are not consolidated.
  */
 public record OperationCalls(TrafficOperation operation, List<ObservedCall> calls) {
    static final int STATUSES = 10;
    private static final String REQUEST = "request";
    private static final String RESPONSE = "response ";
    private static final String DESCRIPTION = "description";
+   private static final String OBSERVED = "Observed response";
    private static final String CONTENT = "content";
    private static final String REQUIRED = "required";
    private static final String SCHEMA = "schema";
@@ -34,12 +37,12 @@ public record OperationCalls(TrafficOperation operation, List<ObservedCall> call
       calls = List.copyOf(calls);
    }
 
-   ConsolidatedOperation consolidated(HiddenParameters hidden, InferenceBudget budget) {
+   ConsolidatedOperation consolidated(HiddenParameters hidden, Omissions omissions) {
+      InferenceBudget budget = new InferenceBudget(omissions);
       List<InferredField> fields = new ArrayList<>();
       SequencedMap<String, DocumentNode> node = new LinkedHashMap<>();
-      node.put(DESCRIPTION, observed(calls.size()));
       List<DocumentNode> parameters = new ArrayList<>(pathParameters());
-      parameters.addAll(queryParameters(hidden, fields));
+      parameters.addAll(queryParameters(hidden, budget, fields));
       Optional.of(parameters).filter(list -> !list.isEmpty())
             .ifPresent(list -> node.put("parameters", new DocumentSequence(list)));
       requestBody(budget, fields).ifPresent(body -> node.put("requestBody", body));
@@ -61,9 +64,10 @@ public record OperationCalls(TrafficOperation operation, List<ObservedCall> call
             .map(segment -> (DocumentNode) parameter(segment.name().value(), "path", true)).toList();
    }
 
-   private List<DocumentNode> queryParameters(HiddenParameters hidden, List<InferredField> fields) {
+   private List<DocumentNode> queryParameters(HiddenParameters hidden, InferenceBudget budget,
+         List<InferredField> fields) {
       QueryTally query = new QueryTally(hidden);
-      calls.forEach(query::add);
+      calls.forEach(call -> query.add(call, budget));
       query.fields(calls.size(), fields);
       return query.parameters(calls.size());
    }
@@ -76,17 +80,18 @@ public record OperationCalls(TrafficOperation operation, List<ObservedCall> call
 
    private DocumentMapping responses(InferenceBudget budget, List<InferredField> fields) {
       SequencedMap<String, DocumentNode> responses = new LinkedHashMap<>();
-      calls.stream().map(ObservedCall::response)
-            .collect(Collectors.groupingBy(ObservedResponse::status, LinkedHashMap::new, Collectors.toList()))
-            .entrySet().stream().limit(STATUSES).forEach(status -> responses.put(status.getKey(),
-                  response(status.getKey(), status.getValue(), budget, fields)));
+      SequencedMap<String, List<ObservedResponse>> statuses = calls.stream().map(ObservedCall::response)
+            .collect(Collectors.groupingBy(ObservedResponse::status, LinkedHashMap::new, Collectors.toList()));
+      statuses.entrySet().stream().limit(STATUSES).forEach(
+            status -> responses.put(status.getKey(), response(status.getKey(), status.getValue(), budget, fields)));
+      budget.omit(Omission.STATUS, statuses.values().stream().skip(STATUSES).mapToInt(List::size).sum());
       return new DocumentMapping(responses);
    }
 
    private static DocumentMapping response(String status, List<ObservedResponse> responses, InferenceBudget budget,
          List<InferredField> fields) {
       SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>();
-      entries.put(DESCRIPTION, observed(responses.size()));
+      entries.put(DESCRIPTION, Documents.text(OBSERVED));
       List<ObservedBody> bodies = responses.stream().flatMap(response -> response.body().stream()).toList();
       Optional.of(bodies).filter(list -> !list.isEmpty())
             .ifPresent(list -> entries.put(CONTENT, content(RESPONSE + status, list, budget, fields)));
@@ -98,6 +103,7 @@ public record OperationCalls(TrafficOperation operation, List<ObservedCall> call
          List<InferredField> fields) {
       SchemaTally root = SchemaInferenceV1.inferred(bodies, budget);
       root.unlisted(new SchemaPath(place, ""), fields);
+      budget.omit(Omission.NAME, root.hiddenNames());
       return Documents.mapping(mediaType(bodies.getFirst().mediaType()), Documents.mapping(SCHEMA, root.schema()));
    }
 
@@ -112,7 +118,4 @@ public record OperationCalls(TrafficOperation operation, List<ObservedCall> call
       return valid ? type : OCTET_STREAM;
    }
 
-   private static DocumentText observed(int calls) {
-      return Documents.text("Observed in " + calls + (calls == 1 ? " call" : " calls"));
-   }
 }

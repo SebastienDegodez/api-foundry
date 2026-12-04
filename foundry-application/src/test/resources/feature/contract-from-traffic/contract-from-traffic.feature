@@ -88,3 +88,14 @@ Feature: Consolider un OpenAPI depuis le trafic
     When Karim demande la consolidation du flux « orders-svc »
     Then « POST /orders » compte 45 appels
     And l'OpenAPI proposé n'a pas de paramètre « api_key » et ne contient ni le mot de passe, ni le jeton, ni la clé
+
+  @AC-03 @rules
+  Scenario: S10_Le trafic reçu après la prévisualisation ne change pas le fichier téléchargé
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », chacune avec customer.id, dont 37 avec customer.email
+    And Karim qui confirme le motif « /orders »
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    And le Collector de orders-team exporte ensuite 5 créations « POST /orders » de « orders-svc » sans customer
+    And Karim télécharge l'OpenAPI qu'il a prévisualisé
+    Then le fichier téléchargé est « orders-svc.openapi.yaml » et son contenu est le document prévisualisé
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    Then le document prévisualisé ne rend plus « customer » obligatoire

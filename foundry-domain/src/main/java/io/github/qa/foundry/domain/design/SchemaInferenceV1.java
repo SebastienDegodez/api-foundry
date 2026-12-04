@@ -2,7 +2,6 @@ package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * {@code schema.inference v1} (PRD §8): the schema of the bodies observed at
@@ -17,15 +16,16 @@ import java.util.Optional;
  */
 public final class SchemaInferenceV1 {
    public static final AlgorithmRef REFERENCE = new AlgorithmRef("schema.inference", 1);
-   static final int BODIES = 1_000;
+   static final int BODIES = 200;
 
    private SchemaInferenceV1() {
    }
 
    static SchemaTally inferred(List<ObservedBody> bodies, InferenceBudget budget) {
       SchemaTally root = new SchemaTally();
-      bodies.stream().limit(BODIES).filter(body -> budget.read(body.content())).map(ObservedBody::inferred)
-            .flatMap(Optional::stream).forEach(value -> root.add(value, budget));
+      budget.omit(Omission.BODY, Math.max(0, bodies.size() - BODIES));
+      bodies.stream().limit(BODIES).filter(body -> budget.read(body.content())).forEach(body -> body.inferred()
+            .ifPresentOrElse(value -> root.add(value, budget), () -> budget.omit(Omission.UNREADABLE, 1)));
       return root;
    }
 }

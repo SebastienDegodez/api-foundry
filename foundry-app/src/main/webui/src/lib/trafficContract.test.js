@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRAFFIC_CONTRACTS, checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, typesText,
-  unmatchedFlows } from './trafficContract.js';
+  unmatchedFlows, unreadRows } from './trafficContract.js';
 import { labelOf } from './labels.js';
 
 const labels = {
@@ -12,6 +12,7 @@ const labels = {
   'ui.trafficContract.body': '(body)',
   'ui.trafficContract.check.openapi-valid': 'OpenAPI valid',
   'ui.preview.outcome.passed': 'Passed',
+  'ui.trafficContract.unread.name': '{0} names that read as values, never written',
   'ui.preview.outcome.failed': 'Failed',
   'ui.correction.check.notApplicable': 'Not applicable',
   'ui.trafficContract.check.operation-keys': 'Operation keys match the contract'
@@ -47,6 +48,7 @@ describe('the contract consolidated from the traffic of a flow', () => {
     expect(TRAFFIC_CONTRACTS).toBe('/api/traffic/contracts');
     expect(previewPath('orders svc')).toBe('/api/traffic/contracts?flow=orders%20svc');
     expect(filePath('orders-svc', 'ab&c')).toBe('/api/traffic/contracts/file?flow=orders-svc&previewed=ab%26c');
+    expect(filePath('orders-svc', 'd', 43)).toBe('/api/traffic/contracts/file?flow=orders-svc&previewed=d&until=43');
   });
 
   it('shows each field required or optional with its counts, a conflict with each type, never decided', () => {
@@ -79,6 +81,12 @@ describe('the contract consolidated from the traffic of a flow', () => {
       { check: 'openapi-valid', outcome: 'passed', findings: [] }] }).map(check => [check.outcome, check.result]))
       .toEqual([['not-applicable', 'Not applicable'], ['passed', 'Passed']]);
     expect(checkRows(label, null)).toEqual([]);
+  });
+
+  it('says what the inference did not read or write', () => {
+    expect(unreadRows(label, { unread: [{ kind: 'name', count: 4 }] }))
+      .toEqual([{ kind: 'name', text: '4 names that read as values, never written' }]);
+    expect(unreadRows(label, null)).toEqual([]);
   });
 
   it('offers the download once the document has an operation and passes the checks', () => {

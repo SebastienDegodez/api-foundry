@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -103,6 +104,63 @@ class TrafficConsolidationTest {
    }
 
    @Test
+   void aMaskedValueBesideNullGivesNoType() {
+      ConsolidatedDocument consolidated = consolidation
+            .consolidate(List.of(post("{\"a\":null}"), post("{\"a\":\"***\"}")));
+
+      assertEquals(List.of("properties > a: {}"), FlatDocument.under(consolidated.document(), REQUEST).stream()
+            .filter(line -> line.startsWith("properties > a")).toList());
+      assertEquals(List.of("request a 2/2 null 1"), fields(consolidated));
+   }
+
+   @Test
+   void membersKeyedByValuesAreOneSchemaTheirNamesNeverWritten() {
+      ConsolidatedDocument consolidated = consolidation.consolidate(List.of(
+            post("{\"owner\":\"o\",\"keys\":{\"AKIAIOSFODNN7EXAMPLE\":{\"active\":true},"
+                  + "\"lea.durand@example.com\":{\"active\":false,\"since\":\"x\"}}}"),
+            post("{\"owner\":\"p\",\"keys\":{\"2024-01-31\":{\"active\":true},\"C-1042\":{\"active\":true},"
+                  + "\"123e4567-e89b-12d3-a456-426614174000\":{\"active\":true}}}")));
+
+      List<String> keys = FlatDocument.under(consolidated.document(), REQUEST + "properties > keys > ");
+      assertEquals(List.of("type: object", "additionalProperties > type: object",
+            "additionalProperties > properties > active > type: boolean",
+            "additionalProperties > properties > since > type: string", "additionalProperties > required[0]: active"),
+            keys);
+      assertEquals(List.of("request owner 2/2 string 2", "request keys 2/2 object 2", "request keys.* 5/2 object 5",
+            "request keys.*.active 5/5 boolean 5", "request keys.*.since 1/5 string 1"), fields(consolidated));
+      assertEquals(Map.of(Omission.NAME, 5), consolidated.report().omissions().made());
+      String text = String.join("\n", FlatDocument.lines(consolidated.document()));
+      List.of("AKIA", "durand", "2024", "1042", "123e4567").forEach(name -> assertFalse(text.contains(name), name));
+   }
+
+   @Test
+   void manyNamesRarelySeenAgainAreAMapMergedIntoOneSchema() {
+      List<PatternedCall> calls = IntStream.range(0, 8)
+            .mapToObj(index -> post(
+                  "{\"stock\":{" + IntStream.range(0, 4).mapToObj(slot -> "\"" + name(index * 4 + slot) + "\":" + slot)
+                        .collect(java.util.stream.Collectors.joining(",")) + "}}"))
+            .toList();
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(calls);
+
+      assertEquals(List.of("type: object", "additionalProperties > type: integer"),
+            FlatDocument.under(consolidated.document(), REQUEST + "properties > stock > "));
+      assertEquals(List.of("request stock 8/8 object 8", "request stock.* 32/8 integer 32"), fields(consolidated));
+      assertEquals(32, consolidated.report().omissions().count(Omission.NAME));
+   }
+
+   @Test
+   void manyNamesSeenInMostObjectsAreProperties() {
+      String object = "{\"stock\":{" + IntStream.range(0, MemberTallies.MAP_NAMES)
+            .mapToObj(slot -> "\"" + name(slot) + "\":1").collect(java.util.stream.Collectors.joining(",")) + "}}";
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(List.of(post(object), post(object)));
+
+      assertEquals(MemberTallies.MAP_NAMES + 1, fields(consolidated).size());
+      assertEquals(Map.of(), consolidated.report().omissions().made());
+   }
+
+   @Test
    void onlyNullGivesTheNullType() {
       ConsolidatedDocument consolidated = consolidation.consolidate(List.of(post("{\"a\":null}")));
 
@@ -139,8 +197,8 @@ class TrafficConsolidationTest {
 
       assertEquals(
             List.of("requestBody > required: true", "requestBody > content > application/xml > schema > type: string",
-                  "responses > 201 > description: Observed in 1 call"),
-            FlatDocument.under(document, POST).stream().skip(1).toList());
+                  "responses > 201 > description: Observed response"),
+            FlatDocument.under(document, POST));
    }
 
    @Test
@@ -162,30 +220,33 @@ class TrafficConsolidationTest {
             call("POST", "/orders", PatternStatus.CORRECTED, "/orders", "", Optional.empty(), "400", Optional.empty())))
             .document();
 
-      assertEquals(List.of("description: Observed in 2 calls", "requestBody > required: false",
-            "requestBody > content > application/json > schema > type: object",
-            "responses > 201 > description: Observed in 1 call",
-            "responses > 201 > content > application/json > schema > type: object",
-            "responses > 400 > description: Observed in 1 call"), FlatDocument.under(document, POST));
+      assertEquals(
+            List.of("requestBody > required: false", "requestBody > content > application/json > schema > type: object",
+                  "responses > 201 > description: Observed response",
+                  "responses > 201 > content > application/json > schema > type: object",
+                  "responses > 400 > description: Observed response"),
+            FlatDocument.under(document, POST));
    }
 
    @Test
-   void atMostTenStatusesInTheOrderTheyCame() {
-      List<PatternedCall> calls = IntStream.range(0, 11).mapToObj(index -> call("GET", "/orders",
-            PatternStatus.CONFIRMED, "/orders", "", Optional.empty(), String.valueOf(200 + index), Optional.empty()))
+   void atMostTenStatusesInTheOrderTheyCameTheCallsOfTheOthersCounted() {
+      List<PatternedCall> calls = IntStream.range(0, 13)
+            .mapToObj(index -> call("GET", "/orders", PatternStatus.CONFIRMED, "/orders", "", Optional.empty(),
+                  String.valueOf(200 + Math.min(index, 11)), Optional.empty()))
             .toList();
 
-      List<String> statuses = FlatDocument.under(consolidation.consolidate(calls).document(),
-            "paths > /orders > get > responses > ");
+      ConsolidatedDocument consolidated = consolidation.consolidate(calls);
+      List<String> statuses = FlatDocument.under(consolidated.document(), "paths > /orders > get > responses > ");
 
       assertEquals(
-            IntStream.range(0, 10).mapToObj(index -> (200 + index) + " > description: Observed in 1 call").toList(),
+            IntStream.range(0, 10).mapToObj(index -> (200 + index) + " > description: Observed response").toList(),
             statuses);
+      assertEquals(Map.of(Omission.STATUS, 3), consolidated.report().omissions().made());
    }
 
    @Test
    void eachQueryParameterIsAStringRequiredWhenEveryCallCarriesItNeverACredential() {
-      List<PatternedCall> calls = List.of(get("/orders/1", "page=1&api_key=k&X-Amz-Signature=s&q=a"),
+      List<PatternedCall> calls = List.of(get("/orders/1", "page=1&api_key=k&API_KEY=s&q=a&sk_live_abc&C-1042=1"),
             get("/orders/2", "page=2&=x&" + "n".repeat(QueryTally.LONGEST_NAME + 1) + "=1&"
                   + "m".repeat(QueryTally.LONGEST_NAME) + "=1"));
 
@@ -200,18 +261,22 @@ class TrafficConsolidationTest {
             FlatDocument.under(consolidated.document(), parameters));
       assertEquals(List.of("query page 2/2 string 2", "query q 1/2 string 1",
             "query " + "m".repeat(QueryTally.LONGEST_NAME) + " 1/2 string 1"), fields(consolidated));
+      assertEquals(Map.of(Omission.QUERY_NAME, 3), consolidated.report().omissions().made());
+      assertFalse(FlatDocument.lines(consolidated.document()).stream()
+            .anyMatch(line -> line.contains("sk_live") || line.contains("1042")));
    }
 
    @Test
    void atMostFiftyQueryNamesPerOperation() {
       String query = String.join("&",
-            IntStream.range(0, QueryTally.NAMES + 1).mapToObj(index -> "p" + index + "=1").toList());
+            IntStream.range(0, QueryTally.NAMES + 1).mapToObj(index -> name(index) + "=1").toList());
 
       ConsolidatedDocument consolidated = consolidation
-            .consolidate(List.of(get("/orders/1", query), get("/orders/2", "p0=1&p50=1")));
+            .consolidate(List.of(get("/orders/1", query), get("/orders/2", "aa=1&" + name(QueryTally.NAMES) + "=1")));
 
       assertEquals(QueryTally.NAMES, fields(consolidated).size());
-      assertEquals("query p0 2/2 string 2", fields(consolidated).getFirst());
+      assertEquals("query aa 2/2 string 2", fields(consolidated).getFirst());
+      assertEquals(2, consolidated.report().omissions().count(Omission.QUERY_NAME));
    }
 
    @Test
@@ -229,9 +294,8 @@ class TrafficConsolidationTest {
             List.of(new PatternToConfirm(new TrafficOperation("GET", pattern("/orders/{id}")), 2),
                   new PatternToConfirm(new TrafficOperation("DELETE", pattern("/orders")), 1)),
             consolidated.report().pending().toConfirm());
-      assertEquals(List.of("paths > /orders > post > description: Observed in 1 call"),
-            FlatDocument.under(consolidated.document(), "").stream().filter(line -> line.startsWith("paths"))
-                  .filter(line -> line.endsWith("post > description: Observed in 1 call")).toList());
+      assertEquals(List.of("/orders"), FlatDocument.under(consolidated.document(), "paths > ").stream()
+            .map(line -> line.split(" > ")[0]).distinct().toList());
    }
 
    @Test
@@ -265,21 +329,22 @@ class TrafficConsolidationTest {
    }
 
    @Test
-   void atMostAThousandBodiesPerPlace() {
+   void atMostTwoHundredBodiesPerPlaceTheOthersCounted() {
       List<PatternedCall> calls = IntStream.range(0, SchemaInferenceV1.BODIES + 1).mapToObj(index -> post("{\"a\":1}"))
             .toList();
 
       ConsolidatedDocument consolidated = consolidation.consolidate(calls);
 
-      assertEquals(List.of("request a 1000/1000 integer 1000"), fields(consolidated));
-      assertEquals(1001, consolidated.report().operations().getFirst().count());
+      assertEquals(List.of("request a 200/200 integer 200"), fields(consolidated));
+      assertEquals(201, consolidated.report().operations().getFirst().count());
+      assertEquals(Map.of(Omission.BODY, 2), consolidated.report().omissions().made());
    }
 
    @Test
    void theSameCallsGiveTheSameDocument() {
       List<PatternedCall> calls = List.of(post("{\"b\":1,\"a\":{\"z\":true,\"y\":[1]}}"), get("/orders/1", "x=1"));
 
-      assertEquals(consolidation.consolidate(calls), consolidation.consolidate(calls));
+      assertEquals(consolidation.consolidate(calls).document(), consolidation.consolidate(calls).document());
       assertEquals(FlatDocument.lines(consolidation.consolidate(calls).document()),
             FlatDocument.lines(consolidation.consolidate(calls).document()));
    }
@@ -299,6 +364,11 @@ class TrafficConsolidationTest {
    }
 
    /** The fields of the query and of the request bodies, the responses aside. */
+   /** {@code aa}, {@code ab}… a name of letters only. */
+   private static String name(int index) {
+      return "" + (char) ('a' + index / 26) + (char) ('a' + index % 26);
+   }
+
    static List<String> fields(ConsolidatedDocument consolidated) {
       return consolidated.report().operations().stream().flatMap(operation -> operation.fields().stream())
             .map(TrafficConsolidationTest::field).filter(field -> !field.startsWith("response")).toList();

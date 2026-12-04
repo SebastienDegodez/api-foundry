@@ -26,7 +26,8 @@ final class SchemaTally {
    }
 
    /**
-    * Its JSON Schema: its type ({@code [string, "null"]} with {@code null}), its
+    * Its JSON Schema: its type ({@code [string, "null"]} with {@code null};
+    * {@code null} alone only when no masked value hid another type), its
     * properties and required ones, or its items; none of that but the types and
     * their counts on a conflict; no observed value ever.
     */
@@ -36,8 +37,8 @@ final class SchemaTally {
          return Documents.mapping(CONFLICT, shares.conflictNode());
       }
       SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>();
-      shares.definite().stream().findFirst().map(share -> type(share, shares.has(ObservedKind.NULL)))
-            .or(() -> shares.shares().stream().findFirst().map(share -> Documents.text(NULL)))
+      shares.definite().stream().findFirst().map(share -> type(share, shares.has(ObservedKind.NULL))).or(() -> shares
+            .shares().stream().findFirst().filter(share -> kinds.masked() == 0).map(share -> Documents.text(NULL)))
             .ifPresent(type -> entries.put(TYPE, type));
       entries.putAll(nested.schema(kinds.objects()));
       return new DocumentMapping(entries);
@@ -74,6 +75,17 @@ final class SchemaTally {
       if (!shares.conflict()) {
          nested.fields(at, kinds.objects(), into);
       }
+   }
+
+   /** How many member names under it were not written. */
+   int hiddenNames() {
+      return nested.hiddenNames(kinds.objects());
+   }
+
+   /** Adds what it observed to the target, as if the target had observed it. */
+   void mergeInto(SchemaTally target) {
+      kinds.mergeInto(target.kinds);
+      nested.mergeInto(target.nested);
    }
 
    private static InferredField field(SchemaPath at, Presence presence, KindShares shares) {

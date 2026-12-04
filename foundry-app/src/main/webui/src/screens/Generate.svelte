@@ -9,7 +9,7 @@
   // downloaded as previewed.
   import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
   import { BINDINGS } from '../lib/flows.js';
-  import { checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, unmatchedFlows }
+  import { checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, unmatchedFlows, unreadRows }
     from '../lib/trafficContract.js';
 
   let { api, label, labels, settings, onGenerated, onRefusal, onClear } = $props();
@@ -42,6 +42,7 @@
   let operations = $derived(operationRows(label, trafficPreview?.contract));
   let pending = $derived(toConfirmRows(label, trafficPreview?.contract));
   let trafficChecks = $derived(checkRows(label, trafficPreview?.checks));
+  let unread = $derived(unreadRows(label, trafficPreview?.contract));
 
   let pipelineCommand = $derived([
     'foundry generate',
@@ -128,8 +129,7 @@
     }
   }
 
-  // Each kind is a card holding a radio named by its title, never a <label>:
-  // the card's words (« contract ») must not label the fields below.
+  // Each kind is a card holding a radio named by the title of the card.
   async function chooseKind(chosen) {
     if (kind === chosen && (chosen !== 'traffic-contract' || flowsRead)) {
       return;
@@ -169,13 +169,13 @@
     <p>{label('ui.generate.intro')}</p>
   </header>
 
-  <div class="kinds" role="radiogroup" aria-labelledby="generate-heading">
+  <div class="kinds" role="radiogroup" aria-label={label('ui.generate.kinds')}>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="kind" class:selected={kind === 'contract-examples'} onclick={() => chooseKind('contract-examples')}>
       <span class="kind-name">
-        <input type="radio" name="kind" value="contract-examples" checked={kind === 'contract-examples'} title={label('ui.generate.contractExamples')}
+        <input type="radio" name="kind" value="contract-examples" checked={kind === 'contract-examples'} aria-labelledby="kind-contract-examples"
           onchange={() => chooseKind('contract-examples')}>
-        <span>{label('ui.generate.contractExamples')}</span>
+        <span id="kind-contract-examples">{label('ui.generate.contractExamples')}</span>
       </span>
       <span class="line"><strong>{label('ui.generate.from')}</strong> {label('ui.generate.contractExamples.from')}</span>
       <span class="line"><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.contractExamples.gives')}</span>
@@ -184,9 +184,9 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="kind" class:selected={kind === 'traffic-contract'} onclick={() => chooseKind('traffic-contract')}>
       <span class="kind-name">
-        <input type="radio" name="kind" value="traffic-contract" checked={kind === 'traffic-contract'} title={label('ui.generate.trafficContract')}
+        <input type="radio" name="kind" value="traffic-contract" checked={kind === 'traffic-contract'} aria-labelledby="kind-traffic-contract"
           onchange={() => chooseKind('traffic-contract')}>
-        <span>{label('ui.generate.trafficContract')}</span>
+        <span id="kind-traffic-contract">{label('ui.generate.trafficContract')}</span>
       </span>
       <span class="line"><strong>{label('ui.generate.from')}</strong> {label('ui.generate.trafficContract.from')}</span>
       <span class="line"><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.trafficContract.gives')}</span>
@@ -212,8 +212,8 @@
         {label('ui.trafficContract.preview')}
       </button>
       {#if downloadable(trafficPreview)}
-        <a id="traffic-download" class="primary" role="button" data-download
-          href={api.url(filePath(trafficPreview.contract.flow, trafficPreview.digest))}>
+        <a id="traffic-download" class="primary" data-download
+          href={api.url(filePath(trafficPreview.contract.flow, trafficPreview.digest, trafficPreview.contract.observed))}>
           {label('ui.trafficContract.download')}
         </a>
       {/if}
@@ -288,6 +288,13 @@
       {/if}
       {#if trafficPreview.contract.leftOut > 0}
         <p class="status">{label('ui.trafficContract.leftOut', trafficPreview.contract.leftOut)}</p>
+      {/if}
+      {#if unread.length > 0}
+        <ul id="traffic-contract-unread" class="unread">
+          {#each unread as omission (omission.kind)}
+            <li data-unread={omission.kind}>{omission.text}</li>
+          {/each}
+        </ul>
       {/if}
       <p class="caption">{label('ui.trafficContract.checks')}</p>
       <ul id="traffic-contract-checks" class="checks">
@@ -520,6 +527,12 @@
   }
   .checks .failed strong {
     color: var(--ai);
+  }
+  .unread {
+    margin: 0.25em 0 0;
+    padding-left: 1.2em;
+    color: var(--muted);
+    font-size: 0.85em;
   }
   .finding {
     flex-basis: 100%;

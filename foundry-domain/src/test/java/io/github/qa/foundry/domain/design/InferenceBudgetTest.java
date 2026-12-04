@@ -6,39 +6,55 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * What one consolidation may spend (§11 Données, cost): places, characters;
- * what goes beyond is not added, never refused. And the parameters a
+ * What one operation may spend (§11 Données, cost): places, characters; what
+ * goes beyond is not added, never refused, and counted. And the parameters a
  * consolidated document never names.
  */
 class InferenceBudgetTest {
+   private final Omissions omissions = new Omissions();
+
    @Test
-   void atMostTwoThousandPlaces() {
-      InferenceBudget budget = new InferenceBudget();
+   void atMostFourHundredPlacesPerOperationTheOthersCounted() {
+      InferenceBudget budget = new InferenceBudget(omissions);
 
       assertEquals(InferenceBudget.PLACES,
             IntStream.range(0, InferenceBudget.PLACES + 5).filter(index -> budget.place()).count());
       assertFalse(budget.place());
+      assertEquals(Map.of(Omission.FIELD, 6), omissions.made());
    }
 
    @Test
-   void atMostSixteenMebibytesOfBodyText() {
-      InferenceBudget budget = new InferenceBudget();
+   void atMostTwoMebibytesOfBodyTextPerOperationTheOthersCounted() {
+      InferenceBudget budget = new InferenceBudget(omissions);
       String mebibyte = "a".repeat(1_048_576);
 
-      assertEquals(16, IntStream.range(0, 17).filter(index -> budget.read(mebibyte)).count());
+      assertEquals(2, IntStream.range(0, 3).filter(index -> budget.read(mebibyte)).count());
       assertTrue(budget.read(""));
       assertFalse(budget.read("a"));
+      assertEquals(2, omissions.count(Omission.BODY));
+      assertEquals(0, omissions.count(Omission.FIELD));
+   }
+
+   @Test
+   void nothingOmittedCountsNothing() {
+      new InferenceBudget(omissions).omit(Omission.STATUS, 0);
+
+      assertEquals(Map.of(), omissions.made());
+      omissions.add(Omission.NAME, 2);
+      omissions.add(Omission.BODY, 1);
+      assertEquals(List.of(Omission.BODY, Omission.NAME), List.copyOf(omissions.made().keySet()));
    }
 
    @Test
    void aPropertyBeyondTheBudgetIsNotAdded() {
-      InferenceBudget budget = new InferenceBudget();
+      InferenceBudget budget = new InferenceBudget(omissions);
       IntStream.range(0, InferenceBudget.PLACES - 1).forEach(index -> budget.place());
       SequencedMap<String, BodyValue> members = new LinkedHashMap<>();
       members.put("kept", new BodyScalar(ObservedKind.STRING));
@@ -52,17 +68,18 @@ class InferenceBudgetTest {
       assertEquals(List.of("type: object", "properties > kept > type: string", "required[0]: kept"),
             FlatDocument.lines(object.schema()));
       assertEquals(List.of("type: array"), FlatDocument.lines(array.schema()));
+      assertEquals(2, omissions.count(Omission.FIELD));
    }
 
    @Test
-   void credentialsAndAmazonParametersAreHiddenWithoutCase() {
-      HiddenParameters hidden = new HiddenParameters(Set.of("API_KEY", "access_token"));
+   void credentialsAreHiddenWithoutCase() {
+      HiddenParameters hidden = new HiddenParameters(Set.of("API_KEY", "access_token", "x-amz-signature"));
 
       assertTrue(hidden.hides(" Api_Key "));
       assertTrue(hidden.hides("ACCESS_TOKEN"));
-      assertTrue(hidden.hides("X-Amz-Date"));
+      assertTrue(hidden.hides("X-Amz-Signature"));
+      assertFalse(hidden.hides("X-Amz-Date"));
       assertFalse(hidden.hides("page"));
-      assertFalse(hidden.hides("key"));
    }
 
    @Test

@@ -7,8 +7,8 @@ import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 
 /**
  * Handles {@link DownloadTrafficContract} (E2.4, E1.10): the flow is
- * consolidated again and its document must be the one previewed
- * ({@link TrafficContractOutdated}), have an operation
+ * consolidated again, up to the calls the preview read, and its document must
+ * be the one previewed ({@link TrafficContractOutdated}), have an operation
  * ({@link TrafficContractEmpty}) and pass the checks of E1.10
  * ({@code DeliveryBlocked}), so that the file is always the one the person
  * read. Nothing is written.
@@ -24,7 +24,7 @@ public final class DownloadTrafficContractHandler {
 
    public TrafficContractFile handle(DownloadTrafficContract query) {
       ConsolidatedContract contract = consolidate
-            .handle(new ConsolidateTrafficContract(query.teamSpaceId(), query.flow()));
+            .handle(new ConsolidateTrafficContract(query.teamSpaceId(), query.flow(), query.until()));
       if (!ContractCorrections.digest(contract.document()).equals(query.previewed())) {
          throw new TrafficContractOutdated(query.flow());
       }
