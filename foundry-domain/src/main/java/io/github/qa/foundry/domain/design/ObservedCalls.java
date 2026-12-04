@@ -24,10 +24,18 @@ public final class ObservedCalls {
     * {@value #CANDIDATE_LIMIT}; a call that matches none gives none (E2.3).
     */
    public ExampleSet candidatesFor(RestContract contract) {
+      return candidatesFor(contract, new PathDecisions(List.of()));
+   }
+
+   /**
+    * The candidate examples of the contract, as above, a path a person kept fixed
+    * matching only an operation of that exact path (E2.12).
+    */
+   public ExampleSet candidatesFor(RestContract contract, PathDecisions decisions) {
       OperationTemplates templates = new OperationTemplates(contract.operationKeys());
       CandidateNumbers numbers = new CandidateNumbers();
       return new ExampleSet(calls.stream()
-            .flatMap(call -> templates.match(call.target()).stream()
+            .flatMap(call -> templates.match(call.target(), decisions).stream()
                   .map(match -> call.candidate(match, numbers.next(match.operation()))))
             .limit(CANDIDATE_LIMIT).toList());
    }

@@ -58,3 +58,22 @@ Mock-up on the left, the light screen on the right (Microcks sidebar cropped).
 | `v2-compare-divergence.png` | `docs/ui/Divergence.png`, zones 1 and 2 → `v2-audit-divergences-light.png` |
 | `v2-compare-pr-preview.png` | `docs/ui/PRPreview.png` → `v2-audit-correction-pull-request-light.png` |
 
+
+## Path patterns, in the Microcks v2 shell
+
+Recorded from `PathPatternsJourneyIT` (team space `audit-team`, user `ines`): each screen replays the `/api/*` JSON
+responses that Foundry gave to one test method of this IT, saved as they were received, nothing in them edited. The
+correction screen replays the responses of the first test and shows the inline form with `/orders/history` typed in it.
+Each screen exists as `-light.png` and `-dark.png`.
+
+| Screen | Shows |
+| --- | --- |
+| `v2-sources-path-patterns` | Sources, the *Path patterns* card (path.naming v1): `/orders/{id}` named after the contract Order API 1.3 (3 calls, `/orders/history` among them), `/carts/{cartId}` named after the segment before it; both *To confirm*, no decision yet. |
+| `v2-sources-path-patterns-fr` | The same card in French. |
+| `v2-sources-path-pattern-correction` | *Correct* opened on `/orders/{id}`: the pattern it should be, `/orders/history`, written in the inline form. |
+| `v2-sources-path-patterns-corrected` | After the confirmation of `/carts/{cartId}` and the correction to `/orders/history`, then 8 more calls: `/orders/history` is its own pattern, *Corrected*, 9 calls, with no *Correct* left since a person kept it fixed; `/orders/{id}` keeps `C-1042` and `C-1099`; the path decisions journal, most recent first, with the decider and the time; the candidates of Order API 1.3 drop to 2. |
+| `v2-sources-path-patterns-corrected-fr` | The same, in French. |
+
+The mock-ups have no zone for path patterns: the card sits at the top of the Sources screen and takes the table style
+of its zone 2 (*Contracts*, the traffic mapping column). `v2-compare-sources-path-patterns.png` puts
+`docs/ui/Sources.png` next to `v2-sources-path-patterns-light.png` (Microcks sidebar cropped).

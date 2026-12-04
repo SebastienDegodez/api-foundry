@@ -81,6 +81,13 @@ class ReceptionInnocuityIT {
    @Test
    void AC03_foundryAnswersTheExportsOfASwitchedOffTeamSpaceQuickly() {
       byte[] session = OtlpExports.session();
+      // Warm-up, not measured: the first calls pay for class loading, the JIT and
+      // the first connections of both clients, which says nothing of Foundry's
+      // answer.
+      for (int index = 0; index < 5; index++) {
+         OtlpExports.export(receiver.port(), PAUSED_TOKEN, session);
+         GrpcExports.export(vertx, receiver.grpcPort(), PAUSED_TOKEN, GrpcExports.framed(session));
+      }
       List<Long> answered = new ArrayList<>();
       for (int index = 0; index < 20; index++) {
          long start = System.nanoTime();

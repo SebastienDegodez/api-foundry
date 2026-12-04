@@ -110,7 +110,7 @@ public class TrafficReceptionSteps {
          new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
                contracts, new RetrieveDeclaredContractFilesHandler(contracts), new RepositoryDeclaration(contracts),
                contracts, contracts),
-         contractReader, listObservedExchanges);
+         contractReader, listObservedExchanges, new NoPathDecisions());
    private final ListTrafficCandidatesHandler listTrafficCandidates = new ListTrafficCandidatesHandler(
          trafficCandidates);
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
