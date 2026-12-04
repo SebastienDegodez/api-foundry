@@ -41,7 +41,7 @@ Code names (aggregates, commands, queries, events) are in English; the PRD gloss
 | Delivery | Generic | Git forge and archive integration | E1.5, E1.20 |
 | Team spaces and administration | Generic | Isolation, export tokens, enabled AI providers | §11 Isolation, E2.7, E4.5, H12 |
 | AI assistance | Generic | Replaceable engines behind one port; never required | E4.5, §14 |
-| Coverage | Generic, read-only | Projections over facts of other contexts | E1.6, E2.18, E3.5, E5.2 |
+| Coverage | Generic, read-only | Projections over facts of other contexts | E1.6, E3.5, E5.2 |
 
 ## Bounded contexts
 
@@ -308,7 +308,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `GetTeamContext` | QA | Algorithms and versions, dictionaries, memory, skills | Snapshot, catalog, repository | E4.1, E4.2, E5.3 |
 | `GetTeamSpace`, `ListAiProviders` | Platform, team | Settings, enabled providers | Repository | E4.5 |
 | `ListDivergences`, `GetDivergence` | Contract owner | Divergences, field differences, evidence | Repository | E2.9, E2.10 |
-| `GetTrafficCoverage` | Contract owner | Documented but unobserved, observed but undocumented operations | Projection | E2.18 |
 
 ## Domain events
 
