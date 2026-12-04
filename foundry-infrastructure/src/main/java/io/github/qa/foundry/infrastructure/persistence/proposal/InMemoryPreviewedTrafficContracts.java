@@ -73,6 +73,6 @@ public final class InMemoryPreviewedTrafficContracts implements PreviewedTraffic
    private record Kept(ConsolidatedContract contract, Instant keptAt) {
    }
 
-   private record Bounds(Duration time, int perTeam, long allCharacters) {
+   private record Bounds(Duration time, long perTeam, long allCharacters) {
    }
 }
