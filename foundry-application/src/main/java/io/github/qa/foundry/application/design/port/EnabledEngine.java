@@ -11,6 +11,6 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 public record EnabledEngine(AiProvider provider, String model, EnabledSpaces spaces, EngineConnection connection) {
    /** Whether it is the engine of this provider for this team space. */
    public boolean serves(AiProvider wanted, TeamSpaceId teamSpaceId) {
-      return false;
+      return provider.equals(wanted) && spaces.admits(teamSpaceId);
    }
 }

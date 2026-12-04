@@ -68,6 +68,17 @@ class AiProviderAdministrationIT {
       given().accept(ContentType.JSON).get("/api/admin/ai-usage").then().statusCode(403);
    }
 
+   // AC-01: the group of the administrators is never a team space, so an
+   // administrator who is also a team member works in their one team space
+   @Test
+   @TestSecurity(user = "nadia", roles = {"foundry-admins", "claims-team"})
+   void S1_theAdministratorsGroupIsNoTeamSpace() {
+      given().accept(ContentType.JSON).get("/api/ai-engines").then().statusCode(200).body("engines.provider",
+            equalTo(List.of("copilot-cli")));
+      given().accept(ContentType.JSON).header("Foundry-Team-Space", "foundry-admins").get("/api/ai-engines").then()
+            .statusCode(403);
+   }
+
    // S3_Un membre de claims-team ne voit pas l'endpoint OpenAI activé pour
    // payments-team seulement — AC-02
    @Test

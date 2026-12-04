@@ -15,6 +15,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -54,8 +55,7 @@ public class AiWiring {
             .map(url -> List.<AiEngine>of(new OpenAiCompatibleEngine(url, openAiModel.orElse(null), openAiKey,
                   ConfiguredSpaces.of(OPENAI_SPACES, openAiSpaces), openAiTimeout, openAiCalls)))
             .orElse(List.of());
-      return new InstanceAiEngines(
-            java.util.stream.Stream.concat(java.util.stream.Stream.of(copilot), openAi.stream()).toList());
+      return new InstanceAiEngines(Stream.concat(Stream.of(copilot), openAi.stream()).toList());
    }
 
    @Produces

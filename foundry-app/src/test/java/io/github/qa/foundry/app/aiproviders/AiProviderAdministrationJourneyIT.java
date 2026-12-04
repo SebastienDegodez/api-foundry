@@ -110,7 +110,7 @@ class AiProviderAdministrationJourneyIT {
          Locator usage = page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Usage"));
          assertThat(usage.locator("#ai-usage tbody tr")
                .filter(new Locator.FilterOptions().setHasText("OpenAI-compatible endpoint"))).isVisible();
-         Locator call = usage.locator("#ai-calls tbody tr")
+         Locator call = page.locator("#ai-calls tbody tr")
                .filter(new Locator.FilterOptions().setHasText(OpenAiSimulation.SPACE)).first();
          assertThat(call).containsText("gap-filling");
          assertThat(call).containsText("gpt-4o-mini");

@@ -22,5 +22,8 @@ public class CallerAdministrator {
 
    /** Refuses a caller who does not administer the instance. */
    public void check() {
+      if (!identity.hasRole(group)) {
+         throw new NotAnAdministrator();
+      }
    }
 }

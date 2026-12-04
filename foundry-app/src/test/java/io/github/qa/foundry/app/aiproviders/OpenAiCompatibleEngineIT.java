@@ -15,6 +15,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -66,6 +68,19 @@ class OpenAiCompatibleEngineIT {
       assertEquals(Optional.empty(), slow.fill(PRICE));
       assertTrue(Duration.between(start, Instant.now()).compareTo(Duration.ofSeconds(2)) < 0,
             "answered after " + Duration.between(start, Instant.now()));
+   }
+
+   @Test
+   void answersNothingBeyondItsConcurrentCallsWithoutWaiting() throws Exception {
+      OpenAiCompatibleEngine one = new OpenAiCompatibleEngine(OpenAiSimulation.url(OpenAiSimulation.SLOW_SERVICE),
+            "gpt-4o-mini", Optional.empty(), EnabledSpaces.every(), TIMEOUT, 1);
+      CompletableFuture<Optional<AiAnswer>> first = CompletableFuture.supplyAsync(() -> one.fill(PRICE));
+      Thread.sleep(500);
+      Instant start = Instant.now();
+
+      assertEquals(Optional.empty(), one.fill(PRICE));
+      assertTrue(Duration.between(start, Instant.now()).compareTo(Duration.ofSeconds(1)) < 0);
+      assertEquals("gpt-4o-mini", first.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS).orElseThrow().model());
    }
 
    @Test

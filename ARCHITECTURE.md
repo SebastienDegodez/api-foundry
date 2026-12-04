@@ -232,7 +232,8 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   ([AI provider administration](docs/domain/event-model/ai-provider-administration/README.md)): each names the team
   spaces it serves, `*` (every one, the default) or a comma-separated list (`foundry.ai.copilot-cli.spaces`,
   `foundry.ai.openai.spaces`); a team space is offered only those, and one naming another provider gets no AI. Copilot
-  CLI also reads the token from `GH_TOKEN` or `GITHUB_TOKEN`. An OpenAI-compatible endpoint is enabled by its base URL,
+  CLI receives its token from `COPILOT_GITHUB_TOKEN` or `GH_TOKEN` only: `GITHUB_TOKEN`, often a repository token of a
+  pipeline with other rights, is deliberately never passed to it, so an instance sets `COPILOT_GITHUB_TOKEN`. An OpenAI-compatible endpoint is enabled by its base URL,
   model and key file (`foundry.ai.openai.url`, `.model`, `.key-path`; `FOUNDRY_AI_OPENAI_URL`,
   `FOUNDRY_AI_OPENAI_MODEL`, `FOUNDRY_AI_OPENAI_KEY_PATH`, the key a file mounted from an existing Secret, read again at
   each call): the adapter `infrastructure.ai.OpenAiCompatibleEngine` posts one chat completion per question with the

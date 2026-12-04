@@ -3,7 +3,7 @@
 
 <script>
   // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
-  // Preview, Audit, Sources and Context screens of PRD §19, in the language its user chose
+  // Preview, Audit, Sources, Context and Administration screens of PRD §19, in the language its user chose
   // (E1.21). Every decision is taken by the HTTP resources, through the same
   // use cases as the CLI (E5.4): the component holds no business rule. Inside a
   // host page (host "microcks") it opens on the overview, sends the host's
@@ -29,15 +29,20 @@
   import Sources from './screens/Sources.svelte';
   import Divergences from './screens/Divergences.svelte';
   import Settings from './screens/Settings.svelte';
+  import Admin from './screens/Admin.svelte';
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
 
   const LANGUAGE_KEY = 'foundry.language';
+  // « #admin » opens the Administration screen of the AI providers (E4.5): an
+  // administrator may belong to no team space.
+  const ADMINISTRATION = '#admin';
+  const administration = window.location.hash === ADMINISTRATION;
   const host = $host();
   let language = $state('en');
   let labels = $state({});
   let settings = $state(null);
-  let screen = $state(hostPage === 'microcks' ? 'overview' : 'generate');
+  let screen = $state(administration ? 'admin' : hostPage === 'microcks' ? 'overview' : 'generate');
   let proposal = $state(null);
   let open = $state(null);
   let decisions = $state([]);
@@ -167,6 +172,11 @@
 
   onMount(async () => {
     adoptTheme(host.ownerDocument, theme);
+    if (administration) {
+      await attempt(() => speak(chosenLanguage()));
+      settings = await api.ask('/api/team-space').catch(() => null);
+      return;
+    }
     await attempt(async () => {
       await speak(chosenLanguage());
       settings = await api.ask('/api/team-space');
@@ -199,7 +209,7 @@
     </select>
   </header>
 
-  {#if screen !== 'onboarding'}
+  {#if screen !== 'onboarding' && screen !== 'admin'}
   <nav class="tabs" aria-label={label('ui.screens')}>
     <button type="button" class="tab" aria-current={screen === 'overview' ? 'page' : undefined}
       onclick={() => (screen = 'overview')}>{label('ui.tab.overview')}</button>
@@ -267,7 +277,12 @@
       <Divergences {api} {label} {labels} onRefusal={message => (refusal = message)} />
     {/if}
     {#if screen === 'context'}
-      <Context {api} {label} onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
+      <Context {api} {label} onRefusal={message => (refusal = message)} onClear={() => (refusal = '')}
+        onAdministration={() => (screen = 'admin')} />
+    {/if}
+    {#if screen === 'admin'}
+      <Admin {api} {label} {language} teamSpace={settings?.teamSpace ?? ''} onBack={() => (screen = 'context')}
+        onRefusal={message => (refusal = message)} />
     {/if}
     {#if screen === 'settings'}
       <Settings {api} {label} teamSpace={settings?.teamSpace ?? ''} onRefusal={message => (refusal = message)} />

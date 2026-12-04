@@ -29,7 +29,7 @@ public final class EnabledSpaces {
 
    /** Whether it serves this team space. */
    public boolean admits(TeamSpaceId teamSpaceId) {
-      return false;
+      return every || named.contains(teamSpaceId);
    }
 
    /** Whether it serves every team space. */

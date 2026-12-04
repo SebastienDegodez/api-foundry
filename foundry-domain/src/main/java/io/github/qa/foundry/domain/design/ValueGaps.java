@@ -40,12 +40,12 @@ public final class ValueGaps implements ValueSource {
     * accepted, out of the gaps asked (§11 Audit).
     */
    public AiScore scoreOf(AiValues filled) {
-      return new AiScore(0, 0);
+      return new AiScore(filled.accepted(), fields.size());
    }
 
    /** The score of a call that answered nothing: none of the gaps asked. */
    public AiScore unanswered() {
-      return new AiScore(0, 0);
+      return new AiScore(0, fields.size());
    }
 
    /**
