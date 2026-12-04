@@ -33,7 +33,14 @@ Rules (`traffic.dedup v1`, E2.16):
 - A class keeps its first call, in the order received, as its candidate: no sampling, no randomness. Candidates stay numbered `traffic-1`, `traffic-2`… per operation, in the order their class first appears; each says how many calls of the class traffic kept (`Calls`), from 1.
 - A field whose value is `outside` notes the candidate `OutsideContract` on that field (`response.body.size`, `request.parameters.size`), so a rare call outside the contract stays a candidate of its own and is flagged, never dropped nor merged with the allowed ones.
 - The candidate cites `traffic.dedup v1` (E1.12); the technique stays `traffic`.
-- Bounded on untrusted traffic (§11 Données, E2.1): one pass over the calls per contract, one lookup per call; at most 100 classes per contract (`ObservedCalls.CANDIDATE_LIMIT`), the first to appear, a call of a further class counted nowhere. A class is told by values the contract declares (its enumerated values) or by the four partitions, never by observed text, so it costs at most the fields the contract declares. A body Foundry cannot read as a JSON object carries no field, and a read never fails. A number of more than 64 characters checked against bounds is `outside`, never parsed; a contract's `pattern` and `format` are not run on observed values (no unbounded backtracking on a sender's text).
+- Bounded on untrusted traffic (§11 Données, E2.1): one pass over the calls per contract, one lookup per call; at most 100 classes per contract (`ObservedCalls.CANDIDATE_LIMIT`), the first to appear, a call of a further class counted nowhere. A class is told by values the contract declares (its enumerated values) or by the four partitions, never by observed text, so it costs at most the fields the contract declares. A body Foundry cannot read as a JSON object carries no field, and a read never fails. A number checked against bounds or a numeric enumeration is read only when it is safe to: one of more than 64 characters, or whose exponent or scale goes past 1 000 either way (`1e9999999999`, `1e-9999999999`), is `outside`, never parsed; an enumerated number is the declared value it equals (`1.0` is `1`); a contract's `pattern` and `format` are not run on observed values (no unbounded backtracking on a sender's text).
+
+Known blind spots of « outside the contract » in v1, each a call left in a class of allowed values or flagged without a fault of its own:
+
+- A contract's `pattern` and `format` are not run on observed values (no unbounded backtracking on a sender's text), so a value they refuse is `valid`.
+- A body whose root is not the declared type, or that Foundry cannot read as a JSON object, carries no field: its fields are `absent`, not `outside`.
+- A required field the call does not carry is only `absent`: its class differs, but it is not flagged.
+- `null` on a typed field is always `outside`, since v1 does not model `nullable`.
 
 ## Review the classes
 
