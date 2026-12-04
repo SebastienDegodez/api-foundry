@@ -4,21 +4,21 @@ import io.github.qa.foundry.application.design.api.RetrieveContractDeparturesHan
 import io.github.qa.foundry.application.design.command.DecideDivergenceHandler;
 import io.github.qa.foundry.application.design.port.DivergenceDecisionClock;
 import io.github.qa.foundry.application.design.port.DivergenceDecisionJournal;
+import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksService;
 import io.github.qa.foundry.application.design.port.MicrocksServices;
 import io.github.qa.foundry.application.design.port.TeamDivergenceSettings;
 import io.github.qa.foundry.application.design.query.ListDivergenceFollowUpsHandler;
 import io.github.qa.foundry.application.design.query.ListFieldDivergencesHandler;
+import io.github.qa.foundry.application.design.query.MeasureContractCoverageHandler;
 import io.github.qa.foundry.application.design.query.ProposeMicrocksTestHandler;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
-import io.github.qa.foundry.infrastructure.microcks.MicrocksRestServices;
-import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
 import io.github.qa.foundry.infrastructure.persistence.design.FileDivergenceDecisionJournal;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -53,19 +53,20 @@ public class DivergenceFollowUpWiring {
    }
 
    /**
-    * The services Microcks holds (E2.10); without {@code foundry.microcks.url},
-    * none: no test can be proposed.
+    * The services Microcks holds (E2.10), read by the same read-only adapter as
+    * its contracts. The test launcher's address is a path of the Microcks console
+    * Foundry is a module of, or of {@code foundry.microcks.console-url} when
+    * Foundry runs on its own.
     */
    @Produces
    @Singleton
-   MicrocksServices microcksServices(@ConfigProperty(name = "foundry.microcks.url") Optional<String> url,
-         @ConfigProperty(name = "foundry.microcks.timeout", defaultValue = "2s") Duration timeout,
-         @ConfigProperty(name = "foundry.microcks.client-id", defaultValue = "foundry-reader") String clientId,
-         @ConfigProperty(name = "foundry.microcks.client-secret-path") Optional<Path> clientSecret,
-         @ConfigProperty(name = "foundry.microcks.token-url") Optional<URI> tokenUrl) {
-      MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
-      return url.<MicrocksServices>map(microcks -> new MicrocksRestServices(URI.create(microcks), timeout, reader))
-            .orElseGet(() -> api -> Optional.empty());
+   MicrocksServices microcksServices(MicrocksContracts contracts,
+         @ConfigProperty(name = "foundry.microcks.console-url") Optional<String> console) {
+      MicrocksServices services = contracts instanceof MicrocksServices read ? read : api -> Optional.empty();
+      return console.map(address -> address.replaceAll("/+$", ""))
+            .<MicrocksServices>map(address -> api -> services.serviceOf(api).map(
+                  service -> new MicrocksService(service.identifier(), URI.create(address + service.testLauncher()))))
+            .orElse(services);
    }
 
    @Produces
@@ -91,7 +92,7 @@ public class DivergenceFollowUpWiring {
    @Produces
    @Singleton
    RetrieveContractDeparturesHandler retrieveContractDepartures(ListFieldDivergencesHandler divergences,
-         TeamDivergenceSettings settings, DivergenceDecisionJournal journal) {
-      return new RetrieveContractDeparturesHandler(divergences, settings, journal);
+         TeamDivergenceSettings settings, DivergenceDecisionJournal journal, MeasureContractCoverageHandler coverage) {
+      return new RetrieveContractDeparturesHandler(divergences, settings, journal, coverage);
    }
 }

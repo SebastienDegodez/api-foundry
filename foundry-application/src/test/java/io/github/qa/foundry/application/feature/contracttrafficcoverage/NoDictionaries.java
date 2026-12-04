@@ -12,7 +12,7 @@ import java.util.List;
  * contracts and the segment before each value. The team folder is proven by the
  * foundry-infrastructure tests.
  */
-final class NoDictionaries implements TeamFolder {
+public final class NoDictionaries implements TeamFolder {
    @Override
    public TeamConfiguration configuration(TeamSpaceId teamSpaceId) {
       throw new UnsupportedOperationException("the coverage never reads the team configuration");

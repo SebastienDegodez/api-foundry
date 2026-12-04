@@ -28,7 +28,14 @@ import io.github.qa.foundry.application.design.query.FollowUpView;
 import io.github.qa.foundry.application.design.query.ListDivergenceFollowUps;
 import io.github.qa.foundry.application.design.query.ListDivergenceFollowUpsHandler;
 import io.github.qa.foundry.application.design.query.ListFieldDivergencesHandler;
+import io.github.qa.foundry.application.design.port.ContractServers;
+import io.github.qa.foundry.application.design.query.MeasureContractCoverageHandler;
 import io.github.qa.foundry.application.design.query.MicrocksTestProposal;
+import io.github.qa.foundry.application.design.query.PathPatterns;
+import io.github.qa.foundry.application.feature.contracttrafficcoverage.NoDictionaries;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamDictionariesHandler;
+import io.github.qa.foundry.application.traffic.api.RetrieveObservationWindowHandler;
+import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.application.design.query.ProposeMicrocksTest;
 import io.github.qa.foundry.application.design.query.ProposeMicrocksTestHandler;
 import io.github.qa.foundry.application.design.query.TrafficFlows;
@@ -157,9 +164,15 @@ public class DivergenceFollowUpSteps {
    private final ListDivergenceFollowUpsHandler followUps = new ListDivergenceFollowUpsHandler(divergences, doubles,
          doubles);
    private final ProposeMicrocksTestHandler proposeTest = new ProposeMicrocksTestHandler(divergences, doubles);
+   private final MeasureContractCoverageHandler coverage = new MeasureContractCoverageHandler(flows,
+         new ListObservedExchangesHandler(traffic, traffic, traffic),
+         new PathPatterns(teamContracts, contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic),
+               new RetrieveTeamDictionariesHandler(new NoDictionaries()), new NoPathDecisions()),
+         new NoPathDecisions(), new RetrieveObservationWindowHandler(traffic, traffic, traffic), new NoServers());
    private final UpdateContractToTrafficHandler update = new UpdateContractToTrafficHandler(
-         new RetrieveContractDeparturesHandler(divergences, doubles, doubles), new RetrieveTeamContractHandler(
-               ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+         new RetrieveContractDeparturesHandler(divergences, doubles, doubles, coverage),
+         new RetrieveTeamContractHandler(ownership, sources, declaredFiles, new RepositoryDeclaration(sources),
+               sources),
          sources);
    private final PreviewContractUpdateHandler preview = new PreviewContractUpdateHandler(update,
          new ClassifyCompatibilityHandler(sources), new RepositoryAccess(sources), teamSpace -> Language.ENGLISH,
@@ -573,6 +586,19 @@ public class DivergenceFollowUpSteps {
       public String body(Language language, String author, ContractCorrection correction,
             ContractCompatibility compatibility) {
          return "Asked for by " + author + ": " + correction.corrected() + " changes.";
+      }
+   }
+
+   /** Contracts that declare no server and no API key. */
+   private static final class NoServers implements ContractServers {
+      @Override
+      public List<String> hostsOf(ContractDocument document) {
+         return List.of();
+      }
+
+      @Override
+      public List<String> queryKeysOf(ContractDocument document) {
+         return List.of();
       }
    }
 }

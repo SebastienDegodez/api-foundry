@@ -133,9 +133,17 @@ public final class FileSystemTeamFolder
                   : RetentionPeriod.defaultPeriod());
    }
 
+   /**
+    * How the team follows its divergences up (E2.6, E2.10, E2.13): the block
+    * {@code divergences} of its own {@code config.yaml}; the defaults without one.
+    */
    @Override
    public DivergenceHandling handlingOf(TeamSpaceId teamSpaceId) {
-      return DivergenceHandling.standard();
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return DivergenceHandling.standard();
+      }
+      return Optional.ofNullable(read(file)).map(DivergenceSettingsBlock::read).orElseGet(DivergenceHandling::standard);
    }
 
    /**
