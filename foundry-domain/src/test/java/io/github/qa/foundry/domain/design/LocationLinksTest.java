@@ -55,6 +55,15 @@ class LocationLinksTest {
    }
 
    @Test
+   void onlyTheCallsWhoseBodyHoldsTheIdentifierAreCounted() {
+      List<LocationCall> calls = List.of(creation("/orders/A", "{\"id\":\"A\"}"), creation("/orders/B", "{}"),
+            creation("/orders/C", "not json"), creation("/orders/D", "{\"id\":\"D\"}"));
+
+      assertEquals(List.of("POST /orders → GET /orders/{orderId} getOrder orderId=$response.body#/id 2 location"),
+            described(deduction.deduce(orders("getOrder"), calls)));
+   }
+
+   @Test
    void onlyACallOfTheContractWhoseLocationNamesAnotherReadingLeadsSomewhere() {
       List<LocationCall> calls = List.of(
             new LocationCall(new CallTarget("POST", "/carts"), answer("/orders/A", "{\"id\":\"A\"}")),

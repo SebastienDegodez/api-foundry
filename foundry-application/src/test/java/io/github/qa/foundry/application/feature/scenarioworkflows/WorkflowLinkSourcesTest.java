@@ -89,11 +89,17 @@ class WorkflowLinkSourcesTest {
    }
 
    @Test
-   void onlyTheFirstThousandExchangesAreRead() {
+   void onlyTheMostRecentThousandLocationsAreReadWhateverCameBefore() {
       traffic.answered(PAYMENTS_TEAM, "POST /orders", 404, 1000, Map.of(LOCATION, "/orders/ORD-104233"), CREATED);
       traffic.creations(PAYMENTS_TEAM, "POST /orders", 18, "/orders/ORD-104233", CREATED);
 
-      assertEquals(List.of(), deduced(composed()));
+      assertEquals(List.of("POST /orders GET /orders/{orderId} 18"), deduced(composed()));
+
+      traffic.creations(PAYMENTS_TEAM, "POST /orders", 1000, "/orders/ORD-104233", "{\"ref\":\"ORD-104233\"}");
+
+      assertEquals(List.of("POST /orders GET /orders/{orderId} 1000 $response.body#/ref"),
+            composed().deducedLinks().stream().map(link -> link.operation() + " " + link.target() + " " + link.calls()
+                  + " " + link.parameters().getFirst().expression()).toList());
    }
 
    @Test

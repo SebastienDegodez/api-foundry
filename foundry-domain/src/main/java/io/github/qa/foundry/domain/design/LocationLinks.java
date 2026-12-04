@@ -24,9 +24,9 @@ import java.util.stream.Stream;
  * so the identifier is taken where the body gives it. One link per operation
  * and target, each parameter's expression the one most calls agree on, the
  * first observed on a tie, counted by the calls whose {@code Location} named
- * that target. A member whose name is not plain or reads as a value feeds
- * nothing: only names leave the deduction, never an observed value (§11
- * Données).
+ * that target and whose body fed at least one of its parameters. A member whose
+ * name is not plain or reads as a value feeds nothing: only names leave the
+ * deduction, never an observed value (§11 Données).
  */
 public final class LocationLinks {
    public static final int MOST_CALLS = 1000;
@@ -46,9 +46,10 @@ public final class LocationLinks {
             operations.operations().stream().map(WorkflowOperation::key).toList());
       Map<StepChain, LinkTally> tallies = new LinkedHashMap<>();
       calls.stream().limit(MOST_CALLS).flatMap(call -> sighting(templates, call).stream())
+            .filter(seen -> !seen.parameters().isEmpty())
             .forEach(seen -> tallies.computeIfAbsent(seen.chain(), chain -> new LinkTally()).count(seen.parameters()));
-      return new DeducedLinks(tallies.entrySet().stream()
-            .flatMap(entry -> deduced(operations, entry.getKey(), entry.getValue()).stream()).toList());
+      return new DeducedLinks(
+            tallies.entrySet().stream().map(entry -> deduced(operations, entry.getKey(), entry.getValue())).toList());
    }
 
    /**
@@ -113,17 +114,13 @@ public final class LocationLinks {
             || WHOLE_NUMBER.matcher(identifier).matches() && value.equals(identifier);
    }
 
-   private static Optional<DeducedLink> deduced(WorkflowOperations operations, StepChain chain, LinkTally tally) {
-      List<LinkParameter> parameters = tally.chosen();
-      if (parameters.isEmpty()) {
-         return Optional.empty();
-      }
+   private static DeducedLink deduced(WorkflowOperations operations, StepChain chain, LinkTally tally) {
       Optional<String> identifier = operations.find(chain.consumer()).flatMap(WorkflowOperation::identifier)
             .filter(StepGrounding::plain);
-      return Optional.of(new DeducedLink(new ProducerLink(chain.producer(),
-            new TracedLink(new ContractLink(new LinkTarget(identifier, Optional.of(chain.consumer())), parameters),
+      return new DeducedLink(new ProducerLink(chain.producer(),
+            new TracedLink(new ContractLink(new LinkTarget(identifier, Optional.of(chain.consumer())), tally.chosen()),
                   LinkSource.LOCATION)),
-            tally.calls()));
+            tally.calls());
    }
 
    /**

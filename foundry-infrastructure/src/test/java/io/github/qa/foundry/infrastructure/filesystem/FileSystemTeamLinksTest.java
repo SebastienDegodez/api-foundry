@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
+import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import java.util.SequencedMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,7 +56,10 @@ class FileSystemTeamLinksTest {
       write("links: [\n");
       assertEquals(List.of(), links.links(TEAM));
 
-      write("links: []\n#" + "x".repeat(1_048_576));
+      String one = "links:\n  - {operation: POST /a, target: GET /b, parameters: {p: e}}\n#";
+      write(one + "x".repeat(1_048_576 - one.length()));
+      assertEquals(1, links.links(TEAM).size());
+      write(one + "x".repeat(1_048_577 - one.length()));
       assertEquals(List.of(), links.links(TEAM));
 
       Path outside = Files.writeString(directory.resolve("links.yaml"),
@@ -62,6 +67,11 @@ class FileSystemTeamLinksTest {
       Path file = directory.resolve("payments-team/.foundry/dictionaries/links.yaml");
       Files.delete(file);
       Files.createSymbolicLink(file, outside);
+      assertEquals(List.of(), links.links(TEAM));
+
+      Path inside = Files.writeString(file.resolveSibling("declared.txt"), Files.readString(outside));
+      Files.delete(file);
+      Files.createSymbolicLink(file, inside);
       assertEquals(List.of(), links.links(TEAM));
    }
 
@@ -71,8 +81,11 @@ class FileSystemTeamLinksTest {
       Path dictionaries = directory.resolve("payments-team/.foundry/dictionaries");
       Files.writeString(dictionaries.resolve("cities.csv"), "city\nParis\n");
 
-      assertEquals(List.of("cities.csv"), new FileSystemTeamFolder(directory).readDictionaries(TEAM).stream()
-            .map(dictionary -> dictionary.name().value()).toList());
+      FileSystemTeamFolder folder = new FileSystemTeamFolder(directory);
+      assertEquals(List.of("cities.csv"),
+            folder.readDictionaries(TEAM).stream().map(dictionary -> dictionary.name().value()).toList());
+      assertEquals(List.of(new DictionaryName("cities.csv")), folder.dictionaries(TEAM));
+      assertEquals(Optional.empty(), folder.dictionaryText(TEAM, new DictionaryName("links.yaml")));
    }
 
    private void write(String content) throws IOException {

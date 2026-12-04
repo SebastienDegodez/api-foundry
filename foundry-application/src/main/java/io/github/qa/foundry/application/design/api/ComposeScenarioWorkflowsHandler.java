@@ -48,6 +48,10 @@ import io.github.qa.foundry.domain.design.WorkflowContract;
 import io.github.qa.foundry.domain.design.WorkflowDocument;
 import io.github.qa.foundry.domain.design.WorkflowOperation;
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -111,18 +115,47 @@ public final class ComposeScenarioWorkflowsHandler {
 
    /**
     * The exchanges of the team space whose success response carries a
-    * {@code Location}, the first {@value LocationLinks#MOST_CALLS} read.
+    * {@code Location} on the host it reached, the most recent
+    * {@value LocationLinks#MOST_CALLS}, oldest first.
     */
    private List<LocationCall> calls(ComposeScenarioWorkflows query) {
-      return observedExchanges.handle(new ListObservedExchanges(query.teamSpaceId())).stream()
-            .limit(LocationLinks.MOST_CALLS).filter(exchange -> exchange.status() / 100 == 2)
-            .flatMap(exchange -> located(exchange).stream()).toList();
+      Deque<LocationCall> recent = new ArrayDeque<>();
+      observedExchanges.handle(new ListObservedExchanges(query.teamSpaceId())).stream()
+            .filter(exchange -> exchange.status() / 100 == 2).flatMap(exchange -> located(exchange).stream())
+            .forEach(call -> {
+               recent.addLast(call);
+               if (recent.size() > LocationLinks.MOST_CALLS) {
+                  recent.removeFirst();
+               }
+            });
+      return List.copyOf(recent);
    }
 
    private static Optional<LocationCall> located(ObservedExchange exchange) {
       return Optional.ofNullable(exchange.responseHeaders().get(LOCATION))
+            .filter(location -> onItsHost(location, exchange.host()))
             .map(location -> new LocationCall(new CallTarget(exchange.method(), exchange.path()),
                   new LocatedAnswer(location, exchange.responseBody().orElse(""))));
+   }
+
+   /**
+    * Whether a {@code Location} names a resource of the host the exchange reached:
+    * a path ({@code /orders/ORD-1}, never {@code //other/…}), or an absolute URL
+    * whose host is that one, known; another API's resource never links two
+    * operations of this contract.
+    */
+   static boolean onItsHost(String location, Optional<String> host) {
+      String written = location.strip();
+      if (written.startsWith("/")) {
+         return !written.startsWith("//");
+      }
+      try {
+         String named = new URI(written).getHost();
+         return named != null && host.map(reached -> reached.split(":", 2)[0])
+               .filter(reached -> reached.equalsIgnoreCase(named)).isPresent();
+      } catch (URISyntaxException unreadable) {
+         return false;
+      }
    }
 
    /**

@@ -70,6 +70,48 @@ class YamlLinkAdditionTest {
    }
 
    @Test
+   void putsTheLinksOfOneResponseUnderOneKeyAndThoseOfAnotherUnderItsOwn() {
+      EditedContract edited = editor.edit(CREATED,
+            List.of(link("201", "getOrder", "orderId", "$response.body#/id"),
+                  link("400", "getError", "code", "$response.body#/code"),
+                  link("201", "payOrder", "orderId", "$response.body#/id")));
+
+      assertEquals(List.of(), edited.refused());
+      assertEquals(CREATED.replace(EXAMPLE,
+            EXAMPLE + "          links:\n" + entry("getOrder", "orderId", "$response.body#/id")
+                  + entry("payOrder", "orderId", "$response.body#/id"))
+            + "          links:\n" + entry("getError", "code", "$response.body#/code"), edited.revised());
+   }
+
+   @Test
+   void putsTwoLinksAfterTheLinksTheResponseHasInPlanningOrder() {
+      String linked = CREATED.replace(EXAMPLE,
+            EXAMPLE + "          links:\n            readOrder:\n              operationId: readOrder\n");
+
+      EditedContract edited = editor.edit(linked, List.of(link("201", "getOrder", "orderId", "$response.body#/id"),
+            link("201", "payOrder", "orderId", "$response.body#/id")));
+
+      assertEquals(linked.replace("operationId: readOrder\n", "operationId: readOrder\n"
+            + entry("getOrder", "orderId", "$response.body#/id") + entry("payOrder", "orderId", "$response.body#/id")),
+            edited.revised());
+   }
+
+   @Test
+   void refusesAResponseWrittenAsAReferenceItsLinksWouldBeIgnored() {
+      String shared = CREATED.replace("          description: Bad request\n",
+            "          $ref: '#/components/responses/BadRequest'\n")
+            + "components:\n  responses:\n    BadRequest:\n      description: Bad request\n";
+      ContractEdit onReference = link("400", "getError", "code", "$response.body#/code");
+
+      assertEquals(new EditedContract(shared, List.of(onReference)), editor.edit(shared, List.of(onReference)));
+   }
+
+   private static String entry(String name, String parameter, String expression) {
+      return "            " + name + ":\n              operationId: " + name + "\n              parameters:\n"
+            + "                " + parameter + ": \"" + expression + "\"\n              " + DESCRIPTION;
+   }
+
+   @Test
    void refusesATakenNameASecondAdditionAMissingResponseAndLinksNotInBlockYaml() {
       String taken = CREATED.replace(EXAMPLE,
             EXAMPLE + "          links:\n            getOrder:\n              operationId: getOrder\n");

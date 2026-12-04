@@ -85,13 +85,14 @@ public final class YamlContractEditor implements ContractEditor {
             case StatusDeclaration declaration -> traffic.status(declaration).map(lineChanges::add).isPresent();
             case OperationAddition addition ->
                traffic.operation(addition).map(change -> change.into(replacements, lineChanges)).isPresent();
-            case LinkAddition addition -> traffic.link(addition).map(lineChanges::add).isPresent();
+            case LinkAddition addition -> traffic.link(addition);
          };
          if (!planned) {
             refused.add(edit);
          }
       }
       lineChanges.addAll(traffic.pathItems());
+      lineChanges.addAll(traffic.responseLinks());
       replacements.stream().sorted(Comparator.comparing(Replacement::line).thenComparing(Replacement::start).reversed())
             .forEach(text::replace);
       applied(lineChanges).forEach(change -> change.applyTo(text));

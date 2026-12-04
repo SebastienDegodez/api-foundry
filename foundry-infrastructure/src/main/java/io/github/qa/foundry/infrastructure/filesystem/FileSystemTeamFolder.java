@@ -258,7 +258,7 @@ public final class FileSystemTeamFolder
    public List<TeamDictionary> readDictionaries(TeamSpaceId teamSpaceId) {
       Path teamSpace = directory.resolve(teamSpaceId.value());
       Path folder = foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER);
-      return dictionaries(teamSpaceId).stream().filter(name -> !LINKS_FILE.equals(name.value()))
+      return dictionaries(teamSpaceId).stream()
             .map(name -> dictionary(name, readText(teamSpace, name, folder.resolve(name.value())))).toList();
    }
 
@@ -354,8 +354,12 @@ public final class FileSystemTeamFolder
       return dictionary(dictionary, text);
    }
 
+   /**
+    * A value dictionary: a {@code .csv}, {@code .yaml} or {@code .yml} file, but
+    * not {@code links.yaml}, a reserved name that holds the team's links (E3.4).
+    */
    private static boolean isDictionary(String fileName) {
       int dot = fileName.lastIndexOf('.');
-      return dot > 0 && DICTIONARY_EXTENSIONS.contains(fileName.substring(dot + 1));
+      return dot > 0 && DICTIONARY_EXTENSIONS.contains(fileName.substring(dot + 1)) && !LINKS_FILE.equals(fileName);
    }
 }
