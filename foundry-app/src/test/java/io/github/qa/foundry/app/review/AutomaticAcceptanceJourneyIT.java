@@ -69,6 +69,9 @@ class AutomaticAcceptanceJourneyIT {
          assertThat(log.locator(".log li", new Locator.LocatorOptions().setHasText("Team rule auto-accepted")).first())
                .isVisible();
          assertThat(log.locator("#team-rule")).containsText("on for this space");
+         log.scrollIntoViewIfNeeded();
+         log.screenshot(new Locator.ScreenshotOptions()
+               .setPath(ReviewScreen.SCREENSHOTS.resolve("s07-overview-decision-log-zone9.png")));
          screenshot(page, "s07-overview-decision-log");
       }
    }
