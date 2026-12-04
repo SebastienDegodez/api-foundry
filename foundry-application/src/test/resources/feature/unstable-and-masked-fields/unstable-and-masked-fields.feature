@@ -19,8 +19,8 @@ Feature: Rendre les champs instables et masqués exploitables
     When Claire demande les exemples de Payments API 1.0 depuis le trafic
     Then l'exemple proposé de « GET /payments/{id} » répond :
       | champ     | valeur                              | origine             |
-      | id        | P-1                                 | observée            |
-      | status    | PAID                                | observée            |
+      | id        | P-1                                 | traffic             |
+      | status    | PAID                                | traffic             |
       | createdAt | {{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }} | microcks expression |
       | requestId | {{ uuid() }}                        | microcks expression |
 
@@ -30,9 +30,9 @@ Feature: Rendre les champs instables et masqués exploitables
     When Claire demande les exemples de Payments API 1.0 depuis le trafic
     Then l'exemple proposé de « GET /payments/{id} » répond :
       | champ     | valeur               | origine             |
-      | id        | P-1                  | observée            |
-      | status    | PAID                 | observée            |
-      | createdAt | 2026-12-04T09:30:00Z | observée            |
+      | id        | P-1                  | traffic             |
+      | status    | PAID                 | traffic             |
+      | createdAt | 2026-12-04T09:30:00Z | traffic             |
       | requestId | {{ uuid() }}         | microcks expression |
 
   @AC-03 @happy-path

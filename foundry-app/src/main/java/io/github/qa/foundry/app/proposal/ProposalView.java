@@ -2,23 +2,30 @@ package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
+import io.github.qa.foundry.domain.proposal.ConfidenceScore;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
+import io.github.qa.foundry.domain.proposal.OriginShare;
 import io.github.qa.foundry.domain.proposal.RepresentedCalls;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.Language;
 import jakarta.ws.rs.core.HttpHeaders;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.Locale;
 
 /**
  * A proposal under review as JSON: the API it is about, its files and items,
  * what it could not cover, its notices in the request's language and the notes
- * on the proposal as a whole.
+ * on the proposal as a whole, the confidence threshold of the team space,
+ * whether the team space writes it wrongly (it then counts as 0.80), and the
+ * versioned weights its items are scored with ({@code confidence.origins
+ * v1}, E4.3, E4.6).
  */
 public record ProposalView(String proposalId, String apiName, String apiVersion, List<FileView> files,
       List<ItemView> items, List<GapView> uncovered, int pendingCount, boolean approved, List<NoticeView> notices,
-      List<NoteOnProposalView> notes) {
+      List<NoteOnProposalView> notes, String threshold, boolean thresholdInvalid, String weights) {
 
    /** A proposed file: its repository path and its content. */
    public record FileView(String path, String content) {
@@ -28,10 +35,39 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
     * A review item: its operation, its name, its technique, its versioned
     * algorithm, its decision, its values with their origins, the notes on them,
     * its scenario and the observed calls it stands for (E2.16), null for an item
-    * traffic did not give.
+    * traffic did not give, and its confidence score.
     */
    public record ItemView(String operation, String itemName, String technique, String algorithm, String decision,
-         List<ValueView> values, List<NoteView> notes, ScenarioView scenario, Integer observedCalls) {
+         List<ValueView> values, List<NoteView> notes, ScenarioView scenario, Integer observedCalls,
+         ConfidenceView confidence) {
+   }
+
+   /**
+    * The confidence score of an item (E4.3, E4.6): the score with two decimals,
+    * null for an item that traces no value, whether it is below the team's
+    * threshold, and the share of each kind of origin.
+    */
+   public record ConfidenceView(String score, boolean belowThreshold, List<ShareView> shares) {
+      static ConfidenceView of(ProposalReview.Item item) {
+         ConfidenceScore confidence = item.confidence();
+         List<BigDecimal> contributions = confidence.contributions();
+         return new ConfidenceView(confidence.score().map(BigDecimal::toPlainString).orElse(null),
+               item.belowThreshold(), IntStream.range(0, contributions.size())
+                     .mapToObj(index -> share(confidence.shares().get(index), contributions.get(index))).toList());
+      }
+
+      private static ShareView share(OriginShare share, BigDecimal contribution) {
+         return new ShareView(share.kind().text(), share.values(), share.kind().weight().toPlainString(),
+               contribution.toPlainString());
+      }
+   }
+
+   /**
+    * One kind of origin among an item's values ({@code generator},
+    * {@code ai-skill}): how many values it gave, its weight and its contribution
+    * to the score, decimals as text ({@code 0.60}, {@code 0.36}).
+    */
+   public record ShareView(String kind, int values, String weight, String contribution) {
    }
 
    /**
@@ -82,7 +118,8 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
             review.items().stream().map(item -> item(item, Messages.of(headers))).toList(),
             review.uncovered().stream().map(gap -> gap(gap, Messages.of(headers))).toList(), review.pendingCount(),
             review.approved(), review.notices().stream().map(notice -> notice(notice, headers)).toList(),
-            review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList());
+            review.notes().stream().map(note -> new NoteOnProposalView(note.reason(), note.parameters())).toList(),
+            review.threshold().toPlainString(), review.thresholdInvalid(), ConfidenceScore.WEIGHTS.text());
    }
 
    private static NoticeView notice(ProposalReview.Notice notice, HttpHeaders headers) {
@@ -99,7 +136,7 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
                   .toList(),
             item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList(),
             item.scenario().map(scenario -> new ScenarioView(scenario.reference(), scenario.link())).orElse(null),
-            item.representedCalls().map(RepresentedCalls::count).orElse(null));
+            item.representedCalls().map(RepresentedCalls::count).orElse(null), ConfidenceView.of(item));
    }
 
    private static GapView gap(CoverageGap gap, Language language) {

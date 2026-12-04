@@ -31,7 +31,7 @@ export function shown(items, technique) {
 // traffic saw change (E2.14), what a technique set and what a person
 // corrected; a kind the screen does not know comes last.
 const ORIGIN_ORDER = ['contract', 'gherkin', 'dictionary', 'dispatch', 'memory', 'generator', 'ai', 'expression',
-  'technique', 'reviewer'];
+  'technique', 'reviewer', 'traffic', 'masked'];
 
 // The kinds of origin of an item's values, each once, always in the same order
 // so that two rows read alike.
@@ -121,4 +121,11 @@ export function valuesByOrigin(item) {
 // 24-hour clock (10:42, as the mock-up), in the person's time zone.
 export function clockTime(instant, language) {
   return new Date(instant).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
+
+// The confidence score of an item (E4.3, E4.6) as Foundry computes it: its
+// score (null without traced value), whether it is below the team's threshold,
+// and the share of each origin; none for a Foundry that gives no score.
+export function confidenceOf(item) {
+  return item.confidence ?? { score: null, belowThreshold: false, shares: [] };
 }

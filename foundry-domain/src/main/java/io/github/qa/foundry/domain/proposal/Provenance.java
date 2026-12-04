@@ -65,6 +65,14 @@ public record Provenance(Producer producer, ItemTrace trace) {
       return trace.calls();
    }
 
+   /**
+    * Its confidence score, from the origins of its values (E4.3, E4.6): read again
+    * from the values each time, so a correction rescores the item.
+    */
+   public ConfidenceScore confidence() {
+      return ConfidenceScore.of(traced());
+   }
+
    public List<ValueProvenance> values() {
       return trace.values();
    }

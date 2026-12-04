@@ -1,0 +1,5 @@
+seed: 4211
+prLanguage: en
+# A confidence threshold written with a comma (E4.3, E5.3): it is no threshold, the reviews hold scores
+# against 0.80 and say the threshold is not valid.
+confidenceThreshold: 0,95

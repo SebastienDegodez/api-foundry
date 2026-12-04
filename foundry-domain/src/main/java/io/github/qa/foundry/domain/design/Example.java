@@ -79,6 +79,17 @@ public record Example(ExampleHeading heading, TracedExchange traced) {
       return new Example(heading, new TracedExchange(rewritten, values().traced(trace)));
    }
 
+   /**
+    * The same example with the value it holds at that path traced to that origin,
+    * unless it traces a value there already (E2.3).
+    */
+   Example tracedAs(ValuePath path, ExampleValue value, ValueOrigin origin) {
+      if (values().traces(path)) {
+         return this;
+      }
+      return new Example(heading, new TracedExchange(exchange(), values().plus(new ValueTrace(path, value, origin))));
+   }
+
    /** The same example with that note on one of its values (E2.15). */
    Example noted(ValueNote note) {
       return new Example(heading, new TracedExchange(exchange(), values().noted(List.of(note))));

@@ -66,6 +66,16 @@ record FieldVariation(ObservedField field, ObservedSeries series) {
       return field.path();
    }
 
+   /**
+    * The candidate with the value it copied from the first call for this field
+    * traced to {@code traffic}, or to {@code traffic masked} when the sender
+    * masked it and no rank replaced it; a field the candidate traces already keeps
+    * its origin (E2.3, E2.15).
+    */
+   Example observed(Example candidate) {
+      return candidate.tracedAs(path(), first(), isMasked() ? ValueOrigin.masked() : ValueOrigin.observed());
+   }
+
    ExampleValue first() {
       return series.first();
    }

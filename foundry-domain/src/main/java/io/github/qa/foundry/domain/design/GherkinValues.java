@@ -18,7 +18,7 @@ final class GherkinValues implements ValueSource {
    private final SequencedMap<String, String> values;
 
    GherkinValues(ScenarioReference scenario, SequencedMap<String, String> values) {
-      this.origin = new ValueOrigin(ValueRank.GHERKIN, "gherkin " + scenario.text());
+      this.origin = ValueOrigin.gherkin(scenario);
       this.values = Collections.unmodifiableSequencedMap(new LinkedHashMap<>(values));
    }
 
