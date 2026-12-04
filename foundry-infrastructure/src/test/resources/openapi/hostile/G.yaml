@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+x-a: &r {$ref: "${server}/G.json"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: *r

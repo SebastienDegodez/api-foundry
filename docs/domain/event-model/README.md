@@ -40,6 +40,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Contract from traffic](contract-from-traffic/README.md) | Test design, Proposal and decision, Traffic observation, Team context |
 | [Contract coverage by traffic](contract-traffic-coverage/README.md) | Test design, Traffic observation |
 | [Field divergences](field-divergences/README.md) | Traffic observation, Test design |
+| [Workflows from Gherkin scenarios](scenario-workflows/README.md) | Test design, Team context, Proposal and decision |
 | [Divergence follow-up](divergence-follow-up/README.md) | Test design, Contract governance, Proposal and decision, Team context |
 | [AI gap filling](ai-gap-filling/README.md) | Team context, Test design |
 | [AI provider administration](ai-provider-administration/README.md) | Test design, entry point |

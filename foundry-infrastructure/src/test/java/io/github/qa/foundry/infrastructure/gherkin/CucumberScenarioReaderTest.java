@@ -77,6 +77,40 @@ class CucumberScenarioReaderTest {
    }
 
    @Test
+   void aScenarioRunsTheFeatureBackgroundThenTheRuleBackgroundBeforeItsOwnStepsKeptApart() {
+      List<Scenario> scenarios = reader.read(new FeatureDocument(PATH, """
+            Feature: Pâtisseries
+
+              Background:
+                Given Claire ouvre la boutique
+                And Claire se connecte
+
+              Scenario: Consulter un millefeuille
+                When Claire consulte le millefeuille
+
+              Rule: Livraison
+                Background:
+                  Given Claire choisit la livraison
+
+                Scenario: Suivre une livraison
+                  When Claire suit sa livraison
+
+              Rule: Retrait
+                Scenario: Retirer une commande
+                  When Claire retire sa commande
+            """));
+
+      assertEquals(
+            List.of(List.of("Claire ouvre la boutique", "Claire se connecte", "Claire consulte le millefeuille"),
+                  List.of("Claire ouvre la boutique", "Claire se connecte", "Claire choisit la livraison",
+                        "Claire suit sa livraison"),
+                  List.of("Claire ouvre la boutique", "Claire se connecte", "Claire retire sa commande")),
+            scenarios.stream().map(Scenario::run).toList());
+      assertEquals(List.of(List.of("Claire consulte le millefeuille"), List.of("Claire suit sa livraison"),
+            List.of("Claire retire sa commande")), scenarios.stream().map(Scenario::steps).toList());
+   }
+
+   @Test
    void aDocumentGherkinCannotParseHoldsNoScenario() {
       assertEquals(List.of(), reader.read(new FeatureDocument(PATH, "pas du Gherkin\n  Scenario sans deux-points")));
    }

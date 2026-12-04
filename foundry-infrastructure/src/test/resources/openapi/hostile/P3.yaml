@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/properties"}
+components:
+  schemas:
+    properties:
+      type: object
+      properties:
+        default: {$ref: "${server}/P3.json"}

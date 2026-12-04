@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Doc"}
+              example: {"$id": "urn:x", "operationRef": "http://x"}
+components:
+  schemas:
+    Doc:
+      type: object
+      required: ["$id"]
+      properties:
+        "$id": {type: string}
+        operationRef: {type: string}
+        externalValue: {type: string}
+        name: {type: string}

@@ -42,11 +42,13 @@ final class ApiExamplesSchemaCheck {
    }
 
    /**
-    * The APIExamples files against the schema; any other delivered file fails:
-    * what no check can read does not leave Foundry.
+    * The APIExamples files against the schema; any other delivered file fails but
+    * an Arazzo file, read by its own check: what no check can read does not leave
+    * Foundry.
     */
    CheckResult check(ProposedFiles delivered) {
-      Stream<CheckFinding> unrecognised = delivered.stream().filter(file -> !ApiExamplesFile.isApiExamples(file))
+      Stream<CheckFinding> unrecognised = delivered.stream()
+            .filter(file -> !ApiExamplesFile.isApiExamples(file) && !ArazzoSchemaCheck.isArazzo(file))
             .map(file -> new CheckFinding(FindingReason.UNRECOGNISED_FILE, file.path(), ""));
       return new CheckResult(DeliveryCheck.API_EXAMPLES_VALID,
             Stream.concat(ApiExamplesFile.of(delivered).stream().flatMap(this::findings), unrecognised).toList());

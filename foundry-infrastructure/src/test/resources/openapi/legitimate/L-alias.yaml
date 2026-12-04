@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: &pet {type: object, properties: {name: {type: string}}}
+    post:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: *pet

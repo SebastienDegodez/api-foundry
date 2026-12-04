@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      operationId: a
+      responses:
+        "200":
+          description: ok
+          links:
+            l1: {operationRef: "${server}/links-opref.json#/paths/~1b/get"}
+            l2: {$ref: "${server}/links-ref.json"}

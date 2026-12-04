@@ -184,7 +184,7 @@ class DeliveryChecksTest {
             List.of(new CheckFinding(FindingReason.CONTRACT_MISSING, "", "")));
 
       CheckReport report = candidate.report(List.of(openApi, CheckResult.passed(DeliveryCheck.API_EXAMPLES_VALID),
-            CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM)));
+            CheckResult.passed(DeliveryCheck.OPERATION_KEYS_CONFORM), CheckResult.passed(DeliveryCheck.ARAZZO_VALID)));
 
       assertEquals(List.of(DeliveryCheck.OPENAPI_VALID, DeliveryCheck.NO_SECRET),
             report.failed().stream().map(CheckResult::check).toList());
@@ -308,6 +308,24 @@ class DeliveryChecksTest {
       assertEquals(content, clean.checkedWholeWith(passing));
       assertEquals(content, keyed.checkedWith(passing));
       assertThrows(DeliveryBlocked.class, () -> keyed.checkedWholeWith(passing));
+   }
+
+   @Test
+   void candidatesCheckedTogetherAreEachCheckedInOrder() {
+      DeliveryCandidate first = candidate();
+      DeliveryCandidate second = candidate();
+      List<DeliveryCandidate> checked = new ArrayList<>();
+      DeliveryChecks recording = candidate -> {
+         checked.add(candidate);
+         return report(candidate, CheckResult.passed(DeliveryCheck.NO_SECRET));
+      };
+
+      List<CheckReport> reports = recording.checkEach(List.of(first, second));
+
+      assertEquals(List.of(first, second), checked);
+      assertEquals(2, reports.size());
+      assertTrue(reports.stream().allMatch(CheckReport::deliverable));
+      assertEquals(List.of(), recording.checkEach(List.of()));
    }
 
    /** A report of that candidate whose every check passed but the one given. */

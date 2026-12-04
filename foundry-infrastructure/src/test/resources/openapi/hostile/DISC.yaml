@@ -1,0 +1,14 @@
+openapi: 3.0.3
+info: {title: t, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                oneOf: [{$ref: "#/components/schemas/X"}]
+                discriminator: {propertyName: k, mapping: {d: "${server}/DISC.json"}}
+components: {schemas: {X: {type: object}}}

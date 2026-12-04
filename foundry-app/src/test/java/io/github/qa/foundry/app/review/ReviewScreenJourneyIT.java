@@ -117,7 +117,7 @@ class ReviewScreenJourneyIT {
 
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Preview").setExact(true)).click();
          assertThat(page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Preview before delivery"))
-               .locator("#preview-checks tbody tr")).hasCount(5);
+               .locator("#preview-checks tbody tr")).hasCount(6);
          screenshot(page, "preview");
       }
    }

@@ -123,4 +123,38 @@ class FileSystemTeamMappingsTest {
       assertEquals(TrafficMappings.none(), new FileSystemTeamMappings(directory).traffic(TEAM));
       assertEquals(1, new FileSystemTeamMappings(directory).traffic(new TeamSpaceId("shop-team")).values().size());
    }
+
+   @Test
+   void anUnreadableTooLargeOrForeignFileReadsAsNoGherkinMappingAndAnEntryThatIsNoTextIsSkipped() throws IOException {
+      FileSystemTeamMappings mappings = new FileSystemTeamMappings(directory);
+      Path foundry = Files.createDirectories(directory.resolve("qa-team/.foundry"));
+      Files.writeString(foundry.resolve("mappings.yaml"), "gherkin: { steps: [ {pattern: Claire paie\n");
+      assertEquals(GherkinMappings.none(), mappings.gherkin(TEAM));
+
+      Files.writeString(foundry.resolve("mappings.yaml"),
+            "gherkin:\n  steps:\n    - {pattern: Claire paie, operation: POST /payments}\n#" + "x".repeat(1_048_576));
+      assertEquals(GherkinMappings.none(), mappings.gherkin(TEAM));
+
+      Files.writeString(foundry.resolve("mappings.yaml"), """
+            gherkin:
+              steps:
+                - pattern: [Claire, paie]
+                  operation: POST /payments
+                - pattern: Claire relit le paiement
+                  operation: {verb: GET}
+                - pattern: Claire paie la commande
+                  operation: POST /orders/{orderId}/payments
+            """);
+      assertEquals(
+            new GherkinMappings(List.of(), List.of(
+                  new GherkinMapping("Claire paie la commande", new OperationKey("POST /orders/{orderId}/payments")))),
+            mappings.gherkin(TEAM));
+
+      Path elsewhere = Files.writeString(
+            Files.createDirectories(directory.resolve("shop-team/.foundry")).resolve("mappings.yaml"),
+            "gherkin:\n  steps:\n    - {pattern: Karim achète, operation: POST /carts}\n");
+      Files.delete(foundry.resolve("mappings.yaml"));
+      Files.createSymbolicLink(foundry.resolve("mappings.yaml"), elsewhere);
+      assertEquals(GherkinMappings.none(), mappings.gherkin(TEAM));
+   }
 }

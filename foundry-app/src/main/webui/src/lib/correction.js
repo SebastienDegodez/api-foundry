@@ -193,7 +193,7 @@ export function fieldDifferences(label, compatibility) {
 // it did not pass, what it found. A correction carries no APIExamples file, so
 // the checks that read only those files pass with nothing to read: they are
 // « Not applicable », never « Passed ».
-const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'ai-file-flagged'];
+const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'arazzo-1.1', 'ai-file-flagged'];
 
 export function correctionChecks(label, checks) {
   return (checks?.checks ?? []).map(check => {
