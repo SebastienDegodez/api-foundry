@@ -1,12 +1,12 @@
 package io.github.qa.foundry.infrastructure.checks;
 
+import io.github.qa.foundry.infrastructure.openapi.LocalOpenApi;
 import io.github.qa.foundry.domain.proposal.CheckFinding;
 import io.github.qa.foundry.domain.proposal.CheckResult;
 import io.github.qa.foundry.domain.proposal.DeliveryCheck;
 import io.github.qa.foundry.domain.proposal.FindingReason;
 import io.github.qa.foundry.domain.proposal.SourceContract;
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import java.util.List;
@@ -31,7 +31,7 @@ record ParsedContract(Optional<SourceContract> source, Optional<SwaggerParseResu
    private static SwaggerParseResult parse(SourceContract contract) {
       ParseOptions options = new ParseOptions();
       options.setResolve(false);
-      return new OpenAPIV3Parser().readContents(contract.content().value(), null, options);
+      return LocalOpenApi.read(contract.content().value(), options);
    }
 
    CheckResult validity() {

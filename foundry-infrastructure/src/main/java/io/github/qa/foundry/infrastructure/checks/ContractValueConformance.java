@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.checks;
 
+import io.github.qa.foundry.infrastructure.openapi.LocalOpenApi;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,7 +23,6 @@ import io.github.qa.foundry.domain.proposal.ValueConformance;
 import io.github.qa.foundry.domain.proposal.ValueEdit;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.SpecVersion;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -168,7 +168,7 @@ public final class ContractValueConformance implements ValueConformance {
       options.setResolve(true);
       options.setResolveFully(true);
       options.setResolveCombinators(true);
-      return Optional.ofNullable(new OpenAPIV3Parser().readContents(content, null, options).getOpenAPI());
+      return Optional.ofNullable(LocalOpenApi.read(content, options).getOpenAPI());
    }
 
    /**

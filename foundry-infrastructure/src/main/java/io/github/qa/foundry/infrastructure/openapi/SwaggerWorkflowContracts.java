@@ -37,7 +37,6 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -82,7 +81,7 @@ public final class SwaggerWorkflowContracts implements WorkflowContracts {
       options.setResolveFully(true);
       OpenAPI api;
       try {
-         api = new OpenAPIV3Parser().readContents(document.content(), null, options).getOpenAPI();
+         api = LocalOpenApi.read(document.content(), options).getOpenAPI();
       } catch (RuntimeException unreadable) {
          throw new ContractNotSupported(document.name());
       }

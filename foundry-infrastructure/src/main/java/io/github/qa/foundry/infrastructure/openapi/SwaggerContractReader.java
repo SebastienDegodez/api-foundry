@@ -18,7 +18,6 @@ import io.github.qa.foundry.domain.shared.OperationKey;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import java.util.List;
 import java.util.Map;
@@ -41,8 +40,7 @@ public final class SwaggerContractReader implements ContractReader {
       ParseOptions options = new ParseOptions();
       options.setResolve(true);
       options.setResolveFully(true);
-      OpenAPI api = Optional
-            .ofNullable(new OpenAPIV3Parser().readContents(document.content(), null, options).getOpenAPI())
+      OpenAPI api = Optional.ofNullable(LocalOpenApi.read(document.content(), options).getOpenAPI())
             .orElseThrow(() -> new ContractNotSupported(document.name()));
       return new RestContract(ApiIdentity.of(api.getInfo().getTitle(), api.getInfo().getVersion()),
             new ContractPaths(new ContractOperations(operations(api)), new UnresolvedReferences(List.of())));
