@@ -19,6 +19,10 @@ public record DictionaryEntries(String field, List<String> values) {
       return ValueField.normalized(field).equals(valueField.normalizedName());
    }
 
+   boolean targetsName(String name) {
+      return ValueField.normalized(field).equals(ValueField.normalized(name));
+   }
+
    boolean targetsAnyOf(Set<String> normalizedFieldNames) {
       return normalizedFieldNames.contains(ValueField.normalized(field));
    }

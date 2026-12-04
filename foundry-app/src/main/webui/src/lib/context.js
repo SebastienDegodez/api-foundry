@@ -73,6 +73,13 @@ export function seenTimes(label, confirmations) {
   return label('ui.context.memory.times', confirmations);
 }
 
+// Zone 4, « Memory », values seen in traffic (E4.7): one row per value the
+// traffic proposes to a dictionary, keyed by its field and value; « 12× », the
+// calls it was seen in.
+export function trafficValueKey(observed) {
+  return `${observed.field}\n${observed.value}\n${observed.dictionary}`;
+}
+
 // Zone 5, « Skills and agents » (E4.1): where a skill comes from, « Company »
 // or « Team · .foundry/skills/ », as the mock-up names it.
 export function skillOrigin(label, skill) {

@@ -9,6 +9,7 @@ import io.github.qa.foundry.domain.teamcontext.LearnedValueNotFound;
 import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
 import io.github.qa.foundry.domain.teamcontext.MemoryFiles;
 import io.github.qa.foundry.domain.teamcontext.MemoryText;
+import io.github.qa.foundry.domain.teamcontext.MemoryValue;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -28,9 +29,11 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryText;
  * blank line of a dictionary ({@code DictionaryLineEmpty}), a dictionary of
  * another shape ({@code DictionaryNotReadable}), a threshold out of its range
  * ({@code ConfidenceThresholdInvalid}); a dictionary the team space does not
- * have is {@code DictionaryNotFound} (§11 Isolation), a threshold edit without
- * a configuration of its own is {@code ConfigurationNotFound}. An edited
- * dictionary is written with the line endings of its file. It writes nothing.
+ * have is {@code DictionaryNotFound} (§11 Isolation); a value observed in
+ * traffic is added to a dictionary as its last line (E4.7), a threshold edit
+ * without a configuration of its own is {@code ConfigurationNotFound}. An
+ * edited dictionary is written with the line endings of its file. It writes
+ * nothing.
  */
 public final class ReviseTeamFolder {
    private static final String DICTIONARIES = ".foundry/dictionaries/";
@@ -98,6 +101,27 @@ public final class ReviseTeamFolder {
             .map(text -> text.adding(proposed.value())).orElseGet(() -> MemoryText.created(proposed));
       readable(name, revised.value());
       return new TeamFolderRevision(MEMORY + name.value(), current, revised.value());
+   }
+
+   /**
+    * The dictionary of the team space with this value added as its last line
+    * (E4.7): a CSV line, or a YAML list item written like its last one. Only the
+    * added line is checked: a value blank, longer than a memory value or holding a
+    * control character is {@code DictionaryNotReadable}. The current text is kept
+    * byte for byte, a blank line or a mixed line ending included, so the pull
+    * request shows only the added line; the revised dictionary must read as a
+    * generation reads it, else {@code DictionaryNotReadable}.
+    */
+   public TeamFolderRevision dictionaryValue(TeamSpaceId teamSpaceId, String dictionary, String value) {
+      if (dictionary == null || dictionary.isBlank()) {
+         throw new DictionaryNotFound(String.valueOf(dictionary));
+      }
+      DictionaryName name = new DictionaryName(dictionary);
+      String current = files.dictionaryText(teamSpaceId, name).orElseThrow(() -> new DictionaryNotFound(dictionary));
+      MemoryValue added = MemoryValue.named(value).orElseThrow(() -> new DictionaryNotReadable(name));
+      DictionaryText revised = new DictionaryText(current).adding(name, added);
+      files.readDictionary(name, revised.value());
+      return new TeamFolderRevision(DICTIONARIES + name.value(), current, revised.value());
    }
 
    private void readable(DictionaryName name, String text) {
