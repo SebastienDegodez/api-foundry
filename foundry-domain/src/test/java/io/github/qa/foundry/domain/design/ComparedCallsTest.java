@@ -211,14 +211,16 @@ class ComparedCallsTest {
    @Test
    void anObjectOrAnArrayIsNeverNamedNorAValueOnAFieldNamedLikeACredentialInAnyCase() {
       List<String> credentials = List.of("userPwd", "accessToken", "card.cvv", "pin", "passphrase", "otp_code",
-            "customer-ssn", "accessKey", "x-api-key", "clientSecrets", "PRIVATE_KEY", "_pwd", "user.api.key");
+            "customer-ssn", "accessKey", "x-api-key", "clientSecrets", "PRIVATE_KEY", "_pwd", "user.api.key",
+            "newpassword", "userpassword", "password1", "newPassword2", "apitoken", "clientsecret", "XApiKey",
+            "tokenizer", "pins", "OTP");
 
       assertEquals(List.of(Optional.empty(), Optional.empty()),
             List.of(NamedValue.of("status", new ExampleValue("{\"a\":1}")).json(),
                   NamedValue.of("status", new ExampleValue("[1]")).json()));
       assertEquals(List.of(), credentials.stream().filter(field -> !NamedValue.credential(field)).toList());
-      assertEquals(List.of("shipping", "pinned", "options", "status", "tokenizer"),
-            List.of("shipping", "pinned", "options", "status", "tokenizer").stream()
+      assertEquals(List.of("shipping", "pinned", "options", "status", "spinner", "unpinned"),
+            List.of("shipping", "pinned", "options", "status", "spinner", "unpinned").stream()
                   .filter(field -> !NamedValue.credential(field)).toList());
    }
 

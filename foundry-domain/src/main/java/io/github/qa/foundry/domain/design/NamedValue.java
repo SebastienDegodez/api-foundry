@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -14,15 +15,19 @@ import java.util.stream.Stream;
  * object nor an array, where anything may travel) of at most {@value #LONGEST}
  * characters, not masked by its sender ({@link MaskedText}), without the shape
  * of a secret, its field and it written as a key and its value on one line
- * ({@link SecretShapes}), on a field none of whose words, in camel case or
- * between {@code .}, {@code _} or {@code -}, names a credential
- * ({@code userPwd}, {@code access_token}, {@code x-api-key}). A header value, a
- * query value and a path value are never named.
+ * ({@link SecretShapes}), on a field whose name, in any case and without its
+ * separators, holds no credential word ({@code newPassword2},
+ * {@code clientsecret}, {@code x-api-key}) and none of whose words, in camel
+ * case or between {@code .}, {@code _} or {@code -}, is a short credential word
+ * ({@code userPwd}, {@code card.cvv}). A header value, a query value and a path
+ * value are never named.
  */
 record NamedValue(Optional<String> json) {
    static final int LONGEST = 64;
-   private static final Set<String> CREDENTIALS = Set.of("password", "passwd", "pwd", "secret", "token", "apikey",
-         "authorization", "cookie", "credential", "privatekey", "pin", "passphrase", "otp", "cvv", "ssn", "accesskey");
+   private static final List<String> CREDENTIALS = List.of("password", "passwd", "secret", "token", "apikey",
+         "authorization", "cookie", "credential", "privatekey", "passphrase", "accesskey");
+   private static final Set<String> SHORT_CREDENTIALS = Set.of("pin", "pwd", "otp", "cvv", "ssn");
+   private static final Pattern SEPARATORS = Pattern.compile("[^A-Za-z0-9]+");
    private static final Pattern WORDS = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+");
    private static final String PLURAL = "s";
 
@@ -39,10 +44,17 @@ record NamedValue(Optional<String> json) {
    }
 
    /**
-    * Whether a word of the field, or two words in a row ({@code api},
-    * {@code key}), singular or plural, names a credential.
+    * Whether the field holds a credential word anywhere in its name
+    * ({@code password1}), or one of its words, or two words in a row, singular or
+    * plural, is a short one ({@code pin}, {@code otp}) that within a longer word
+    * means nothing ({@code shipping}, {@code options}).
     */
    static boolean credential(String field) {
+      String name = SEPARATORS.matcher(field).replaceAll("").toLowerCase(Locale.ROOT);
+      return CREDENTIALS.stream().anyMatch(name::contains) || shortCredential(field);
+   }
+
+   private static boolean shortCredential(String field) {
       String[] words = Arrays.stream(WORDS.split(field)).map(word -> word.toLowerCase(Locale.ROOT))
             .toArray(String[]::new);
       return Stream
@@ -51,7 +63,7 @@ record NamedValue(Optional<String> json) {
    }
 
    private static boolean names(String word) {
-      return CREDENTIALS.contains(word)
-            || word.endsWith(PLURAL) && CREDENTIALS.contains(word.substring(0, word.length() - 1));
+      return SHORT_CREDENTIALS.contains(word)
+            || word.endsWith(PLURAL) && SHORT_CREDENTIALS.contains(word.substring(0, word.length() - 1));
    }
 }
