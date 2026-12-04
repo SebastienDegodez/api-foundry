@@ -3,7 +3,10 @@
   // audit rules of the team with their levels (zone 2, E1.18), the
   // dictionaries of the team (zone 3), its memory (zone 4, E4.2: the values the
   // team confirmed by correcting proposals, promoted by pull request or
-  // discarded for good), and in zone 6 the AI engines the
+  // discarded for good), in zone 5 the skills and agents of the company and of
+  // the team with where each comes from and its effect, the refused files with
+  // their reason (E4.1, read only: they act only through the AI and change by
+  // pull request), and in zone 6 the AI engines the
   // instance enables for this space with the one the space uses (E4.5, read
   // only), a link to their Administration, and its confidence threshold.
   // An edit is never written by Foundry: it is previewed as the pull request
@@ -12,7 +15,7 @@
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
   import { aiEngineRows, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
-    valueCount, memoryKey, seenTimes } from '../lib/context.js';
+    valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear, onAdministration = () => {} } = $props();
@@ -31,6 +34,7 @@
   let aiEngines = $state(null);
   let memory = $state(null);
   let memoryNote = $state(null);
+  let skills = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
 
@@ -146,9 +150,18 @@
     }
   }
 
+  async function loadSkills() {
+    try {
+      skills = await api.ask('/api/skills');
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
   onMount(() => {
     load();
     loadMemory();
+    loadSkills();
     loadRules();
     loadAiEngines();
   });
@@ -273,6 +286,46 @@
         {/if}
         {#if memoryNote}<p class="noted" role="status">{memoryNote}</p>{/if}
         {#if refused?.where === 'memory'}<p class="refused" role="alert">{refused.message}</p>{/if}
+      </section>
+
+      <section id="skills" class="card" aria-labelledby="skills-heading">
+        <h3 id="skills-heading">{label('ui.context.skills')}</h3>
+        <p class="hint">{label('ui.context.skills.intro')} {label('ui.context.skills.throughAi')}{#if aiEngines && !usesAi(aiEngines)}
+          {' '}<strong>{label('ui.context.skills.noAi')}</strong>{/if}</p>
+        {#if skills}
+          {#if skills.skills.length}
+            <table id="team-skills" aria-labelledby="skills-heading">
+              <thead>
+                <tr>
+                  <th scope="col">{label('ui.context.skills.skill')}</th>
+                  <th scope="col">{label('ui.context.skills.from')}</th>
+                  <th scope="col">{label('ui.context.skills.effect')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each skills.skills as skill (skill.file)}
+                  <tr>
+                    <td class="skill-name"><code>{skill.name}</code>{#if skill.kind === 'agent'} <span
+                      class="kind">{label('ui.context.skills.agent')}</span>{/if}</td>
+                    <td>{skillOrigin(label, skill)}{#if skillCommit(skill)}<br><code class="commit"
+                      title={skill.commit}>{label('ui.context.skills.commit', skillCommit(skill))}</code>{/if}</td>
+                    <td>{skill.description}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <p class="hint">{label('ui.context.skills.none')}</p>
+          {/if}
+          {#if skills.refused.length}
+            <h4 class="refused-heading">{label('ui.context.skills.refused')}</h4>
+            <ul id="refused-skills" class="refused-skills">
+              {#each skills.refused as refused (refused.file)}
+                <li><code>{refused.file}</code> <span class="reason">{skillRefusal(label, refused)}</span></li>
+              {/each}
+            </ul>
+          {/if}
+        {/if}
       </section>
 
       <section id="ai-optional" class="card" aria-labelledby="ai-heading">
@@ -530,6 +583,41 @@
   }
   #ai-optional {
     grid-column: 2;
+  }
+  .skill-name code {
+    overflow-wrap: anywhere;
+  }
+  .kind {
+    font-size: 0.75em;
+    padding: 0 0.5em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    color: var(--muted);
+  }
+  .commit {
+    font-size: 0.8em;
+    color: var(--muted);
+  }
+  .refused-heading {
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--rejected);
+    margin: 1em 0 0.4em;
+  }
+  .refused-skills {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85em;
+  }
+  .refused-skills li {
+    padding: 0.35em 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .refused-skills .reason {
+    color: var(--rejected);
   }
   .edit {
     text-align: right;

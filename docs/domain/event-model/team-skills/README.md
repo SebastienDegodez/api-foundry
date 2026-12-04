@@ -37,7 +37,7 @@ Context: Team context. Trigger: Test design, through the open host service `appl
 
 Rules:
 
-- Company skills first, then the team's, each in the order of their files' paths; the first 64 entries of each `skills/` folder are read, the others refused `SkillsBeyondBound`.
+- Company skills first, then the team's, each in the order of their files' paths; only the first 64 entries of each `skills/` folder, in name order, are looked at (the others are ignored, with a warning); in it, a folder holding no `SKILL.md` and any other file is no skill.
 - **A team file is untrusted.** Each file is opened once without following a symbolic link, only when it is a regular file of at most 64 KiB in a folder whose real path stays in its own (company or team) `.foundry/skills/`; it must be UTF-8 and open with a front matter that is one YAML mapping of at most 4 KiB (aliases, nesting and size bounded). Otherwise it is refused `SkillFileNotReadable`.
 - **A skill is refused, naming its file** (AC-03), with the first defect found: `SkillFileNotReadable`, `SkillNameMissing`, `SkillNameInvalid`, `SkillNameNotItsFile`, `SkillDescriptionMissing`, `SkillDescriptionTooLong`, `SkillInstructionsMissing`, `SkillInstructionsTooLong`, `SkillHoldsSecret` (a line giving a value to a credential name, `apiKey: sk-…`, as `CredentialName` of the shared kernel reads it: no secret is ever sent to a provider), `SkillNameTaken` (a company skill keeps its name: a team cannot replace it), `SkillsBeyondBound` (beyond 20 skills, or 12,000 characters of instructions all together). The others are kept: a refusal never stops a generation.
 - Never a refusal of the query: a missing folder reads as no skill.

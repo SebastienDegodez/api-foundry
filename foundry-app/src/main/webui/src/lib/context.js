@@ -72,3 +72,27 @@ export function memoryKey(learned) {
 export function seenTimes(label, confirmations) {
   return label('ui.context.memory.times', confirmations);
 }
+
+// Zone 5, « Skills and agents » (E4.1): where a skill comes from, « Company »
+// or « Team · .foundry/skills/ », as the mock-up names it.
+export function skillOrigin(label, skill) {
+  return label(skill.from === 'company' ? 'ui.context.skills.company' : 'ui.context.skills.team');
+}
+
+// The commit a skill was read at, by its first 7 characters as a value cites
+// it; nothing for a folder that is no checkout.
+export function skillCommit(skill) {
+  return skill.commit ? skill.commit.slice(0, 7) : null;
+}
+
+// Why a file was refused, in the person's language; an unknown code as it is.
+export function skillRefusal(label, refused) {
+  const key = `ui.context.skills.reason.${refused.reason}`;
+  const named = label(key);
+  return named && named !== key ? named : refused.reason;
+}
+
+// Skills act only through the AI: whether the space uses one.
+export function usesAi(aiEngines) {
+  return Boolean(aiEngines && aiEngines.chosen);
+}

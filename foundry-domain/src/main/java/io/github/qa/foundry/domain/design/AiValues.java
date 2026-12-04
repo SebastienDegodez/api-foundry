@@ -4,16 +4,15 @@ import java.util.Optional;
 
 /**
  * Rank 6 of PRD §9, the AI a team space allows (E4.5): the accepted answer of a
- * gap, origin {@code ai <provider> <model>}; nothing for any other field, so
- * the AI only fills a gap (principle 2). Pure: its answers are given when it is
- * built ({@link ValueGaps#filled}), so the same answers give the same examples.
+ * gap, origin {@code ai <provider> <model>}, naming the skill it applied when
+ * it applied one (E4.1); nothing for any other field, so the AI only fills a
+ * gap (principle 2). Pure: its answers are given when it is built
+ * ({@link ValueGaps#filled}), so the same answers give the same examples.
  */
 public final class AiValues implements ValueSource {
-   private final ValueOrigin origin;
    private final GapAnswers answers;
 
-   AiValues(ValueOrigin origin, GapAnswers answers) {
-      this.origin = origin;
+   AiValues(GapAnswers answers) {
       this.answers = answers;
    }
 
@@ -29,6 +28,6 @@ public final class AiValues implements ValueSource {
 
    @Override
    public Optional<ResolvedValue> valueOf(ValueField field) {
-      return answers.of(field.address()).map(value -> new ResolvedValue(value, origin));
+      return answers.of(field.address());
    }
 }
