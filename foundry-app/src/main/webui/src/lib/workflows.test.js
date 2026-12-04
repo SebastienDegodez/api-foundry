@@ -176,3 +176,56 @@ describe('the Workflows screen', () => {
     await expect(saveWorkflow('/x', null, new FormData(), 'fr', page, refused)).rejects.toThrow('outdated');
   });
 });
+
+describe('the examples of an existing Arazzo (E3.8)', () => {
+  const arazzoLabels = {
+    'ui.workflows.builtFromArazzo': 'Arazzo · {0}',
+    'ui.workflows.arazzo.status.complete': '✓ {0} new · {1} reused',
+    'ui.workflows.arazzo.status.flagged': '! {0} flagged',
+    'ui.workflows.arazzo.reused': 'Reused',
+    'ui.workflows.arazzo.designed': 'New',
+    'ui.workflows.arazzo.value': '{0} = {1} from {2}',
+    'ui.workflows.step.example': '{0} · example: {1}',
+    'ui.workflows.flag.NoOperation': 'No operation of the contract for this step {0}',
+    'ui.workflows.unread.workflow.one': '{0} workflow not read: past 20'
+  };
+  const say = (key, ...parameters) => labelOf(arazzoLabels, key, ...parameters);
+  const create = { position: 1, stepId: 'createOrder', operation: 'POST /orders', example: 'commande-creee',
+    reuse: 'reused', values: [], flag: '', detail: '' };
+  const read = { position: 2, stepId: 'getOrder', operation: 'GET /orders/{orderId}',
+    example: 'arazzo place getOrder', reuse: 'designed', flag: '', detail: '',
+    values: [{ parameter: 'orderId', expression: '$steps.createOrder.outputs.orderId', value: 'ORD-104233' }] };
+  const cancel = { position: 2, stepId: 'cancelOrder', operation: '', example: '', reuse: '', values: [],
+    flag: 'NoOperation', detail: 'cancelOrder' };
+  const completion = { examples: { file: 'place.arazzo.yaml', unreadWorkflows: 1, workflows: [
+    { workflowId: 'place', steps: [create, read] }, { workflowId: 'cancel', steps: [create, cancel] }] } };
+
+  it('lists each workflow of the document with its new and reused examples, or its flagged steps', async () => {
+    const { completionRows } = await import('./workflows.js');
+    expect(completionRows(say, completion, 'place')).toEqual([
+      { workflowId: 'place', selected: true, scenario: 'place', name: 'place', builtFrom: 'Arazzo · place.arazzo.yaml',
+        steps: 2, status: 'valid', statusText: '✓ 1 new · 1 reused' },
+      { workflowId: 'cancel', selected: false, scenario: 'cancel', name: 'cancel',
+        builtFrom: 'Arazzo · place.arazzo.yaml', steps: 2, status: 'not-built', statusText: '! 1 flagged' }]);
+  });
+
+  it('shows each step with its example, reused or new, and the values it takes from earlier steps', async () => {
+    const { completionSteps } = await import('./workflows.js');
+    const [first, second] = completionSteps(say, completion.examples.workflows[0]);
+    expect(first).toMatchObject({ method: 'POST', path: '/orders', example: 'createOrder · example: commande-creee',
+      reuse: 'reused', reuseText: 'Reused', values: [] });
+    expect(second.values).toEqual(['orderId = ORD-104233 from createOrder']);
+    expect(second.reuseText).toBe('New');
+    expect(completionSteps(say, completion.examples.workflows[1])[1])
+      .toMatchObject({ flag: 'NoOperation', flagText: 'No operation of the contract for this step cancelOrder' });
+  });
+
+  it('counts the workflows not read and sends the contract with the document', async () => {
+    const { arazzoForm, completionUnread, ARAZZO_EXAMPLES } = await import('./workflows.js');
+    expect(completionUnread(say, completion)).toEqual(['1 workflow not read: past 20']);
+    expect(completionUnread(say, null)).toEqual([]);
+    expect(ARAZZO_EXAMPLES).toBe('/api/workflows/arazzo-examples');
+    const form = arazzoForm('contract', 'arazzo');
+    expect([form.get('contract'), form.get('arazzo')]).toEqual(['contract', 'arazzo']);
+  });
+});

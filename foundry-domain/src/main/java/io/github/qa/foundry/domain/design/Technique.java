@@ -17,13 +17,15 @@ import java.util.Optional;
  * {@code traffic} is the technique of the candidate examples observed traffic
  * gives (E2.3): no code selects it either, the received exchanges do; it runs
  * {@code traffic.dedup v1}, one candidate per class of calls (E2.16).
+ * {@code arazzo} is the technique of the examples Foundry designs for the steps
+ * of an existing Arazzo workflow (E3.8): no code selects it, the workflow does.
  */
 public enum Technique {
    NOMINAL("nominal", null), DECLARED_ERROR("declared-error", null), CONSTRAINT_NEGATIVE("constraint-negative",
          null), BOUNDARY_VALUES("boundary-values", new AlgorithmRef("boundary.values", 1)), EQUIVALENCE_PARTITIONS(
                "equivalence-partitions", new AlgorithmRef("equivalence.partitions", 1)), GHERKIN("gherkin",
                      null), TRAFFIC("traffic", new AlgorithmRef("traffic.dedup", 1)), STATE_TRANSITIONS(
-                           "state-transitions", new AlgorithmRef("state.transitions", 1));
+                           "state-transitions", new AlgorithmRef("state.transitions", 1)), ARAZZO("arazzo", null);
 
    private final String text;
    private final AlgorithmRef algorithm;
@@ -48,11 +50,11 @@ public enum Technique {
    }
 
    /**
-    * Whether a person selects it by its code: not {@code gherkin} nor
-    * {@code traffic}, which scenarios and exchanges produce.
+    * Whether a person selects it by its code: not {@code gherkin}, {@code traffic}
+    * nor {@code arazzo}, which scenarios, exchanges and workflows produce.
     */
    private boolean selectable() {
-      return this != GHERKIN && this != TRAFFIC;
+      return this != GHERKIN && this != TRAFFIC && this != ARAZZO;
    }
 
    /** The technique's code, as the review shows it. */

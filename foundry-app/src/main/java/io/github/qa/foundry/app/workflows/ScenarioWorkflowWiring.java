@@ -1,5 +1,14 @@
 package io.github.qa.foundry.app.workflows;
 
+import io.github.qa.foundry.application.design.command.GenerateArazzoExamplesHandler;
+import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
+import io.github.qa.foundry.application.design.port.ArazzoReader;
+import io.github.qa.foundry.application.design.port.ContractReader;
+import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.domain.design.DrawSource;
+import io.github.qa.foundry.infrastructure.arazzo.JacksonArazzoReader;
+
 import io.github.qa.foundry.application.contract.api.ProposeContractLinksHandler;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.proposal.query.DownloadContractLinksHandler;
@@ -36,7 +45,7 @@ import jakarta.inject.Singleton;
  * decision's preview and download wired to it and to the checks of E1.10. The
  * links the team declares and the exchanges it keeps (E3.4) join the
  * composition; the contract editor patches the links deduced from traffic
- * (E3.7).
+ * (E3.7). The examples of an existing Arazzo (E3.8) are wired here too.
  */
 @Singleton
 public class ScenarioWorkflowWiring {
@@ -87,6 +96,27 @@ public class ScenarioWorkflowWiring {
    @Singleton
    DownloadContractLinksHandler downloadContractLinks(PreviewScenarioWorkflowsHandler preview) {
       return new DownloadContractLinksHandler(preview);
+   }
+
+   @Produces
+   @Singleton
+   ArazzoReader arazzoReader() {
+      return new JacksonArazzoReader();
+   }
+
+   /**
+    * The examples of the steps of an existing Arazzo (E3.8): the ownership rule,
+    * the team's settings, the bounded Arazzo reader, both readings of the
+    * contract, the APIExamples writer and the proposal of the new examples.
+    */
+   @Produces
+   @Singleton
+   GenerateArazzoExamplesHandler generateArazzoExamples(ApiChangeRights rights,
+         RetrieveGenerationSettingsHandler retrieveSettings, ArazzoReader arazzoReader, WorkflowContracts contracts,
+         ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
+         DrawSource draws) {
+      return new GenerateArazzoExamplesHandler(rights, retrieveSettings, arazzoReader, contracts, contractReader,
+            apiExamplesWriter, submitProposal, draws);
    }
 
    @Produces

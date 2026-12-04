@@ -1,0 +1,301 @@
+package io.github.qa.foundry.domain.design;
+
+import static io.github.qa.foundry.domain.design.LifecycleContracts.contract;
+import static io.github.qa.foundry.domain.design.LifecycleContracts.example;
+import static io.github.qa.foundry.domain.design.LifecycleContracts.operation;
+import static io.github.qa.foundry.domain.design.Schemas.object;
+import static io.github.qa.foundry.domain.design.Schemas.scalar;
+import static io.github.qa.foundry.domain.design.Schemas.withExample;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.shared.ExamplesMode;
+import io.github.qa.foundry.domain.shared.OperationKey;
+import io.github.qa.foundry.domain.shared.Seed;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.SequencedMap;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The examples of the steps of an existing Arazzo (E3.8, E3.4): each step on
+ * the operation it names, the identifier of an earlier step's example
+ * propagated to its parameter, an accepted example reused, else one designed,
+ * and the steps no example can be given flagged.
+ */
+class ArazzoExampleDesignerTest {
+   private static final MediaType JSON = new MediaType("application/json");
+   private static final ValueResolution RESOLUTION = ValueResolution.of(new Seed("4211"), ExamplesMode.COMPLETE,
+         ValueLanguage.FR, new SeededDrawSource());
+   private static final EnumeratedField STATUS = new EnumeratedField("status", List.of("CREATED", "PAID"));
+   private static final String CREATE_ORDER = "POST /orders";
+   private static final String GET_ORDER = "GET /orders/{orderId}";
+   private static final String FROM_CREATE = "$steps.create.outputs.orderId";
+   private static final String PAID = "$response.body#/status == 'PAID'";
+
+   private final ArazzoExampleDesigner designer = new ArazzoExampleDesigner();
+
+   @Test
+   void theIdentifierTheCreationAnswersIsTheOneTheReadTakesInItsNewExample() {
+      CompletedWorkflows completed = complete(orders(), createThenRead(PAID));
+
+      GivenExample create = given(completed, 0);
+      assertEquals(List.of("creee", ExampleReuse.REUSED),
+            List.of(create.chosen().example().name(), create.provenance().reuse()));
+      GivenExample read = given(completed, 1);
+      assertEquals(List.of(new PropagatedValue("orderId", new PropagatedSource(FROM_CREATE, "ORD-1"))),
+            read.provenance().values());
+      assertEquals(ExampleReuse.DESIGNED, read.provenance().reuse());
+      assertEquals("arazzo place read", read.chosen().example().name());
+      Example designed = completed.designed().stream().findFirst().orElseThrow();
+      assertEquals(Technique.ARAZZO, designed.technique());
+      assertEquals(new OperationKey(GET_ORDER), designed.operation());
+      assertEquals(Map.of("orderId", "ORD-1"), read.chosen().example().scalars().parameters());
+      assertEquals("PAID", read.chosen().example().scalars().body().get("/status"));
+      assertEquals(List.of("arazzo " + FROM_CREATE, "arazzo " + PAID), designed.values().values().stream()
+            .map(trace -> trace.origin().source()).filter(source -> source.startsWith("arazzo")).distinct().toList());
+   }
+
+   @Test
+   void anAcceptedExampleThatHoldsTheIdentifierAndTheCriteriaIsReusedNotDesigned() {
+      WorkflowContract contract = contract(creation(),
+            operation(GET_ORDER, "getOrder", List.of(STATUS),
+                  List.of(example("autre", Map.of("orderId", "ORD-9"), Map.of("/id", "ORD-9", "/status", "PAID")),
+                        example("payee", Map.of("orderId", "ORD-1"), Map.of("/id", "ORD-1", "/status", "PAID")))));
+
+      CompletedWorkflows completed = complete(contract, createThenRead(PAID));
+
+      assertEquals(List.of("payee", ExampleReuse.REUSED),
+            List.of(given(completed, 1).chosen().example().name(), given(completed, 1).provenance().reuse()));
+      assertEquals(List.of(), completed.designed().stream().toList());
+   }
+
+   @Test
+   void anAcceptedExampleOfTheSameIdentifierAtAnotherStateFlagsTheStep() {
+      WorkflowContract contract = contract(creation(), operation(GET_ORDER, "getOrder", List.of(STATUS),
+            List.of(example("lue", Map.of("orderId", "ORD-1"), Map.of("/id", "ORD-1", "/status", "CREATED")))));
+
+      assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER),
+            outcome(complete(contract, createThenRead(PAID)), 1));
+   }
+
+   @Test
+   void aStepNamesItsOperationByIdentifierQualifiedIdentifierOrPath() {
+      WrittenWorkflow workflow = workflow("place", step("create", "$sourceDescriptions.order-api.createOrder"),
+            new WrittenStep("read",
+                  new WrittenCall(
+                        new WrittenOperation(Optional.empty(),
+                              Optional.of("{$sourceDescriptions.order-api.url}#/paths/~1orders~1{orderId}/get")),
+                        exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of()))));
+
+      CompletedWorkflows completed = complete(orders(), workflow);
+
+      assertEquals(new OperationKey(CREATE_ORDER), given(completed, 0).chosen().operation().key());
+      assertEquals(new OperationKey(GET_ORDER), given(completed, 1).chosen().operation().key());
+   }
+
+   @Test
+   void aStepOnAnOperationTheContractDoesNotHoldIsFlaggedAndTheOthersAreCompleted() {
+      WrittenWorkflow workflow = workflow("cancel", step("create", "createOrder"),
+            new WrittenStep("cancel", call("cancelOrder", Map.of("orderId", FROM_CREATE))),
+            new WrittenStep("sub",
+                  new WrittenCall(new WrittenOperation(Optional.empty(), Optional.empty()),
+                        exchange(Map.of(), Map.of(), List.of()))),
+            new WrittenStep("odd", call("cancel order!", Map.of())),
+            new WrittenStep("read", call("getOrder", Map.of("orderId", "$steps.cancel.outputs.orderId"))));
+
+      CompletedWorkflows completed = complete(orders(), workflow);
+
+      assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, "cancelOrder"), outcome(completed, 1));
+      assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, ""), outcome(completed, 2));
+      assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, ""), outcome(completed, 3));
+      assertEquals(List.of(), given(completed, 4).provenance().values());
+   }
+
+   @Test
+   void anOperationPathThatNamesNoOperationOfTheContractIsFlagged() {
+      List.of("{$sourceDescriptions.order-api.url}#/paths/~1orders/fetch", "https://other.example.com/api.yaml",
+            "#/paths/orders/post", "#/paths/~1orders~0archive/get")
+            .forEach(path -> assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, ""), outcome(complete(orders(),
+                  workflow("w",
+                        new WrittenStep("s", new WrittenCall(new WrittenOperation(Optional.empty(), Optional.of(path)),
+                              exchange(Map.of(), Map.of(), List.of()))))),
+                  0), path));
+   }
+
+   @Test
+   void anOperationWithoutSuccessResponseOrACriterionOutsideTheEnumerationIsFlagged() {
+      WorkflowOperation failing = new WorkflowOperation(new OperationKey("DELETE /orders"),
+            new OperationFacts(new OperationAddress(Optional.of("purge"), new DeclaredParameters(List.of())),
+                  new OperationBehaviour(
+                        new OperationAnswer(Optional.empty(),
+                              new AnswerTerms(new EnumeratedFields(List.of()), new ContractLinks(List.of()))),
+                        new NamedExamples(List.of()))));
+      WorkflowContract contract = contract(creation(), failing, read(List.of()));
+
+      CompletedWorkflows completed = complete(contract, workflow("w", step("purge", "purge"),
+            step("create", "createOrder"),
+            new WrittenStep("read", new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+                  exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of("$response.body#/status == 'LOST'"))))));
+
+      assertEquals(new FlaggedStep(StepFlag.NO_SUCCESS_RESPONSE, "DELETE /orders"), outcome(completed, 0));
+      assertEquals(new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, "status"), outcome(completed, 2));
+   }
+
+   @Test
+   void onlyAStepOutputOfABodyTheEarlierExampleHoldsIsPropagated() {
+      SequencedMap<String, String> outputs = new LinkedHashMap<>();
+      outputs.put("orderId", "$response.body#/id");
+      outputs.put("location", "$response.header.Location");
+      outputs.put("missing", "$response.body#/none");
+      WrittenWorkflow workflow = workflow("w",
+            new WrittenStep("create",
+                  new WrittenCall(new WrittenOperation(Optional.of("createOrder"), Optional.empty()),
+                        new WrittenExchange(new LinkedHashMap<>(), new WrittenResults(outputs, List.of())))),
+            new WrittenStep("read", call("getOrder", Map.of("orderId", "$steps.create.outputs.location"))),
+            new WrittenStep("again", call("getOrder", Map.of("orderId", "$steps.create.outputs.missing"))),
+            new WrittenStep("literal", call("getOrder", Map.of("orderId", "ORD-7"))),
+            new WrittenStep("input", call("getOrder", Map.of("orderId", "$inputs.orderId"))),
+            new WrittenStep("unknown", call("getOrder", Map.of("orderId", "$steps.nobody.outputs.orderId"))),
+            new WrittenStep("chained", call("getOrder", Map.of("orderId", " " + FROM_CREATE + " "))));
+
+      CompletedWorkflows completed = complete(orders(), workflow);
+
+      IntStream.range(1, 6)
+            .forEach(index -> assertEquals(List.of(), given(completed, index).provenance().values(), "step " + index));
+      assertEquals(List.of(new PropagatedValue("orderId", new PropagatedSource(FROM_CREATE, "ORD-1"))),
+            given(completed, 6).provenance().values());
+   }
+
+   @Test
+   void theSameOperationAndValuesGiveOneExampleAndANameTakenIsSuffixed() {
+      WorkflowContract contract = contract(creation(), read(List.of(
+            example("arazzo place read", Map.of("orderId", "ORD-0"), Map.of("/id", "ORD-0", "/status", "CREATED")))));
+      WrittenWorkflow place = workflow("place", step("create", "createOrder"), new WrittenStep("read", read(PAID)),
+            new WrittenStep("reread", read(PAID)));
+
+      CompletedWorkflows completed = complete(contract, place,
+            workflow("place", step("create", "createOrder"), new WrittenStep("read", read(PAID))));
+
+      assertEquals(List.of("arazzo place read-2"), completed.designed().stream().map(Example::name).toList());
+      assertEquals("arazzo place read-2", given(completed, 2).chosen().example().name());
+      assertEquals(ExampleReuse.DESIGNED, given(completed, 2).provenance().reuse());
+      assertEquals("arazzo place read-2",
+            ((GivenExample) completed.workflows().get(1).steps().get(1).outcome()).chosen().example().name());
+   }
+
+   @Test
+   void noExampleWhenTheRestContractLacksTheOperationOrTheDesignCannotHoldTheCriterion() {
+      WorkflowContract contract = contract(creation(), read(List.of()),
+            operation("GET /archives", "getArchive", List.of(), List.of()));
+
+      CompletedWorkflows completed = complete(contract, workflow("w", step("create", "createOrder"),
+            step("archive", "getArchive"),
+            new WrittenStep("read", new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+                  exchange(Map.of(), Map.of(), List.of("$response.body#/label == 'gift'", "$statusCode == 200"))))));
+
+      assertEquals(new FlaggedStep(StepFlag.NO_EXAMPLE, "GET /archives"), outcome(completed, 1));
+      assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(completed, 2));
+   }
+
+   @Test
+   void atMostTwentyWorkflowsOfTwentyStepsAreRead() {
+      List<WrittenStep> steps = IntStream.rangeClosed(1, 22).mapToObj(index -> step("s" + index, "createOrder"))
+            .toList();
+      List<WrittenWorkflow> workflows = new ArrayList<>();
+      workflows.add(new WrittenWorkflow("long", steps));
+      IntStream.range(0, 20).forEach(index -> workflows.add(workflow("w" + index, step("create", "createOrder"))));
+
+      CompletedWorkflows completed = designer.complete(new WrittenWorkflows(workflows),
+            new ArazzoContract(orders(), rest()), RESOLUTION);
+
+      assertEquals(ArazzoExampleDesigner.MOST_WORKFLOWS, completed.workflows().size());
+      List<CompletedStep> read = completed.workflows().getFirst().steps();
+      assertEquals(21, read.size());
+      assertEquals(new CompletedStep(new StepHeading(21, "s21"), new FlaggedStep(StepFlag.TOO_MANY_STEPS, "22")),
+            read.getLast());
+   }
+
+   @Test
+   void theTechniqueOfAnExistingWorkflowIsSelectedByNoCode() {
+      assertThrows(TechniqueNotSupported.class, () -> Technique.withText("arazzo"));
+      assertThrows(TechniqueNotSupported.class, () -> AlgorithmCatalog.of(List.of()).techniqueFor(Technique.ARAZZO));
+   }
+
+   private CompletedWorkflows complete(WorkflowContract contract, WrittenWorkflow... workflows) {
+      return designer.complete(new WrittenWorkflows(List.of(workflows)), new ArazzoContract(contract, rest()),
+            RESOLUTION);
+   }
+
+   private static WorkflowContract orders() {
+      return contract(creation(), read(List.of()));
+   }
+
+   private static WorkflowOperation creation() {
+      return operation(CREATE_ORDER, "createOrder", List.of(STATUS),
+            List.of(example("creee", Map.of(), Map.of("/id", "ORD-1", "/status", "CREATED"))));
+   }
+
+   private static WorkflowOperation read(List<NamedExample> examples) {
+      return operation(GET_ORDER, "getOrder", List.of(STATUS), examples);
+   }
+
+   private static RestContract rest() {
+      SchemaSpec order = object("id", scalar("string"), "status", scalar("string"));
+      SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
+      parameters.put("orderId", withExample("string", null, "\"ORD-0\""));
+      return new RestContract(ApiIdentity.of("Order API", "1.3"),
+            new ContractPaths(new ContractOperations(List.of(rest(CREATE_ORDER, ParameterSpecs.none(), order),
+                  rest(GET_ORDER, new ParameterSpecs(parameters), order))), new UnresolvedReferences(List.of())));
+   }
+
+   private static ContractOperation rest(String key, ParameterSpecs parameters, SchemaSpec body) {
+      return new ContractOperation(new OperationKey(key),
+            new OperationSpec(new RequestSpec(parameters, Optional.empty()), new ResponseSpecs(List.of(new ResponseSpec(
+                  "200",
+                  Optional.of(new DeclaredContent(JSON, new BodySpec(Optional.of(body), DeclaredExamples.none()))))))));
+   }
+
+   private static WrittenWorkflow createThenRead(String criterion) {
+      return workflow("place", step("create", "createOrder"), new WrittenStep("read", read(criterion)));
+   }
+
+   private static WrittenCall read(String criterion) {
+      return new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+            exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of("$statusCode == 200", criterion)));
+   }
+
+   private static WrittenWorkflow workflow(String id, WrittenStep... steps) {
+      return new WrittenWorkflow(id, List.of(steps));
+   }
+
+   private static WrittenStep step(String id, String operationId) {
+      return new WrittenStep(id, new WrittenCall(new WrittenOperation(Optional.of(operationId), Optional.empty()),
+            exchange(Map.of(), Map.of("orderId", "$response.body#/id"), List.of())));
+   }
+
+   private static WrittenCall call(String operationId, Map<String, String> parameters) {
+      return new WrittenCall(new WrittenOperation(Optional.of(operationId), Optional.empty()),
+            exchange(parameters, Map.of(), List.of()));
+   }
+
+   private static WrittenExchange exchange(Map<String, String> parameters, Map<String, String> outputs,
+         List<String> criteria) {
+      return new WrittenExchange(new LinkedHashMap<>(parameters),
+            new WrittenResults(new LinkedHashMap<>(outputs), criteria));
+   }
+
+   private static StepOutcome outcome(CompletedWorkflows completed, int index) {
+      return completed.workflows().getFirst().steps().get(index).outcome();
+   }
+
+   private static GivenExample given(CompletedWorkflows completed, int index) {
+      return assertInstanceOf(GivenExample.class, outcome(completed, index));
+   }
+}

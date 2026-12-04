@@ -12,6 +12,8 @@ import { hunkLine, hunks } from './correction.js';
 export const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';
 export const SCENARIO_WORKFLOW_FILE = `${SCENARIO_WORKFLOWS}/file`;
 export const SCENARIO_WORKFLOW_CONTRACT = `${SCENARIO_WORKFLOWS}/contract`;
+// The examples of the steps of an existing Arazzo document (E3.8).
+export const ARAZZO_EXAMPLES = '/api/workflows/arazzo-examples';
 // The origins of a link the contract does not write (E3.4).
 const ORIGINS = ['dictionary', 'location'];
 const ARAZZO_CHECK = 'arazzo-1.1';
@@ -189,4 +191,72 @@ export async function saveWorkflow(url, token, form, language, page = document, 
   link.download = fileName(response.headers.get('Content-Disposition'), url);
   link.click();
   URL.revokeObjectURL(href);
+}
+
+// The contract and the existing Arazzo document whose steps get their examples.
+export function arazzoForm(contract, arazzo) {
+  const form = new FormData();
+  form.append('contract', contract);
+  form.append('arazzo', arazzo);
+  return form;
+}
+
+// Zone 2 for an existing Arazzo (E3.8): one row per workflow of the document,
+// « Arazzo · place-and-pay.arazzo.yaml », its steps, and how many examples are
+// new and reused, or how many steps are flagged.
+export function completionRows(label, completion, chosen = '') {
+  return (completion?.examples?.workflows ?? []).map(workflow => {
+    const flagged = workflow.steps.filter(step => step.flag).length;
+    const count = reuse => workflow.steps.filter(step => step.reuse === reuse).length;
+    return {
+      workflowId: workflow.workflowId,
+      selected: workflow.workflowId === chosen,
+      scenario: workflow.workflowId,
+      name: workflow.workflowId,
+      builtFrom: label('ui.workflows.builtFromArazzo', completion.examples.file),
+      steps: workflow.steps.length,
+      status: flagged ? 'not-built' : 'valid',
+      statusText: flagged ? label('ui.workflows.arazzo.status.flagged', flagged)
+        : label('ui.workflows.arazzo.status.complete', count('designed'), count('reused'))
+    };
+  });
+}
+
+// « $steps.createOrder.outputs.orderId » names the step createOrder.
+function producer(expression) {
+  const match = /^\$steps\.([^.]+)\.outputs\./.exec(expression);
+  return match ? match[1] : expression;
+}
+
+// Zone 3 for an existing Arazzo: each step with its operation, its example and
+// whether it is reused or new, the values it takes from the earlier steps
+// (« orderId = ORD-104233 from createOrder »); a flagged step with why.
+export function completionSteps(label, workflow) {
+  return (workflow?.steps ?? []).map(step => {
+    if (step.flag) {
+      return {
+        position: step.position,
+        text: step.stepId,
+        flag: step.flag,
+        flagText: label(`ui.workflows.flag.${step.flag}`, step.detail)
+      };
+    }
+    return {
+      position: step.position,
+      text: step.stepId,
+      ...operation(step),
+      example: label('ui.workflows.step.example', step.stepId, step.example),
+      reuse: step.reuse,
+      reuseText: label(`ui.workflows.arazzo.${step.reuse}`),
+      values: step.values.map(value => label('ui.workflows.arazzo.value', value.parameter, value.value,
+        producer(value.expression))),
+      flag: ''
+    };
+  });
+}
+
+// What Foundry did not read of the document: « 1 workflow not read: past 20 ».
+export function completionUnread(label, completion) {
+  const count = completion?.examples?.unreadWorkflows ?? 0;
+  return count ? [label(`ui.workflows.unread.workflow.${count === 1 ? 'one' : 'many'}`, count)] : [];
 }
