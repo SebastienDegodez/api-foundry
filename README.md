@@ -26,7 +26,9 @@ verdict. Microcks importe les artefacts, simule les API et teste les implémenta
 
 ![Foundry ouvert depuis la navigation de Microcks v2 (thème Deep Ink) : audit des contrats Order API et Payment API, constats et carte de correction](docs/ui/screenshots/v2-audit-contracts-dark.png)
 
-<sub>Foundry intégré au shell Microcks v2, thème Deep Ink hérité de Microcks.</sub>
+<sub>Foundry intégré au shell Microcks v2, thème Deep Ink hérité de Microcks. Les captures `v2-` de cette page précèdent
+le mode intégré actuel : le sélecteur « Language » qu'elles montrent n'apparaît plus dans Microcks, la langue et les
+couleurs viennent de Microcks.</sub>
 
 ## Sommaire
 

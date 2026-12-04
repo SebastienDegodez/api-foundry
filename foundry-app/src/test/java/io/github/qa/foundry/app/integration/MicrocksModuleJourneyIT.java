@@ -171,11 +171,28 @@ class MicrocksModuleJourneyIT {
          assertThat(page.locator(".nav-pf-vertical")).containsText("APIs | Services");
          microcks.screenshot("foundry-module-french");
 
+         // Leaving Foundry removes its element, as the extension does when another
+         // entry opens; coming back mounts a new one: only that one answers the
+         // next change of language.
+         page.evaluate("document.querySelector('microcks-foundry').remove()");
+         assertThat(foundry).hasCount(0);
+         microcks.openFoundry(foundry());
+         assertThat(foundry.getByRole(AriaRole.HEADING,
+               new Locator.GetByRoleOptions().setName("En attente de votre décision"))).isVisible();
+         List<Request> labels = new CopyOnWriteArrayList<>();
+         page.onRequest(request -> {
+            if (request.url().endsWith("/api/messages")) {
+               labels.add(request);
+            }
+         });
+
          page.evaluate("document.documentElement.lang = 'en'");
          assertThat(
                foundry.getByRole(AriaRole.HEADING, new Locator.GetByRoleOptions().setName("Waiting for your decision")))
                .isVisible();
          assertThat(foundry).hasAttribute("lang", "en");
+         page.waitForTimeout(500);
+         assertEquals(1, labels.size(), "one element asks for the labels, not one per visit");
       }
    }
 

@@ -9,7 +9,7 @@
   // host page (host "microcks") it opens on the overview, sends the host's
   // session and follows the host's theme and language; standalone, its person
   // chooses the language and the colours (lib/preferences.js).
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { foundry, proposalPath } from './lib/foundry.js';
   import { labelOf } from './lib/labels.js';
   import { tally } from './lib/review.js';
@@ -17,7 +17,7 @@
   import { saveWithSession } from './lib/download.js';
   import { adoptTheme } from './lib/theme.js';
   import { LANGUAGE_KEY, THEME_KEY, PAPER, DEEP_INK, inherits, offersChoices, languageOf, themeOf, storageOf, recall,
-    keep } from './lib/preferences.js';
+    keep, watchLanguage, watchSystemColours, latestOnly } from './lib/preferences.js';
   import theme from './theme/foundry-theme.css?inline';
   import Overview from './screens/Overview.svelte';
   import Generate from './screens/Generate.svelte';
@@ -89,17 +89,21 @@
     paint(event.target.value);
   }
 
-  // Inside Microcks, a change of the page's language reaches the element.
-  function followHostLanguage() {
-    new MutationObserver(() => attempt(() => speak(chosenLanguage())))
-      .observe(page, { attributes: true, attributeFilter: ['lang'] });
-  }
+  // What the element watches outside itself, stopped when it is removed
+  // (each visit of Foundry in Microcks mounts a new element).
+  const stops = [];
+  onDestroy(() => stops.splice(0).forEach(stop => stop()));
+  const nextAnswer = latestOnly();
 
   // The host page learns the language too: standalone, index.html gives it
   // to the whole document.
   async function speak(wanted) {
+    const latest = nextAnswer();
     language = wanted;
     const body = await api.ask('/api/messages');
+    if (!latest()) {
+      return;
+    }
     labels = body.messages;
     language = body.language;
     host.setAttribute('lang', body.language);
@@ -201,9 +205,10 @@
   onMount(async () => {
     adoptTheme(host.ownerDocument, theme);
     paint(chosenColours());
-    systemDark?.addEventListener?.('change', () => paint(chosenColours()));
+    stops.push(watchSystemColours(systemDark, () => paint(chosenColours())));
     if (inherits(hostPage)) {
-      followHostLanguage();
+      // Inside Microcks, a change of the page's language reaches the element.
+      stops.push(watchLanguage(page, () => attempt(() => speak(chosenLanguage()))));
     }
     if (administration) {
       await attempt(() => speak(chosenLanguage()));

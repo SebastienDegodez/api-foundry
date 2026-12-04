@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEEP_INK, PAPER, keep, languageOf, offersChoices, recall, storageOf, themeOf } from './preferences.js';
+import { DEEP_INK, PAPER, keep, languageOf, latestOnly, offersChoices, recall, storageOf, themeOf, watchLanguage,
+  watchSystemColours } from './preferences.js';
 
 describe('the language and colours of the element (E5.6, §11 Langues)', () => {
   it('standalone, offers both choices; inside Microcks, none', () => {
@@ -46,5 +47,42 @@ describe('the language and colours of the element (E5.6, §11 Langues)', () => {
     expect(recall(undefined, 'foundry.theme')).toBeNull();
     expect(storageOf({ localStorage: storage })).toBe(storage);
     expect(storageOf({ get localStorage() { throw new Error('blocked'); } })).toBeUndefined();
+  });
+
+  it('watches the host page\'s language until stopped, so a closed element asks nothing more', () => {
+    const observers = [];
+    class Observer {
+      constructor(callback) { this.callback = callback; this.watching = false; observers.push(this); }
+      observe(target, options) { this.target = target; this.options = options; this.watching = true; }
+      disconnect() { this.watching = false; }
+    }
+    const page = {};
+    let changes = 0;
+    const stop = watchLanguage(page, () => changes++, Observer);
+    expect(observers[0].target).toBe(page);
+    expect(observers[0].options).toEqual({ attributes: true, attributeFilter: ['lang'] });
+    expect(observers[0].watching).toBe(true);
+    stop();
+    expect(observers[0].watching).toBe(false);
+  });
+
+  it('follows the system\'s colours until stopped, and does without matchMedia', () => {
+    const listeners = new Set();
+    const media = { addEventListener: (type, listener) => listeners.add(`${type}`) && listeners.add(listener),
+      removeEventListener: (type, listener) => listeners.delete(listener) };
+    const onChange = () => {};
+    const stop = watchSystemColours(media, onChange);
+    expect(listeners.has(onChange)).toBe(true);
+    stop();
+    expect(listeners.has(onChange)).toBe(false);
+    expect(() => watchSystemColours(undefined, onChange)()).not.toThrow();
+  });
+
+  it('keeps only the latest of overlapping answers', () => {
+    const turn = latestOnly();
+    const first = turn();
+    const second = turn();
+    expect(first()).toBe(false);
+    expect(second()).toBe(true);
   });
 });

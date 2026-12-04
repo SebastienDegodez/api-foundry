@@ -61,3 +61,31 @@ export function keep(storage, key, value) {
     // kept for this page only
   }
 }
+
+// Inside Microcks, each change of the page's language; the answer stops it
+// (the element is removed when the person leaves Foundry).
+export function watchLanguage(page, onChange, Observer = globalThis.MutationObserver) {
+  const observer = new Observer(onChange);
+  observer.observe(page, { attributes: true, attributeFilter: ['lang'] });
+  return () => observer.disconnect();
+}
+
+// Standalone, each switch of the system between light and dark; the answer
+// stops it.
+export function watchSystemColours(media, onChange) {
+  if (!media?.addEventListener) {
+    return () => {};
+  }
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+// Answers that may arrive out of order (labels asked twice in a row): each
+// call starts a turn and answers whether that turn is still the latest.
+export function latestOnly() {
+  let latest = 0;
+  return () => {
+    const turn = ++latest;
+    return () => turn === latest;
+  };
+}

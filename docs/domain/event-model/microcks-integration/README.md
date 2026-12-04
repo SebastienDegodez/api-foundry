@@ -29,7 +29,7 @@ What a host page gives the element, and what the element takes from it. Microcks
 | Address of Foundry | attribute `base` (`https://foundry.example.com`) | prefixes every call with it |
 | Host | attribute `host="microcks"`, as the mock-up writes the element | opens on the overview; reads Microcks' session |
 | Session (PRD H12) | property `session`: a function answering the person's access token (a promise of it is fine); without it and with `host="microcks"`, Microcks' keycloak-js instance `window.keycloak` | sends `Authorization: Bearer <token>` on every call, after `updateToken` when the host offers it; never redirects to a login page. Without either (stand-alone), the browser's own Foundry session cookie |
-| Theme (E5.6) | class `dark` on an ancestor (Microcks' `body.dark`) or `data-theme="deep-ink"` on `<html>` | adopts its theme sheet (`theme/foundry-theme.css`, inlined in the module, never a file of its own) into the host document: `--foundry-*` custom properties only, Paper by default, Deep Ink under either marker; its shadow styles read only these properties, so a switch repaints at once, without reload |
+| Theme (E5.6) | Microcks v2: `data-theme="dark"` or `data-theme="light"` on `<html>` (key `microcks-theme`); Microcks 1.x: class `dark` on `body` | adopts its theme sheet (`theme/foundry-theme.css`, inlined in the module, never a file of its own) into the host document: `--foundry-*` custom properties only, Paper by default, Deep Ink under `<html data-theme="dark">` (drawn on Microcks v2's own surfaces `--surface`, `--border`, `--text`…) or `.dark`; its shadow styles read only these properties, so a switch repaints at once, without reload |
 | Downloads | nothing | inside a host, a download link (archive) is fetched with the bearer token and saved from a Blob under the name of `Content-Disposition`: the person neither leaves the host nor signs in again |
 | Language (NFR-008, PO 2026-12-04) | its page's `<html lang>` (Microcks v2 has no language setting of its own: `<html lang="en">`) | speaks that language, else the browser's preferred one; follows a change of `<html lang>` without reload; sets `lang` on the element only; offers no language choice, and a choice made standalone is ignored |
 | Colour choice (E5.6, PO 2026-12-04) | its theme (above) | offers no colour choice; a choice made standalone is ignored |
@@ -85,11 +85,11 @@ Trigger: the person switches Microcks between light and dark.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Host event | class `dark` added to or removed from Microcks' `body` | — |
+| Trigger | Host event | Microcks v2's `<html data-theme>` switched between `light` and `dark` (Microcks 1.x: class `dark` on `body`) | — |
 | State change | — | none: CSS custom properties `--foundry-*` change by inheritance | — |
 | Outcome | Display | Paper or Deep Ink | `--foundry-page`, `--foundry-surface`, `--foundry-ink`, `--foundry-muted`, `--foundry-line`, `--foundry-primary`… |
 
-Rule: Deep Ink applies under `.dark` or `:root[data-theme="deep-ink"]`, Paper otherwise. The element defines no colour of its own outside these properties, and its fallbacks are the Paper values.
+Rule: inside Microcks, Deep Ink applies under Microcks v2's `<html data-theme="dark">` or Microcks 1.x's `body.dark`, Paper under `data-theme="light"` or no marker. Standalone, Foundry's own page sets `<html data-theme="deep-ink">` (or `paper`), never read from a host. The element defines no colour of its own outside these properties, and its fallbacks are the Paper values.
 
 Observed: the element's background and text colours are Deep Ink's less than 1 s after the switch, with no navigation.
 
