@@ -1,16 +1,13 @@
 package io.github.qa.foundry.infrastructure.ai;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import io.github.qa.foundry.application.design.port.AiAnswer;
 import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.port.AiQuestion;
 import io.github.qa.foundry.application.design.port.AskedField;
 import io.github.qa.foundry.application.design.port.EnabledEngine;
+import io.github.qa.foundry.application.design.port.EngineConnection;
 import io.github.qa.foundry.domain.shared.AiProvider;
+import io.github.qa.foundry.domain.shared.EnabledSpaces;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.File;
@@ -18,7 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -36,7 +32,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -63,23 +58,17 @@ import java.util.stream.Stream;
 public final class CopilotCliEngine implements AiEngine {
    static final AiProvider PROVIDER = new AiProvider("copilot-cli");
    static final int LONGEST_OUTPUT = 64 * 1024;
-   static final int LONGEST_PROMPT = 32 * 1024;
-   static final int LONGEST_NUMBER = 512;
+   static final int LONGEST_PROMPT = AiPrompt.LONGEST;
+   static final int LONGEST_NUMBER = AiAnswerText.LONGEST_NUMBER;
    static final int CONCURRENT_RUNS = 2;
    static final Set<String> PASSED_ENVIRONMENT = Set.of("PATH", "HOME", "COPILOT_GITHUB_TOKEN", "GH_TOKEN",
          "COPILOT_HOME", "COPILOT_GH_HOST", "GH_HOST", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy",
          "http_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS");
+   /** Where its token comes from, as the administrator reads it. */
+   static final String TOKEN = "COPILOT_GITHUB_TOKEN";
    private static final Duration WATCH = Duration.ofMillis(20);
    private static final Pattern MODEL = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}");
    private static final Logger LOG = Logger.getLogger(CopilotCliEngine.class.getName());
-   private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-         .setNodeFactory(JsonNodeFactory.withExactBigDecimals(true));
-   private static final String INSTRUCTIONS = """
-         You fill example values of an API contract for test mocks. Answer with one JSON object and nothing else: \
-         each key is the number of a field listed below, each value a realistic, fictitious JSON number, string or \
-         boolean that the field's schema accepts. Leave out a field you cannot fill. Never write a real person's \
-         data, a secret, a key or a password. The fields:
-         """;
 
    private final Optional<Path> command;
    private final Settings settings;
@@ -103,10 +92,19 @@ public final class CopilotCliEngine implements AiEngine {
     */
    public CopilotCliEngine(Path command, String model, Duration timeout, int concurrentRuns,
          Map<String, String> environment) {
+      this(command, model, timeout, concurrentRuns, environment, EnabledSpaces.every());
+   }
+
+   /**
+    * The same engine, serving only the team spaces the administrator enabled it
+    * for (E4.5).
+    */
+   public CopilotCliEngine(Path command, String model, Duration timeout, int concurrentRuns,
+         Map<String, String> environment, EnabledSpaces spaces) {
       this.environment = passed(environment);
       this.command = Optional.ofNullable(command).filter(path -> model != null && MODEL.matcher(model).matches())
             .flatMap(path -> executable(path, this.environment));
-      this.settings = new Settings(Optional.ofNullable(model).orElse(""), timeout);
+      this.settings = new Settings(Optional.ofNullable(model).orElse(""), timeout, spaces);
       int bounded = Math.max(1, concurrentRuns);
       this.runs = new Semaphore(bounded);
       this.readers = Executors.newFixedThreadPool(bounded, task -> {
@@ -118,7 +116,8 @@ public final class CopilotCliEngine implements AiEngine {
 
    @Override
    public List<EnabledEngine> enabled() {
-      return command.map(path -> List.of(new EnabledEngine(PROVIDER, settings.model()))).orElse(List.of());
+      return command.map(path -> List.of(new EnabledEngine(PROVIDER, settings.model(), settings.spaces(),
+            new EngineConnection(path.toString(), TOKEN)))).orElse(List.of());
    }
 
    @Override
@@ -143,8 +142,8 @@ public final class CopilotCliEngine implements AiEngine {
       }
       try {
          return folder.flatMap(empty -> output(executable, empty, prompt(question.fields())))
-               .flatMap(CopilotCliEngine::jsonObject)
-               .map(answer -> new AiAnswer(settings.model(), values(answer, question.fields().size())));
+               .flatMap(AiAnswerText::jsonObject)
+               .map(answer -> new AiAnswer(settings.model(), AiAnswerText.values(answer, question.fields().size())));
       } finally {
          folder.ifPresent(CopilotCliEngine::delete);
       }
@@ -152,15 +151,7 @@ public final class CopilotCliEngine implements AiEngine {
 
    /** The numbered gaps, as many as the prompt's bound holds. */
    static String prompt(List<AskedField> fields) {
-      StringBuilder prompt = new StringBuilder(INSTRUCTIONS);
-      IntStream.range(0, fields.size()).mapToObj(index -> line(index + 1, fields.get(index)))
-            .takeWhile(line -> prompt.length() + line.length() <= LONGEST_PROMPT).forEach(prompt::append);
-      return prompt.toString();
-   }
-
-   private static String line(int number, AskedField field) {
-      return number + ". " + field.operation() + " " + field.path() + " (" + field.name() + "): " + field.schema()
-            + "\n";
+      return AiPrompt.of(fields);
    }
 
    private Optional<String> output(Path executable, Path folder, String prompt) {
@@ -263,51 +254,6 @@ public final class CopilotCliEngine implements AiEngine {
       started.forEach(ProcessHandle::destroyForcibly);
    }
 
-   /** The first JSON object of the output, from its first { to its last }. */
-   private static Optional<JsonNode> jsonObject(String output) {
-      int start = output.indexOf('{');
-      int end = output.lastIndexOf('}');
-      if (start < 0 || end < start) {
-         return Optional.empty();
-      }
-      try {
-         return Optional.of(JSON.readTree(output.substring(start, end + 1))).filter(JsonNode::isObject);
-      } catch (JsonProcessingException | RuntimeException notJson) {
-         return Optional.empty();
-      }
-   }
-
-   /** One answer per gap, by its number: a number, a string or a boolean. */
-   private static List<Optional<String>> values(JsonNode answer, int gaps) {
-      return IntStream.rangeClosed(1, gaps).mapToObj(number -> answer.path(String.valueOf(number)))
-            .map(CopilotCliEngine::scalar).toList();
-   }
-
-   private static Optional<String> scalar(JsonNode value) {
-      if (!value.isNumber() && !value.isTextual() && !value.isBoolean()) {
-         return Optional.empty();
-      }
-      if (value.isBigDecimal()) {
-         return plain(value.decimalValue());
-      }
-      try {
-         return Optional.of(JSON.writeValueAsString(value));
-      } catch (JsonProcessingException unwritable) {
-         return Optional.empty();
-      }
-   }
-
-   /**
-    * The number as its digits, only when its scale and precision stay within
-    * {@value #LONGEST_NUMBER}: {@code 1e999999999} would otherwise be written as a
-    * billion digits.
-    */
-   private static Optional<String> plain(BigDecimal number) {
-      return Optional.of(number).filter(
-            bounded -> Math.abs((long) bounded.scale()) <= LONGEST_NUMBER && bounded.precision() <= LONGEST_NUMBER)
-            .map(BigDecimal::toPlainString);
-   }
-
    private static Optional<Path> emptyFolder() {
       try {
          return Optional.of(Files.createTempDirectory("foundry-copilot-"));
@@ -354,7 +300,9 @@ public final class CopilotCliEngine implements AiEngine {
       }
    }
 
-   /** The model it names and how long one run may take. */
-   private record Settings(String model, Duration timeout) {
+   /**
+    * The model it names, how long one run may take and the team spaces it serves.
+    */
+   private record Settings(String model, Duration timeout, EnabledSpaces spaces) {
    }
 }

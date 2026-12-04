@@ -38,24 +38,24 @@ import java.util.SequencedMap;
  * generators' 42.50 of the story's examples are prices the contract accepts;
  * only the missing example and maximum decide the outcome.
  */
-final class AiContracts {
-   static final OperationKey CREATE_PASTRY = new OperationKey("POST /pastry");
+public final class AiContracts {
+   public static final OperationKey CREATE_PASTRY = new OperationKey("POST /pastry");
 
    private AiContracts() {
    }
 
-   static OperationKey operation(String businessName) {
+   public static OperationKey operation(String businessName) {
       if (!"créer une pâtisserie".equals(businessName)) {
          throw new IllegalArgumentException("Opération inconnue des scénarios : " + businessName);
       }
       return CREATE_PASTRY;
    }
 
-   static ContractDocument document(RestContract contract) {
+   public static ContractDocument document(RestContract contract) {
       return new ContractDocument(contract.api().displayName() + ".yaml", "contrat " + contract.api().displayName());
    }
 
-   static RestContract pastryWithAPriceWithoutMaximum() {
+   public static RestContract pastryWithAPriceWithoutMaximum() {
       SequencedMap<String, SchemaSpec> fields = new LinkedHashMap<>();
       fields.put("name",
             new SchemaSpec(

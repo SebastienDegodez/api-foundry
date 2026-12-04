@@ -13,6 +13,10 @@ final class GapAnswers {
       this.values = answers.stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
    }
 
+   int count() {
+      return values.size();
+   }
+
    Optional<ExampleValue> of(FieldAddress address) {
       return Optional.ofNullable(values.get(address));
    }
