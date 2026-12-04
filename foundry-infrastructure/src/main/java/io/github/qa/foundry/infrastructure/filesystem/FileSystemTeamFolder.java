@@ -16,6 +16,7 @@ import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
+import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
@@ -69,6 +70,8 @@ public final class FileSystemTeamFolder
    private static final String FOUNDRY_FOLDER = ".foundry";
    private static final String CONFIGURATION_FILE = "config.yaml";
    private static final String DICTIONARIES_FOLDER = "dictionaries";
+   private static final String MEMORY_FOLDER = "memory";
+   private static final Set<String> MEMORY_EXTENSIONS = Set.of("yaml", "yml");
    /** The links the team declares (E3.4): not a value dictionary. */
    private static final String LINKS_FILE = "links.yaml";
    private static final Set<String> DICTIONARY_EXTENSIONS = Set.of("csv", "yaml", "yml");
@@ -260,6 +263,63 @@ public final class FileSystemTeamFolder
       Path folder = foundryFolder(teamSpaceId).resolve(DICTIONARIES_FOLDER);
       return dictionaries(teamSpaceId).stream()
             .map(name -> dictionary(name, readText(teamSpace, name, folder.resolve(name.value())))).toList();
+   }
+
+   /**
+    * The {@code .yaml} and {@code .yml} files of {@code .foundry/memory/}, in name
+    * order, read as YAML dictionaries (E4.2); one that cannot be, is not UTF-8
+    * text or whose real path leaves the team space's folder is refused with
+    * {@link MemoryFileNotReadable}.
+    */
+   @Override
+   public List<TeamDictionary> readMemory(TeamSpaceId teamSpaceId) {
+      Path teamSpace = directory.resolve(teamSpaceId.value());
+      Path folder = foundryFolder(teamSpaceId).resolve(MEMORY_FOLDER);
+      return memoryFiles(teamSpaceId).stream()
+            .map(name -> memory(name, readMemoryText(teamSpace, name, folder.resolve(name.value())))).toList();
+   }
+
+   /**
+    * The UTF-8 text of one of the team space's memory files; empty for any other
+    * name (§11 Isolation).
+    */
+   @Override
+   public Optional<String> memoryText(TeamSpaceId teamSpaceId, DictionaryName file) {
+      if (!memoryFiles(teamSpaceId).contains(file)) {
+         return Optional.empty();
+      }
+      return Optional.of(readMemoryText(directory.resolve(teamSpaceId.value()), file,
+            foundryFolder(teamSpaceId).resolve(MEMORY_FOLDER).resolve(file.value())));
+   }
+
+   private List<DictionaryName> memoryFiles(TeamSpaceId teamSpaceId) {
+      Path folder = foundryFolder(teamSpaceId).resolve(MEMORY_FOLDER);
+      if (!Files.isDirectory(folder)) {
+         return List.of();
+      }
+      try (Stream<Path> files = Files.list(folder)) {
+         return files.filter(Files::isRegularFile).map(file -> file.getFileName().toString())
+               .filter(name -> MEMORY_EXTENSIONS.contains(name.substring(name.lastIndexOf('.') + 1))).sorted()
+               .map(DictionaryName::new).toList();
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(unreadable);
+      }
+   }
+
+   private static TeamDictionary memory(DictionaryName name, String content) {
+      try {
+         return DictionaryFiles.yaml(name, YAML_FILES, content);
+      } catch (DictionaryNotReadable unreadable) {
+         throw new MemoryFileNotReadable(name);
+      }
+   }
+
+   private static String readMemoryText(Path teamSpace, DictionaryName name, Path file) {
+      try {
+         return readText(teamSpace, name, file);
+      } catch (DictionaryNotReadable unreadable) {
+         throw new MemoryFileNotReadable(name);
+      }
    }
 
    private static TeamDictionary dictionary(DictionaryName name, String content) {

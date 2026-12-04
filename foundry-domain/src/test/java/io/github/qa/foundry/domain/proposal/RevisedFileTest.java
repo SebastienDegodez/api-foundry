@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.proposal;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -40,4 +41,37 @@ class RevisedFileTest {
             new BlobId("ce013625030ba8dba906f756967f9e9ca394464a"))), commit.expected());
    }
 
+   // The no-secret check of E1.10 on every team folder change: the file and
+   // the pull request text
+   @Test
+   void aSecretInTheFileOrInThePullRequestTextBlocksTheChange() {
+      RevisedFile token = memory("customer.id:\n  - CUS-10001\n  - ghp_" + "a".repeat(36) + "\n");
+      RevisedFile clean = memory("customer.id:\n  - CUS-10001\n  - CUS-20931\n");
+      PullRequestText plain = new PullRequestText("Modifier .foundry/memory/customers.yaml", "Modifié dans Foundry");
+
+      DeliveryBlocked inFile = assertThrows(DeliveryBlocked.class, () -> token.requireNoSecret(plain));
+      assertThrows(DeliveryBlocked.class, () -> clean.requireNoSecret(
+            new PullRequestText("Modifier .foundry/memory/customers.yaml", "token AKIAABCDEFGHIJKLMNOP")));
+      assertEquals(List.of(DeliveryCheck.NO_SECRET), inFile.failed().stream().map(CheckResult::check).toList());
+      assertDoesNotThrow(() -> clean.requireNoSecret(plain));
+   }
+
+   // A credential under its key in a list, or in a flow list, is read beside
+   // its key, so it is blocked as on one line
+   @Test
+   void aCredentialListedUnderItsKeyIsBlocked() {
+      PullRequestText plain = new PullRequestText("Modifier .foundry/memory/customers.yaml", "Modifié dans Foundry");
+
+      assertThrows(DeliveryBlocked.class, () -> memory("user.pwd:\n  - hunter2\n").requireNoSecret(plain));
+      assertThrows(DeliveryBlocked.class,
+            () -> memory("# old\nuser.password: [hunter2, other]\n").requireNoSecret(plain));
+      assertThrows(DeliveryBlocked.class, () -> memory("authorization:\n- Bearer abc\n").requireNoSecret(plain));
+      assertDoesNotThrow(() -> memory("user.pwd:\n  - <password>\n").requireNoSecret(plain));
+      assertDoesNotThrow(() -> memory("customer.id: [CUS-1, CUS-2]\n").requireNoSecret(plain));
+   }
+
+   private static RevisedFile memory(String revised) {
+      return new RevisedFile(new DocumentPath(".foundry/memory/customers.yaml"),
+            new FileRevision("customer.id:\n  - CUS-10001\n", revised));
+   }
 }

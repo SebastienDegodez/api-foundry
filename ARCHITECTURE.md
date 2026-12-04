@@ -167,7 +167,10 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
 - **Decision journal (story #59).** Each team space's decisions are appended to `<team space>/decisions.jsonl` under
   `foundry.decisions.directory`, the only directory Foundry writes, under a file lock. The chart mounts
   `decisions.volume` there, writable and shared by every replica (a ReadWriteMany `PersistentVolumeClaim` whose file
-  system honours locks); with more than one replica the chart refuses to render without it. With one replica and no
+  system honours locks); with more than one replica the chart refuses to render without it. The team memory (E4.2) keeps
+  the values each team space learned while reviewing in `<team space>/memory.jsonl` (and its discards, never cut, in
+  `memory-discards.jsonl`) of the same directory, the same way;
+  they reach the team's repository only as a pull request onto `.foundry/memory/` a person opens. With one replica and no
   volume, an `emptyDir` keeps the journal only for the life of the pod.
 - **Probes.** `foundry-app` exposes SmallRye Health. Liveness (`/q/health/live`) and readiness (`/q/health/ready`)
   depend on Foundry alone: readiness checks only that a configured GitHub App key file is readable. Microcks

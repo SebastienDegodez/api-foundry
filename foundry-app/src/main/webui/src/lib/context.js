@@ -62,3 +62,13 @@ export function engineName(label, provider) {
   }
   return { 'copilot-cli': 'GitHub Copilot CLI' }[provider] ?? provider;
 }
+
+// Zone 4, « Memory » (E4.2): one row per value the team's memory proposes, keyed
+// by its field and value; « 3× », the times the team confirmed it.
+export function memoryKey(learned) {
+  return `${learned.field}\n${learned.value}`;
+}
+
+export function seenTimes(label, confirmations) {
+  return label('ui.context.memory.times', confirmations);
+}

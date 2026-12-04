@@ -64,7 +64,7 @@ Observed in `ProposalReview.Items[].Values`:
 
 Observed in `ProposalReview.Items[].Notes`: `NoRequiredField` for an object that requires nothing.
 
-Later ranks plug into the same chain: rank 2 [Gherkin scenarios](../gherkin-scenarios/README.md), rank 3 [team dictionaries](../team-dictionaries/README.md).
+Later ranks plug into the same chain: rank 2 [Gherkin scenarios](../gherkin-scenarios/README.md), rank 3 [team dictionaries](../team-dictionaries/README.md), rank 4 [team memory](../team-memory/README.md), rank 6 [AI gap filling](../ai-gap-filling/README.md).
 
 ## Traceability
 

@@ -54,7 +54,7 @@ Contexts follow language and invariants, not screens (§19).
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23 and #21: revision, file change against a repository base, automatic decision | T1 |
 | Traffic observation | `traffic` | Supporting | — | Decided by #34 ([traffic.md](../architecture/traffic.md)): exchange, span, body attribute, reception, retention, team token. Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): flow, service name, binding, unmatched traffic. Proposed: observed case | T2 |
 | Contract governance | `contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Decided by #26 ([contract correction](../domain/event-model/contract-correction/README.md)): contract correction, minimal patch (`ContractCorrector`, gateway `ContractEditor`). Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): primary and secondary source, designated in `.foundry/config.yaml` (no `DesignatePrimarySource` command: the file is the designation). Proposed: contract revision, team rule level, breaking change | T1 |
-| Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Proposed: memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
+| Team context | `teamcontext` | Supporting | — | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Decided by #89 ([team memory](../domain/event-model/team-memory/README.md)): memory, learned value, promotion by pull request. Proposed: team rule, skill, context snapshot | T1 (read-only snapshot) |
 | Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
 | Team spaces | `space` | Generic | `TeamSpace` | Team space, export token, retention (enabled AI providers are decided: instance settings, [AI provider administration](../domain/event-model/ai-provider-administration/README.md)) | T1 (minimal) |
 | Coverage | `coverage` | Generic | None: projections | Coverage by operation, by technique, by transition | T1 (CLI report), T5 (UI) |
@@ -159,7 +159,7 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
   - an automatic decision requires an explicit team rule and a score above the team threshold; it is journaled with its rule and reversible (E4.3, E1.13);
   - a breaking contract change carries a major-version suggestion (E1.14);
   - nothing is approved when a secret is detected (decided by story #21, P-I5).
-- **References by identity:** `TeamSpaceId`, `ManagedApiId`, `DivergenceId`, `MemoryCandidateId`.
+- **References by identity:** `TeamSpaceId`, `ManagedApiId`, `DivergenceId`.
 - **Size:** bounded to one examples file per API and version (§10). Split `ReviewItem` into its own aggregate only after concurrent review proves to conflict.
 
 ### `ManagedApi` — Contract governance
@@ -189,11 +189,7 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
   - a divergence is resolved only when the fixed contract revision is observed, not when a PR is opened.
 - Evidence is copied, not only referenced, so that traffic retention (H3) cannot erase it.
 
-### `MemoryCandidate` — Team context (T4)
-
-- **Root:** a learned value per `(TeamSpaceId, field key, value)`.
-- **Invariants:** only a confirmed value can be proposed for promotion; promotion goes through a `Proposal` of kind memory promotion (E4.2, E4.7); the value is promoted only once the repository revision containing it is read, not when the PR opens.
-- Its existence depends on H1. With "file only" memory, it disappears.
+Memory (E4.2, H1) is decided by #89: no `MemoryCandidate` aggregate; the learned values are a journal of Team context and a promotion is a team folder pull request ([team memory](../domain/event-model/team-memory/README.md)).
 
 ### Rejected aggregates
 
@@ -286,9 +282,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `LearnValue` | Engine | `MemoryCandidate` | Value learned (H1) | E4.2, E4.7 |
-| `ConfirmLearnedValue` | QA | `MemoryCandidate` | Value confirmed | E4.2 |
-| `ProposeMemoryPromotion` | QA, engine | `Proposal` | Promotion to `.foundry/memory/` by PR | E4.2, E4.7 |
+| `LearnValue` | Engine | — | Value observed in traffic proposed to a dictionary (decided for corrections by #89: [team memory](../domain/event-model/team-memory/README.md)) | E4.7 |
 
 ## Queries
 
@@ -318,7 +312,7 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | Team spaces | `TeamSpaceCreated`, `TrafficTokenIssued`, `TrafficTokenRevoked`, `AiProviderSelected`, `AiProviderEnabled`, `AiProviderDisabled` | Traffic, Test design |
 | Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `ObservedCasesConsolidated`, `ObservedValueCollected` | Test design, Divergences, Team context, Coverage |
 | Divergences (T2) | `DivergenceDetected`, `DivergenceEvidenceUpdated`, `DivergenceJudgedContractLate`, `DivergenceJudgedImplementationSuspect`, `DivergenceIgnored`, `DivergenceResolved` | Proposal, Coverage |
-| Team context (T4) | `ValueLearned`, `LearnedValueConfirmed`, `MemoryPromotionProposed` | Proposal |
+| Team context (T4) | `ValueLearned` from traffic (E4.7; `LearnedValueConfirmed` and `LearnedValueDiscarded` decided by #89, [team memory](../domain/event-model/team-memory/README.md)) | Proposal |
 
 **Transactions.** The application layer persists an aggregate and its journal entries through one atomic port (`UnitOfWork`), implemented transactionally in the infrastructure, without framework annotations in the application. In T1, events are dispatched synchronously after commit. A transactional outbox is added when processing becomes asynchronous (T2 traffic queue).
 
@@ -365,7 +359,7 @@ foundry-domain/         io.github.qa.foundry.domain
                           .design        .examples, .workflows, .catalog (AlgorithmCatalog)
                           .proposal      Proposal, ReviewItem, Decision, ApprovedSnapshot, AutoDecisionPolicy
                           .delivery      Delivery
-                          .teamcontext   TeamContextSnapshot, MemoryCandidate
+                          .teamcontext   TeamContextSnapshot
                           .space         TeamSpace
                           .traffic       Exchange, ObservedCase                                (T2)
                           .divergence    Divergence, DivergenceDetector                         (T2)
@@ -406,7 +400,6 @@ Only what a slice needs is built. T1 covers Test design (examples), Contract gov
 
 | ID | Question | PRD | Impact |
 | --- | --- | --- | --- |
-| DM-01 | Hybrid memory (database and PR promotion)? | H1, E4.2 | Decides whether `MemoryCandidate` exists |
 | DM-02 | Confidence score weights | H2, E4.6 | `ConfidencePolicy` must be versioned like an algorithm to keep automatic decisions reproducible |
 | DM-03 | Traffic retention | H3, §11 | Divergence evidence is copied for this reason |
 | DM-04 | One repository per team or per API? | H4, §10 | Granularity of `TeamContextSnapshot` and delivery targets |

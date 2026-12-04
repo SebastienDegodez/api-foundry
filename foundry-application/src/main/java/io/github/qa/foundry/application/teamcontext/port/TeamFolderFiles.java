@@ -29,4 +29,12 @@ public interface TeamFolderFiles {
     * {@code DictionaryNotReadable} when it cannot be.
     */
    TeamDictionary readDictionary(DictionaryName dictionary, String text);
+
+   /**
+    * The text of this file of {@code .foundry/memory/} (E4.2); empty when it is
+    * not one of the team space's memory files.
+    */
+   default Optional<String> memoryText(TeamSpaceId teamSpaceId, DictionaryName file) {
+      return Optional.empty();
+   }
 }

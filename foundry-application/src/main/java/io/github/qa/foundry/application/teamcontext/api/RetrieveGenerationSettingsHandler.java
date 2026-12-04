@@ -3,13 +3,16 @@ package io.github.qa.foundry.application.teamcontext.api;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
+import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * Handles {@link RetrieveGenerationSettings} from the team space's own folder:
  * its seed, refused with SeedMissing when it has none, its examples mode and
- * its language, the PR language until the space has one of its own, and its
- * dictionaries, read again on every call (E1.1).
+ * its language, the PR language until the space has one of its own, its
+ * dictionaries and its promoted memory files, read again on every call (E1.1,
+ * E4.2).
  */
 public final class RetrieveGenerationSettingsHandler {
    private final TeamFolder teamFolder;
@@ -34,9 +37,13 @@ public final class RetrieveGenerationSettingsHandler {
    private GenerationSettings settings(RetrieveGenerationSettings query, Seed seed) {
       TeamConfiguration configuration = teamFolder.configuration(query.teamSpaceId());
       return new GenerationSettings(seed, configuration.examples(), configuration.pullRequestLanguage().code(),
-            teamFolder.readDictionaries(query.teamSpaceId()).stream()
-                  .map(dictionary -> new DictionaryValues(dictionary.name().value(), dictionary.field(),
-                        dictionary.values()))
-                  .toList());
+            values(teamFolder.readDictionaries(query.teamSpaceId())),
+            values(teamFolder.readMemory(query.teamSpaceId())));
+   }
+
+   private static List<DictionaryValues> values(List<TeamDictionary> files) {
+      return files.stream()
+            .map(dictionary -> new DictionaryValues(dictionary.name().value(), dictionary.field(), dictionary.values()))
+            .toList();
    }
 }

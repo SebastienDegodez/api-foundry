@@ -35,6 +35,21 @@ public record RevisedFile(DocumentPath path, FileRevision revision) {
    }
 
    /**
+    * Refused with {@link DeliveryBlocked} when the revised file or this pull
+    * request text holds a secret: the no-secret check of E1.10 on every team
+    * folder change: the file, each list item beside its key, and the pull request
+    * text, where any secret fails.
+    */
+   public void requireNoSecret(PullRequestText description) {
+      CheckResults failed = new CheckResults(
+            List.of(new CheckResult(DeliveryCheck.NO_SECRET, ContentChecks.secretsInTeamFolder(files(), description))))
+            .failed();
+      if (!failed.isEmpty()) {
+         throw new DeliveryBlocked(failed);
+      }
+   }
+
+   /**
     * {@code foundry/<file-name stem>-<first eight hexadecimal digits of the
     * SHA-256 of the revised text>}: the same edit always names the same branch, so
     * it opens one pull request at most (E1.5).
