@@ -1,5 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.Optional;
+
 /**
  * One class of observed calls (E2.16): the example its first call gives, and
  * the tally of the calls it stands for and of how their fields varied.
@@ -22,7 +24,7 @@ public record ObservedCase(Example first, CaseTally tally) {
       return new ObservedCase(first, tally.counted(readings));
    }
 
-   boolean holdsMaskedValue() {
+   public boolean holdsMaskedValue() {
       return tally.variations().holdsMaskedValue();
    }
 
@@ -30,7 +32,7 @@ public record ObservedCase(Example first, CaseTally tally) {
     * The same class whose masked body values take the value the resolution gives
     * them, or are noted to complete (E2.15).
     */
-   ObservedCase unmasked(ValueResolution resolution) {
+   ObservedCase unmasked(Optional<ValueResolution> resolution) {
       return new ObservedCase(tally.variations().unmasked(first, resolution), tally);
    }
 }

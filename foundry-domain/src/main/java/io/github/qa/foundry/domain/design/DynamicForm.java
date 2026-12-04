@@ -12,8 +12,9 @@ import java.util.stream.IntStream;
 /**
  * The form of an observed text that may change at every call, and the Microcks
  * expression that serves a new one each time (E2.14): a date and time, a date,
- * a UUID, a nonce. Traffic is untrusted: only a JSON string of at most
- * {@value #LONGEST} characters has a form, told by its characters or by
+ * a UUID, a nonce, the latter only for a field whose schema lets any random
+ * text of its length through. Traffic is untrusted: only a JSON string of at
+ * most {@value #LONGEST} characters has a form, told by its characters or by
  * {@code java.time} parsing, whose failure only means « not this form »; no
  * pattern of a contract is run on it.
  */
@@ -26,7 +27,7 @@ enum DynamicForm {
       }
 
       @Override
-      Optional<ExampleValue> expressionFor(String first) {
+      Optional<ExampleValue> expressionFor(String first, SchemaSpec schema) {
          return Optional.of(ExampleValue.ofText("{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}"));
       }
    },
@@ -37,7 +38,7 @@ enum DynamicForm {
       }
 
       @Override
-      Optional<ExampleValue> expressionFor(String first) {
+      Optional<ExampleValue> expressionFor(String first, SchemaSpec schema) {
          return Optional.of(ExampleValue.ofText("{{ now(yyyy-MM-dd) }}"));
       }
    },
@@ -51,7 +52,7 @@ enum DynamicForm {
       }
 
       @Override
-      Optional<ExampleValue> expressionFor(String first) {
+      Optional<ExampleValue> expressionFor(String first, SchemaSpec schema) {
          return Optional.of(ExampleValue.ofText("{{ uuid() }}"));
       }
    },
@@ -66,8 +67,9 @@ enum DynamicForm {
       }
 
       @Override
-      Optional<ExampleValue> expressionFor(String first) {
-         return Optional.of(ExampleValue.ofText("{{ randomString(" + first.length() + ") }}"));
+      Optional<ExampleValue> expressionFor(String first, SchemaSpec schema) {
+         return Optional.of(first.length()).filter(length -> admitsAnyText(schema, length))
+               .map(length -> ExampleValue.ofText("{{ randomString(" + length + ") }}"));
       }
    },
    NONE {
@@ -77,7 +79,7 @@ enum DynamicForm {
       }
 
       @Override
-      Optional<ExampleValue> expressionFor(String first) {
+      Optional<ExampleValue> expressionFor(String first, SchemaSpec schema) {
          return Optional.empty();
       }
    };
@@ -96,19 +98,32 @@ enum DynamicForm {
       return this != NONE && of(value) == this;
    }
 
-   /** The Microcks expression of a field whose first value is that one. */
-   Optional<ExampleValue> expressionOf(ExampleValue first) {
-      return boundedText(first).flatMap(this::expressionFor);
+   /**
+    * The Microcks expression of a field of that schema whose first value is that
+    * one.
+    */
+   Optional<ExampleValue> expressionOf(ExampleValue first, SchemaSpec schema) {
+      return boundedText(first).flatMap(text -> expressionFor(text, schema));
    }
 
    abstract boolean recognises(String text);
 
-   abstract Optional<ExampleValue> expressionFor(String first);
+   abstract Optional<ExampleValue> expressionFor(String first, SchemaSpec schema);
 
    /** The text of a JSON string of at most {@value #LONGEST} characters. */
    private static Optional<String> boundedText(ExampleValue value) {
       return Optional.of(value).filter(json -> json.json().length() <= LONGEST + 2).filter(ExampleValue::isText)
             .map(ExampleValue::text).filter(text -> !text.isEmpty());
+   }
+
+   /**
+    * Whether any random text of that length fits the schema: one that declares no
+    * pattern, which is never run, no enumeration and no format, and whose length
+    * range admits it.
+    */
+   private static boolean admitsAnyText(SchemaSpec schema, int length) {
+      return schema.pattern().isEmpty() && !schema.enumeration().enumerates() && schema.format().isEmpty()
+            && schema.length().admits(length);
    }
 
    private static boolean isAsciiLetterOrDigit(int character) {

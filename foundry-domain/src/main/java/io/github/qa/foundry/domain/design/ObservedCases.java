@@ -1,9 +1,9 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.SequencedMap;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -42,17 +42,21 @@ public final class ObservedCases {
 
    /**
     * The same classes whose masked body values take the value the resolution of
-    * PRD §9 gives them, or are noted {@code MaskedValueToComplete} (E2.15); the
-    * resolution is asked for only when some class holds a masked value.
+    * PRD §9 gives them, or are noted {@code MaskedValueToComplete} when none does
+    * or there is none, the team space having no seed (E2.15).
     */
-   public ObservedCases unmasked(Supplier<ValueResolution> resolution) {
-      if (stream().noneMatch(ObservedCase::holdsMaskedValue)) {
+   public ObservedCases unmasked(Optional<ValueResolution> chain) {
+      if (!holdsMaskedValue()) {
          return this;
       }
-      ValueResolution chain = resolution.get();
       SequencedMap<CaseKey, ObservedCase> unmasked = new LinkedHashMap<>();
       cases.forEach((key, found) -> unmasked.put(key, found.unmasked(chain)));
       return new ObservedCases(unmasked, numbers);
+   }
+
+   /** Whether a body value of one of its classes arrived masked (E2.15). */
+   public boolean holdsMaskedValue() {
+      return stream().anyMatch(ObservedCase::holdsMaskedValue);
    }
 
    /** One candidate per class, first appeared first. */

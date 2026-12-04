@@ -58,3 +58,12 @@ Feature: Rendre les champs instables et masqués exploitables
     When Claire demande les exemples de Payments API 1.0 depuis le trafic
     Then dans l'exemple proposé de « POST /payments », « customer.name » vaut « Léa Durand » ou « Hugo Martin », d'origine « dictionary customer-names.csv »
     And aucun champ de l'exemple proposé de « POST /payments » n'est signalé à compléter
+
+  @AC-04 @edge-case
+  Scenario: S6_Claire reçoit la proposition sans graine, l'email reçu masqué gardé et signalé à compléter
+    Given payments-team n'a pas de graine
+    And payments-team a observé 40 créations « POST /payments » répondant 201, dont le corps envoie « customer.email » « *** », « customer.name » « Léa Durand » et « iban » « FR76 3000 6000 0112 3456 7890 189 »
+    When Claire demande les exemples de Payments API 1.0 depuis le trafic
+    Then dans l'exemple proposé de « POST /payments », 1 champ est signalé à compléter : « request.body.customer.email »
+    And dans l'exemple proposé de « POST /payments », « customer.email » garde la valeur reçue « *** »
+    And la proposition indique qu'il manque une graine pour remplacer les valeurs masquées

@@ -27,7 +27,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  * and which masked values are replaced or noted to complete (E2.15). The
  * acceptance scenarios decide the rule on a {@code createdAt}, a
  * {@code requestId}, an email, an IBAN and a name; this sweep covers the forms,
- * the bounds on untrusted values and the fields that keep what was observed.
+ * the bounds on untrusted values, the fields that keep what was observed, an
+ * echo of the request at any name and depth, an observed template and a team
+ * space without seed.
  */
 class UnstableAndMaskedFieldsTest {
    private static final MediaType JSON = new MediaType("application/json");
@@ -109,6 +111,54 @@ class UnstableAndMaskedFieldsTest {
    }
 
    @Test
+   void aResponseFieldRepeatingAPathParameterOfAnotherNameKeepsItsValue() {
+      Example candidate = candidate(order(UUID_1, "{\"id\":\"" + UUID_1 + "\"}"),
+            order(UUID_2, "{\"id\":\"" + UUID_2 + "\"}"));
+
+      assertEquals(Optional.of(new ExampleValue("\"" + UUID_1 + "\"")), member(responseBody(candidate), "id"));
+      assertEquals(List.of(), candidate.values().values());
+   }
+
+   @Test
+   void aNestedResponseFieldRepeatingThePathParameterKeepsItsValue() {
+      Example candidate = candidate(read(UUID_1, "{\"payment\":{\"id\":\"" + UUID_1 + "\"}}"),
+            read(UUID_2, "{\"payment\":{\"id\":\"" + UUID_2 + "\"}}"));
+
+      assertEquals("{\"payment\":{\"id\":\"" + UUID_1 + "\"}}", responseBody(candidate).json().replace(" ", ""));
+      assertEquals(List.of(), candidate.values().values());
+   }
+
+   @Test
+   void anObservedTextHoldingATemplateIsKeptAndNotedSoThatNoOneTakesItForAnExpression() {
+      Example candidate = candidate(read("P-1", "{\"note\":\"Hello {{ request.body }}\"}"));
+
+      assertEquals(Optional.of(new ExampleValue("\"Hello {{ request.body }}\"")),
+            member(responseBody(candidate), "note"));
+      assertEquals(List.of(new ValueNote(new ValuePath("response.body.note"), "ObservedTemplate")),
+            candidate.values().notes());
+      assertEquals(List.of(), candidate(read("P-1", "{\"note\":\"Hello { request.body }\"}")).values().notes());
+   }
+
+   @ParameterizedTest(name = "a nonce in {0} stays as observed")
+   @ValueSource(strings = {"code", "digest", "ref", "slot"})
+   void aNonceStaysAsObservedWhenItsSchemaDeclaresAPatternAFormatAnEnumerationOrALengthItMayMiss(String field) {
+      Example candidate = candidate(read("P-1", "{\"" + field + "\":\"kDJV4s1VsqNfR7YKvn5e1rko\"}"),
+            read("P-1", "{\"" + field + "\":\"dE29vaAx5sQWXHLbsgipKn44\"}"));
+
+      assertEquals(Optional.of(new ExampleValue("\"kDJV4s1VsqNfR7YKvn5e1rko\"")),
+            member(responseBody(candidate), field));
+   }
+
+   @Test
+   void aNonceWithinItsDeclaredLengthsBecomesARandomString() {
+      Example candidate = candidate(read("P-1", "{\"label\":\"kDJV4s1VsqNfR7YKvn5e1rko\"}"),
+            read("P-1", "{\"label\":\"dE29vaAx5sQWXHLbsgipKn44\"}"));
+
+      assertEquals(Optional.of(new ExampleValue("\"{{ randomString(24) }}\"")),
+            member(responseBody(candidate), "label"));
+   }
+
+   @Test
    void aRequestFieldThatChangesAtEveryCallKeepsItsValueAndAResponseFieldRepeatingItToo() {
       Example candidate = candidate(
             pay("{\"nonce\":\"" + UUID_1 + "\",\"email\":\"lea@example.com\"}", "{\"nonce\":\"" + UUID_1 + "\"}"),
@@ -121,14 +171,14 @@ class UnstableAndMaskedFieldsTest {
    }
 
    @ParameterizedTest(name = "{0} is masked")
-   @ValueSource(strings = {"***", "****************", "XXXX", "xxx", "###", "•••", "*x#", "REDACTED", "redacted",
+   @ValueSource(strings = {"***", "****************", "XXXX", "xxxx", "###", "•••", "*x#", "REDACTED", "redacted",
          "[REDACTED]", "<masked>", "(hidden)", "{removed}", "Filtered"})
    void aValueMadeOfMaskCharactersOrARedactionWordIsMasked(String text) {
       assertTrue(MaskedText.masks(ExampleValue.ofText(text)));
    }
 
    @ParameterizedTest(name = "{0} is not masked")
-   @ValueSource(strings = {"", "**", "Léa", "x", "redacted-value", "**a"})
+   @ValueSource(strings = {"", "**", "Léa", "x", "XXX", "xxx", "redacted-value", "**a"})
    void anyOtherValueIsNotMasked(String text) {
       assertFalse(MaskedText.masks(ExampleValue.ofText(text)));
    }
@@ -159,13 +209,32 @@ class UnstableAndMaskedFieldsTest {
    }
 
    @Test
+   void withoutResolutionEveryMaskedBodyFieldIsKeptAndNotedToComplete() {
+      ObservedCases cases = new ObservedCalls(List.of(pay("{\"email\":\"***\",\"name\":\"Léa\",\"quantity\":1}", "{}")))
+            .casesFor(PAYMENTS);
+
+      Example candidate = cases.unmasked(Optional.empty()).candidates().stream().findFirst().orElseThrow();
+
+      assertTrue(cases.holdsMaskedValue());
+      assertEquals(Optional.of(new ExampleValue("\"***\"")), member(candidate.request().body().orElseThrow(), "email"));
+      assertEquals(List.of(new ValueNote(new ValuePath("request.body.email"), "MaskedValueToComplete")),
+            candidate.values().notes());
+   }
+
+   @Test
+   void aValueItsSchemaEnumeratesIsNotMasked() {
+      ObservedCases cases = new ObservedCalls(List.of(pay("{\"grade\":\"***\"}", "{}"))).casesFor(PAYMENTS);
+
+      assertFalse(cases.holdsMaskedValue());
+   }
+
+   @Test
    void aMaskedParameterKeepsItsValueAndAsksNoResolution() {
       ObservedCases cases = new ObservedCalls(List.of(read("P-1", "token=***", "{\"stamp\":\"" + UUID_1 + "\"}")))
             .casesFor(PAYMENTS);
 
-      assertSame(cases, cases.unmasked(() -> {
-         throw new AssertionError("no masked body value: no resolution");
-      }));
+      assertFalse(cases.holdsMaskedValue());
+      assertSame(cases, cases.unmasked(Optional.of(RESOLUTION)));
       SequencedMap<String, ExampleValue> parameters = new LinkedHashMap<>();
       cases.candidates().stream().findFirst().orElseThrow().request().parameters().forEach(parameters::put);
       assertEquals(new ExampleValue("\"***\""), parameters.get("token"));
@@ -183,7 +252,7 @@ class UnstableAndMaskedFieldsTest {
    }
 
    private static Example unmasked(ObservedCall call) {
-      return new ObservedCalls(List.of(call)).casesFor(PAYMENTS).unmasked(() -> RESOLUTION).candidates().stream()
+      return new ObservedCalls(List.of(call)).casesFor(PAYMENTS).unmasked(Optional.of(RESOLUTION)).candidates().stream()
             .findFirst().orElseThrow();
    }
 
@@ -202,6 +271,12 @@ class UnstableAndMaskedFieldsTest {
    private static ObservedCall read(String id, String query, String body) {
       return new ObservedCall(
             new ObservedRequest(new CallTarget("GET", "/payments/" + id), new ObservedInput(query, Optional.empty())),
+            new ObservedResponse("200", Optional.of(new ObservedBody(body, JSON))));
+   }
+
+   private static ObservedCall order(String id, String body) {
+      return new ObservedCall(
+            new ObservedRequest(new CallTarget("GET", "/orders/" + id), new ObservedInput("", Optional.empty())),
             new ObservedResponse("200", Optional.of(new ObservedBody(body, JSON))));
    }
 
@@ -224,6 +299,24 @@ class UnstableAndMaskedFieldsTest {
       payment.put("stamp", text);
       payment.put("note", text);
       payment.put("amount", scalar(SchemaType.of("number"), NumericRange.none()));
+      payment.put("code", constrained(SchemaType.of("string"), DeclaredValues.none(),
+            new SchemaConstraints(NumericRange.none(), LengthRange.none(), Optional.of("^[A-Za-z0-9]{24}$"))));
+      payment.put("digest", scalar(new SchemaType("string", "byte"), NumericRange.none()));
+      payment.put("ref",
+            constrained(SchemaType.of("string"), DeclaredValues.none(), new SchemaConstraints(NumericRange.none(),
+                  new LengthRange(Optional.empty(), Optional.of(20)), Optional.empty())));
+      payment.put("slot",
+            constrained(SchemaType.of("string"),
+                  new DeclaredValues(Optional.empty(),
+                        new EnumeratedValues(List.of(ExampleValue.ofText("kDJV4s1VsqNfR7YKvn5e1rko"),
+                              ExampleValue.ofText("dE29vaAx5sQWXHLbsgipKn44")))),
+                  SchemaConstraints.none()));
+      payment.put("label",
+            constrained(SchemaType.of("string"), DeclaredValues.none(), new SchemaConstraints(NumericRange.none(),
+                  new LengthRange(Optional.of(8), Optional.of(64)), Optional.empty())));
+      SequencedMap<String, SchemaSpec> nested = new LinkedHashMap<>();
+      nested.put("id", text);
+      payment.put("payment", object(nested));
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
       parameters.put("id", text);
       parameters.put("token", text);
@@ -236,14 +329,26 @@ class UnstableAndMaskedFieldsTest {
                   Optional.of(new NumericBound(BigDecimal.TEN, false)))));
       SequencedMap<String, SchemaSpec> paid = new LinkedHashMap<>();
       paid.put("nonce", text);
+      order.put("grade",
+            constrained(SchemaType.of("string"),
+                  new DeclaredValues(Optional.empty(),
+                        new EnumeratedValues(List.of(ExampleValue.ofText("***"), ExampleValue.ofText("A")))),
+                  SchemaConstraints.none()));
+      SequencedMap<String, SchemaSpec> orderId = new LinkedHashMap<>();
+      orderId.put("orderId", text);
+      SequencedMap<String, SchemaSpec> found = new LinkedHashMap<>();
+      found.put("id", text);
+      ContractOperation readOrder = new ContractOperation(new OperationKey("GET /orders/{orderId}"),
+            new OperationSpec(new RequestSpec(new ParameterSpecs(orderId), Optional.empty()),
+                  new ResponseSpecs(List.of(json("200", object(found))))));
       ContractOperation read = new ContractOperation(new OperationKey("GET /payments/{id}"),
             new OperationSpec(new RequestSpec(new ParameterSpecs(parameters), Optional.empty()),
                   new ResponseSpecs(List.of(json("200", object(payment))))));
       ContractOperation pay = new ContractOperation(new OperationKey("POST /payments"),
             new OperationSpec(new RequestSpec(ParameterSpecs.none(), Optional.of(object(order))),
                   new ResponseSpecs(List.of(json("201", object(paid))))));
-      return new RestContract(ApiIdentity.of("Payments API", "1.0"),
-            new ContractPaths(new ContractOperations(List.of(read, pay)), new UnresolvedReferences(List.of())));
+      return new RestContract(ApiIdentity.of("Payments API", "1.0"), new ContractPaths(
+            new ContractOperations(List.of(read, pay, readOrder)), new UnresolvedReferences(List.of())));
    }
 
    private static ResponseSpec json(String status, SchemaSpec schema) {
@@ -254,6 +359,10 @@ class UnstableAndMaskedFieldsTest {
    private static SchemaSpec scalar(SchemaType type, NumericRange range) {
       return new SchemaSpec(DeclaredValues.none(), new SchemaStructure(type, SchemaMembers.none()),
             new SchemaConstraints(range, Optional.empty()));
+   }
+
+   private static SchemaSpec constrained(SchemaType type, DeclaredValues declared, SchemaConstraints constraints) {
+      return new SchemaSpec(declared, new SchemaStructure(type, SchemaMembers.none()), constraints);
    }
 
    private static SchemaSpec object(SequencedMap<String, SchemaSpec> properties) {

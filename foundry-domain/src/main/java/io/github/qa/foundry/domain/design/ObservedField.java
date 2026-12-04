@@ -46,6 +46,11 @@ record ObservedField(CallSide side, RequestField field) {
       return side == CallSide.RESPONSE;
    }
 
+   /** The schema the contract declares for it. */
+   SchemaSpec schema() {
+      return field.schema();
+   }
+
    /** Whether it is a property of a body, request or response (E2.15). */
    boolean isInBody() {
       return field.isInBody();

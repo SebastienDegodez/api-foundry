@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,11 @@ import org.junit.jupiter.api.Test;
 @QuarkusTestResource(value = UnstableFieldsSources.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "claire", roles = "payments-team")
 class UnstableAndMaskedFieldsMicrocksIT {
+   /**
+    * The line of payments-team's iban-fr.csv its seed 4211 draws for payer.iban.
+    */
+   private static final String DICTIONARY_IBAN = "FR76 3000 6000 0107 1007 5678 907";
+
    @Inject
    OtlpReceiver receiver;
 
@@ -53,11 +59,10 @@ class UnstableAndMaskedFieldsMicrocksIT {
    // signalé
    @Test
    void AC01_AC02_AC03_AC04_microcksServesTheExpressionsAndTheSyntheticValuesFoundryWrites() throws Exception {
-      List<ServerCall> reads = IntStream.range(0, 5)
-            .mapToObj(call -> new ServerCall("GET", "/payments/P-1", 200,
-                  "{\"id\":\"P-1\",\"status\":\"PAID\",\"createdAt\":\"2026-12-04T09:30:0" + call + "Z\","
-                        + "\"requestId\":\"" + UUID.randomUUID() + "\","
-                        + "\"payer\":{\"email\":\"***\",\"iban\":\"REDACTED\",\"holder\":\"***\"}}"))
+      List<ServerCall> reads = IntStream.range(0, 5).mapToObj(call -> new ServerCall("GET", "/payments/P-1", 200,
+            "{\"id\":\"P-1\",\"status\":\"PAID\",\"createdAt\":\"2026-12-04T09:30:0" + call + "Z\","
+                  + "\"requestId\":\"" + UUID.randomUUID() + "\","
+                  + "\"payer\":{\"email\":\"***\",\"iban\":\"REDACTED\",\"holder\":\"***\",\"memo\":\"{{ request.body }}\"}}"))
             .toList();
       assertEquals(200,
             OtlpExports.export(receiver.port(), OtlpExports.PAYMENTS_TOKEN, OtlpExports.export(reads, 0)).statusCode());
@@ -75,8 +80,9 @@ class UnstableAndMaskedFieldsMicrocksIT {
       String examplesFile = proposal.getString("files[0].content");
       assertTrue(examplesFile.contains("{{ uuid() }}"), examplesFile);
       assertTrue(examplesFile.contains("{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}"), examplesFile);
-      assertEquals(List.of("response.body.payer.holder MaskedValueToComplete"),
-            proposal.<String>getList("items[0].notes.collect { it.path + ' ' + it.reason }"));
+      assertEquals(
+            Set.of("response.body.payer.holder MaskedValueToComplete", "response.body.payer.memo ObservedTemplate"),
+            Set.copyOf(proposal.<String>getList("items[0].notes.collect { it.path + ' ' + it.reason }")));
       assertFalse(examplesFile.contains("REDACTED"), examplesFile);
 
       SharedMicrocks microcks = imported(proposal.getString("files[0].path"), examplesFile);
@@ -88,7 +94,7 @@ class UnstableAndMaskedFieldsMicrocksIT {
       assertDoesNotThrow(() -> UUID.fromString(first.getString("requestId")));
       assertNotEquals(first.getString("requestId"), second.getString("requestId"));
       assertTrue(first.getString("payer.email").endsWith("@example.com"), first.prettify());
-      assertTrue(first.getString("payer.iban").startsWith("FR76"), first.prettify());
+      assertEquals(DICTIONARY_IBAN, first.getString("payer.iban"), first.prettify());
       assertEquals("***", first.getString("payer.holder"));
    }
 

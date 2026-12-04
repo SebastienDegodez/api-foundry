@@ -33,6 +33,7 @@ import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.Example;
 import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.proposal.ItemNote;
+import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -86,6 +87,11 @@ public class UnstableAndMaskedFieldsSteps {
    @Given("payments-team a la graine {int}")
    public void paymentsTeamHasTheSeed(int seed) {
       teamFolder.configure(PAYMENTS_TEAM, String.valueOf(seed));
+   }
+
+   @Given("payments-team n'a pas de graine")
+   public void paymentsTeamHasNoSeed() {
+      teamFolder.configureWithoutSeed(PAYMENTS_TEAM);
    }
 
    @Given("^Payments API 1.0, commune, dont « GET /payments/\\{id} » répond 200 un paiement .*$")
@@ -182,6 +188,11 @@ public class UnstableAndMaskedFieldsSteps {
       String value = requestMember(operation, field);
       assertTrue(List.of(first, second).contains(value), value);
       assertEquals(origin, origin(item(operation), "request.body." + field));
+   }
+
+   @Then("la proposition indique qu'il manque une graine pour remplacer les valeurs masquées")
+   public void theProposalTellsASeedIsMissing() {
+      assertEquals(List.of("MaskedValuesWithoutSeed"), proposal.notes().stream().map(ProposalNote::reason).toList());
    }
 
    private ProposalReview.Item item(String operation) {

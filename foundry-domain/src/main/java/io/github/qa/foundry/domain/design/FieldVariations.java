@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 /**
@@ -30,13 +31,18 @@ final class FieldVariations {
 
    /**
     * The candidate with each response field that changed at every call within one
-    * form written as its Microcks expression, unless it repeats what the
-    * candidate's request sent (E2.14).
+    * form written as its Microcks expression, unless its value is one the
+    * candidate's request sent, in a parameter or a body field at any depth
+    * (E2.14); each body field whose observed text holds {@code {{} noted
+    * {@code ObservedTemplate}, kept as observed, so that a reviewer tells it from
+    * an expression Foundry wrote.
     */
    Example stabilized(Example candidate) {
-      return variations.stream().filter(this::changesOnItsOwn).reduce(candidate,
+      Example stable = variations.stream().filter(this::changesOnItsOwn).reduce(candidate,
             (example, variation) -> variation.field().rewritten(example, variation.expression().orElseThrow()),
             (kept, unused) -> kept);
+      return variations.stream().filter(FieldVariation::holdsTemplate).reduce(stable,
+            (example, variation) -> variation.templateNoted(example), (kept, unused) -> kept);
    }
 
    /** Whether one of its body fields arrived masked (E2.15). */
@@ -46,16 +52,16 @@ final class FieldVariations {
 
    /**
     * The candidate with each masked body field set to the value the resolution of
-    * PRD §9 gives it, or noted {@code MaskedValueToComplete} when none does
-    * (E2.15).
+    * PRD §9 gives it, or noted {@code MaskedValueToComplete} when none does, or
+    * when there is no resolution, the team space having no seed (E2.15).
     */
-   Example unmasked(Example candidate, ValueResolution resolution) {
+   Example unmasked(Example candidate, Optional<ValueResolution> resolution) {
       return variations.stream().filter(FieldVariation::isMasked).reduce(candidate,
             (example, variation) -> variation.unmasked(example, resolution), (kept, unused) -> kept);
    }
 
    private boolean changesOnItsOwn(FieldVariation variation) {
-      return variation.expression().isPresent() && variation.path().requestCounterparts().stream()
-            .noneMatch(request -> variations.stream().anyMatch(other -> other.holds(request, variation.first())));
+      return variation.expression().isPresent()
+            && variations.stream().noneMatch(other -> other.isInRequest() && other.first().equals(variation.first()));
    }
 }

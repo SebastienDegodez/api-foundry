@@ -49,3 +49,5 @@ components:
               type: string
             holder:
               type: string
+            memo:
+              type: string

@@ -20,29 +20,46 @@ record FieldVariation(ObservedField field, ObservedSeries series) {
     * one form, none for any other field (E2.14).
     */
    Optional<ResolvedValue> expression() {
-      return Optional.of(field).filter(ObservedField::isInResponse).flatMap(response -> series.expression())
+      return Optional.of(field).filter(ObservedField::isInResponse)
+            .flatMap(response -> series.expression(response.schema()))
             .map(expression -> new ResolvedValue(expression, ValueOrigin.microcksExpression()));
    }
 
-   /** Whether it is a body field whose first value the sender masked (E2.15). */
+   /**
+    * Whether it is a body field whose first value the sender masked, a value its
+    * schema does not enumerate (E2.15).
+    */
    boolean isMasked() {
-      return field.isInBody() && series.isMasked();
+      return field.isInBody() && series.isMasked() && !field.schema().enumeration().contains(first());
+   }
+
+   /** Whether it is a field of the request, a parameter or a body field. */
+   boolean isInRequest() {
+      return !field.isInResponse();
+   }
+
+   /**
+    * Whether it is a body field whose observed text holds {@code {{}, which
+    * Microcks would read as a template of its own.
+    */
+   boolean holdsTemplate() {
+      return field.isInBody() && series.holdsTemplate();
+   }
+
+   /** The candidate with this field noted {@code ObservedTemplate}. */
+   Example templateNoted(Example candidate) {
+      return candidate.noted(new ValueNote(path(), ValueNote.OBSERVED_TEMPLATE));
    }
 
    /**
     * The candidate with this masked field set to the value the resolution of PRD
     * §9 gives it, or kept as received and noted {@code MaskedValueToComplete} when
-    * no rank gives one: nothing is invented (E2.15).
+    * no rank gives one or there is no resolution: nothing is invented (E2.15).
     */
-   Example unmasked(Example candidate, ValueResolution resolution) {
-      return resolution.resolve(field.valueField(candidate.operation()))
+   Example unmasked(Example candidate, Optional<ValueResolution> resolution) {
+      return resolution.flatMap(chain -> chain.resolve(field.valueField(candidate.operation())))
             .map(resolved -> field.rewritten(candidate, resolved))
             .orElseGet(() -> candidate.noted(new ValueNote(path(), ValueNote.MASKED_VALUE_TO_COMPLETE)));
-   }
-
-   /** Whether it sits at that path with that first value. */
-   boolean holds(ValuePath path, ExampleValue value) {
-      return field.path().equals(path) && series.first().equals(value);
    }
 
    ValuePath path() {
