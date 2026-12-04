@@ -1,0 +1,88 @@
+# Unstable and masked fields
+
+A candidate example taken from traffic is the first call of its class ([Traffic deduplication](../traffic-deduplication/README.md)). Replayed as it is, it freezes what changed at every call (a `createdAt`, a `requestId`) and serves what the sender masked (`***`, `REDACTED`), which nobody can read nor use. A field that changes at every call of a class becomes a Microcks dynamic expression, which Microcks evaluates each time it serves the example: Foundry writes the expression, Microcks serves the value (E2.14, principle 7). A value the sender masked is replaced by a synthetic value of the same format, resolved by the chain of PRD §9 (E2.15); a masked value no rank resolves is flagged to complete, never invented. Masking stays the sender's responsibility: Foundry only replaces what arrives masked (E2.2). Nothing reaches a repository or Microcks without a review (principle 1).
+
+Contexts: [Test design](../design.md) (what changes and what is masked, the expressions and the replacements), [Proposal and decision](../proposal.md) (the review item carries the values with their origin and the note to complete). Tactical design: [design.md](../../../architecture/design.md) § Candidates from traffic, [proposal.md](../../../architecture/proposal.md). PRD: E2.14, E2.15, E2.2, §9, §8 `generators.format`, §19 (Review, zones 4 and 5). It extends the slices « Group the calls of an operation by class » and « Review the classes » of [Traffic deduplication](../traffic-deduplication/README.md), whose classes, numbering and bounds stay as they are.
+
+```mermaid
+timeline
+  title Unstable and masked fields
+  section Command
+    ProposeTrafficExamples : « Open candidates », one API
+  section Event
+    ProposalSubmitted : each candidate with its expressions, its synthetic values and their origins
+  section Read Model
+    TrafficCandidateList : unstable response fields as Microcks expressions
+    ProposalReview : zone 4 the example as Microcks serves it, zone 5 each value's origin and what to complete
+```
+
+## Render the unstable fields of a class as Microcks expressions
+
+Trigger: the person opens the Sources screen (zone 3), or opens the candidates of an API.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ListTrafficCandidates` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` | as in [Traffic reception](../traffic-reception/README.md) |
+| Outcome | Read Model | `TrafficCandidateList` | per class its candidate `Example`, each unstable response field written as a Microcks expression, its value traced `Origin` = `microcks expression` |
+
+Rules (E2.14):
+
+- A field is read on the calls of one class only: the class keeps the value its first call gave each scalar field the contract declares for the operation and the status ([Traffic deduplication](../traffic-deduplication/README.md)), and whether the next calls of the class gave the same.
+- A response body field is unstable when two calls of its class gave it different values and every value it took has the same form, one of:
+
+  | Form | Observed | Microcks expression written |
+  | --- | --- | --- |
+  | a date and time (ISO 8601, `T`, an offset or `Z`) | `2026-12-04T09:30:00Z` | `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}` |
+  | a date | `2026-12-04` | `{{ now(yyyy-MM-dd) }}` |
+  | a UUID | `3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23` | `{{ uuid() }}` |
+  | a nonce: 16 to 128 letters, digits, `-`, `_`, `+`, `/` or `=`, with at least one letter and one digit | `kDJV4s1VsqNfR7YKvn5e1rko` | `{{ randomString(24) }}`, the length of the first value |
+
+- A field equal on every call of its class keeps its observed value (`status` `PAID` on 40 calls stays `PAID`), a date or a UUID included: only a change makes a field unstable.
+- A field that changes without a form of the table (`name` `Millefeuille` then `Eclair`, two values of one class), or whose values take two forms, keeps the value of the first call: Foundry never invents a value for it.
+- A response field that repeats what the request of its candidate sent (the request body field of the same path, else, for a property of the response body itself, the request parameter of that name, as [Value resolution](../value-resolution/README.md) pairs them) keeps that value even when it changes: `GET /payments/{id}` answering the `id` it was asked stays consistent with the path Microcks dispatches on.
+- Only response body fields become expressions: a request parameter or body field keeps its observed value, since Microcks matches requests on them (PRD §5).
+- The expression is traced: `Origin` = `microcks expression`, kind `expression` in the review.
+- Bounded on untrusted traffic (§11 Données): one comparison per declared field per call, against the value the class keeps; a form is told from at most 128 characters of a JSON string, by its characters or by `java.time` parsing whose failure only means « not this form »; no `pattern` of a contract is run on an observed value.
+
+Observed: in `TrafficCandidateList`, the candidate of 40 reads of `GET /payments/P-1` holds `createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `requestId` = `{{ uuid() }}`, `status` = `PAID`, `id` = `P-1`.
+
+## Replace the masked values of a candidate
+
+Trigger: the person clicks « Open candidates » on one API (Sources, zone 3).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProposeTrafficExamples` (`application.design.command`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
+| Reads | Query | `ListTrafficCandidates`; `RetrieveGenerationSettings` (Team context, only when a candidate holds a masked value) | `Seed`, `ExamplesMode`, `Language`, `Dictionaries` |
+| State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | one review item per class, its values with their origin (`ValueDraft`), its notes (`NoteDraft`), the examples file of the API |
+| Outcome | Read Model | `ProposalReview` | `Items[].Values: list of (Path, Value, Origin)`, `Items[].Notes: list of (Path, Reason: one of MaskedValueToComplete, OutsideContract, IncompleteExchange)` |
+
+Rules (E2.15):
+
+- A value is masked when it is a JSON string made only of `*`, `•`, `x`, `X` or `#`, at least three of them (`***`, `XXXX`), or one of the words `redacted`, `masked`, `hidden`, `removed`, `filtered`, in any case, in brackets or not (`REDACTED`, `[masked]`), as the HAR import tells a masked credential ([HAR import](../har-import/README.md)). An empty string is no mask. Only a JSON string of at most 64 characters is looked at.
+- A masked request or response body field the contract declares takes the value the chain of PRD §9 gives that field, by its name, its schema and its format, as a generation would ([Value resolution](../value-resolution/README.md)): rank 1 the contract (its `example`, its first `enum` value), rank 3 the team's dictionaries, rank 5 `generators.format v1`, drawn from the team's seed. `customer.email` received `***` becomes an `example.com` address, `iban` received `REDACTED` an IBAN whose mod 97 key is valid, each traced `Origin` = `generators.format v1`; with a dictionary targeting `name`, `name` received `***` takes one of its values, `Origin` = `dictionary <file>`.
+- A masked value no rank resolves (a `name` without format nor dictionary) keeps its observed value, and the candidate is noted `MaskedValueToComplete` on its path: the reviewer completes it, as any correction (E5.1). Nothing is invented.
+- A masked path or query parameter keeps its value: it is the key Microcks dispatches on and the class of the call (PRD §5).
+- A replaced value drops the notes its masked value had on that path (a `***` on a `number` field was `OutsideContract`).
+- The settings are asked only when some candidate holds a masked value: a team space without seed proposes its traffic as before, unless a value is masked, then the proposal is refused with `SeedMissing`, as every generation (E1.7).
+- The same traffic, dictionaries and seed give the same synthetic values (§11 Reproductibilité).
+
+Refusals (no proposal is submitted): those of [Traffic reception](../traffic-reception/README.md); `SeedMissing` from Team context, only when a candidate holds a masked value.
+
+Observed in `ProposalReview.Items[].Values`: `request.body.customer.email` an `example.com` address and `request.body.iban` an IBAN with a valid key, `Origin` = `generators.format v1`; `response.body.createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `Origin` = `microcks expression`. Observed in `ProposalReview.Items[].Notes`: `MaskedValueToComplete` on `request.body.customer.name`.
+
+Review zones 4 and 5 (§19): the preview shows the example as written, expressions included; « Why this example » lists the fields by origin (« createdAt, requestId from Microcks expression », « email, iban from generator ») and each field to complete (« name: masked by the sender, no format or dictionary to replace it: to complete »).
+
+Known limits of v1:
+
+- An epoch timestamp written as a JSON number is not made dynamic (a Microcks expression is text).
+- A value masked in part (`l***@example.com`) is not recognised as masked.
+- An undeclared field is neither read for changes nor replaced when masked.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Render the unstable fields of a class as Microcks expressions | #38 AC-01 (`createdAt` and `requestId` changing on 40 calls become dynamic expressions), AC-02 (`status` identical on every call of a class is kept) |
+| Replace the masked values of a candidate | #38 AC-03 (email and IBAN received masked become synthetic values of the same format, origin `generators.format`), AC-04 (a masked field without format nor dictionary is flagged to complete) |

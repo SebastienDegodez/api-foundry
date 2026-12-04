@@ -32,7 +32,7 @@ Code names (aggregates, commands, queries, events) are in English; the PRD gloss
 
 | Subdomain | Type | Why | Requirements |
 | --- | --- | --- | --- |
-| Test design (examples and Arazzo workflows) | Core | The reason the product exists: named ISTQB techniques, value resolution, Gherkin → example traceability, cross-operation consistency | E1.2–E1.4, E1.7, E1.8, E1.12, E1.16, E1.17, E2.14, E2.15, E3.1–E3.5, E3.8, §8, §9 |
+| Test design (examples and Arazzo workflows) | Core | The reason the product exists: named ISTQB techniques, value resolution, Gherkin → example traceability, cross-operation consistency | E1.2–E1.4, E1.7, E1.8, E1.12, E1.16, E1.17, E3.1–E3.5, E3.8, §8, §9 |
 | Contract / traffic divergences | Core | The arbitration "contract is late" versus "implementation is suspect" is specific to Foundry | E2.6, E2.9–E2.11 |
 | Proposal and human decision | Supporting | Principle 1 is non-negotiable, but review and diff mechanics do not differentiate the product | E1.5, E1.10, E1.13, E1.20, E4.3, E4.4, E5.1 |
 | Traffic observation | Supporting | Turns OTLP and HAR into exchanges and deduplicated cases for the core (path patterns decided in Test design, #87) | E2.1–E2.5, E2.7, E2.16, E2.17 |
@@ -230,7 +230,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | --- | --- | --- | --- | --- |
 | `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
 | `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
-| `RenderObservedCases` | Engine | `Proposal` | Observed cases as candidate examples; unstable fields as Microcks expressions; masked values replaced by synthetic values | E2.3, E2.14, E2.15 |
 | `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from Gherkin or correlated sequences; each step references an operation and examples; identifiers consistent across steps | E3.1–E3.4 |
 | `DesignStateTransitions` | QA | `Proposal` | One example per state, one workflow per transition path | E3.5 |
 | `AlignExamplesWithWorkflow` | QA | `Proposal` | Consistent examples for each step of an existing Arazzo | E3.8 |
