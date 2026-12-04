@@ -17,10 +17,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The delivery of an Arazzo workflow built from a scenario (E3.3, E1.10): its
- * file {@code arazzo/<id>.arazzo.yaml} as the one delivered file, the uploaded
- * contract as the contract of the delivery, so that the checks of E1.10 read
- * the workflow beside the operations it calls.
+ * The delivery of an Arazzo workflow built from a scenario, a lifecycle or
+ * correlated traffic (E3.3, E1.10): its file {@code arazzo/<id>.arazzo.yaml} as
+ * the one delivered file, the uploaded contract as the contract of the
+ * delivery, so that the checks of E1.10 read the workflow beside the operations
+ * it calls.
  */
 record WorkflowDelivery(ScenarioWorkflowView workflow, ContractDocument contract) {
    static final String VERSION = "1.0.0";
@@ -33,8 +34,17 @@ record WorkflowDelivery(ScenarioWorkflowView workflow, ContractDocument contract
       return new DeliveryCandidate(
             new DeliveryContent(content,
                   new PullRequestText(workflow.file(),
-                        "Arazzo workflow built from a Gherkin scenario: " + workflow.file())),
+                        "Arazzo workflow built from " + origin(workflow.builtFrom()) + ": " + workflow.file())),
             Optional.of(new SourceContract(contract.name(), contract.content())));
+   }
+
+   /** What the workflow is built from, in the words of its pull request. */
+   static String origin(String builtFrom) {
+      return switch (builtFrom) {
+         case "traffic" -> "correlated traffic";
+         case "state-transitions" -> "a resource lifecycle";
+         default -> "a Gherkin scenario";
+      };
    }
 
    /**

@@ -19,6 +19,6 @@ class LocationHostTest {
          "https://other.test/orders/A|api.shop.test|false", "orders/A|api.shop.test|false",
          "https://api.shop.test /x|api.shop.test|false", "urn:orders:A|api.shop.test|false"})
    void aLocationNamesAResourceOfTheHostTheExchangeReached(String location, String host, boolean own) {
-      assertEquals(own, ComposeScenarioWorkflowsHandler.onItsHost(location, Optional.ofNullable(host)));
+      assertEquals(own, WorkflowLinkSources.onItsHost(location, Optional.ofNullable(host)));
    }
 }

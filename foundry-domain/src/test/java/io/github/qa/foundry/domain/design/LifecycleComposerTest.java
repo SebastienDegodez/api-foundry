@@ -95,7 +95,7 @@ class LifecycleComposerTest {
 
    @Test
    void workflowIdsAreAsciiBoundedAndUnique() {
-      WorkflowIds ids = new WorkflowIds(Set.of("status-a"));
+      WorkflowIds ids = new WorkflowIds(Set.of("status-a"), "lifecycle");
 
       assertEquals("status-a-2", ids.next("status-A").value());
       assertEquals("status-a-3", ids.next("status A").value());
