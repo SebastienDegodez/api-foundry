@@ -9,9 +9,9 @@ import io.github.qa.foundry.application.teamcontext.api.ReviseTeamFolder;
 
 /**
  * Handles {@link PreviewTeamFolderChange} (E5.3): the pull request the edit
- * would open, its file, branch, diff, title and body. An edit a generation
- * could not read is refused, so no pull request is prepared; nothing is
- * written.
+ * would open, its file, branch, diff, title and body, and the flags of its
+ * no-secret check. An edit a generation could not read is refused, so no pull
+ * request is prepared; nothing is written.
  */
 public final class PreviewTeamFolderChangeHandler {
    private final TeamFolderChanges changes;
@@ -26,6 +26,6 @@ public final class PreviewTeamFolderChangeHandler {
       return new TeamFolderChangePreview(change.file().path().value(), change.file().branch().value(),
             change.differences().added(), change.differences().removed(), change.differences().stream()
                   .map(line -> new DiffLine(LineKind.valueOf(line.change().name()), line.text())).toList(),
-            change.description().title().value(), change.description().body().value());
+            change.description().title().value(), change.description().body().value(), change.flags());
    }
 }

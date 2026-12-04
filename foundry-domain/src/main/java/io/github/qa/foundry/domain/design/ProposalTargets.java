@@ -1,5 +1,6 @@
 package io.github.qa.foundry.domain.design;
 
+import io.github.qa.foundry.domain.shared.CredentialName;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -8,15 +9,26 @@ import java.util.Set;
  * Where an observed value may be proposed (E4.7): the team's dictionaries, in
  * file-name order, and the values discarded for good. A value is proposed to
  * the first dictionary that targets its field by the rule of rank 3 of PRD §9,
- * unless that dictionary holds it already or the value was discarded.
+ * unless that dictionary holds it already or the value was discarded; a
+ * dictionary of credentials is never a target.
  */
 public final class ProposalTargets {
    private final List<TargetDictionary> dictionaries;
    private final Set<TrafficValue> discarded;
 
    public ProposalTargets(List<ValueDictionary> dictionaries, Set<TrafficValue> discarded) {
-      this.dictionaries = dictionaries.stream().map(TargetDictionary::of).toList();
+      this.dictionaries = dictionaries.stream().filter(ProposalTargets::holdsNoCredential).map(TargetDictionary::of)
+            .toList();
       this.discarded = Set.copyOf(discarded);
+   }
+
+   /**
+    * A dictionary whose own field names a credential is never a target: a value of
+    * the traffic never reaches it, whatever the field it was observed in (§11
+    * Données).
+    */
+   private static boolean holdsNoCredential(ValueDictionary dictionary) {
+      return !new CredentialName(dictionary.field()).isCredential();
    }
 
    /** The dictionary this value is proposed to; none when it is not. */

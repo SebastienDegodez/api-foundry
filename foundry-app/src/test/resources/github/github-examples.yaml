@@ -19,7 +19,10 @@
 # .foundry/config.yaml with the threshold 0.80 (blob 91ed9b8). A promotion of the team memory (E4.2) is taken only as
 # the one file .foundry/memory/customers.yaml (blob fe6243c, CUS-10001) with CUS-20931 added, titled "Modifier
 # .foundry/memory/customers.yaml", on a branch foundry/customers-<hash>, with the body "Modifié dans Foundry par
-# claire : 1 ligne ajoutée, aucune retirée.". The branch outdated holds another config.yaml, the
+# claire : 1 ligne ajoutée, aucune retirée.". A test password added to the team dictionary
+# .foundry/dictionaries/test-logins.yaml (blob 987d6d6) is taken only with the password Test1234! added, titled
+# "Modifier .foundry/dictionaries/test-logins.yaml", on a branch foundry/test-logins-<hash>, with a body that warns the
+# reviewers of the value that looks like a credential (E1.10). The branch outdated holds another config.yaml, the
 # branch bare none. The correction of an audited contract (E1.15) is taken only as the one file openapi.yaml with a
 # response 400 added to each of its six operations and nothing else changed, onto main whose tree holds openapi.yaml
 # as Foundry read it (blob 0b92dd2), in a commit titled "foundry: fix the audit findings of openapi.yaml", on a branch
@@ -519,6 +522,27 @@ operations:
             mode: '040000'
             type: tree
             sha: 3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d
+          - path: dictionaries
+            mode: '040000'
+            type: tree
+            sha: 4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f
+    main-dictionaries:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          tree_sha: 4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f
+          truncated: false
+          tree:
+          - path: test-logins.yaml
+            mode: '100644'
+            type: blob
+            sha: 987d6d6f0c87f82bc1b40b2cdd5e0ae9174a01ee
     main-memory:
       request:
         parameters:
@@ -655,6 +679,23 @@ operations:
         mediaType: application/json
         body:
           sha: 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+    dictionary-tree:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          base_tree: 6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f
+          tree:
+          - path: .foundry/dictionaries/test-logins.yaml
+            mode: '100644'
+            type: blob
+            content: "user.password:\n  - <password>\n  - Test1234!\n"
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: 7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b
     team-folder-tree:
       request:
         parameters:
@@ -735,6 +776,21 @@ operations:
         mediaType: application/json
         body:
           sha: 6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a
+    dictionary-commit:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          message: Modifier .foundry/dictionaries/test-logins.yaml
+          tree: 7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b
+          parents:
+          - 5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          sha: 8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c
     team-folder-commit:
       request:
         parameters:
@@ -813,6 +869,22 @@ operations:
           object:
             type: commit
             sha: 6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a
+    dictionary-branch:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          ref: refs/heads/foundry/test-logins-0a1b2c3d
+          sha: 8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          ref: refs/heads/foundry/test-logins-0a1b2c3d
+          object:
+            type: commit
+            sha: 8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c
     team-folder-branch:
       request:
         parameters:
@@ -930,6 +1002,27 @@ operations:
           title: Modifier .foundry/memory/customers.yaml
           head:
             ref: foundry/customers-0a1b2c3d
+          base:
+            ref: main
+    dictionary-pull-request:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          title: Modifier .foundry/dictionaries/test-logins.yaml
+          body: "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.\n\nAttention : .foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble à un identifiant (password). Foundry la laisse passer : vérifiez que c'est une valeur de test."
+          head: foundry/test-logins-0a1b2c3d
+          base: main
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 45
+          html_url: https://github.com/payments/order-api/pull/45
+          title: Modifier .foundry/dictionaries/test-logins.yaml
+          head:
+            ref: foundry/test-logins-0a1b2c3d
           base:
             ref: main
     team-folder-pull-request:

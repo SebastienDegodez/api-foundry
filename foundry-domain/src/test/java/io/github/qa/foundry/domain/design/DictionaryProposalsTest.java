@@ -67,6 +67,21 @@ class DictionaryProposalsTest {
             .of(exchanges, new ProposalTargets(List.of(STATUSES, emails, passwords), Set.of())).shown());
    }
 
+   // A glued credential name (userpwd, loginpwd) names a credential, and a
+   // dictionary whose own field names one is never a target: a value of the
+   // traffic never reaches a password dictionary, whatever its field is called
+   @Test
+   void proposesNoValueToADictionaryOfCredentialsNorOfAGluedCredentialField() {
+      ValueDictionary passwords = new ValueDictionary("test-logins.yaml", "user.pwd", List.of("<password>"));
+      ValueDictionary pins = new ValueDictionary("pins.csv", "user.pin", List.of("0000"));
+      List<ExchangeBodies> exchanges = new ArrayList<>();
+      IntStream.range(0, 3).forEach(index -> exchanges.add(response(
+            "{\"login\":{\"userpwd\":\"hunter2\",\"loginpwd\":\"hunter3\"},\"account\":{\"userpin\":\"4321\"}}")));
+
+      assertEquals(List.of(),
+            DictionaryProposals.of(exchanges, new ProposalTargets(List.of(passwords, pins), Set.of())).shown());
+   }
+
    @Test
    void proposesToTheFirstDictionaryTargetingTheFieldByItsNormalizedName() {
       ValueDictionary first = new ValueDictionary("a-status.csv", "Status", List.of());

@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.application.proposal.api.CheckIssue;
 import io.github.qa.foundry.application.proposal.command.TeamFolderEdit;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.port.TeamFolderWording;
@@ -13,14 +14,19 @@ import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Prepares the pull request of a team folder change (E5.3): Team context
  * revises the edit, refusing one a generation could not read; the revised file
  * gives its branch and its line differences, and the title and body are written
  * in the team space's pull request language. A change holding a secret, in its
- * file or its text, is refused with {@code DeliveryBlocked} (E1.10). Nothing is
- * written.
+ * file or its text, is refused with {@code DeliveryBlocked} (E1.10); only a
+ * dictionary a person edited, the team's own test data, has a credential
+ * flagged instead (the edit chooses its check): the change carries the flags
+ * and its body warns the reviewers. A value observed in traffic or learned is
+ * never relaxed. Nothing is written.
  */
 public final class TeamFolderChanges {
    private final ReviseTeamFolder revise;
@@ -40,13 +46,31 @@ public final class TeamFolderChanges {
             new FileRevision(revision.current(), revision.revised()));
       LineDifferences differences = file.revision().differences();
       Language language = languages.of(teamSpaceId);
-      PullRequestText description = new PullRequestText(wording.title(language, revision.path()),
+      PullRequestText plain = new PullRequestText(wording.title(language, revision.path()),
             wording.body(language, author.name(), differences.added(), differences.removed()));
-      file.requireNoSecret(description);
-      return new PreparedChange(file, differences, description);
+      List<CheckIssue> flags = edit.secretCheck(file, plain).findings().stream()
+            .map(finding -> new CheckIssue(finding.reason().code(), finding.path(), finding.detail())).toList();
+      return new PreparedChange(file, differences, warned(plain, flags, language), flags);
    }
 
-   /** A team folder change ready for its pull request. */
-   public record PreparedChange(RevisedFile file, LineDifferences differences, PullRequestText description) {
+   /** The pull request text, its body ending with one warning per flag. */
+   private PullRequestText warned(PullRequestText plain, List<CheckIssue> flags, Language language) {
+      if (flags.isEmpty()) {
+         return plain;
+      }
+      String warnings = flags.stream().map(flag -> wording.flagged(language, flag.path(), flag.detail()))
+            .collect(Collectors.joining("\n"));
+      return new PullRequestText(plain.title().value(), plain.body().value() + "\n\n" + warnings);
+   }
+
+   /**
+    * A team folder change ready for its pull request, with the flags of its
+    * no-secret check.
+    */
+   public record PreparedChange(RevisedFile file, LineDifferences differences, PullRequestText description,
+         List<CheckIssue> flags) {
+      public PreparedChange {
+         flags = List.copyOf(flags);
+      }
    }
 }

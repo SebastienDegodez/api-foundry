@@ -80,7 +80,8 @@ page_redirects_to_sign_in() {
 }
 
 page_answers() {
-  as_member / | grep -q '<title>'
+  # grep without -q reads the whole page: an early exit makes curl fail under pipefail
+  as_member / | grep '<title>' >/dev/null
 }
 
 microcks_check_is() {

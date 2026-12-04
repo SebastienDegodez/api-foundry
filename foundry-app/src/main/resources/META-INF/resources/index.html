@@ -5,29 +5,106 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Microcks Foundry</title>
   <link rel="icon" href="data:,">
-  <!-- The web component <microcks-foundry> (PRD E5.6), built from src/main/webui. -->
+  <!-- The Foundry shell around the web component <microcks-foundry> (PRD E5.6): standalone, the shell owns the
+       language and the colours and passes them to the element (component/foundry-shell.js). -->
   <script>
-    // Standalone, the colours the person chose (or the system's) before the first paint.
-    try {
-      var chosen = localStorage.getItem('foundry.theme');
-      document.documentElement.dataset.theme = chosen === 'paper' || chosen === 'deep-ink' ? chosen
-        : matchMedia('(prefers-color-scheme: dark)').matches ? 'deep-ink' : 'paper';
-    } catch (unavailable) {}
+    // The language and colours chosen (or the browser's and the system's) before the first paint, as
+    // component/foundry-shell.js resolves them; the shell keeps them up to date.
+    (function (page) {
+      function recall(key) {
+        try { return localStorage.getItem(key); } catch (unavailable) { return null; }
+      }
+      var language = recall('foundry.language');
+      if (language !== 'en' && language !== 'fr') {
+        language = String(navigator.language || '').slice(0, 2).toLowerCase() === 'fr' ? 'fr' : 'en';
+      }
+      page.lang = language;
+      var theme = recall('foundry.theme');
+      if (theme !== 'paper' && theme !== 'deep-ink') {
+        try { theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'deep-ink' : 'paper'; }
+        catch (unavailable) { theme = 'paper'; }
+      }
+      page.dataset.theme = theme;
+    })(document.documentElement);
+  </script>
+  <!-- The shell runs first, so the element starts with its language and asks for its labels once. -->
+  <script type="module">
+    import { startShell } from './component/foundry-shell.js';
+    startShell(document, window);
   </script>
   <script type="module" src="component/microcks-foundry.js"></script>
   <style>
-    body { margin: 0; background: var(--foundry-page, #f5f7fb); }
+    body { margin: 0; background: var(--foundry-page, #f5f7fb); color: var(--foundry-ink, #1b2533); }
     /* Deep Ink from the first paint, before the component's theme sheet arrives. */
-    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #263140); }
+    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #263140); color: var(--foundry-ink, #e8edf4); }
+    .shell-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.5em 0.75em;
+      max-width: 76em;
+      margin: 0 auto;
+      padding: 0.75em 1.5em 0;
+      box-sizing: border-box;
+      font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 15px;
+    }
+    .shell-bar label {
+      font-size: 0.75em;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--foundry-muted, #5b6675);
+    }
+    .shell-bar select {
+      font: inherit;
+      font-size: 0.9em;
+      color: var(--foundry-ink, #1b2533);
+      padding: 0.25em 0.5em;
+      border: 1px solid var(--foundry-line, #d6dce5);
+      border-radius: 6px;
+      background: var(--foundry-surface, #ffffff);
+    }
+    /* Deep Ink from the first paint, before the component's theme sheet arrives. */
+    :root[data-theme='deep-ink'] .shell-bar label { color: var(--foundry-muted, #a9b4c4); }
+    :root[data-theme='deep-ink'] .shell-bar select {
+      color: var(--foundry-ink, #e8edf4);
+      border-color: var(--foundry-line, #43526a);
+      background: var(--foundry-surface, #2e3b4d);
+    }
+    .shell-bar select:focus-visible {
+      outline: 2px solid var(--foundry-primary, #0b63c4);
+      outline-offset: 1px;
+    }
   </style>
 </head>
 <body>
-  <microcks-foundry></microcks-foundry>
+  <nav id="preferences" class="shell-bar" aria-label="Preferences">
+    <label id="language-label" for="language">Language</label>
+    <select id="language">
+      <option value="en" lang="en">English</option>
+      <option value="fr" lang="fr">Français</option>
+    </select>
+    <label id="theme-label" for="theme">Colours</label>
+    <select id="theme">
+      <option id="theme-paper" value="paper">Light</option>
+      <option id="theme-deep-ink" value="deep-ink">Dark</option>
+    </select>
+  </nav>
   <script>
-    // Standalone, the page speaks the language and wears the colours its user chose in the component.
-    const foundry = document.querySelector('microcks-foundry');
-    foundry.addEventListener('languagechange', event => { document.documentElement.lang = event.detail; });
-    foundry.addEventListener('themechange', event => { document.documentElement.dataset.theme = event.detail; });
+    // The pickers as the head script resolved them, and French labels, before the first paint (the same words
+    // as component/foundry-shell.js, which takes over).
+    document.getElementById('theme').value = document.documentElement.dataset.theme || 'paper';
+    if (document.documentElement.lang === 'fr') {
+      document.getElementById('preferences').setAttribute('aria-label', 'Préférences');
+      document.getElementById('language').value = 'fr';
+      document.getElementById('language-label').textContent = 'Langue';
+      document.getElementById('theme-label').textContent = 'Couleurs';
+      document.getElementById('theme-paper').textContent = 'Clair';
+      document.getElementById('theme-deep-ink').textContent = 'Sombre';
+    }
   </script>
+  <microcks-foundry></microcks-foundry>
 </body>
 </html>
