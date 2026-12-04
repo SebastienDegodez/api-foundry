@@ -131,6 +131,34 @@ class ComparedCallsTest {
    }
 
    @Test
+   void aQueryValueIsReadAsItsParameterTypeReadsItAndAPathParameterNameIsNoUndeclaredQueryParameter() {
+      List<String> found = divergences(
+            compare(call("POST", "/shops/1/orders", "shopId=2&sort=up&page=3", ORDER, 201, ANSWER),
+                  call("POST", "/shops/1/orders", "sort=desc", ORDER, 201, ANSWER)));
+
+      assertEquals(List.of("request query sort value-outside-enum 1/2"), found);
+   }
+
+   @Test
+   void aValueOfSixtyFourCharactersIsNamedAndAPlaceholderIsNoSecret() {
+      String longest = "\"" + "S".repeat(NamedValue.LONGEST - 2) + "\"";
+
+      assertEquals(
+            List.of(Optional.of(longest), Optional.of("\"password: changeme\""), Optional.of("\"token <token>\"")),
+            List.of(NamedValue.of("status", new ExampleValue(longest)).json(),
+                  NamedValue.of("note", new ExampleValue("\"password: changeme\"")).json(),
+                  NamedValue.of("note", new ExampleValue("\"token <token>\"")).json()));
+   }
+
+   @Test
+   void aBodyOfExactlyTheLargestSizeIsRead() {
+      String body = "{\"note\":\"" + "x".repeat(ObservedObject.LARGEST - 11) + "\"}";
+
+      assertEquals(List.of(ObservedObject.LARGEST, 1),
+            List.of(body.length(), ObservedObject.read(new ExampleValue(body)).orElseThrow().names().size()));
+   }
+
+   @Test
    void hostileCallsAreCountedUnreadNeverFailingTheList() {
       ContractDivergences divergences = compare(
             call("POST", "/shops/1/orders", "", "{\"customer\":{\"id\":", 201, ANSWER),
@@ -211,6 +239,7 @@ class ComparedCallsTest {
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
       parameters.put("shopId", Schemas.scalar("integer"));
       parameters.put("page", Schemas.scalar("integer"));
+      parameters.put("sort", Schemas.enumerated("string", "\"asc\"", "\"desc\""));
       SchemaSpec customer = required(
             Schemas
                   .object("id", Schemas.scalar("string"), "email",

@@ -13,7 +13,6 @@ import java.util.SequencedMap;
  */
 final class CallComparison {
    static final int MOST_NAMES = 64;
-   private static final String JSON = "json";
 
    private final OperationSpec specification;
    private final OperationMatch match;
@@ -81,11 +80,15 @@ final class CallComparison {
                   FindingDetail.none()));
    }
 
-   /** A body walked along its declared object schema, when it is a JSON object. */
+   /**
+    * A body walked along its declared object schema, when it is a JSON object: a
+    * body of another media type reads as one JSON string ({@link ObservedBody}),
+    * never judged.
+    */
    private static void body(String part, Optional<SchemaSpec> schema, Optional<ObservedBody> observed,
          CallFindings findings) {
       Optional<SchemaSpec> declared = schema.filter(BodyComparison::declaresObject);
-      if (declared.isEmpty() || observed.filter(body -> body.mediaType().value().contains(JSON)).isEmpty()) {
+      if (declared.isEmpty() || observed.isEmpty()) {
          return;
       }
       ObservedObject.read(observed.orElseThrow().value()).ifPresent(object -> {
