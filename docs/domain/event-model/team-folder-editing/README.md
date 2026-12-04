@@ -67,7 +67,7 @@ Context: Proposal and decision. Trigger: a member asks for the preview of a dict
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewTeamFolderChange` | `TeamSpaceId: TeamSpaceId`, `Edit: one of DictionaryEdit (Dictionary: text, Text: text) \| ConfidenceThresholdEdit (ConfidenceThreshold: text)`, `Author: Reviewer` |
 | Then | Query | `ReviseTeamFolder` | to Team context |
-| Outcome | Read Model | `TeamFolderChangePreview` | `Path: text`, `Branch: BranchName`, `AddedLines: number`, `RemovedLines: number`, `Diff: list of (Kind: one of added \| removed \| unchanged, Text: text)`, `Title: text`, `Body: text` |
+| Outcome | Read Model | `TeamFolderChangePreview` | `Path: text`, `Branch: BranchName`, `AddedLines: number`, `RemovedLines: number`, `Diff: list of (Kind: one of added \| removed \| unchanged, Text: text)`, `Title: text`, `Body: text`, `Flags: list of (Reason: SecretSuspected, Path: text, Detail: the kind of credential)` |
 
 Rules:
 
@@ -75,11 +75,12 @@ Rules:
 - A revision that changes no line is refused with `TeamFolderUnchanged` (the path): line endings alone, or the final line ending alone, are no change a diff can show.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the revised text>` (`foundry/pastry-names-…`, `foundry/config-…`): the same edit always proposes the same branch, so it opens one pull request at most.
 - Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file, the body names its author and the counts of added and removed lines.
+- The no-secret check of E1.10 reads the revised file, each list item beside its key (`user.password:` then `- Test1234!` reads as `user.password: Test1234!`, a flow list likewise), and the title and body. A team dictionary (`.foundry/dictionaries/`) is the team's own test data, so a credential it holds (a password, an `Authorization` header, a hex `client_secret` or `x-api-key`) is only flagged: the preview carries the flag, the change still leaves and the body ends with one warning per flag for the reviewers. The team handles it. A key or token recognised by its shape (a private key, a GitHub, AWS, Slack, Stripe or Google key, a JSON Web Token) still fails in a dictionary. Anywhere else in the team folder (`.foundry/memory/`, `.foundry/config.yaml`) and in the title and body, every secret fails (`DeliveryBlocked`, HTTP 409).
 - Nothing is written anywhere.
 
-Refusals: those of `ReviseTeamFolder`, plus `TeamFolderUnchanged`. None prepares a pull request.
+Refusals: those of `ReviseTeamFolder`, plus `TeamFolderUnchanged` and `DeliveryBlocked`. None prepares a pull request.
 
-Observed: `TeamFolderChangePreview.Path`, `.AddedLines`, `.RemovedLines`, `.Diff` (only `+ Paris-Brest` added), `.Title`, `.Branch`.
+Observed: `TeamFolderChangePreview.Path`, `.AddedLines`, `.RemovedLines`, `.Diff` (only `+ Paris-Brest` added), `.Title`, `.Branch`, `.Flags` (a test password added to `test-logins.yaml` flagged `password`) and the warning at the end of `.Body`.
 
 ## Open the pull request of a change
 
@@ -94,7 +95,7 @@ Context: Proposal and decision. Trigger: a member opens the pull request from th
 Rules:
 
 - §11 Isolation: a repository the team space does not allow is refused first with `ForgeRepositoryNotFound`, before the forge is asked, as in [Pull request delivery](../pull-request-delivery/README.md).
-- The edit is revised again (same rules as the preview): an invalid edit prepares no pull request, and the forge is never asked.
+- The edit is revised again (same rules as the preview): an invalid edit prepares no pull request, and the forge is never asked. A flagged change opens its pull request, its body carrying the warnings of the preview.
 - The diff was computed from Foundry's copy of `.foundry/`: the base must hold the file as it was read (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
 - The pull request holds exactly one file, the revised one, in one commit on its own branch; forge rights, branch rules and refusals are those of [Pull request delivery](../pull-request-delivery/README.md) (`ForgePermissionMissing`, `PullRequestBranchExists`, `ForgeRulesRefused`, `PullRequestRefused`, `ForgeUnavailable`).
 - No event: Foundry remembers nothing of the change; the pull request is its record, and its merge changes the team folder that the next generation reads.
