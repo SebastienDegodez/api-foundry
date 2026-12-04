@@ -1,26 +1,16 @@
 package io.github.qa.foundry.application.design.api;
 
-import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinks;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinksHandler;
-import io.github.qa.foundry.application.teamcontext.api.TeamLinks.TeamLinkView;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchanges;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
 import io.github.qa.foundry.application.traffic.api.ObservedExchange;
 import io.github.qa.foundry.domain.design.CallTarget;
-import io.github.qa.foundry.domain.design.ContractLink;
 import io.github.qa.foundry.domain.design.DeducedLinks;
-import io.github.qa.foundry.domain.design.LinkParameter;
-import io.github.qa.foundry.domain.design.LinkSource;
-import io.github.qa.foundry.domain.design.LinkTarget;
 import io.github.qa.foundry.domain.design.LocatedAnswer;
 import io.github.qa.foundry.domain.design.LocationCall;
 import io.github.qa.foundry.domain.design.LocationLinks;
-import io.github.qa.foundry.domain.design.ProducerLink;
 import io.github.qa.foundry.domain.design.ProducerLinks;
-import io.github.qa.foundry.domain.design.TracedLink;
 import io.github.qa.foundry.domain.design.WorkflowContract;
-import io.github.qa.foundry.domain.design.WorkflowOperation;
-import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -39,12 +29,12 @@ import java.util.Optional;
 final class WorkflowLinkSources {
    private static final String LOCATION = "location";
 
-   private final RetrieveTeamLinksHandler teamLinks;
+   private final TeamDeclaredLinks teamLinks;
    private final ListObservedExchangesHandler observedExchanges;
    private final LocationLinks locations = new LocationLinks();
 
    WorkflowLinkSources(RetrieveTeamLinksHandler teamLinks, ListObservedExchangesHandler observedExchanges) {
-      this.teamLinks = teamLinks;
+      this.teamLinks = new TeamDeclaredLinks(teamLinks);
       this.observedExchanges = observedExchanges;
    }
 
@@ -106,19 +96,6 @@ final class WorkflowLinkSources {
     * origin {@code dictionary}.
     */
    ProducerLinks declared(TeamSpaceId teamSpaceId, WorkflowContract contract) {
-      List<OperationKey> held = contract.operations().operations().stream().map(WorkflowOperation::key).toList();
-      return new ProducerLinks(teamLinks.handle(new RetrieveTeamLinks(teamSpaceId)).links().stream()
-            .map(WorkflowLinkSources::declared).filter(link -> held.contains(link.operation())
-                  && link.link().link().target().operation().filter(held::contains).isPresent())
-            .toList());
-   }
-
-   private static ProducerLink declared(TeamLinkView link) {
-      return new ProducerLink(new OperationKey(link.operation()),
-            new TracedLink(
-                  new ContractLink(new LinkTarget(Optional.empty(), Optional.of(new OperationKey(link.target()))),
-                        link.parameters().stream()
-                              .map(parameter -> new LinkParameter(parameter.name(), parameter.expression())).toList()),
-                  LinkSource.DICTIONARY));
+      return teamLinks.of(teamSpaceId, contract);
    }
 }

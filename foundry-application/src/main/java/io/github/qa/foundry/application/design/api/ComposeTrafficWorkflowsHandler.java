@@ -41,6 +41,8 @@ import java.util.Optional;
  * counts (§11 Données). Nothing is stored.
  */
 public final class ComposeTrafficWorkflowsHandler {
+   private static final String TRAFFIC = "traffic";
+
    private final ApiChangeRights rights;
    private final WorkflowContracts contracts;
    private final GeneratedDocumentWriter writer;
@@ -83,8 +85,11 @@ public final class ComposeTrafficWorkflowsHandler {
    private TrafficWorkflowView view(JourneyWorkflow journey, CorrelationRule rule, WorkflowContract contract) {
       String id = journey.workflow().heading().id().value();
       return new TrafficWorkflowView(
-            WorkflowViews.view(journey.workflow(), id, "", () -> writer.write(WorkflowDocument
-                  .of(journey.workflow(), contract.source(), WorkflowMark.journey(journey.journey(), rule)).mapping())),
+            WorkflowViews.view(journey.workflow(), id, "",
+                  () -> writer.write(WorkflowDocument
+                        .of(journey.workflow(), contract.source(), WorkflowMark.journey(journey.journey(), rule))
+                        .mapping()),
+                  TRAFFIC),
             new JourneyView(WorkflowMark.correlation(journey.journey(), rule), journey.journey().needsReview(),
                   journey.journey().proposed().tally().sessions(), journey.journey().variants().variants().stream()
                         .map(ComposeTrafficWorkflowsHandler::variant).toList()));

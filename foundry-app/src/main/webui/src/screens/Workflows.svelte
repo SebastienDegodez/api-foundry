@@ -8,7 +8,8 @@
   // from traffic as an addition to the contract, downloaded only as previewed
   // (E3.7); and the correlation of the traffic (4): the header that groups the
   // calls of a journey in sessions, and trace_id when it is missing (§14 H9).
-  // « Build from Gherkin » sends the contract and the feature files, « Build
+  // « Build from Gherkin » sends the contract and the feature files, optional:
+  // the lifecycles of the contract give a workflow per path (E3.5); « Build
   // from traffic » the contract and the correlation of zone 4; a workflow from
   // traffic shows its sessions, its variants and « Needs review » when trace_id
   // alone correlates it. The document is previewed with the checks of E1.10,
@@ -134,7 +135,7 @@
       <label for="workflow-features">{label('ui.workflows.features')}</label>
       <input id="workflow-features" type="file" accept=".feature" multiple bind:this={featuresInput} onchange={pick} />
       <p>
-        <button type="button" id="build-workflows" class="primary" disabled={!contract || features.length === 0}
+        <button type="button" id="build-workflows" class="primary" disabled={!contract}
           onclick={build}>{label('ui.workflows.build')}</button>
       </p>
     </section>

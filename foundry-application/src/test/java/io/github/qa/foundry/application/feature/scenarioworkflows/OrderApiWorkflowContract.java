@@ -60,7 +60,7 @@ public final class OrderApiWorkflowContract {
       draft(identifier).examples.get(example).body.put(pointer, value);
    }
 
-   void enumerate(String identifier, String field, List<String> values) {
+   public void enumerate(String identifier, String field, List<String> values) {
       draft(identifier).fields.add(new EnumeratedField(field, values));
    }
 

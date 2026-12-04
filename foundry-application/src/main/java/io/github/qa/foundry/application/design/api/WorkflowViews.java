@@ -21,11 +21,12 @@ final class WorkflowViews {
    }
 
    static ScenarioWorkflowView view(ScenarioWorkflow workflow, String scenario, String feature,
-         Supplier<String> document) {
+         Supplier<String> document, String builtFrom) {
       boolean built = workflow.built();
       return new ScenarioWorkflowView(scenario, workflow.heading().title().name(), feature,
             workflow.heading().id().value(), built, built ? workflow.heading().id().file() : "",
-            workflow.steps().steps().stream().map(step -> step(step, workflow)).toList(), built ? document.get() : "");
+            workflow.steps().steps().stream().map(step -> step(step, workflow)).toList(), built ? document.get() : "",
+            builtFrom);
    }
 
    private static WorkflowStepView step(ComposedStep step, ScenarioWorkflow workflow) {

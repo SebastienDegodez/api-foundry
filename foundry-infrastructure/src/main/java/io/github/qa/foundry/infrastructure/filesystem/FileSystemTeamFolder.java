@@ -72,8 +72,11 @@ public final class FileSystemTeamFolder
    private static final String DICTIONARIES_FOLDER = "dictionaries";
    private static final String MEMORY_FOLDER = "memory";
    private static final Set<String> MEMORY_EXTENSIONS = Set.of("yaml", "yml");
-   /** The links the team declares (E3.4): not a value dictionary. */
-   private static final String LINKS_FILE = "links.yaml";
+   /**
+    * The links (E3.4) and the transitions (E3.5) the team declares: not value
+    * dictionaries.
+    */
+   private static final Set<String> RESERVED_FILES = Set.of("links.yaml", "transitions.yaml");
    private static final Set<String> DICTIONARY_EXTENSIONS = Set.of("csv", "yaml", "yml");
 
    private static final YAMLFactory YAML_FILES = new YAMLFactory();
@@ -416,10 +419,12 @@ public final class FileSystemTeamFolder
 
    /**
     * A value dictionary: a {@code .csv}, {@code .yaml} or {@code .yml} file, but
-    * not {@code links.yaml}, a reserved name that holds the team's links (E3.4).
+    * not {@code links.yaml} nor {@code transitions.yaml}, reserved names that hold
+    * the team's links (E3.4) and transitions (E3.5).
     */
    private static boolean isDictionary(String fileName) {
       int dot = fileName.lastIndexOf('.');
-      return dot > 0 && DICTIONARY_EXTENSIONS.contains(fileName.substring(dot + 1)) && !LINKS_FILE.equals(fileName);
+      return dot > 0 && DICTIONARY_EXTENSIONS.contains(fileName.substring(dot + 1))
+            && !RESERVED_FILES.contains(fileName);
    }
 }

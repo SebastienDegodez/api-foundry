@@ -7,6 +7,10 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinksHandler
 import io.github.qa.foundry.application.teamcontext.port.TeamLinkFiles;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamLinks;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamTransitions;
+import io.github.qa.foundry.application.design.api.ReportTransitionCoverageHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamTransitionsHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamTransitionFiles;
 import java.nio.file.Path;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -51,6 +55,20 @@ public class ScenarioWorkflowWiring {
    @Singleton
    TeamLinkFiles teamLinkFiles(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
       return new FileSystemTeamLinks(directory);
+   }
+
+   @Produces
+   @Singleton
+   TeamTransitionFiles teamTransitionFiles(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamTransitions(directory);
+   }
+
+   @Produces
+   @Singleton
+   ReportTransitionCoverageHandler reportTransitionCoverage(WorkflowContracts contracts, TeamLinkFiles teamLinks,
+         TeamTransitionFiles teamTransitions) {
+      return new ReportTransitionCoverageHandler(contracts, new RetrieveTeamLinksHandler(teamLinks),
+            new RetrieveTeamTransitionsHandler(teamTransitions));
    }
 
    @Produces

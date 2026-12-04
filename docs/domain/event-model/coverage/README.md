@@ -40,6 +40,8 @@ Rules:
 
 Refusals (none raises an event): `ProposalNotFound` (P-I4) on `RetrieveSourceContract`, `ReportOperationCoverage` and `ReportScenarioTraces`; `NotATeamSpaceMember` at the entry point (PRD H12).
 
+The coverage also answers the transitions of the source contract's lifecycles, covered on possible, reported by Test design ([resource lifecycle](../resource-lifecycle/README.md#report-the-transition-coverage)); zone 7 shows them in place of « Coming next ».
+
 Observed: `GET /api/proposals/{id}/coverage` answers `operationCount`, `withNominal`, `withError`, `techniques[]` (`technique`, `covered`), `operations[]` (`operation`, `techniques[]`, `errorCase`) and `scenarios` (`traced`, `total`); zone 7 of the Overview shows one row per technique « covered / total ops » and « Gherkin scenarios traced traced / total », the per-operation table flags « No error case ».
 
 ## Report the scenarios nothing links

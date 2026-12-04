@@ -3,57 +3,37 @@ package io.github.qa.foundry.application.design.api;
 import io.github.qa.foundry.application.design.api.ScenarioWorkflows.DeducedLinkView;
 import io.github.qa.foundry.application.design.api.ScenarioWorkflows.LinkParameterView;
 import io.github.qa.foundry.application.design.api.ScenarioWorkflows.ScenarioWorkflowView;
-import io.github.qa.foundry.application.design.api.ScenarioWorkflows.StepInputView;
-import io.github.qa.foundry.application.design.api.ScenarioWorkflows.StepOutputView;
 import io.github.qa.foundry.application.design.api.ScenarioWorkflows.UnreadView;
-import io.github.qa.foundry.application.design.api.ScenarioWorkflows.WorkflowStepView;
 import io.github.qa.foundry.application.design.port.GeneratedDocumentWriter;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.port.WorkflowContracts;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
-import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinks;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinksHandler;
-import io.github.qa.foundry.application.teamcontext.api.TeamLinks.TeamLinkView;
-import io.github.qa.foundry.application.traffic.api.ListObservedExchanges;
 import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
-import io.github.qa.foundry.application.traffic.api.ObservedExchange;
-import io.github.qa.foundry.domain.design.CallTarget;
-import io.github.qa.foundry.domain.design.ComposedStep;
 import io.github.qa.foundry.domain.design.ComposedWorkflows;
 import io.github.qa.foundry.domain.design.ContractLink;
 import io.github.qa.foundry.domain.design.DeducedLink;
 import io.github.qa.foundry.domain.design.DeducedLinks;
 import io.github.qa.foundry.domain.design.FeatureDocument;
-import io.github.qa.foundry.domain.design.FlaggedStep;
-import io.github.qa.foundry.domain.design.GroundedStep;
-import io.github.qa.foundry.domain.design.LinkParameter;
-import io.github.qa.foundry.domain.design.LinkSource;
-import io.github.qa.foundry.domain.design.LinkTarget;
+import io.github.qa.foundry.domain.design.LifecycleComposer;
 import io.github.qa.foundry.domain.design.LinkedContract;
-import io.github.qa.foundry.domain.design.LocatedAnswer;
-import io.github.qa.foundry.domain.design.LocationCall;
 import io.github.qa.foundry.domain.design.LocationLinks;
-import io.github.qa.foundry.domain.design.ProducerLink;
 import io.github.qa.foundry.domain.design.ProducerLinks;
 import io.github.qa.foundry.domain.design.Scenario;
 import io.github.qa.foundry.domain.design.ScenarioMappings.PatternMapping;
 import io.github.qa.foundry.domain.design.ScenarioWorkflow;
 import io.github.qa.foundry.domain.design.SuccessStatus;
-import io.github.qa.foundry.domain.design.TracedLink;
 import io.github.qa.foundry.domain.design.StepPattern;
 import io.github.qa.foundry.domain.design.StepPatterns;
+import io.github.qa.foundry.domain.design.StateTransitionsV1;
 import io.github.qa.foundry.domain.design.WorkflowComposer;
 import io.github.qa.foundry.domain.design.WorkflowContract;
 import io.github.qa.foundry.domain.design.WorkflowDocument;
-import io.github.qa.foundry.domain.design.WorkflowOperation;
 import io.github.qa.foundry.domain.shared.OperationKey;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -65,12 +45,17 @@ import java.util.stream.Stream;
  * domain deduces from the {@code Location} headers of the team space's traffic
  * (at most {@value LocationLinks#MOST_CALLS} exchanges read); the domain
  * composes one workflow per scenario and the writer writes the document of each
- * built one. Nothing is stored.
+ * built one. After the workflows of the scenarios, one workflow per path of
+ * each lifecycle of the contract ({@code state.transitions v1}, E3.5), its
+ * transitions described along the contract's and the team's links, its steps
+ * grounded with the links of three sources, marked {@code state-transitions}.
+ * Nothing is stored.
  */
 public final class ComposeScenarioWorkflowsHandler {
    static final int MOST_FEATURES = 20;
    static final int LONGEST_FEATURE = 256 * 1024;
-   private static final String LOCATION = "location";
+   private static final String GHERKIN = "gherkin";
+   private static final String STATE_TRANSITIONS = "state-transitions";
 
    private final ApiChangeRights rights;
    private final ScenarioReader scenarioReader;
@@ -79,6 +64,8 @@ public final class ComposeScenarioWorkflowsHandler {
    private final GeneratedDocumentWriter writer;
    private final WorkflowLinkSources links;
    private final WorkflowComposer composer = new WorkflowComposer();
+   private final StateTransitionsV1 transitions = new StateTransitionsV1();
+   private final LifecycleComposer lifecycleComposer = new LifecycleComposer();
 
    public ComposeScenarioWorkflowsHandler(ApiChangeRights rights, ScenarioReader scenarioReader,
          RetrieveGherkinMappingsHandler mappings, WorkflowContracts contracts, GeneratedDocumentWriter writer,
@@ -99,19 +86,25 @@ public final class ComposeScenarioWorkflowsHandler {
       int unreadFeatures = query.features().size() - (int) read.stream().filter(Optional::isPresent).count();
       WorkflowContract contract = contracts.read(query.contract());
       DeducedLinks deduced = links.deduced(contract, links.exchanges(query.teamSpaceId()));
-      ComposedWorkflows composed = composer.compose(scenarios, patterns(query),
-            new LinkedContract(contract, links.declared(query.teamSpaceId(), contract).and(deduced.asProducerLinks())));
+      ProducerLinks declared = links.declared(query.teamSpaceId(), contract);
+      LinkedContract linked = new LinkedContract(contract, declared.and(deduced.asProducerLinks()));
+      ComposedWorkflows composed = composer.compose(scenarios, patterns(query), linked);
+      ComposedWorkflows lifecycles = lifecycleComposer.compose(
+            transitions.lifecycles(new LinkedContract(contract, declared)), linked,
+            composed.workflows().stream().map(workflow -> workflow.heading().id().value()).collect(Collectors.toSet()));
+      List<ScenarioWorkflow> workflows = Stream.concat(composed.workflows().stream(), lifecycles.workflows().stream())
+            .toList();
       return new ScenarioWorkflows(
-            composed.workflows().stream()
-                  .map(workflow -> WorkflowViews.view(workflow, workflow.heading().title().reference().text(),
-                        workflow.heading().title().reference().feature(),
-                        () -> writer.write(WorkflowDocument.of(workflow, contract.source()).mapping())))
+            Stream.concat(composed.workflows().stream().map(workflow -> view(workflow, contract, GHERKIN)),
+                  lifecycles.workflows().stream().map(workflow -> view(workflow, contract, STATE_TRANSITIONS)))
                   .toList(),
-            Stream.concat(Stream.of(new UnreadView("feature", unreadFeatures)),
+            Stream.of(Stream.of(new UnreadView("feature", unreadFeatures)),
                   composed.omissions().omissions().stream()
+                        .map(omission -> new UnreadView(omission.kind(), omission.count())),
+                  lifecycles.omissions().omissions().stream()
                         .map(omission -> new UnreadView(omission.kind(), omission.count())))
-                  .filter(unread -> unread.count() > 0).toList(),
-            deduced.chainedIn(composed.workflows()).stream().map(link -> view(link, contract)).toList());
+                  .flatMap(unread -> unread).filter(unread -> unread.count() > 0).toList(),
+            deduced.chainedIn(workflows).stream().map(link -> view(link, contract)).toList());
    }
 
    private static DeducedLinkView view(DeducedLink deduced, WorkflowContract contract) {
@@ -144,4 +137,9 @@ public final class ComposeScenarioWorkflowsHandler {
             .map(mapping -> new PatternMapping(new StepPattern(mapping.source()), mapping.operation())).toList());
    }
 
+   private ScenarioWorkflowView view(ScenarioWorkflow workflow, WorkflowContract contract, String builtFrom) {
+      return WorkflowViews.view(workflow, workflow.heading().title().reference().text(),
+            workflow.heading().title().reference().feature(),
+            () -> writer.write(WorkflowDocument.of(workflow, contract.source()).mapping()), builtFrom);
+   }
 }
