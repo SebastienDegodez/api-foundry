@@ -8,7 +8,8 @@
   // from traffic as an addition to the contract, downloaded only as previewed
   // (E3.7); and the correlation of
   // the traffic (4), which comes with the workflows built from traffic.
-  // « Build from Gherkin » sends the contract and the feature files; the
+  // « Build from Gherkin » sends the contract and the feature files, optional:
+  // the lifecycles of the contract give a workflow per path (E3.5); the
   // document is previewed with the checks of E1.10, then downloaded as
   // previewed: Foundry builds it again and refuses a document that changed.
   import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT, SCENARIO_WORKFLOW_FILE, buildForm, checkRows,
@@ -97,7 +98,7 @@
       <label for="workflow-features">{label('ui.workflows.features')}</label>
       <input id="workflow-features" type="file" accept=".feature" multiple bind:this={featuresInput} onchange={pick} />
       <p>
-        <button type="button" id="build-workflows" class="primary" disabled={!contract || features.length === 0}
+        <button type="button" id="build-workflows" class="primary" disabled={!contract}
           onclick={build}>{label('ui.workflows.build')}</button>
       </p>
     </section>

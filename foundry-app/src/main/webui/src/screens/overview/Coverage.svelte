@@ -1,13 +1,16 @@
 <script>
   // Zone 7 of the Overview (PRD §19, Vue d'ensemble): coverage by technique,
   // operations covered on the contract's, and the Gherkin scenarios traced
-  // (E5.2). Artefact coverage, never the tests of an implementation.
+  // (E5.2), and the state transitions covered on those possible, each declared
+  // transition no example describes named (E3.5). Artefact coverage, never the
+  // tests of an implementation.
   import { techniqueLabel } from '../../lib/labels.js';
-  import { share, techniqueRows } from '../../lib/coverage.js';
+  import { share, techniqueRows, transitionRow } from '../../lib/coverage.js';
 
   let { label, labels, coverage, empty = undefined } = $props();
 
   let rows = $derived(coverage ? techniqueRows(coverage) : []);
+  let transitions = $derived(transitionRow(coverage));
 </script>
 
 <section class="zone coverage" aria-labelledby="coverage-title">
@@ -21,10 +24,13 @@
           <span class="bar" aria-hidden="true"><span class="fill" style:width={`${row.share * 100}%`}></span></span>
         </li>
       {/each}
-      <li class="later">
+      <li id="state-transitions">
         <span class="technique-name">{label('ui.coverage.stateTransitions')}</span>
-        <span class="figure coming">{label('ui.comingNext')}</span>
-        <span class="bar" aria-hidden="true"></span>
+        <span class="figure">{label('ui.coverage.transitionFigure', transitions.covered, transitions.possible)}</span>
+        <span class="bar" aria-hidden="true"><span class="fill" style:width={`${transitions.share * 100}%`}></span></span>
+        {#each transitions.missing as missing}
+          <span class="missing">{label('ui.coverage.missingTransition', missing.field, missing.from, missing.to)}</span>
+        {/each}
       </li>
       <li>
         <span class="technique-name">{label('ui.coverage.gherkin')}</span>
@@ -75,14 +81,6 @@
     white-space: pre;
     word-spacing: 0.15em;
   }
-  .figure.coming {
-    font-family: inherit;
-    font-size: 0.75em;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 0 0.5em;
-  }
   .bar {
     grid-column: 1 / -1;
     height: 6px;
@@ -96,8 +94,10 @@
     border-radius: 3px;
     background: var(--primary);
   }
-  .later .technique-name {
-    color: var(--muted);
+  .missing {
+    grid-column: 1 / -1;
+    font-size: 0.8em;
+    color: var(--rejected);
   }
   .hint {
     margin: 1em 0 0;

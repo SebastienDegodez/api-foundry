@@ -1,0 +1,12 @@
+# The transitions the lifecycle team declares between the states of an order (E3.5): Foundry counts them possible and
+# names those no example of the contract describes.
+transitions:
+  - field: status
+    from: PENDING
+    to: PAID
+  - field: status
+    from: PAID
+    to: SHIPPED
+  - field: status
+    from: PENDING
+    to: CANCELLED

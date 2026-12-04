@@ -29,7 +29,7 @@ import java.util.stream.IntStream;
  * foundry-infrastructure tests, the reception by the foundry-app integration
  * tests.
  */
-final class PaymentsTraffic implements ExchangeLog, TeamTrafficSettings, TrafficClock {
+public final class PaymentsTraffic implements ExchangeLog, TeamTrafficSettings, TrafficClock {
    private static final Instant NOW = Instant.parse("2026-12-04T09:00:00Z");
    private static final String JSON = "application/json";
 

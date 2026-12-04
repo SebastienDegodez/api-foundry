@@ -58,6 +58,7 @@ public final class AlgorithmCatalog {
          case DECLARED_ERROR, CONSTRAINT_NEGATIVE -> new DeclaredErrorDesigner();
          case BOUNDARY_VALUES, EQUIVALENCE_PARTITIONS ->
             new ConstraintExampleDesigner(ExampleLabel.of(technique), algorithm(technique.algorithm().orElseThrow()));
+         case STATE_TRANSITIONS -> new StateExampleDesigner();
          case GHERKIN, TRAFFIC -> throw new TechniqueNotSupported(technique.text());
       };
    }
