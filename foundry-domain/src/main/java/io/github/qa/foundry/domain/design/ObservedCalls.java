@@ -27,9 +27,18 @@ public final class ObservedCalls {
     * matches none is in none (E2.3, E2.16).
     */
    public ObservedCases casesFor(RestContract contract) {
+      return casesFor(contract, new PathDecisions(List.of()));
+   }
+
+   /**
+    * The classes of the calls that match the contract, as above, a path a person
+    * kept fixed matching only an operation of that exact path (E2.12).
+    */
+   public ObservedCases casesFor(RestContract contract, PathDecisions decisions) {
       OperationTemplates templates = new OperationTemplates(contract.operationKeys());
       TrafficDeduplication deduplication = new TrafficDeduplication(contract);
-      calls.forEach(call -> templates.match(call.target()).ifPresent(match -> deduplication.observe(call, match)));
+      calls.forEach(
+            call -> templates.match(call.target(), decisions).ifPresent(match -> deduplication.observe(call, match)));
       return deduplication.cases();
    }
 }

@@ -27,6 +27,11 @@ public record OperationTemplate(OperationKey operation) {
             .map(matched -> new OperationMatch(operation, values(template, concrete)));
    }
 
+   /** Whether its path holds no parameter. */
+   boolean exact() {
+      return !PARAMETER.matcher(path()).find();
+   }
+
    private static PathValues values(String[] template, String[] concrete) {
       SequencedMap<String, String> values = new LinkedHashMap<>();
       IntStream.range(0, template.length).filter(index -> PARAMETER.matcher(template[index]).matches())

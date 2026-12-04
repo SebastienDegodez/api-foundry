@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.harimport;
 
+import io.github.qa.foundry.application.feature.trafficreception.NoPathDecisions;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,7 +85,7 @@ public class HarImportSteps {
    private final ListObservedExchangesHandler listObservedExchanges = new ListObservedExchangesHandler(traffic, traffic,
          traffic);
    private final TrafficCandidates trafficCandidates = new TrafficCandidates(teamContracts, contractReader,
-         listObservedExchanges);
+         listObservedExchanges, new NoPathDecisions());
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
          trafficCandidates, new CandidatesEchoWriter(),
          new SubmitProposalHandler(new InMemoryProposalRepository()::save));

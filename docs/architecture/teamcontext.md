@@ -45,6 +45,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `RetrieveGenerationSettings` | Query (published), Read Model `GenerationSettings` | `application.teamcontext.api` | `TeamFolder` | E1.1, E1.7, E1.16, §9 (stories #16, #55) |
 | `RepositoryAccess` | Query (published): whether a team space may reach a repository | `application.teamcontext.api` | `TeamRepositories` | E1.1, E1.5, §11 Isolation |
 | `RetrieveGherkinMappings` | Query (published), Read Model `MappedScenarios` | `application.teamcontext.api` | `TeamMappings` | E1.3, §14 (story #18) |
+| `RetrieveTeamDictionaries` | Query (published to Test design), answers the team's dictionaries as `DictionaryValues` (name, field, values), in name order, whether or not the team set a seed | `application.teamcontext.api` | `TeamFolder` | E2.8 |
 | `RetrieveTeamSetup` | Query, Read Model `SetupOverview` | `application.teamcontext.query` | `TeamSetups` | E5.6 |
 | `SetUpTeamSpace` | Command, Domain Event `TeamSpaceSetUp` (recorded in the team folder), Read Model `SetupOverview` | `application.teamcontext.command` | `TeamSetups`, `TeamBindings`, `SetupJournal` | E5.6, §10, §11 Isolation, §11 Audit |
 | `IdentifyRepositoryOwner` | Query (published): the team spaces an administrator bound a repository to, the narrowest binding first (`RepositoryOwners`, `TeamBinding`); common without a repository or a binding | `application.teamcontext.api` | `InstanceBindings` | §11 Isolation, E5.6 |

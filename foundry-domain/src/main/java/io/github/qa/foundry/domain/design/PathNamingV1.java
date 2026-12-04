@@ -1,0 +1,41 @@
+package io.github.qa.foundry.domain.design;
+
+import io.github.qa.foundry.domain.shared.AlgorithmRef;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * {@code path.naming v1} (E2.8, PRD §8): the pattern of each observed path, its
+ * variable part named after the contract, else the team's dictionary, else the
+ * word before it, never generically. A path a contract template fits takes that
+ * template; the other paths of one shape (their variable segments, those
+ * holding a digit and not a version, set aside) share one pattern. Pure and
+ * deterministic.
+ */
+public final class PathNamingV1 {
+   public static final AlgorithmRef REFERENCE = new AlgorithmRef("path.naming", 1);
+
+   private final ContractPathTemplates templates;
+   private final NamingDictionaries dictionaries;
+
+   public PathNamingV1(ContractPathTemplates templates, NamingDictionaries dictionaries) {
+      this.templates = templates;
+      this.dictionaries = dictionaries;
+   }
+
+   /** The pattern proposed for each of these paths. */
+   Function<ObservedPath, PathPattern> proposals(ObservedPaths paths) {
+      Map<String, PathPattern> shapes = paths.stream().filter(path -> templates.fitting(path).isEmpty())
+            .map(ObservedPath::segments)
+            .collect(Collectors.groupingBy(PathSegments::shape, LinkedHashMap::new, Collectors.toList())).entrySet()
+            .stream().collect(Collectors.toMap(Map.Entry::getKey, shape -> named(shape.getValue())));
+      return path -> templates.fitting(path).orElseGet(() -> shapes.get(path.segments().shape()));
+   }
+
+   private PathPattern named(List<PathSegments> similar) {
+      return new SimilarPaths(similar).named(dictionaries);
+   }
+}

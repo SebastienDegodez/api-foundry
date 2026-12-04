@@ -33,6 +33,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Traffic reception](traffic-reception/README.md) | Traffic observation, Test design, Proposal and decision |
 | [API ownership](api-ownership/README.md) | Team context, Test design, Contract governance |
 | [HAR import](har-import/README.md) | Traffic observation, Test design |
+| [Path patterns](path-patterns/README.md) | Test design, Team context, Traffic observation |
 | [Traffic deduplication](traffic-deduplication/README.md) | Test design, Proposal and decision |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

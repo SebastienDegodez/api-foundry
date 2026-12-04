@@ -35,7 +35,7 @@ Code names (aggregates, commands, queries, events) are in English; the PRD gloss
 | Test design (examples and Arazzo workflows) | Core | The reason the product exists: named ISTQB techniques, value resolution, Gherkin → example traceability, cross-operation consistency | E1.2–E1.4, E1.7, E1.8, E1.12, E1.16, E1.17, E2.14, E2.15, E3.1–E3.5, E3.8, §8, §9 |
 | Contract / traffic divergences | Core | The arbitration "contract is late" versus "implementation is suspect" is specific to Foundry | E2.6, E2.9–E2.11 |
 | Proposal and human decision | Supporting | Principle 1 is non-negotiable, but review and diff mechanics do not differentiate the product | E1.5, E1.10, E1.13, E1.20, E4.3, E4.4, E5.1 |
-| Traffic observation | Supporting | Turns OTLP and HAR into exchanges, deduplicated cases and path templates for the core | E2.1–E2.5, E2.7, E2.8, E2.12, E2.16, E2.17 |
+| Traffic observation | Supporting | Turns OTLP and HAR into exchanges and deduplicated cases for the core (path patterns decided in Test design, #87) | E2.1–E2.5, E2.7, E2.16, E2.17 |
 | Contract governance | Supporting | Audit, compatibility, and minimal patch serve proposals | E1.9, E1.14, E1.15, E1.18, E1.19, E2.4, E2.13, E3.7 |
 | Team context | Supporting | Dictionaries, memory, rules, and skills make each team's output different | E4.1, E4.2, E4.7, E5.3, §10 |
 | Delivery | Generic | Git forge and archive integration | E1.5, E1.20 |
@@ -52,7 +52,7 @@ Contexts follow language and invariants, not screens (§19).
 | Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23 and #10: resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
 | Divergences | `divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
 | Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23 and #21: revision, file change against a repository base, automatic decision | T1 |
-| Traffic observation | `traffic` | Supporting | `PathTemplateSet` | Decided by #34 ([traffic.md](../architecture/traffic.md)): exchange, span, body attribute, reception, retention, team token. Proposed: flow, binding, path template, observed case, unbound traffic | T2 |
+| Traffic observation | `traffic` | Supporting | — | Decided by #34 ([traffic.md](../architecture/traffic.md)): exchange, span, body attribute, reception, retention, team token. Proposed: flow, binding, observed case, unbound traffic | T2 |
 | Contract governance | `contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Decided by #26 ([contract correction](../domain/event-model/contract-correction/README.md)): contract correction, minimal patch (`ContractCorrector`, gateway `ContractEditor`). Proposed: contract revision, primary and secondary source, team rule level, breaking change | T1 |
 | Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Proposed: memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
 | Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
@@ -191,11 +191,6 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
   - a divergence is resolved only when the fixed contract revision is observed, not when a PR is opened.
 - Evidence is copied, not only referenced, so that traffic retention (H3) cannot erase it.
 
-### `PathTemplateSet` — Traffic observation (T2)
-
-- **Root:** one set per `(TeamSpaceId, ManagedApiId)`, containing `PathTemplate` entries (proposed, confirmed, corrected; `path.naming`).
-- **Invariants:** resolution of a concrete path is never ambiguous, an exact path taking precedence over a template (`/orders/history` before `/orders/{orderId}`); parameters are named after the contract or dictionary, never `{paramN}` (E2.8); a human correction applies to subsequent calls (E2.12).
-
 ### `MemoryCandidate` — Team context (T4)
 
 - **Root:** a learned value per `(TeamSpaceId, field key, value)`.
@@ -283,8 +278,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | --- | --- | --- | --- | --- |
 | `ImportHar` | Developer, QA | none (`ExchangeLog`) | Exchanges from a HAR file | E2.17 |
 | `BindExchanges` | Engine | none (domain service) | Bound by `service.name`, APIMetadata labels, then `mappings.yaml`; unbound flows listed | E2.4, §14 |
-| `ProposePathTemplates` | Engine | `PathTemplateSet` | Named templates proposed | E2.8 |
-| `ConfirmPathTemplate`, `CorrectPathTemplate` | Developer, contract owner | `PathTemplateSet` | Applied to subsequent calls | E2.12 |
 | `ConsolidateObservedCases` | Engine | none (`traffic.dedup`) | One case per equivalence class | E2.3, E2.16 |
 
 ### Divergences (T2)
@@ -322,7 +315,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `ListDivergences`, `GetDivergence` | Contract owner | Divergences, field differences, evidence | Repository | E2.9, E2.10 |
 | `GetTrafficCoverage` | Contract owner | Documented but unobserved, observed but undocumented operations | Projection | E2.18 |
 | `ListUnboundTraffic` | Contract owner, platform | Unbound flows | Projection | E2.4 |
-| `GetPathTemplates` | Contract owner | Proposed and confirmed templates | Repository | E2.12 |
 
 ## Domain events
 
@@ -335,7 +327,7 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | Proposal and decision | `ProposalItemAutoAccepted`, `AutoDecisionReverted`, `ProposalAbandoned` (`ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved`, `PullRequestDescriptionEdited`: [event model](../domain/event-model/proposal.md); the checks of E1.10 raise no event, a failed check is the error result `DeliveryBlocked`) | Delivery, decision journal, Divergences, Team context, Coverage |
 | Delivery | `PullRequestOpened`, `DeliveryFailed` | Proposal, decision journal |
 | Team spaces | `TeamSpaceCreated`, `TrafficTokenIssued`, `TrafficTokenRevoked`, `AiProviderSelected`, `AiProviderEnabled`, `AiProviderDisabled` | Traffic, Test design |
-| Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `PathTemplateProposed`, `PathTemplateConfirmed`, `PathTemplateCorrected`, `ObservedCasesConsolidated`, `ObservedValueCollected` | Test design, Divergences, Team context, Coverage |
+| Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `ObservedCasesConsolidated`, `ObservedValueCollected` | Test design, Divergences, Team context, Coverage |
 | Divergences (T2) | `DivergenceDetected`, `DivergenceEvidenceUpdated`, `DivergenceJudgedContractLate`, `DivergenceJudgedImplementationSuspect`, `DivergenceIgnored`, `DivergenceResolved` | Proposal, Coverage |
 | Team context (T4) | `ValueLearned`, `LearnedValueConfirmed`, `MemoryPromotionProposed` | Proposal |
 
@@ -387,7 +379,7 @@ foundry-domain/         io.github.qa.foundry.domain
                           .delivery      Delivery
                           .teamcontext   TeamContextSnapshot, MemoryCandidate
                           .space         TeamSpace, AiProviderCatalog
-                          .traffic       Exchange, PathTemplateSet, ObservedCase                 (T2)
+                          .traffic       Exchange, ObservedCase                                (T2)
                           .divergence    Divergence, DivergenceDetector                         (T2)
 foundry-application/    io.github.qa.foundry.application.<context>
                           .command       commands and their handlers

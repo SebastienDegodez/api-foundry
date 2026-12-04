@@ -18,8 +18,14 @@ public final class OperationTemplates {
       this.templates = operations.stream().map(OperationTemplate::new).toList();
    }
 
-   Optional<OperationMatch> match(CallTarget call) {
-      return templates.stream().flatMap(template -> template.match(call).stream())
+   /**
+    * The match of the call; a path a person kept fixed matches only a template
+    * without parameter (E2.12).
+    */
+   Optional<OperationMatch> match(CallTarget call, PathDecisions decisions) {
+      boolean fixed = decisions.keepsFixed(new ObservedPath(call.path()));
+      return templates.stream().filter(template -> !fixed || template.exact())
+            .flatMap(template -> template.match(call).stream())
             .min(Comparator.comparingInt(match -> match.values().count()));
    }
 }

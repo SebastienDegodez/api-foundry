@@ -15,6 +15,7 @@ import io.github.qa.foundry.application.design.query.TrafficCandidates;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryProposalRepository;
 import io.github.qa.foundry.application.feature.trafficreception.InMemoryContracts;
+import io.github.qa.foundry.application.feature.trafficreception.NoPathDecisions;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
@@ -85,7 +86,7 @@ public class TrafficDeduplicationSteps {
          new ListTeamContractsHandler(new ApiOwnership(contracts, new IdentifyRepositoryOwnerHandler(contracts)),
                contracts, new RetrieveDeclaredContractFilesHandler(contracts), new RepositoryDeclaration(contracts),
                contracts, contracts),
-         contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic));
+         contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic), new NoPathDecisions());
    private final ProposeTrafficExamplesHandler proposeTrafficExamples = new ProposeTrafficExamplesHandler(
          trafficCandidates, (api, examples) -> api.displayName(), new SubmitProposalHandler(proposals::save));
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
