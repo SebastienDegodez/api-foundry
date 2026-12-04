@@ -63,6 +63,13 @@ class StateExampleDesignerTest {
    }
 
    @Test
+   void aStateTheEnumerationRepeatsGivesOneExample() {
+      assertEquals(List.of("state.transitions status PENDING", "state.transitions status PAID"),
+            names(design("GET /orders/{orderId}", order("status", "PENDING", "PAID", "PAID", "PENDING"))));
+      assertEquals(1, design("GET /orders", object("status", Schemas.enumerated("integer", "1", "1"))).size());
+   }
+
+   @Test
    void atMostOneHundredStates() {
       String[] states = IntStream.range(0, 101).mapToObj(index -> "\"S" + index + "\"").toArray(String[]::new);
 

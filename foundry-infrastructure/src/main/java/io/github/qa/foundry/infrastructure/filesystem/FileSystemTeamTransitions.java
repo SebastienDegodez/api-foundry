@@ -15,6 +15,10 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Logger;
 import java.util.stream.StreamSupport;
 
@@ -33,6 +37,7 @@ import java.util.stream.StreamSupport;
 public final class FileSystemTeamTransitions implements TeamTransitionFiles {
    private static final String TRANSITIONS_FILE = ".foundry/dictionaries/transitions.yaml";
    private static final long LARGEST = 1_048_576;
+   private static final long LONGEST_WAIT_MILLIS = 2_000;
    private static final Logger LOG = Logger.getLogger(FileSystemTeamTransitions.class.getName());
 
    private final ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
@@ -62,6 +67,9 @@ public final class FileSystemTeamTransitions implements TeamTransitionFiles {
     * The bytes of the file: a regular file, not a symbolic link, in a folder whose
     * real path stays in the team space's, opened once without following a link; at
     * most {@value #LARGEST} bytes, read through a stream that stops one byte past.
+    * The opening and reading run on a virtual thread given at most
+    * {@value #LONGEST_WAIT_MILLIS} ms: a file swapped for a named pipe between the
+    * check and the opening never holds the request.
     */
    private byte[] read(TeamSpaceId teamSpaceId, Path file) throws IOException {
       BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
@@ -71,6 +79,22 @@ public final class FileSystemTeamTransitions implements TeamTransitionFiles {
       if (!file.getParent().toRealPath().startsWith(directory.resolve(teamSpaceId.value()).toRealPath())) {
          throw new IllegalStateException("not a transitions file of the team space");
       }
+      FutureTask<byte[]> reading = new FutureTask<>(() -> bytes(file));
+      Thread.ofVirtual().name("team-transitions").start(reading);
+      try {
+         return reading.get(LONGEST_WAIT_MILLIS, TimeUnit.MILLISECONDS);
+      } catch (TimeoutException late) {
+         reading.cancel(true);
+         throw new IllegalStateException("transitions file not read in time");
+      } catch (ExecutionException failed) {
+         throw new IllegalStateException("transitions file not read", failed.getCause());
+      } catch (InterruptedException interrupted) {
+         Thread.currentThread().interrupt();
+         throw new IllegalStateException("transitions file not read", interrupted);
+      }
+   }
+
+   private static byte[] bytes(Path file) throws IOException {
       try (InputStream input = Channels
             .newInputStream(Files.newByteChannel(file, Set.of(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)))) {
          byte[] bytes = input.readNBytes((int) LARGEST + 1);

@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
@@ -84,12 +86,21 @@ public record ContractOperation(OperationKey operation, OperationSpec specificat
     * whose first success body has a top-level enumerated state field
     * ({@link StateField#names}), the nominal example with that field set to each
     * enumerated value, at most {@value #MOST_STATES}, traced to the label's
-    * technique and named {@code <algorithm> <field> <state>}; none otherwise.
+    * technique and named {@code <algorithm> <field> <state>}, a value the
+    * enumeration repeats once; none otherwise.
     */
    Stream<Example> stateExamples(ExampleLabel label, ValueResolution resolution) {
       return specification.stateField().filter(field -> operation.value().startsWith(READ)).stream()
-            .flatMap(field -> field.schema().enumeration().first(MOST_STATES).stream()
+            .flatMap(field -> distinct(label, field).stream()
                   .flatMap(state -> stateExample(label, field, state, resolution).stream()));
+   }
+
+   /** The states of the field, each example name once, in contract order. */
+   private static Collection<ExampleValue> distinct(ExampleLabel label, RequestField field) {
+      return field.schema().enumeration().first(MOST_STATES).stream()
+            .collect(Collectors.toMap(state -> ExampleName.of(label, field.path(), state.text()), state -> state,
+                  (first, repeated) -> first, LinkedHashMap::new))
+            .values();
    }
 
    private Optional<Example> stateExample(ExampleLabel label, RequestField field, ExampleValue state,

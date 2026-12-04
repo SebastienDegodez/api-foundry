@@ -29,8 +29,8 @@ final class TransitionFinder {
    /** The transitions described from that producer to these operations. */
    Stream<DescribedTransition> from(WorkflowOperation producer, List<WorkflowOperation> operations,
          LinkedContract contract) {
-      return contract.links(producer).map(TracedLink::link)
-            .flatMap(link -> operations.stream().filter(TransitionFinder::changes)
+      return contract.links(producer).takeWhile(link -> !budget.exhausted()).map(TracedLink::link).flatMap(
+            link -> operations.stream().takeWhile(target -> !budget.exhausted()).filter(TransitionFinder::changes)
                   .filter(target -> target.targetedBy(link)).flatMap(target -> pairs(link, producer, target)));
    }
 
@@ -44,8 +44,8 @@ final class TransitionFinder {
    }
 
    private Stream<DescribedTransition> pairs(ContractLink link, WorkflowOperation producer, WorkflowOperation target) {
-      return producer.examples().stream()
-            .flatMap(before -> target.examples().stream().filter(after -> budget.spend())
+      return producer.examples().stream().takeWhile(before -> !budget.exhausted())
+            .flatMap(before -> target.examples().stream().takeWhile(after -> budget.spend())
                   .flatMap(after -> transition(link, before, after).stream()))
             .map(transition -> new DescribedTransition(transition, target));
    }

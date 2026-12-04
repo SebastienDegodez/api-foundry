@@ -1,12 +1,15 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamTransitionFiles.DeclaredTransition;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.Duration;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -78,6 +81,16 @@ class FileSystemTeamTransitionsTest {
       Files.createSymbolicLink(foundry.resolve("dictionaries"), elsewhere);
 
       assertEquals(List.of(), new FileSystemTeamTransitions(directory).transitions(TEAM));
+   }
+
+   @Test
+   void aNamedPipeReadsAsNoTransitionWithoutHoldingTheRequest() throws Exception {
+      Path dictionaries = Files.createDirectories(directory.resolve("orders-team/.foundry/dictionaries"));
+      Process fifo = new ProcessBuilder("mkfifo", dictionaries.resolve("transitions.yaml").toString()).start();
+      assumeTrue(fifo.waitFor() == 0, "mkfifo is available");
+
+      assertEquals(List.of(), assertTimeoutPreemptively(Duration.ofSeconds(5),
+            () -> new FileSystemTeamTransitions(directory).transitions(TEAM)));
    }
 
    @Test

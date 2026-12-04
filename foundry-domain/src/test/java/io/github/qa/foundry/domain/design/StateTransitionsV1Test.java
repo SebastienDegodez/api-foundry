@@ -9,8 +9,10 @@ import static io.github.qa.foundry.domain.design.LifecycleContracts.operation;
 import static io.github.qa.foundry.domain.design.LifecycleContracts.orders;
 import static io.github.qa.foundry.domain.design.LifecycleContracts.transition;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import io.github.qa.foundry.domain.shared.OperationKey;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -171,6 +173,21 @@ class StateTransitionsV1Test {
 
       assertEquals(List.of("PENDING"), algorithm.lifecycles(linked(contract)).lifecycles().getFirst().graph().starts()
             .starts().stream().map(LifecycleStart::state).toList());
+   }
+
+   @Test
+   void theComparisonStopsAtTheBoundEvenWhenEveryOperationSharesItsIdentifier() {
+      List<NamedExample> examples = IntStream.range(0, 1_000)
+            .mapToObj(index -> example("e" + index, Map.of("orderId", "Y"), Map.of("/id", "X" + index))).toList();
+      WorkflowOperation[] operations = IntStream.range(0, 50)
+            .mapToObj(index -> operation("POST /orders/{orderId}/o" + index, "same", List.of(STATUS), examples,
+                  link("same", "orderId", "$response.body#/id")))
+            .toArray(WorkflowOperation[]::new);
+
+      Lifecycles lifecycles = assertTimeoutPreemptively(Duration.ofSeconds(10),
+            () -> algorithm.lifecycles(linked(contract(operations))));
+
+      assertEquals(List.of(new WorkflowOmission("pair", 1)), lifecycles.omissions().omissions());
    }
 
    private List<WorkflowOmission> pairOmissions(int producerExamples) {
