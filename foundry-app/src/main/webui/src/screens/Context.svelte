@@ -2,8 +2,8 @@
   // The Context screen (PRD §19, Contexte; E5.3): the header (zone 1), the
   // audit rules of the team with their levels (zone 2, E1.18), the
   // dictionaries of the team (zone 3), and in zone 6 the AI engines the
-  // instance enables with the one the space uses (E4.5, read only) and its
-  // confidence threshold.
+  // instance enables for this space with the one the space uses (E4.5, read
+  // only), a link to their Administration, and its confidence threshold.
   // An edit is never written by Foundry: it is previewed as the pull request
   // it would open (the zones 2 to 4 of Prévisualisation avant PR), then opened
   // by the person onto a repository their team space allows. Foundry refuses
@@ -13,7 +13,7 @@
     valueCount } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
-  let { api, label, onRefusal, onClear } = $props();
+  let { api, label, onRefusal, onClear, onAdministration = () => {} } = $props();
 
   let folder = $state(null);
   let editing = $state(null);
@@ -203,7 +203,8 @@
 
       <section id="ai-optional" class="card" aria-labelledby="ai-heading">
         <h3 id="ai-heading">{label('ui.context.ai')}</h3>
-        <p class="hint">{label('ui.context.ai.intro')}</p>
+        <p class="hint">{label('ui.context.ai.intro')} {label('ui.context.ai.administered')} <a href="#admin"
+          onclick={event => { event.preventDefault(); onAdministration(); }}>{label('ui.context.ai.administration')}</a>{label('ui.context.ai.administeredAfter')}</p>
         {#if aiEngines}
           <table id="ai-engines" aria-labelledby="ai-heading">
             <thead>
@@ -504,6 +505,10 @@
   #ai-engines .hint {
     display: block;
     margin: 0.2em 0 0;
+  }
+  .hint a {
+    color: var(--primary);
+    font-weight: 600;
   }
   .hint {
     font-size: 0.8em;

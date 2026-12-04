@@ -36,6 +36,19 @@ public final class ValueGaps implements ValueSource {
    }
 
    /**
+    * The score of the call that gave these values: the gaps whose answer was
+    * accepted, out of the gaps asked (§11 Audit).
+    */
+   public AiScore scoreOf(AiValues filled) {
+      return new AiScore(filled.accepted(), fields.size());
+   }
+
+   /** The score of a call that answered nothing: none of the gaps asked. */
+   public AiScore unanswered() {
+      return new AiScore(0, fields.size());
+   }
+
+   /**
     * The AI's answers, one per gap in their order, as the values of rank 6 with
     * this origin: an answer is kept only when it is a JSON number, string or
     * boolean that the field's schema accepts ({@link ProposedValue}); any other

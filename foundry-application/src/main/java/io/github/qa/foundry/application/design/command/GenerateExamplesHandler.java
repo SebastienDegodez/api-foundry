@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.design.command;
 
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.proposal.api.CoverageGapDraft;
@@ -58,23 +59,23 @@ public final class GenerateExamplesHandler {
          ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
          DrawSource draws) {
       this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws,
-            new RetrieveAiChoiceHandler(teamSpace -> Optional.empty()), new NoAiEngine());
+            new RetrieveAiChoiceHandler(teamSpace -> Optional.empty()), new NoAiEngine(), new NoAiUsage());
    }
 
    /**
-    * The same handler on an instance whose AI engine a team space may choose
-    * (E4.5).
+    * The same handler on an instance whose AI engines a team space may choose
+    * among those enabled for it, each call kept in its journal (E4.5, §11 Audit).
     */
    public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
          ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
-         DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine) {
+         DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine, AiUsageJournal journal) {
       this.retrieveSettings = retrieveSettings;
       this.contractReader = contractReader;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;
       this.catalog = catalog;
       this.draws = draws;
-      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine);
+      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine, journal);
    }
 
    public void handle(GenerateExamples command) {

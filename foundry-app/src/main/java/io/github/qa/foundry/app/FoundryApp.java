@@ -20,7 +20,7 @@ import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.query.ListAiEnginesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
-import io.github.qa.foundry.infrastructure.ai.CopilotCliEngine;
+import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
@@ -438,9 +438,10 @@ public class FoundryApp {
    @Singleton
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
-         AlgorithmCatalog catalog, DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine) {
+         AlgorithmCatalog catalog, DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine,
+         AiUsageJournal aiUsageJournal) {
       return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
-            draws, retrieveAiChoice, engine);
+            draws, retrieveAiChoice, engine, aiUsageJournal);
    }
 
    @Produces
@@ -453,20 +454,6 @@ public class FoundryApp {
    @Singleton
    ListAiEnginesHandler listAiEngines(AiEngine engine, RetrieveAiChoiceHandler retrieveAiChoice) {
       return new ListAiEnginesHandler(engine, retrieveAiChoice);
-   }
-
-   /**
-    * The AI engine the instance enables (E4.5): GitHub Copilot CLI when its
-    * executable can be run and its model is configured, none otherwise; at most
-    * {@code concurrent-runs} runs at once.
-    */
-   @Produces
-   @Singleton
-   AiEngine aiEngine(@ConfigProperty(name = "foundry.ai.copilot-cli.command") Optional<Path> command,
-         @ConfigProperty(name = "foundry.ai.copilot-cli.model") Optional<String> model,
-         @ConfigProperty(name = "foundry.ai.copilot-cli.timeout", defaultValue = "60s") Duration timeout,
-         @ConfigProperty(name = "foundry.ai.copilot-cli.concurrent-runs", defaultValue = "2") int concurrentRuns) {
-      return new CopilotCliEngine(command.orElse(null), model.orElse(null), timeout, concurrentRuns, System.getenv());
    }
 
    @Produces

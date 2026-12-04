@@ -22,6 +22,11 @@ public final class AiValues implements ValueSource {
       return ValueRank.AI;
    }
 
+   /** How many gaps got an accepted answer. */
+   int accepted() {
+      return answers.count();
+   }
+
    @Override
    public Optional<ResolvedValue> valueOf(ValueField field) {
       return answers.of(field.address()).map(value -> new ResolvedValue(value, origin));

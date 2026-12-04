@@ -56,7 +56,7 @@ Contexts follow language and invariants, not screens (§19).
 | Contract governance | `contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Decided by #26 ([contract correction](../domain/event-model/contract-correction/README.md)): contract correction, minimal patch (`ContractCorrector`, gateway `ContractEditor`). Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): primary and secondary source, designated in `.foundry/config.yaml` (no `DesignatePrimarySource` command: the file is the designation). Proposed: contract revision, team rule level, breaking change | T1 |
 | Team context | `teamcontext` | Supporting | `MemoryCandidate` (T4, depends on H1) | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Proposed: memory, learned value, promotion, team rule, skill, context snapshot | T1 (read-only snapshot) |
 | Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
-| Team spaces | `space` | Generic | `TeamSpace`; `AiProviderCatalog` (T4) | Team space, export token, enabled AI provider, retention | T1 (minimal) |
+| Team spaces | `space` | Generic | `TeamSpace` | Team space, export token, retention (enabled AI providers are decided: instance settings, [AI provider administration](../domain/event-model/ai-provider-administration/README.md)) | T1 (minimal) |
 | Coverage | `coverage` | Generic | None: projections | Coverage by operation, by technique, by transition | T1 (CLI report), T5 (UI) |
 
 Deliberate non-contexts:
@@ -173,10 +173,9 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 - **Root:** identified by `(ProposalId, approved revision, channel)`.
 - **Invariants:** created only from an `ApprovedSnapshot` (E1.5); idempotent per revision and channel; the PR description groups changes by severity and links each breaking change to its review (E1.20). The ZIP of an approved proposal is decided as a query of Proposal and decision (story #23), not a `Delivery`. The GitHub pull request a human opens is decided too, as the command `OpenPullRequest` of Proposal and decision with no state of its own (E1.5, [proposal.md](../architecture/proposal.md)); a `Delivery` aggregate stays proposed for the engine's own deliveries on `ProposalApproved` and the idempotence per revision.
 
-### `TeamSpace` and `AiProviderCatalog` — Team spaces
+### `TeamSpace` — Team spaces
 
 - `TeamSpace`: an export token designates exactly one space (E2.7); selected AI providers are a subset of enabled providers, or none (E4.5); retention (H3); Microcks connection; target repositories (H4).
-- `AiProviderCatalog` (T4): one per instance; providers are configured only in administration (E4.5).
 
 ### `Divergence` — Divergences (T2)
 
@@ -266,7 +265,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `CreateTeamSpace` | Platform | `TeamSpace` | Isolated space | §11 |
 | `IssueTrafficToken`, `RevokeTrafficToken` | Platform, team | `TeamSpace` | Export token designating the space | E2.7 |
 | `SelectAiProvider` | Team | `TeamSpace` | Provider among the enabled ones, or none | E4.5 |
-| `ConfigureAiProvider`, `EnableAiProvider`, `DisableAiProvider` | Platform | `AiProviderCatalog` | Providers administered | E4.5 |
 
 ### Traffic observation (T2)
 
@@ -306,7 +304,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `GetTransitionCoverage` | QA | Covered transitions over possible transitions | Computed | E3.5 |
 | `GetDelivery` | QA | PR, branch, or ZIP | Repository | E1.5 |
 | `GetTeamContext` | QA | Algorithms and versions, dictionaries, memory, skills | Snapshot, catalog, repository | E4.1, E4.2, E5.3 |
-| `GetTeamSpace`, `ListAiProviders` | Platform, team | Settings, enabled providers | Repository | E4.5 |
+| `GetTeamSpace` | Platform, team | Settings | Repository | E4.5 |
 | `ListDivergences`, `GetDivergence` | Contract owner | Divergences with their verdict and handling mode (the field differences, ratio and evidence computed from the traffic kept are decided: `ListFieldDivergences` of Test design, [field divergences](../domain/event-model/field-divergences/README.md)) | Repository | E2.9, E2.10 |
 
 ## Domain events
@@ -370,7 +368,7 @@ foundry-domain/         io.github.qa.foundry.domain
                           .proposal      Proposal, ReviewItem, Decision, ApprovedSnapshot, AutoDecisionPolicy
                           .delivery      Delivery
                           .teamcontext   TeamContextSnapshot, MemoryCandidate
-                          .space         TeamSpace, AiProviderCatalog
+                          .space         TeamSpace
                           .traffic       Exchange, ObservedCase                                (T2)
                           .divergence    Divergence, DivergenceDetector                         (T2)
 foundry-application/    io.github.qa.foundry.application.<context>

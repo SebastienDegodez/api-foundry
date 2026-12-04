@@ -286,6 +286,11 @@ public class RefusalMappers {
    }
 
    @ServerExceptionMapper
+   public RestResponse<Refusal> notAnAdministrator(NotAnAdministrator refusal, HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "NotAnAdministrator"));
+   }
+
+   @ServerExceptionMapper
    public RestResponse<Refusal> teamSpaceNotChosen(TeamSpaceNotChosen refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "TeamSpaceNotChosen", CallerTeamSpace.HEADER));
    }
