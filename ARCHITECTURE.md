@@ -82,7 +82,7 @@ Entry points translate input into one command or query of a context and hold no 
 The web component runs in two modes:
 
 - **Embedded in Microcks.** A Microcks UI extension adds a « Foundry » entry and mounts the component. It reuses the Microcks session (no second login), and the host gives it its theme and language. Its styles stay isolated so that the host keeps its own ([Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md)).
-- **Standalone.** Foundry hosts the component itself, signs people in with OIDC, and lets them choose language and theme. A team space can work without Microcks ([first launch](docs/domain/event-model/first-launch/README.md)).
+- **Standalone.** Foundry hosts the component in its own shell, signs people in with OIDC, and the shell lets them choose language and theme, which it passes to the component. A team space can work without Microcks ([first launch](docs/domain/event-model/first-launch/README.md)).
 
 Foundry only reads from Microcks and never registers anything there: Microcks starts and runs without Foundry (PRD §11 Innocuité).
 

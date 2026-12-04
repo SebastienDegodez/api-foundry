@@ -81,12 +81,11 @@ Le même web component `<microcks-foundry>` s'ouvre de deux façons.
 
 ```mermaid
 flowchart LR
-  subgraph Autonome["Mode autonome : la page de Foundry"]
-    I[index.html] --> E1[microcks-foundry]
-    E1 --> C1[Choix de la langue<br/>EN / FR]
-    E1 --> T1[Choix des couleurs<br/>clair Paper / sombre Deep Ink]
-    C1 --> S[(Navigateur<br/>retient les choix)]
-    T1 --> S
+  subgraph Autonome["Mode autonome : le shell de Foundry (index.html)"]
+    C1[Choix de la langue<br/>EN / FR] --> I[shell de Foundry]
+    T1[Choix des couleurs<br/>clair Paper / sombre Deep Ink] --> I
+    I --> S[(Navigateur<br/>retient les choix)]
+    I -->|"attributs lang et theme"| E1[microcks-foundry]
   end
   subgraph Integre["Mode intégré : dans Microcks"]
     M[Microcks<br/>session, thème, langue] -->|hérités| E2["microcks-foundry<br/>host=microcks"]
@@ -99,12 +98,15 @@ flowchart LR
 | --- | --- | --- |
 | Ouverture | la page de Foundry (`/`) | l'entrée « Foundry » de la navigation de Microcks (extension `component/microcks-extension.js`) |
 | Connexion | la connexion OIDC de Foundry | la session déjà ouverte dans Microcks, envoyée en jeton porteur ; aucune connexion de plus |
-| Langue | choisie dans Foundry (EN / FR), sinon celle du navigateur | celle de Microcks (`<html lang>` de sa page), sinon celle du navigateur ; pas de sélecteur |
-| Couleurs | choisies dans Foundry, clair (Paper) ou sombre (Deep Ink), sinon celles du système | le thème de Microcks, clair ou sombre, suivi sans rechargement ; pas de sélecteur |
-| Mémoire des choix | le navigateur retient la langue et les couleurs | rien à retenir : tout vient de Microcks |
+| Langue | choisie dans le shell de Foundry (EN / FR), sinon celle du navigateur ; le shell la passe au composant par son attribut `lang` | celle de Microcks (`<html lang>` de sa page), sinon celle du navigateur ; pas de sélecteur |
+| Couleurs | choisies dans le shell de Foundry, clair (Paper) ou sombre (Deep Ink), sinon celles du système ; le shell les passe au composant par son attribut `theme` | le thème de Microcks, clair ou sombre, suivi sans rechargement ; pas de sélecteur |
+| Mémoire des choix | le navigateur retient la langue et les couleurs (`foundry.language`, `foundry.theme`) | rien à retenir : tout vient de Microcks |
 | Premier lancement | un espace sans configuration ouvre son parcours de premier lancement | s'ouvre sur la vue d'ensemble |
 
-Le détail du contrat avec l'hôte est dans [Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract).
+Le composant n'offre jamais de choix de langue ni de couleurs. Sa langue est, dans l'ordre : son attribut `lang` (donné
+par le shell ou par un hôte), sinon le `<html lang>` de la page qui l'accueille (c'est ainsi que Microcks donne la
+sienne), sinon celle du navigateur, sinon l'anglais ; il suit tout changement de cet attribut sans rechargement. Le
+détail du contrat avec l'hôte est dans [Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract).
 
 ## Ce que fait Foundry
 
@@ -176,8 +178,8 @@ captures viennent de ces parcours ([docs/ui/screenshots](docs/ui/screenshots/REA
 ### 5. Une IHM de revue intégrée à Microcks
 
 - **Web component `<microcks-foundry>`** : ouvert depuis la navigation de Microcks avec la session, le thème (Paper ou
-  Deep Ink) et la langue de l'hôte, ou autonome avec son propre choix de langue et de couleurs et un parcours de
-  premier lancement ([deux modes](#deux-modes--autonome-ou-intégré-à-microcks)).
+  Deep Ink) et la langue de l'hôte, ou autonome dans le shell de Foundry, qui choisit la langue et les couleurs, avec un
+  parcours de premier lancement ([deux modes](#deux-modes--autonome-ou-intégré-à-microcks)).
 - **Revue** : accepter, corriger, rejeter chaque exemple ; **éditeur** avec validation du schéma en direct.
 - **Parité IHM / CLI** : chaque action de l'écran de revue a sa commande `foundry review`.
 
@@ -187,7 +189,7 @@ captures viennent de ces parcours ([docs/ui/screenshots](docs/ui/screenshots/REA
   `.foundry/` (graine, langue des PR, dépôts, dictionnaires, règles d'audit).
 - **Dictionnaires et seuil de confiance** édités dans l'IHM, livrés en pull request, jamais écrits en direct.
 - **Français et anglais** : IHM, CLI, explications et descriptions de PR ; la langue de l'IHM est celle que la personne
-  choisit en mode autonome, celle de Microcks une fois intégré ; celle des PR est celle de l'équipe ; les artefacts ne
+  choisit dans le shell de Foundry en mode autonome, celle de Microcks une fois intégré ; celle des PR est celle de l'équipe ; les artefacts ne
   sont jamais traduits.
 
 ## Principes
