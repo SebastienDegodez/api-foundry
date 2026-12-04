@@ -15,6 +15,11 @@ public final class ResponseSpecs {
       this.responses = List.copyOf(responses);
    }
 
+   /** The responses and the headers each status declares (E2.9). */
+   public ResponseSpecs(List<ResponseSpec> responses, DeclaredHeaders headers) {
+      this(responses);
+   }
+
    Stream<String> fieldNames() {
       return responses.stream().flatMap(response -> response.content().stream())
             .flatMap(content -> content.body().schema().stream()).flatMap(SchemaSpec::fieldNames);

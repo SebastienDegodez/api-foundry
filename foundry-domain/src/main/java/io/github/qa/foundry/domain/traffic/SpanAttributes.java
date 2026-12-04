@@ -24,6 +24,8 @@ public final class SpanAttributes {
    /** The service of the span, its resource's as the OTLP reader gives it. */
    public static final String SERVICE = "service.name";
    private static final String HOST = "server.address";
+   /** The trace id of the span, as the OTLP reader gives it (E2.9). */
+   public static final String TRACE = "trace_id";
    private static final String STATUS_CODE = "[1-5]\\d\\d";
 
    private final Map<String, String> attributes;
