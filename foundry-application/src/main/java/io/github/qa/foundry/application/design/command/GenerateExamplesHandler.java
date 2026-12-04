@@ -13,6 +13,8 @@ import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamSkillFiles;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.CoverageGap;
@@ -69,13 +71,25 @@ public final class GenerateExamplesHandler {
    public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
          ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
          DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine, AiUsageJournal journal) {
+      this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice,
+            engine, journal, new RetrieveTeamSkillsHandler(TeamSkillFiles.none()));
+   }
+
+   /**
+    * The same handler whose AI applies the skills and agents of the company and of
+    * the team space (E4.1).
+    */
+   public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
+         DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine, AiUsageJournal journal,
+         RetrieveTeamSkillsHandler retrieveSkills) {
       this.retrieveSettings = retrieveSettings;
       this.contractReader = contractReader;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;
       this.catalog = catalog;
       this.draws = draws;
-      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine, journal);
+      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine, journal, retrieveSkills);
    }
 
    public void handle(GenerateExamples command) {

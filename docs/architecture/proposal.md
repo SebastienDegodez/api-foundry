@@ -95,7 +95,7 @@ Each review item is scored from the origins of its values (E4.3, E4.6, PRD §9, 
 | Name | Kind | Holds |
 | --- | --- | --- |
 | `ConfidenceScore` | Value Object, first-class collection of `OriginShare` | the share of each origin kind among an item's values, in the order of `OriginKind`; its score is their mean weight with two decimals, rounded half up, none without values; below a threshold when strictly lower. Built from `ItemValues` only: no draw, decimal arithmetic. Versioned as `confidence.origins v1` (`ConfidenceScore.WEIGHTS`). |
-| `OriginKind` | Value Object (enumeration) | the kind of an origin read from its text (`contract`, `gherkin <scenario>`, `dictionary <file>`, `memory <file>`, `dispatch key`, `ai <provider> <model>`, `technique <algorithm>`, `microcks expression`, `reviewer`; any other text a `generator`) and its fixed weight, from 1.00 down to 0.40 in the order of §9 |
+| `OriginKind` | Value Object (enumeration) | the kind of an origin read from its text (`contract`, `gherkin <scenario>`, `dictionary <file>`, `memory <file>`, `dispatch key`, `ai <provider> <model>`, `ai <provider> <model> skill <name>@<commit>` (`ai-skill`, E4.1), `technique <algorithm>`, `microcks expression`, `reviewer`; any other text a `generator`) and its fixed weight, from 1.00 down to 0.40 in the order of §9 |
 | `OriginShare` | Value Object | one `OriginKind` and how many of the item's values it gave; its contribution to the score, count × weight / number of values, with two decimals |
 
 

@@ -25,6 +25,7 @@ import java.util.Optional;
 public final class SimulatedAiEngine implements AiEngine {
    private final List<EnabledEngine> engines = new ArrayList<>();
    private final Map<String, String> proposals = new HashMap<>();
+   private final Map<String, String> citations = new HashMap<>();
    private final List<AiQuestion> questions = new ArrayList<>();
    private final List<AiProvider> silent = new ArrayList<>();
 
@@ -41,6 +42,15 @@ public final class SimulatedAiEngine implements AiEngine {
    /** Asked about a field of this name, the engine proposes this JSON value. */
    public void proposes(String field, String json) {
       proposals.put(field, json);
+   }
+
+   /**
+    * Asked about a field of this name, the engine proposes this JSON value and
+    * says it applied the skill of this name (E4.1).
+    */
+   public void proposes(String field, String json, String skill) {
+      proposals.put(field, json);
+      citations.put(field, skill);
    }
 
    /** The engine of this provider answers nothing, as a failure or a timeout. */
@@ -63,7 +73,8 @@ public final class SimulatedAiEngine implements AiEngine {
       questions.add(question);
       return engines.stream().filter(engine -> engine.provider().equals(question.provider()))
             .filter(engine -> !silent.contains(engine.provider())).findFirst()
-            .map(engine -> new AiAnswer(engine.model(), question.fields().stream().map(this::proposal).toList()));
+            .map(engine -> new AiAnswer(engine.model(), question.fields().stream().map(this::proposal).toList(),
+                  question.fields().stream().map(field -> Optional.ofNullable(citations.get(field.name()))).toList()));
    }
 
    private Optional<String> proposal(AskedField field) {

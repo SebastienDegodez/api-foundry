@@ -31,6 +31,7 @@ The kind of an origin is read from its text, as the Review screen's chips name i
 | `memory` | `memory <file>` | 0.70 | §9 rank 4 |
 | `dispatch` | `dispatch key` | 0.60 | §9 rank 5, a numbered key |
 | `generator` | `generators.format v1`, any other text | 0.60 | §9 rank 5 |
+| `ai-skill` | `ai <provider> <model> skill <name>@<commit>` | 0.50 | §9 rank 6, guided by a versioned skill of the company or the team (E4.1) |
 | `ai` | `ai <provider> <model>` | 0.40 | §9 rank 6 |
 
 Rules:
@@ -58,7 +59,8 @@ Observed:
 - an example whose values all come from the contract: `Score` = 1.00, one share `contract`;
 - an example of one contract value, three generated values and one AI value: `Score` = 0.64, shares `contract` 0.20, `generator` 0.36, `ai` 0.08;
 - a team threshold of 0.80: the example at 0.64 `BelowThreshold` = yes, the one at 1.00 no;
-- an item without values: no `Score`, `BelowThreshold` = no.
+- an item without values: no `Score`, `BelowThreshold` = no;
+- an AI value naming the skill it applied weighs 0.50, one naming none 0.40: contract, skill-guided AI and AI score 0.63.
 
 The Review screen shows the score in zone 3 (column Score, in amber with « below 0.80 » under the threshold) and its shares in zone 5 (« Confidence score »). `foundry review list` prints it at the end of each item's line.
 
@@ -66,4 +68,4 @@ The Review screen shows the score in zone 3 (column Score, in amber with « belo
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Score each item of a proposal under review | #90 AC-01 (score per artefact, FR-403), AC-02 (share per origin, FR-406), AC-03 (below the team threshold, FR-403) (E4.3, E4.6, H2) |
+| Score each item of a proposal under review | #90 AC-01 (score per artefact, FR-403), AC-02 (share per origin, FR-406; the skill-guided AI weight builds on the team skills of #88), AC-03 (below the team threshold, FR-403) (E4.3, E4.6, H2) |

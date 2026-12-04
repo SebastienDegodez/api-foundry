@@ -142,6 +142,31 @@ class AiGapsTest {
    }
 
    @Test
+   void theAiOriginOfAValueASkillShapedNamesTheSkillAndItsCommit() {
+      assertEquals(new ValueOrigin(ValueRank.AI, "ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2"),
+            ValueOrigin.suggestedBy(new AiProvider("copilot-cli"), "gpt-4.1", "payments-iban-rules@a41f9c2"));
+   }
+
+   @Test
+   void eachAcceptedAnswerKeepsItsOwnOriginAndARefusedOneLeavesItsGap() {
+      ValueGaps gaps = new ValueGaps();
+      ValueField reference = text("reference");
+      ValueField price = number("price", "0.50", null, "0.50");
+      ValueField label = text("label");
+      List.of(reference, price, label).forEach(RANKS_ONE_TO_FIVE.with(gaps)::resolve);
+      ValueOrigin skill = ValueOrigin.suggestedBy(new AiProvider("copilot-cli"), "gpt-4.1", "axa-contract-numbers");
+
+      AiValues values = gaps.filled(List.of(Optional.of(new GapAnswer("\"CT-2026-000123\"", skill)),
+            Optional.of(new GapAnswer("12.25", COPILOT)), Optional.of(new GapAnswer("\"Eclair\"", COPILOT))));
+
+      assertEquals(Optional.of(new ResolvedValue(new ExampleValue("\"CT-2026-000123\""), skill)),
+            values.valueOf(reference));
+      assertEquals(Optional.empty(), values.valueOf(price));
+      assertEquals(Optional.of(new ResolvedValue(new ExampleValue("\"Eclair\""), COPILOT)), values.valueOf(label));
+      assertEquals(new AiScore(2, 3), gaps.scoreOf(values));
+   }
+
+   @Test
    void tracesHoldAnAiValueOnlyWithAValueTheAiProposed() {
       ValueTrace generated = new ValueTrace(new ValuePath("request.body.name"),
             new ResolvedValue(new ExampleValue("\"Millefeuille\""), GENERATED));
