@@ -39,6 +39,16 @@ export function originKinds(item) {
   return [...new Set(item.values.map(value => value.kind))].sort((first, second) => rank(first) - rank(second));
 }
 
+// The calls a traffic item stands for, as the « Traced from » column reads
+// them (2 calls, 1 call), empty for an item traffic did not give (E2.16).
+export function observedCallsText(label, item) {
+  if (!item.observedCalls) {
+    return '';
+  }
+  return label(item.observedCalls === 1 ? 'ui.review.observedCalls.one' : 'ui.review.observedCalls.many',
+    item.observedCalls);
+}
+
 // The last name of a path: price for request.body.price, name for
 // response.body[0].name.
 export function fieldOf(path) {

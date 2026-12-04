@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.proposal;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
+import io.github.qa.foundry.domain.proposal.RepresentedCalls;
 import io.github.qa.foundry.domain.shared.AlgorithmRef;
 import io.github.qa.foundry.domain.shared.Language;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -25,11 +26,12 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
 
    /**
     * A review item: its operation, its name, its technique, its versioned
-    * algorithm, its decision, its values with their origins, the notes on them and
-    * its scenario.
+    * algorithm, its decision, its values with their origins, the notes on them,
+    * its scenario and the observed calls it stands for (E2.16), null for an item
+    * traffic did not give.
     */
    public record ItemView(String operation, String itemName, String technique, String algorithm, String decision,
-         List<ValueView> values, List<NoteView> notes, ScenarioView scenario) {
+         List<ValueView> values, List<NoteView> notes, ScenarioView scenario, Integer observedCalls) {
    }
 
    /**
@@ -96,7 +98,8 @@ public record ProposalView(String proposalId, String apiName, String apiVersion,
                         OriginText.of(value.origin(), language), OriginText.kind(value.origin())))
                   .toList(),
             item.notes().stream().map(note -> new NoteView(note.path(), note.reason())).toList(),
-            item.scenario().map(scenario -> new ScenarioView(scenario.reference(), scenario.link())).orElse(null));
+            item.scenario().map(scenario -> new ScenarioView(scenario.reference(), scenario.link())).orElse(null),
+            item.representedCalls().map(RepresentedCalls::count).orElse(null));
    }
 
    private static GapView gap(CoverageGap gap, Language language) {

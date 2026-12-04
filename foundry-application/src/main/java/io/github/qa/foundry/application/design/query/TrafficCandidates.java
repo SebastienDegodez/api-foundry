@@ -65,7 +65,7 @@ public final class TrafficCandidates {
             .sorted(Comparator.comparing(contract -> !ApiTrafficCandidates.GIT.equals(contract.source())))
             .flatMap(contract -> read(contract).stream())
             .map(read -> new ApiTrafficCandidates(read.api(), read.source(), read.owner(), read.document(),
-                  calls.candidatesFor(read.contract())))
+                  calls.casesFor(read.contract())))
             .forEach(candidates -> byApi.putIfAbsent(candidates.api(), candidates));
       return new TrafficCandidateList(
             byApi.values().stream().filter(candidates -> candidates.examples().stream().findAny().isPresent()).toList(),

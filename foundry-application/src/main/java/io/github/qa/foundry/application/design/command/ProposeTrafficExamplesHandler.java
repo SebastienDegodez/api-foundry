@@ -14,11 +14,12 @@ import java.util.Optional;
 
 /**
  * Handles {@link ProposeTrafficExamples}: the candidate examples of the API,
- * one per exchange that matches one of its operations, written as its
- * APIExamples file (method, path values, query, bodies and status: no header,
- * trace or span of the raw traffic, §11 Données) and submitted as a proposal,
- * one review item per candidate attached to its operation, a candidate without
- * response body noted {@code IncompleteExchange} (E2.3, E1.5). Refused with
+ * one per class of the exchanges that match one of its operations, each review
+ * item with the calls it stands for (E2.16), written as its APIExamples file
+ * (method, path values, query, bodies and status: no header, trace or span of
+ * the raw traffic, §11 Données) and submitted as a proposal, one review item
+ * per candidate attached to its operation, a candidate without response body
+ * noted {@code IncompleteExchange} (E2.3, E1.5). Refused with
  * {@link TrafficCandidatesNotFound} when no exchange matches the API, and with
  * {@code ApiOwnedByAnotherTeam} for an API of another team: only its own team,
  * or any team for a common API, proposes its examples (API ownership rule).
@@ -46,7 +47,9 @@ public final class ProposeTrafficExamplesHandler {
             apiExamplesWriter.write(identity, api.examples()));
       submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), identity.name().value(),
             identity.version().value(), slug.value(), List.of(file),
-            api.examples().stream().map(ExampleDrafts::draft).toList(), List.of(), List.of(), List.of(),
+            api.cases().stream().map(found -> ExampleDrafts.draft(found.candidate()).observing(found.calls().value()))
+                  .toList(),
+            List.of(), List.of(), List.of(),
             Optional.of(new SubmittedFile(api.contract().name(), api.contract().content()))));
    }
 }

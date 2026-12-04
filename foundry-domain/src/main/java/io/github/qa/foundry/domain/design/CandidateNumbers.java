@@ -6,13 +6,14 @@ import java.util.Map;
 
 /**
  * Numbers the candidate examples of each operation in arrival order:
- * {@code traffic-1}, {@code traffic-2}…
+ * {@code traffic-1}, {@code traffic-2}…, after the technique's code rather than
+ * its algorithm {@code traffic.dedup}.
  */
 final class CandidateNumbers {
    private final Map<OperationKey, Integer> numbers = new HashMap<>();
 
    ExampleName next(OperationKey operation) {
       int number = numbers.merge(operation, 1, Integer::sum);
-      return ExampleName.of(ExampleLabel.of(Technique.TRAFFIC), String.valueOf(number));
+      return new ExampleName(Technique.TRAFFIC.text() + "-" + number);
    }
 }

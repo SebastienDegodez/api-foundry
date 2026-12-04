@@ -64,6 +64,17 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
       return request.fields();
    }
 
+   /**
+    * Its request's scalar fields, then those of the response body it declares for
+    * {@code status} (E2.16).
+    */
+   ObservedFields observedFields(String status) {
+      return new ObservedFields(Stream
+            .concat(request.fields().stream().map(field -> new ObservedField(CallSide.REQUEST, field)),
+                  responses.bodyFields(status).stream().map(field -> new ObservedField(CallSide.RESPONSE, field)))
+            .toList());
+   }
+
    private Optional<ResponseSpec> response(DesignedValue value) {
       return value.valid() ? responses.nominal() : responses.validation();
    }

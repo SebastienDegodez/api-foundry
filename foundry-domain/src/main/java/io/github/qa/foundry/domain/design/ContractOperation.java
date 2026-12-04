@@ -90,6 +90,14 @@ public record ContractOperation(OperationKey operation, OperationSpec specificat
    }
 
    /**
+    * The scalar fields a call of this operation answered {@code status} is read on
+    * (E2.16).
+    */
+   ObservedFields observedFields(String status) {
+      return specification.observedFields(status);
+   }
+
+   /**
     * The parameters its path template names: {@code name} in
     * {@code /pastry/{name}}.
     */

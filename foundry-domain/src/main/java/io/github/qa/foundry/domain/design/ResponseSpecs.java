@@ -32,6 +32,16 @@ public final class ResponseSpecs {
       return responses.stream().filter(ResponseSpec::isError);
    }
 
+   /**
+    * The scalar fields of the object body the response of that status declares, in
+    * contract order; none when it declares no such body (E2.16).
+    */
+   List<RequestField> bodyFields(String status) {
+      return responses.stream().filter(response -> response.hasStatus(status)).findFirst()
+            .flatMap(ResponseSpec::content).flatMap(content -> content.body().schema())
+            .map(schema -> schema.bodyFields(FieldPath.root())).orElse(List.of());
+   }
+
    /** Whether one of them describes an event stream. */
    boolean describeStream() {
       return responses.stream().anyMatch(ResponseSpec::describesStream);

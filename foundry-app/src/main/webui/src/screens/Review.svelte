@@ -9,7 +9,7 @@
   // typed, shows the refusal under its field and blocks Accept while a value is
   // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, originKinds, shown, tally,
+  import { clockTime, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
@@ -190,7 +190,8 @@
                 {/each}
               </div>
               <div class="trace">
-                {#if item.scenario}<code>{item.scenario.reference}</code>{:else}<span aria-hidden="true">—</span>{/if}
+                {#if item.scenario}<code>{item.scenario.reference}</code>{:else if item.observedCalls}<span
+                  class="calls">{observedCallsText(label, item)}</span>{:else}<span aria-hidden="true">—</span>{/if}
               </div>
               <div class="score"><span aria-hidden="true">—</span></div>
               <div class="decision">
@@ -308,6 +309,7 @@
               <li class="note">{fieldOf(note.path)}{': '}{label(`ui.note.${note.reason}`)}</li>
             {/each}
             {#if selected.scenario}<li>{label('ui.review.scenario', selected.scenario.reference)}</li>{/if}
+            {#if selected.observedCalls}<li>{label('ui.review.observedCalls.why', selected.observedCalls)}</li>{/if}
           </ul>
           <details class="all-values">
             <summary>{label('ui.review.values.all', selected.values.length)}</summary>
@@ -521,6 +523,10 @@
   .trace code {
     color: var(--primary);
     overflow-wrap: anywhere;
+  }
+  .trace .calls {
+    font-family: var(--mono);
+    color: var(--primary);
   }
   .score {
     font-family: var(--mono);

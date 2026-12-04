@@ -11,6 +11,8 @@ import java.util.List;
  * candidate examples (E2.3), and the contract sources that did not answer.
  */
 public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unreached) {
+   private static final String INCOMPLETE = "IncompleteExchange";
+
    /**
     * One API: where its contract was read, the team spaces it belongs to (none:
     * common), whether the caller's team may propose its candidates (its own or a
@@ -30,6 +32,14 @@ public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unrea
             api.owner().teams().stream().map(TeamSpaceId::value).toList(), api.owner().isCommon(),
             api.owner().admits(caller), api.examples().stream().count(),
             api.examples().stream().map(Example::operation).distinct().count(),
-            api.examples().stream().filter(example -> !example.values().notes().isEmpty()).count());
+            api.examples().stream().filter(TrafficCandidatesView::incomplete).count());
+   }
+
+   /**
+    * Whether its response came without body: noted {@code IncompleteExchange}, a
+    * note {@code OutsideContract} is no incompleteness (E2.16).
+    */
+   private static boolean incomplete(Example example) {
+      return example.values().notes().stream().anyMatch(note -> INCOMPLETE.equals(note.reason()));
    }
 }

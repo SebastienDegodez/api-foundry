@@ -24,6 +24,11 @@ public final class EnumeratedValues {
       return values.contains(value);
    }
 
+   /** Whether the schema enumerates its values. */
+   boolean enumerates() {
+      return !values.isEmpty();
+   }
+
    /** Whether the value is one of them; any value when none is enumerated. */
    boolean accepts(ExampleValue value) {
       return values.isEmpty() || contains(value);
