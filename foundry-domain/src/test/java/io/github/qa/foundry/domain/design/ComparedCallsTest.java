@@ -213,7 +213,7 @@ class ComparedCallsTest {
       List<String> credentials = List.of("userPwd", "accessToken", "card.cvv", "pin", "passphrase", "otp_code",
             "customer-ssn", "accessKey", "x-api-key", "clientSecrets", "PRIVATE_KEY", "_pwd", "user.api.key",
             "newpassword", "userpassword", "password1", "newPassword2", "apitoken", "clientsecret", "XApiKey",
-            "tokenizer", "pins", "OTP");
+            "tokenizer", "pins", "OTP", "cv-v");
 
       assertEquals(List.of(Optional.empty(), Optional.empty()),
             List.of(NamedValue.of("status", new ExampleValue("{\"a\":1}")).json(),
