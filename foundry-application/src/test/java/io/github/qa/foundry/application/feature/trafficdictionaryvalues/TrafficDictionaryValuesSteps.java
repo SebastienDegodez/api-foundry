@@ -79,6 +79,11 @@ public class TrafficDictionaryValuesSteps {
       public String body(Language language, String author, int addedLines, int removedLines) {
          return "Modifié dans Foundry par " + author + " : +" + addedLines + " −" + removedLines;
       }
+
+      @Override
+      public String flagged(Language language, String path, String kind) {
+         return "Attention : " + path + " (" + kind + ")";
+      }
    };
 
    private final DivergenceTraffic traffic = new DivergenceTraffic();

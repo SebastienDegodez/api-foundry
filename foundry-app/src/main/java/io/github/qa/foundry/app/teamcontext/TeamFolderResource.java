@@ -2,6 +2,7 @@ package io.github.qa.foundry.app.teamcontext;
 
 import io.github.qa.foundry.app.proposal.CallerReviewer;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
+import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.application.proposal.command.ConfidenceThresholdEdit;
 import io.github.qa.foundry.application.design.query.DictionaryProposalList.ProposedValue;
 import io.github.qa.foundry.application.design.query.ListDictionaryProposalsHandler;
@@ -14,7 +15,6 @@ import io.github.qa.foundry.application.proposal.command.TeamFolderEdit;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChange;
 import io.github.qa.foundry.application.proposal.query.PreviewTeamFolderChangeHandler;
-import io.github.qa.foundry.application.proposal.query.TeamFolderChangePreview;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolder;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
 import io.github.qa.foundry.application.teamcontext.query.TeamFolderOverview;
@@ -26,6 +26,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import java.util.Optional;
 import org.jboss.resteasy.reactive.RestResponse;
@@ -35,8 +36,9 @@ import org.jboss.resteasy.reactive.RestResponse;
  * dictionaries, its confidence threshold and the learned values it promotes
  * into its memory (E4.2), the values of its traffic it promotes into the
  * dictionary they are proposed to (E4.7), the preview of the pull request of an
- * edit, and its opening onto a repository the team space allows. Nothing is
- * written in the team folder: every change leaves as a pull request.
+ * edit with the flags of its no-secret check (E1.10), and its opening onto a
+ * repository the team space allows. Nothing is written in the team folder:
+ * every change leaves as a pull request.
  */
 @Path("/api/team-folder")
 @Produces(MediaType.APPLICATION_JSON)
@@ -67,8 +69,9 @@ public class TeamFolderResource {
    @POST
    @Path("dictionaries/{name}/preview")
    @Consumes(MediaType.APPLICATION_JSON)
-   public TeamFolderChangePreview previewDictionary(@PathParam("name") String name, DictionaryInput input) {
-      return preview(new DictionaryEdit(name, text(input)));
+   public TeamFolderChangeView previewDictionary(@PathParam("name") String name, DictionaryInput input,
+         HttpHeaders headers) {
+      return preview(new DictionaryEdit(name, text(input)), headers);
    }
 
    @POST
@@ -82,8 +85,8 @@ public class TeamFolderResource {
    @POST
    @Path("confidence-threshold/preview")
    @Consumes(MediaType.APPLICATION_JSON)
-   public TeamFolderChangePreview previewThreshold(ThresholdInput input) {
-      return preview(new ConfidenceThresholdEdit(threshold(input)));
+   public TeamFolderChangeView previewThreshold(ThresholdInput input, HttpHeaders headers) {
+      return preview(new ConfidenceThresholdEdit(threshold(input)), headers);
    }
 
    @POST
@@ -97,9 +100,9 @@ public class TeamFolderResource {
    @POST
    @Path("memory/preview")
    @Consumes(MediaType.APPLICATION_JSON)
-   public TeamFolderChangePreview previewMemory(MemoryInput input) {
+   public TeamFolderChangeView previewMemory(MemoryInput input, HttpHeaders headers) {
       MemoryInput promoted = Optional.ofNullable(input).orElse(new MemoryInput(null, null, null, null, null));
-      return preview(new MemoryPromotion(promoted.field(), promoted.value()));
+      return preview(new MemoryPromotion(promoted.field(), promoted.value()), headers);
    }
 
    @POST
@@ -114,8 +117,8 @@ public class TeamFolderResource {
    @POST
    @Path("dictionary-value/preview")
    @Consumes(MediaType.APPLICATION_JSON)
-   public TeamFolderChangePreview previewDictionaryValue(MemoryInput input) {
-      return preview(addition(input));
+   public TeamFolderChangeView previewDictionaryValue(MemoryInput input, HttpHeaders headers) {
+      return preview(addition(input), headers);
    }
 
    @POST
@@ -137,8 +140,10 @@ public class TeamFolderResource {
       return new DictionaryAddition(proposed.dictionary(), proposed.value());
    }
 
-   private TeamFolderChangePreview preview(TeamFolderEdit edit) {
-      return previewChange.handle(new PreviewTeamFolderChange(caller.teamSpaceId(), edit, reviewer.reviewer()));
+   private TeamFolderChangeView preview(TeamFolderEdit edit, HttpHeaders headers) {
+      return TeamFolderChangeView.of(
+            previewChange.handle(new PreviewTeamFolderChange(caller.teamSpaceId(), edit, reviewer.reviewer())),
+            Messages.of(headers));
    }
 
    private RestResponse<OpenedPullRequestView> open(TeamFolderEdit edit, String forge, String repository, String base) {
