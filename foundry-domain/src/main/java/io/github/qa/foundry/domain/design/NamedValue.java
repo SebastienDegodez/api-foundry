@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * A value a divergence may name, as JSON, or none when it is withheld (E2.9,
@@ -23,7 +24,6 @@ record NamedValue(Optional<String> json) {
    private static final Set<String> CREDENTIALS = Set.of("password", "passwd", "pwd", "secret", "token", "apikey",
          "authorization", "cookie", "credential", "privatekey", "pin", "passphrase", "otp", "cvv", "ssn", "accesskey");
    private static final Pattern WORDS = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+");
-   private static final int WORDS_JOINED = 2;
    private static final String PLURAL = "s";
 
    static NamedValue withheld() {
@@ -44,11 +44,10 @@ record NamedValue(Optional<String> json) {
     */
    static boolean credential(String field) {
       String[] words = Arrays.stream(WORDS.split(field)).map(word -> word.toLowerCase(Locale.ROOT))
-            .filter(word -> !word.isEmpty()).toArray(String[]::new);
-      return IntStream.range(0, words.length)
-            .anyMatch(start -> IntStream.rangeClosed(1, WORDS_JOINED).filter(count -> start + count <= words.length)
-                  .mapToObj(count -> String.join("", Arrays.copyOfRange(words, start, start + count)))
-                  .anyMatch(NamedValue::names));
+            .toArray(String[]::new);
+      return Stream
+            .concat(Arrays.stream(words), IntStream.range(1, words.length).mapToObj(end -> words[end - 1] + words[end]))
+            .anyMatch(NamedValue::names);
    }
 
    private static boolean names(String word) {

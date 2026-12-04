@@ -212,7 +212,7 @@ class ComparedCallsTest {
    @Test
    void anObjectOrAnArrayIsNeverNamedNorAValueOnAFieldNamedLikeACredentialInAnyCase() {
       List<String> credentials = List.of("userPwd", "accessToken", "card.cvv", "pin", "passphrase", "otp_code",
-            "customer-ssn", "accessKey", "x-api-key", "clientSecrets", "PRIVATE_KEY");
+            "customer-ssn", "accessKey", "x-api-key", "clientSecrets", "PRIVATE_KEY", "_pwd", "user.api.key");
 
       assertEquals(List.of(Optional.empty(), Optional.empty()),
             List.of(NamedValue.of("status", new ExampleValue("{\"a\":1}")).json(),
