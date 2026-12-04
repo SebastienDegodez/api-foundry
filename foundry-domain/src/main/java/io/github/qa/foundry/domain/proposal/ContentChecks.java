@@ -15,6 +15,7 @@ final class ContentChecks {
    private static final List<String> AI_FILE_SUFFIXES = List.of(".ai-examples.yaml", ".ai-examples.yml");
    private static final String PULL_REQUEST_TITLE = "pull-request/title";
    private static final String PULL_REQUEST_BODY = "pull-request/body";
+   private static final String TEAM_DICTIONARIES = ".foundry/dictionaries/";
 
    private ContentChecks() {
    }
@@ -46,17 +47,25 @@ final class ContentChecks {
    }
 
    /**
-    * The secrets of a team folder change (E5.3, E4.2), which all fail: a team
-    * folder holds no example that may show a credential, and each list item is
-    * read beside its key ({@link KeyedText}); then those of the pull request text.
+    * The secrets of a team folder change (E5.3, E4.2), each list item read beside
+    * its key ({@link KeyedText}): in a team dictionary, the team's own test data,
+    * a credential an example may show is only flagged and a key or token fails;
+    * anywhere else in the team folder (the memory, the configuration) every secret
+    * fails; then those of the pull request text, which all fail.
     */
    static List<CheckFinding> secretsInTeamFolder(ProposedFiles proposed, PullRequestText text) {
-      Stream<CheckFinding> files = proposed.stream()
-            .map(file -> new ScannedText(file.path(), new KeyedText(file.content()).withItemsBesideTheirKeys()))
-            .flatMap(ContentChecks::secretsInDescription);
+      Stream<CheckFinding> files = proposed.stream().flatMap(ContentChecks::secretsInTeamFile);
       Stream<CheckFinding> description = Stream.of(new ScannedText(PULL_REQUEST_TITLE, text.title().value()),
             new ScannedText(PULL_REQUEST_BODY, text.body().value())).flatMap(ContentChecks::secretsInDescription);
       return Stream.concat(files, description).toList();
+   }
+
+   private static Stream<CheckFinding> secretsInTeamFile(ProposedFile file) {
+      ScannedText text = new ScannedText(file.path(), new KeyedText(file.content()).withItemsBesideTheirKeys());
+      if (file.path().startsWith(TEAM_DICTIONARIES)) {
+         return secretsInExample(text);
+      }
+      return secretsInDescription(text);
    }
 
    /**

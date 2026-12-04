@@ -49,7 +49,7 @@ operations:
       const state = store.get("order-api-main");
       const trees = {"6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f": state === "reviewed" || state === "landing" ? "main-root-reviewed" : "main-root",
           "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b": "main-foundry", "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b": "outdated-root",
-          "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c": "outdated-foundry", "3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d": "main-memory", "0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c": "bare-root",
+          "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c": "outdated-foundry", "3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d": "main-memory", "4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f": "main-dictionaries", "0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c": "bare-root",
           "main": "order-api-files"};
       return onOrderApi && trees[sha] ? trees[sha] : "unexpected-tree-read";
   POST /repos/{owner}/{repo}/git/trees:
@@ -66,6 +66,8 @@ operations:
       if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(teamFolder)) { return "team-folder-tree"; }
       const memory = (file) => file.path === ".foundry/memory/customers.yaml" && file.mode === "100644" && file.type === "blob" && file.content === "customer.id:\n  - CUS-10001\n  - CUS-20931\n";
       if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(memory)) { return "memory-tree"; }
+      const dictionary = (file) => file.path === ".foundry/dictionaries/test-logins.yaml" && file.mode === "100644" && file.type === "blob" && file.content === "user.password:\n  - <password>\n  - Test1234!\n";
+      if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(dictionary)) { return "dictionary-tree"; }
       const correction = (file) => file.path === "openapi.yaml" && file.mode === "100644" && file.type === "blob" && typeof file.content === "string" && file.content.length === 2966 && file.content.indexOf("openapi: 3.0.3\n") === 0 && file.content.split("        \"400\":\n          description: Bad request\n").length === 7;
       if (request.base_tree === "6b0d1f4a2c3e5d7f9a1b2c3d4e5f6a7b8c9d0e1f" && files.length === 1 && files.every(correction)) { return "correction-tree"; }
       return "unexpected-tree";
@@ -78,6 +80,7 @@ operations:
           && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "order-api-commit"; }
       if (request.message === "Modifier .foundry/config.yaml" && request.tree === "9e3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "team-folder-commit"; }
       if (request.message === "Modifier .foundry/memory/customers.yaml" && request.tree === "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "memory-commit"; }
+      if (request.message === "Modifier .foundry/dictionaries/test-logins.yaml" && request.tree === "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "dictionary-commit"; }
       if (request.message === "foundry: fix the audit findings of openapi.yaml" && request.tree === "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3" && parents.length === 1 && parents[0] === "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e") { return "correction-commit"; }
       return "unexpected-commit";
   POST /repos/{owner}/{repo}/git/refs:
@@ -87,6 +90,7 @@ operations:
       const ref = request.ref || "";
       if (request.sha === "af4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b" && ref.indexOf("refs/heads/foundry/config-") === 0) { return "team-folder-branch"; }
       if (request.sha === "6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a" && ref.indexOf("refs/heads/foundry/customers-") === 0) { return "memory-branch"; }
+      if (request.sha === "8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c" && ref.indexOf("refs/heads/foundry/test-logins-") === 0) { return "dictionary-branch"; }
       if (request.sha === "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0" && ref.indexOf("refs/heads/foundry/openapi-") === 0) { return "correction-branch"; }
       const prefix = "refs/heads/foundry/order-api-1.3-";
       if (request.sha !== "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b" || ref.indexOf(prefix) !== 0) { return "unexpected-branch"; }
@@ -102,5 +106,6 @@ operations:
           && head.indexOf("foundry/order-api-1.3-") === 0 && head !== "foundry/order-api-1.3-unopened") { return "order-api-pull-request"; }
       if (request.title === "Modifier .foundry/config.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, 1 retirée." && request.base === "main" && head.indexOf("foundry/config-") === 0) { return "team-folder-pull-request"; }
       if (request.title === "Modifier .foundry/memory/customers.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée." && request.base === "main" && head.indexOf("foundry/customers-") === 0) { return "memory-pull-request"; }
+      if (request.title === "Modifier .foundry/dictionaries/test-logins.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.\n\nAttention : .foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble à un identifiant (password). Foundry la laisse passer : vérifiez que c'est une valeur de test." && request.base === "main" && head.indexOf("foundry/test-logins-") === 0) { return "dictionary-pull-request"; }
       if (request.title === "foundry: fix the audit findings of openapi.yaml" && (request.body || "").indexOf("Microcks Foundry proposes this minimal patch of `openapi.yaml`") === 0 && request.base === "main" && head.indexOf("foundry/openapi-") === 0) { return "correction-pull-request"; }
       return "unexpected-pull-request";

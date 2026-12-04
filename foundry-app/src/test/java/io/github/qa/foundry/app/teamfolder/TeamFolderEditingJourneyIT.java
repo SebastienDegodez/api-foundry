@@ -119,6 +119,36 @@ class TeamFolderEditingJourneyIT {
       }
    }
 
+   // E1.10 in a team dictionary: a test password is flagged where a refusal
+   // used to show, beside the editor and on the preview, and the pull request
+   // still opens in GitHub
+   @Test
+   void aTestPasswordInATeamDictionaryIsFlaggedAndThePullRequestStillOpens() {
+      try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
+         Page page = contextScreen(claires);
+         dictionary(page, "test-logins.yaml")
+               .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Edit test-logins.yaml")).click();
+         Locator editor = page.getByLabel("Content of test-logins.yaml");
+         editor.fill("user.password:\n  - <password>\n  - Test1234!\n");
+         page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Dictionaries"))
+               .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Preview the pull request")).click();
+
+         String flag = ".foundry/dictionaries/test-logins.yaml holds a value that looks like a credential (password). "
+               + "The pull request can still be opened: check it is a test value.";
+         assertThat(page.locator("#context .editor .flags li")).hasText(new String[]{flag});
+         assertThat(page.locator("#context .editor .refused")).hasCount(0);
+         Locator preview = page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Pull request preview"));
+         assertThat(preview.locator("#change-flags li")).hasText(new String[]{flag});
+         assertThat(preview.locator("#change-diff .added")).hasText(new String[]{"+   - Test1234!"});
+         screenshot(page, "context-dictionary-flagged");
+
+         preview.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Open PR on GitHub")).click();
+         assertThat(preview.getByRole(AriaRole.LINK,
+               new Locator.GetByRoleOptions().setName("https://github.com/payments/order-api/pull/45"))).isVisible();
+         screenshot(page, "context-dictionary-flagged-pull-request");
+      }
+   }
+
    private Page contextScreen(BrowserContext browser) {
       Page page = browser.newPage();
       page.navigate(index.toString());

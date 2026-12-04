@@ -32,6 +32,10 @@ import org.junit.jupiter.api.Test;
 @TestSecurity(user = "claire", roles = "payments-qa-team")
 class TeamFolderEditingApiIT {
    private static final String PASTRY_NAMES = "name\nMillefeuille\nEclair\nReligieuse\n";
+   private static final String LOGINS = "user.password:\n  - <password>\n";
+   private static final String FLAGGED_BODY = "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.\n\n"
+         + "Attention : .foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble à un identifiant "
+         + "(password). Foundry la laisse passer : vérifiez que c'est une valeur de test.";
    private static final String POSTAL_CODES = "address.zip\n75001\n75011\n59140\n69002\n13001\n33000\n31000\n44000\n"
          + "67000\n06000\n35000\n34000\n";
 
@@ -42,7 +46,8 @@ class TeamFolderEditingApiIT {
    @Test
    void S1_addingParisBrestPreviewsAPullRequestThatAddsThatLineOnly() {
       given().accept(ContentType.JSON).when().get("/api/team-folder").then().statusCode(200)
-            .body("dictionaries.name", equalTo(List.of("iban-fr.csv", "pastry-names.csv", "postal-codes-fr.csv")))
+            .body("dictionaries.name",
+                  equalTo(List.of("iban-fr.csv", "pastry-names.csv", "postal-codes-fr.csv", "test-logins.yaml")))
             .body("dictionaries.find { it.name == 'pastry-names.csv' }.field", equalTo("name"))
             .body("dictionaries.find { it.name == 'pastry-names.csv' }.values", equalTo(3))
             .body("dictionaries.find { it.name == 'pastry-names.csv' }.text", equalTo(PASTRY_NAMES))
@@ -121,6 +126,48 @@ class TeamFolderEditingApiIT {
                         + "n'est ouvert, modifiez-le de nouveau une fois la copie de Foundry à jour"));
       open("confidence-threshold", Map.of("threshold", "0.90", "repository", "payments/order-api", "base", "bare"))
             .then().statusCode(409).body("reason", equalTo("TeamFolderOutdated"));
+   }
+
+   // E1.10 in a team dictionary: a test password is the team's own data, so it
+   // is only flagged; the preview shows the flag and the pull request opens in
+   // GitHub, its body warning the reviewers (the simulation takes only that
+   // body). The memory and the configuration stay blocked (TeamMemoryApiIT)
+   @Test
+   void aTestPasswordInATeamDictionaryIsFlaggedAndItsPullRequestStillOpens() {
+      String edited = LOGINS + "  - Test1234!\n";
+      preview("dictionaries/test-logins.yaml", Map.of("text", edited)).then().statusCode(200)
+            .body("path", equalTo(".foundry/dictionaries/test-logins.yaml")).body("addedLines", equalTo(1))
+            .body("flags.reason", equalTo(List.of("SecretSuspected")))
+            .body("flags.path", equalTo(List.of(".foundry/dictionaries/test-logins.yaml")))
+            .body("flags.detail", equalTo(List.of("password")))
+            .body("flags[0].message", equalTo(".foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble"
+                  + " à un identifiant (password). La pull request peut tout de même être ouverte : vérifiez que c'est"
+                  + " une valeur de test."))
+            .body("body", equalTo(FLAGGED_BODY));
+      given().header("Accept-Language", "en").accept(ContentType.JSON).contentType(ContentType.JSON)
+            .body(Map.of("text", edited)).when().post("/api/team-folder/dictionaries/test-logins.yaml/preview").then()
+            .statusCode(200)
+            .body("flags[0].message", startsWith(".foundry/dictionaries/test-logins.yaml holds a value"))
+            .body("body", equalTo(FLAGGED_BODY));
+
+      open("dictionaries/test-logins.yaml", Map.of("text", edited, "repository", "payments/order-api", "base", "main"))
+            .then().statusCode(201).header("Location", "https://github.com/payments/order-api/pull/45")
+            .body("branch", startsWith("foundry/test-logins-"));
+   }
+
+   // A token recognised by its shape still blocks a dictionary change: nothing
+   // reaches GitHub
+   @Test
+   void aTokenInATeamDictionaryStillBlocksTheChange() {
+      String edited = LOGINS + "  - ghp_" + "a".repeat(36) + "\n";
+      preview("dictionaries/test-logins.yaml", Map.of("text", edited)).then().statusCode(409).body("reason",
+            equalTo("DeliveryBlocked"));
+      long callsBefore = GitHubSimulation.settledCalls();
+
+      open("dictionaries/test-logins.yaml", Map.of("text", edited, "repository", "payments/order-api", "base", "main"))
+            .then().statusCode(409).body("reason", equalTo("DeliveryBlocked"));
+
+      assertEquals(callsBefore, GitHubSimulation.settledCalls(), "no call reaches GitHub");
    }
 
    // A name that names no file is not found, like any other

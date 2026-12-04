@@ -35,18 +35,19 @@ public record RevisedFile(DocumentPath path, FileRevision revision) {
    }
 
    /**
-    * Refused with {@link DeliveryBlocked} when the revised file or this pull
-    * request text holds a secret: the no-secret check of E1.10 on every team
-    * folder change: the file, each list item beside its key, and the pull request
-    * text, where any secret fails.
+    * The no-secret check of E1.10 on every team folder change, on the file, each
+    * list item beside its key, and this pull request text: refused with
+    * {@link DeliveryBlocked} when a secret fails there; otherwise the check, whose
+    * findings only flag a credential a team dictionary holds, for a person to look
+    * at.
     */
-   public void requireNoSecret(PullRequestText description) {
-      CheckResults failed = new CheckResults(
-            List.of(new CheckResult(DeliveryCheck.NO_SECRET, ContentChecks.secretsInTeamFolder(files(), description))))
-            .failed();
-      if (!failed.isEmpty()) {
-         throw new DeliveryBlocked(failed);
+   public CheckResult secretCheck(PullRequestText description) {
+      CheckResult check = new CheckResult(DeliveryCheck.NO_SECRET,
+            ContentChecks.secretsInTeamFolder(files(), description));
+      if (check.failed()) {
+         throw new DeliveryBlocked(new CheckResults(List.of(check)));
       }
+      return check;
    }
 
    /**

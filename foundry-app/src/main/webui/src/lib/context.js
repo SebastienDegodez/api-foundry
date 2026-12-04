@@ -96,3 +96,9 @@ export function skillRefusal(label, refused) {
 export function usesAi(aiEngines) {
   return Boolean(aiEngines && aiEngines.chosen);
 }
+
+// The flags of a change (E1.10): a value of a team dictionary that looks like a
+// credential does not stop the change; the screen shows Foundry's warning.
+export function flagMessages(preview) {
+  return (preview?.flags ?? []).map(flag => flag.message);
+}

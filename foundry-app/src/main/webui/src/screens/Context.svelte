@@ -15,7 +15,7 @@
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
   import { aiEngineRows, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
-    valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi } from '../lib/context.js';
+    valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi, flagMessages } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear, onAdministration = () => {} } = $props();
@@ -37,6 +37,9 @@
   let skills = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
+  // A value of a team dictionary that looks like a credential is only flagged
+  // (E1.10): the change still leaves, the screen shows Foundry's warning.
+  let flags = $derived(flagMessages(preview));
 
   async function load() {
     try {
@@ -241,6 +244,11 @@
               <button type="button" onclick={cancel}>{label('ui.context.cancel')}</button>
             </div>
             {#if refused?.where === 'dictionary'}<p class="refused" role="alert">{refused.message}</p>{/if}
+            {#if flags.length}
+              <ul class="flags" role="status" aria-label={label('ui.context.flags')}>
+                {#each flags as message, index (index)}<li>{message}</li>{/each}
+              </ul>
+            {/if}
           </div>
         {/if}
       </section>
@@ -406,7 +414,12 @@
         <label for="change-title">{label('ui.preview.title')}</label>
         <input id="change-title" type="text" readonly value={preview.title}>
         <label for="change-body">{label('ui.preview.description')}</label>
-        <textarea id="change-body" rows="3" readonly value={preview.body}></textarea>
+        <textarea id="change-body" rows={flags.length ? 6 : 3} readonly value={preview.body}></textarea>
+        {#if flags.length}
+          <ul id="change-flags" class="flags" aria-label={label('ui.context.flags')}>
+            {#each flags as message, index (index)}<li>{message}</li>{/each}
+          </ul>
+        {/if}
         {#if folder.repositories.length}
           <div class="target">
             <div>
@@ -706,6 +719,19 @@
     font-size: 0.8em;
     color: var(--muted);
     margin: 0.4em 0 0.75em;
+  }
+  .flags {
+    list-style: none;
+    margin: 0.6em 0 0;
+    padding: 0;
+    font-size: 0.85em;
+    color: var(--ai);
+  }
+  .flags li::before {
+    content: '⚠ ';
+  }
+  .flags li + li {
+    margin-top: 0.3em;
   }
   .refused {
     font-size: 0.85em;

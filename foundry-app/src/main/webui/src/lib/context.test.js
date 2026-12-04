@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
-  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi } from './context.js';
+  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi, flagMessages } from './context.js';
 import { labelOf } from './labels.js';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
@@ -86,5 +86,14 @@ describe('the Context screen', () => {
     expect(usesAi({ engines: [], chosen: 'copilot-cli' })).toBe(true);
     expect(usesAi({ engines: [], chosen: null })).toBe(false);
     expect(usesAi(null)).toBe(false);
+  });
+
+  it('lists the flags of a change as Foundry words them, none when it carries none', () => {
+    const flagged = { flags: [{ reason: 'SecretSuspected', path: '.foundry/dictionaries/test-logins.yaml',
+      detail: 'password', message: 'test-logins.yaml holds a value that looks like a credential (password).' }] };
+    expect(flagMessages(flagged)).toEqual(['test-logins.yaml holds a value that looks like a credential (password).']);
+    expect(flagMessages({ flags: [] })).toEqual([]);
+    expect(flagMessages({})).toEqual([]);
+    expect(flagMessages(null)).toEqual([]);
   });
 });
