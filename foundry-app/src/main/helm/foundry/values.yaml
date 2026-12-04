@@ -167,6 +167,15 @@ otlp:
   maxConnections: 1024
   maxConnectionsPerAddress: 32
 
+traffic:
+  # The queue between the reception of exports and their keeping, in spans
+  # (PRD E2.1, §11 Scalabilité), in the replica's memory: one team space holds
+  # at most half of it (2048 by default); beyond, the Collector is answered 429
+  # and retries. An empty queue takes any one export, so a Collector batch
+  # larger than the queue, or than a team's half, enters only an empty queue
+  # (the Sources screen's Collector configuration batches by 2048). At least 1.
+  queueSpans: 4096
+
 podAnnotations: {}
 nodeSelector: {}
 tolerations: []

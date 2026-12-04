@@ -62,6 +62,9 @@ check(backend == {"name": service["metadata"]["name"], "port": {"name": "http"}}
 
 env = {item["name"]: item.get("value") for item in container.get("env", [])}
 check(env.get("FOUNDRY_MICROCKS_URL") == "http://microcks.microcks:8080", f"microcks url: {env}")
+# E2.1, §11 Scalabilité: the span queue between reception and keeping, 4096 spans unless the operator sets another.
+check(values.get("traffic") == {"queueSpans": 4096}, f"traffic values: {values.get('traffic')}")
+check(env.get("FOUNDRY_TRAFFIC_QUEUE_SPANS") == "4096", f"span queue: {env.get('FOUNDRY_TRAFFIC_QUEUE_SPANS')}")
 
 # AC-02 — Secrets fournis par des Secrets existants: 1 Secret referenced, 0 secret value rendered or in values.
 check(not [doc for doc in install + no_secret if doc["kind"] == "Secret"], "the chart must not create a Secret")

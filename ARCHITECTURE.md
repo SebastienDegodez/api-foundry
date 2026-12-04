@@ -85,7 +85,8 @@ takes one of `concurrent-exports` slots and reserves its request and inflation b
 team space holding at most half of each (429 with `Retry-After`, or `UNAVAILABLE` with a `RetryInfo`, beyond). The
 body is read into one array within `read-timeout-seconds` (408, its slot freed), then inflated (at most 32 times its
 size, 8 MiB) and parsed as a stream off the event loop, its spans queued in a bounded queue of
-`foundry.traffic.queue-spans` (8 192; 429 when full) and kept off the event loop once answered, its slot held until
+`foundry.traffic.queue-spans` (4 096 by default, `FOUNDRY_TRAFFIC_QUEUE_SPANS` or the chart's `traffic.queueSpans`;
+one team space at most half, 2 048; 429 when full) and kept off the event loop once answered, its slot held until
 then; a team space whose `.foundry/config.yaml` sets `traffic.enabled: false` is refused 503 with a delay past a
 Collector's retries. Connections are capped in all (`max-connections`) and per remote address
 (`max-connections-per-address`), both ports together, and one that does not deliver a request's headers within
@@ -221,7 +222,9 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   Its bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:MaxRAMPercentage=75`): 16 MiB of request and
   inflated bytes in flight across 8 exports, 8 MiB for one team space (a team space reading none may always read one),
   an export's bytes held until its spans leave the queue between reception and keeping, so that the budget bounds the
-  queue too (8 192 spans at most).
+  queue too (`foundry.traffic.queue-spans`, 4 096 spans by default, configurable, at least 1 or the start stops; one
+  team space at most half, 2 048 by default). A Collector batch larger than the queue, or than a team's half of it, enters only an empty
+  queue; the Sources screen's batches of 2 048 spans fit.
   Parsed as it is read, an export keeps only its spans, about 45 bytes a span and 115 an attribute or array element
   beyond their text, at most 4 096 of each plus one span per 48 bytes and one attribute per 24 bytes read (413
   beyond; a Collector's default batch of 8 192 spans of 15 attributes stays well within, and the Sources screen's

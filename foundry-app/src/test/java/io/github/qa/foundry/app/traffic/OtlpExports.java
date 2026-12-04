@@ -167,6 +167,24 @@ final class OtlpExports {
       return declaredLengthAnswer(port, PAYMENTS_TOKEN, length);
    }
 
+   /**
+    * The status line answered to a request that declares no length (chunked) and
+    * sends only its head, so that an early answer cannot race a body still being
+    * written.
+    */
+   static String chunkedAnswer(int port, String token) {
+      try (Socket socket = new Socket("localhost", port)) {
+         socket.setSoTimeout(10_000);
+         String head = "POST /v1/traces HTTP/1.1\r\nHost: localhost\r\nContent-Type: " + PROTOBUF
+               + "\r\nx-foundry-token: " + token + "\r\nTransfer-Encoding: chunked\r\n\r\n";
+         socket.getOutputStream().write(head.getBytes(StandardCharsets.US_ASCII));
+         socket.getOutputStream().flush();
+         return statusLine(socket);
+      } catch (IOException e) {
+         throw new UncheckedIOException(e);
+      }
+   }
+
    /** A request that declares its length, sends ten bytes of it and stalls. */
    static Socket stall(int port, String token, long length) throws IOException {
       Socket socket = new Socket("localhost", port);
