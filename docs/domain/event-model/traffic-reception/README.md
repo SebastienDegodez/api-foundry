@@ -62,7 +62,7 @@ Rules:
 
 ## Bounds of the receiver
 
-Untrusted input (E2.1), bounds sized for the chart's 512 MiB pod (`ARCHITECTURE.md` § Deployment), the same for both ports, which share their connections, slots and budget:
+Untrusted input (E2.1), bounds sized for the chart's 512 MiB pod ([deployment.md](../../../architecture/deployment.md#traffic-reception-sizing)), the same for both ports, which share their connections, slots and budget:
 
 - HTTP (4318): before a byte of the body is read, the request must declare a `Content-Length` (411 otherwise) within `foundry.otlp.http.max-request-size` (4 MiB, 413) and carry an issued token (401). gRPC (4317): the token is read from the call's metadata before a byte of its message, and the message's length from its 5-byte prefix, within the same limit (`RESOURCE_EXHAUSTED` beyond, which a Collector does not retry); one message per call (`INVALID_ARGUMENT` otherwise); a compression other than gzip is `UNIMPLEMENTED`; HTTP/2 only, at most `concurrent-exports` streams per connection.
 - Then the export takes one of `concurrent-exports` slots (8) and reserves its bytes (its message, plus its inflation limit when gzip) against `in-flight-budget` (16 MiB), one team space at most half of each (a team space reading none may always read one), else HTTP 429 with `Retry-After` or gRPC `UNAVAILABLE` with a `RetryInfo`, which a Collector retries. The reservation is freed once the export is kept, or refused.
