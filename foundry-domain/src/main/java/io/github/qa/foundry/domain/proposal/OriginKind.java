@@ -11,22 +11,24 @@ import java.util.regex.Pattern;
  * The kind of a value's origin, read from its text (E1.8), and its fixed weight
  * in the confidence score {@code confidence.origins v1} (E4.6, H2): the ranks
  * of PRD §9 weigh less and less, from the contract to the AI; a value a person
- * wrote, the value a technique sets on the field it varies and a Microcks
- * expression weigh as the contract; a value copied from an observed call is
- * real but nobody checked it, and weighs as the promoted memory; an AI value
- * that applied a versioned skill of the company or the team
- * ({@code ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2}, E4.1)
- * weighs a little more than one that applied none or cited a skill without its
- * commit, which nobody can trace to a version. A masked value left to complete,
- * and an origin no kind writes, weigh nothing. Declared from the heaviest to
- * the lightest.
+ * wrote, the value a technique sets on the field it varies, the value an
+ * existing Arazzo workflow states for a step ({@code arazzo <expression>}: an
+ * identifier an earlier step's example answers, a criterion, a value the step
+ * writes; E3.8) and a Microcks expression weigh as the contract; a value copied
+ * from an observed call is real but nobody checked it, and weighs as the
+ * promoted memory; an AI value that applied a versioned skill of the company or
+ * the team ({@code ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2},
+ * E4.1) weighs a little more than one that applied none or cited a skill
+ * without its commit, which nobody can trace to a version. A masked value left
+ * to complete, and an origin no kind writes, weigh nothing. Declared from the
+ * heaviest to the lightest.
  */
 public enum OriginKind {
-   REVIEWER("reviewer$", "1.00"), TECHNIQUE("technique \\S", "1.00"), EXPRESSION("microcks expression$",
-         "1.00"), CONTRACT("contract$", "1.00"), GHERKIN("gherkin \\S", "0.90"), DICTIONARY("dictionary \\S",
-               "0.80"), MEMORY("memory \\S", "0.70"), TRAFFIC("traffic$", "0.70"), DISPATCH("dispatch key$",
-                     "0.60"), GENERATOR("[a-z][\\w.-]* v[1-9]\\d*$", "0.60"), AI_SKILL("ai \\S+ \\S+ skill \\S+@\\S+$",
-                           "0.50"), AI("ai \\S+ \\S+(?: skill \\S+)?$",
+   REVIEWER("reviewer$", "1.00"), TECHNIQUE("technique \\S", "1.00"), ARAZZO("arazzo \\S", "1.00"), EXPRESSION(
+         "microcks expression$", "1.00"), CONTRACT("contract$", "1.00"), GHERKIN("gherkin \\S", "0.90"), DICTIONARY(
+               "dictionary \\S", "0.80"), MEMORY("memory \\S", "0.70"), TRAFFIC("traffic$", "0.70"), DISPATCH(
+                     "dispatch key$", "0.60"), GENERATOR("[a-z][\\w.-]* v[1-9]\\d*$", "0.60"), AI_SKILL(
+                           "ai \\S+ \\S+ skill \\S+@\\S+$", "0.50"), AI("ai \\S+ \\S+(?: skill \\S+)?$",
                                  "0.40"), MASKED("traffic masked$", "0.00"), UNKNOWN("(?!)", "0.00");
 
    private static final Set<OriginKind> FOR_A_PERSON = EnumSet.of(AI_SKILL, AI, MASKED, UNKNOWN);

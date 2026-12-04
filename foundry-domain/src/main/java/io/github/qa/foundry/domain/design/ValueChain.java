@@ -33,6 +33,16 @@ final class ValueChain {
       return new ValueChain(sources, new DispatchKeys());
    }
 
+   /** The same sources and a copy of the values taken: a trial design. */
+   ValueChain trial() {
+      return new ValueChain(sources, keys.copy());
+   }
+
+   /** Takes every path parameter value the trial took. */
+   void adopt(ValueChain trial) {
+      keys.adopt(trial.keys);
+   }
+
    /** The value a technique set on a field, taken when it is a path parameter. */
    void take(ValueField field, ExampleValue value) {
       if (field.isPathParameter()) {

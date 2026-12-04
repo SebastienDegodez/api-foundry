@@ -1,0 +1,27 @@
+arazzo: 1.1.0
+info:
+  title: Cancel an order
+  version: 1.0.0
+sourceDescriptions:
+  - name: order-api
+    url: ../order-api-1.3.yaml
+    type: openapi
+workflows:
+  - workflowId: cancel-an-order
+    steps:
+      - stepId: createOrder
+        operationId: createOrder
+        outputs:
+          orderId: $response.body#/id
+      - stepId: cancelOrder
+        operationId: cancelOrder
+        parameters:
+          - name: orderId
+            in: path
+            value: $steps.createOrder.outputs.orderId
+      - stepId: getOrder
+        operationId: getOrder
+        parameters:
+          - name: orderId
+            in: path
+            value: $steps.createOrder.outputs.orderId

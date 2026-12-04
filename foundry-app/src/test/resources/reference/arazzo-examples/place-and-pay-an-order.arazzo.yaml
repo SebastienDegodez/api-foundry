@@ -1,0 +1,44 @@
+arazzo: 1.1.0
+info:
+  title: Place and pay an order
+  version: 1.0.0
+sourceDescriptions:
+  - name: order-api
+    url: https://order-api.example.com/order-api-1.3.yaml
+    type: openapi
+workflows:
+  - workflowId: place-and-pay-an-order
+    steps:
+      - stepId: createOrder
+        operationId: $sourceDescriptions.order-api.createOrder
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          orderId: $response.body#/id
+      - stepId: payOrder
+        operationId: payOrder
+        parameters:
+          - name: orderId
+            in: path
+            value: $steps.createOrder.outputs.orderId
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          paymentId: $response.body#/id
+      - stepId: getOrder
+        operationPath: '{$sourceDescriptions.order-api.url}#/paths/~1orders~1{orderId}/get'
+        parameters:
+          - name: orderId
+            in: path
+            value: $steps.createOrder.outputs.orderId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/status == 'PAID'
+      - stepId: getPayment
+        operationId: getPayment
+        parameters:
+          - name: paymentId
+            in: path
+            value: $steps.payOrder.outputs.paymentId
+        successCriteria:
+          - condition: $statusCode == 200

@@ -52,6 +52,11 @@ public final class OrderApiWorkflowContract {
       operations.put(draft.key, draft);
    }
 
+   /** One more named example of the operation, after those it already holds. */
+   public void example(String identifier, String example) {
+      draft(identifier).examples.put(example, new Scalars());
+   }
+
    public void parameter(String identifier, String example, String parameter, String value) {
       draft(identifier).examples.get(example).parameters.put(parameter, value);
    }

@@ -22,6 +22,8 @@ class ConfidenceScoreTest {
 
    @ParameterizedTest
    @CsvSource({"reviewer, reviewer, 1.00", "technique boundary.values v1, technique, 1.00",
+         "arazzo $steps.create.outputs.orderId, arazzo, 1.00", "arazzo $response.body#/status == 'PAID', arazzo, 1.00",
+         "arazzo ORD-7, arazzo, 1.00", "arazzo $request.path.orderId, arazzo, 1.00", "arazzo, unknown, 0.00",
          "microcks expression, expression, 1.00", "contract, contract, 1.00",
          "gherkin features/pastry.feature#order, gherkin, 0.90", "dictionary pastry-names.csv, dictionary, 0.80",
          "memory customers.yaml, memory, 0.70", "traffic, traffic, 0.70", "dispatch key, dispatch, 0.60",

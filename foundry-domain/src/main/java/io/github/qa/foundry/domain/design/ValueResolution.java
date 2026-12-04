@@ -45,6 +45,19 @@ public final class ValueResolution {
       return new ValueResolution(mode, chain.renewed());
    }
 
+   /**
+    * The same resolution for a trial design: the path parameter values it takes
+    * are its own until {@link #adopt} keeps them, so a design not kept takes none.
+    */
+   ValueResolution trial() {
+      return new ValueResolution(mode, chain.trial());
+   }
+
+   /** Keeps the path parameter values the trial design took. */
+   void adopt(ValueResolution trial) {
+      chain.adopt(trial.chain);
+   }
+
    Optional<ResolvedValue> resolve(ValueField field) {
       return chain.resolve(field);
    }

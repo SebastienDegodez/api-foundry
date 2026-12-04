@@ -1,0 +1,66 @@
+@arazzo-examples
+Feature: Compléter les exemples d'un Arazzo existant
+
+  Claire, QA de l'équipe paiements, obtient un exemple cohérent pour chaque étape d'un workflow Arazzo déjà écrit
+  (E3.8), afin de réutiliser ses Arazzo existants : l'identifiant qu'une étape crée est celui que les suivantes lisent
+  (E3.4), un exemple accepté du contrat qui couvre une étape lui est donné tel quel, et seules les étapes qu'aucun
+  exemple ne couvre reçoivent un exemple nouveau, proposé en revue (technique « arazzo »). Une étape dont le contrat
+  ne tient pas l'opération est signalée. La lecture bornée du document Arazzo, sa validation par le contrôle
+  arazzo-1.1 et la lecture du contrat par swagger-parser sont prouvées par les tests de foundry-infrastructure et de
+  foundry-app.
+
+  Background:
+    Given le contrat Order API 1.3 de l'équipe de Claire, avec ses opérations :
+      | opération                       | operationId | succès |
+      | POST /orders                    | createOrder | 201    |
+      | POST /orders/{orderId}/payments | payOrder    | 201    |
+      | GET /orders/{orderId}           | getOrder    | 200    |
+      | GET /payments/{paymentId}       | getPayment  | 200    |
+    And le statut d'une commande d'Order API 1.3 est l'un de CREATED, PAID, CANCELLED
+    And l'exemple accepté « commande-creee » de createOrder renvoie l'id ORD-104233 au statut CREATED
+    And l'Arazzo « place-and-pay-an-order.arazzo.yaml » décrit le workflow « place-and-pay-an-order » :
+      | étape       | opération   | paramètres                                  | sorties                      | critères                         |
+      | createOrder | createOrder |                                             | orderId=$response.body#/id   |                                  |
+      | payOrder    | payOrder    | orderId=$steps.createOrder.outputs.orderId  | paymentId=$response.body#/id |                                  |
+      | getOrder    | getOrder    | orderId=$steps.createOrder.outputs.orderId  |                              | $response.body#/status == 'PAID' |
+      | getPayment  | getPayment  | paymentId=$steps.payOrder.outputs.paymentId |                              |                                  |
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Chaque étape de « Place and pay an order » reçoit un exemple, ORD-104233 propagé de la création aux relectures
+    When Claire génère les exemples du workflow
+    Then chaque étape reçoit un exemple :
+      | étape       | opération                       | exemple                                  | origine  |
+      | createOrder | POST /orders                    | commande-creee                           | reused   |
+      | payOrder    | POST /orders/{orderId}/payments | arazzo place-and-pay-an-order payOrder   | designed |
+      | getOrder    | GET /orders/{orderId}           | arazzo place-and-pay-an-order getOrder   | designed |
+      | getPayment  | GET /payments/{paymentId}       | arazzo place-and-pay-an-order getPayment | designed |
+    And les étapes « payOrder » et « getOrder » prennent orderId = ORD-104233 de « $steps.createOrder.outputs.orderId »
+    And l'étape « getPayment » prend en paymentId l'id que renvoie l'exemple de « payOrder »
+    And l'exemple de « getOrder » renvoie le statut PAID
+    And 3 exemples nouveaux sont proposés en revue, technique « arazzo »
+
+  @AC-02 @error-path
+  Scenario: S2_Une étape vers cancelOrder, absente d'Order API 1.3, est signalée
+    Given l'Arazzo « cancel-an-order.arazzo.yaml » décrit le workflow « cancel-an-order » :
+      | étape       | opération   | paramètres                                 | sorties                    | critères |
+      | createOrder | createOrder |                                            | orderId=$response.body#/id |          |
+      | cancelOrder | cancelOrder | orderId=$steps.createOrder.outputs.orderId |                            |          |
+      | getOrder    | getOrder    | orderId=$steps.createOrder.outputs.orderId |                            |          |
+    When Claire génère les exemples du workflow
+    Then l'étape « cancelOrder » est signalée NoOperation, sur « cancelOrder »
+    And l'étape « getOrder » reçoit tout de même un exemple qui relit ORD-104233
+
+  @AC-03 @happy-path
+  Scenario: S3_Une étape déjà couverte par un exemple accepté le réutilise, sans le dupliquer
+    Given l'exemple accepté « commande-payee » de getOrder relit ORD-104233 au statut PAID
+    When Claire génère les exemples du workflow
+    Then l'étape « getOrder » reçoit l'exemple « commande-payee », reused
+    And aucun exemple nouveau n'est proposé pour « GET /orders/{orderId} »
+    And 2 exemples nouveaux sont proposés en revue, technique « arazzo »
+
+  @AC-03 @edge-case
+  Scenario: S4_Un exemple accepté qui relit la même commande à un autre statut n'est pas réutilisé et l'étape est signalée
+    Given l'exemple accepté « commande-en-attente » de getOrder relit ORD-104233 au statut CREATED
+    When Claire génère les exemples du workflow
+    Then l'étape « getOrder » est signalée NoCoherentExample, sur « GET /orders/{orderId} »
+    And aucun exemple nouveau n'est proposé pour « GET /orders/{orderId} »

@@ -1,0 +1,153 @@
+openapi: 3.0.3
+info:
+  title: Order API
+  version: "1.3"
+  description: >-
+    Reference contract of Microcks Foundry for the examples of an existing Arazzo: the creation and the payment hold
+    their accepted examples, the two reads none, so Foundry designs them with the identifiers the workflow
+    propagates.
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Create an order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+            examples:
+              commande-creee:
+                value:
+                  reference: ORD-104233
+      responses:
+        "201":
+          description: The created order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              examples:
+                commande-creee:
+                  value:
+                    id: ORD-104233
+                    status: CREATED
+          links:
+            payOrder:
+              operationId: payOrder
+              parameters:
+                orderId: $response.body#/id
+            getOrder:
+              operationId: getOrder
+              parameters:
+                orderId: $response.body#/id
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Read an order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+  /orders/{orderId}/payments:
+    post:
+      operationId: payOrder
+      summary: Pay an order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            paiement-accepte:
+              value: ORD-104233
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentRequest"
+            examples:
+              paiement-accepte:
+                value:
+                  amount: 42.5
+      responses:
+        "201":
+          description: The accepted payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+              examples:
+                paiement-accepte:
+                  value:
+                    id: PAY-5531
+                    amount: 42.5
+          links:
+            getPayment:
+              operationId: getPayment
+              parameters:
+                paymentId: $response.body#/id
+  /payments/{paymentId}:
+    get:
+      operationId: getPayment
+      summary: Read a payment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+components:
+  schemas:
+    OrderRequest:
+      type: object
+      properties:
+        reference:
+          type: string
+    Order:
+      type: object
+      required:
+        - id
+        - status
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - CREATED
+            - PAID
+            - CANCELLED
+    PaymentRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+    Payment:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        amount:
+          type: number

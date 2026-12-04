@@ -61,6 +61,8 @@ describe('the Review screen', () => {
   it('lists the origins of an item in the order of the value sources, whatever the order of its values', () => {
     expect(originKinds(item('GET /a', 'n', 'nominal', 'pending', ['reviewer', 'technique', 'dictionary', 'contract'])))
       .toEqual(['contract', 'dictionary', 'technique', 'reviewer']);
+    expect(originKinds(item('GET /a', 'arazzo', 'arazzo', 'pending', ['reviewer', 'arazzo', 'generator'])))
+      .toEqual(['generator', 'arazzo', 'reviewer']);
     expect(originKinds(item('GET /a', 'n', 'nominal', 'pending', ['unknown', 'gherkin']))).toEqual(['gherkin', 'unknown']);
   });
 
