@@ -1,7 +1,9 @@
 <script>
   // The Context screen (PRD §19, Contexte; E5.3): the header (zone 1), the
   // audit rules of the team with their levels (zone 2, E1.18), the
-  // dictionaries of the team (zone 3), and in zone 6 the AI engines the
+  // dictionaries of the team (zone 3), its memory (zone 4, E4.2: the values the
+  // team confirmed by correcting proposals, promoted by pull request or
+  // discarded for good), and in zone 6 the AI engines the
   // instance enables for this space with the one the space uses (E4.5, read
   // only), a link to their Administration, and its confidence threshold.
   // An edit is never written by Foundry: it is previewed as the pull request
@@ -10,7 +12,7 @@
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
   import { aiEngineRows, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
-    valueCount } from '../lib/context.js';
+    valueCount, memoryKey, seenTimes } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear, onAdministration = () => {} } = $props();
@@ -27,6 +29,8 @@
   let refused = $state(null);
   let rules = $state(null);
   let aiEngines = $state(null);
+  let memory = $state(null);
+  let memoryNote = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
 
@@ -100,6 +104,32 @@
     }
   }
 
+  async function loadMemory() {
+    try {
+      memory = await api.ask('/api/team-memory');
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
+  function promote(learned) {
+    memoryNote = null;
+    return previewChange('memory', { preview: '/api/team-folder/memory/preview',
+      open: '/api/team-folder/memory/pull-request' }, { field: learned.field, value: learned.value });
+  }
+
+  async function discard(learned) {
+    forget();
+    memoryNote = null;
+    try {
+      memory = await api.post('/api/team-memory/discard', { field: learned.field, value: learned.value });
+      memoryNote = label('ui.context.memory.discarded', learned.field, learned.value);
+      onClear();
+    } catch (error) {
+      refuse('memory', error);
+    }
+  }
+
   async function loadRules() {
     try {
       rules = await api.ask(RULES);
@@ -118,6 +148,7 @@
 
   onMount(() => {
     load();
+    loadMemory();
     loadRules();
     loadAiEngines();
   });
@@ -199,6 +230,49 @@
             {#if refused?.where === 'dictionary'}<p class="refused" role="alert">{refused.message}</p>{/if}
           </div>
         {/if}
+      </section>
+
+      <section id="memory" class="card" aria-labelledby="memory-heading">
+        <h3 id="memory-heading">{label('ui.context.memory')}</h3>
+        <span class="hybrid">{label('ui.context.memory.hybrid')}</span>
+        <p class="hint">{label('ui.context.memory.intro')}</p>
+        {#if memory}
+          {#if memory.proposed.length}
+            <table id="memory-values" aria-labelledby="memory-heading">
+              <thead>
+                <tr>
+                  <th scope="col">{label('ui.context.memory.field')}</th>
+                  <th scope="col">{label('ui.context.memory.value')}</th>
+                  <th scope="col">{label('ui.context.memory.seen')}</th>
+                  <th scope="col"><span class="hidden">{label('ui.context.memory.promote')}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each memory.proposed as learned (memoryKey(learned))}
+                  <tr>
+                    <td class="field"><code>{learned.field}</code></td>
+                    <td class="learned"><code>{learned.value}</code></td>
+                    <td class="seen">{seenTimes(label, learned.confirmations)}</td>
+                    <td class="actions">
+                      <button type="button" aria-label={label('ui.context.memory.promoteValue', learned.field, learned.value)}
+                        onclick={() => promote(learned)}>{label('ui.context.memory.promote')}</button>
+                      <button type="button" aria-label={label('ui.context.memory.discardValue', learned.field, learned.value)}
+                        onclick={() => discard(learned)}>{label('ui.context.memory.discard')}</button>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <p class="hint">{label('ui.context.memory.none', memory.threshold)}</p>
+          {/if}
+          {#if memory.promoted.length}
+            <p class="hint promoted">{label('ui.context.memory.promoted', memory.promoted.map(file => file.file).join(', '),
+              memory.promoted.map(file => file.field).join(', '))}</p>
+          {/if}
+        {/if}
+        {#if memoryNote}<p class="noted" role="status">{memoryNote}</p>{/if}
+        {#if refused?.where === 'memory'}<p class="refused" role="alert">{refused.message}</p>{/if}
       </section>
 
       <section id="ai-optional" class="card" aria-labelledby="ai-heading">
@@ -430,6 +504,33 @@
   .field code {
     color: var(--primary);
   }
+  .hybrid {
+    display: inline-block;
+    font-size: 0.75em;
+    padding: 0.1em 0.7em;
+    border: 1px dashed var(--ai);
+    border-radius: 999px;
+    color: var(--ai);
+    background: var(--soft);
+  }
+  .seen {
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .actions button + button {
+    margin-left: 0.3em;
+  }
+  .noted {
+    font-size: 0.85em;
+    margin: 0.6em 0 0;
+  }
+  #ai-optional {
+    grid-column: 2;
+  }
   .edit {
     text-align: right;
   }
@@ -632,6 +733,9 @@
   @media (max-width: 960px) {
     .columns, .top, .target {
       grid-template-columns: 1fr;
+    }
+    #ai-optional {
+      grid-column: auto;
     }
   }
 </style>

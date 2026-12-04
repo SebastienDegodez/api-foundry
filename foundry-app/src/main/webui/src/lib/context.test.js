@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName }
-  from './context.js';
+import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
+  memoryKey, seenTimes } from './context.js';
 import { labelOf } from './labels.js';
 
-const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values' };
+const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
+  'ui.context.memory.times': '{0}×' };
 const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
 
 describe('the Context screen', () => {
+  it('shows how many times the team confirmed a learned value', () => {
+    expect(seenTimes(label, 3)).toBe('3×');
+  });
+
+  it('keys a learned value by its field and its value', () => {
+    expect(memoryKey({ field: 'customer.id', value: 'CUS-20931' })).toBe('customer.id\nCUS-20931');
+    expect(memoryKey({ field: 'customer.id', value: 'CUS-20931' }))
+      .not.toBe(memoryKey({ field: 'customer', value: 'id\nCUS-20931x' }));
+  });
+
   it('counts the values of a dictionary', () => {
     expect(valueCount(label, 3)).toBe('3 values');
     expect(valueCount(label, 1)).toBe('1 value');

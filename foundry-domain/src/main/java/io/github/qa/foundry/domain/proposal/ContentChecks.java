@@ -30,12 +30,19 @@ final class ContentChecks {
     * flagged, then those of the pull request text, which all fail.
     */
    private static List<CheckFinding> secretsIn(DeliveryContent content) {
-      Stream<CheckFinding> files = content.files().stream().map(file -> new ScannedText(file.path(), file.content()))
+      return secretsIn(content.files(), content.description());
+   }
+
+   /**
+    * The secrets of these files, a credential an example may show only flagged,
+    * then those of this pull request text, which all fail: for a team folder
+    * change as for a delivery (E1.10, E5.3).
+    */
+   static List<CheckFinding> secretsIn(ProposedFiles proposed, PullRequestText text) {
+      Stream<CheckFinding> files = proposed.stream().map(file -> new ScannedText(file.path(), file.content()))
             .flatMap(ContentChecks::secretsInExample);
-      Stream<CheckFinding> description = Stream
-            .of(new ScannedText(PULL_REQUEST_TITLE, content.description().title().value()),
-                  new ScannedText(PULL_REQUEST_BODY, content.description().body().value()))
-            .flatMap(ContentChecks::secretsInDescription);
+      Stream<CheckFinding> description = Stream.of(new ScannedText(PULL_REQUEST_TITLE, text.title().value()),
+            new ScannedText(PULL_REQUEST_BODY, text.body().value())).flatMap(ContentChecks::secretsInDescription);
       return Stream.concat(files, description).toList();
    }
 
