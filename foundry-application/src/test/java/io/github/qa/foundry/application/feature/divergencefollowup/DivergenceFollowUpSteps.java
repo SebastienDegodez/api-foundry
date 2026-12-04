@@ -3,6 +3,7 @@ package io.github.qa.foundry.application.feature.divergencefollowup;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.cucumber.datatable.DataTable;
@@ -87,7 +88,11 @@ import io.github.qa.foundry.domain.design.DivergenceSubject;
 import io.github.qa.foundry.domain.design.DivergenceVerdict;
 import io.github.qa.foundry.domain.design.FieldPath;
 import io.github.qa.foundry.domain.design.RuleTreatment;
+import io.github.qa.foundry.domain.contract.TrafficCorrector;
 import io.github.qa.foundry.domain.proposal.Reviewer;
+import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequest;
+import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequestHandler;
+import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
 import io.github.qa.foundry.domain.shared.Forge;
@@ -177,8 +182,12 @@ public class DivergenceFollowUpSteps {
    private final PreviewContractUpdateHandler preview = new PreviewContractUpdateHandler(update,
          new ClassifyCompatibilityHandler(sources), new RepositoryAccess(sources), teamSpace -> Language.ENGLISH,
          new PlainWording(), new ScriptedDeliveryChecks());
+   private final OpenContractUpdatePullRequestHandler openPullRequest = new OpenContractUpdatePullRequestHandler(update,
+         new ClassifyCompatibilityHandler(sources), new RepositoryAccess(sources), teamSpace -> Language.ENGLISH,
+         new PlainWording(), sources, new ScriptedDeliveryChecks());
 
    private DivergenceFollowUps listed;
+   private FollowUpView decided;
    private MicrocksTestProposal proposal;
    private ContractCorrectionPreview previewed;
    private RuntimeException refusal;
@@ -327,10 +336,15 @@ public class DivergenceFollowUpSteps {
       List<DivergenceDecided> journaled = doubles.journal(PAYMENTS_TEAM);
       assertFalse(journaled.isEmpty(), "the journal traces the decision");
       DivergenceDecided last = journaled.getLast();
-      assertEquals(new DivergenceSubject(ORDER_API, new DivergencePoint(new OperationKey(operation.strip()),
-            key(place, last.verdict().subject().rule().identifier()))), last.verdict().subject());
+      assertEquals(
+            new DivergenceSubject(ORDER_API,
+                  new DivergencePoint(new OperationKey(operation.strip()), key(place, ruleAt(place).identifier()))),
+            last.verdict().subject());
       assertEquals(choice.strip(), last.verdict().choice().identifier());
       assertEquals(INES, last.stamp().decider());
+      assertNotNull(decided, "the decision answers the divergence's follow-up");
+      assertEquals(List.of(choice.strip(), Optional.of("ines"), Optional.of(last.stamp().decidedAt().toString())),
+            List.of(decided.choice(), decided.decider(), decided.decidedAt()));
    }
 
    @Then("^la prévisualisation de la PR d'Order API 1\\.3 ajoute « ([^»]+) » à l'enum de « ([^»]+) » de « ([^»]+) »$")
@@ -354,6 +368,11 @@ public class DivergenceFollowUpSteps {
       assertTrue(previewed.deliverable(), "deliverable: " + previewed);
       assertEquals(List.of("github", "payments/order-api", "main"),
             List.of(previewed.target().forge(), previewed.target().repository(), previewed.target().base()));
+      OpenedPullRequest opened = openPullRequest.handle(
+            new OpenContractUpdatePullRequest(PAYMENTS_TEAM, ORDER_API, previewed.digest(), new Reviewer("ines")));
+      assertNotNull(opened, "the pull request is opened when Inès asks for it");
+      assertEquals(1, sources.opened().size());
+      assertTrue(sources.opened().getFirst().toString().contains("foundry: update"), "titled: " + sources.opened());
    }
 
    @Then("^elle ajoute l'opération « ([^»]+) », avec le paramètre de chemin « ([^»]+) » et la réponse (\\d{3})$")
@@ -362,6 +381,8 @@ public class DivergenceFollowUpSteps {
             edits().contains(new OperationAddition(new OperationKey(operation.strip()),
                   new AddedOperation(List.of(parameter.strip()), new AddedResponse(status, "Observed response")))),
             "the operation is added: " + edits());
+      assertEquals(operation.strip(),
+            correctionAt(operation, TrafficCorrector.OPERATION_NOT_DOCUMENTED).arguments().getFirst());
    }
 
    @Then("^Foundry propose de lancer le test Microcks de « ([^»]+) » d'Order API 1\\.3, service « ([^»]+) »$")
@@ -439,6 +460,7 @@ public class DivergenceFollowUpSteps {
    @Then("^le journal de payments-team tient (\\d+) décisions?$")
    public void theJournalHolds(int count) {
       assertEquals(count, doubles.journal(PAYMENTS_TEAM).size());
+      assertNotNull(decided, "a repeated decision still answers the follow-up");
    }
 
    @Then("^la décision est refusée : « ([^»]+) », rien n'est écrit$")
@@ -473,8 +495,9 @@ public class DivergenceFollowUpSteps {
       String location = parts.length == 1 ? "status" : field.length > 1 ? field[0] : "body";
       String name = field.length > 1 ? field[1] : field[0];
       String rule = rule(location, parts[0]).identifier();
+      decided = null;
       try {
-         decide.handle(new DecideDivergence(teamSpaceId, new DivergenceReference(ORDER_API.name().value(),
+         decided = decide.handle(new DecideDivergence(teamSpaceId, new DivergenceReference(ORDER_API.name().value(),
                ORDER_API.version().value(), operation.strip(), parts[0], location, name, rule), choice, decider));
       } catch (RuntimeException refused) {
          refusal = refused;
@@ -493,6 +516,13 @@ public class DivergenceFollowUpSteps {
          return DivergenceRule.HEADER_NOT_DECLARED;
       }
       return "request".equals(part) ? DivergenceRule.REQUIRED_FIELD_ABSENT : DivergenceRule.VALUE_OUTSIDE_ENUM;
+   }
+
+   /** The rule a scenario's place speaks of, from its place alone. */
+   private static DivergenceRule ruleAt(String place) {
+      String[] parts = place.strip().split(" · ", 2);
+      String[] field = parts.length > 1 ? parts[1].split(" ", 2) : new String[]{""};
+      return rule(parts.length == 1 ? "status" : field.length > 1 ? field[0] : "body", parts[0]);
    }
 
    private static DivergenceRule rule(String identifier) {
@@ -544,10 +574,10 @@ public class DivergenceFollowUpSteps {
    private void assertRefused(String reason) {
       assertEquals(reason.strip(), Optional.ofNullable(refusal).map(RuntimeException::getMessage).orElse("none"));
       if ("DivergenceDecisionsFull".equals(reason.strip())) {
-         assertInstanceOf(DivergenceDecisionsFull.class, refusal);
+         assertEquals(10_000, assertInstanceOf(DivergenceDecisionsFull.class, refusal).limit());
          return;
       }
-      assertInstanceOf(DivergenceNotFound.class, refusal);
+      assertFalse(assertInstanceOf(DivergenceNotFound.class, refusal).divergence().isBlank());
    }
 
    private FindingCorrectionView correctionAt(String operation, String rule) {

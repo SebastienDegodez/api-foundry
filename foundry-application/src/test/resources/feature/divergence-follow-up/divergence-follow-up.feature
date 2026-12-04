@@ -101,6 +101,12 @@ Feature: Donner une suite graduée à un écart
     When Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1.3
     Then la demande est refusée : « DivergenceNotFound »
 
+  @AC-01 @rules
+  Scenario: S10_Une décision sur un écart que Foundry ne voit pas est refusée
+    Given le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer.email », 12 répondues avec le statut « SHIPPED », 2 répondues 202, toutes avec l'en-tête « x-request-id »
+    When Inès juge le contrat en retard sur l'écart « 201 · total » de « POST /orders » d'Order API 1.3
+    Then la décision est refusée : « DivergenceNotFound », rien n'est écrit
+
   @AC-01 @hostile
   Scenario: S9_Une valeur qu'on ne peut pas nommer n'entre jamais dans le contrat
     Given le Collector de payments-team exporte 3 créations de commande de « orders-svc » répondues avec un statut de 80 caractères
