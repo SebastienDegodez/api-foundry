@@ -28,6 +28,19 @@ public record ValueDictionary(String file, DictionaryEntries entries) {
       return entries.targetsAnyOf(normalizedFieldNames);
    }
 
+   /**
+    * Whether it targets a field of this name, by the rule of rank 3 (E4.7): its
+    * field and the name in lower case with letters and digits only are the same.
+    */
+   boolean targetsName(String name) {
+      return entries.targetsName(name);
+   }
+
+   /** Whether it holds this value, as written. */
+   boolean holds(String value) {
+      return entries.values().contains(value);
+   }
+
    /** The source text a value is drawn with: {@code dictionary <file>}. */
    String source() {
       return ValueOrigin.dictionary(file).source();

@@ -14,6 +14,29 @@ import java.util.stream.IntStream;
 public record DictionaryText(String value) {
    private static final String WINDOWS_ENDING = "\r\n";
    private static final String ENDING = "\n";
+   private static final String CSV = ".csv";
+   private static final String QUOTE = "\"";
+
+   /**
+    * This dictionary with the value added as its last line (E4.7): in a CSV, one
+    * line, between double quotes when it holds a comma or a double quote or begins
+    * or ends with a space ({@code ""} for a double quote); in a YAML dictionary,
+    * one more list item written like its last one, as a promotion to the team
+    * memory writes it ({@link MemoryText}). Every other line is kept.
+    */
+   public DictionaryText adding(DictionaryName name, MemoryValue added) {
+      if (name.value().endsWith(CSV)) {
+         String ending = value.contains(WINDOWS_ENDING) ? WINDOWS_ENDING : ENDING;
+         String body = value.isEmpty() || value.endsWith(ENDING) ? value : value + ending;
+         return new DictionaryText(body + cell(added.text()) + ending);
+      }
+      return new DictionaryText(new MemoryText(value).adding(added).value());
+   }
+
+   private static String cell(String text) {
+      boolean quoted = text.contains(",") || text.contains(QUOTE) || !text.equals(text.strip());
+      return quoted ? QUOTE + text.replace(QUOTE, QUOTE + QUOTE) + QUOTE : text;
+   }
 
    /** This text, refused at its first blank line. */
    public DictionaryText checkedFor(DictionaryName name) {

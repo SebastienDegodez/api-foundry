@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
-  memoryKey, seenTimes } from './context.js';
+  memoryKey, seenTimes, trafficValueKey } from './context.js';
 import { labelOf } from './labels.js';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
@@ -63,5 +63,12 @@ describe('the Context screen', () => {
     expect(engineName(label, 'copilot-cli')).toBe('GitHub Copilot CLI');
     expect(engineName(label, 'other-engine')).toBe('other-engine');
     expect(engineName(label, null)).toBe('No AI');
+  });
+});
+
+describe('values seen in traffic (E4.7)', () => {
+  it('keys a value by its field, its value and its dictionary', () => {
+    expect(trafficValueKey({ field: 'order.status', value: 'SHIPPED', dictionary: 'order-status.csv' }))
+      .toBe('order.status\nSHIPPED\norder-status.csv');
   });
 });
