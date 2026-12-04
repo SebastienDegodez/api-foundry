@@ -298,6 +298,53 @@ paths:
               schema:
                 type: string
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    get:
+      operationId: getPullRequests
+      summary: Pull Requests - Get Pull Requests, by source and target branch and status
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: searchCriteria.status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: searchCriteria.sourceRefName
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: searchCriteria.targetRefName
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The pull requests found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A search this simulation does not answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
     post:
       operationId: createPullRequest
       summary: Pull Requests - Create
@@ -348,6 +395,88 @@ paths:
             text/html:
               schema:
                 type: string
+  /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}:
+    patch:
+      operationId: updatePullRequest
+      summary: Pull Requests - Update, to complete it
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pullRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Object'
+      responses:
+        '200':
+          description: The pull request completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '409':
+          description: The source branch moved since the commit given
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A completion the policies refuse, or this simulation does not take
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/policy/evaluations:
+    get:
+      operationId: listPolicyEvaluations
+      summary: Evaluations - List, of a pull request
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: artifactId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The evaluations of the policies of the pull request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: An artifact this simulation does not know
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
 components:
   schemas:
     Object:

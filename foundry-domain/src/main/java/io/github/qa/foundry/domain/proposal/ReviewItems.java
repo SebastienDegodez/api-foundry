@@ -80,6 +80,19 @@ final class ReviewItems {
       return items.stream().filter(ReviewItem::isRejected).map(ReviewItem::key).toList();
    }
 
+   /**
+    * Whether it holds items and the team's rule accepted every one, none withdrawn
+    * nor decided by a person (E4.3).
+    */
+   boolean allAutomaticallyAccepted() {
+      return !items.isEmpty() && items.stream().allMatch(ReviewItem::isAutomaticallyAccepted);
+   }
+
+   /** The keys of every item, in submission order. */
+   List<ReviewItemKey> keys() {
+      return items.stream().map(ReviewItem::key).toList();
+   }
+
    int pendingCount() {
       return (int) items.stream().filter(ReviewItem::isPending).count();
    }

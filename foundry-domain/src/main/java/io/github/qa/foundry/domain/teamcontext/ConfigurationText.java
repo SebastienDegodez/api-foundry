@@ -8,14 +8,16 @@ import java.util.regex.Pattern;
  * The text of a team's {@code .foundry/config.yaml} (PRD §10), as written. It
  * reads its confidence threshold, the top-level key
  * {@code confidenceThreshold}, whether the team allows automatic acceptance,
- * {@code autoAccept: true}, and revises the threshold by replacing only the
- * value on that line, or by adding that line at its end when the key is absent:
- * every other line stays byte for byte (E5.3).
+ * {@code autoAccept: true}, and automatic merge, {@code autoMerge: true}, and
+ * revises the threshold by replacing only the value on that line, or by adding
+ * that line at its end when the key is absent: every other line stays byte for
+ * byte (E5.3).
  */
 public record ConfigurationText(String value) {
    private static final String KEY = "confidenceThreshold: ";
    private static final Pattern AUTOMATIC_ACCEPTANCE = Pattern.compile("^autoAccept:(.*)$", Pattern.MULTILINE);
-   private static final Pattern ALLOWED = Pattern.compile("[ \\t]*true[ \\t]*(?:#.*)?");
+   private static final Pattern AUTOMATIC_MERGE = Pattern.compile("^autoMerge:(.*)$", Pattern.MULTILINE);
+   private static final Pattern ALLOWED = Pattern.compile("[ \\t]+true[ \\t]*(?:#.*)?");
    private static final Pattern DOCUMENT_MARKER = Pattern.compile("^(?:---|\\.\\.\\.)(?:[ \\t].*)?$",
          Pattern.MULTILINE);
    private static final Pattern CONTENT = Pattern.compile("^[ \\t]*[^\\s#]", Pattern.MULTILINE);
@@ -39,12 +41,25 @@ public record ConfigurationText(String value) {
     * a later {@code autoAccept: false} and a second document allow nothing.
     */
    public boolean allowsAutomaticAcceptance() {
-      return isSingleDocument() && THRESHOLD.matcher(value).find()
-            && lastAutomaticAcceptance().filter(allowed -> ALLOWED.matcher(allowed).matches()).isPresent();
+      return isSingleDocument() && THRESHOLD.matcher(value).find() && allowedBy(AUTOMATIC_ACCEPTANCE);
    }
 
-   private Optional<String> lastAutomaticAcceptance() {
-      return AUTOMATIC_ACCEPTANCE.matcher(value).results().map(line -> line.group(1)).reduce((first, last) -> last);
+   /**
+    * Whether the team also lets Foundry merge on the forge the pull request it
+    * opened for a proposal the rule accepted whole (E4.3, E1.13): only while it
+    * allows automatic acceptance, and only by its last top-level
+    * {@code autoMerge: true} line; anything else allows nothing.
+    */
+   public boolean allowsAutomaticMerge() {
+      return allowsAutomaticAcceptance() && allowedBy(AUTOMATIC_MERGE);
+   }
+
+   private boolean allowedBy(Pattern key) {
+      return last(key).filter(allowed -> ALLOWED.matcher(allowed).matches()).isPresent();
+   }
+
+   private Optional<String> last(Pattern key) {
+      return key.matcher(value).results().map(line -> line.group(1)).reduce((first, last) -> last);
    }
 
    /** No document marker after its first content: a leading {@code ---} only. */

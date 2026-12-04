@@ -13,6 +13,10 @@ final class ProposalNotes {
       this.notes = List.copyOf(notes);
    }
 
+   boolean holdsAny() {
+      return !notes.isEmpty();
+   }
+
    void describeTo(ProposalDescription description) {
       description.notes(notes);
    }

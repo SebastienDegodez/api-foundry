@@ -29,7 +29,11 @@
 # foundry/openapi-<hash>, with a body that starts "Microcks Foundry proposes this minimal patch of openapi.yaml". A
 # push the tests send to main (PUT of the contents, kept in the store of the dispatchers for ten minutes) appends a
 # line to openapi.yaml (blob ad905f2), or moves only the tree of main as if a push landed while a pull request opens;
-# the tests give main back after. Anything else on these operations is refused. The other operations of the official
+# the tests give main back after. A pull request Foundry opened is read and merged (E4.3): the open one from
+# payments:foundry/order-api-1.3-<proposal> onto main is #42 (clean, head c3d4e5f), merged into 9f8e7d6 only with
+# sha = its head; the branches ending in waiting1, conflict, refused1, moved001 and closed01 have #51 (blocked), #52
+# (dirty), #53 (clean, but GitHub refuses the merge, 405: a review is required), #54 (clean, but its head moved, 409)
+# and no open pull request. Anything else on these operations is refused. The other operations of the official
 # description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -1091,3 +1095,242 @@ operations:
           ref: heads/foundry/order-api-1.3-unopened
       response:
         status: '204'
+  GET /repos/{owner}/{repo}/pulls:
+    open-42:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 42
+          state: open
+          html_url: https://github.com/payments/order-api/pull/42
+    open-51:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 51
+          state: open
+          html_url: https://github.com/payments/order-api/pull/51
+    open-52:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 52
+          state: open
+          html_url: https://github.com/payments/order-api/pull/52
+    open-53:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 53
+          state: open
+          html_url: https://github.com/payments/order-api/pull/53
+    open-54:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 54
+          state: open
+          html_url: https://github.com/payments/order-api/pull/54
+    none-open:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '200'
+        mediaType: application/json
+        body: []
+    unexpected-pull-request-list:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Validation Failed
+  GET /repos/{owner}/{repo}/pulls/{pull_number}:
+    pull-42-clean:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 42
+          state: open
+          draft: false
+          mergeable_state: clean
+          html_url: https://github.com/payments/order-api/pull/42
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+          base:
+            ref: main
+    pull-51-blocked:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 51
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 51
+          state: open
+          draft: false
+          mergeable_state: blocked
+          html_url: https://github.com/payments/order-api/pull/51
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1
+          base:
+            ref: main
+    pull-52-dirty:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 52
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 52
+          state: open
+          draft: false
+          mergeable_state: dirty
+          html_url: https://github.com/payments/order-api/pull/52
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    pull-53-clean:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 53
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 53
+          state: open
+          draft: false
+          mergeable_state: clean
+          html_url: https://github.com/payments/order-api/pull/53
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
+          base:
+            ref: main
+    pull-54-clean:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 54
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 54
+          state: open
+          draft: false
+          mergeable_state: clean
+          html_url: https://github.com/payments/order-api/pull/54
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4
+          base:
+            ref: main
+    unexpected-pull-request-read:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 99
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not Found
+  PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge:
+    merged-42:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          sha: 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432
+          merged: true
+          message: Pull Request successfully merged
+    review-required-53:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 53
+      response:
+        status: '405'
+        mediaType: application/json
+        body:
+          message: At least 1 approving review is required by reviewers with write access.
+    head-moved-54:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 54
+      response:
+        status: '409'
+        mediaType: application/json
+        body:
+          message: Head branch was modified. Review and try the merge again.
+    unexpected-merge:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 99
+      response:
+        status: '422'
+        mediaType: application/json
+        body:
+          message: Validation Failed

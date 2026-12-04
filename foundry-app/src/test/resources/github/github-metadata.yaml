@@ -109,3 +109,32 @@ operations:
       if (request.title === "Modifier .foundry/dictionaries/test-logins.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.\n\nAttention : .foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble à un identifiant (password). Foundry la laisse passer : vérifiez que c'est une valeur de test." && request.base === "main" && head.indexOf("foundry/test-logins-") === 0) { return "dictionary-pull-request"; }
       if (request.title === "foundry: fix the audit findings of openapi.yaml" && (request.body || "").indexOf("Microcks Foundry proposes this minimal patch of `openapi.yaml`") === 0 && request.base === "main" && head.indexOf("foundry/openapi-") === 0) { return "correction-pull-request"; }
       return "unexpected-pull-request";
+  GET /repos/{owner}/{repo}/pulls:
+    dispatcher: JS
+    dispatcherRules: |-
+      const query = mockRequest.getRequest().parameters || {};
+      const head = (query.head || [])[0] || "";
+      const prefix = "payments:foundry/order-api-1.3-";
+      const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api"
+          && (query.state || [])[0] === "open" && (query.base || [])[0] === "main" && head.indexOf(prefix) === 0;
+      if (!onOrderApi) { return "unexpected-pull-request-list"; }
+      const open = {"waiting1": "open-51", "conflict": "open-52", "refused1": "open-53", "moved001": "open-54", "closed01": "none-open"};
+      return open[head.substring(prefix.length)] || "open-42";
+  GET /repos/{owner}/{repo}/pulls/{pull_number}:
+    dispatcher: JS
+    dispatcherRules: |-
+      const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api";
+      const states = {"42": "pull-42-clean", "51": "pull-51-blocked", "52": "pull-52-dirty", "53": "pull-53-clean", "54": "pull-54-clean"};
+      const number = mockRequest.getURIParameter("pull_number");
+      return onOrderApi && states[number] ? states[number] : "unexpected-pull-request-read";
+  PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge:
+    dispatcher: JS
+    dispatcherRules: |-
+      const request = JSON.parse(mockRequest.getRequestContent() || "{}");
+      const onOrderApi = mockRequest.getURIParameter("owner") === "payments" && mockRequest.getURIParameter("repo") === "order-api";
+      const number = mockRequest.getURIParameter("pull_number");
+      const merges = {"42": ["c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", "merged-42"], "53": ["d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3", "review-required-53"],
+          "54": ["e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4", "head-moved-54"]};
+      const known = onOrderApi && merges[number];
+      if (!known || request.sha !== merges[number][0] || Object.keys(request).length !== 1) { return "unexpected-merge"; }
+      return merges[number][1];

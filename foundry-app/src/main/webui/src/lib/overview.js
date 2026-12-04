@@ -30,3 +30,17 @@ export function latestEntries(entries, count = 4) {
 export function automaticallyAccepted(entries) {
   return entries.filter(entry => entry.decision === 'automatically_accepted').length;
 }
+
+// Zone 9: how many pull requests the team's rule merged on its own (E4.3): its
+// journal keeps one entry per item of each, so each proposal counts once.
+export function automaticallyMerged(entries) {
+  return new Set(entries.filter(entry => entry.decision === 'automatically_merged')
+    .map(entry => entry.proposalId)).size;
+}
+
+// Zone 9: the entries the team's rule wrote, not a person (E4.3).
+const TEAM_RULE_ENTRIES = ['automatically_accepted', 'automatically_merged', 'automatic_merge_stopped'];
+
+export function byTeamRule(entry) {
+  return TEAM_RULE_ENTRIES.includes(entry.decision);
+}

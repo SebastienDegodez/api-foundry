@@ -14,7 +14,7 @@ import java.util.Set;
  * Listens to what a proposal tells and keeps the scenarios read, the references
  * of its scenario items and of its notes {@code UncoveredScenario}, and the
  * scenarios traced, those of an item that would leave: every item but a
- * rejected one (E1.3, E1.13).
+ * rejected or a withdrawn one (E1.3, E1.13, E4.3).
  */
 final class ScenarioTraces implements ProposalDescription {
    /** The note Test design submits for a scenario nothing links. */
@@ -26,7 +26,7 @@ final class ScenarioTraces implements ProposalDescription {
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
       provenance.scenario().map(ScenarioProvenance::reference).ifPresent(scenarios::add);
-      provenance.scenario().filter(scenario -> decision != Decision.REJECTED).map(ScenarioProvenance::reference)
+      provenance.scenario().filter(scenario -> decision.leaves()).map(ScenarioProvenance::reference)
             .ifPresent(traced::add);
    }
 

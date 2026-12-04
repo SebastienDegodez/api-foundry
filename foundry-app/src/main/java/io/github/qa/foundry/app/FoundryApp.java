@@ -73,6 +73,7 @@ import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
 import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
+import io.github.qa.foundry.application.proposal.command.MergeAutomaticallyHandler;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
@@ -426,8 +427,10 @@ public class FoundryApp {
    @Produces
    @Singleton
    OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
-         PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners) {
-      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners);
+         PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
+         MergeAutomaticallyHandler mergeAutomatically) {
+      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners,
+            mergeAutomatically::schedule);
    }
 
    @Produces
@@ -475,8 +478,9 @@ public class FoundryApp {
    }
 
    /**
-    * Whether each team space allows automatic acceptance, and its threshold, as
-    * Team context reads them from its {@code config.yaml} (E4.3): deny by default.
+    * Whether each team space allows automatic acceptance, and its threshold, and
+    * whether it also allows the automatic merge, as Team context reads them from
+    * its {@code config.yaml} (E4.3): deny by default.
     */
    @Produces
    @Singleton
@@ -485,7 +489,8 @@ public class FoundryApp {
       return teamSpace -> {
          AutomaticAcceptanceSetting setting = settings.handle(new RetrieveAutomaticAcceptance(teamSpace));
          return new AcceptanceSetting(setting.allowed(),
-               new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()));
+               new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()),
+               setting.mergeAllowed());
       };
    }
 

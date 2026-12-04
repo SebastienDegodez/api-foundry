@@ -8,13 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
+import io.github.qa.foundry.application.proposal.port.ForgeMergeOutcome;
+import io.github.qa.foundry.application.proposal.port.ForgeMergeResult;
 import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
+import io.github.qa.foundry.application.proposal.port.ForgePullRequestStatus;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
 import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
+import io.github.qa.foundry.application.proposal.port.MergeReadiness;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
 import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
 import io.github.qa.foundry.domain.design.ContractDocument;
@@ -31,6 +36,7 @@ import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
+import io.github.qa.foundry.domain.proposal.PullRequestBranches;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
@@ -367,6 +373,62 @@ class AzureDevOpsConnectorIT {
                   .forge());
    }
 
+   @Test
+   void readsAReadyPullRequestThenCompletesItWithTheHeadItReadWithoutBypassingPolicies() {
+      PullRequestMerges merges = merges();
+      PullRequestBranches pullRequest = branches(MAIN, "7f3a9c2e");
+
+      ForgePullRequestStatus status = merges.statusOf(pullRequest);
+
+      assertEquals(new ForgePullRequestStatus("17", "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", MergeReadiness.READY,
+            "succeeded"), status);
+      assertEquals(new ForgeMergeResult(ForgeMergeOutcome.MERGED, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"),
+            merges.merge(pullRequest, status));
+   }
+
+   @Test
+   void tellsAPullRequestWhosePoliciesRunIsInConflictOrIsNoLongerActive() {
+      PullRequestMerges merges = merges();
+
+      assertEquals(MergeReadiness.WAITING, merges.statusOf(branches(MAIN, "waiting1")).readiness());
+      assertEquals(new ForgePullRequestStatus("19", "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0", MergeReadiness.BLOCKED,
+            "conflicts"), merges.statusOf(branches(MAIN, "conflict")));
+      assertEquals(MergeReadiness.CLOSED, merges.statusOf(branches(MAIN, "closed01")).readiness());
+   }
+
+   @Test
+   void aCompletionAzureDevOpsRefusesOrWhoseSourceMovedIsNotMerged() {
+      PullRequestMerges merges = merges();
+      PullRequestBranches refused = branches(MAIN, "refused1");
+      PullRequestBranches moved = branches(MAIN, "moved001");
+
+      assertEquals(
+            new ForgeMergeResult(ForgeMergeOutcome.REFUSED,
+                  "TF401027: You need the Git PullRequestBypassPolicy permission to perform this action."),
+            merges.merge(refused, merges.statusOf(refused)));
+      assertEquals(ForgeMergeOutcome.MOVED, merges.merge(moved, merges.statusOf(moved)).outcome());
+   }
+
+   @Test
+   void aCompletionOfAnotherHeadThanTheOneReadIsNeverAccepted() {
+      assertEquals(ForgeMergeOutcome.REFUSED,
+            merges().merge(branches(MAIN, "7f3a9c2e"), new ForgePullRequestStatus("17",
+                  "0000000000000000000000000000000000000000", MergeReadiness.READY, "succeeded")).outcome());
+   }
+
+   @Test
+   void readsNoPullRequestWithATokenThatMayNotSearchThemNorOfARepositoryItCannotReach() {
+      RepositoryBranch unknown = RepositoryBranch.of(Forge.AZURE_DEVOPS, "contoso/Payments/unknown-api", "main");
+
+      assertEquals(CODE_WRITE,
+            assertThrows(ForgePermissionMissing.class,
+                  () -> access(AzureDevOpsSimulation.READ_TOKEN, "pat").merges().statusOf(branches(MAIN, "7f3a9c2e")))
+                  .permission());
+      assertThrows(ForgeRepositoryNotFound.class, () -> merges().statusOf(branches(unknown, "7f3a9c2e")));
+      assertThrows(ForgeUnavailable.class,
+            () -> AzureDevOpsAccess.none().merges().statusOf(branches(MAIN, "7f3a9c2e")));
+   }
+
    /** What the pull request gateway logs while this runs. */
    private static List<LogRecord> logged(Runnable run) {
       Logger logger = Logger.getLogger("io.github.qa.foundry.infrastructure.azuredevops.AzureDevOpsPullRequests");
@@ -402,6 +464,14 @@ class AzureDevOpsConnectorIT {
 
    private static PullRequestForge pullRequests() {
       return access(AzureDevOpsSimulation.WRITE_TOKEN, "pat").pullRequests();
+   }
+
+   private static PullRequestMerges merges() {
+      return access(AzureDevOpsSimulation.WRITE_TOKEN, "pat").merges();
+   }
+
+   private static PullRequestBranches branches(RepositoryBranch base, String proposal) {
+      return new PullRequestBranches(base, new BranchName("foundry/order-api-1.3-" + proposal));
    }
 
    private static AzureDevOpsAccess access(String token, String kind) {

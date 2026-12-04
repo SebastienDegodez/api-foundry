@@ -1,0 +1,12 @@
+seed: 4211
+prLanguage: en
+# Confidence threshold of the team (E4.3, E5.3): a review item scored below it is marked.
+confidenceThreshold: 0.90
+# The team lets Foundry accept on its own the examples at or above the threshold (E4.3, E1.13).
+autoAccept: true
+# The team also lets Foundry merge the pull request it opened when every item was accepted by that rule (E4.3).
+autoMerge: true
+# Repositories this team space may read contracts from and open pull requests into (E1.1, E1.5).
+repositories:
+  github:
+    - payments/order-api

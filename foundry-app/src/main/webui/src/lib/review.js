@@ -81,11 +81,16 @@ export function techniqueSubtitle(item, status) {
   return [...set, ...failure].join(' ');
 }
 
+// What the team's rule of automatic merge journals on every item of a merged
+// pull request (E4.3): it decides nothing on the item, so the item still reads
+// the decision taken before.
+const MERGE_ENTRIES = ['automatically_merged', 'automatic_merge_stopped'];
+
 // The last decision of each item in the journal, which lists the most recent
-// first.
+// first; the entries of an automatic merge are no decision on the item.
 export function latestDecisions(entries) {
   const latest = new Map();
-  entries.forEach(entry => {
+  entries.filter(entry => !MERGE_ENTRIES.includes(entry.decision)).forEach(entry => {
     const key = `${entry.operation} ${entry.itemName}`;
     if (!latest.has(key)) {
       latest.set(key, entry);
@@ -107,6 +112,7 @@ export function tally(items) {
   return {
     accepted: items.filter(item => ACCEPTED.includes(item.decision)).length,
     rejected: items.filter(item => item.decision === 'rejected').length,
+    withdrawn: items.filter(item => item.decision === 'withdrawn').length,
     pending: items.filter(item => item.decision === 'pending').length
   };
 }
@@ -128,6 +134,26 @@ export function automaticAcceptance(proposal) {
     return 'off';
   }
   return proposal.thresholdInvalid ? 'paused' : 'on';
+}
+
+// Zone 1: whether the team lets Foundry merge on the forge the pull request of
+// a proposal its rule accepted whole (E4.3), as GET .../automatic-merge says.
+export function automaticMerge(merge) {
+  return merge?.allowed ? 'on' : 'off';
+}
+
+// Under the header: where the automatic merge of this proposal's pull request
+// stands, as a label key and its parameters; none before Foundry took it.
+export function automaticMergeLine(merge) {
+  if (!merge || merge.state === 'none') {
+    return null;
+  }
+  if (merge.state === 'stopped') {
+    return { state: 'stopped', key: 'ui.review.autoMerge.stopped',
+      parameters: [`ui.review.autoMerge.cause.${merge.cause}`, merge.detail ?? ''] };
+  }
+  return { state: merge.state, key: `ui.review.autoMerge.${merge.state}`,
+    parameters: [merge.address, (merge.detail ?? '').slice(0, 7)] };
 }
 
 // The time of a decision as the review shows it: hours and minutes on a

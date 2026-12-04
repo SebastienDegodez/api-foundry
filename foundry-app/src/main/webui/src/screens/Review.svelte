@@ -9,13 +9,13 @@
   // typed, shows the refusal under its field and blocks Accept while a value is
   // refused; zone 4 follows the values typed (E5.5).
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { aiGenerated, automaticAcceptance, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
+  import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
-    onApprove, onPreview, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
+    onApprove, onPreview, merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
 
   let technique = $state(null);
   let selectedKey = $state(null);
@@ -46,6 +46,13 @@
   let autoAcceptText = $derived(autoAccept === 'on'
     ? label('ui.review.autoAcceptOn', proposal.threshold)
     : label(autoAccept === 'paused' ? 'ui.review.autoAcceptPaused' : 'ui.review.autoAcceptOff'));
+  // Zone 1 and under it: whether the team's rule merges the pull request on the
+  // forge, and where the merge of this proposal's pull request stands (E4.3).
+  let autoMerge = $derived(automaticMerge(merge));
+  let mergeLine = $derived(automaticMergeLine(merge));
+  let mergeText = $derived(!mergeLine ? '' : mergeLine.state === 'stopped'
+    ? label(mergeLine.key, label(mergeLine.parameters[0]), mergeLine.parameters[1])
+    : label(mergeLine.key, ...mergeLine.parameters));
 
   $effect(() => {
     if (focusItem && items.some(item => itemKey(item) === focusItem)) {
@@ -148,8 +155,16 @@
     <h2 id="review-heading">{label('ui.review.heading')}</h2>
     <span class="proposal-id">{label('ui.review.proposal')} <code>{proposal.proposalId}</code></span>
     <span class="seed">{label('ui.review.seed')} <code>foundry.seed = {settings?.seed ?? '—'}</code>
-      · <span id="auto-accept" class="auto-accept {autoAccept}">{autoAcceptText}</span></span>
+      · <span id="auto-accept" class="auto-accept {autoAccept}">{autoAcceptText}</span>
+      · <span id="auto-merge" class="auto-merge {autoMerge}">{label(autoMerge === 'on' ? 'ui.review.autoMergeOn'
+        : 'ui.review.autoMergeOff')}</span></span>
   </header>
+
+  {#if mergeLine}
+    <p id="automatic-merge" class="automatic-merge {mergeLine.state}" role="status">{mergeText}
+      {#if merge.address}<a href={merge.address} target="_blank" rel="noopener noreferrer">
+        {label('ui.review.autoMerge.pullRequest')}</a>{/if}</p>
+  {/if}
 
   {#if withdrawal}
     <p id="withdrawal" class="withdrawal" role="status">{label('ui.decision.withdrawalProposed')}
@@ -387,7 +402,8 @@
 
   <footer class="card delivery">
     <p id="pending" role="status"><strong>{label('ui.review.accepted', counts.accepted)}</strong>
-      · {label('ui.review.rejected', counts.rejected)} · {label('ui.review.pending', counts.pending)}</p>
+      · {label('ui.review.rejected', counts.rejected)} · {label('ui.review.pending', counts.pending)}
+      {#if counts.withdrawn}· {label('ui.review.withdrawn', counts.withdrawn)}{/if}</p>
     <div class="actions">
       <button id="preview-open" type="button" onclick={onPreview}>{label('ui.preview.open')}</button>
       {#if proposal.approved}
@@ -646,6 +662,27 @@
   }
   .auto-accept.paused {
     color: var(--ai);
+  }
+  .auto-merge.on {
+    color: var(--accepted);
+  }
+  .automatic-merge {
+    margin: 0;
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ai);
+    border-radius: 6px;
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .automatic-merge.merged {
+    border-left-color: var(--accepted);
+  }
+  .automatic-merge.stopped {
+    border-left-color: var(--rejected);
   }
   .withdrawal {
     margin: 0;

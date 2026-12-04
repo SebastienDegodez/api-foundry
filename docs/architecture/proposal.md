@@ -119,7 +119,7 @@ The second explicit rule of the team ([automatic merge](../domain/event-model/au
 | Name | Kind | Holds |
 | --- | --- | --- |
 | `AutomaticMerge` | Aggregate | the proposal (its identity) and its pull request (`PullRequestBranches`, address), and its `MergeStatus`: `Awaiting`, `Merged` (the merge commit) or `Stopped` (a `MergeStopCause` and the forge's words); only an awaiting merge changes, once |
-| `MergeStopCause` | Value Object (enum) | why Foundry gave a merge up: `RuleOff`, `NotTeamRepository`, `NotApproved`, `DecidedByAPerson`, `ProducerReports`, `CheckFailed`, `PullRequestClosed`, `ForgeConflict`, `ForgeRefused` |
+| `MergeStopCause` | Value Object (enum) | why Foundry gave a merge up: `RuleOff`, `NotTeamRepository`, `NotApproved`, `NotAcceptedByRule`, `ProducerReports`, `CheckFailed`, `PullRequestClosed`, `ForgeConflict`, `ForgeRefused` |
 
 `Proposal.automaticMergeHold` tells what keeps the proposal from an automatic merge, nothing when it is approved, holds items, every one `AutomaticallyAccepted`, and no note nor notice; `Proposal.journalAutomaticMerge` journals one `ProposalItemDecided` per item, reviewer `team rule`, under the proposal's lock. `VerdictKind` gains `AutomaticallyMerged` and `AutomaticMergeStopped`: neither changes the item's decision.
 

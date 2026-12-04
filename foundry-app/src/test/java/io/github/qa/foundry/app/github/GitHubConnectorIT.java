@@ -6,7 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
+import io.github.qa.foundry.application.proposal.port.ForgeMergeOutcome;
+import io.github.qa.foundry.application.proposal.port.ForgeMergeResult;
+import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
+import io.github.qa.foundry.application.proposal.port.ForgePullRequestStatus;
 import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.application.proposal.port.MergeReadiness;
+import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
 import io.github.qa.foundry.application.proposal.port.ForgeRulesRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
@@ -22,6 +28,7 @@ import io.github.qa.foundry.domain.proposal.ProposalSubject;
 import io.github.qa.foundry.domain.proposal.ProposedContent;
 import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ProposedFiles;
+import io.github.qa.foundry.domain.proposal.PullRequestBranches;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -124,6 +131,66 @@ class GitHubConnectorIT {
       assertThrows(RepositoryUnavailable.class, () -> none.contracts()
             .contractAt(ContractLocation.of(Forge.GITHUB, "payments/order-api", "main", "openapi.yaml")));
       assertThrows(ForgeUnavailable.class, () -> none.pullRequests().open(delivery(MAIN, "7f3a9c2e", REVIEWED)));
+   }
+
+   @Test
+   void readsAReadyPullRequestThenMergesItWithTheHeadItRead() {
+      PullRequestMerges merges = access().merges();
+      PullRequestBranches pullRequest = branches(MAIN, "7f3a9c2e");
+
+      ForgePullRequestStatus status = merges.statusOf(pullRequest);
+
+      assertEquals(
+            new ForgePullRequestStatus("42", "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", MergeReadiness.READY, "clean"),
+            status);
+      assertEquals(new ForgeMergeResult(ForgeMergeOutcome.MERGED, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"),
+            merges.merge(pullRequest, status));
+   }
+
+   @Test
+   void tellsAPullRequestThatWaitsIsInConflictOrIsNoLongerOpen() {
+      PullRequestMerges merges = access().merges();
+
+      assertEquals(MergeReadiness.WAITING, merges.statusOf(branches(MAIN, "waiting1")).readiness());
+      assertEquals(new ForgePullRequestStatus("52", "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0", MergeReadiness.BLOCKED,
+            "dirty"), merges.statusOf(branches(MAIN, "conflict")));
+      assertEquals(MergeReadiness.CLOSED, merges.statusOf(branches(MAIN, "closed01")).readiness());
+   }
+
+   @Test
+   void aMergeGitHubRefusesOrWhoseHeadMovedIsNotMerged() {
+      PullRequestMerges merges = access().merges();
+      PullRequestBranches refused = branches(MAIN, "refused1");
+      PullRequestBranches moved = branches(MAIN, "moved001");
+
+      assertEquals(
+            new ForgeMergeResult(ForgeMergeOutcome.REFUSED,
+                  "At least 1 approving review is required by reviewers with write access."),
+            merges.merge(refused, merges.statusOf(refused)));
+      assertEquals(ForgeMergeOutcome.MOVED, merges.merge(moved, merges.statusOf(moved)).outcome());
+   }
+
+   @Test
+   void aMergeOfAnotherHeadThanTheOneReadIsNeverAccepted() {
+      PullRequestBranches pullRequest = branches(MAIN, "7f3a9c2e");
+
+      assertEquals(ForgeMergeOutcome.REFUSED, access().merges().merge(pullRequest,
+            new ForgePullRequestStatus("42", "0000000000000000000000000000000000000000", MergeReadiness.READY, "clean"))
+            .outcome());
+   }
+
+   @Test
+   void readsNoPullRequestOfARepositoryTheAppCannotWriteOrDoesNotReach() {
+      RepositoryBranch readOnly = RepositoryBranch.of(Forge.GITHUB, "payments/order-api-read-only", "main");
+      RepositoryBranch unknown = RepositoryBranch.of(Forge.GITHUB, "payments/unknown-api", "main");
+
+      assertThrows(ForgePermissionMissing.class, () -> access().merges().statusOf(branches(readOnly, "7f3a9c2e")));
+      assertThrows(ForgeRepositoryNotFound.class, () -> access().merges().statusOf(branches(unknown, "7f3a9c2e")));
+      assertThrows(ForgeUnavailable.class, () -> GitHubAccess.none().merges().statusOf(branches(MAIN, "7f3a9c2e")));
+   }
+
+   private static PullRequestBranches branches(RepositoryBranch base, String proposal) {
+      return new PullRequestBranches(base, new BranchName("foundry/order-api-1.3-" + proposal));
    }
 
    private static RepositoryContracts contracts() {
