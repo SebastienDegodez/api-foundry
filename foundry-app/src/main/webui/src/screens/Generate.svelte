@@ -4,7 +4,13 @@
   // the same run as a pipeline command (zone 7) and generate the proposal.
   // Every API of Microcks is listed, each with its owner (API ownership rule):
   // the filter shows the team's own first; another team's API is read only.
+  // « Contract from traffic » (zone 1, E2.4) consolidates an OpenAPI from the
+  // traffic of a flow without contract: previewed with its checks, then
+  // downloaded as previewed.
   import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
+  import { BINDINGS } from '../lib/flows.js';
+  import { checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, unmatchedFlows }
+    from '../lib/trafficContract.js';
 
   let { api, label, labels, settings, onGenerated, onRefusal, onClear } = $props();
 
@@ -28,6 +34,14 @@
   let overview = $state('');
   let ready = $state(false);
   let techniques = $state(TECHNIQUES.map(technique => ({ ...technique })));
+  let kind = $state('contract-examples');
+  let flows = $state([]);
+  let flowsRead = $state(false);
+  let flow = $state('');
+  let trafficPreview = $state(null);
+  let operations = $derived(operationRows(label, trafficPreview?.contract));
+  let pending = $derived(toConfirmRows(label, trafficPreview?.contract));
+  let trafficChecks = $derived(checkRows(label, trafficPreview?.checks));
 
   let pipelineCommand = $derived([
     'foundry generate',
@@ -114,6 +128,29 @@
     }
   }
 
+  async function chooseKind(chosen) {
+    kind = chosen;
+    if (kind !== 'traffic-contract' || flowsRead) {
+      return;
+    }
+    try {
+      flows = unmatchedFlows(await api.ask(BINDINGS));
+      flowsRead = true;
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
+  async function previewTrafficContract() {
+    trafficPreview = null;
+    try {
+      trafficPreview = await api.ask(previewPath(flow));
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
   $effect(() => {
     if (Object.keys(labels).length > 0) {
       listMicrocksApis();
@@ -127,13 +164,27 @@
     <p>{label('ui.generate.intro')}</p>
   </header>
 
-  <div class="kinds">
-    <div class="kind selected">
-      <p class="kind-name"><span class="dot" aria-hidden="true"></span>{label('ui.generate.contractExamples')}</p>
-      <p><strong>{label('ui.generate.from')}</strong> {label('ui.generate.contractExamples.from')}</p>
-      <p><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.contractExamples.gives')}</p>
+  <div class="kinds" role="radiogroup" aria-labelledby="generate-heading">
+    <label class="kind" class:selected={kind === 'contract-examples'}>
+      <span class="kind-name">
+        <input type="radio" name="kind" value="contract-examples" checked={kind === 'contract-examples'}
+          aria-labelledby="kind-contract-examples" onchange={() => chooseKind('contract-examples')}>
+        <span id="kind-contract-examples">{label('ui.generate.contractExamples')}</span>
+      </span>
+      <span class="line"><strong>{label('ui.generate.from')}</strong> {label('ui.generate.contractExamples.from')}</span>
+      <span class="line"><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.contractExamples.gives')}</span>
       <span class="chip">{label('ui.generate.noAi')}</span>
-    </div>
+    </label>
+    <label class="kind" class:selected={kind === 'traffic-contract'}>
+      <span class="kind-name">
+        <input type="radio" name="kind" value="traffic-contract" checked={kind === 'traffic-contract'}
+          aria-labelledby="kind-traffic-contract" onchange={() => chooseKind('traffic-contract')}>
+        <span id="kind-traffic-contract">{label('ui.generate.trafficContract')}</span>
+      </span>
+      <span class="line"><strong>{label('ui.generate.from')}</strong> {label('ui.generate.trafficContract.from')}</span>
+      <span class="line"><strong>{label('ui.generate.gives')}</strong> {label('ui.generate.trafficContract.gives')}</span>
+      <span class="chip">{label('ui.generate.noAi')}</span>
+    </label>
   </div>
 
   <section class="card later-zone">
@@ -146,6 +197,107 @@
     <p class="zone-hint">{label('ui.generate.protocols.hint')}</p>
   </section>
 
+  {#if kind === 'traffic-contract'}
+  <div class="settings-heading">
+    <h3>{label('ui.trafficContract.settings')}</h3>
+    <div class="actions">
+      <button id="traffic-preview" type="button" class="secondary" disabled={!flow} onclick={previewTrafficContract}>
+        {label('ui.trafficContract.preview')}
+      </button>
+      {#if downloadable(trafficPreview)}
+        <a id="traffic-download" class="primary" role="button" data-download
+          href={api.url(filePath(trafficPreview.contract.flow, trafficPreview.digest))}>
+          {label('ui.trafficContract.download')}
+        </a>
+      {/if}
+    </div>
+  </div>
+
+  <section class="card">
+    <h4>{label('ui.trafficContract.step.flow')}</h4>
+    <label for="traffic-flow">{label('ui.trafficContract.flow')}</label>
+    <select id="traffic-flow" bind:value={flow} onchange={() => (trafficPreview = null)}>
+      <option value="">{label('ui.trafficContract.chooseFlow')}</option>
+      {#each flows as name (name)}
+        <option value={name}>{name}</option>
+      {/each}
+    </select>
+    {#if flowsRead && flows.length === 0}
+      <p id="traffic-no-flow" class="status">{label('ui.trafficContract.noFlow')}</p>
+    {/if}
+    <p class="zone-hint">{label('ui.trafficContract.hint')}</p>
+  </section>
+
+  {#if trafficPreview}
+    <section id="traffic-contract" class="card preview" aria-labelledby="traffic-contract-title">
+      <h4 id="traffic-contract-title">{label('ui.trafficContract.file', trafficPreview.file)}</h4>
+      <p class="caption">{label('ui.trafficContract.algorithms', trafficPreview.contract.algorithms.join(', '))}</p>
+      {#if operations.length === 0}
+        <p id="traffic-contract-empty" class="status">{label('ui.trafficContract.empty')}</p>
+      {/if}
+      {#each operations as operation (operation.key)}
+        <article class="operation" data-operation={operation.key}>
+          <p class="operation-name">
+            <span class="method">{operation.method}</span> <code class="path">{operation.path}</code>
+            <span class="calls">{operation.calls}</span>
+          </p>
+          {#if operation.fields.length > 0}
+            <table>
+              <thead>
+                <tr>
+                  <th>{label('ui.trafficContract.field')}</th>
+                  <th>{label('ui.trafficContract.place')}</th>
+                  <th>{label('ui.trafficContract.presence')}</th>
+                  <th>{label('ui.trafficContract.types')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each operation.fields as field (field.key)}
+                  <tr data-field={field.key}>
+                    <td><code>{field.path}</code></td>
+                    <td>{field.place}</td>
+                    <td class="presence">{field.presence}</td>
+                    <td>
+                      {#if field.conflict}
+                        <span class="conflict">{field.conflict}</span>
+                      {:else}
+                        <span class="types">{field.types}</span>
+                      {/if}
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
+        </article>
+      {/each}
+      {#if pending.length > 0}
+        <p class="caption">{label('ui.trafficContract.toConfirm')}</p>
+        <ul id="traffic-contract-to-confirm">
+          {#each pending as pattern (pattern.key)}
+            <li><code>{pattern.text}</code> · {pattern.calls}</li>
+          {/each}
+        </ul>
+      {/if}
+      {#if trafficPreview.contract.leftOut > 0}
+        <p class="status">{label('ui.trafficContract.leftOut', trafficPreview.contract.leftOut)}</p>
+      {/if}
+      <p class="caption">{label('ui.trafficContract.checks')}</p>
+      <ul id="traffic-contract-checks" class="checks">
+        {#each trafficChecks as check (check.check)}
+          <li data-check={check.check} class={check.outcome}>
+            <span>{check.name}</span> <strong>{check.result}</strong>
+            {#each check.findings as finding, index (index)}
+              <span class="finding">{finding}</span>
+            {/each}
+          </li>
+        {/each}
+      </ul>
+      <p class="caption">{label('ui.trafficContract.document')}</p>
+      <pre id="traffic-contract-document" class="command">{trafficPreview.contract.document}</pre>
+    </section>
+  {/if}
+  {:else}
   <div class="settings-heading">
     <h3>{label('ui.generate.settings')}</h3>
     <button id="generate" type="button" class="primary" disabled={!ready || !changeable}
@@ -218,6 +370,7 @@
       <pre class="command">{pipelineCommand}</pre>
     </section>
   </div>
+  {/if}
 </section>
 
 <style>
@@ -261,13 +414,118 @@
     background: var(--selected);
     border: 2px solid var(--primary);
   }
-  .kind p {
-    margin: 0.2em 0;
+  .kind {
+    display: block;
+    cursor: pointer;
+  }
+  .kind .line {
+    display: block;
+    margin: 0.2em 0 0.2em 1.6em;
     font-size: 0.85em;
+  }
+  .kind .chip {
+    margin-left: 2em;
+  }
+  .kind input {
+    accent-color: var(--primary);
+    margin: 0;
+  }
+  .actions {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .secondary {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.45em 1em;
+    cursor: pointer;
+  }
+  .secondary:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  a.primary {
+    text-decoration: none;
+  }
+  .preview {
+    margin-top: 1em;
+  }
+  .operation {
+    border-top: 1px solid var(--line);
+    padding: 0.75em 0;
+  }
+  .operation-name {
+    margin: 0 0 0.5em;
+    display: flex;
+    gap: 0.6em;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .method {
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .path {
+    font-family: var(--mono);
+  }
+  .calls {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding: 0.3em 0.5em;
+  }
+  td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.3em 0.5em;
+    overflow-wrap: anywhere;
+  }
+  .conflict {
+    color: var(--ai);
+    font-weight: 600;
+  }
+  .checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .checks li {
+    display: flex;
+    gap: 0.6em;
+    flex-wrap: wrap;
+    padding: 0.2em 0;
+  }
+  .checks .failed strong {
+    color: var(--ai);
+  }
+  .finding {
+    flex-basis: 100%;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  #traffic-contract-document {
+    max-height: 24em;
   }
   .kind .kind-name {
     font-weight: 600;
     font-size: 1em;
+    margin-bottom: 0.3em;
     display: flex;
     gap: 0.6em;
     align-items: center;

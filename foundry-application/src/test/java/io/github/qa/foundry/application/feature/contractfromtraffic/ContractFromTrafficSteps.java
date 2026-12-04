@@ -233,7 +233,9 @@ public class ContractFromTrafficSteps {
    @Then("l'OpenAPI proposé exige « {word} » et non « {word} » dans le customer de la requête de « POST \\/orders »")
    public void customerRequires(String required, String optional) {
       assertEquals(List.of(REQUEST_SCHEMA + " > properties > customer > required[0]: " + required),
-            lines(REQUEST_SCHEMA + " > properties > customer > required"), consolidated.document());
+            consolidated.document().lines()
+                  .filter(line -> line.startsWith(REQUEST_SCHEMA + " > properties > customer > required[")).toList(),
+            consolidated.document());
       assertTrue(
             consolidated.document()
                   .contains(REQUEST_SCHEMA + " > properties > customer > properties > " + optional + " > type: string"),
