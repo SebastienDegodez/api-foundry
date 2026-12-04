@@ -36,7 +36,7 @@ public final class WorkflowComposer {
       List<ScenarioWorkflow> workflows = new ArrayList<>();
       for (Scenario scenario : scenarios.stream().limit(MOST_SCENARIOS).toList()) {
          StepGrounding grounding = new StepGrounding(contract.operations());
-         List<String> steps = scenario.steps();
+         List<String> steps = scenario.run();
          IntStream.range(0, Math.min(MOST_STEPS, steps.size()))
                .mapToObj(index -> step(grounding, new StepHeading(index + 1, steps.get(index)), patterns))
                .flatMap(List::stream)

@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.domain.design.FeatureDocument;
 import io.github.qa.foundry.domain.design.Scenario;
 import io.github.qa.foundry.domain.design.ScenarioRows;
+import io.github.qa.foundry.domain.design.ScenarioSteps;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,8 +13,8 @@ import java.util.Map;
 /**
  * Claire's feature files: each path with its {@code Background} steps and its
  * scenarios, read back as the io.cucumber:gherkin reader reads them, each
- * scenario running the background steps before its own (in-memory double of the
- * {@code ScenarioReader}; the real reader is proven by
+ * scenario keeping the background steps apart from its own (in-memory double of
+ * the {@code ScenarioReader}; the real reader is proven by
  * {@code CucumberScenarioReaderTest} and the walking skeleton on the reference
  * {@code order-flow.feature}).
  */
@@ -27,10 +28,8 @@ final class ClaireFeatures implements ScenarioReader {
    }
 
    void scenario(String path, String name, List<String> steps) {
-      List<String> run = new ArrayList<>(backgrounds.getOrDefault(path, List.of()));
-      run.addAll(steps);
-      scenarios.computeIfAbsent(path, none -> new ArrayList<>())
-            .add(Scenario.of(path, name, List.of(), run, new ScenarioRows(List.of())));
+      scenarios.computeIfAbsent(path, none -> new ArrayList<>()).add(Scenario.of(path, name, List.of(),
+            new ScenarioSteps(backgrounds.getOrDefault(path, List.of()), steps), new ScenarioRows(List.of())));
    }
 
    List<FeatureDocument> documents() {

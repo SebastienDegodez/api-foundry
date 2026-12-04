@@ -74,6 +74,25 @@ class ScenarioLinkerTest {
    }
 
    @Test
+   void theStepsOfTheBackgroundLinkNoScenarioItsOwnStepsDo() {
+      OperationKey pay = new OperationKey("POST /orders/{orderId}/payments");
+      Scenario paying = Scenario.of(FEATURE, "Payer une commande", List.of(),
+            new ScenarioSteps(List.of("Claire crée une commande"), List.of("Claire paie la commande")),
+            ScenarioRows.none());
+      Scenario waiting = Scenario.of(FEATURE, "Attendre", List.of(),
+            new ScenarioSteps(List.of("Claire crée une commande"), List.of("Claire attend")), ScenarioRows.none());
+      ScenarioMappings mappings = new ScenarioMappings(List.of(),
+            List.of(new ScenarioMappings.PatternMapping(new StepPattern("Claire crée une commande"), ORDER),
+                  new ScenarioMappings.PatternMapping(new StepPattern("Claire paie la commande"), pay)));
+
+      ScenarioCoverage coverage = LINKER.link(List.of(paying, waiting), mappings, List.of(ORDER, pay));
+
+      assertEquals(List.of(pay), coverage.links().stream().map(ScenarioLink::operation).toList());
+      assertEquals(List.of(waiting.reference()), coverage.uncoveredScenarios());
+      assertEquals(List.of("Claire crée une commande", "Claire paie la commande"), paying.run());
+   }
+
+   @Test
    void aReferenceIntoAGivenFeatureThatNamesNoScenarioIsAnOrphanOnce() {
       ScenarioReference renamed = ScenarioReference.of(FEATURE, "Annuler une commande");
       ScenarioReference otherFile = ScenarioReference.of("features/pastry.feature", "Commander un millefeuille");

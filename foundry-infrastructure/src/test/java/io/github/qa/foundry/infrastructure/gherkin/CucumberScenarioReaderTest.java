@@ -77,7 +77,7 @@ class CucumberScenarioReaderTest {
    }
 
    @Test
-   void aScenarioRunsTheFeatureBackgroundThenTheRuleBackgroundBeforeItsOwnSteps() {
+   void aScenarioRunsTheFeatureBackgroundThenTheRuleBackgroundBeforeItsOwnStepsKeptApart() {
       List<Scenario> scenarios = reader.read(new FeatureDocument(PATH, """
             Feature: Pâtisseries
 
@@ -105,7 +105,9 @@ class CucumberScenarioReaderTest {
                   List.of("Claire ouvre la boutique", "Claire se connecte", "Claire choisit la livraison",
                         "Claire suit sa livraison"),
                   List.of("Claire ouvre la boutique", "Claire se connecte", "Claire retire sa commande")),
-            scenarios.stream().map(Scenario::steps).toList());
+            scenarios.stream().map(Scenario::run).toList());
+      assertEquals(List.of(List.of("Claire consulte le millefeuille"), List.of("Claire suit sa livraison"),
+            List.of("Claire retire sa commande")), scenarios.stream().map(Scenario::steps).toList());
    }
 
    @Test
