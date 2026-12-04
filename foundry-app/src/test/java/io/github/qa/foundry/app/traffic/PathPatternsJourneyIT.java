@@ -130,8 +130,9 @@ class PathPatternsJourneyIT {
       given().contentType("application/json").body(Map.of("pattern", "/carts/{cartId}"))
             .post("/api/traffic/path-patterns/confirmation").then().statusCode(200)
             .body("decisions.size()", equalTo(2));
+      // /orders/history is no candidate; C-1042 and C-1099 are one class (E2.16)
       given().get("/api/traffic/candidates").then().statusCode(200)
-            .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(2));
+            .body("apis.find { it.apiName == 'Order API' }.candidates", equalTo(1));
 
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = sourcesScreen(ines, "en");
