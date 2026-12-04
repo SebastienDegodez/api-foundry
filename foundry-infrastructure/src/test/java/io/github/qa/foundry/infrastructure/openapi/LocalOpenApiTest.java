@@ -158,7 +158,8 @@ class LocalOpenApiTest {
     */
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
-         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
+         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json", "P1", "P1f",
+         "P1u", "P1r", "P2", "P3"})
    void noHostileContractReachesTheServerThroughAnyResolvingReader(String probe) {
       String contract = probe(probe);
       ContractDocument document = new ContractDocument("api.yaml", contract);
@@ -172,7 +173,8 @@ class LocalOpenApiTest {
 
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "EXV", "G", "H",
-         "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
+         "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json", "P1", "P1f", "P1u", "P1r",
+         "P2", "P3"})
    void theScanRefusesEveryProbeThatLeavesTheDocument(String probe) {
       SwaggerParseResult result = LocalOpenApi.read(probe(probe), resolvingFully());
 
@@ -187,7 +189,8 @@ class LocalOpenApiTest {
     */
    @ParameterizedTest
    @ValueSource(strings = {"A", "C", "CB-default", "CB-example", "CB-x-cb", "CB-comp", "D", "DISC", "E", "EXV", "F",
-         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json"})
+         "G", "H", "I", "B-comp", "B-hdr", "B-links", "B-misc", "B-propnames", "B-tag", "B-uni.json", "P1", "P1f",
+         "P1u", "P1r", "P2", "P3"})
    void withoutTheScanSwaggerParserStillFetchesNothing(String probe) {
       quietly(() -> LocalOpenApi.parse(probe(probe), resolvingFully()));
       quietly(() -> LocalOpenApi.parse(probe(probe), resolvingEverything()));
@@ -273,6 +276,24 @@ class LocalOpenApiTest {
       assertEquals(Optional.empty(), LocalOpenApi.externalReference(contract));
    }
 
+   /**
+    * A property named {@code example}, {@code default} or {@code value} is a name,
+    * not example data: with the scan bypassed, the rewrite alone points its
+    * reference inside the document, and the scan refuses it too.
+    */
+   @ParameterizedTest
+   @ValueSource(strings = {"P1", "P1f", "P1u", "P1r", "P2", "P3"})
+   void aPropertyNamedLikeExampleDataIsKeptInsideByEachBarrier(String name) {
+      String contract = probe(name);
+
+      String kept = LocalOpenApi.kept(contract).orElseThrow();
+
+      assertTrue(kept.contains(LocalOpenApi.NOT_FOLLOWED), kept);
+      assertEquals(List.of(), kept.lines().flatMap(line -> List.of(line.split("\"\\$ref\":\"")).stream().skip(1))
+            .filter(reference -> !reference.startsWith("#")).toList(), kept);
+      assertTrue(LocalOpenApi.externalReference(contract).isPresent(), name);
+   }
+
    @Test
    void aDiscriminatorMapsOnlyInsideTheDocument() {
       for (String mapping : List.of("'#/components/schemas/X'", "X")) {
@@ -340,8 +361,8 @@ class LocalOpenApiTest {
    }
 
    private String probe(String name) {
-      return resource("/openapi/hostile/" + (name.contains(".") ? name : name + ".yaml")).replace("${server}",
-            server());
+      return resource("/openapi/hostile/" + (name.contains(".") ? name : name + ".yaml")).replace("${server}", server())
+            .replace("${file}", directory.resolve("leak.json").toString());
    }
 
    private static String resource(String name) {

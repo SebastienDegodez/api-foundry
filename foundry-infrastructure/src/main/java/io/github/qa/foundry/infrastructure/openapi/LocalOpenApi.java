@@ -48,6 +48,7 @@ import java.util.regex.Pattern;
  */
 public final class LocalOpenApi {
    static final String EXTERNAL = "external $ref not followed: ";
+   static final String NOT_FOLLOWED = "#/x-foundry-reference-not-followed";
    private static final int LONGEST_REFERENCE = 200;
    private static final String REFERENCE = "$ref";
    private static final String INTERNAL = "#";
@@ -61,7 +62,6 @@ public final class LocalOpenApi {
    /** A schema's name a discriminator maps to: no path, no scheme, no file. */
    private static final Pattern SCHEMA_NAME = Pattern.compile("[^/:.\\\\]+");
    private static final List<String> EVERY_HOST = List.of("*");
-   private static final String NOT_FOLLOWED = "#/x-foundry-reference-not-followed";
    private static final String IDENTIFIER = "$id";
    private static final List<String> SCHEMA_REFERENCES = List.of(REFERENCE, "$dynamicRef", "$recursiveRef");
    private static final String OPERATION_REFERENCE = "operationRef";
@@ -79,6 +79,11 @@ public final class LocalOpenApi {
          "definitions", "schemas");
    /** Lists whose items are schemas. */
    private static final Set<String> SCHEMA_LISTS = Set.of("allOf", "oneOf", "anyOf", "prefixItems");
+   /** Maps whose keys are names, not keywords. */
+   private static final Set<String> NAMED_MAPS = Set.of("properties", "patternProperties", "dependentSchemas", "$defs",
+         "definitions", "schemas", "content", "parameters", "headers", "examples", "responses", "paths", "callbacks",
+         "links", "encoding", "requestBodies", "securitySchemes", "pathItems", "webhooks", "variables", "scopes",
+         "mapping");
    /** Maps (or lists) whose entries are media types, parameters or headers. */
    private static final Set<String> HOLDERS_OF_EXAMPLES = Set.of("content", "parameters", "headers");
 
@@ -125,6 +130,14 @@ public final class LocalOpenApi {
       }
    }
 
+   /**
+    * The text as the second barrier hands it to swagger-parser, as JSON; none when
+    * it is unreadable.
+    */
+   static Optional<String> kept(String content) {
+      return swaggerTree(content).map(LocalOpenApi::kept).map(JsonNode::toString);
+   }
+
    /** The options as given, every URL checked and every host denied. */
    private static ParseOptions guarded(ParseOptions options) {
       ParseOptions guarded = new ParseOptions();
@@ -150,7 +163,7 @@ public final class LocalOpenApi {
     */
    private static JsonNode kept(JsonNode document) {
       Deque<Visit> visits = new ArrayDeque<>();
-      visits.push(new Visit(document, List.of(), false));
+      visits.push(Visit.root(document));
       while (!visits.isEmpty()) {
          Visit visit = visits.pop();
          if (visit.node() instanceof ObjectNode object) {
@@ -175,8 +188,10 @@ public final class LocalOpenApi {
          object.remove(IDENTIFIER);
       }
       List<String> references = new ArrayList<>(SCHEMA_REFERENCES);
-      Optional.of(OPERATION_REFERENCE).filter(name -> visit.key(1).equals(LINKS)).ifPresent(references::add);
-      Optional.of(EXTERNAL_VALUE).filter(name -> visit.key(1).equals(EXAMPLES)).ifPresent(references::add);
+      Optional.of(OPERATION_REFERENCE).filter(name -> visit.entry() && visit.key(1).equals(LINKS))
+            .ifPresent(references::add);
+      Optional.of(EXTERNAL_VALUE).filter(name -> visit.entry() && visit.key(1).equals(EXAMPLES))
+            .ifPresent(references::add);
       references.stream().filter(name -> object.path(name).isTextual() && !internal(object.get(name)))
             .forEach(name -> object.put(name, NOT_FOLLOWED));
       List<String> mapped = new ArrayList<>();
@@ -189,7 +204,7 @@ public final class LocalOpenApi {
    private static boolean schema(Visit visit) {
       String key = visit.key(0);
       String holder = visit.key(1);
-      return SCHEMA_KEYS.contains(key) || SCHEMA_MAPS.contains(holder)
+      return !visit.entry() && SCHEMA_KEYS.contains(key) || visit.entry() && SCHEMA_MAPS.contains(holder)
             || ITEM.equals(key) && SCHEMA_LISTS.contains(holder);
    }
 
@@ -255,7 +270,7 @@ public final class LocalOpenApi {
          return Optional.of(UNREADABLE);
       }
       Deque<Visit> visits = new ArrayDeque<>();
-      visits.push(new Visit(root.get(), List.of(), false));
+      visits.push(Visit.root(root.get()));
       while (!visits.isEmpty()) {
          Visit visit = visits.pop();
          Optional<String> leaving = leaving(visit);
@@ -302,7 +317,7 @@ public final class LocalOpenApi {
     * under {@code callbacks}, whose keys are expressions.
     */
    private static boolean exampleData(Visit child) {
-      if (child.callback()) {
+      if (child.callback() || child.entry()) {
          return false;
       }
       String key = child.key(0);
@@ -312,7 +327,7 @@ public final class LocalOpenApi {
       if (EXAMPLES.equals(key)) {
          return child.node().isArray();
       }
-      return VALUE.equals(key) && EXAMPLES.equals(child.key(2));
+      return VALUE.equals(key) && child.holderEntry() && EXAMPLES.equals(child.key(2));
    }
 
    /**
@@ -322,8 +337,9 @@ public final class LocalOpenApi {
    private static boolean holdsExamples(Visit child) {
       String holder = child.key(1);
       String outer = child.key(2);
-      return SCHEMA_KEYS.contains(holder) || SCHEMA_MAPS.contains(outer)
-            || ITEM.equals(holder) && SCHEMA_LISTS.contains(outer) || HOLDERS_OF_EXAMPLES.contains(outer);
+      return !child.holderEntry() && SCHEMA_KEYS.contains(holder)
+            || child.holderEntry() && (SCHEMA_MAPS.contains(outer) || HOLDERS_OF_EXAMPLES.contains(outer))
+            || ITEM.equals(holder) && (SCHEMA_LISTS.contains(outer) || HOLDERS_OF_EXAMPLES.contains(outer));
    }
 
    private static boolean internal(JsonNode reference) {
@@ -331,14 +347,38 @@ public final class LocalOpenApi {
    }
 
    /**
-    * A node, the keys leading to it (its own last), and whether it lies under
-    * {@code callbacks}.
+    * Whether the keys of a node are names ({@code properties}, {@code schemas},
+    * {@code content}, …) rather than keywords, whether the node is an entry of
+    * such a map, and whether the node holding it is: a key named {@code example}
+    * in {@code properties} is a property, not example data.
     */
-   private record Visit(JsonNode node, List<String> path, boolean callback) {
+   private record Roles(boolean names, boolean entry, boolean holderEntry) {
+   }
+
+   /**
+    * A node, the keys leading to it (its own last), whether it lies under
+    * {@code callbacks}, and its roles.
+    */
+   private record Visit(JsonNode node, List<String> path, boolean callback, Roles roles) {
+      static Visit root(JsonNode document) {
+         return new Visit(document, List.of(), false, new Roles(false, false, false));
+      }
+
       Visit child(JsonNode value, String key) {
          List<String> keys = new ArrayList<>(path);
          keys.add(key);
-         return new Visit(value, List.copyOf(keys), callback || CALLBACKS.equals(key));
+         return new Visit(value, List.copyOf(keys), callback || CALLBACKS.equals(key),
+               new Roles(!roles.names() && value.isObject() && NAMED_MAPS.contains(key), roles.names(), roles.entry()));
+      }
+
+      /** This node is an entry of a map whose keys are names. */
+      boolean entry() {
+         return roles.entry();
+      }
+
+      /** The node holding this one is an entry of a map whose keys are names. */
+      boolean holderEntry() {
+         return roles.holderEntry();
       }
 
       /** The key {@code back} steps up from this node: 0 is its own. */
