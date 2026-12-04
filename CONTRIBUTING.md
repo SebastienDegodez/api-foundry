@@ -60,7 +60,7 @@ stopped between classes, and Testcontainers' Ryuk removes them when the JVM exit
 | Microcks, native image, for one class | `CompatibilitySources` | Shipping API, whose audit correction breaks its clients; started and stopped with `ContractCompatibilityJourneyIT` |
 | Microcks, JVM image, protected by Keycloak | `SharedKeycloak.protectedMicrocks()` | Claire's import (`MicrocksHost`), Foundry's service account (`KeycloakProtectedMicrocks`) |
 | Keycloak | `SharedKeycloak` | realms `foundry` (sign-in, `KeycloakSignIn`) and `microcks` (the protected Microcks) |
-| Microcks v2, JVM image, only with `-Dfoundry.microcks-v2.image` | `MicrocksV2` | Order API 1.3 and the Arazzo documents Foundry builds, verified through workflow sessions |
+| Microcks v2, JVM image, only with `-Dfoundry.microcks-v2.image` | `MicrocksV2` | Order API 1.3, the Arazzo documents Foundry builds or completes the examples of, verified through workflow sessions |
 
 Heaps are capped (`-Xmx512m` for Microcks JVM and Keycloak, 768 MB for the native Microcks), otherwise each JVM
 image takes 70% of the machine. To add a simulation of an external system, put under `src/test/resources/<system>/` its description
@@ -78,6 +78,8 @@ Microcks 1.16 imports no Arazzo document. The `*InMicrocksV2IT` tests (tag `micr
 documents into a Microcks v2 and verify a workflow session played on its mocks. No official image exists yet, so they
 are skipped unless the image is named, as CI does; run them locally with a v2 build:
 `mvn -pl foundry-app -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=*InMicrocksV2IT' -Dfoundry.microcks-v2.image=<image>`.
+A test that imports another version of an API the shared one serves takes `MicrocksV2.apart(name)`, since an import
+replaces the API of the same name and version.
 When an official image is released, make it `MicrocksV2`'s default and drop the condition.
 
 Run the application (stand-alone mode) against an OIDC provider whose tokens carry a `groups` claim listing the caller's

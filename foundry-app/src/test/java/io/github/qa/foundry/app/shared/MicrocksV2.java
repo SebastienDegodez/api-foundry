@@ -46,9 +46,22 @@ public final class MicrocksV2 {
 
    /** The Microcks v2 of this JVM, started on its first call. */
    public static MicrocksV2 shared() {
+      return named("v2-arazzo");
+   }
+
+   /**
+    * A Microcks v2 of its own, for tests that import another version of an API the
+    * shared one already serves: an import replaces the API of the same name and
+    * version.
+    */
+   public static MicrocksV2 apart(String name) {
+      return named("v2-arazzo-" + name);
+   }
+
+   private static MicrocksV2 named(String name) {
       DockerImageName image = DockerImageName.parse(System.getProperty(IMAGE_PROPERTY))
             .asCompatibleSubstituteFor("quay.io/microcks/microcks-uber");
-      return new MicrocksV2(SharedMicrocks.of("v2-arazzo",
+      return new MicrocksV2(SharedMicrocks.of(name,
             () -> new MicrocksContainer(image).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS)
                   // Microcks v2 runs on Quarkus: no « Started MicrocksApplication » line.
                   .waitingFor(Wait.forHttp("/api/health").forPort(8080).forStatusCode(200)
@@ -57,6 +70,11 @@ public final class MicrocksV2 {
 
    public void importContract(File contract) throws Exception {
       microcks.importAsMainArtifact(contract);
+   }
+
+   /** Imports examples of an imported API, such as an APIExamples file. */
+   public void importExamples(File examples) throws Exception {
+      microcks.importAsSecondaryArtifact(examples);
    }
 
    /**
@@ -70,8 +88,8 @@ public final class MicrocksV2 {
 
    /** Imports an Arazzo document; answers the summary of the imported document. */
    public JsonPath importDocument(String document, String fileName, Map<String, String> links) {
-      return api().body(importRequest(document, fileName, links)).when().post("/api/workflows/documents").then()
-            .statusCode(201).extract().jsonPath();
+      return api().body(importRequest(document, fileName, links)).when().post("/api/workflows/documents").then().log()
+            .ifValidationFails().statusCode(201).extract().jsonPath();
    }
 
    /** Opens a session of a workflow; answers its id. */

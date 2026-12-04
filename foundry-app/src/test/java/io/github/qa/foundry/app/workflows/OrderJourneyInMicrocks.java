@@ -1,5 +1,7 @@
 package io.github.qa.foundry.app.workflows;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import io.github.qa.foundry.app.shared.MicrocksV2;
 import io.restassured.specification.RequestSpecification;
 import java.util.List;
@@ -8,7 +10,7 @@ import java.util.Map;
 /**
  * The journey « create, pay, read the order and its payment » played on the
  * mocks of the reference Order API 1.3 in a {@link MicrocksV2} workflow
- * session, with the contract's own examples.
+ * session.
  */
 final class OrderJourneyInMicrocks {
    /** The source description of Foundry's documents, linked to Order API 1.3. */
@@ -28,10 +30,14 @@ final class OrderJourneyInMicrocks {
    }
 
    void payTheOrderAndReadIt() {
-      createTheOrder();
-      call().body(Map.of("amount", 42.5)).post("/orders/ORD-104233/payments").then().statusCode(201);
-      call().get("/orders/ORD-104233").then().statusCode(200);
-      call().get("/payments/PAY-5531").then().statusCode(200);
+      assertEquals(List.of(201, 201, 200, 200), tryToPayTheOrderAndReadIt());
+   }
+
+   /** The same four calls, whatever the mocks answer; answers their statuses. */
+   List<Integer> tryToPayTheOrderAndReadIt() {
+      return List.of(call().body(Map.of("reference", "ORD-104233")).post("/orders").statusCode(),
+            call().body(Map.of("amount", 42.5)).post("/orders/ORD-104233/payments").statusCode(),
+            call().get("/orders/ORD-104233").statusCode(), call().get("/payments/PAY-5531").statusCode());
    }
 
    private RequestSpecification call() {
