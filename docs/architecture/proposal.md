@@ -182,6 +182,12 @@ Event model: [Workflows from Gherkin scenarios](../domain/event-model/scenario-w
 
 When a built workflow chains a link deduced from the `Location` header (`ScenarioWorkflows.DeducedLinks`, E3.4), `PreviewScenarioWorkflowsHandler` asks Contract governance for the minimal patch that adds it to the uploaded contract (`ProposeContractLinks`, E3.7) and shows it as `ContractLinksPreview`: the contract's file name, the links proposed and refused, the line diff (`LineDifferences`) and the SHA-256 of the patched contract. `DownloadContractLinksHandler` composes and patches again from the same inputs and gives the patched contract only when its digest is the one previewed (`ContractLinksOutdated` otherwise): the contract changes only after its preview, and only when the person commits the file; nothing is written by Foundry.
 
+### Workflows from correlated traffic
+
+Event model: [Workflows from correlated traffic](../domain/event-model/traffic-workflows/README.md).
+
+`PreviewTrafficWorkflowsHandler` asks Test design for the workflows of the uploaded contract and the correlation chosen (`ComposeTrafficWorkflows`) and runs the checks of E1.10 on each built one as a `DeliveryCandidate` (`WorkflowDelivery`, as for a scenario's), with the SHA-256 of its document. `DownloadTrafficWorkflowHandler` composes again from the same inputs and gives the file only when the workflow of that id is built with the digest previewed (`ScenarioWorkflowOutdated` otherwise) and no check fails (`DeliveryBlocked`). Nothing is kept between the two; the links deduced from the `Location` header are proposed to the contract only from the workflows of scenarios.
+
 ### Published contract `application.proposal.api`
 
 The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`, `AlgorithmRef`) only. `SubmitProposal` maps them to the domain types inside this context.
