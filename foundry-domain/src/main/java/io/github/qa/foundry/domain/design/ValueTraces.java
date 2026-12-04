@@ -36,6 +36,11 @@ public record ValueTraces(List<ValueTrace> values, List<ValueNote> notes) {
       return new ValueTraces(values, Stream.concat(notes.stream(), added.stream()).toList());
    }
 
+   /** Whether one of its values comes from the AI (E4.4). */
+   boolean holdsAiValue() {
+      return values.stream().anyMatch(trace -> trace.origin().rank() == ValueRank.AI);
+   }
+
    public static ValueTraces none() {
       return new ValueTraces(List.of(), List.of());
    }

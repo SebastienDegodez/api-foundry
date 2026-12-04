@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.design.command;
 
+import io.github.qa.foundry.application.design.port.AiEngine;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
 import io.github.qa.foundry.application.proposal.api.CoverageGapDraft;
@@ -10,12 +11,15 @@ import io.github.qa.foundry.application.proposal.api.SubmittedNotice;
 import io.github.qa.foundry.application.teamcontext.api.GenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ApiSlug;
 import io.github.qa.foundry.domain.design.CoverageGap;
 import io.github.qa.foundry.domain.design.DesignNotice;
 import io.github.qa.foundry.domain.design.DrawSource;
 import io.github.qa.foundry.domain.design.ExampleDesign;
+import io.github.qa.foundry.domain.design.AiExamplesFile;
+import io.github.qa.foundry.domain.design.ExampleSet;
 import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.design.TeamDictionaries;
@@ -24,6 +28,7 @@ import io.github.qa.foundry.domain.design.ValueResolution;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Handles {@link GenerateExamples}: requires the team space's generation
@@ -35,7 +40,10 @@ import java.util.Optional;
  * APIExamples file and submits the file, one review item per example with its
  * values and their origins (E1.8), what no technique could cover, the design
  * notices and a note for each dictionary whose field the contract lacks
- * ({@code UnusedDictionary}, story #55) as a proposal.
+ * ({@code UnusedDictionary}, story #55) as a proposal. A team space that allows
+ * an AI provider gets the gaps of the design filled by it at rank 6
+ * ({@link AiGapFilling}), and the examples holding such a value in the AI
+ * examples file flagged for review (E4.4, E4.5).
  */
 public final class GenerateExamplesHandler {
    private final RetrieveGenerationSettingsHandler retrieveSettings;
@@ -44,16 +52,29 @@ public final class GenerateExamplesHandler {
    private final SubmitProposalHandler submitProposal;
    private final AlgorithmCatalog catalog;
    private final DrawSource draws;
+   private final AiGapFilling aiGapFilling;
 
    public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
          ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
          DrawSource draws) {
+      this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws,
+            new RetrieveAiChoiceHandler(teamSpace -> Optional.empty()), new NoAiEngine());
+   }
+
+   /**
+    * The same handler on an instance whose AI engine a team space may choose
+    * (E4.5).
+    */
+   public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
+         DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine) {
       this.retrieveSettings = retrieveSettings;
       this.contractReader = contractReader;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;
       this.catalog = catalog;
       this.draws = draws;
+      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine);
    }
 
    public void handle(GenerateExamples command) {
@@ -61,18 +82,34 @@ public final class GenerateExamplesHandler {
       RestContract contract = contractReader.read(command.contract());
       ApiIdentity api = contract.api();
       TeamDictionaries dictionaries = TeamDictionaryDrafts.dictionaries(settings, draws);
-      ExampleDesign design = catalog.designerFor(command.techniques()).design(contract, ValueResolution
-            .of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws).with(dictionaries));
+      ExampleDesign design = aiGapFilling.design(command.teamSpaceId(), catalog.designerFor(command.techniques()),
+            contract,
+            ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
+                  .with(dictionaries));
       ApiSlug slug = ApiSlug.of(api);
-      SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
-            apiExamplesWriter.write(api, design.examples()));
-      submitProposal.handle(
-            new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(), api.version().value(),
-                  slug.value(), List.of(file), design.examples().stream().map(ExampleDrafts::draft).toList(),
-                  design.gaps().stream().map(GenerateExamplesHandler::draft).toList(),
-                  design.notices().stream().map(GenerateExamplesHandler::notice).toList(),
-                  TeamDictionaryDrafts.unusedIn(dictionaries, contract),
-                  Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
+      submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
+            api.version().value(), slug.value(), files(api, slug, design.examples()),
+            design.examples().stream().map(ExampleDrafts::draft).toList(),
+            design.gaps().stream().map(GenerateExamplesHandler::draft).toList(),
+            design.notices().stream().map(GenerateExamplesHandler::notice).toList(),
+            TeamDictionaryDrafts.unusedIn(dictionaries, contract),
+            Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
+   }
+
+   /**
+    * The examples file, and apart the AI examples file headed by its mention when
+    * an example holds a value the AI proposed (E4.4); the examples file is left
+    * out only when every example went to the AI file.
+    */
+   private List<SubmittedFile> files(ApiIdentity api, ApiSlug slug, ExampleSet examples) {
+      ExampleSet suggested = examples.suggestedByAi();
+      ExampleSet others = examples.withoutAi();
+      AiExamplesFile aiFile = new AiExamplesFile(slug);
+      Stream<SubmittedFile> examplesFile = Stream.of(others).filter(kept -> !kept.isEmpty() || suggested.isEmpty())
+            .map(kept -> new SubmittedFile(new ExamplesFileName(slug).path(), apiExamplesWriter.write(api, kept)));
+      Stream<SubmittedFile> flagged = Stream.of(suggested).filter(kept -> !kept.isEmpty())
+            .map(kept -> new SubmittedFile(aiFile.path(), aiFile.flagged(apiExamplesWriter.write(api, kept))));
+      return Stream.concat(examplesFile, flagged).toList();
    }
 
    private static CoverageGapDraft draft(CoverageGap gap) {

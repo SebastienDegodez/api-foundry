@@ -38,3 +38,20 @@ export function thresholdText(value) {
   const number = Number(value);
   return Number.isFinite(number) ? number.toFixed(2) : String(value);
 }
+
+// Zone 6, « AI, optional » (E4.5): each engine the instance enables, then « No
+// AI », the one the team space uses marked. Nothing is chosen here: the team
+// names its engine under the key ai of .foundry/config.yaml.
+export function aiEngineRows(aiEngines) {
+  const chosen = aiEngines.chosen ?? null;
+  return [...aiEngines.engines.map(engine => ({ provider: engine.provider, model: engine.model,
+    used: engine.provider === chosen })), { provider: null, model: null, used: chosen === null }];
+}
+
+// The engine as its users name it.
+export function engineName(label, provider) {
+  if (provider === null) {
+    return label('ui.context.ai.none');
+  }
+  return { 'copilot-cli': 'GitHub Copilot CLI' }[provider] ?? provider;
+}

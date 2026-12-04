@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for a Copilot CLI whose answer never ends.
+while :; do echo '{"1": 12.50, "padding": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}'; done

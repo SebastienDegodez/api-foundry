@@ -32,6 +32,12 @@ public record NumericRange(NumericBounds bounds, Optional<BigDecimal> multipleOf
       return bounds.maximum();
    }
 
+   /** Whether the number is a multiple of its declared {@code multipleOf}. */
+   boolean isMultiple(BigDecimal number) {
+      return multipleOf.filter(step -> step.signum() > 0).map(step -> number.remainder(step).signum() == 0)
+            .orElse(true);
+   }
+
    /** Whether the number is within its bounds. */
    boolean admits(BigDecimal number) {
       return bounds.admits(number);

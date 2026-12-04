@@ -1,0 +1,5 @@
+#!/bin/sh
+# A harmless stand-in for GitHub Copilot CLI in the tests of foundry-app: no network, no file written; it ignores its
+# arguments and answers the first gap of the question, as Copilot CLI asked with -s prints only its answer.
+echo 'Here is the JSON you asked for:'
+echo '{"1": 12.50}'

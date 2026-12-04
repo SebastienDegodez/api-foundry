@@ -101,7 +101,7 @@ flowchart TB
     GIT -->|"ACL: .foundry/"| TC
     OT -->|"ACL, conformist to OTel HTTP semconv"| TR
     PLG -->|"Published Language: foundry-plugin-api"| TD
-    LLM -->|"ACL behind ValueSuggestionPort"| TD
+    LLM -->|"ACL behind AiEngine"| TD
 
     CG -->|"Published Language: contract model"| TD
     CG -->|"Published Language"| TR
@@ -203,7 +203,7 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 | `ArazzoWorkflow` | Deterministic output with construction invariants only; the repository holds the truth | Value objects built by `WorkflowComposer` (decided for Gherkin scenarios: `ScenarioWorkflow`, [design.md](../architecture/design.md)); persisted as `Proposal` review items for correlated sequences (`Example` and `ExampleSet` are decided value objects) |
 | `Exchange` | High-volume immutable fact without lifecycle | Append-only `ExchangeLog` with retention (§11, H3) |
 | `AuditReport`, `Coverage` | Computed results | Value objects and projections |
-| `AiEngine` | No business rule | `ValueSuggestionPort` and adapters |
+| `AiEngine` | No business rule | Decided: the gateway `AiEngine` and its adapters ([design.md](../architecture/design.md) § Gateways) |
 
 ## Reproducibility
 
@@ -333,11 +333,10 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | Extension | Kind | Location | Mechanism | PRD |
 | --- | --- | --- | --- | --- |
 | Enterprise algorithms | Plugin (SPI) | `foundry-plugin-api`, package `io.github.qa.foundry.plugin.api` | `java.util.ServiceLoader`, discovered in the infrastructure and validated by the domain | §8, §14 |
-| AI engines (Copilot CLI, OpenAI-compatible, local) | Application port | `application.design.port.ValueSuggestionPort` | Infrastructure adapters, chosen in administration | E4.5 |
 | Contract and repository sources (Microcks, GitHub, Azure DevOps) | Application ports | `application.contract.port`, `application.teamcontext.port`, `application.delivery.port` | Infrastructure adapters (ACL) | E1.1, E1.5 |
 | Protocols (GraphQL, AsyncAPI, gRPC) | None yet | — | A parser adapter and a design strategy when a protocol reaches REST level | E1.11 |
 
-AI engines and connectors are ports, not plugins: the PRD does not require adding them without recompiling, and ports keep the application testable with Microcks as a simulator (§11 Tests). A protocol SPI would be speculative while `OperationKey` ("VERB /path") is REST-specific (§5).
+AI engines (the gateway `AiEngine`, decided in [design.md](../architecture/design.md)) and connectors are ports, not plugins: the PRD does not require adding them without recompiling, and ports keep the application testable with Microcks as a simulator (§11 Tests). A protocol SPI would be speculative while `OperationKey` ("VERB /path") is REST-specific (§5).
 
 ### `foundry-plugin-api`
 

@@ -301,8 +301,10 @@ class FormatGeneratorsTest {
    }
 
    private static Optional<ResolvedValue> generate(Seed seed, ValueLanguage language, String name, SchemaSpec schema) {
-      return new FormatGenerators(seed, language, new SeededDrawSource()).valueOf(new ValueField(
-            new OperationKey("POST /orders"), ValuePath.requestBody().property(name), name, schema, Optional.empty()));
+      ValueField field = new ValueField(new OperationKey("POST /orders"), ValuePath.requestBody().property(name), name,
+            schema, Optional.empty());
+      return new FormatGenerators(seed, language, new SeededDrawSource()).valueOf(field)
+            .or(() -> new GuessedNumbers(seed, new SeededDrawSource()).valueOf(field));
    }
 
    private static SchemaSpec text() {
