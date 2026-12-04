@@ -46,6 +46,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [AI provider administration](ai-provider-administration/README.md) | Test design, entry point |
 | [Resource lifecycle](resource-lifecycle/README.md) | Test design, Team context, Proposal and decision, entry point |
 | [Team memory](team-memory/README.md) | Team context, Proposal and decision, Test design |
+| [Dictionary values from traffic](traffic-dictionary-values/README.md) | Test design, Team context, Proposal and decision, Traffic observation |
 | [Team skills and agents](team-skills/README.md) | Team context, Test design |
 | [Confidence score](confidence-score/README.md) | Proposal and decision, Team context |
 
