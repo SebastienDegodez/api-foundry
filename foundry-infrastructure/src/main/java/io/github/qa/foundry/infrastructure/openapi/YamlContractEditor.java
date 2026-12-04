@@ -6,6 +6,7 @@ import io.github.qa.foundry.application.contract.port.EditedContract;
 import io.github.qa.foundry.domain.contract.AddedResponse;
 import io.github.qa.foundry.domain.contract.ContractEdit;
 import io.github.qa.foundry.domain.contract.EnumExtension;
+import io.github.qa.foundry.domain.contract.LinkAddition;
 import io.github.qa.foundry.domain.contract.OperationAddition;
 import io.github.qa.foundry.domain.contract.RequiredRelease;
 import io.github.qa.foundry.domain.contract.StatusDeclaration;
@@ -84,6 +85,7 @@ public final class YamlContractEditor implements ContractEditor {
             case StatusDeclaration declaration -> traffic.status(declaration).map(lineChanges::add).isPresent();
             case OperationAddition addition ->
                traffic.operation(addition).map(change -> change.into(replacements, lineChanges)).isPresent();
+            case LinkAddition addition -> false;
          };
          if (!planned) {
             refused.add(edit);

@@ -1,5 +1,15 @@
 package io.github.qa.foundry.app.workflows;
 
+import io.github.qa.foundry.application.contract.api.ProposeContractLinksHandler;
+import io.github.qa.foundry.application.contract.port.ContractEditor;
+import io.github.qa.foundry.application.proposal.query.DownloadContractLinksHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinksHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamLinkFiles;
+import io.github.qa.foundry.application.traffic.api.ListObservedExchangesHandler;
+import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamLinks;
+import java.nio.file.Path;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import io.github.qa.foundry.application.design.api.ApiChangeRights;
 import io.github.qa.foundry.application.design.api.ComposeScenarioWorkflowsHandler;
 import io.github.qa.foundry.application.design.port.GeneratedDocumentWriter;
@@ -19,7 +29,10 @@ import jakarta.inject.Singleton;
  * to E3.4): Test design's {@code ComposeScenarioWorkflows} wired to the
  * ownership rule, the Gherkin reader, the team's step patterns, the
  * swagger-parser reading of the contract and the YAML writer; Proposal and
- * decision's preview and download wired to it and to the checks of E1.10.
+ * decision's preview and download wired to it and to the checks of E1.10. The
+ * links the team declares and the exchanges it keeps (E3.4) join the
+ * composition; the contract editor patches the links deduced from traffic
+ * (E3.7).
  */
 @Singleton
 public class ScenarioWorkflowWiring {
@@ -31,17 +44,31 @@ public class ScenarioWorkflowWiring {
 
    @Produces
    @Singleton
+   TeamLinkFiles teamLinkFiles(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
+      return new FileSystemTeamLinks(directory);
+   }
+
+   @Produces
+   @Singleton
    ComposeScenarioWorkflowsHandler composeScenarioWorkflows(ApiChangeRights rights, ScenarioReader scenarioReader,
-         TeamMappings teamMappings, WorkflowContracts contracts, GeneratedDocumentWriter writer) {
+         TeamMappings teamMappings, WorkflowContracts contracts, GeneratedDocumentWriter writer,
+         TeamLinkFiles teamLinks, ListObservedExchangesHandler observedExchanges) {
       return new ComposeScenarioWorkflowsHandler(rights, scenarioReader,
-            new RetrieveGherkinMappingsHandler(teamMappings), contracts, writer);
+            new RetrieveGherkinMappingsHandler(teamMappings), contracts, writer,
+            new RetrieveTeamLinksHandler(teamLinks), observedExchanges);
    }
 
    @Produces
    @Singleton
    PreviewScenarioWorkflowsHandler previewScenarioWorkflows(ComposeScenarioWorkflowsHandler compose,
-         DeliveryChecks checks) {
-      return new PreviewScenarioWorkflowsHandler(compose, checks);
+         DeliveryChecks checks, ContractEditor editor) {
+      return new PreviewScenarioWorkflowsHandler(compose, checks, new ProposeContractLinksHandler(editor));
+   }
+
+   @Produces
+   @Singleton
+   DownloadContractLinksHandler downloadContractLinks(PreviewScenarioWorkflowsHandler preview) {
+      return new DownloadContractLinksHandler(preview);
    }
 
    @Produces

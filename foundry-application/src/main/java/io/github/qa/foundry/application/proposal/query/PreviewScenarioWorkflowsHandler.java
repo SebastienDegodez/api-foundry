@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal.query;
 
+import io.github.qa.foundry.application.contract.api.ProposeContractLinksHandler;
 import io.github.qa.foundry.application.design.api.ComposeScenarioWorkflows;
 import io.github.qa.foundry.application.design.api.ComposeScenarioWorkflowsHandler;
 import io.github.qa.foundry.application.design.api.ScenarioWorkflows;
@@ -22,10 +23,13 @@ import java.util.stream.IntStream;
 public final class PreviewScenarioWorkflowsHandler {
    private final ComposeScenarioWorkflowsHandler compose;
    private final DeliveryChecks checks;
+   private final ProposeContractLinksHandler links;
 
-   public PreviewScenarioWorkflowsHandler(ComposeScenarioWorkflowsHandler compose, DeliveryChecks checks) {
+   public PreviewScenarioWorkflowsHandler(ComposeScenarioWorkflowsHandler compose, DeliveryChecks checks,
+         ProposeContractLinksHandler links) {
       this.compose = compose;
       this.checks = checks;
+      this.links = links;
    }
 
    public ScenarioWorkflowsPreview handle(PreviewScenarioWorkflows query) {
@@ -34,8 +38,9 @@ public final class PreviewScenarioWorkflowsHandler {
       List<ScenarioWorkflowView> built = workflows.workflows().stream().filter(ScenarioWorkflowView::built).toList();
       List<CheckReport> reports = checks.checkEach(
             built.stream().map(workflow -> new WorkflowDelivery(workflow, query.contract()).candidate()).toList());
-      return new ScenarioWorkflowsPreview(workflows, IntStream.range(0, built.size())
-            .mapToObj(index -> delivery(built.get(index), reports.get(index))).toList());
+      return new ScenarioWorkflowsPreview(workflows,
+            IntStream.range(0, built.size()).mapToObj(index -> delivery(built.get(index), reports.get(index))).toList(),
+            ContractLinksPreview.none());
    }
 
    private static WorkflowDeliveryView delivery(ScenarioWorkflowView workflow, CheckReport report) {
