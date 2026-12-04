@@ -15,6 +15,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -64,8 +65,34 @@ class OtlpJsonTracesTest {
             """);
 
       assertEquals(SpanKind.SERVER, span.kind());
-      assertEquals(new SpanAttributes(Map.of("text", "Eclair", "flag", "true", "status", "200", "size", "42", "price",
-            "3.2", "ratio", "NaN", "header", "a, 1", "", "no key")), span.attributes());
+      assertEquals(new SpanAttributes(
+            Map.of("text", "Eclair", "flag", "true", "status", "200", "size", "42", "price", "3.2", "ratio", "NaN",
+                  "header", "a, 1", "", "no key", SpanAttributes.TRACE, "4bf92f3577b34da6a3ce929d0e0e4700")),
+            span.attributes());
+   }
+
+   @Test
+   void keepsTheTraceIdTextInPlaceOfASendersOwnAttributeAndLeavesOutAnyOtherValue() {
+      String spans = """
+            {"resourceSpans":[{"scopeSpans":[{"spans":[
+             {"kind":2,"traceId":"4BF92F3577B34DA6A3CE929D0E0E4736","attributes":[%1$s]},
+             {"kind":2,"traceId":42,"attributes":[%1$s]},
+             {"kind":2,"traceId":{"bytes":[1,2]},"attributes":[%1$s]},
+             {"kind":2,"attributes":[%1$s]}]}]}]}
+            """.formatted("""
+            {"key":"http.request.method","value":{"stringValue":"GET"}},
+            {"key":"url.path","value":{"stringValue":"/orders"}},
+            {"key":"http.response.status_code","value":{"intValue":200}},
+            {"key":"trace_id","value":{"stringValue":"ffffffffffffffffffffffffffffffff"}}""");
+
+      List<Span> read = reader.spans(TraceEncoding.JSON,
+            new ByteArrayInputStream(spans.getBytes(StandardCharsets.UTF_8)));
+
+      assertEquals(
+            List.of(Optional.of("4bf92f3577b34da6a3ce929d0e0e4736"), Optional.empty(), Optional.empty(),
+                  Optional.empty()),
+            new Spans(read).receive(BodyAttributes.standard()).exchanges().stream()
+                  .map(exchange -> exchange.trace().map(trace -> trace.value())).toList());
    }
 
    @Test

@@ -20,6 +20,11 @@ public final class EnumeratedValues {
       return new EnumeratedValues(List.of());
    }
 
+   /** Its first values, in contract order, at most that many. */
+   List<ExampleValue> first(int count) {
+      return values.stream().limit(count).toList();
+   }
+
    boolean contains(ExampleValue value) {
       return values.contains(value);
    }

@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.SequencedMap;
@@ -34,6 +35,42 @@ final class JsonMembers {
          at = skipSpaces(text, skipSpaces(text, valueEnd) + 1);
       }
       return new JsonMembers(members);
+   }
+
+   /**
+    * The members of a JSON object read strictly, for a body Foundry judges (E2.9):
+    * its members separated by {@code ,} up to the {@code }} that ends the text.
+    *
+    * @throws IllegalArgumentException
+    *            for a text that is not such an object
+    * @throws IndexOutOfBoundsException
+    *            for a text that ends before it closes
+    */
+   static JsonMembers object(String json) {
+      String text = json.strip();
+      SequencedMap<String, String> members = new LinkedHashMap<>();
+      int at = skipSpaces(text, 1);
+      int closing = at;
+      while (text.charAt(at) == '"') {
+         int nameEnd = endOfString(text, at);
+         int valueStart = skipSpaces(text, skipSpaces(text, nameEnd) + 1);
+         int valueEnd = endOfValue(text, valueStart);
+         members.put(text.substring(at, nameEnd), text.substring(valueStart, valueEnd).strip());
+         closing = skipSpaces(text, valueEnd);
+         at = skipSpaces(text, closing + 1);
+         if (text.charAt(closing) != ',') {
+            break;
+         }
+      }
+      if (!text.startsWith("{") || closing != text.length() - 1 || text.charAt(closing) != '}') {
+         throw new IllegalArgumentException("not a JSON object");
+      }
+      return new JsonMembers(members);
+   }
+
+   /** The names of its members as written, with their quotes, in order. */
+   List<String> names() {
+      return List.copyOf(members.sequencedKeySet());
    }
 
    /** The JSON text of a member name: quoted, quotes and backslashes escaped. */

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import io.github.qa.foundry.domain.design.BodySpec;
 import io.github.qa.foundry.domain.design.DeclaredContent;
 import io.github.qa.foundry.domain.design.DeclaredExamples;
+import io.github.qa.foundry.domain.design.DeclaredHeaders;
 import io.github.qa.foundry.domain.design.DeclaredValues;
 import io.github.qa.foundry.domain.design.EnumeratedValues;
 import io.github.qa.foundry.domain.design.ExampleValue;
@@ -65,10 +66,18 @@ final class OpenApiSchemas {
             .flatMap(media -> schema(media.getValue().getSchema(), mediaExample(media.getValue())));
    }
 
+   /**
+    * The responses an operation declares, in contract order, and the names of the
+    * headers each status declares (E2.9).
+    */
    static ResponseSpecs responses(ApiResponses responses) {
+      Map<String, ApiResponse> declared = Optional.<Map<String, ApiResponse>>ofNullable(responses).orElse(Map.of());
+      Map<String, List<String>> headers = new LinkedHashMap<>();
+      declared.forEach((status, response) -> headers.put(status,
+            Optional.ofNullable(response.getHeaders()).map(Map::keySet).map(List::copyOf).orElse(List.of())));
       return new ResponseSpecs(
-            Optional.ofNullable(responses).map(Map::entrySet).stream().flatMap(entries -> entries.stream())
-                  .map(response -> response(response.getKey(), response.getValue())).toList());
+            declared.entrySet().stream().map(response -> response(response.getKey(), response.getValue())).toList(),
+            new DeclaredHeaders(headers));
    }
 
    private static ResponseSpec response(String status, ApiResponse response) {

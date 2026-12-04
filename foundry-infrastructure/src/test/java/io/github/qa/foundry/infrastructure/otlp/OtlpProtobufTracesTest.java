@@ -25,9 +25,12 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -84,6 +87,36 @@ class OtlpProtobufTracesTest {
 
       assertEquals("/pastry", exchange.request().line().target().path());
       assertEquals(Map.of("accept", "application/json, true, 0.5"), exchange.request().message().headers().values());
+   }
+
+   @Test
+   void keepsTheTraceIdOfSixteenBytesAsHexadecimalInPlaceOfASendersOwnAttribute() {
+      io.opentelemetry.proto.trace.v1.Span server = io.opentelemetry.proto.trace.v1.Span.newBuilder()
+            .setKind(io.opentelemetry.proto.trace.v1.Span.SpanKind.SPAN_KIND_SERVER)
+            .addAttributes(attribute("http.request.method", AnyValue.newBuilder().setStringValue("GET").build()))
+            .addAttributes(attribute("url.path", AnyValue.newBuilder().setStringValue("/orders").build()))
+            .addAttributes(attribute("http.response.status_code", AnyValue.newBuilder().setIntValue(200).build()))
+            .addAttributes(attribute(SpanAttributes.TRACE,
+                  AnyValue.newBuilder().setStringValue("ffffffffffffffffffffffffffffffff").build()))
+            .build();
+      byte[] sixteen = HexFormat.of().parseHex("4BF92F3577B34DA6A3CE929D0E0E4736".toLowerCase());
+      ExportTraceServiceRequest request = ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder()
+                  .addScopeSpans(ScopeSpans.newBuilder()
+                        .addSpans(server.toBuilder().setTraceId(com.google.protobuf.ByteString.copyFrom(sixteen)))
+                        .addSpans(server.toBuilder()
+                              .setTraceId(com.google.protobuf.ByteString.copyFrom(new byte[]{1, 2, 3, 4, 5, 6, 7, 8})))
+                        .addSpans(server.toBuilder().setTraceId(com.google.protobuf.ByteString.copyFrom(new byte[16])))
+                        .addSpans(server)))
+            .build();
+
+      List<Span> spans = spans(request.toByteArray());
+
+      assertEquals(
+            List.of(Optional.of("4bf92f3577b34da6a3ce929d0e0e4736"), Optional.empty(), Optional.empty(),
+                  Optional.empty()),
+            new Spans(spans).receive(BodyAttributes.standard()).exchanges().stream()
+                  .map(exchange -> exchange.trace().map(trace -> trace.value())).toList());
    }
 
    @Test
@@ -260,9 +293,21 @@ class OtlpProtobufTracesTest {
       private PastrySession() {
       }
 
+      private static final Pattern IDENTIFIER = Pattern
+            .compile("\"(traceId|spanId|parentSpanId)\":\\s*\"([0-9a-f]*)\"");
+
+      /**
+       * The recorded session in protobuf: OTLP writes its ids in hexadecimal in JSON,
+       * where protobuf's own JSON mapping reads bytes in base64, so they are
+       * translated first.
+       */
       static byte[] payload() throws IOException, URISyntaxException {
          ExportTraceServiceRequest.Builder request = ExportTraceServiceRequest.newBuilder();
-         JsonFormat.parser().merge(json(), request);
+         JsonFormat.parser().merge(
+               IDENTIFIER.matcher(json())
+                     .replaceAll(found -> "\"" + found.group(1) + "\":\""
+                           + Base64.getEncoder().encodeToString(HexFormat.of().parseHex(found.group(2))) + "\""),
+               request);
          return request.build().toByteArray();
       }
 

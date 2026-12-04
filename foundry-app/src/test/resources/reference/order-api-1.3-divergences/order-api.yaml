@@ -1,0 +1,84 @@
+openapi: 3.0.3
+info:
+  title: Order API
+  version: "1.3"
+  description: >-
+    Reference contract of Microcks Foundry, written for story #42: creating an order requires the customer with its
+    id and email and bounds its total; the created order answers a status among PENDING and PAID and the headers Location
+    and X-Order-Version. Reading an order is never called by the reference traffic.
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "201":
+          description: The created order
+          headers:
+            Location:
+              schema:
+                type: string
+            X-Order-Version:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: The order is invalid
+  /orders/{orderId}:
+    get:
+      operationId: readOrder
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+components:
+  schemas:
+    OrderRequest:
+      type: object
+      required:
+        - customer
+      properties:
+        customer:
+          type: object
+          required:
+            - id
+            - email
+          properties:
+            id:
+              type: string
+            email:
+              type: string
+              format: email
+        total:
+          type: number
+          minimum: 0
+          maximum: 100000
+    Order:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+            - PENDING
+            - PAID

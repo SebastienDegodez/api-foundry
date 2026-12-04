@@ -20,6 +20,16 @@ public final class ParameterSpecs {
       return new ParameterSpecs(new LinkedHashMap<>());
    }
 
+   /** The schema of the parameter of that name, if the operation declares it. */
+   Optional<SchemaSpec> schema(String name) {
+      return Optional.ofNullable(parameters.get(name));
+   }
+
+   /** The names of its parameters, in contract order. */
+   List<String> names() {
+      return List.copyOf(parameters.sequencedKeySet());
+   }
+
    Stream<String> fieldNames() {
       return parameters.entrySet().stream()
             .flatMap(parameter -> Stream.concat(Stream.of(parameter.getKey()), parameter.getValue().fieldNames()));

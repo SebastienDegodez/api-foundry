@@ -279,7 +279,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `DetectDivergences` | Engine | `Divergence` | Field-level divergences with classification, ratio, and evidence | E2.9, E2.11 |
+| `DetectDivergences` | Engine | `Divergence` | Storing the field-level divergences, one open divergence per natural identity (their detection on read is decided: `ListFieldDivergences`, [field divergences](../domain/event-model/field-divergences/README.md)) | E2.9, E2.11 |
 | `JudgeContractLate` | Contract owner | `Divergence` | Allows a contract fix | E2.10 |
 | `JudgeImplementationSuspect` | Contract owner | `Divergence` | Proposes running the Microcks test of the operation; contract unchanged | E2.10 |
 | `ProposeContractFix` | Contract owner, or engine per handling mode | `Proposal` | Contract fix proposed | E2.10 |
@@ -307,7 +307,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `GetDelivery` | QA | PR, branch, or ZIP | Repository | E1.5 |
 | `GetTeamContext` | QA | Algorithms and versions, dictionaries, memory, skills | Snapshot, catalog, repository | E4.1, E4.2, E5.3 |
 | `GetTeamSpace`, `ListAiProviders` | Platform, team | Settings, enabled providers | Repository | E4.5 |
-| `ListDivergences`, `GetDivergence` | Contract owner | Divergences, field differences, evidence | Repository | E2.9, E2.10 |
+| `ListDivergences`, `GetDivergence` | Contract owner | Divergences with their verdict and handling mode (the field differences, ratio and evidence computed from the traffic kept are decided: `ListFieldDivergences` of Test design, [field divergences](../domain/event-model/field-divergences/README.md)) | Repository | E2.9, E2.10 |
 | `GetTrafficCoverage` | Contract owner | Documented but unobserved, observed but undocumented operations | Projection | E2.18 |
 
 ## Domain events

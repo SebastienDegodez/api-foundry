@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.SequencedMap;
 
 /**
@@ -14,6 +15,11 @@ public final class PathValues {
 
    public PathValues(SequencedMap<String, String> values) {
       this.values = Collections.unmodifiableSequencedMap(new LinkedHashMap<>(values));
+   }
+
+   /** The value the path gives that parameter, if it is one of the template's. */
+   Optional<String> value(String name) {
+      return Optional.ofNullable(values.get(name));
    }
 
    int count() {

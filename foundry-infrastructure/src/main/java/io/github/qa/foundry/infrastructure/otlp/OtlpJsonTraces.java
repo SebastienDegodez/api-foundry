@@ -22,18 +22,20 @@ import java.util.StringJoiner;
  * Collector's {@code otlphttp} exporter with {@code encoding: json} sends it:
  * the fields of {@code ExportTraceServiceRequest} in lowerCamelCase, a span
  * kind as its number (or, leniently, its name), an {@code intValue} as a
- * decimal string or a number, the identifiers in hexadecimal, left out.
- * Anti-Corruption Layer: gives the very spans {@link OtlpProtobufTraces} gives
- * of the same export in protobuf, each as its kind and its attributes written
- * as text, an array of scalars joined with {@code ", "}, any other nested value
- * left out, the {@code service.name} of a resource given to each of its spans
- * that does not carry its own (E2.4). Walks the stream token by token with
- * Jackson's streaming parser, never holding the export as a tree, an unknown
- * field skipped unread, nesting at most {@value #MOST_NESTING} deep; its spans
- * and attributes are bounded by the bytes read as the protobuf walker bounds
- * them (§11 Innocuité), beyond, {@link TracesTooLarge}. Refuses a payload that
- * is not such an export with {@link TracesNotReadable}. The caller bounds the
- * stream.
+ * decimal string or a number, the identifiers in hexadecimal, left out but the
+ * span's {@code traceId} (E2.9). Anti-Corruption Layer: gives the very spans
+ * {@link OtlpProtobufTraces} gives of the same export in protobuf, each as its
+ * kind and its attributes written as text, an array of scalars joined with
+ * {@code ", "}, any other nested value left out, the {@code service.name} of a
+ * resource given to each of its spans that does not carry its own (E2.4), the
+ * span's {@code traceId} kept as the attribute {@code trace_id}, a sender's own
+ * attribute of that name dropped (E2.9); a {@code traceId} that is not text is
+ * left out. Walks the stream token by token with Jackson's streaming parser,
+ * never holding the export as a tree, an unknown field skipped unread, nesting
+ * at most {@value #MOST_NESTING} deep; its spans and attributes are bounded by
+ * the bytes read as the protobuf walker bounds them (§11 Innocuité), beyond,
+ * {@link TracesTooLarge}. Refuses a payload that is not such an export with
+ * {@link TracesNotReadable}. The caller bounds the stream.
  */
 public final class OtlpJsonTraces {
    static final int MOST_NESTING = 32;
@@ -131,15 +133,20 @@ public final class OtlpJsonTraces {
             throw new TracesTooLarge("spans");
          }
          SpanKind[] kind = {SpanKind.UNSPECIFIED};
+         List<Optional<String>> trace = new ArrayList<>(List.of(Optional.empty()));
          Map<String, String> texts = new LinkedHashMap<>();
          fields(field -> {
             if ("kind".equals(field)) {
                kind[0] = kind();
                return true;
             }
+            if ("traceId".equals(field) && parser.currentToken() == JsonToken.VALUE_STRING) {
+               trace.set(0, Optional.of(parser.getText()));
+               return true;
+            }
             return elementsIf(field, "attributes", () -> attribute(texts));
          });
-         spans.add(new KeptSpan(kind[0], texts));
+         spans.add(new KeptSpan(kind[0], KeptSpan.traced(texts, trace.get(0))));
       }
 
       private SpanKind kind() throws IOException {
