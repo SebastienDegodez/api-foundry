@@ -20,6 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
  * generation.
  */
 class BoundedFileTest {
+   private static final Path MKFIFO = Path.of("/usr/bin/mkfifo");
+
    @TempDir
    Path folder;
 
@@ -42,14 +44,37 @@ class BoundedFileTest {
       assertEquals(Optional.empty(), text);
       assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(2)) < 0);
       assertEquals(Optional.empty(), BoundedFile.text(pipe, 64));
-      try (OutputStream release = Files.newOutputStream(pipe)) {
-         release.flush();
+      release(pipe);
+   }
+
+   @Test
+   void pipesLeftBlockedHoldAFewReadersAndTheNextReadingsReadAsNoneWithoutWaitingLonger() throws Exception {
+      Path first = folder.resolve("first.agent.md");
+      Path second = folder.resolve("second.agent.md");
+      assumeTrue(madeAPipe(first) && madeAPipe(second), "mkfifo is not available");
+      Path file = Files.writeString(folder.resolve("SKILL.md"), "Rules", StandardCharsets.UTF_8);
+
+      assertEquals(Optional.empty(), BoundedFile.opened(first, 64, Duration.ofMillis(100)));
+      assertEquals(Optional.empty(), BoundedFile.opened(second, 64, Duration.ofMillis(100)));
+      long started = System.nanoTime();
+      assertEquals(Optional.empty(), BoundedFile.opened(file, 64, Duration.ofMillis(200)));
+      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(2)) < 0);
+
+      release(first);
+      release(second);
+      assertEquals(Optional.of("Rules"), BoundedFile.opened(file, 64, Duration.ofSeconds(2)));
+   }
+
+   private static void release(Path pipe) throws IOException {
+      try (OutputStream writer = Files.newOutputStream(pipe)) {
+         writer.flush();
       }
    }
 
    private static boolean madeAPipe(Path pipe) {
+      assumeTrue(Files.isExecutable(MKFIFO), "mkfifo is not available");
       try {
-         return new ProcessBuilder("mkfifo", pipe.toString()).start().waitFor() == 0;
+         return new ProcessBuilder(MKFIFO.toString(), pipe.toString()).start().waitFor() == 0;
       } catch (IOException | InterruptedException unavailable) {
          return false;
       }

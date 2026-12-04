@@ -3,8 +3,10 @@ package io.github.qa.foundry.domain.teamcontext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -167,7 +169,8 @@ class TeamSkillsTest {
    @ParameterizedTest
    @ValueSource(strings = {"apiKey: sk-live-4242", "- token = abc", "\"password\": \"hunter2\"", "> client_secret: x",
          "* `x-api-key`: 123", "  pin=1234", "**apiKey**: sk-live-4242", "- **client secret**: x",
-         "API key: sk-live-4242", "export GITHUB_TOKEN=ghp_4242", "| token | abc |", "| **Password** | hunter2 |"})
+         "API key: sk-live-4242", "export GITHUB_TOKEN=ghp_4242", "| token | abc |", "| **Password** | hunter2 |",
+         "__token__: x", "| password | a:b |", "password\t:x", "token := x", "1. password: x"})
    void aLineGivingAValueToACredentialNameHoldsASecret(String line) {
       assertTrue(content("Rules\n" + line + "\nmore").holdsSecret(), line);
    }
@@ -178,6 +181,23 @@ class TeamSkillsTest {
          "| field | rule |\n|---|---|\n| iban | FR76 then 23 digits |", "Never write a real password: invent one"})
    void aLineWithoutValueOrWithoutCredentialNameHoldsNone(String line) {
       assertFalse(content(line).holdsSecret(), line);
+   }
+
+   @ParameterizedTest
+   @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7})
+   void anyLineOfTheLongestInstructionsIsReadInLinearTime(int shape) {
+      String line = List.of("_".repeat(6000), "| " + " ".repeat(5998), "* ".repeat(3000), "a ".repeat(3000),
+            "-".repeat(6000), "|" + "x ".repeat(2999) + "|", "\"".repeat(5990) + "token: x").get(shape - 1);
+
+      boolean holds = assertTimeoutPreemptively(Duration.ofMillis(100), () -> content(line).holdsSecret());
+
+      assertFalse(holds, line.substring(0, 20));
+   }
+
+   @Test
+   void aKeyIsLookedForOnlyInTheCharactersBeforeTheBound() {
+      assertTrue(content("p".repeat(SkillLine.LONGEST_KEY - 8) + "password: x").holdsSecret());
+      assertFalse(content("p".repeat(SkillLine.LONGEST_KEY - 7) + "password: x").holdsSecret());
    }
 
    @ParameterizedTest

@@ -15,11 +15,13 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeoutException;
 
 /**
@@ -32,7 +34,15 @@ import java.util.concurrent.TimeoutException;
  */
 final class BoundedFile {
    static final Duration PATIENCE = Duration.ofSeconds(2);
-   private static final ExecutorService READERS = Executors.newVirtualThreadPerTaskExecutor();
+   private static final int READERS_COUNT = 2;
+   private static final int WAITING = 64;
+   /**
+    * A few readers, so that pipes left blocked never pile up threads: once they
+    * are all blocked and their queue full, a reading reads as none.
+    */
+   private static final ExecutorService READERS = new ThreadPoolExecutor(READERS_COUNT, READERS_COUNT, 0L,
+         TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(WAITING),
+         Thread.ofPlatform().daemon().name("skill-reader-", 0).factory(), new ThreadPoolExecutor.AbortPolicy());
 
    private BoundedFile() {
    }
@@ -55,8 +65,9 @@ final class BoundedFile {
     * otherwise, the reading given up.
     */
    static Optional<String> opened(Path file, int largest, Duration patience) {
-      Future<Optional<String>> reading = READERS.submit(() -> read(file, largest));
+      Future<Optional<String>> reading = CompletableFuture.completedFuture(Optional.empty());
       try {
+         reading = READERS.submit(() -> read(file, largest));
          return reading.get(patience.toMillis(), TimeUnit.MILLISECONDS);
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
