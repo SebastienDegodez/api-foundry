@@ -87,9 +87,9 @@ class TrafficWorkflowsJourneyIT {
          Locator steps = page.locator("#workflow-detail .step");
          assertThat(steps.locator(".operation")).hasText(JOURNEY.toArray(String[]::new));
          assertThat(steps.nth(0).locator(".output")).hasText("$response.body#/id → orderId");
-         assertThat(page.locator("#workflow-variants li"))
-               .hasText(new String[]{"POST /orders → GET /orders/{orderId} · 4 sessions",
-                     "POST /orders → POST /orders/{orderId}/payments → GET /orders/{orderId} · 2 sessions"});
+         assertThat(page.locator("#workflow-variants li")).hasText(new String[]{
+               "POST /orders → GET /orders/{orderId} · 4 sessions",
+               "POST /orders → POST /orders/{orderId}/payments → GET /orders/{orderId} · 2 sessions, 2 by trace_id only"});
          screenshot(page, "workflows-from-traffic");
 
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Preview").setExact(true)).click();
