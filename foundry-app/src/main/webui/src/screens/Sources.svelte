@@ -4,8 +4,9 @@
   // attributes it reads, its reception report and the candidate examples each
   // API received (3; E2.1, E2.2, E2.3, E2.7), and the configuration of a
   // standard Collector (4), and the import of a HAR file a browser recorded
-  // (3; E2.17), its credentials masked by the person first. Zones 2 (contracts and traffic mapping) and 5
-  // (repositories) come with the binding of each flow to its contract (E2.4).
+  // (3; E2.17), its credentials masked by the person first, and the contracts
+  // with their primary and secondary source and their traffic mapping (2;
+  // E2.4). Zone 5 (repositories) is not shown yet.
   // Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
   import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
@@ -14,6 +15,7 @@
 
   let { api, label, onOpened, onRefusal, onClear } = $props();
   import PathPatterns from './PathPatterns.svelte';
+  import SourceContracts from './SourceContracts.svelte';
 
   let listener = $state(null);
   let candidates = $state(null);
@@ -65,6 +67,8 @@
     <h2>{label('ui.sources.title')}</h2>
     <p>{label('ui.sources.intro')}</p>
   </header>
+
+  <SourceContracts {api} {label} {onRefusal} />
 
   <PathPatterns {api} {label} {onRefusal} {onClear} />
 

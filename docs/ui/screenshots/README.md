@@ -117,3 +117,29 @@ English and French screens each replay the run in their language, which opened i
 Side by side with the mock-up: `v2-compare-review-traffic-unstable-masked.png`, `docs/ui/Review.png` zones 4 and 5 →
 `v2-review-traffic-unstable-masked-light.png` (zone 4: the preview with the expressions in place; zone 5: *Why this
 example* with the origin of each value and the field to complete).
+
+## Flow binding, in the Microcks v2 shell
+
+Recorded from a local-only browser run against Foundry (a Quarkus test with the setting of `FlowBindingApiIT`, not
+committed): `binding-team`'s Collector exported orders-svc (2 reads), payment-api, checkout-svc, basket-svc, loyalty-svc
+on the host `loyalty.preprod.local` (2 reads) and a service whose name is 304 characters long; Microcks holds Order API
+1.3 with the label `foundry-service-name: orders-svc` set by its APIMetadata, the common Payment API 2.1 and shop-team's
+Shop API 1.0; `binding-team`'s `config.yaml` designates Microcks as primary source and its `mappings.yaml` binds
+checkout-svc to Payment API 2.1 and basket-svc to Shop API 1.0 (another team's: it binds nothing). The `/api/*` JSON
+answers are replayed as received, except that `/api/messages` carries the singular and plural label of a bound flow
+added after the run. The repository's `openapi.yaml` is the six-operation reference contract, the Microcks copy the
+three-operation audit contract, hence « differs on 8 operations ». Each screen exists as `-light.png` and `-dark.png`.
+
+| Screen | Shows |
+| --- | --- |
+| `v2-sources-contracts` | Sources, zone 2 *Contracts*: Order API 1.3 with its primary source *Microcks · Order API-1.3.yaml*, its secondary *git · openapi.yaml* that differs from it, and the names binding it (`service.name = order-api`, `label foundry-service-name = orders-svc`, then orders-svc with 2 exchanges); Payment API 2.1 with no secondary, bound by its name and by `mappings.yaml: checkout-svc`. |
+| `v2-sources-contracts-fr` | The same zone in French. |
+| `v2-divergences` | *Contract vs traffic*: the secondary sources, each compared with its primary (zone 4), and the unmatched traffic, basket-svc with no host and loyalty-svc on `loyalty.preprod.local` (zone 5), the « Add mapping » of loyalty-svc opened on the `traffic` lines to add to `.foundry/mappings.yaml`. |
+| `v2-divergences-fr` | The same screen in French. |
+
+| Mock-up zone | Screenshot |
+| --- | --- |
+| `docs/ui/Sources.png` zone 2 (Contracts: API, PRIMARY, SECONDARY, TRAFFIC MAPPING) | `v2-sources-contracts-light.png`, `v2-sources-contracts-fr-dark.png` |
+| `docs/ui/Divergences.png` zone 1 (title, where copies and traffic part ways) | `v2-divergences-light.png` |
+| `docs/ui/Divergences.png` zone 4 (Secondary sources: differs from primary on N operations / In sync) | `v2-divergences-light.png`, `v2-divergences-fr-dark.png` |
+| `docs/ui/Divergences.png` zone 5 (Unmatched traffic: SERVICE.NAME, HOST, Add mapping) | `v2-divergences-light.png`, `v2-divergences-fr-dark.png` |

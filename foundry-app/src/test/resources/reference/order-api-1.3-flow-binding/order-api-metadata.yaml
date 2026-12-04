@@ -5,4 +5,4 @@ metadata:
   version: '1.3'
   labels:
     domain: orders
-    foundry.service-name: orders-svc
+    foundry-service-name: orders-svc

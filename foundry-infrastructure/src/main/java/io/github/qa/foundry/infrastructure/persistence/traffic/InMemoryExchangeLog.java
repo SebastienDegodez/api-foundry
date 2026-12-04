@@ -3,6 +3,8 @@ package io.github.qa.foundry.infrastructure.persistence.traffic;
 import io.github.qa.foundry.application.traffic.port.ExchangeLog;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.traffic.Exchange;
+import io.github.qa.foundry.domain.traffic.HostName;
+import io.github.qa.foundry.domain.traffic.ServiceName;
 import io.github.qa.foundry.domain.traffic.HttpMessage;
 import io.github.qa.foundry.domain.traffic.MessageBody;
 import io.github.qa.foundry.domain.traffic.ReceivedTraffic;
@@ -21,14 +23,14 @@ import java.util.Set;
  * The exchange log kept in the replica's memory, one log per team space (§11
  * Isolation), never written to disk nor to a repository (§11 Données). What a
  * reception costs is counted in characters: those of its exchanges (method,
- * path, query, header names and values, bodies) plus {@link #EXCHANGE_OVERHEAD}
- * for each exchange, the objects that hold it, so that many tiny exchanges cost
- * what they weigh. Each team space keeps at most {@code receptions} receptions
- * and {@code characters} characters, and all team spaces together at most
- * {@code allCharacters}, the oldest reception forgotten first, of the team
- * space then of the replica, so that no Collector, nor all of them, can exhaust
- * the replica's memory (§11 Innocuité). The last reception is kept even alone
- * over the bound: the receiver already bounds one export.
+ * path, query, header names and values, bodies, service and host) plus
+ * {@link #EXCHANGE_OVERHEAD} for each exchange, the objects that hold it, so
+ * that many tiny exchanges cost what they weigh. Each team space keeps at most
+ * {@code receptions} receptions and {@code characters} characters, and all team
+ * spaces together at most {@code allCharacters}, the oldest reception forgotten
+ * first, of the team space then of the replica, so that no Collector, nor all
+ * of them, can exhaust the replica's memory (§11 Innocuité). The last reception
+ * is kept even alone over the bound: the receiver already bounds one export.
  */
 public final class InMemoryExchangeLog implements ExchangeLog {
    /** The characters an exchange costs beyond its text: the objects holding it. */
@@ -71,7 +73,9 @@ public final class InMemoryExchangeLog implements ExchangeLog {
       return EXCHANGE_OVERHEAD + exchange.request().line().method().value().length()
             + exchange.request().line().target().path().length()
             + exchange.request().line().target().query().map(String::length).orElse(0)
-            + characters(exchange.request().message()) + characters(exchange.response().message());
+            + characters(exchange.request().message()) + characters(exchange.response().message())
+            + exchange.flow().service().map(ServiceName::value).map(String::length).orElse(0)
+            + exchange.flow().host().map(HostName::value).map(String::length).orElse(0);
    }
 
    private static long characters(HttpMessage message) {

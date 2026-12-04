@@ -7,7 +7,6 @@ import com.fasterxml.jackson.core.StreamReadConstraints;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
 import io.github.qa.foundry.domain.traffic.Span;
-import io.github.qa.foundry.domain.traffic.SpanAttributes;
 import io.github.qa.foundry.domain.traffic.SpanKind;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,12 +26,14 @@ import java.util.StringJoiner;
  * Anti-Corruption Layer: gives the very spans {@link OtlpProtobufTraces} gives
  * of the same export in protobuf, each as its kind and its attributes written
  * as text, an array of scalars joined with {@code ", "}, any other nested value
- * left out. Walks the stream token by token with Jackson's streaming parser,
- * never holding the export as a tree, an unknown field skipped unread, nesting
- * at most {@value #MOST_NESTING} deep; its spans and attributes are bounded by
- * the bytes read as the protobuf walker bounds them (§11 Innocuité), beyond,
- * {@link TracesTooLarge}. Refuses a payload that is not such an export with
- * {@link TracesNotReadable}. The caller bounds the stream.
+ * left out, the {@code service.name} of a resource given to each of its spans
+ * that does not carry its own (E2.4). Walks the stream token by token with
+ * Jackson's streaming parser, never holding the export as a tree, an unknown
+ * field skipped unread, nesting at most {@value #MOST_NESTING} deep; its spans
+ * and attributes are bounded by the bytes read as the protobuf walker bounds
+ * them (§11 Innocuité), beyond, {@link TracesTooLarge}. Refuses a payload that
+ * is not such an export with {@link TracesNotReadable}. The caller bounds the
+ * stream.
  */
 public final class OtlpJsonTraces {
    static final int MOST_NESTING = 32;
@@ -47,9 +48,7 @@ public final class OtlpJsonTraces {
       try (JsonParser parser = JSON.createParser(payload)) {
          Read read = new Read(parser);
          parser.nextToken();
-         read.fields(
-               field -> read.elementsIf(field, "resourceSpans", () -> read.fields(scopes -> read.elementsIf(scopes,
-                     "scopeSpans", () -> read.fields(spans -> read.elementsIf(spans, "spans", read::span))))));
+         read.fields(field -> read.elementsIf(field, "resourceSpans", read::resourceSpans));
          return read.spans();
       } catch (IOException notAnExport) {
          throw new TracesNotReadable(notAnExport);
@@ -69,7 +68,7 @@ public final class OtlpJsonTraces {
    /** The export being read: the parser, and the spans and attributes so far. */
    private static final class Read {
       private final JsonParser parser;
-      private final List<Span> spans = new ArrayList<>();
+      private final List<KeptSpan> spans = new ArrayList<>();
       private long attributes;
 
       Read(JsonParser parser) {
@@ -77,7 +76,24 @@ public final class OtlpJsonTraces {
       }
 
       List<Span> spans() {
-         return spans;
+         return spans.stream().map(KeptSpan::span).toList();
+      }
+
+      /**
+       * The spans of one resource, given its {@code service.name} whatever the order
+       * of its fields.
+       */
+      void resourceSpans() throws IOException {
+         int first = spans.size();
+         Map<String, String> resource = new LinkedHashMap<>();
+         fields(field -> {
+            if ("resource".equals(field)) {
+               fields(attributes -> elementsIf(attributes, "attributes", () -> attribute(resource)));
+               return true;
+            }
+            return elementsIf(field, "scopeSpans", () -> fields(scope -> elementsIf(scope, "spans", this::span)));
+         });
+         KeptSpan.serve(spans.subList(first, spans.size()), resource);
       }
 
       /**
@@ -123,7 +139,7 @@ public final class OtlpJsonTraces {
             }
             return elementsIf(field, "attributes", () -> attribute(texts));
          });
-         spans.add(new Span(kind[0], new SpanAttributes(texts)));
+         spans.add(new KeptSpan(kind[0], texts));
       }
 
       private SpanKind kind() throws IOException {

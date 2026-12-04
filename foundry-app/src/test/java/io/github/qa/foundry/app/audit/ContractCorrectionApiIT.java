@@ -1,7 +1,6 @@
 package io.github.qa.foundry.app.audit;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,14 +19,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
  * The correction of an audited contract through the HTTP resources (E1.9,
- * E1.15, E2.4): the use cases, the YAML editor that patches the original text,
- * a real Microcks in a container ({@link AuditSources}) and GitHub simulated by
+ * E1.15, E2.4), audit-team's repository being the primary source of Order API
+ * 1.3: the use cases, the YAML editor that patches the original text, a real
+ * Microcks in a container ({@link AuditSources}) and GitHub simulated by
  * Microcks ({@link GitHubSimulation}), whose JS dispatchers take the one file
  * {@code openapi.yaml} only with its six responses {@code 400} added, on the
  * branch {@code main} it was read from: a 201 proves what Foundry sent, and the
@@ -42,51 +41,24 @@ import org.junit.jupiter.api.Test;
 class ContractCorrectionApiIT {
    private static final String TEAM_SPACE = "Foundry-Team-Space";
 
-   // AC-01 — the misspelt reference is replaced on its one line, and AC-02 —
-   // the error response is added as new lines, nothing else removed
+   // E2.4: the repository is audit-team's primary source (it designates none),
+   // so the Microcks copy of Order API is its secondary: compared, never
+   // corrected, its preview and its pull request refused before GitHub is asked
+   // (the correction of a Microcks primary: FlowBindingApiIT)
    @Test
-   void AC01_AC02_theMicrocksContractIsPatchedOnTheLinesOfItsFindingsOnly() {
-      String contract = key(audit(), "microcks");
-
-      JsonPath preview = given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(200)
-            .body("source", equalTo("microcks")).body("path", equalTo("Order API-1.3.yaml"))
-            .body("removedLines", equalTo(1)).body("addedLines", equalTo(3))
-            .body("corrections.citation",
-                  contains("audit.references v1", "audit.error-responses v1", "audit.examples v1", "audit.naming v1"))
-            .body("corrections.outcome", contains("corrected", "corrected", "rule-not-corrected", "rule-not-corrected"))
-            .body("corrections[0].correction", equalTo("#/components/schemas/Address"))
-            .body("corrections[1].correction", equalTo("400")).body("corrected", equalTo(2))
-            .body("deliverable", equalTo(false)).extract().jsonPath();
-
-      List<Map<String, String>> changed = preview.getList("diff.findAll { it.kind != 'UNCHANGED' }");
-      assertEquals(List.of(line("REMOVED", "                  $ref: '#/components/schemas/Adress'"),
-            line("ADDED", "                  $ref: '#/components/schemas/Address'"), line("ADDED", "        \"400\":"),
-            line("ADDED", "          description: Bad request")), changed);
-      List<Map<String, String>> diff = preview.getList("diff");
-      assertEquals("                    status: PLACED",
-            diff.get(diff.indexOf(line("ADDED", "        \"400\":")) - 1).get("text"),
-            "the response is added after the last line of the operation's responses");
-
-      assertEquals(List.of("diff.classifier v1", "risky", "1.3", "1.4"),
-            List.of(preview.getString("compatibility.algorithm"), preview.getString("compatibility.compatibility"),
-                  preview.getString("compatibility.currentVersion"),
-                  preview.getString("compatibility.suggestedVersion")),
-            "E1.14: the shipping address now resolves to a shape its consumers never saw, and a 400 is new");
-      assertEquals(List.of("shippingAddress unresolved removed risky", "400 response added risky"),
-            preview.getList("compatibility.changes.collect { (it.location ? it.location.last() : it.part) + ' ' + "
-                  + "it.kind + ' ' + it.sign + ' ' + it.verdict }"));
-   }
-
-   // E2.4: a contract read in Microcks is never written, its pull request
-   // refused before GitHub is asked
-   @Test
-   void theMicrocksContractHasNoPullRequestAndNothingReachesGitHub() {
+   void theMicrocksCopyIsASecondarySourceAndIsNeverCorrected() {
       String contract = key(audit(), "microcks");
       long callsBefore = GitHubSimulation.settledCalls();
 
+      given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(409)
+            .body("reason", equalTo("ContractIsSecondarySource"))
+            .body("message", equalTo("microcks:Order API-1.3.yaml is a secondary source: Foundry compares it with "
+                  + "its primary source git:openapi.yaml and never changes it"));
       given().header("Accept-Language", "fr").queryParam("contract", contract)
             .post("/api/audits/correction/pull-request").then().statusCode(409)
-            .body("reason", equalTo("ContractNotInRepository"));
+            .body("reason", equalTo("ContractIsSecondarySource"))
+            .body("message", equalTo("microcks:Order API-1.3.yaml est une source secondaire : Foundry la compare à "
+                  + "sa source primaire git:openapi.yaml et ne la modifie jamais"));
 
       assertEquals(callsBefore, GitHubSimulation.settledCalls(), "no call reaches GitHub");
    }
@@ -221,9 +193,5 @@ class ContractCorrectionApiIT {
 
    private static String key(JsonPath overview, String source) {
       return overview.getString("contracts.find { it.apiName == 'Order API' && it.source == '" + source + "' }.key");
-   }
-
-   private static Map<String, String> line(String kind, String text) {
-      return Map.of("kind", kind, "text", text);
    }
 }

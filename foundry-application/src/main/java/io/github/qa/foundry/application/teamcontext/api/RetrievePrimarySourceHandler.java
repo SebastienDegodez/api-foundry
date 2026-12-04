@@ -15,6 +15,6 @@ public final class RetrievePrimarySourceHandler {
    }
 
    public PrimarySource handle(RetrievePrimarySource query) {
-      return PrimarySource.GIT;
+      return sources.primarySource(query.teamSpaceId());
    }
 }

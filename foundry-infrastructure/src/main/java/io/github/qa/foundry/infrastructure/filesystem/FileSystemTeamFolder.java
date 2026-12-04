@@ -141,9 +141,21 @@ public final class FileSystemTeamFolder
       return enabled.isBoolean() && !enabled.booleanValue() ? ReceptionSwitch.OFF : ReceptionSwitch.ON;
    }
 
+   /**
+    * The primary source it designates for the contracts both Microcks and its
+    * repository hold (E2.4): {@code sources: {primary: microcks}} in its
+    * {@code config.yaml} designates Microcks; anything else, or nothing, the
+    * repository.
+    */
    @Override
    public PrimarySource primarySource(TeamSpaceId teamSpaceId) {
-      return PrimarySource.GIT;
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return PrimarySource.GIT;
+      }
+      JsonNode primary = Optional.ofNullable(read(file)).map(configuration -> configuration.path("sources"))
+            .orElse(MissingNode.getInstance()).path("primary");
+      return primary.isTextual() ? PrimarySource.designated(primary.asText()) : PrimarySource.GIT;
    }
 
    private static List<String> texts(JsonNode names) {

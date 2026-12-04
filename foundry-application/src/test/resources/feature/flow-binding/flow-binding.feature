@@ -4,7 +4,7 @@ Feature: Rattacher chaque flux à son contrat
   Inès, propriétaire du contrat Order API, voit chaque flux observé rattaché au bon contrat, et la seule source primaire
   désignée comme modifiable, afin de comparer chaque flux au bon contrat sans que la source secondaire soit jamais
   modifiée (E2.4). Un flux, le trafic d'un service, se rattache par son service.name, sinon par le label
-  foundry.service-name de l'APIMetadata de l'API dans Microcks, sinon par une ligne de la section traffic de
+  foundry-service-name de l'APIMetadata de l'API dans Microcks, sinon par une ligne de la section traffic de
   .foundry/mappings.yaml (§14) ; jamais à l'API d'une autre équipe (§11 Isolation). La lecture du service.name dans un
   export OTLP, la lecture des labels contre un Microcks en conteneur et la lecture de mappings.yaml sont prouvées par les
   tests de foundry-infrastructure et de foundry-app.
@@ -26,7 +26,7 @@ Feature: Rattacher chaque flux à son contrat
 
   @AC-02 @happy-path
   Scenario: S3_Le label APIMetadata rattache orders-svc à Order API 1.3
-    Given le label « foundry.service-name=orders-svc » posé sur Order API 1.3 par son APIMetadata dans Microcks
+    Given le label « foundry-service-name=orders-svc » posé sur Order API 1.3 par son APIMetadata dans Microcks
     When le Collector de payments-team exporte 2 lectures « GET /orders/C-1042 » du service « orders-svc »
     Then le flux « orders-svc » est rattaché à Order API 1.3 par un label Microcks, avec 2 échanges
     And Order API 1.3 annonce les correspondances « service-name:order-api » et « microcks-label:orders-svc »
@@ -39,7 +39,7 @@ Feature: Rattacher chaque flux à son contrat
 
   @AC-02 @rules
   Scenario: S5_Le label Microcks passe avant la ligne de mappings.yaml
-    Given le label « foundry.service-name=orders-svc » posé sur Order API 1.3 par son APIMetadata dans Microcks
+    Given le label « foundry-service-name=orders-svc » posé sur Order API 1.3 par son APIMetadata dans Microcks
     And le fichier .foundry/mappings.yaml de payments-team qui rattache « orders-svc » à API Pastry 2.0
     When le Collector de payments-team exporte 2 lectures « GET /orders/C-1042 » du service « orders-svc »
     Then le flux « orders-svc » est rattaché à Order API 1.3 par un label Microcks, avec 2 échanges

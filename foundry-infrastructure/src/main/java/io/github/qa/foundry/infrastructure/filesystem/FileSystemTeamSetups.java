@@ -59,9 +59,11 @@ public final class FileSystemTeamSetups implements TeamSetups {
    private static final String REPOSITORIES = "repositories";
    private static final String MAPPINGS = """
          # Flow -> contract mapping without Microcks (PRD §14): a flow reaches its contract by its
-         # service.name, else by an entry of this section, such as
+         # service.name, else by the label foundry-service-name of its API in Microcks, else by an
+         # entry of this section, such as
          #   - service: order-service
-         #     contract: payments/order-api/openapi.yaml
+         #     api: Order API
+         #     version: "1.3"
          traffic: []
          """;
 

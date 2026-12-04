@@ -1,5 +1,8 @@
 package io.github.qa.foundry.app.traffic;
 
+import io.github.qa.foundry.application.design.query.BindTrafficFlows;
+import io.github.qa.foundry.application.design.query.BindTrafficFlowsHandler;
+import io.github.qa.foundry.application.design.query.TrafficFlowBindings;
 import io.github.qa.foundry.app.proposal.ProposalView;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.app.shared.Messages;
@@ -38,10 +41,10 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 /**
  * The traffic of the caller's team space (E2.1, E2.3, E2.7): its traffic
  * listener and the Collector configuration that reaches it (zones 3 and 4 of
- * the Sources screen, PRD §19), the exchanges it received, and the candidate
- * examples they give each API, opened as a proposal to review. Translates the
- * request into the use cases' inputs; the rules live in Traffic observation and
- * Test design.
+ * the Sources screen, PRD §19), the exchanges it received, each flow bound to
+ * its contract (E2.4), and the candidate examples they give each API, opened as
+ * a proposal to review. Translates the request into the use cases' inputs; the
+ * rules live in Traffic observation and Test design.
  */
 @Path("/api/traffic")
 @Produces(MediaType.APPLICATION_JSON)
@@ -51,6 +54,7 @@ public class TrafficResource {
    private final ListTrafficCandidatesHandler listTrafficCandidates;
    private final ProposeTrafficExamplesHandler proposeTrafficExamples;
    private final RetrieveProposalHandler retrieveProposal;
+   private final BindTrafficFlowsHandler bindTrafficFlows;
    private final CallerTeamSpace caller;
    private final String endpoint;
    @Context
@@ -59,12 +63,14 @@ public class TrafficResource {
    public TrafficResource(SummarizeTrafficReceptionHandler summarizeReception,
          ListObservedExchangesHandler listObservedExchanges, ListTrafficCandidatesHandler listTrafficCandidates,
          ProposeTrafficExamplesHandler proposeTrafficExamples, RetrieveProposalHandler retrieveProposal,
-         CallerTeamSpace caller, @ConfigProperty(name = "foundry.otlp.endpoint") String endpoint) {
+         BindTrafficFlowsHandler bindTrafficFlows, CallerTeamSpace caller,
+         @ConfigProperty(name = "foundry.otlp.endpoint") String endpoint) {
       this.summarizeReception = summarizeReception;
       this.listObservedExchanges = listObservedExchanges;
       this.listTrafficCandidates = listTrafficCandidates;
       this.proposeTrafficExamples = proposeTrafficExamples;
       this.retrieveProposal = retrieveProposal;
+      this.bindTrafficFlows = bindTrafficFlows;
       this.caller = caller;
       this.endpoint = endpoint;
    }
@@ -78,6 +84,16 @@ public class TrafficResource {
    @Path("/exchanges")
    public List<ObservedExchange> exchanges() {
       return listObservedExchanges.handle(new ListObservedExchanges(caller.teamSpaceId()));
+   }
+
+   /**
+    * Each flow of the team space bound to its contract, or listed unmatched
+    * (E2.4): zone 2 of the Sources screen, zone 5 of Contract vs traffic.
+    */
+   @GET
+   @Path("/bindings")
+   public TrafficFlowBindings bindings() {
+      return bindTrafficFlows.handle(new BindTrafficFlows(caller.teamSpaceId()));
    }
 
    @GET

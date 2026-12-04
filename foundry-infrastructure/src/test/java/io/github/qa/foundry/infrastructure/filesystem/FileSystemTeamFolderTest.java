@@ -18,6 +18,7 @@ import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -357,6 +358,27 @@ class FileSystemTeamFolderTest {
 
       assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(PAYMENTS));
       assertEquals(io.github.qa.foundry.domain.traffic.ReceptionSwitch.ON, folder().receptionOf(CLAIMS));
+   }
+
+   @Test
+   void sourcesPrimaryMicrocksDesignatesMicrocksAndAnythingElseTheRepository() throws IOException {
+      TeamSpaceId shop = new TeamSpaceId("shop-team");
+      write(PAYMENTS, "config.yaml", "sources:\n  primary: microcks\n");
+      write(CLAIMS, "config.yaml", "sources:\n  primary: gitlab\n");
+      write(shop, "config.yaml", "sources:\n  primary: [microcks]\n");
+
+      assertEquals(List.of(PrimarySource.MICROCKS, PrimarySource.GIT, PrimarySource.GIT, PrimarySource.GIT),
+            List.of(folder().primarySource(PAYMENTS), folder().primarySource(CLAIMS), folder().primarySource(shop),
+                  folder().primarySource(new TeamSpaceId("unknown-team"))));
+   }
+
+   @Test
+   void aConfigurationLinkedToAnotherTeamsFileDesignatesNoPrimarySource() throws IOException {
+      write(CLAIMS, "config.yaml", "sources:\n  primary: microcks\n");
+      Path foundry = Files.createDirectories(directory.resolve("payments-team/.foundry"));
+      Files.createSymbolicLink(foundry.resolve("config.yaml"), directory.resolve("claims-team/.foundry/config.yaml"));
+
+      assertEquals(PrimarySource.GIT, folder().primarySource(PAYMENTS));
    }
 
    private FileSystemTeamFolder folder() {

@@ -162,9 +162,9 @@ public class FlowBindingSteps {
             new RepositoryScope(Forge.GITHUB, repository.substring(0, repository.indexOf('/')) + "/*"));
    }
 
-   @Given("^le label « foundry\\.service-name=([^»]+) » posé sur (.+) (\\d+\\.\\d+) par son APIMetadata dans Microcks$")
+   @Given("^le label « foundry-service-name=([^»]+) » posé sur (.+) (\\d+\\.\\d+) par son APIMetadata dans Microcks$")
    public void aLabel(String service, String name, String version) {
-      sources.label(ApiIdentity.of(name, version), "foundry.service-name=" + service.strip());
+      sources.label(ApiIdentity.of(name, version), "foundry-service-name=" + service.strip());
    }
 
    @Given("^le fichier \\.foundry/mappings\\.yaml de payments-team qui rattache « ([^»]+) » à (.+) (\\d+\\.\\d+)$")
@@ -279,7 +279,7 @@ public class FlowBindingSteps {
       Map<String, String> roles = new HashMap<>();
       listAudits.handle(new ListContractAudits(PAYMENTS_TEAM)).contracts()
             .forEach(summary -> roles.put(summary.key(), summary.role()));
-      assertEquals(Map.of(secondary.strip(), "secondary", primary.strip(), "primary"), roles);
+      assertEquals(List.of("secondary", "primary"), List.of(roles.get(secondary.strip()), roles.get(primary.strip())));
    }
 
    @Then("^(.+) (\\d+\\.\\d+) a pour source primaire « ([^»]+) » et pour source secondaire « ([^»]+) », qui en diffère sur (\\d+) opérations?$")

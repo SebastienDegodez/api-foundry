@@ -5,7 +5,6 @@ import com.google.protobuf.WireFormat;
 import io.github.qa.foundry.application.traffic.port.TracesNotReadable;
 import io.github.qa.foundry.application.traffic.port.TracesTooLarge;
 import io.github.qa.foundry.domain.traffic.Span;
-import io.github.qa.foundry.domain.traffic.SpanAttributes;
 import io.github.qa.foundry.domain.traffic.SpanKind;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,18 +21,20 @@ import java.util.StringJoiner;
  * field numbers are those of its {@code .proto} files. Anti-Corruption Layer:
  * each span leaves as its kind and its attributes written as text; an array of
  * scalars is joined with {@code ", "} (the HTTP header attributes), any other
- * nested value and the protocol's own identifiers are left out. Walks the
- * stream as it comes, field by field, never holding the export, a span nor an
- * attribute as protocol objects, and skips what it leaves out without reading
- * it: what it keeps is what it answers, about 45 bytes a span and 115 an
- * attribute or array element beyond their text. Their number is bounded by the
- * bytes read (§11 Innocuité): at most {@value #LEAST} plus one span per
- * {@value #BYTES_PER_SPAN} bytes and one attribute or array element per
- * {@value #BYTES_PER_ATTRIBUTE} bytes, which any real export stays well within
- * (a Collector's batch of 8 192 spans of 15 attributes among them), so that an
- * export of tiny attributes weighs at most about six times its bytes; beyond,
- * {@link TracesTooLarge}. Refuses a payload that is not such an export with
- * {@link TracesNotReadable}. The caller bounds the stream.
+ * nested value and the protocol's own identifiers are left out. The
+ * {@code service.name} of a resource is given to each of its spans that does
+ * not carry its own (E2.4); the resource's other attributes are counted and
+ * left out. Walks the stream as it comes, field by field, never holding the
+ * export, a span nor an attribute as protocol objects, and skips what it leaves
+ * out without reading it: what it keeps is what it answers, about 45 bytes a
+ * span and 115 an attribute or array element beyond their text. Their number is
+ * bounded by the bytes read (§11 Innocuité): at most {@value #LEAST} plus one
+ * span per {@value #BYTES_PER_SPAN} bytes and one attribute or array element
+ * per {@value #BYTES_PER_ATTRIBUTE} bytes, which any real export stays well
+ * within (a Collector's batch of 8 192 spans of 15 attributes among them), so
+ * that an export of tiny attributes weighs at most about six times its bytes;
+ * beyond, {@link TracesTooLarge}. Refuses a payload that is not such an export
+ * with {@link TracesNotReadable}. The caller bounds the stream.
  */
 public final class OtlpProtobufTraces {
    static final int LEAST = 4_096;
@@ -41,6 +42,8 @@ public final class OtlpProtobufTraces {
    static final int BYTES_PER_ATTRIBUTE = 24;
    private static final String JOINED = ", ";
    private static final int RESOURCE_SPANS = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int RESOURCE = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int RESOURCE_ATTRIBUTE = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int SCOPE_SPANS = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int SPAN = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int KIND = tag(6, WireFormat.WIRETYPE_VARINT);
@@ -58,7 +61,7 @@ public final class OtlpProtobufTraces {
    public List<Span> spans(InputStream payload) {
       try {
          Read read = new Read(CodedInputStream.newInstance(payload));
-         read.fields(RESOURCE_SPANS, () -> read.fields(SCOPE_SPANS, () -> read.fields(SPAN, read::span)));
+         read.fields(RESOURCE_SPANS, read::resourceSpans);
          return read.spans();
       } catch (IOException notAnExport) {
          throw new TracesNotReadable(notAnExport);
@@ -75,7 +78,7 @@ public final class OtlpProtobufTraces {
     */
    private static final class Read {
       private final CodedInputStream input;
-      private final List<Span> spans = new ArrayList<>();
+      private final List<KeptSpan> spans = new ArrayList<>();
       private long attributes;
 
       Read(CodedInputStream input) {
@@ -83,7 +86,28 @@ public final class OtlpProtobufTraces {
       }
 
       List<Span> spans() {
-         return spans;
+         return spans.stream().map(KeptSpan::span).toList();
+      }
+
+      /**
+       * The spans of one resource, given its {@code service.name} whatever the order
+       * of its fields.
+       */
+      void resourceSpans() throws IOException {
+         int first = spans.size();
+         Map<String, String> resource = new LinkedHashMap<>();
+         for (int read = next(); read != 0; read = next()) {
+            if (read == RESOURCE) {
+               nested(() -> fields(RESOURCE_ATTRIBUTE, () -> attribute(resource)));
+               continue;
+            }
+            if (read == SCOPE_SPANS) {
+               nested(() -> fields(SPAN, this::span));
+               continue;
+            }
+            input.skipField(read);
+         }
+         KeptSpan.serve(spans.subList(first, spans.size()), resource);
       }
 
       void fields(int tag, Fields nested) throws IOException {
@@ -113,7 +137,7 @@ public final class OtlpProtobufTraces {
             }
             input.skipField(read);
          }
-         spans.add(new Span(kind(kind), new SpanAttributes(texts)));
+         spans.add(new KeptSpan(kind(kind), texts));
       }
 
       private void attribute(Map<String, String> texts) throws IOException {

@@ -2,11 +2,8 @@ package io.github.qa.foundry.app.audit;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static io.github.qa.foundry.app.review.ReviewScreen.screenshot;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.BrowserContext;
-import com.microsoft.playwright.Download;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
@@ -20,20 +17,18 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
-import java.io.IOException;
 import java.net.URL;
-import java.nio.file.Files;
 import org.junit.jupiter.api.Test;
 
 /**
  * The correction of an audited contract in a browser (E1.9, E1.15, E2.4; PRD
  * §19, Audit des contrats, zone 4, and Prévisualisation avant PR, zones 1 to
- * 4): Inès asks for the fixed version of Order API 1.3, reads the diff of the
- * lines of its findings only and why each changed, downloads the contract read
- * in Microcks, and opens the pull request of the one read in her team's
- * repository, on GitHub simulated by Microcks ({@link GitHubSimulation}). The
- * screenshots land in {@code target/screenshots}. Needs Docker
- * (Testcontainers).
+ * 4): Inès opens the pull request of Order API 1.3 read in her team's
+ * repository, its primary source, on GitHub simulated by Microcks
+ * ({@link GitHubSimulation}), and is offered no correction of its Microcks
+ * copy, the secondary (the preview of a Microcks primary:
+ * {@link MicrocksPrimaryCorrectionJourneyIT}). The screenshots land in
+ * {@code target/screenshots}. Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = AuditSources.class, restrictToAnnotatedClass = true)
@@ -47,65 +42,22 @@ class ContractCorrectionJourneyIT {
    @TestHTTPResource("/")
    URL index;
 
-   // AC-01 — the misspelt reference changes on its one line, AC-02 — the error
-   // response is added; a contract read in Microcks is downloaded, never written
+   // E2.4: audit-team designates no primary source, so its repository is the
+   // primary of Order API and the Microcks copy its secondary: the fix card
+   // offers no correction of it and says why
    @Test
-   void AC01_AC02_inesPreviewsTheFixOfTheMicrocksContractAndDownloadsIt() throws IOException {
+   void theMicrocksCopyIsASecondarySourceAndOffersNoCorrection() {
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = auditScreen(ines, "en");
          runAudit(page, "Run audit");
+         assertThat(contract(page, "Order API 1.3", "Microcks · secondary")).hasCount(1);
 
          Locator fix = page.locator("#fix");
-         assertThat(fix.locator("h3")).hasText("Fix it");
-         assertThat(fix.locator(".detail").first()).hasText("Keeps the structure, fixes 2 of 4 findings");
-         assertThat(fix.getByRole(AriaRole.RADIO, new Locator.GetByRoleOptions().setName("Recreate the contract")))
+         assertThat(fix.locator(".hint")).hasText("microcks:Order API-1.3.yaml is a secondary source: Foundry "
+               + "compares it with its primary source git:openapi.yaml and never changes it");
+         assertThat(fix.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Preview diff and open PR")))
                .isDisabled();
-         screenshot(page, "audit-fix");
-
-         preview(page, "Preview diff and open PR");
-         assertThat(page.locator("#correction-heading")).hasText("Review the changes before the pull request");
-         assertThat(page.locator("#correction-diff .removed"))
-               .hasText(new String[]{"-                   $ref: '#/components/schemas/Adress'"});
-         assertThat(page.locator("#correction-diff .added"))
-               .hasText(new String[]{"+                   $ref: '#/components/schemas/Address'", "+         \"400\":",
-                     "+           description: Bad request"});
-         assertThat(page.locator("#correction-reasons .outcome"))
-               .hasText(new String[]{"✓ now #/components/schemas/Address", "✓ response 400 added",
-                     "! not fixed: Foundry never fixes this rule automatically",
-                     "! not fixed: Foundry never fixes this rule automatically"});
-         assertThat(page.locator("#correction-not-deliverable")).containsText("This contract was read in Microcks");
-         assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Open PR on GitHub")))
-               .hasCount(0);
-         // download only: no checks before opening a pull request that cannot open
-         assertThat(page.locator("#correction-checks")).hasCount(0);
-         // E1.14: the shipping address now resolves to a shape its consumers never
-         // saw: a warning to check them, with the next minor version
-         assertThat(page.locator("#compatibility-alert")).hasAttribute("role", "status");
-         assertThat(page.locator("#compatibility-alert"))
-               .containsText("! Risky for clients · version 1.3 → 1.4 suggested");
-         assertThat(page.locator("#compatibility-changes li .message").first()).hasText(
-               "shippingAddress now resolved (#/components/schemas/Adress named nothing): check its consumers");
-         assertThat(page.locator("#correction-title"))
-               .hasValue("foundry: fix the audit findings of Order API-1.3.yaml");
-         screenshot(page, "audit-correction-preview");
-
-         // PRD §19, Détail d'un écart, zones 1 and 2: the field-level differences,
-         // one block per operation with the chip of its worst verdict
-         page.locator("#differences-link").click();
-         Locator differences = page.locator("#differences article");
-         assertThat(differences.locator(".verdict-chip").first()).hasText("! Risky for clients");
-         Locator row = differences.locator("tbody tr")
-               .filter(new Locator.FilterOptions().setHasText("shippingAddress"));
-         assertThat(row.locator(".contract")).hasText("points to #/components/schemas/Adress, which names nothing");
-         assertThat(row.locator(".proposed")).hasText("resolved");
-         assertThat(row.locator(".impact")).hasText("! Risky for clients");
-         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Back to the changes")).click();
-
-         Download download = page.waitForDownload(() -> page
-               .getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Download fixed contract")).click());
-         assertEquals("Order API-1.3.yaml", download.suggestedFilename());
-         String fixed = Files.readString(download.path());
-         assertTrue(fixed.contains("$ref: '#/components/schemas/Address'"), fixed);
+         screenshot(page, "audit-correction-secondary");
       }
    }
 
@@ -142,21 +94,6 @@ class ContractCorrectionJourneyIT {
          // the pull request opened is linked right under the actions, not at the bottom
          assertThat(page.locator("#correction > .opened a")).hasText("https://github.com/payments/order-api/pull/44");
          screenshot(page, "audit-correction-pull-request");
-      }
-   }
-
-   // E1.21: the preview in French
-   @Test
-   void theCorrectionPreviewSpeaksFrench() {
-      try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
-         Page page = auditScreen(ines, "fr");
-         runAudit(page, "Lancer l'audit");
-         assertThat(page.locator("#fix .detail").first()).hasText("Garde la structure, corrige 2 constats sur 4");
-
-         preview(page, "Prévisualiser le diff et ouvrir la PR");
-         assertThat(page.locator("#correction-heading")).hasText("Relire les changements avant la pull request");
-         assertThat(page.locator("#correction-not-deliverable")).containsText("Ce contrat a été lu dans Microcks");
-         screenshot(page, "audit-correction-preview-fr");
       }
    }
 

@@ -33,7 +33,7 @@ Context: Traffic observation. Trigger: `KeepQueuedTraces` and `ImportHarFile`, a
 Rules:
 
 - The service of a span is the `service.name` attribute of its resource (`ResourceSpans.resource`), as OpenTelemetry SDKs set it; a span that carries its own `service.name` keeps it. The resource's other attributes are skipped, each counted against the bounds of the export like a span's attribute.
-- The host is the span's `server.address` (HTTP semantic conventions); a HAR call's host is its URL's.
+- The host is the span's `server.address` (HTTP semantic conventions). A HAR call names no service: it belongs to no flow.
 - Untrusted text (§11 Données): a `service.name` blank or longer than 255 characters, and a host blank or longer than 253, read as absent, never cut; their characters count in the traffic a team space keeps like the other fields.
 - An exchange without a service is unnamed: Test design matches it by its path as before.
 
@@ -52,7 +52,7 @@ Context: Test design. Trigger: the person opens the Sources screen (zone 2) or t
 Rules (E2.4, §14), in this order, the first that names exactly one API binding the flow:
 
 1. `service-name`: the service name is the API's name. Both are compared as written in lower case, every run of characters other than letters and digits read as one `-`: `api-pastry` names API Pastry, and so do `API_Pastry` and `api pastry`.
-2. `microcks-label`: the API's Microcks labels (the `metadata.labels` its APIMetadata sets, read through the API's service) hold `foundry.service-name` with the service name (`foundry.service-name: orders-svc` names Order API 1.3), compared the same way.
+2. `microcks-label`: the API's Microcks labels (the `metadata.labels` its APIMetadata sets, read through the API's service) hold `foundry-service-name` with the service name (`foundry-service-name: orders-svc` names Order API 1.3), compared the same way. The key has no dot: Microcks keeps labels as MongoDB map keys and refuses an APIMetadata whose label key holds one, so `foundry.service-name` could never be set.
 3. `team-mapping`: an entry of the section `traffic` of the team space's `.foundry/mappings.yaml` names the service and the API by its name and version:
 
    ```yaml
@@ -65,7 +65,7 @@ Rules (E2.4, §14), in this order, the first that names exactly one API binding 
 - A rule that names two APIs or more binds nothing (two versions of API Pastry for `api-pastry`): the next rule decides, and a label or a mapping line names the version. A flow no rule binds is unmatched.
 - §11 Isolation, API ownership: a flow is bound only to a contract its team space owns, or to a common one. Another team's API is never a correspondence: its name, its labels and a mapping line naming it bind nothing, and the flow is listed unmatched.
 - The APIs are those `ListTeamContracts` reads (Microcks and the team's repository); an API in both is one API. A source that did not answer is listed in `Unreached`: a flow its labels would bind is unmatched until it answers.
-- Each API lists its correspondences: its name as a service name, then its `foundry.service-name` label, then each mapping line naming it, so the Sources screen shows them even before any traffic; and the flows bound to it, with the rule that bound them and their exchanges.
+- Each API lists its correspondences: its name as a service name, then its `foundry-service-name` label, then each mapping line naming it, so the Sources screen shows them even before any traffic; and the flows bound to it, with the rule that bound them and their exchanges.
 - Unmatched flows are listed by service, in the order they first appeared, the host of their first exchange beside; at most 100, the others counted in `Unlisted`. An unnamed exchange (no `service.name`) is no flow: it is matched by its path, never listed.
 - Observed values are compared after this lower-casing, as text; no pattern of a contract and no expression of the team is ever run on them. A `.foundry/mappings.yaml` that cannot be read, is larger than 1 MiB, or whose real path leaves the team space's folder reads as no mapping, logged; an entry without service, API or version is skipped. A label or a mapping value longer than 255 characters names nothing. One exchange never fails the list of a team space.
 - The candidates of an API ([Traffic reception](../traffic-reception/README.md) § List the candidates of each API) take the exchanges of the flows bound to it; a flow bound to another API gives it no candidate. An unmatched flow and an unnamed exchange are matched by their path against every contract, as before the binding existed (E2.3), so that a team that declared no correspondence yet loses no candidate (PO default); the unmatched list tells it which flows to bind.
@@ -97,12 +97,12 @@ Context: Contract governance. Trigger: the person opens the Sources screen (zone
 | Reads | Query | `ListTeamContracts` (Test design), `RetrievePrimarySource` (Team context) | as above |
 | Reads | Gateway | `ContractOutlines` | the API of each text |
 | Reads | Query | `ClassifyCompatibility` | the primary's text as current, the secondary's as proposed |
-| Outcome | Read Model | `ContractSourceList` | `Apis: list of ContractSourcesView` (`ApiName`, `ApiVersion`, `Primary: SourceView (Source, Artifact)`, `Secondary: optional SourceView`, `Comparison: in-sync \| differs \| not-compared`, `Operations: count`), `Unreached: list of text` |
+| Outcome | Read Model | `ContractSourceList` | `Apis: list of ContractSourcesView` (`ApiName`, `ApiVersion`, `Primary: SourceView (Source, Artifact, Key)`, `Secondary: optional SourceView`, `Comparison: in-sync \| differs \| not-compared`, `Operations: count`), `Unreached: list of text` |
 
 Rules:
 
 - One row per API name the team space owns or shares (API ownership: another team's API is not listed, §11 Isolation), its version that of its primary copy.
-- The secondary is compared with the primary by `diff.classifier v1` ([Contract compatibility](../contract-compatibility/README.md)): `in-sync` when their shapes are the same, `differs` with the number of operations one of its changes names otherwise, `not-compared` when either text cannot be classified (too large, unreadable). Reported only: nothing is written anywhere, the secondary is never changed (E2.4).
+- The secondary is compared with the primary by `diff.classifier v1` ([Contract compatibility](../contract-compatibility/README.md)): `in-sync` when their shapes are the same, `differs` with the number of operations one of its changes names otherwise, `not-compared` when either text cannot be classified (too large, unreadable) and for an API without secondary. Reported only: nothing is written anywhere, the secondary is never changed (E2.4).
 - A contract Foundry cannot outline is left out, as in the audit.
 
 Observed: `ContractSourceList` (`GET /api/contracts/sources`): Order API 1.3, primary Microcks `Order API-1.3.yaml`, secondary git `openapi.yaml`, `differs` on 1 operation.
@@ -129,7 +129,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 
 Read Model: `TrafficFlowBindings.Unmatched` and `.Unlisted`, as above.
 
-Rules: each row shows the service name and the host of the flow, and the action « Add mapping »: it writes, for the API the person picks among her own and the common ones, the entry to add to the section `traffic` of `.foundry/mappings.yaml` (or the label `foundry.service-name` to set on the API's APIMetadata in Microcks); Foundry never writes the team folder nor Microcks itself (E5.3, principle 5). The next list binds the flow once the entry is merged.
+Rules: each row shows the service name and the host of the flow, and the action « Add mapping »: it writes, for the API the person picks among her own and the common ones, the entry to add to the section `traffic` of `.foundry/mappings.yaml` (or the label `foundry-service-name` to set on the API's APIMetadata in Microcks); Foundry never writes the team folder nor Microcks itself (E5.3, principle 5). The next list binds the flow once the entry is merged.
 
 ## Traceability
 

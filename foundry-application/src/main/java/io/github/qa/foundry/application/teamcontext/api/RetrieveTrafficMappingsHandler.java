@@ -1,7 +1,6 @@
 package io.github.qa.foundry.application.teamcontext.api;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamTrafficMappings;
-import java.util.List;
 
 /**
  * Handles {@link RetrieveTrafficMappings} from the team space's own
@@ -15,6 +14,9 @@ public final class RetrieveTrafficMappingsHandler {
    }
 
    public MappedFlows handle(RetrieveTrafficMappings query) {
-      return new MappedFlows(List.of());
+      return new MappedFlows(teamMappings.traffic(query.teamSpaceId()).values().stream()
+            .map(mapping -> new MappedFlows.MappedFlow(mapping.service(), mapping.api().name().value(),
+                  mapping.api().version().value()))
+            .toList());
    }
 }

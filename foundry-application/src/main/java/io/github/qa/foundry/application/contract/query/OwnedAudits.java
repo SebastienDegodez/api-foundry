@@ -7,11 +7,13 @@ import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFiles;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
+import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySource;
 import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ApiOwner;
+import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +32,8 @@ import java.util.stream.Collectors;
  * ({@code MicrocksUnavailable}). An audit of a contract read in the team's
  * declared repository is shown only while that repository's owner admits the
  * team: a repository an administrator has since bound to another team hides it,
- * and its findings answer {@link ContractAuditNotFound}.
+ * and its findings answer {@link ContractAuditNotFound}. The part of each
+ * source follows the primary source the team designates (E2.4).
  */
 public final class OwnedAudits {
    private final ContractAudits audits;
@@ -51,13 +54,9 @@ public final class OwnedAudits {
     * so.
     */
    public AuditOverview overview(TeamSpaceId teamSpaceId, List<String> unreached, List<String> unreadable) {
-      boolean repository = repositoryAdmits(teamSpaceId);
-      List<ContractAudited> kept = audits.of(teamSpaceId).stream()
-            .filter(audited -> audited.source() != SourceKind.GIT || repository).toList();
-      return owners().map(
-            owners -> AuditOverview.of(kept.stream().filter(audited -> shown(audited, teamSpaceId, owners)).toList(),
-                  unreached, unreadable, common(owners)))
-            .orElseGet(() -> AuditOverview.of(kept, unreached, unreadable, Set.of()));
+      Optional<Map<ApiIdentity, ApiOwner>> owners = owners();
+      return AuditOverview.of(shown(teamSpaceId, owners), unreached, unreadable,
+            owners.map(OwnedAudits::common).orElse(Set.of()), primarySource(teamSpaceId));
    }
 
    /**
@@ -83,7 +82,29 @@ public final class OwnedAudits {
     * of the primary copy, when it is the secondary.
     */
    public ContractAudited primary(TeamSpaceId teamSpaceId, String contract) {
-      return one(teamSpaceId, contract);
+      ContractAudited audited = one(teamSpaceId, contract);
+      List<ContractAudited> shown = shown(teamSpaceId, owners());
+      if (SourceRoles.of(shown, primarySource(teamSpaceId)).of(audited).equals(SourceRoles.SECONDARY)) {
+         throw new ContractIsSecondarySource(contract, SourceRoles.primaryKeyOf(audited, shown));
+      }
+      return audited;
+   }
+
+   /**
+    * The audits the team sees now: those of its declared repository while its
+    * owner admits the team, those of an API Microcks holds while its owner admits
+    * the team; all of them, as they were made, while Microcks does not answer.
+    */
+   private List<ContractAudited> shown(TeamSpaceId teamSpaceId, Optional<Map<ApiIdentity, ApiOwner>> owners) {
+      boolean repository = repositoryAdmits(teamSpaceId);
+      List<ContractAudited> kept = audits.of(teamSpaceId).stream()
+            .filter(audited -> audited.source() != SourceKind.GIT || repository).toList();
+      return owners.map(known -> kept.stream().filter(audited -> shown(audited, teamSpaceId, known)).toList())
+            .orElse(kept);
+   }
+
+   private PrimarySource primarySource(TeamSpaceId teamSpaceId) {
+      return primarySource.handle(new RetrievePrimarySource(teamSpaceId));
    }
 
    /**
