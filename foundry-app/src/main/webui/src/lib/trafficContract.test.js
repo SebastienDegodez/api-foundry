@@ -12,7 +12,8 @@ const labels = {
   'ui.trafficContract.body': '(body)',
   'ui.trafficContract.check.openapi-valid': 'OpenAPI valid',
   'ui.preview.outcome.passed': 'Passed',
-  'ui.trafficContract.unread.name': '{0} names that read as values, never written',
+  'ui.trafficContract.unread.name.one': '{0} name that reads as a value, never written',
+  'ui.trafficContract.unread.name.many': '{0} names that read as values, never written',
   'ui.preview.outcome.failed': 'Failed',
   'ui.correction.check.notApplicable': 'Not applicable',
   'ui.trafficContract.check.operation-keys': 'Operation keys match the contract'
@@ -86,6 +87,8 @@ describe('the contract consolidated from the traffic of a flow', () => {
   it('says what the inference did not read or write', () => {
     expect(unreadRows(label, { unread: [{ kind: 'name', count: 4 }] }))
       .toEqual([{ kind: 'name', text: '4 names that read as values, never written' }]);
+    expect(unreadRows(label, { unread: [{ kind: 'name', count: 1 }] }))
+      .toEqual([{ kind: 'name', text: '1 name that reads as a value, never written' }]);
     expect(unreadRows(label, null)).toEqual([]);
   });
 

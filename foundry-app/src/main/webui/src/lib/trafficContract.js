@@ -96,6 +96,6 @@ export function downloadable(preview) {
 export function unreadRows(label, contract) {
   return (contract?.unread ?? []).map(omission => ({
     kind: omission.kind,
-    text: label(`ui.trafficContract.unread.${omission.kind}`, omission.count)
+    text: label(`ui.trafficContract.unread.${omission.kind}.${omission.count === 1 ? 'one' : 'many'}`, omission.count)
   }));
 }
