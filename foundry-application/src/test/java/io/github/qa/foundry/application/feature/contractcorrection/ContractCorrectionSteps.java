@@ -100,6 +100,24 @@ public class ContractCorrectionSteps {
    private static final TeamSpaceId CLAIMS_TEAM = new TeamSpaceId("claims-team");
    private static final RepositoryName ORDER_REPOSITORY = new RepositoryName(Forge.GITHUB, "payments/order-api");
    private static final String FILE = "openapi.yaml";
+   /**
+    * A schema whose example tokens are the contract's own: a jwt.io sample and
+    * AWS's documentation key, a {@code password} property on its own line.
+    */
+   private static final String LOGIN = """
+
+             Login:
+               type: object
+               properties:
+                 password:
+                   type: string
+                 token:
+                   type: string
+                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+                 accessKey:
+                   type: string
+                   example: AKIAIOSFODNN7EXAMPLE
+         """;
    private static final ContractLocation LOCATION = ContractLocation.of(Forge.GITHUB, ORDER_REPOSITORY.value(), "main",
          FILE);
    private static final Reviewer INES = new Reviewer("ines");
@@ -153,6 +171,13 @@ public class ContractCorrectionSteps {
    @Given("Order API 1.3 dans « openapi.yaml » du dépôt payments\\/order-api de payments-team, avec son extension x-microcks-operation, ses quatre $ref vers common.yaml, la référence mal orthographiée et la création de commande sans réponse 4xx")
    public void theReferenceContract() {
       inTheRepository(CorrectedContracts.withBothDefects(), CorrectedContracts.outline(0, ADRESS, false));
+   }
+
+   @Given("Order API 1.3 dans « openapi.yaml » du dépôt payments\\/order-api de payments-team, avec la référence mal orthographiée, la création de commande sans réponse 4xx et un schéma Login dont la propriété « password » montre en exemple un jeton JWT et une clé AWS de documentation")
+   public void aContractWithExampleTokens() {
+      inTheRepository(CorrectedContracts.withBothDefects().stripTrailing() + LOGIN,
+            CorrectedContracts.outline(0, ADRESS, false));
+      sources.revise(original, CorrectedContracts.corrected().stripTrailing() + LOGIN);
    }
 
    @Given("Order API 1.3 importée dans Microcks, dont la référence « #\\/components\\/schemas\\/Parcel » ne ressemble à aucun schéma déclaré, avec un exemple absent et un nommage incohérent")

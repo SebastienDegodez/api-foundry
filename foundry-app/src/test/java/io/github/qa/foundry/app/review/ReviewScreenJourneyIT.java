@@ -49,7 +49,8 @@ class ReviewScreenJourneyIT {
          Page page = claires.newPage();
          page.navigate(index.toString());
          page.getByLabel("Language").selectOption("fr");
-         page.getByLabel("Contrat").setInputFiles(ReferenceDatasets.path(CONTRACT));
+         page.getByLabel("Contrat", new Page.GetByLabelOptions().setExact(true))
+               .setInputFiles(ReferenceDatasets.path(CONTRACT));
          page.getByLabel("Valeurs limites").check();
          screenshot(page, "generate");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Générer les exemples")).click();
@@ -75,7 +76,8 @@ class ReviewScreenJourneyIT {
       try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
          Page page = claires.newPage();
          page.navigate(index.toString());
-         page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(CONTRACT));
+         page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
+               .setInputFiles(ReferenceDatasets.path(CONTRACT));
          page.getByLabel("Boundary values").check();
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
 

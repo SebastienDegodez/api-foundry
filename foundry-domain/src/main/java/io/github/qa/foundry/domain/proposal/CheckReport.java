@@ -29,6 +29,19 @@ public final class CheckReport {
       return results.failed().asList();
    }
 
+   /**
+    * This report, its no-secret check having also read the whole text of the
+    * candidate's contract: for a contract Foundry wrote itself, all of whose text
+    * leaves. A contract a person wrote (one examples are designed from, one a
+    * correction changes) is never read whole: its own example tokens are not
+    * Foundry's to judge.
+    */
+   public CheckReport readingItsContract() {
+      List<CheckFinding> found = candidate.contract().map(ContentChecks::secretsIn).orElse(List.of());
+      return new CheckReport(candidate, new CheckResults(results.asList().stream()
+            .map(result -> result.check() == DeliveryCheck.NO_SECRET ? result.adding(found) : result).toList()));
+   }
+
    /** Whether no check failed: flags do not block a delivery. */
    public boolean deliverable() {
       return results.failed().isEmpty();

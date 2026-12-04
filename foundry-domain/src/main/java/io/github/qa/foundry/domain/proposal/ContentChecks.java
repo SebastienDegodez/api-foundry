@@ -39,6 +39,15 @@ final class ContentChecks {
       return Stream.concat(files, description).toList();
    }
 
+   /**
+    * The secrets of a contract Foundry wrote itself, whose whole text leaves (a
+    * contract consolidated from traffic): read as an examples file is, a key or
+    * token failing, a credential only flagged.
+    */
+   static List<CheckFinding> secretsIn(SourceContract contract) {
+      return secretsInExample(new ScannedText(contract.path(), contract.content())).toList();
+   }
+
    private static Stream<CheckFinding> secretsInExample(ScannedText text) {
       return kindsIn(text).map(kind -> kind.foundInExample(text));
    }

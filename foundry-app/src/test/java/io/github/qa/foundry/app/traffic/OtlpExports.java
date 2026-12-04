@@ -38,6 +38,7 @@ final class OtlpExports {
    static final String CLAIMS_TOKEN = "fdy_c1a1m5c1a1m5c1a1m5";
    static final String AUDIT_TOKEN = "fdy_aud1taud1taud1t0rder";
    static final String BINDING_TOKEN = "fdy_b1nd1ngb1nd1ngb1nd1ng";
+   static final String ORDERS_TOKEN = "fdy_0rd3r50rd3r50rd3r5";
    static final String PROTOBUF = "application/x-protobuf";
    private static final HttpClient CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
          .connectTimeout(Duration.ofSeconds(10)).build();
@@ -114,6 +115,39 @@ final class OtlpExports {
                .addScopeSpans(scope));
       });
       return request.build().toByteArray();
+   }
+
+   /**
+    * One HTTP server span with its query and request body when not blank, and its
+    * response body, all JSON.
+    */
+   record BodyCall(String method, String path, String query, String requestBody, int status, String responseBody) {
+   }
+
+   /**
+    * An export of one service's calls with their bodies (E2.2): its
+    * {@code service.name} on the resource, each body in
+    * {@code http.*.body.content} with its JSON content type.
+    */
+   static byte[] exportBodies(String service, List<BodyCall> calls) {
+      ScopeSpans.Builder scope = ScopeSpans.newBuilder();
+      calls.forEach(call -> {
+         List<KeyValue> attributes = new java.util.ArrayList<>(
+               attributes(new ServerCall(call.method(), call.path(), call.status(), call.responseBody())));
+         if (!call.query().isBlank()) {
+            attributes.add(text("url.query", call.query()));
+         }
+         if (!call.requestBody().isBlank()) {
+            attributes.add(text("http.request.body.content", call.requestBody()));
+            attributes.add(text("http.request.header.content-type", "application/json"));
+         }
+         scope.addSpans(Span.newBuilder().setName(call.method() + " " + call.path())
+               .setKind(Span.SpanKind.SPAN_KIND_SERVER).addAllAttributes(attributes));
+      });
+      return ExportTraceServiceRequest.newBuilder()
+            .addResourceSpans(ResourceSpans.newBuilder()
+                  .setResource(Resource.newBuilder().addAttributes(text("service.name", service))).addScopeSpans(scope))
+            .build().toByteArray();
    }
 
    private static List<KeyValue> attributes(ServerCall call) {

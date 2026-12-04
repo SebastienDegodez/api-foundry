@@ -20,6 +20,23 @@ refused with 422), and the `ui.*` labels of the message files as `/api/messages`
 | `v2-sources-har-refused` | The HAR with an unmasked `Authorization` header refused: the message names the header to mask, nothing was kept. |
 | `v2-sources-har-refused-fr` | The same refusal in French. |
 
+## Contract from traffic (Generate, zone 1), in the Microcks v2 shell
+
+The journey `ContractFromTrafficJourneyIT` drives the same screen in Foundry's own page
+(`generate-contract-from-traffic.png`, `generate-contract-from-traffic-fr.png`). The `v2-` screens replay the `/api/*`
+answers Foundry gave to `orders-team` in that journey's setting (`ContractFromTrafficSources`: a real OTLP export of
+`orders-svc`, its three path patterns confirmed), nothing in them edited. Each screen exists as `-light.png` and
+`-dark.png`.
+
+| Screen | Shows |
+| --- | --- |
+| `v2-generate-contract-from-traffic` | Zone 1 with the card « Contract from traffic » chosen (FROM OTLP traffic, no contract yet · GIVES a consolidated OpenAPI with named parameters · No AI needed), the flow `orders-svc` previewed: `POST /orders` 43 calls, `customer.id` *Required · 40/40*, `customer.email` *Optional · 37/40*, `quantity` *Type conflict, not decided: integer 38 · string 2*; `GET /orders/{orderId}` and `GET /orders/history`; the checks before delivery (`openapi-valid` *Passed*, those that read only APIExamples files *Not applicable*); the YAML document; *Download OpenAPI*. |
+| `v2-generate-contract-from-traffic-fr` | The same preview in French (*Facultatif · 37/40*, *Conflit de type, non tranché : integer 38 · string 2*). |
+
+| Mock-up → screen |
+| --- |
+| `docs/ui/Generate.png`, zone 1, card « Contract from traffic » → `v2-generate-contract-from-traffic-light.png` |
+
 ## EP-003: contract audit, in the Microcks v2 shell
 
 Recorded from `ContractAuditJourneyIT`, `ContractCorrectionJourneyIT`, `TeamAuditRulesJourneyIT` and

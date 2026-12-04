@@ -65,7 +65,8 @@ final class MicrocksPage {
     */
    static void reviewOneExample(Locator foundry) {
       foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate").setExact(true)).click();
-      foundry.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
+      foundry.getByLabel("Contract", new Locator.GetByLabelOptions().setExact(true))
+            .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate examples")).click();
       ReviewScreen.row(foundry.page(), "GET /pastry/{name}", "nominal")
             .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept").setExact(true)).click();
@@ -80,7 +81,8 @@ final class MicrocksPage {
    static Download approveAndDownload(Locator foundry) {
       Page page = foundry.page();
       foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate").setExact(true)).click();
-      foundry.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
+      foundry.getByLabel("Contract", new Locator.GetByLabelOptions().setExact(true))
+            .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Generate examples")).click();
       Locator accept = foundry.getByRole(AriaRole.BUTTON,
             new Locator.GetByRoleOptions().setName("Accept").setExact(true));

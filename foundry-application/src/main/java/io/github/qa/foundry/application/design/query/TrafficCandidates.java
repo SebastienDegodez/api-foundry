@@ -99,7 +99,11 @@ public final class TrafficCandidates {
    private record FlowCall(Optional<ApiIdentity> api, ObservedCall call) {
    }
 
-   private static ObservedCall call(ObservedExchange exchange) {
+   /**
+    * The exchange as Test design reads it: its target, its query, its bodies with
+    * the media type of their {@code content-type} header, JSON when none.
+    */
+   public static ObservedCall call(ObservedExchange exchange) {
       return new ObservedCall(
             new ObservedRequest(new CallTarget(exchange.method(), exchange.path()),
                   new ObservedInput(exchange.query().orElse(""),

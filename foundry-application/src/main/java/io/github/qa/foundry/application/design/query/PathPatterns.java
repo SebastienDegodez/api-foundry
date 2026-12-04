@@ -20,6 +20,8 @@ import io.github.qa.foundry.domain.design.PathPatternDecided;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import java.util.List;
+import java.util.function.Function;
+import io.github.qa.foundry.domain.design.DecidedPattern;
 
 /**
  * The path patterns of a team space (E2.8, E2.12): the paths of the exchanges
@@ -55,17 +57,35 @@ public final class PathPatterns {
    public PathPatternList of(TeamSpaceId teamSpaceId) {
       List<PathPatternDecided> decided = journal.decisions(teamSpaceId);
       TeamRestContracts.Read read = contracts.of(teamSpaceId);
-      PathNamingV1 naming = new PathNamingV1(ContractPathTemplates.of(read.restContracts()), dictionaries(teamSpaceId));
-      ObservedPaths paths = new ObservedPaths(observedExchanges.handle(new ListObservedExchanges(teamSpaceId)).stream()
-            .map(exchange -> new ObservedPath(exchange.path())).toList());
+      PathNamingV1 naming = naming(teamSpaceId, read);
       PathDecisions decisions = new PathDecisions(decided.stream().map(PathPatternDecided::decision).toList());
-      List<PathPatternGroup> groups = paths.grouped(naming, decisions);
+      List<PathPatternGroup> groups = paths(teamSpaceId).grouped(naming, decisions);
       return new PathPatternList(PathNamingV1.REFERENCE,
             groups.stream().limit(SHOWN)
                   .map(group -> new ObservedPathPattern(group.decided().pattern(), group.decided().status(),
                         group.calls(), group.observed(OBSERVED_SHOWN)))
                   .toList(),
             Math.max(0, groups.size() - SHOWN), read.unreached(), decided.reversed());
+   }
+
+   /**
+    * The pattern each path of the team space takes, as the Sources screen shows
+    * it: named by {@code path.naming v1}, then the decisions of its journal
+    * applied; each distinct path decided once.
+    */
+   public Function<ObservedPath, DecidedPattern> decided(TeamSpaceId teamSpaceId) {
+      PathDecisions decisions = new PathDecisions(
+            journal.decisions(teamSpaceId).stream().map(PathPatternDecided::decision).toList());
+      return paths(teamSpaceId).decided(naming(teamSpaceId, contracts.of(teamSpaceId)), decisions);
+   }
+
+   private PathNamingV1 naming(TeamSpaceId teamSpaceId, TeamRestContracts.Read read) {
+      return new PathNamingV1(ContractPathTemplates.of(read.restContracts()), dictionaries(teamSpaceId));
+   }
+
+   private ObservedPaths paths(TeamSpaceId teamSpaceId) {
+      return new ObservedPaths(observedExchanges.handle(new ListObservedExchanges(teamSpaceId)).stream()
+            .map(exchange -> new ObservedPath(exchange.path())).toList());
    }
 
    private NamingDictionaries dictionaries(TeamSpaceId teamSpaceId) {

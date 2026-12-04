@@ -34,7 +34,8 @@ class TechniquesJourneyIT {
    void boundaryValuesCiteTheirAlgorithmAndTheUncoveredFieldsAreListed() {
       Page page = context.newPage();
       page.navigate(index.toString());
-      page.getByLabel("Contract").setInputFiles(ReferenceDatasets.path(ReferenceDatasets.SHOP_CONTRACT));
+      page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
+            .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.SHOP_CONTRACT));
       page.getByLabel("Nominal").uncheck();
       page.getByLabel("Boundary values").check();
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
