@@ -37,6 +37,8 @@ import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 import io.github.qa.foundry.domain.shared.RepositoryName;
 import io.github.qa.foundry.domain.teamcontext.AllowedRepositories;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 /**
@@ -65,7 +67,10 @@ public final class FileSystemTeamFolder
 
    private static final YAMLFactory YAML_FILES = new YAMLFactory();
 
+   private static final Logger LOG = Logger.getLogger(FileSystemTeamFolder.class.getName());
+
    private final ObjectMapper yaml = new ObjectMapper(YAML_FILES);
+   private final Set<String> unknownSources = ConcurrentHashMap.newKeySet();
    private final Path directory;
 
    public FileSystemTeamFolder(Path directory) {
@@ -155,7 +160,31 @@ public final class FileSystemTeamFolder
       }
       JsonNode primary = Optional.ofNullable(read(file)).map(configuration -> configuration.path("sources"))
             .orElse(MissingNode.getInstance()).path("primary");
-      return primary.isTextual() ? PrimarySource.designated(primary.asText()) : PrimarySource.GIT;
+      return primary.isTextual() ? designated(teamSpaceId, primary.asText()) : PrimarySource.GIT;
+   }
+
+   /**
+    * The source that value names; the repository, with one warning per team space
+    * and value, for any other: the value is logged only as letters, digits,
+    * {@code .}, {@code _} and {@code -}, at most 40 of them.
+    */
+   private PrimarySource designated(TeamSpaceId teamSpaceId, String value) {
+      return PrimarySource.named(value).orElseGet(() -> {
+         if (unknownSources.add(teamSpaceId.value() + "\n" + value)) {
+            LOG.warning(() -> "The primary source of " + teamSpaceId.value() + " is unknown (" + sanitized(value)
+                  + "): the repository stays primary");
+         }
+         return PrimarySource.GIT;
+      });
+   }
+
+   private static String sanitized(String value) {
+      StringBuilder kept = new StringBuilder();
+      value.chars()
+            .filter(character -> character < 128
+                  && (Character.isLetterOrDigit(character) || character == '.' || character == '_' || character == '-'))
+            .limit(40).forEach(kept::appendCodePoint);
+      return kept.toString();
    }
 
    private static List<String> texts(JsonNode names) {

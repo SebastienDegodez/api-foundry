@@ -199,6 +199,20 @@ public class FlowBindingSteps {
       sources.shape(content, shape(List.of(CREATE_ORDER)));
    }
 
+   @Given("^le fichier \\.foundry/mappings\\.yaml de payments-team qui rattache chacun des services « svc-1 » à « svc-(\\d+) » à (.+) (\\d+\\.\\d+)$")
+   public void manyMappingLines(int last, String name, String version) {
+      IntStream.rangeClosed(1, last).forEach(index -> aMappingLine("svc-" + index, name, version));
+   }
+
+   @Given("^la copie « openapi\\.yaml » du dépôt passée à (.+) (\\d+\\.\\d+)$")
+   public void theRepositoryCopyMovesToAnotherVersion(String name, String version) {
+      String content = CorrectedContracts.withBothDefects() + "# " + name + " " + version + "\n";
+      ContractOutline outline = CorrectedContracts.outline(0, CorrectedContracts.ADRESS, false);
+      sources.commit(LOCATION, content, new ContractOutline(ApiIdentity.of(name.strip(), version), outline.body()));
+      sources.revise(content, CorrectedContracts.corrected());
+      sources.shape(content, shape(List.of(CREATE_ORDER, READ_ORDER)));
+   }
+
    @Given("^la configuration de payments-team qui désigne Microcks source primaire$")
    public void microcksIsDesignatedPrimary() {
       designations.put(PAYMENTS_TEAM, PrimarySource.MICROCKS);
@@ -288,6 +302,20 @@ public class FlowBindingSteps {
             sourcesOf(name, version));
    }
 
+   @Then("^(.+) (\\d+\\.\\d+) a pour seule source « ([^»]+) »$")
+   public void theApiHasOneSource(String name, String version, String primary) {
+      assertEquals(List.of(primary.strip(), "", ContractSourceList.NOT_COMPARED, 0), sourcesOf(name, version));
+   }
+
+   @Then("^l'audit montre « ([^»]+) » sans copie dans Microcks et « ([^»]+) » primaire$")
+   public void theAuditShowsARepositoryCopyAlone(String alone, String primary) {
+      Map<String, String> roles = new HashMap<>();
+      listAudits.handle(new ListContractAudits(PAYMENTS_TEAM)).contracts()
+            .forEach(summary -> roles.put(summary.key(), summary.role()));
+      assertEquals(List.of("no-microcks-copy", "primary"),
+            List.of(roles.get(alone.strip()), roles.get(primary.strip())));
+   }
+
    @Then("^(.+) (\\d+\\.\\d+) a pour source primaire « ([^»]+) » et pour source secondaire « ([^»]+) », identique$")
    public void theSecondaryIsInSync(String name, String version, String primary, String secondary) {
       assertEquals(List.of(primary.strip(), secondary.strip(), ContractSourceList.IN_SYNC, 0),
@@ -296,7 +324,8 @@ public class FlowBindingSteps {
 
    @Then("^le trafic non rattaché de payments-team liste « ([^»]+) » sur l'hôte « ([^»]+) », avec (\\d+) échanges$")
    public void theUnmatchedTrafficListsTheFlow(String service, String host, int exchanges) {
-      assertEquals(List.of(new UnmatchedFlowView(service.strip(), Optional.of(host.strip()), exchanges)),
+      assertEquals(
+            List.of(new UnmatchedFlowView(service.strip(), Optional.of(host.strip()), exchanges, Optional.empty())),
             bindings().unmatched());
    }
 
@@ -327,6 +356,21 @@ public class FlowBindingSteps {
       assertEquals(List.of(count, first.strip(), last.strip(), more),
             List.of(services.size(), services.isEmpty() ? "" : services.getFirst(),
                   services.isEmpty() ? "" : services.getLast(), bindings.unlisted()));
+   }
+
+   @Then("^le trafic non rattaché de payments-team dit que la ligne de « ([^»]+) » nomme (.+), une API inconnue$")
+   public void theUnmatchedFlowNamesAnUnknownApi(String service, String api) {
+      assertEquals(List.of(Optional.of(api.strip())), bindings().unmatched().stream()
+            .filter(flow -> flow.service().equals(service.strip())).map(UnmatchedFlowView::unknownApi).toList());
+   }
+
+   @Then("^(.+) (\\d+\\.\\d+) liste (\\d+) flux rattachés, de « ([^»]+) » à « ([^»]+) », et en compte (\\d+) de plus$")
+   public void theBoundFlowsAreBounded(String name, String version, int count, String first, String last, int more) {
+      ApiCorrespondenceView api = api(bindings(), name, version);
+      List<String> services = api.flows().stream().map(BoundFlowView::service).toList();
+      assertEquals(List.of(count, first.strip(), last.strip(), more),
+            List.of(services.size(), services.isEmpty() ? "" : services.getFirst(),
+                  services.isEmpty() ? "" : services.getLast(), api.unlisted()));
    }
 
    private TrafficFlowBindings bindings() {

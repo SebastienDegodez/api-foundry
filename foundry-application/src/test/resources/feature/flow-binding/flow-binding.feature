@@ -91,9 +91,41 @@ Feature: Rattacher chaque flux à son contrat
     When le Collector de payments-team exporte 1 lecture « GET /baskets/B-1 » du service « shop-api »
     And le Collector de payments-team exporte 1 lecture « GET /baskets/B-2 » du service « shop-svc »
     Then le trafic non rattaché de payments-team liste « shop-api » et « shop-svc »
+    And le trafic non rattaché de payments-team dit que la ligne de « shop-svc » nomme Shop API 1.0, une API inconnue
     And Shop API 1.0 n'est pas parmi les contrats que payments-team voit rattachés
 
   @bounds
   Scenario: S12_Au-delà de 100 flux non rattachés, les suivants sont seulement comptés
     When le Collector de payments-team exporte 1 lecture « GET /points/L-7 » de chacun des services « svc-1 » à « svc-102 »
     Then le trafic non rattaché de payments-team liste 100 flux, de « svc-1 » à « svc-100 », et en compte 2 de plus
+
+  @AC-03 @edge-case
+  Scenario: S13_Deux versions d'une API dans Microcks sont chacune listées avec sa source
+    Given API Pastry 1.0, avec « GET /pastry/{name} », importée dans Microcks sans dépôt
+    When Inès liste les sources des contrats de payments-team
+    Then API Pastry 1.0 a pour seule source « microcks:API Pastry-1.0.yaml »
+    And API Pastry 2.0 a pour seule source « microcks:API Pastry-2.0.yaml »
+
+  @AC-03 @edge-case
+  Scenario: S14_La copie du dépôt d'une autre version que celle de Microcks reste corrigeable
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And la copie « openapi.yaml » du dépôt passée à Order API 2.0
+    And la configuration de payments-team qui désigne Microcks source primaire
+    And l'audit des contrats de payments-team qu'Inès lance
+    Then la correction de « git:openapi.yaml » corrige la référence mal orthographiée
+    And l'audit montre « git:openapi.yaml » sans copie dans Microcks et « microcks:Order API-1.3.yaml » primaire
+    When Inès liste les sources des contrats de payments-team
+    Then Order API 2.0 a pour seule source « git:openapi.yaml »
+    And Order API 1.3 a pour seule source « microcks:Order API-1.3.yaml »
+
+  @AC-01 @rules
+  Scenario: S15_Les services qui s'écrivent autrement sous la même clé forment un seul flux
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » du service « API_Pastry »
+    And le Collector de payments-team exporte 1 lecture « GET /pastry/Eclair » du service « api-pastry »
+    Then le flux « API_Pastry » est rattaché à API Pastry 2.0 par son service.name, avec 3 échanges
+
+  @bounds
+  Scenario: S16_Au-delà de 100 flux rattachés à une API, les suivants sont seulement comptés
+    Given le fichier .foundry/mappings.yaml de payments-team qui rattache chacun des services « svc-1 » à « svc-102 » à Order API 1.3
+    When le Collector de payments-team exporte 1 lecture « GET /orders/C-1 » de chacun des services « svc-1 » à « svc-102 »
+    Then Order API 1.3 liste 100 flux rattachés, de « svc-1 » à « svc-100 », et en compte 2 de plus

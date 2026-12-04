@@ -64,7 +64,9 @@ class FlowBindingApiIT {
             .body("apis.apiName", not(hasItem("Shop API")))
             .body("unmatched.collect { it.service + ' ' + it.host + ' ' + it.exchanges }",
                   contains("basket-svc null 1", "loyalty-svc loyalty.preprod.local 2"))
-            .body("unlisted", equalTo(0)).body("unreached", empty()).extract().jsonPath();
+            .body("unmatched.find { it.service == 'basket-svc' }.unknownApi", equalTo("Shop API 1.0"))
+            .body("apis.find { it.apiName == 'Payment API' }.unlisted", equalTo(0)).body("unlisted", equalTo(0))
+            .body("unreached", empty()).extract().jsonPath();
       assertEquals(2, bindings.getList("unmatched").size(), "the unnamed exchange of a too long name is no flow");
    }
 

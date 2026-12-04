@@ -65,9 +65,9 @@ Rules (E2.4, §14), in this order, the first that names exactly one API binding 
 - A rule that names two APIs or more binds nothing (two versions of API Pastry for `api-pastry`): the next rule decides, and a label or a mapping line names the version. A flow no rule binds is unmatched.
 - §11 Isolation, API ownership: a flow is bound only to a contract its team space owns, or to a common one. Another team's API is never a correspondence: its name, its labels and a mapping line naming it bind nothing, and the flow is listed unmatched.
 - The APIs are those `ListTeamContracts` reads (Microcks and the team's repository); an API in both is one API. A source that did not answer is listed in `Unreached`: a flow its labels would bind is unmatched until it answers.
-- Each API lists its correspondences: its name as a service name, then its `foundry-service-name` label, then each mapping line naming it, so the Sources screen shows them even before any traffic; and the flows bound to it, with the rule that bound them and their exchanges.
-- Unmatched flows are listed by service, in the order they first appeared, the host of their first exchange beside; at most 100, the others counted in `Unlisted`. An unnamed exchange (no `service.name`) is no flow: it is matched by its path, never listed.
-- Observed values are compared after this lower-casing, as text; no pattern of a contract and no expression of the team is ever run on them. A `.foundry/mappings.yaml` that cannot be read, is larger than 1 MiB, or whose real path leaves the team space's folder reads as no mapping, logged; an entry without service, API or version is skipped. A label or a mapping value longer than 255 characters names nothing. One exchange never fails the list of a team space.
+- Each API lists its correspondences: its name as a service name, then its `foundry-service-name` label, then each mapping line naming it, so the Sources screen shows them even before any traffic; and the flows bound to it, with the rule that bound them and their exchanges, at most 100, the others counted in `Unlisted`. The table is indexed by rule and key: binding a flow is one lookup per rule, whatever the number of APIs.
+- Exchanges are grouped into flows by the key of their service (`Orders_Svc` and `orders-svc` are one flow, named as first observed). Unmatched flows are listed by service, in the order they first appeared, the host of their first exchange beside; at most 100, the others counted in `Unlisted`. An unnamed exchange (no `service.name`) is no flow: it is matched by its path, never listed.
+- Observed values are compared after this lower-casing, as text; no pattern of a contract and no expression of the team is ever run on them. A `.foundry/mappings.yaml` that cannot be read, is larger than 1 MiB, or whose real path leaves the team space's folder reads as no mapping, logged; an entry without service, API or version is skipped alone, the others still bind; a version is read as written (an unquoted `1.10` stays `1.10`). A mapping line naming an API the team may not bind to (another team's, or one Foundry does not know) binds nothing, and the unmatched flow says so: « mappings.yaml names Shop API 1.0: unknown API ». A label or a mapping value longer than 255 characters names nothing. One exchange never fails the list of a team space.
 - The candidates of an API ([Traffic reception](../traffic-reception/README.md) § List the candidates of each API) take the exchanges of the flows bound to it; a flow bound to another API gives it no candidate. An unmatched flow and an unnamed exchange are matched by their path against every contract, as before the binding existed (E2.3), so that a team that declared no correspondence yet loses no candidate (PO default); the unmatched list tells it which flows to bind.
 
 Observed: `TrafficFlowBindings` (`GET /api/traffic/bindings`): API Pastry 2.0 ← `api-pastry` (`service-name`), Order API 1.3 ← `orders-svc` (`microcks-label`, or `team-mapping` without Microcks), `loyalty-svc` unmatched with host `loyalty.preprod.local`.
@@ -79,13 +79,13 @@ Context: Team context. Trigger: Contract governance, before it lists the sources
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrievePrimarySource` (`application.teamcontext.api`) | `TeamSpaceId` |
-| Reads | Gateway | `TeamContractSources` | the key `sources.primary` of `.foundry/config.yaml` |
+| Reads | Gateway | `TeamContractSources` | the key `sources.primary` of `.foundry/config.yaml`: `microcks` or `git` whatever their case; any other value keeps the repository primary, logged once per team space and value, sanitized |
 | Outcome | Read Model | `PrimarySource` (shared kernel) | `microcks` or `git` |
 
 Rules (E2.4, §10):
 
 - `sources: {primary: microcks}` designates Microcks, `sources: {primary: git}` the team's repository. Nothing, or any other value, designates the repository: the default that the audit already applied (PO default: until `config.yaml` names it, the primary source is the repository, which Foundry changes through a pull request).
-- The designation matters only for an API both sources hold, by its name (the audit's rule): its copy in the designated source is primary, the other secondary. A contract only one source holds is its own primary source.
+- The designation matters only for an API version both sources hold, by its name and version (the audit's rule): its copy in the designated source is primary, the other secondary, and only that secondary's correction is refused. A contract whose version only one source holds is its own primary source and stays correctable, whatever other version the other source holds; every version is its own row, none dropped.
 
 ## List the sources of each contract
 

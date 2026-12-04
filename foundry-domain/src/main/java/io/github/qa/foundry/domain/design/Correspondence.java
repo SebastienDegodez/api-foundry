@@ -5,8 +5,4 @@ package io.github.qa.foundry.domain.design;
  * {@code microcks-label} {@code orders-svc}.
  */
 public record Correspondence(BindingRule rule, FlowName name) {
-   /** Whether it binds that flow by that rule. */
-   boolean binds(BindingRule tried, FlowName flow) {
-      return rule == tried && name.sameAs(flow);
-   }
 }

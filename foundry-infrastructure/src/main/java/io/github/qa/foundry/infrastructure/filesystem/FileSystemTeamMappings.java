@@ -1,7 +1,9 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
 import io.github.qa.foundry.application.teamcontext.port.TeamTrafficMappings;
@@ -17,6 +19,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -38,6 +41,13 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
    private static final Logger LOG = Logger.getLogger(FileSystemTeamMappings.class.getName());
 
    private final ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
+   /**
+    * Reads a number as written: an unquoted {@code version: 1.10} stays
+    * {@code 1.10}, never {@code 1.1}.
+    */
+   private final ObjectMapper exactYaml = new ObjectMapper(new YAMLFactory())
+         .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+         .configure(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES, false);
    private final Path directory;
 
    public FileSystemTeamMappings(Path directory) {
@@ -50,7 +60,7 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
       if (!Files.isRegularFile(file)) {
          return GherkinMappings.none();
       }
-      JsonNode gherkin = read(file).path("gherkin");
+      JsonNode gherkin = read(yaml, file).path("gherkin");
       return new GherkinMappings(mappings(gherkin.path("scenarios"), "ref"),
             mappings(gherkin.path("steps"), "pattern"));
    }
@@ -60,7 +70,8 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
     * {@code api} and its {@code version}. A file larger than {@value #LARGEST}
     * bytes, one whose real path leaves the team space's folder (§11 Isolation), or
     * one that cannot be read reads as no mapping, logged; an entry without
-    * service, API or version is skipped. Never fails the list it serves.
+    * service, API or version, or one naming no valid API, is skipped alone; a
+    * version is read as written ({@code 1.10}). Never fails the list it serves.
     */
    @Override
    public TrafficMappings traffic(TeamSpaceId teamSpaceId) {
@@ -69,14 +80,28 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
          if (!ownFile(teamSpaceId, file)) {
             return TrafficMappings.none();
          }
-         return new TrafficMappings(StreamSupport.stream(read(file).path("traffic").spliterator(), false)
-               .filter(FileSystemTeamMappings::complete).map(entry -> new TrafficMapping(text(entry, "service"),
-                     ApiIdentity.of(text(entry, "api"), text(entry, "version"))))
+         return new TrafficMappings(StreamSupport.stream(read(exactYaml, file).path("traffic").spliterator(), false)
+               .filter(FileSystemTeamMappings::complete).flatMap(entry -> mapping(teamSpaceId, entry).stream())
                .toList());
       } catch (RuntimeException unreadable) {
          LOG.warning(() -> "The traffic mappings of " + teamSpaceId.value() + " cannot be read: "
                + unreadable.getClass().getSimpleName());
          return TrafficMappings.none();
+      }
+   }
+
+   /**
+    * One entry; none, logged, when it names no valid API: the other entries of the
+    * file still bind.
+    */
+   private static Optional<TrafficMapping> mapping(TeamSpaceId teamSpaceId, JsonNode entry) {
+      try {
+         return Optional.of(
+               new TrafficMapping(text(entry, "service"), ApiIdentity.of(text(entry, "api"), text(entry, "version"))));
+      } catch (RuntimeException invalid) {
+         LOG.warning(() -> "A traffic mapping of " + teamSpaceId.value() + " is skipped: "
+               + invalid.getClass().getSimpleName());
+         return Optional.empty();
       }
    }
 
@@ -115,9 +140,9 @@ public final class FileSystemTeamMappings implements TeamMappings, TeamTrafficMa
             .toList();
    }
 
-   private JsonNode read(Path file) {
+   private static JsonNode read(ObjectMapper mapper, Path file) {
       try {
-         return yaml.readTree(file.toFile());
+         return mapper.readTree(file.toFile());
       } catch (IOException unreadable) {
          throw new UncheckedIOException(unreadable);
       }

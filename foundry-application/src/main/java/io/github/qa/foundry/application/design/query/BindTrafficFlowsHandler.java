@@ -17,15 +17,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Handles {@link BindTrafficFlows} (E2.4, §14): the exchanges the team space
- * keeps ({@code ListObservedExchanges}), grouped by their service in the order
- * they first appeared, each flow bound by the {@link TrafficFlows} of the team
- * space or listed unmatched, at most {@value TrafficFlowBindings#LISTED}, the
- * host of its first exchange beside. An exchange without a service belongs to
- * no flow. Observed names are compared as text, never run as a pattern. Reads
- * only.
+ * keeps ({@code ListObservedExchanges}), grouped by the key of their service
+ * ({@code FlowName}: {@code Orders_Svc} and {@code orders-svc} are one flow,
+ * named as first observed) in the order they first appeared, each flow bound by
+ * the {@link TrafficFlows} of the team space or listed unmatched, the host of
+ * its first exchange beside; at most {@value TrafficFlowBindings#LISTED}
+ * unmatched flows and {@value TrafficFlowBindings#LISTED} flows per API are
+ * listed, the others counted. An exchange without a service belongs to no flow.
+ * Observed names are compared as text, never run as a pattern. Reads only.
  */
 public final class BindTrafficFlowsHandler {
    private final TrafficFlows flows;
@@ -40,23 +43,29 @@ public final class BindTrafficFlowsHandler {
       TeamSpaceId teamSpaceId = query.teamSpaceId();
       TeamRestContracts.Read read = flows.contracts(teamSpaceId);
       CorrespondenceTable table = flows.table(teamSpaceId, read);
-      Map<String, List<ObservedExchange>> byService = new LinkedHashMap<>();
-      observedExchanges.handle(new ListObservedExchanges(teamSpaceId)).forEach(exchange -> exchange.service()
-            .ifPresent(service -> byService.computeIfAbsent(service, first -> new ArrayList<>()).add(exchange)));
+      Map<String, Flow> byKey = new LinkedHashMap<>();
+      observedExchanges.handle(new ListObservedExchanges(teamSpaceId))
+            .forEach(exchange -> exchange.service().map(FlowName::new).ifPresent(name -> byKey
+                  .computeIfAbsent(name.key(), key -> new Flow(name, new ArrayList<>())).exchanges().add(exchange)));
       Map<ApiIdentity, List<BoundFlowView>> bound = new LinkedHashMap<>();
       List<UnmatchedFlowView> unmatched = new ArrayList<>();
-      byService.forEach((service, exchanges) -> table.bind(new FlowName(service)).ifPresentOrElse(
-            binding -> bound.computeIfAbsent(binding.api(), api -> new ArrayList<>())
-                  .add(bound(service, binding, exchanges)),
-            () -> unmatched.add(new UnmatchedFlowView(service, exchanges.getFirst().host(), exchanges.size()))));
+      Map<String, String> unknownApis = flows.unknownApis(teamSpaceId, table);
+      byKey.values()
+            .forEach(flow -> table.bind(flow.name()).ifPresentOrElse(
+                  binding -> bound.computeIfAbsent(binding.api(), api -> new ArrayList<>()).add(bound(flow, binding)),
+                  () -> unmatched.add(new UnmatchedFlowView(flow.name().value(), flow.exchanges().getFirst().host(),
+                        flow.exchanges().size(), Optional.ofNullable(unknownApis.get(flow.name().key()))))));
       return new TrafficFlowBindings(
             table.stream().map(api -> view(api, bound.getOrDefault(api.api(), List.of()))).toList(),
-            unmatched.stream().limit(TrafficFlowBindings.LISTED).toList(),
-            Math.max(0, unmatched.size() - TrafficFlowBindings.LISTED), read.unreached());
+            unmatched.stream().limit(TrafficFlowBindings.LISTED).toList(), unlisted(unmatched), read.unreached());
    }
 
-   private static BoundFlowView bound(String service, FlowBinding binding, List<ObservedExchange> exchanges) {
-      return new BoundFlowView(service, binding.rule().identifier(), exchanges.size());
+   private static int unlisted(List<?> flows) {
+      return Math.max(0, flows.size() - TrafficFlowBindings.LISTED);
+   }
+
+   private static BoundFlowView bound(Flow flow, FlowBinding binding) {
+      return new BoundFlowView(flow.name().value(), binding.rule().identifier(), flow.exchanges().size());
    }
 
    private static ApiCorrespondenceView view(ApiCorrespondences api, List<BoundFlowView> bound) {
@@ -65,6 +74,13 @@ public final class BindTrafficFlowsHandler {
                   .map(correspondence -> new CorrespondenceView(correspondence.rule().identifier(),
                         correspondence.name().key()))
                   .toList(),
-            bound);
+            bound.stream().limit(TrafficFlowBindings.LISTED).toList(), unlisted(bound));
+   }
+
+   /**
+    * The exchanges of one flow: the services whose names read the same key, named
+    * as the first of them was observed.
+    */
+   private record Flow(FlowName name, List<ObservedExchange> exchanges) {
    }
 }

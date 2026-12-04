@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.shared;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * The source a team space designates primary for the contracts both Microcks
@@ -24,10 +25,18 @@ public enum PrimarySource {
    }
 
    /**
-    * The source that text designates: Microcks for {@code microcks}, the
-    * repository otherwise.
+    * The source that text designates: Microcks for {@code microcks}, whatever its
+    * case, the repository otherwise.
     */
    public static PrimarySource designated(String text) {
-      return Arrays.stream(values()).filter(source -> source.identifier.equals(text.strip())).findFirst().orElse(GIT);
+      return named(text).orElse(GIT);
+   }
+
+   /**
+    * The source that text names, {@code microcks} or {@code git} whatever its
+    * case; none for any other text.
+    */
+   public static Optional<PrimarySource> named(String text) {
+      return Arrays.stream(values()).filter(source -> source.identifier.equalsIgnoreCase(text.strip())).findFirst();
    }
 }

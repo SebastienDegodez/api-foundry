@@ -23,6 +23,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.logging.Logger;
+import java.util.logging.LogRecord;
+import java.util.logging.Handler;
+import java.util.ArrayList;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -370,6 +374,38 @@ class FileSystemTeamFolderTest {
       assertEquals(List.of(PrimarySource.MICROCKS, PrimarySource.GIT, PrimarySource.GIT, PrimarySource.GIT),
             List.of(folder().primarySource(PAYMENTS), folder().primarySource(CLAIMS), folder().primarySource(shop),
                   folder().primarySource(new TeamSpaceId("unknown-team"))));
+   }
+
+   @Test
+   void microcksInAnyCaseIsMicrocksAndAnUnknownValueIsWarnedOnceSanitized() throws IOException {
+      write(PAYMENTS, "config.yaml", "sources:\n  primary: MicroCKS\n");
+      write(CLAIMS, "config.yaml", "sources:\n  primary: \"gitlab\\u001b[31m <script>\"\n");
+      Logger logger = Logger.getLogger(FileSystemTeamFolder.class.getName());
+      List<String> warnings = new ArrayList<>();
+      Handler handler = new Handler() {
+         @Override
+         public void publish(LogRecord record) {
+            warnings.add(record.getLevel() + " " + record.getMessage());
+         }
+
+         @Override
+         public void flush() {
+         }
+
+         @Override
+         public void close() {
+         }
+      };
+      logger.addHandler(handler);
+      try {
+         FileSystemTeamFolder folder = folder();
+         assertEquals(List.of(PrimarySource.MICROCKS, PrimarySource.GIT, PrimarySource.GIT),
+               List.of(folder.primarySource(PAYMENTS), folder.primarySource(CLAIMS), folder.primarySource(CLAIMS)));
+      } finally {
+         logger.removeHandler(handler);
+      }
+      assertEquals(List.of("WARNING The primary source of " + CLAIMS.value()
+            + " is unknown (gitlab31mscript): the repository stays primary"), warnings);
    }
 
    @Test

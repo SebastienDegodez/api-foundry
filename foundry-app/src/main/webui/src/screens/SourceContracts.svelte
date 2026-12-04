@@ -39,7 +39,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each rows as row (row.api)}
+          {#each rows as row (row.primary.key)}
             <tr data-api={row.api}>
               <th scope="row" class="api">{row.api}</th>
               <td class="primary-source"><span class="chip primary">{sourceText(row.primary)}</span></td>
@@ -62,6 +62,9 @@
                     {#each row.flows as flow (flow.service)}
                       <li>{boundFlowText(label, flow)}</li>
                     {/each}
+                    {#if row.unlisted > 0}
+                      <li class="unlisted">{label('ui.flows.unlisted', row.unlisted)}</li>
+                    {/if}
                   </ul>
                 {/if}
               </td>

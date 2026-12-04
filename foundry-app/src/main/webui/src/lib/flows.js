@@ -42,7 +42,8 @@ export function contractRows(sources, bindings) {
       comparison: api.comparison,
       operations: api.operations,
       correspondences: bound?.correspondences ?? [],
-      flows: bound?.flows ?? []
+      flows: bound?.flows ?? [],
+      unlisted: bound?.unlisted ?? 0
     };
   });
 }

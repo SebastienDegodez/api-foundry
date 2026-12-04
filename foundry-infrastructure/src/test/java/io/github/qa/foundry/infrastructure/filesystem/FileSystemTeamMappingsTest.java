@@ -59,7 +59,7 @@ class FileSystemTeamMappingsTest {
    }
 
    @Test
-   void readsTheTrafficEntriesInFileOrderAndSkipsAnIncompleteOne() throws IOException {
+   void readsTheTrafficEntriesInFileOrderSkipsEachBadOneAloneAndKeepsTheVersionAsWritten() throws IOException {
       Path foundry = Files.createDirectories(directory.resolve("qa-team/.foundry"));
       Files.writeString(foundry.resolve("mappings.yaml"), """
             traffic:
@@ -74,11 +74,19 @@ class FileSystemTeamMappingsTest {
               - service: " api-pastry "
                 api: API Pastry
                 version: 2.0
+              - not an entry
+              - service: claims-svc
+                api: {name: Claims API}
+                version: "1.0"
+              - service: ledger-svc
+                api: Ledger API
+                version: 1.10
             """);
 
       assertEquals(
             new TrafficMappings(List.of(new TrafficMapping("orders-svc", ApiIdentity.of("Order API", "1.3")),
-                  new TrafficMapping("api-pastry", ApiIdentity.of("API Pastry", "2.0")))),
+                  new TrafficMapping("api-pastry", ApiIdentity.of("API Pastry", "2.0")),
+                  new TrafficMapping("ledger-svc", ApiIdentity.of("Ledger API", "1.10")))),
             new FileSystemTeamMappings(directory).traffic(TEAM));
    }
 

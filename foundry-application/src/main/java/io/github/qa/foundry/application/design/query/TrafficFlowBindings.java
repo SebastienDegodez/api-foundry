@@ -13,7 +13,7 @@ import java.util.Optional;
  */
 public record TrafficFlowBindings(List<ApiCorrespondenceView> apis, List<UnmatchedFlowView> unmatched, int unlisted,
       List<String> unreached) {
-   /** The unmatched flows listed at most. */
+   /** The unmatched flows, and the flows bound to one API, listed at most. */
    public static final int LISTED = 100;
 
    public TrafficFlowBindings {
@@ -22,9 +22,12 @@ public record TrafficFlowBindings(List<ApiCorrespondenceView> apis, List<Unmatch
       unreached = List.copyOf(unreached);
    }
 
-   /** One API, the names that bind flows to it, and the flows bound to it. */
+   /**
+    * One API, the names that bind flows to it, and the flows bound to it, at most
+    * {@value #LISTED}, the others counted in {@code unlisted}.
+    */
    public record ApiCorrespondenceView(String apiName, String apiVersion, List<CorrespondenceView> correspondences,
-         List<BoundFlowView> flows) {
+         List<BoundFlowView> flows, int unlisted) {
       public ApiCorrespondenceView {
          correspondences = List.copyOf(correspondences);
          flows = List.copyOf(flows);
@@ -46,8 +49,9 @@ public record TrafficFlowBindings(List<ApiCorrespondenceView> apis, List<Unmatch
 
    /**
     * A flow no rule binds: its service, the host of its first exchange, its
-    * exchanges.
+    * exchanges, and the API a line of the team's {@code mappings.yaml} names for
+    * it when that API is not one the team may bind to ({@code Shop API 1.0}).
     */
-   public record UnmatchedFlowView(String service, Optional<String> host, int exchanges) {
+   public record UnmatchedFlowView(String service, Optional<String> host, int exchanges, Optional<String> unknownApi) {
    }
 }

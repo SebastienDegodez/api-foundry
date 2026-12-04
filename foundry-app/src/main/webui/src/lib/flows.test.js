@@ -62,7 +62,7 @@ describe('the binding of each flow and the sources of each contract', () => {
   it('joins the sources and the bindings of one API by its name and version', () => {
     const bindings = { apis: [
       { apiName: 'Order API', apiVersion: '1.3', correspondences: [{ rule: 'microcks-label', name: 'orders-svc' }],
-        flows: [{ service: 'orders-svc', rule: 'microcks-label', exchanges: 2 }] },
+        flows: [{ service: 'orders-svc', rule: 'microcks-label', exchanges: 2 }], unlisted: 3 },
       { apiName: 'Order API', apiVersion: '1.4', correspondences: [], flows: [] }
     ] };
 
@@ -71,7 +71,9 @@ describe('the binding of each flow and the sources of each contract', () => {
     expect(rows.map(row => row.api)).toEqual(['Order API 1.3', 'Payment API 2.1']);
     expect(rows[0].correspondences).toEqual([{ rule: 'microcks-label', name: 'orders-svc' }]);
     expect(rows[0].flows).toHaveLength(1);
-    expect(rows[1]).toMatchObject({ correspondences: [], flows: [], secondary: null, comparison: 'not-compared' });
+    expect(rows[0].unlisted).toBe(3);
+    expect(rows[1]).toMatchObject({ correspondences: [], flows: [], unlisted: 0, secondary: null,
+      comparison: 'not-compared' });
     expect(contractRows(null, null)).toEqual([]);
   });
 

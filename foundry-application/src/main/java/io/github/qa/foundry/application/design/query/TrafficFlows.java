@@ -18,6 +18,7 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -62,6 +63,22 @@ public final class TrafficFlows {
       return new CorrespondenceTable(read.contracts().stream().filter(contract -> contract.owner().admits(teamSpaceId))
             .map(contract -> contract.contract().api()).distinct()
             .map(api -> new ApiCorrespondences(api, correspondences(api, labels, mapped))).toList());
+   }
+
+   /**
+    * The lines of the team's {@code .foundry/mappings.yaml} that name an API the
+    * table does not hold (another team's, or none Foundry knows), by the key of
+    * their service: the API as the line writes it, {@code Shop API 1.0}. They bind
+    * nothing; the unmatched flow says so.
+    */
+   Map<String, String> unknownApis(TeamSpaceId teamSpaceId, CorrespondenceTable table) {
+      Set<String> known = table.stream().map(api -> api.api().name().value() + " " + api.api().version().value())
+            .collect(Collectors.toSet());
+      return mappings.handle(new RetrieveTrafficMappings(teamSpaceId)).flows().stream()
+            .filter(flow -> names(flow.service()))
+            .filter(flow -> !known.contains(flow.apiName().strip() + " " + flow.apiVersion().strip()))
+            .collect(Collectors.toMap(flow -> new FlowName(flow.service()).key(),
+                  flow -> flow.apiName().strip() + " " + flow.apiVersion().strip(), (first, second) -> first));
    }
 
    private static Correspondences correspondences(ApiIdentity api, Map<ApiIdentity, List<String>> labels,

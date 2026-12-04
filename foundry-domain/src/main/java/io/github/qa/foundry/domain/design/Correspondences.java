@@ -15,11 +15,6 @@ public final class Correspondences {
       return values.stream();
    }
 
-   /** Whether one of them binds that flow by that rule. */
-   boolean bind(BindingRule rule, FlowName flow) {
-      return values.stream().anyMatch(correspondence -> correspondence.binds(rule, flow));
-   }
-
    @Override
    public boolean equals(Object other) {
       return other instanceof Correspondences same && values.equals(same.values);

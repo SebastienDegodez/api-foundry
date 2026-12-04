@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The part of each source among the sources of its API (E2.4), by the API's
- * name whatever its version: the team's repository is primary when the API is
- * also in Microcks, whose copy is then secondary, unless the team designates
- * Microcks primary; a file plays no part.
+ * name and version: the team's repository is primary when the API is also in
+ * Microcks, whose copy is then secondary, unless the team designates Microcks
+ * primary; a file plays no part.
  */
 class SourceRolesTest {
    @Test
@@ -36,9 +36,11 @@ class SourceRolesTest {
    }
 
    @Test
-   void theVersionDoesNotSeparateTheCopiesOfOneApi() {
-      assertEquals(List.of("secondary", "primary"),
+   void aVersionOnlyOneSourceHoldsIsItsOwnPrimarySource() {
+      assertEquals(List.of("primary", "no-microcks-copy"),
             roles(audited(SourceKind.MICROCKS, "Order API", "1.3"), audited(SourceKind.GIT, "Order API", "1.4")));
+      assertEquals(List.of("primary", "no-microcks-copy"), roles(PrimarySource.MICROCKS,
+            audited(SourceKind.MICROCKS, "Order API", "1.3"), audited(SourceKind.GIT, "Order API", "2.0")));
    }
 
    @Test

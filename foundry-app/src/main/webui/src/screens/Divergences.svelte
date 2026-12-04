@@ -73,7 +73,12 @@
           <tbody>
             {#each bindings.unmatched as flow (flow.service)}
               <tr class="flow" data-service={flow.service}>
-                <td><code class="service">{flow.service}</code></td>
+                <td>
+                  <code class="service">{flow.service}</code>
+                  {#if flow.unknownApi}
+                    <span class="unknown-api">{label('ui.divergences.unknownApi', flow.unknownApi)}</span>
+                  {/if}
+                </td>
                 <td><code class="host">{flow.host ?? '—'}</code></td>
                 <td class="number">{flow.exchanges}</td>
                 <td class="actions">
@@ -213,6 +218,12 @@
   }
   .service {
     overflow-wrap: anywhere;
+  }
+  .unknown-api {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--ai);
+    font-size: 0.85em;
   }
   button.link {
     font: inherit;
