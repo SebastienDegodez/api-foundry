@@ -19,7 +19,9 @@
     proposedBy, reason, suggestedVersion } from '../lib/correction.js';
   import CompatibilityDifferences from './CompatibilityDifferences.svelte';
 
-  let { api, label, labels, preview, onBack } = $props();
+  // A contract updated to its traffic (E2.10, E2.13) opens here too: its crumb
+  // names the screen it came from and its pull request has its own path.
+  let { api, label, labels, preview, onBack, crumb = null, pullRequestPath = null } = $props();
 
   let opened = $state(null);
   let refused = $state('');
@@ -37,7 +39,7 @@
   async function open() {
     opening = true;
     try {
-      opened = await api.post(correctionPullRequestPath(preview.contract, preview.digest), {});
+      opened = await api.post(pullRequestPath ?? correctionPullRequestPath(preview.contract, preview.digest), {});
       refused = '';
     } catch (error) {
       refused = error.message;
@@ -61,7 +63,8 @@
 {:else}
 <section id="correction" class="correction" aria-labelledby="correction-heading">
   <nav class="crumbs" aria-label={label('ui.preview.crumbs')}>
-    <button type="button" class="link" onclick={onBack}>{label('ui.tab.audit')}</button> / {label('ui.preview.proposed')}
+    <button type="button" class="link" onclick={onBack}>{crumb ?? label('ui.tab.audit')}</button> / {label(
+      'ui.preview.proposed')}
   </nav>
   <div class="zone-header">
     <div>
@@ -136,7 +139,7 @@
       <ul id="correction-reasons">
         {#each reasons as why, index (index)}
           <li class:left={!why.corrected}><span class="message">{why.message}</span>
-            <span class="where">· {why.place} · {label('ui.correction.line', why.line)}</span>
+            <span class="where">· {why.place}{#if why.line > 0} · {label('ui.correction.line', why.line)}{/if}</span>
             <span class="outcome">{why.corrected ? '✓' : '!'} {why.outcome}</span></li>
         {/each}
       </ul>

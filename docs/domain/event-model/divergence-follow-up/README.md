@@ -65,13 +65,13 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 
 Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 
-- Only a divergence `ListFieldDivergences` lists for the team space now can be decided: another team's API is never listed, so it answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows. The API's owner must still admit the team (its own, or a common API, `ApiOwnedByAnotherTeam` otherwise).
+- Only a divergence `ListFieldDivergences` lists for the team space now can be decided: it lists only the APIs the owner admits (the team's own and common ones), so another team's API answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows.
 - `contract-outdated` and `implementation-suspect` judge this divergence; a later choice on it replaces the former. `rule-ignored` ignores the divergence's rule for its API, every operation of it, while that subject's last choice stays `rule-ignored`.
 - A decision that repeats the last choice on the same divergence changes nothing and is not journaled.
 - The journal of a team space holds at most 10 000 decisions: the next one is refused with `DivergenceDecisionsFull`, nothing written.
 - The journal holds names only: the API, the operation as the contract writes it, the part, location and field as the divergence lists them (never a value-like name, `ObservedName`), the rule, the choice, the decider and the time. No observed value is ever journaled.
 
-Refusals (none writes anything): `DivergenceNotFound` (HTTP 404), `ApiOwnedByAnotherTeam` (HTTP 403), `DivergenceChoiceUnknown` (HTTP 400), `DivergenceDecisionsFull` (HTTP 409).
+Refusals (none writes anything): `DivergenceChoiceUnknown` (HTTP 400, checked first), `DivergenceNotFound` (HTTP 404), `DivergenceDecisionsFull` (HTTP 409).
 
 Observed: `DivergenceDecided` in the journal; `FollowUpView.Choice`, `.Decider`.
 
@@ -110,7 +110,7 @@ Context: Test design. Trigger: the person judged the implementation suspect (Div
 
 Rules (E2.10, principles 5 and 7):
 
-- Foundry proposes, never runs: the address opens Microcks' test launcher for that service (`<microcks>/tests/create?service=<id>`), the operation named for the person to pick; Microcks runs the test against the implementation, Foundry triggers nothing.
+- Foundry proposes, never runs: the address opens Microcks' test launcher for that service (`/tests/create?service=<id>`, a path of the Microcks console Foundry is a module of, or of `foundry.microcks.console-url` when Foundry runs on its own), the operation named for the person to pick; Microcks runs the test against the implementation, Foundry triggers nothing.
 - The contract is left as it is: the proposal names its version (`1.3.0`), and no update, preview or pull request is prepared.
 - Refusals: `DivergenceNotFound` (HTTP 404) when the operation does not diverge in an API the team space sees; `MicrocksServiceNotFound` (HTTP 404) when Microcks holds no such REST API (a contract read only in the repository); `MicrocksUnavailable` (HTTP 503).
 
@@ -132,7 +132,7 @@ Rules (E2.10, E2.13):
 - A divergence departs from the contract when a person judged the contract outdated on it; in the `alert-and-pr` and `pr-only` modes, also when nobody judged it yet (the pull request is proposed without a judgement: the traffic becomes the contract). Never when it is ignored or judged `implementation-suspect`.
 - `Values`: those the divergence names only (scalar, at most 64 characters, no secret shape, no credential field: [field divergences](../field-divergences/README.md)); a withheld value never leaves Test design.
 - `Additions`: none in the `documented-only` mode; in the `add-new` mode, each undocumented operation that coverage lists for the API, at most 100, with its path parameters and the status most of its calls got.
-- Refusal: `DivergenceNotFound` (HTTP 404) when the API has no divergence the team space sees and nothing to add.
+- Refusal: `DivergenceNotFound` (HTTP 404) when the API has no divergence the team space sees (its contract is located by the source and artifact its divergences were read from).
 
 ## Update the contract to its traffic
 
