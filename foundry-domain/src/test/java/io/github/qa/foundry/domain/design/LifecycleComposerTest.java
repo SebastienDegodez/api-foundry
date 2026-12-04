@@ -44,6 +44,7 @@ class LifecycleComposerTest {
             steps.stream().map(step -> step.call().id().value()).toList());
       assertEquals(List.of("$statusCode == 200", "$response.body#/status == 'PAID'"),
             steps.get(1).wiring().criteria().conditions());
+      assertEquals(List.of(1, 2, 3), workflow.steps().steps().stream().map(step -> step.heading().position()).toList());
       assertEquals(List.of("PENDING", "PENDING → PAID", "PAID → SHIPPED"),
             workflow.steps().steps().stream().map(step -> step.heading().text()).toList());
       assertEquals(List.of(), composed.omissions().omissions());

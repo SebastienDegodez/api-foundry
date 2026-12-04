@@ -130,6 +130,49 @@ class StateTransitionsV1Test {
       assertEquals(List.of(new WorkflowOmission("pair", 1)), pairOmissions(101));
    }
 
+   @Test
+   void aPairPastTheBoundIsNotComparedAndEveryBodyParameterOfTheLinkMustAgree() {
+      List<NamedExample> producers = IntStream.range(0, 101).mapToObj(index -> example("c" + index, Map.of(),
+            Map.of("/id", index == 100 ? "ORD-1" : "X" + index, "/status", "PENDING"))).toList();
+      WorkflowContract bounded = contract(
+            operation("POST /orders", "createOrder", List.of(STATUS), producers,
+                  link("payOrder", "orderId", "$response.body#/id")),
+            operation("POST /orders/{orderId}/payments", "payOrder", List.of(STATUS),
+                  IntStream.range(0, 100)
+                        .mapToObj(index -> example("p" + index, Map.of("orderId", "ORD-1"), Map.of("/status", "PAID")))
+                        .toList()));
+      assertEquals(List.of(),
+            algorithm.lifecycles(linked(bounded)).lifecycles().getFirst().graph().transitions().pairs());
+
+      WorkflowContract twoParameters = contract(
+            operation("POST /orders", "createOrder", List.of(STATUS),
+                  List.of(example("creee", Map.of(), Map.of("/id", "ORD-1", "/shop", "S1", "/status", "PENDING"))),
+                  new ContractLink(new LinkTarget(Optional.of("payOrder"), Optional.empty()),
+                        List.of(new LinkParameter("orderId", "$response.body#/id"),
+                              new LinkParameter("shop", "$response.body#/shop")))),
+            operation("POST /orders/{orderId}/payments", "payOrder", List.of(STATUS),
+                  List.of(example("payee", Map.of("orderId", "ORD-1", "shop", "S2"), Map.of("/status", "PAID")))));
+      assertEquals(List.of(),
+            algorithm.lifecycles(linked(twoParameters)).lifecycles().getFirst().graph().transitions().pairs());
+   }
+
+   @Test
+   void aQueryParameterDoesNotStopACreationAndAnOperationWithoutTheFieldIsNoStart() {
+      WorkflowOperation withQuery = new WorkflowOperation(new OperationKey("POST /orders"),
+            new OperationFacts(
+                  new OperationAddress(Optional.of("createOrder"),
+                        new DeclaredParameters(List.of(new DeclaredParameter("dryRun", ParameterPlace.QUERY)))),
+                  new OperationBehaviour(
+                        new OperationAnswer(Optional.of(new SuccessStatus(201)),
+                              new AnswerTerms(new EnumeratedFields(List.of(STATUS)), new ContractLinks(List.of()))),
+                        new NamedExamples(List.of(example("creee", Map.of(), Map.of("/status", "PENDING")))))));
+      WorkflowContract contract = contract(withQuery, operation("POST /carts", "createCart", List.of(),
+            List.of(example("panier", Map.of(), Map.of("/status", "PAID")))));
+
+      assertEquals(List.of("PENDING"), algorithm.lifecycles(linked(contract)).lifecycles().getFirst().graph().starts()
+            .starts().stream().map(LifecycleStart::state).toList());
+   }
+
    private List<WorkflowOmission> pairOmissions(int producerExamples) {
       WorkflowContract contract = contract(
             operation("POST /orders", "createOrder", List.of(STATUS),
