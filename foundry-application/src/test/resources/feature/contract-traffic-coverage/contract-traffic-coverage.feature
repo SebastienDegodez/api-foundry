@@ -1,0 +1,69 @@
+@contract-traffic-coverage
+Feature: Mesurer la couverture du contrat par le trafic
+
+  Inès, propriétaire du contrat Order API, voit les opérations documentées que personne n'a appelées et les opérations
+  ou paramètres que les appelants utilisent sans que le contrat les documente, afin de voir ce que son contrat ne
+  documente pas et ce que le trafic n'a pas encore exercé (E2.18). Une opération que personne n'a appelée est affichée
+  « non observée », jamais signalée absente (E2.10). Le trafic d'un flux rattaché à l'API compte pour elle seule ; celui
+  d'un flux non rattaché compte pour les opérations dont il emprunte le chemin (E2.4). La réception OTLP, la lecture du
+  contrat par swagger-parser et la page sont prouvées par les tests de foundry-app.
+
+  Background:
+    Given Order API 1.3, commune, importée dans Microcks avec « GET /orders » qui déclare le paramètre « status », « GET /orders/{orderId} » et « DELETE /orders/{orderId} »
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Le paramètre size, appelé 52 fois et absent du contrat, est listé non documenté
+    When le Collector de payments-team exporte 52 appels « GET /orders » avec la requête « status=PAID&size=20 » du service « order-api »
+    Then la couverture de Order API 1.3 liste le paramètre « size » de « GET /orders », non documenté, dans 52 appels sur 52
+    And la couverture de Order API 1.3 ne liste aucun autre paramètre
+
+  @AC-02 @happy-path
+  Scenario: S2_L'opération /orders/{orderId}/history, appelée 8 fois et absente du contrat, est listée avec l'action « proposer l'ajout »
+    When le Collector de payments-team exporte 8 appels « GET /orders/C-1042/history » du service « order-api »
+    Then la couverture de Order API 1.3 liste l'opération « GET /orders/{orderId}/history », non documentée, appelée 8 fois, avec l'action « proposer l'ajout » et le paramètre de chemin « orderId »
+
+  @AC-03 @happy-path
+  Scenario: S3_La suppression d'une commande, non appelée depuis 7 jours, est affichée « non observée », sans alerte
+    Given le Collector de payments-team qui a exporté il y a 8 jours 3 appels « DELETE /orders/C-1 » du service « order-api »
+    When le Collector de payments-team exporte 2 appels « GET /orders/C-1 » du service « order-api »
+    Then la couverture de Order API 1.3 affiche « DELETE /orders/{orderId} » non observée depuis 7 jours, sans alerte
+    And la couverture de Order API 1.3 affiche « GET /orders » non observée depuis 7 jours, sans alerte
+    And la couverture de Order API 1.3 n'affiche pas « GET /orders/{orderId} » non observée
+
+  @AC-03 @rules
+  Scenario: S4_Sans aucun trafic, chaque opération est non observée et rien n'est signalé
+    Then la couverture de Order API 1.3 affiche ses 3 opérations non observées depuis 7 jours, sans alerte
+    And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
+
+  @AC-02 @rules
+  Scenario: S5_Un flux non rattaché compte pour les opérations dont il emprunte le chemin, jamais comme opération non documentée
+    When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « status=PAID&page=2 » du service « basket-svc »
+    And le Collector de payments-team exporte 3 appels « GET /baskets/B-1 » du service « basket-svc »
+    Then la couverture de Order API 1.3 n'affiche pas « GET /orders » non observée
+    And la couverture de Order API 1.3 liste le paramètre « page » de « GET /orders », non documenté, dans 2 appels sur 2
+    And la couverture de Order API 1.3 ne liste aucune opération non documentée
+
+  @AC-01 @hostile-input
+  Scenario: S6_Un nom de paramètre qui se lit comme une valeur ou porte un secret n'est jamais listé, il est compté
+    When le Collector de payments-team exporte 1 appel « GET /orders » avec la requête « access_token=abc&sk_live_51HxZq=1&ines%40example.com=1&size=1 » du service « order-api »
+    Then la couverture de Order API 1.3 liste le paramètre « size » de « GET /orders », non documenté, dans 1 appel sur 1
+    And la couverture de Order API 1.3 ne liste aucun autre paramètre
+    And la couverture de Order API 1.3 compte 3 noms de paramètre jamais listés
+
+  @AC-02 @hostile-input
+  Scenario: S7_Au-delà de 100 opérations non documentées, les appels des suivantes sont comptés
+    When le Collector de payments-team exporte 1 appel à chacun des 120 chemins « GET /reports/<mot> » du service « order-api »
+    Then la couverture de Order API 1.3 liste 100 opérations non documentées et compte 20 appels non listés
+
+  @AC-01 @hostile-input
+  Scenario: S8_Au-delà de 64 noms dans une requête, les suivants sont comptés sans être lus
+    When le Collector de payments-team exporte 1 appel « GET /orders » dont la requête porte 80 noms différents du service « order-api »
+    Then la couverture de Order API 1.3 liste 64 paramètres non documentés et compte 16 noms non lus
+
+  @isolation
+  Scenario: S9_L'API d'une autre équipe n'est jamais mesurée, et le trafic d'un espace n'est jamais lu par un autre
+    Given Shop API 1.0, avec « GET /baskets/{basketId} », importée dans Microcks depuis le dépôt shop/shop-api, lié par l'administrateur à shop-team
+    When le Collector de payments-team exporte 3 appels « GET /baskets/B-1 » du service « shop-api »
+    And le Collector de payments-team exporte 8 appels « GET /orders/C-1042/history » du service « order-api »
+    Then la couverture de payments-team ne mesure pas Shop API 1.0
+    And la couverture de shop-team affiche les 3 opérations de Order API 1.3 non observées et ne liste aucune opération non documentée
