@@ -4,8 +4,6 @@ import io.github.qa.foundry.app.proposal.CallerReviewer;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.app.shared.Messages;
 import io.github.qa.foundry.app.shared.Refusal;
-import io.github.qa.foundry.application.contract.api.ContractNoLongerFound;
-import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.query.ContractAuditNotFound;
 import io.github.qa.foundry.application.contract.query.ContractIsSecondarySource;
 import io.github.qa.foundry.application.proposal.command.ContractCorrectionEmpty;
@@ -77,16 +75,6 @@ public class ContractCorrectionResource {
    @ServerExceptionMapper
    public RestResponse<Refusal> contractIsSecondarySource(ContractIsSecondarySource refusal, HttpHeaders headers) {
       return answer(409, Messages.refusal(headers, "ContractIsSecondarySource", refusal.contract(), refusal.primary()));
-   }
-
-   @ServerExceptionMapper
-   public RestResponse<Refusal> contractNoLongerFound(ContractNoLongerFound refusal, HttpHeaders headers) {
-      return answer(404, Messages.refusal(headers, "ContractNoLongerFound", refusal.contract()));
-   }
-
-   @ServerExceptionMapper
-   public RestResponse<Refusal> contractNotReadable(ContractNotReadable refusal, HttpHeaders headers) {
-      return answer(422, Messages.refusal(headers, "ContractNotReadable"));
    }
 
    @ServerExceptionMapper

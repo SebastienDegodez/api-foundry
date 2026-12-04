@@ -1,20 +1,13 @@
 package io.github.qa.foundry.application.proposal.query;
 
 import io.github.qa.foundry.application.contract.api.ClassifyCompatibilityHandler;
-import io.github.qa.foundry.application.contract.api.ContractCorrection;
+import io.github.qa.foundry.application.contract.api.CorrectContract;
 import io.github.qa.foundry.application.contract.api.CorrectContractHandler;
-import io.github.qa.foundry.application.proposal.api.DeliveryVerdict;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
-import io.github.qa.foundry.application.proposal.query.ContractCorrectionPreview.Target;
-import io.github.qa.foundry.application.proposal.query.ContractCorrections.PreparedCorrection;
-import io.github.qa.foundry.application.proposal.query.DeliveryPreview.DiffLine;
-import io.github.qa.foundry.application.proposal.query.DeliveryPreview.LineKind;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
-import io.github.qa.foundry.domain.proposal.LineDifferences;
-import io.github.qa.foundry.domain.proposal.RevisedFile;
-import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.proposal.PullRequestText;
 
 /**
  * Handles {@link PreviewContractCorrection} (E1.9, E1.15): the pull request the
@@ -28,49 +21,26 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * written.
  */
 public final class PreviewContractCorrectionHandler {
-   private static final Target NO_TARGET = new Target("", "", "");
-
+   private final CorrectContractHandler correct;
+   private final ContractCorrectionWording wording;
    private final ContractCorrections corrections;
-   private final RepositoryAccess access;
-   private final DeliveryChecks checks;
+   private final CorrectionPreviews previews;
 
    public PreviewContractCorrectionHandler(CorrectContractHandler correct, ClassifyCompatibilityHandler classify,
          RepositoryAccess access, PullRequestLanguages languages, ContractCorrectionWording wording,
          DeliveryChecks checks) {
-      this.corrections = new ContractCorrections(correct, classify, languages, wording);
-      this.access = access;
-      this.checks = checks;
+      this.correct = correct;
+      this.wording = wording;
+      this.corrections = new ContractCorrections(classify, languages);
+      this.previews = new CorrectionPreviews(access, checks);
    }
 
    public ContractCorrectionPreview handle(PreviewContractCorrection query) {
-      PreparedCorrection prepared = corrections.prepare(query.teamSpaceId(), query.contract(), query.author());
-      ContractCorrection correction = prepared.correction();
-      LineDifferences differences = prepared.revision().differences();
-      Target target = correction.branch().map(base -> new Target(base.repository().forge().identifier(),
-            base.repository().value(), base.branch().value())).orElse(NO_TARGET);
-      return new ContractCorrectionPreview(correction.contract(), correction.api().name().value(),
-            correction.api().version().value(), correction.source(), correction.path(), target,
-            deliverable(query.teamSpaceId(), correction), branch(prepared), differences.added(), differences.removed(),
-            differences.stream().map(line -> new DiffLine(LineKind.valueOf(line.change().name()), line.text()))
-                  .toList(),
-            correction.corrections(), correction.corrected(), prepared.description().title().value(),
-            prepared.description().body().value(), correction.revised(),
-            ContractCorrections.digest(correction.revised()), prepared.compatibility(), checked(prepared));
-   }
-
-   private DeliveryVerdict checked(PreparedCorrection prepared) {
-      return DeliveryVerdict.of(checks.check(prepared.candidate()));
-   }
-
-   private boolean deliverable(TeamSpaceId teamSpaceId, ContractCorrection correction) {
-      return correction.corrected() > 0
-            && correction.branch().filter(base -> access.allows(teamSpaceId, base.repository())).isPresent();
-   }
-
-   private static String branch(PreparedCorrection prepared) {
-      if (prepared.correction().corrected() == 0) {
-         return "";
-      }
-      return new RevisedFile(prepared.path(), prepared.revision()).branch().value();
+      return previews.preview(query.teamSpaceId(),
+            corrections.prepared(query.teamSpaceId(),
+                  correct.handle(new CorrectContract(query.teamSpaceId(), query.contract())),
+                  (language, correction, compatibility) -> new PullRequestText(
+                        wording.title(language, correction.path()),
+                        wording.body(language, query.author().name(), correction, compatibility))));
    }
 }

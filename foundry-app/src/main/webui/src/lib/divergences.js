@@ -18,6 +18,8 @@ export function divergenceRows(list) {
     (divergence, index) => ({
       key: `${api.apiName} ${api.apiVersion} ${operation.operation} ${index}`,
       api: `${api.apiName} ${api.apiVersion}`,
+      apiName: api.apiName,
+      apiVersion: api.apiVersion,
       operation: operation.operation,
       unreadCalls: operation.unreadCalls ?? 0,
       divergence
@@ -38,6 +40,8 @@ export function operations(list) {
   return (list?.apis ?? []).flatMap(api => api.operations.map(operation => ({
     key: `${api.apiName} ${api.apiVersion} ${operation.operation}`,
     api: `${api.apiName} ${api.apiVersion}`,
+    apiName: api.apiName,
+    apiVersion: api.apiVersion,
     source: api.source,
     ...operation
   })));

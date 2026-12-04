@@ -2,6 +2,8 @@ package io.github.qa.foundry.infrastructure.microcks;
 
 import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksService;
+import io.github.qa.foundry.application.design.port.MicrocksServices;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -13,7 +15,7 @@ import java.util.Optional;
  * be read, so every read is {@link MicrocksUnavailable}; the other contract
  * sources do not depend on it.
  */
-public final class NoMicrocks implements MicrocksContracts {
+public final class NoMicrocks implements MicrocksContracts, MicrocksServices {
    @Override
    public List<ImportedApi> importedApis() {
       throw new MicrocksUnavailable();
@@ -21,6 +23,11 @@ public final class NoMicrocks implements MicrocksContracts {
 
    @Override
    public Optional<ContractDocument> contractOf(ApiIdentity api) {
+      throw new MicrocksUnavailable();
+   }
+
+   @Override
+   public Optional<MicrocksService> serviceOf(ApiIdentity api) {
       throw new MicrocksUnavailable();
    }
 }

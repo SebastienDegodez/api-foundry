@@ -40,5 +40,6 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Contract from traffic](contract-from-traffic/README.md) | Test design, Proposal and decision, Traffic observation, Team context |
 | [Contract coverage by traffic](contract-traffic-coverage/README.md) | Test design, Traffic observation |
 | [Field divergences](field-divergences/README.md) | Traffic observation, Test design |
+| [Divergence follow-up](divergence-follow-up/README.md) | Test design, Contract governance, Proposal and decision, Team context |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

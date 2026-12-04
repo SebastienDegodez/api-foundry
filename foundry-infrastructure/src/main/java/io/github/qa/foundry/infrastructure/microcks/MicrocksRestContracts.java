@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
 import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksService;
+import io.github.qa.foundry.application.design.port.MicrocksServices;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.RepositoryName;
@@ -31,13 +33,18 @@ import java.util.stream.StreamSupport;
  * importer job of its main artifact reads ({@code GET /api/jobs}: its
  * {@code repositoryUrl} and {@code serviceRefs}; a job of a secondary artifact,
  * such as an APIExamples file, never decides it); its labels are the service's
- * {@code metadata.labels}, as {@code key=value} (API ownership rule).
+ * {@code metadata.labels}, as {@code key=value} (API ownership rule). The
+ * service of an API gives the test Foundry proposes (E2.10): its identifier and
+ * the path of Microcks' test launcher for it,
+ * {@code /tests/create?service=<id>}, Foundry never launching it (principles 5
+ * and 7).
  */
-public final class MicrocksRestContracts implements MicrocksContracts {
+public final class MicrocksRestContracts implements MicrocksContracts, MicrocksServices {
    private static final System.Logger LOG = System.getLogger(MicrocksRestContracts.class.getName());
    private static final int PAGE_SIZE = 100;
    private static final String REST = "REST";
    private static final String OPEN_API = "OPEN_API_SPEC";
+   private static final String TEST_LAUNCHER = "/tests/create?service=";
    private static final URI GITHUB_API = URI.create("https://api.github.com");
    private static final URI AZURE_DEVOPS = URI.create("https://dev.azure.com");
 
@@ -69,6 +76,14 @@ public final class MicrocksRestContracts implements MicrocksContracts {
    public Optional<ContractDocument> contractOf(ApiIdentity api) {
       return restServices().stream().filter(candidate -> identity(candidate).equals(api)).findFirst()
             .map(service -> contract(service, api));
+   }
+
+   @Override
+   public Optional<MicrocksService> serviceOf(ApiIdentity api) {
+      return restServices().stream().filter(candidate -> identity(candidate).equals(api)).findFirst()
+            .map(service -> service.path("id").asText()).filter(identifier -> !identifier.isBlank())
+            .map(identifier -> new MicrocksService(identifier,
+                  URI.create(TEST_LAUNCHER + URLEncoder.encode(identifier, StandardCharsets.UTF_8))));
    }
 
    private ContractDocument contract(JsonNode service, ApiIdentity api) {

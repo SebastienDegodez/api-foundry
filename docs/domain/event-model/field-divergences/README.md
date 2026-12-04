@@ -40,7 +40,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 | --- | --- | --- | --- |
 | Trigger | Query | `ListFieldDivergences` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts`, `BindTrafficFlows` rules, `PathDecisionJournal` | the exchanges kept, the team's own and common contracts, the binding of each flow, the decided path patterns |
-| Outcome | Read Model | `FieldDivergenceList` | `Algorithm: "diff.classifier v1"`, `Rules: list of RuleView (Rule, Impact, Level)`, `Apis: list of ApiDivergences (ApiName, ApiVersion, Source, Operations: list of OperationDivergences)`, `Unreached: list of text` |
+| Outcome | Read Model | `FieldDivergenceList` | `Algorithm: "diff.classifier v1"`, `Rules: list of RuleView (Rule, Impact, Level)`, `Apis: list of ApiDivergences (ApiName, ApiVersion, Source, Artifact, Operations: list of OperationDivergences)`, `Unreached: list of text` |
 | | | `OperationDivergences` | `Operation`, `Calls: count`, `Impact: breaking \| non-breaking`, `Divergences: list of DivergenceView`, `Unlisted: count`, `UnreadCalls: count`, `UnnamedFields: count` |
 | | | `DivergenceView` | `Part: request \| status`, `Location: body \| query \| path \| header \| status`, `Field: text`, `Rule`, `Impact`, `Level: error \| warning \| info`, `Calls: count`, `Of: count`, `Declared: DeclaredView? (Required, Type, Format, Enumeration)`, `Values: list of (Value: JSON text, Calls)`, `OtherValues: count`, `WithheldValues: count`, `Evidence: list of trace id`, `UnlistedEvidence: count` |
 
