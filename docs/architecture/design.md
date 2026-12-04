@@ -187,6 +187,20 @@ A Gherkin scenario becomes an Arazzo 1.1 workflow whose steps are grounded in th
 
 The structure is validated before the document leaves by the check `arazzo-1.1` of E1.10: see [proposal.md](proposal.md) § Workflows from Gherkin scenarios. Microcks 1.16 does not import Arazzo (§14 H8): Foundry validates it alone.
 
+### Workflows from correlated traffic
+
+Event model: [Workflows from correlated traffic](../domain/event-model/traffic-workflows/README.md).
+
+A journey the traffic correlates becomes an Arazzo 1.1 workflow grounded in the contract as a scenario is (E3.1, E3.2, E3.4, §14 H9). `ComposeTrafficWorkflowsHandler` (open host service `application.design.api`, asked by Proposal and decision) applies the API ownership rule (`ApiChangeRights`), reads the contract through `WorkflowContracts` and the exchanges the team space keeps (`ListObservedExchanges`, Traffic observation): of each `2xx` call, the value of the correlation header in its request, else its response, and its trace id, as a `CorrelatedCall`; `JourneyFinder` (domain service, pure and deterministic) groups them in sessions and journeys, and `WorkflowComposer` grounds the proposed sequence of each journey with the same `StepGrounding` as a scenario's steps, its links from the contract, the team (`RetrieveTeamLinks`) and the `Location` header (`LocationLinks`), gathered by `WorkflowLinkSources` for both handlers. No aggregate, nothing stored: the workflows are composed again from the same inputs on every request.
+
+| Element | Kind | Rule |
+| --- | --- | --- |
+| `CorrelationRule`, `CorrelationHeader`, `TraceFallback` | Value objects, enumeration | The header a session is correlated by, lower-cased, 1 to 64 letters, digits, `-`, `_` or `.`, `x-correlation-id` when none is given (`CorrelationHeaderInvalid`); whether `trace_id` stands in when a call carries no header (§14 H9). |
+| `CorrelatedCall`, `CallMarks` | Value objects | One observed call as the journeys read it: its method and path (`CallTarget`), the value of the correlation header it carries and its trace id, either absent; a value blank or longer than 256 characters reads as absent. Never written anywhere. |
+| `JourneyFinder`, `SessionKey`, `CorrelationSource` | Domain service, value object, enumeration | The 10 000 most recent calls (the older ones counted `call`), each matched to an operation of the contract (`OperationTemplates`), the others skipped; a session per header value, else per trace id when the rule falls back (`HEADER`, `TRACE`), else the call counted `uncorrelated`; at most 1 000 sessions (`session`); consecutive calls of one operation one step; a session of one step counted `single`; journeys by first operation, in the order observed. |
+| `Journeys`, `Journey`, `ObservedSequence`, `OperationSequence`, `SessionTally`, `JourneyVariants` | First-class collection, value objects | A journey: its proposed sequence (the one most header-correlated sessions follow, then most sessions, the first observed on a tie), the sessions that follow it counted apart, by the header and by `trace_id` alone (`SessionTally`), `needsReview()` when none of them carries the header, and its other sequences, most sessions first, at most 10 (`variant`). |
+| `JourneyWorkflow`, `WorkflowMark` | Value objects | A journey and the `ScenarioWorkflow` `WorkflowComposer` grounds from its proposed sequence (each step the operation as text, its id `traffic-` and the first `operationId` in ASCII, a prefix no scenario or lifecycle id takes, its title the steps' `operationId` joined by ` → `); the extension the document writes on its workflow: `x-foundry-scenario` for a scenario, `x-foundry-correlation` (the header's name or `trace_id`) for a journey. No value of the traffic enters the document (§11 Données). |
+
 ### Resource lifecycle
 
 Event model: [Resource lifecycle](../domain/event-model/resource-lifecycle/README.md).

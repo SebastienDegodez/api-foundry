@@ -19,13 +19,21 @@ public record WorkflowDocument(DocumentMapping mapping) {
    private static final String WORKFLOW_VERSION = "1.0.0";
 
    public static WorkflowDocument of(ScenarioWorkflow workflow, WorkflowSource source) {
+      return of(workflow, source, WorkflowMark.scenario(workflow));
+   }
+
+   /**
+    * The document of a built workflow, its workflow marked with what it is built
+    * from.
+    */
+   public static WorkflowDocument of(ScenarioWorkflow workflow, WorkflowSource source, WorkflowMark mark) {
       SequencedMap<String, DocumentNode> document = new LinkedHashMap<>();
       document.put("arazzo", new DocumentText(VERSION));
       document.put("info", mapping("title", new DocumentText(title(workflow.heading())), "version",
             new DocumentText(WORKFLOW_VERSION)));
       document.put("sourceDescriptions", new DocumentSequence(List.of(mapping("name", new DocumentText(source.name()),
             "url", new DocumentText(source.location()), "type", new DocumentText("openapi")))));
-      document.put("workflows", new DocumentSequence(List.of(workflow(workflow, source))));
+      document.put("workflows", new DocumentSequence(List.of(workflow(workflow, source, mark))));
       return new WorkflowDocument(new DocumentMapping(document));
    }
 
@@ -34,10 +42,10 @@ public record WorkflowDocument(DocumentMapping mapping) {
             .filter(name -> SafeName.writable(name, LONGEST_TITLE)).orElse(heading.id().value());
    }
 
-   private static DocumentMapping workflow(ScenarioWorkflow workflow, WorkflowSource source) {
+   private static DocumentMapping workflow(ScenarioWorkflow workflow, WorkflowSource source, WorkflowMark mark) {
       SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>();
       entries.put("workflowId", new DocumentText(workflow.heading().id().value()));
-      entries.put("x-foundry-scenario", new DocumentText(workflow.heading().title().reference().text()));
+      entries.put(mark.name(), new DocumentText(mark.value()));
       List<GroundedStep> steps = workflow.steps().steps().stream().map(ComposedStep::verdict)
             .filter(GroundedStep.class::isInstance).map(GroundedStep.class::cast).toList();
       entries.put("steps", new DocumentSequence(

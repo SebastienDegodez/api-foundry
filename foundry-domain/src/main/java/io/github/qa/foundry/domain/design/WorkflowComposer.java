@@ -1,12 +1,12 @@
 package io.github.qa.foundry.domain.design;
 
+import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -23,10 +23,11 @@ public final class WorkflowComposer {
    static final int MOST_SCENARIOS = 100;
    static final int MOST_STEPS = 20;
    static final int LONGEST_STEP = 300;
-   private static final int LONGEST_ID = 64;
    private static final String UNNAMED = "workflow";
    private static final String MATCH = "match";
    private static final String CAPTURE = "capture";
+   private static final String ARROW = " → ";
+   private static final String TRAFFIC = "traffic";
 
    public ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, WorkflowContract contract) {
       return compose(scenarios, patterns, new LinkedContract(contract, ProducerLinks.none()));
@@ -37,7 +38,7 @@ public final class WorkflowComposer {
     * the other sources (E3.4).
     */
    public ComposedWorkflows compose(List<Scenario> scenarios, StepPatterns patterns, LinkedContract contract) {
-      Set<String> ids = new HashSet<>();
+      WorkflowIds ids = new WorkflowIds(Set.of(), UNNAMED);
       Map<String, Integer> omitted = new LinkedHashMap<>();
       omitted.put(MATCH, 0);
       omitted.put(CAPTURE, 0);
@@ -53,7 +54,8 @@ public final class WorkflowComposer {
             grounding.flag(new StepHeading(MOST_STEPS + 1, steps.get(MOST_STEPS)), StepFlag.TOO_MANY_STEPS,
                   String.valueOf(steps.size()));
          }
-         workflows.add(new ScenarioWorkflow(new WorkflowHeading(scenario.heading().title(), id(scenario, ids)),
+         workflows.add(new ScenarioWorkflow(
+               new WorkflowHeading(scenario.heading().title(), ids.next(scenario.reference().name())),
                new WorkflowSteps(grounding.steps())));
       }
       return new ComposedWorkflows(workflows, new WorkflowOmissions(Stream
@@ -80,14 +82,41 @@ public final class WorkflowComposer {
             new WorkflowOmission(CAPTURE, match.step().map(grounding::ignored).orElse(0)));
    }
 
-   /** The reference's name in ASCII, unique among the workflows of the request. */
-   private static WorkflowId id(Scenario scenario, Set<String> ids) {
-      String ascii = scenario.reference().name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "-")
-            .replaceAll("^-+|-+$", "");
-      String base = ascii.isEmpty() ? UNNAMED : ascii.substring(0, Math.min(LONGEST_ID, ascii.length()));
-      String id = IntStream.iterate(1, rank -> rank + 1).mapToObj(rank -> rank == 1 ? base : base + "-" + rank)
-            .filter(candidate -> !ids.contains(candidate)).findFirst().orElseThrow();
-      ids.add(id);
-      return new WorkflowId(id);
+   /**
+    * The workflow of each journey (E3.1): its proposed sequence grounded step by
+    * step as a scenario's, each step the operation as text; its id
+    * {@code traffic-} and the first operation's identifier in ASCII, an id no
+    * scenario or lifecycle takes ({@link WorkflowIds}); its title the identifier
+    * of each step joined by {@value #ARROW}.
+    */
+   public List<JourneyWorkflow> compose(Journeys journeys, LinkedContract contract) {
+      WorkflowIds ids = new WorkflowIds(Set.of(), UNNAMED);
+      return journeys.journeys().stream().map(journey -> new JourneyWorkflow(journey, journey(journey, contract, ids)))
+            .toList();
    }
+
+   private static ScenarioWorkflow journey(Journey journey, LinkedContract contract, WorkflowIds ids) {
+      List<OperationKey> operations = journey.proposed().steps().operations();
+      StepGrounding grounding = new StepGrounding(contract);
+      IntStream.range(0, Math.min(MOST_STEPS, operations.size()))
+            .forEach(index -> grounding.ground(new StepHeading(index + 1, operations.get(index).value()),
+                  new MatchedStep(operations.get(index), new LinkedHashMap<>())));
+      if (operations.size() > MOST_STEPS) {
+         grounding.flag(new StepHeading(MOST_STEPS + 1, operations.get(MOST_STEPS).value()), StepFlag.TOO_MANY_STEPS,
+               String.valueOf(operations.size()));
+      }
+      WorkflowId id = ids.journey(identifier(contract, operations.getFirst()));
+      String title = operations.stream().map(operation -> identifier(contract, operation))
+            .collect(Collectors.joining(ARROW));
+      return new ScenarioWorkflow(
+            new WorkflowHeading(new ScenarioTitle(new ScenarioReference(TRAFFIC, id.value()), title), id),
+            new WorkflowSteps(grounding.steps()));
+   }
+
+   /** The operation's plain {@code operationId}, else the operation itself. */
+   private static String identifier(LinkedContract contract, OperationKey operation) {
+      return contract.operations().find(operation).flatMap(WorkflowOperation::identifier).filter(StepGrounding::plain)
+            .orElse(operation.value());
+   }
+
 }
