@@ -3,7 +3,9 @@ package io.github.qa.foundry.domain.design;
 import static io.github.qa.foundry.domain.design.LifecycleContracts.contract;
 import static io.github.qa.foundry.domain.design.LifecycleContracts.example;
 import static io.github.qa.foundry.domain.design.LifecycleContracts.operation;
+import static io.github.qa.foundry.domain.design.Schemas.enumerated;
 import static io.github.qa.foundry.domain.design.Schemas.object;
+import static io.github.qa.foundry.domain.design.Schemas.patterned;
 import static io.github.qa.foundry.domain.design.Schemas.scalar;
 import static io.github.qa.foundry.domain.design.Schemas.withExample;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -281,6 +283,37 @@ class ArazzoExampleDesignerTest {
    }
 
    @Test
+   void aPathParameterThatAdmitsNoOtherValueFlagsTheStepRatherThanTakeAnotherExamplesPath() {
+      List.of(patterned("^ORD-[0-9]{6}$", "\"ORD-000000\""), enumerated("string", "\"ORD-000000\""))
+            .forEach(orderId -> {
+               WorkflowContract accepted = contract(creation(), read(List.of(example("lue",
+                     Map.of("orderId", "ORD-000000"), Map.of("/id", "ORD-000000", "/status", "CREATED")))));
+               CompletedWorkflows paid = designer
+                     .complete(new WrittenWorkflows(List.of(workflow("w", new WrittenStep("paid", inputRead(PAID)))),
+                           List.of(ORDER_API)), new ArazzoContract(accepted, rest(orderId)), RESOLUTION);
+               assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(paid, 0));
+
+               CompletedWorkflows twice = designer.complete(new WrittenWorkflows(
+                     List.of(workflow("w", new WrittenStep("paid", inputRead(PAID)),
+                           new WrittenStep("total", inputRead("$response.body#/total == '42.5'")))),
+                     List.of(ORDER_API)), new ArazzoContract(orders(), rest(orderId)), RESOLUTION);
+               assertEquals(Map.of("orderId", "ORD-000000"), given(twice, 0).chosen().example().scalars().parameters());
+               assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(twice, 1));
+            });
+   }
+
+   @Test
+   void aPathValueIsHeldAsTextNotAsANumber() {
+      WorkflowContract contract = contract(creation(),
+            read(List.of(example("lue", Map.of("orderId", "7"), Map.of("/id", "7", "/status", "PAID")))));
+
+      CompletedWorkflows completed = complete(contract, workflow("w", new WrittenStep("read", literalRead("007"))));
+
+      assertEquals(Map.of("orderId", "007"), given(completed, 0).chosen().example().scalars().parameters());
+      assertEquals(ExampleReuse.DESIGNED, given(completed, 0).provenance().reuse());
+   }
+
+   @Test
    void theContractStandsForTheSourceDescriptionWhoseStepsItResolvesMost() {
       WrittenWorkflow workflow = workflow("w", step("create", "$sourceDescriptions.orders.createOrder"),
             step("read", "$sourceDescriptions.orders.getOrder"),
@@ -414,9 +447,13 @@ class ArazzoExampleDesignerTest {
    }
 
    private static RestContract rest() {
+      return rest(withExample("string", null, "\"ORD-0\""));
+   }
+
+   private static RestContract rest(SchemaSpec orderId) {
       SchemaSpec order = object("id", scalar("string"), "status", scalar("string"), "total", scalar("number"));
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
-      parameters.put("orderId", withExample("string", null, "\"ORD-0\""));
+      parameters.put("orderId", orderId);
       return new RestContract(ApiIdentity.of("Order API", "1.3"),
             new ContractPaths(new ContractOperations(List.of(rest(CREATE_ORDER, ParameterSpecs.none(), order),
                   rest(GET_ORDER, new ParameterSpecs(parameters), order))), new UnresolvedReferences(List.of())));

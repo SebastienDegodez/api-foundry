@@ -22,10 +22,13 @@ record StepRequirements(List<PropagatedValue> values, List<FieldCriterion> crite
             java.util.stream.Stream.concat(values.stream(), java.util.stream.Stream.of(value)).toList(), criteria);
    }
 
-   /** Whether the example's parameters hold every propagated value. */
+   /**
+    * Whether the example's parameters hold every propagated value, as text:
+    * Microcks dispatches on the text of a path ({@code 007} is not {@code 7}).
+    */
    boolean propagatedTo(NamedExample example) {
       return values.stream()
-            .allMatch(value -> ScalarText.same(value.value(), example.scalars().parameters().get(value.parameter())));
+            .allMatch(value -> value.value().equals(example.scalars().parameters().get(value.parameter())));
    }
 
    /** Whether the example holds every propagated value and every criterion. */
