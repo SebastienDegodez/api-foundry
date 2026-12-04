@@ -238,7 +238,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
 | `RegisterManagedApi` | Developer, contract owner | `ManagedApi` | API attached to the space with its primary source | E1.1, E2.4 |
-| `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added | E2.13 |
+| `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added (read from `.foundry/config.yaml` without an aggregate is decided: `TeamDivergenceSettings`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.13 |
 | `AuditContract` | Contract owner, CLI | none (domain service) | Team rules and levels (the built-in ruleset `foundry v1`, its explained findings and the SARIF report are decided: `AuditContracts`, `AuditContract`, [contract.md](../architecture/contract.md)) | E1.18 |
 | `ProposeAuditFix` | Contract owner | `Proposal` | Corrected contract as a minimal patch | E1.9, E1.15 |
 | `ProposeContractLinks` | Engine | `Proposal` | `links` deduced from traffic | E3.7 |
@@ -280,10 +280,10 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
 | `DetectDivergences` | Engine | `Divergence` | Storing the field-level divergences, one open divergence per natural identity (their detection on read is decided: `ListFieldDivergences`, [field divergences](../domain/event-model/field-divergences/README.md)) | E2.9, E2.11 |
-| `JudgeContractLate` | Contract owner | `Divergence` | Allows a contract fix | E2.10 |
-| `JudgeImplementationSuspect` | Contract owner | `Divergence` | Proposes running the Microcks test of the operation; contract unchanged | E2.10 |
-| `ProposeContractFix` | Contract owner, or engine per handling mode | `Proposal` | Contract fix proposed | E2.10 |
-| `IgnoreDivergence` | Contract owner, or team rule | `Divergence` | Ignored per rule | E2.6 |
+| `JudgeContractLate` | Contract owner | `Divergence` | Allows a contract fix (decided without an aggregate: `DecideDivergence` journals `DivergenceDecided`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.10 |
+| `JudgeImplementationSuspect` | Contract owner | `Divergence` | Proposes running the Microcks test of the operation; contract unchanged (decided: `DecideDivergence`, `ProposeMicrocksTest`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.10 |
+| `ProposeContractFix` | Contract owner, or engine per handling mode | `Proposal` | Contract fix proposed (decided through the contract correction flow, not a `Proposal`: `PreviewContractUpdate`, `OpenContractUpdatePullRequest`, opened by a person, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.10 |
+| `IgnoreDivergence` | Contract owner, or team rule | `Divergence` | Ignored per rule (decided: a rule treatment `ignore` in `.foundry/config.yaml`, or `DecideDivergence` with `rule-ignored`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.6 |
 
 ### Team context (T4)
 
