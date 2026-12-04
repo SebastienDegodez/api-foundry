@@ -24,6 +24,8 @@ public final class SpanAttributes {
    /** The service of the span, its resource's as the OTLP reader gives it. */
    public static final String SERVICE = "service.name";
    private static final String HOST = "server.address";
+   /** The trace id of the span, as the OTLP reader gives it (E2.9). */
+   public static final String TRACE = "trace_id";
    private static final String STATUS_CODE = "[1-5]\\d\\d";
 
    private final Map<String, String> attributes;
@@ -43,9 +45,12 @@ public final class SpanAttributes {
       return value(STATUS).filter(status -> status.matches(STATUS_CODE)).map(Integer::valueOf).map(StatusCode::new);
    }
 
-   /** The flow its {@code service.name} and {@code server.address} name. */
-   Flow flow() {
-      return Flow.observed(value(SERVICE), value(HOST));
+   /**
+    * Where its exchange comes from: the flow its {@code service.name} and
+    * {@code server.address} name, and its trace (E2.4, E2.9).
+    */
+   ExchangeOrigin origin() {
+      return new ExchangeOrigin(Flow.observed(value(SERVICE), value(HOST)), value(TRACE).flatMap(TraceId::read));
    }
 
    HttpMessage request(AttributeNames body) {

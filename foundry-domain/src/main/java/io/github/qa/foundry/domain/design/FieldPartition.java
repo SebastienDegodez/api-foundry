@@ -33,6 +33,34 @@ record FieldPartition(String text) {
             .orElse(ABSENT);
    }
 
+   /**
+    * Why a value read from a JSON body is outside its schema, the judgement above
+    * (E2.9): its type ({@code null} included), its numeric bounds, its
+    * enumeration; none when the schema allows it.
+    */
+   static Optional<DivergenceRule> outside(SchemaSpec schema, ExampleValue value) {
+      if (!schema.type().admits(value)) {
+         return Optional.of(DivergenceRule.VALUE_OUTSIDE_TYPE);
+      }
+      if (!withinBounds(schema.range(), value)) {
+         return Optional.of(DivergenceRule.VALUE_OUTSIDE_BOUNDS);
+      }
+      if (schema.enumeration().enumerates() && schema.enumeration().declared(value).isEmpty()) {
+         return Optional.of(DivergenceRule.VALUE_OUTSIDE_ENUM);
+      }
+      return Optional.empty();
+   }
+
+   /**
+    * Why a path or query value, a JSON string, is outside its schema, read as its
+    * parameter's type reads it: a text that is no value of that type is outside
+    * its type.
+    */
+   static Optional<DivergenceRule> outsideText(SchemaSpec schema, ExampleValue text) {
+      return typed(schema, text).map(json -> outside(schema, json))
+            .orElse(Optional.of(DivergenceRule.VALUE_OUTSIDE_TYPE));
+   }
+
    boolean isOutside() {
       return OUTSIDE.equals(this);
    }
@@ -45,12 +73,11 @@ record FieldPartition(String text) {
    }
 
    private static FieldPartition judged(SchemaSpec schema, ExampleValue value) {
-      if (!schema.type().admits(value) || !withinBounds(schema.range(), value)) {
+      if (outside(schema, value).isPresent()) {
          return OUTSIDE;
       }
       if (schema.enumeration().enumerates()) {
-         return schema.enumeration().declared(value).map(declared -> new FieldPartition(declared.json()))
-               .orElse(OUTSIDE);
+         return schema.enumeration().declared(value).map(declared -> new FieldPartition(declared.json())).orElseThrow();
       }
       if (schema.isBoolean()) {
          return new FieldPartition(value.json());

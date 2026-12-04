@@ -1,16 +1,33 @@
 package io.github.qa.foundry.domain.traffic;
 
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
  * One HTTP call the observed service answered, normalised from an HTTP server
- * span (E2.7): the flow it belongs to (E2.4), its request and its response,
- * with their headers and bodies as the sender recorded them (E2.2).
+ * span (E2.7): where it comes from, the flow it belongs to (E2.4) and the trace
+ * of its span (E2.9), its request and its response, with their headers and
+ * bodies as the sender recorded them (E2.2).
  */
-public record Exchange(Flow flow, HttpCall call) {
+public record Exchange(ExchangeOrigin origin, HttpCall call) {
    /** An exchange of no named flow. */
    public Exchange(ExchangeRequest request, ExchangeResponse response) {
       this(Flow.unnamed(), new HttpCall(request, response));
+   }
+
+   /** An exchange of that flow, of no known trace. */
+   public Exchange(Flow flow, HttpCall call) {
+      this(ExchangeOrigin.of(flow), call);
+   }
+
+   /** The flow it belongs to (E2.4). */
+   public Flow flow() {
+      return origin.flow();
+   }
+
+   /** The trace of the span it was read from, none for a HAR call (E2.9). */
+   public Optional<TraceId> trace() {
+      return origin.trace();
    }
 
    public ExchangeRequest request() {
@@ -51,7 +68,7 @@ public record Exchange(Flow flow, HttpCall call) {
     */
    Exchange withoutCredentials(CredentialQuery credentials) {
       ExchangeRequest request = request();
-      return new Exchange(flow,
+      return new Exchange(origin,
             new HttpCall(
                   new ExchangeRequest(
                         new RequestLine(request.line().method(),

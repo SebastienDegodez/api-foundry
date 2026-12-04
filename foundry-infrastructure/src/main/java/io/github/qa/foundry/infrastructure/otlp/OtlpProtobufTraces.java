@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.StringJoiner;
 
@@ -21,10 +22,12 @@ import java.util.StringJoiner;
  * field numbers are those of its {@code .proto} files. Anti-Corruption Layer:
  * each span leaves as its kind and its attributes written as text; an array of
  * scalars is joined with {@code ", "} (the HTTP header attributes), any other
- * nested value and the protocol's own identifiers are left out. The
- * {@code service.name} of a resource is given to each of its spans that does
- * not carry its own (E2.4); the resource's other attributes are counted and
- * left out. Walks the stream as it comes, field by field, never holding the
+ * nested value and the protocol's own identifiers are left out, but the span's
+ * {@code trace_id} of 16 bytes, kept as the hexadecimal attribute
+ * {@code trace_id} in place of a sender's own attribute of that name (E2.9).
+ * The {@code service.name} of a resource is given to each of its spans that
+ * does not carry its own (E2.4); the resource's other attributes are counted
+ * and left out. Walks the stream as it comes, field by field, never holding the
  * export, a span nor an attribute as protocol objects, and skips what it leaves
  * out without reading it: what it keeps is what it answers, about 45 bytes a
  * span and 115 an attribute or array element beyond their text. Their number is
@@ -46,6 +49,8 @@ public final class OtlpProtobufTraces {
    private static final int RESOURCE_ATTRIBUTE = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int SCOPE_SPANS = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int SPAN = tag(2, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int TRACE_ID = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+   private static final int TRACE_ID_BYTES = 16;
    private static final int KIND = tag(6, WireFormat.WIRETYPE_VARINT);
    private static final int ATTRIBUTE = tag(9, WireFormat.WIRETYPE_LENGTH_DELIMITED);
    private static final int KEY = tag(1, WireFormat.WIRETYPE_LENGTH_DELIMITED);
@@ -125,10 +130,15 @@ public final class OtlpProtobufTraces {
             throw new TracesTooLarge("spans");
          }
          int kind = 0;
+         Optional<String> trace = Optional.empty();
          Map<String, String> texts = new LinkedHashMap<>();
          for (int read = next(); read != 0; read = next()) {
             if (read == KIND) {
                kind = input.readEnum();
+               continue;
+            }
+            if (read == TRACE_ID) {
+               trace = traceId();
                continue;
             }
             if (read == ATTRIBUTE) {
@@ -137,7 +147,20 @@ public final class OtlpProtobufTraces {
             }
             input.skipField(read);
          }
-         spans.add(new KeptSpan(kind(kind), texts));
+         spans.add(new KeptSpan(kind(kind), KeptSpan.traced(texts, trace)));
+      }
+
+      /**
+       * The span's trace id as hexadecimal text, when it holds 16 bytes; any other
+       * length is skipped unread (E2.9).
+       */
+      private Optional<String> traceId() throws IOException {
+         int length = input.readRawVarint32();
+         if (length != TRACE_ID_BYTES) {
+            input.skipRawBytes(length);
+            return Optional.empty();
+         }
+         return Optional.of(HexFormat.of().formatHex(input.readRawBytes(length)));
       }
 
       private void attribute(Map<String, String> texts) throws IOException {
