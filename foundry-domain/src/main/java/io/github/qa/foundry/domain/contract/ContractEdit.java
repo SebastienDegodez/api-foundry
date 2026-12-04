@@ -8,5 +8,5 @@ package io.github.qa.foundry.domain.contract;
  * nothing else.
  */
 public sealed interface ContractEdit permits ReferenceReplacement, ResponseAddition, EnumExtension, RequiredRelease,
-      StatusDeclaration, OperationAddition {
+      StatusDeclaration, OperationAddition, LinkAddition {
 }

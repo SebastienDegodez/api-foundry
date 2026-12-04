@@ -3,13 +3,17 @@
   // its two ways to build (1), the documents built, each with what it is built
   // from, its steps and its status (2), the workflow chosen, each step with its
   // operation, example, the identifiers it gives and takes and its success
-  // criteria, or why it is flagged (3; E3.1 to E3.4), and the correlation of
+  // criteria, or why it is flagged, and where a link the contract does not
+  // write comes from (3; E3.1 to E3.4); its preview proposes the links deduced
+  // from traffic as an addition to the contract, downloaded only as previewed
+  // (E3.7); and the correlation of
   // the traffic (4), which comes with the workflows built from traffic.
   // « Build from Gherkin » sends the contract and the feature files; the
   // document is previewed with the checks of E1.10, then downloaded as
   // previewed: Foundry builds it again and refuses a document that changed.
-  import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_FILE, buildForm, checkRows, delivery, documentRows, fileForm,
-    stepRows, unreadRows, validated } from '../lib/workflows.js';
+  import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT, SCENARIO_WORKFLOW_FILE, buildForm, checkRows,
+    contractForm, delivery, documentRows, fileForm, linksProposal, stepRows, unreadRows, validated }
+    from '../lib/workflows.js';
 
   let { api, label, save, onRefusal, onClear } = $props();
 
@@ -27,6 +31,7 @@
   let shippable = $derived(delivery(preview, workflow));
   let checks = $derived(checkRows(label, shippable?.checks));
   let unread = $derived(unreadRows(label, preview));
+  let proposal = $derived(linksProposal(label, preview));
 
   function pick() {
     contract = contractInput.files[0] ?? null;
@@ -48,6 +53,15 @@
   function choose(workflowId) {
     chosen = workflowId;
     previewed = false;
+  }
+
+  async function downloadContract() {
+    try {
+      await save(SCENARIO_WORKFLOW_CONTRACT, contractForm(contract, features, proposal.digest));
+      onClear();
+    } catch (error) {
+      onRefusal(error.message);
+    }
   }
 
   async function download() {
@@ -179,6 +193,31 @@
                 </tbody>
               </table>
               <pre id="workflow-document">{workflow.document}</pre>
+              {#if proposal}
+                <section id="contract-links" aria-labelledby="contract-links-title">
+                  <h4 id="contract-links-title">{label('ui.workflows.links.title', proposal.file)}
+                    <span class="lines"><span class="added-count">+{proposal.added}</span>
+                      <span class="removed-count">−{proposal.removed}</span></span></h4>
+                  <p class="intro">{label('ui.workflows.links.intro')}</p>
+                  <ul id="contract-links-added">
+                    {#each proposal.links as link, index (index)}<li>{link}</li>{/each}
+                  </ul>
+                  {#if proposal.refused.length}
+                    <p class="unread">{label('ui.workflows.links.refused')}</p>
+                    <ul id="contract-links-refused">
+                      {#each proposal.refused as link, index (index)}<li>{link}</li>{/each}
+                    </ul>
+                  {/if}
+                  {#if proposal.hunks.length}
+                    <pre id="contract-links-diff">{#each proposal.hunks as hunk, at (at)}<div class="hunk">{hunk.header}</div>{#each hunk.lines as line, index (index)}<div
+                      class={line.kind}>{line.text}</div>{/each}{/each}</pre>
+                    <p class="actions">
+                      <button type="button" id="download-contract-links" class="secondary"
+                        onclick={downloadContract}>{label('ui.workflows.links.download')}</button>
+                    </p>
+                  {/if}
+                </section>
+              {/if}
             </section>
           {/if}
         {:else}
@@ -398,6 +437,32 @@
   }
   h4 {
     margin: 0.5em 0;
+  }
+  #contract-links {
+    margin-top: 1em;
+    border-top: 1px solid var(--line);
+    padding-top: 0.5em;
+  }
+  #contract-links ul {
+    margin: 0 0 0.75em;
+    padding-left: 1.2em;
+    font-family: var(--mono);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+  .lines {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    margin-left: 0.5em;
+  }
+  .added-count, .added {
+    color: var(--accepted);
+  }
+  .removed-count, .removed {
+    color: var(--ai);
+  }
+  .hunk {
+    color: var(--muted);
   }
   pre {
     background: var(--soft);

@@ -1,0 +1,10 @@
+# The links the journeys team declares between its operations, where its contracts declare none (E3.4).
+links:
+  - operation: POST /orders
+    target: POST /orders/{orderId}/payments
+    parameters:
+      orderId: $response.body#/id
+  - operation: POST /orders/{orderId}/payments
+    target: GET /payments/{paymentId}
+    parameters:
+      paymentId: $response.body#/paymentId

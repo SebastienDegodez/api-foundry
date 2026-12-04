@@ -236,7 +236,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added (read from `.foundry/config.yaml` without an aggregate is decided: `TeamDivergenceSettings`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.13 |
 | `AuditContract` | Contract owner, CLI | none (domain service) | Team rules and levels (the built-in ruleset `foundry v1`, its explained findings and the SARIF report are decided: `AuditContracts`, `AuditContract`, [contract.md](../architecture/contract.md)) | E1.18 |
 | `ProposeAuditFix` | Contract owner | `Proposal` | Corrected contract as a minimal patch | E1.9, E1.15 |
-| `ProposeContractLinks` | Engine | `Proposal` | `links` deduced from traffic | E3.7 |
+| `ProposeContractLinks` | Engine | `Proposal` | `links` deduced from traffic (decided for the links a Gherkin workflow chains: `ProposeContractLinks` of Contract governance, previewed with the workflows and downloaded as previewed, [contract.md](../architecture/contract.md)) | E3.7 |
 
 ### Proposal and decision
 
