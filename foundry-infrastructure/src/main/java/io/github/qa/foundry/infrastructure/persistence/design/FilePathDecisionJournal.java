@@ -20,6 +20,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +34,8 @@ import java.util.Optional;
  * restart and apply to every later call (E2.12, PRD §11 Audit): one JSON object
  * per line in {@code <directory>/<team space>/path-decisions.jsonl}, appended,
  * never rewritten. Several replicas may share the directory: each append holds
- * an exclusive file lock and each read a shared one, streaming the lines. A
+ * an exclusive file lock and each read a shared one, streaming the lines (a
+ * byte that is not UTF-8, such as a character torn by a crash, is replaced). A
  * file that does not end a line (a crash tore the last append) gets one before
  * the next append. A line it cannot read (torn, or a decision a later version
  * wrote) is skipped with a warning; unknown fields are ignored. A team space
@@ -82,10 +84,13 @@ public final class FilePathDecisionJournal implements PathDecisionJournal {
       }
       try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
             FileLock lock = channel.lock(0, Long.MAX_VALUE, true)) {
-         BufferedReader reader = new BufferedReader(Channels.newReader(channel, StandardCharsets.UTF_8));
+         BufferedReader reader = new BufferedReader(Channels.newReader(channel, StandardCharsets.UTF_8.newDecoder()
+               .onMalformedInput(CodingErrorAction.REPLACE).onUnmappableCharacter(CodingErrorAction.REPLACE), -1));
          return reader.lines().filter(line -> !line.isBlank()).flatMap(line -> decided(file, line).stream()).toList();
       } catch (IOException e) {
          throw new UncheckedIOException("Cannot read the path decisions journal " + file, e);
+      } catch (UncheckedIOException e) {
+         throw new UncheckedIOException("Cannot read the path decisions journal " + file, e.getCause());
       }
    }
 

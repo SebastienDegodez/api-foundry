@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -80,6 +81,20 @@ class FilePathDecisionJournalTest {
 
       assertEquals(List.of(confirmed, confirmed), journal.decisions(PAYMENTS));
       assertEquals(3, Files.readAllLines(file).size());
+   }
+
+   @Test
+   void readsTheEarlierLinesWhenTheLastIsCutInTheMiddleOfACharacter() throws IOException {
+      PathPatternDecided confirmed = confirmed("/carts/{cartId}", "2026-12-03T15:05:00Z");
+      FilePathDecisionJournal journal = new FilePathDecisionJournal(directory);
+      journal.record(PAYMENTS, confirmed);
+      Path file = directory.resolve("payments-team").resolve("path-decisions.jsonl");
+      byte[] torn = "{\"decision\":\"CONFIRMED\",\"pattern\":\"/caf\u00e9".getBytes(StandardCharsets.UTF_8);
+      Files.write(file, Arrays.copyOf(torn, torn.length - 1), StandardOpenOption.APPEND);
+
+      assertEquals(List.of(confirmed), journal.decisions(PAYMENTS));
+      journal.record(PAYMENTS, confirmed);
+      assertEquals(List.of(confirmed, confirmed), journal.decisions(PAYMENTS));
    }
 
    private void append(String line) throws IOException {
