@@ -13,8 +13,8 @@ export const DEEP_INK = 'deep-ink';
 const LANGUAGES = ['en', 'fr'];
 const THEMES = [PAPER, DEEP_INK];
 const LABELS = {
-  en: { language: 'Language', theme: 'Colours', paper: 'Light', deepInk: 'Dark' },
-  fr: { language: 'Langue', theme: 'Couleurs', paper: 'Clair', deepInk: 'Sombre' }
+  en: { preferences: 'Preferences', language: 'Language', theme: 'Colours', paper: 'Light', deepInk: 'Dark' },
+  fr: { preferences: 'Préférences', language: 'Langue', theme: 'Couleurs', paper: 'Clair', deepInk: 'Sombre' }
 };
 
 // The language chosen, else the browser's, else English, among those offered.
@@ -67,6 +67,7 @@ export function startShell(document, window) {
     page.lang = language;
     foundry?.setAttribute('lang', language);
     languagePicker.value = language;
+    document.getElementById('preferences')?.setAttribute('aria-label', labels.preferences);
     document.getElementById('language-label').textContent = labels.language;
     document.getElementById('theme-label').textContent = labels.theme;
     document.getElementById('theme-paper').textContent = labels.paper;
@@ -79,7 +80,9 @@ export function startShell(document, window) {
     themePicker.value = theme;
   }
 
-  const colours = () => shellTheme(recall(window, THEME_KEY), system?.matches === true);
+  // A choice made on this page outlives a storage that refuses it.
+  let chosenTheme = null;
+  const colours = () => shellTheme(chosenTheme ?? recall(window, THEME_KEY), system?.matches === true);
   speak(shellLanguage(recall(window, LANGUAGE_KEY), window.navigator?.language));
   paint(colours());
   system?.addEventListener?.('change', () => paint(colours()));
@@ -88,6 +91,7 @@ export function startShell(document, window) {
     speak(shellLanguage(languagePicker.value, ''));
   });
   themePicker.addEventListener('change', () => {
+    chosenTheme = themePicker.value;
     keep(window, THEME_KEY, themePicker.value);
     paint(shellTheme(themePicker.value, false));
   });

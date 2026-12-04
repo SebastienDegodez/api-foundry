@@ -1,8 +1,8 @@
 /*
  * The theme tokens of <microcks-foundry> (E5.6), shared by every host page:
- * Paper by default, Deep Ink under Microcks' dark mode (body.dark), a page
- * that asks for it (<html data-theme="deep-ink">) or, standalone, the element
- * whose person chose it (<microcks-foundry theme="deep-ink">). Custom properties inherit
+ * Paper by default, Deep Ink under Microcks' dark mode (body.dark) or, standalone,
+ * when the shell wears it: the shell sets <html data-theme="deep-ink"> and passes
+ * it to the element (<microcks-foundry theme="deep-ink">). Custom properties inherit
  * into the element's shadow root, so a switch repaints it at once, without
  * reload. Only --foundry-* names: the host's own styles are left untouched.
  */

@@ -10,7 +10,7 @@ function pageOf({ stored = {}, browserLanguage = 'en-US', dark = false } = {}) {
   const select = id => ({ id, value: '', options: [], listeners: {},
     addEventListener(type, listener) { this.listeners[type] = listener; } });
   const text = () => ({ textContent: '' });
-  const elements = { language: select('language'), theme: select('theme'), 'language-label': text(),
+  const elements = { preferences: attributes('nav'), language: select('language'), theme: select('theme'), 'language-label': text(),
     'theme-label': text(), 'theme-paper': text(), 'theme-deep-ink': text() };
   const root = { ...attributes('html'), dataset: {}, lang: '' };
   const foundry = attributes('microcks-foundry');
@@ -40,8 +40,10 @@ describe('the Foundry shell around the element, standalone (E5.6, §11 Langues)'
   });
 
   it('names its pickers in English and in French', () => {
-    expect(shellLabels('en')).toEqual({ language: 'Language', theme: 'Colours', paper: 'Light', deepInk: 'Dark' });
-    expect(shellLabels('fr')).toEqual({ language: 'Langue', theme: 'Couleurs', paper: 'Clair', deepInk: 'Sombre' });
+    expect(shellLabels('en')).toEqual({ preferences: 'Preferences', language: 'Language', theme: 'Colours',
+      paper: 'Light', deepInk: 'Dark' });
+    expect(shellLabels('fr')).toEqual({ preferences: 'Préférences', language: 'Langue', theme: 'Couleurs',
+      paper: 'Clair', deepInk: 'Sombre' });
     expect(shellLabels('de')).toEqual(shellLabels('en'));
   });
 
@@ -57,6 +59,7 @@ describe('the Foundry shell around the element, standalone (E5.6, §11 Langues)'
     expect(page.elements.theme.value).toBe(DEEP_INK);
     expect(page.elements['language-label'].textContent).toBe('Langue');
     expect(page.elements['theme-paper'].textContent).toBe('Clair');
+    expect(page.elements.preferences.getAttribute('aria-label')).toBe('Préférences');
 
     page.media.matches = false;
     page.listeners.change();
@@ -95,5 +98,20 @@ describe('the Foundry shell around the element, standalone (E5.6, §11 Langues)'
     page.elements.language.value = 'fr';
     expect(() => page.elements.language.listeners.change()).not.toThrow();
     expect(page.foundry.getAttribute('lang')).toBe('fr');
+  });
+
+  it('keeps the colours picked on this page when the browser refuses its storage and the system changes', () => {
+    const page = pageOf();
+    page.window.localStorage.getItem = () => { throw new Error('denied'); };
+    page.window.localStorage.setItem = () => { throw new Error('denied'); };
+    startShell(page.document, page.window);
+    page.elements.theme.value = DEEP_INK;
+    page.elements.theme.listeners.change();
+
+    page.media.matches = false;
+    page.listeners.change();
+
+    expect(page.foundry.getAttribute('theme')).toBe(DEEP_INK);
+    expect(page.root.dataset.theme).toBe(DEEP_INK);
   });
 });
