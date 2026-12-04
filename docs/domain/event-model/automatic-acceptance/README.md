@@ -27,10 +27,12 @@ confidenceThreshold: 0.90
 autoAccept: true
 ```
 
-- **Deny by default.** Only `autoAccept: true` allows it; an absent key, any other value (`yes`, `"true"`, `on`) and a `config.yaml` that cannot be read allow nothing.
+- **Deny by default.** Only `autoAccept: true` allows it, read on the last top-level `autoAccept` line of a single YAML document; an absent key, any other value (`yes`, `"true"`, `on`), a later `autoAccept: false`, a second document (a `---` or `...` after the first content) and a `config.yaml` that cannot be read allow nothing.
+- **An explicit threshold.** The rule needs a `confidenceThreshold` line: without one, nothing is accepted at the default threshold.
 - **A valid threshold.** The rule holds the threshold of [confidence score](../confidence-score/README.md); while that threshold is invalid (`ThresholdInvalid` = yes) nothing is accepted automatically, whatever `autoAccept` says.
 - **What is accepted.** A pending item whose `Score` is present and not below the threshold (its exact mean weight), whose values hold no share `ai`, `ai-skill`, `masked` or `unknown`, and that carries no note (`MaskedValueToComplete`, `ObservedTemplate`, `NoRequiredField`, `OutsideContract`): an item an AI touched, or whose producer reported something, is for a person.
-- **Only what may leave.** The rule runs only when the checks of E1.10 find nothing on what the proposal would let out (no check failed nor flagged, so never with a secret): otherwise every item waits for a person.
+- **Only what may leave.** The rule runs only when the checks of E1.10 find nothing on what the proposal would let out (no check failed nor flagged, so never with a secret), read under the proposal's lock with the acceptance: otherwise every item waits for a person.
+- **Never fails a generation.** Whatever the rule cannot do (the journal refuses a write, the configuration cannot be read) leaves the items it did not accept pending and is logged; the submission stands.
 - **When.** Right after a submission: when a generation ends, whatever its entry point (Review screen, Microcks, repository, traffic). A pipeline generation of the CLI (E1.6) decides nothing.
 
 ## Accept automatically after a submission
@@ -46,7 +48,7 @@ Trigger: a generation ends with a submitted proposal.
 | State change | Domain Event | `ProposalItemDecided` | one per accepted item: `Decision` = `AutomaticallyAccepted`, `Reviewer` = `team rule`, `Reason` = its score and the threshold (`0.95 ≥ 0.90`), `DecidedAt` from `DecisionClock` |
 | Outcome | Read Model | `ProposalReview` | `AutomaticAcceptance: yes/no`, `Items[].Decision` = `AutomaticallyAccepted` |
 
-Each decision is appended to the journal before the proposal is committed, as every decision (E1.13). An automatically accepted item counts as decided for the approval (P-I1); a person may still reject, correct or accept it until the approval.
+Each acceptance is appended to the journal before its item changes, then the proposal is committed (E1.13): an acceptance the journal could not keep leaves its item, and the ones after it, pending. An automatically accepted item counts as decided for the approval (P-I1); a person may still reject, correct or accept it until the approval.
 
 Observed: `ProposalReview.AutomaticAcceptance`; each item's `Decision`; the journal's entries `Reviewer` = `team rule`, `Decision` = `automatically_accepted`, `Reason`, `DecidedAt`; no entry for a team without the rule, with an invalid threshold, or when a check fails.
 
@@ -56,7 +58,7 @@ Trigger: a member of the team space cancels the automatic acceptance of one item
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Prior state | Domain Event | `ProposalItemDecided` | `Decision` = `AutomaticallyAccepted` |
+| Prior state | Domain Event | `ProposalItemDecided` | `Decision` = `AutomaticallyAccepted`, the item not yet withdrawn |
 | Trigger | Command | `CancelAutomaticAcceptance` | `ProposalId`, `TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Withdrawal: ProposalId` (given by the entry point) |
 | State change | Domain Event | `ProposalItemDecided` | `Decision` = `AcceptanceCancelled`, `Reviewer` = the person, `Reason` = the withdrawal proposal once approved, empty before |
 | State change | Domain Event | `ProposalSubmitted` | the withdrawal proposal, only when the proposal was approved |
@@ -66,11 +68,13 @@ Rules:
 
 - **Before the approval** the item awaits a person again (`Pending`): nothing has left, nothing is to withdraw.
 - **After the approval** the approved snapshot is frozen (P-I2): Foundry proposes the withdrawal instead, a new proposal holding the snapshot's files without the example of that item (through the `RejectionFilter`), designed from the same contract, with the note `AutomaticAcceptanceWithdrawn` (operation, item, proposal). It has no item to decide: a person opens its pull request like any other ([Pull request delivery](../pull-request-delivery/README.md)), through the same checks; nothing is written to the repository by the cancellation itself.
-- One cancellation per automatic acceptance: the journal holds it, and a second one is refused.
+- **After the approval** the item reads `Withdrawn`, set with the cancellation under the proposal's lock: one cancellation per automatic acceptance, a second one is refused, even when two arrive at once.
+- **Each withdrawal leaves out every acceptance withdrawn so far**, not only its own: merging the withdrawals in any order never brings an example back.
+- The cancellation is journaled before the item changes: one the journal could not keep changes nothing.
 
 Refusals (none changes anything nor journals anything): `ProposalNotFound` (P-I4), `ReviewItemNotFound` (P-I3), `AutomaticAcceptanceNotFound`: the item is not automatically accepted, or its acceptance is already cancelled (HTTP 409).
 
-Observed: the item's `Decision` (`Pending` before approval); the journal's entry `acceptance_cancelled` with the person; after approval, the withdrawal proposal's files without the example and its note.
+Observed: the item's `Decision` (`Pending` before approval, `Withdrawn` after); the journal's entry `acceptance_cancelled` with the person; after approval, the withdrawal proposal's files without the example and its note.
 
 ## Read the rule and the journal
 

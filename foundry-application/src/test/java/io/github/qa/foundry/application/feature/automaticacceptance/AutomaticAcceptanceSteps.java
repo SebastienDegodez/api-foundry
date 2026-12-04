@@ -28,6 +28,7 @@ import io.github.qa.foundry.application.proposal.command.ApproveProposalHandler;
 import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptance;
 import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptanceHandler;
 import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
+import io.github.qa.foundry.application.proposal.port.DecisionJournal;
 import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
 import io.github.qa.foundry.application.proposal.port.TeamAcceptanceRules;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
@@ -80,7 +81,6 @@ import java.util.stream.Stream;
 public class AutomaticAcceptanceSteps {
    private static final OperationKey OPERATION = new OperationKey("POST /orders");
    private static final String FILE = "examples/order-api-1.3.examples.yaml";
-   private static final ProposalId WITHDRAWAL = new ProposalId("withdrawal-1");
    private static final String UNREADABLE = "<unreadable>";
    private static final String DAY = "2026-12-04T";
 
@@ -94,8 +94,9 @@ public class AutomaticAcceptanceSteps {
    private final TeamAcceptanceRules rules = teamSpace -> setting(
          new RetrieveAutomaticAcceptanceHandler(new ConfigurationTexts(configurations))
                .handle(new RetrieveAutomaticAcceptance(teamSpace)));
+   private final Journal failing = new Journal(journal);
    private final AcceptAutomaticallyHandler acceptAutomatically = new AcceptAutomaticallyHandler(proposals,
-         proposals::save, journal, clock, gate, rules);
+         proposals::save, failing, clock, gate, rules);
    private final SubmitProposalHandler submitProposal = new SubmitProposalHandler(proposals::save,
          acceptAutomatically::handle);
    private final CancelAutomaticAcceptanceHandler cancel = new CancelAutomaticAcceptanceHandler(proposals,
@@ -108,6 +109,7 @@ public class AutomaticAcceptanceSteps {
    private List<String> approvedFiles = List.of();
    private Optional<ProposalId> withdrawal = Optional.empty();
    private AutomaticAcceptanceNotFound refusal;
+   private int cancellations;
 
    @Given("^il est (\\d{2}:\\d{2})$")
    public void itIs(String time) {
@@ -179,8 +181,9 @@ public class AutomaticAcceptanceSteps {
    @Given("^Karim annule la fusion automatique de « ([^»]+) »$")
    public void karimCancels(String example) {
       try {
-         withdrawal = cancel
-               .handle(new CancelAutomaticAcceptance(proposal, team, key(example), new Reviewer("Karim"), WITHDRAWAL));
+         cancellations++;
+         withdrawal = cancel.handle(new CancelAutomaticAcceptance(proposal, team, key(example), new Reviewer("Karim"),
+               new ProposalId("withdrawal-" + cancellations)));
       } catch (AutomaticAcceptanceNotFound refused) {
          refusal = refused;
       }
@@ -246,7 +249,7 @@ public class AutomaticAcceptanceSteps {
    @Then("^aucune PR de retrait n'est proposée$")
    public void noWithdrawal() {
       assertEquals(Optional.empty(), withdrawal);
-      assertTrue(proposals.find(WITHDRAWAL, team).isEmpty());
+      assertTrue(proposals.find(new ProposalId("withdrawal-" + cancellations), team).isEmpty());
    }
 
    @Then("^le journal de « ([^»]+) » garde l'annulation de « ([^»]+) » par « ([^»]+) » à (\\d{2}:\\d{2})$")
@@ -261,18 +264,28 @@ public class AutomaticAcceptanceSteps {
    public void theJournalKeepsTheCancellationWithTheWithdrawal(String teamSpace, String example, String reviewer) {
       ProposalItemDecided decided = cancellation(new TeamSpaceId(teamSpace), example);
       assertEquals(new Reviewer(reviewer), decided.ruling().stamp().reviewer());
-      assertEquals(WITHDRAWAL.value(), decided.ruling().verdict().reason().text());
+      assertEquals(withdrawal.orElseThrow().value(), decided.ruling().verdict().reason().text());
    }
 
    @Then("^une PR de retrait est proposée dont les fichiers ne gardent que « ([^»]+) »$")
    public void aWithdrawalIsProposed(String kept) {
-      assertEquals(Optional.of(WITHDRAWAL), withdrawal);
-      assertEquals(List.of(LineRejectionFilter.line(key(kept))), files(WITHDRAWAL));
+      assertEquals(Optional.of(new ProposalId("withdrawal-" + cancellations)), withdrawal);
+      assertEquals(List.of(LineRejectionFilter.line(key(kept))), files(withdrawal.orElseThrow()));
+   }
+
+   @Given("^le journal de l'équipe refuse sa (\\d+)e écriture$")
+   public void theJournalRefuses(int write) {
+      failing.refuse(write);
+   }
+
+   @Then("^« ([^»]+) » est retiré$")
+   public void isWithdrawn(String example) {
+      assertEquals(Decision.WITHDRAWN, item(example).decision());
    }
 
    @Then("^la PR de retrait n'a aucun exemple à décider et note le retrait de « ([^»]+) »$")
    public void theWithdrawalHasNoItem(String example) {
-      ProposalReview review = review(WITHDRAWAL);
+      ProposalReview review = review(withdrawal.orElseThrow());
       assertTrue(review.items().isEmpty());
       assertEquals(0, review.pendingCount());
       assertEquals(List.of(
@@ -346,6 +359,37 @@ public class AutomaticAcceptanceSteps {
    private static AcceptanceSetting setting(AutomaticAcceptanceSetting setting) {
       return new AcceptanceSetting(setting.allowed(),
             new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()));
+   }
+
+   /**
+    * The journal, refusing the write it is told to refuse, as a full disk would.
+    */
+   private static final class Journal implements DecisionJournal {
+      private final InMemoryDecisionJournal kept;
+      private int writes;
+      private int refused;
+
+      Journal(InMemoryDecisionJournal kept) {
+         this.kept = kept;
+      }
+
+      void refuse(int write) {
+         refused = write;
+      }
+
+      @Override
+      public void record(TeamSpaceId teamSpaceId, ProposalItemDecided decided) {
+         writes++;
+         if (writes == refused) {
+            throw new UncheckedIOException(new IOException("journal.jsonl cannot be written"));
+         }
+         kept.record(teamSpaceId, decided);
+      }
+
+      @Override
+      public List<ProposalItemDecided> decisions(TeamSpaceId teamSpaceId) {
+         return kept.decisions(teamSpaceId);
+      }
    }
 
    /** The values and notes of one proposed example. */

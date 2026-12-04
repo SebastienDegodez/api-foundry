@@ -65,12 +65,16 @@ public final class ReviewItem {
    }
 
    /**
-    * The team's rule accepts the item, keeping the score it reached and the
-    * threshold (E4.3).
+    * What the team's rule decides on the item, keeping the score it reached and
+    * the threshold (E4.3); changes nothing.
     */
-   ItemVerdict acceptAutomatically(AcceptanceRule rule) {
-      decision = VerdictKind.AUTOMATICALLY_ACCEPTED.itemDecision();
+   ItemVerdict automaticVerdict(AcceptanceRule rule) {
       return new ItemVerdict(key(), Verdict.automaticallyAccepted(rule.reasonFor(proposed.change().provenance())));
+   }
+
+   /** The team's rule accepted the item, once the journal kept it (E4.3). */
+   void acceptAutomatically() {
+      decision = VerdictKind.AUTOMATICALLY_ACCEPTED.itemDecision();
    }
 
    /**
@@ -87,6 +91,19 @@ public final class ReviewItem {
    void cancelAutomaticAcceptance() {
       requireAutomaticallyAccepted();
       decision = VerdictKind.ACCEPTANCE_CANCELLED.itemDecision();
+   }
+
+   /**
+    * A person cancels its automatic acceptance after approval: its example is
+    * withdrawn, once (E4.3).
+    */
+   void withdraw() {
+      requireAutomaticallyAccepted();
+      decision = Decision.WITHDRAWN;
+   }
+
+   boolean isWithdrawn() {
+      return decision == Decision.WITHDRAWN;
    }
 
    boolean isRejected() {

@@ -1,9 +1,12 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The content of a proposal under review: what a person reviews, its items, the
@@ -59,27 +62,43 @@ final class ReviewedContent {
 
    /**
     * The team's rule accepts the pending items it accepts; none once approved, the
-    * decisions being over (P-I2, E4.3).
+    * decisions being over (P-I2, E4.3), nor while the checks find anything on what
+    * the proposal would let out (E1.10).
     */
-   List<ItemVerdict> acceptAutomatically(AcceptanceRule rule) {
-      if (approval.isApproved()) {
+   List<ProposalItemDecided> acceptAutomatically(AcceptanceRule rule, BooleanSupplier deliverable,
+         Function<ItemVerdict, ProposalItemDecided> record) {
+      if (approval.isApproved() || !deliverable.getAsBoolean()) {
          return List.of();
       }
-      return material.acceptAutomatically(rule);
+      return material.acceptAutomatically(rule, record);
+   }
+
+   /**
+    * What cancelling the automatic acceptance of an item would deliver; changes
+    * nothing. Before approval nothing: the item awaits a person again. After it,
+    * the frozen snapshot stays as it is (P-I2) and a withdrawal delivers the
+    * snapshot without the examples of every item withdrawn so far and of this one
+    * (E4.3). Refused unless the team's rule accepted the item.
+    */
+   Optional<ProposedDelivery> withdrawalOf(ReviewItemKey key, RejectionFilter filter) {
+      material.requireAutomaticallyAccepted(key);
+      if (!approval.isApproved()) {
+         return Optional.empty();
+      }
+      return Optional
+            .of(approval.withdrawal(filter, Stream.concat(material.withdrawn().stream(), Stream.of(key)).toList()));
    }
 
    /**
     * A person cancels the automatic acceptance of an item: before approval it
-    * awaits a person again; after, the frozen snapshot stays as it is (P-I2) and
-    * what a withdrawal would deliver is answered instead (E4.3).
+    * awaits a person again; after it, the item is withdrawn, once (E4.3).
     */
-   Optional<ProposedDelivery> cancelAutomaticAcceptance(ReviewItemKey key, RejectionFilter filter) {
-      material.requireAutomaticallyAccepted(key);
+   void cancelAutomaticAcceptance(ReviewItemKey key) {
       if (approval.isApproved()) {
-         return Optional.of(approval.withdrawal(filter, key));
+         material.withdraw(key);
+         return;
       }
       material.cancelAutomaticAcceptance(key);
-      return Optional.empty();
    }
 
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {

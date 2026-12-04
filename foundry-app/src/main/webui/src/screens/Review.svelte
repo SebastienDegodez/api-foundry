@@ -232,6 +232,7 @@
                   </div>
                 {:else if item.decision !== 'pending'}
                   <p class="verdict {item.decision}">{decisionText(item)}</p>
+                  <!-- Only an acceptance of the rule still standing: a withdrawn one is cancelled once (E4.3). -->
                   {#if item.decision === 'automatically_accepted'}
                     <button type="button" class="cancel-acceptance" title={label('ui.decision.cancelAcceptance.title')}
                       onclick={() => onCancelAcceptance(item)}>{label('ui.decision.cancelAcceptance')}</button>
@@ -734,6 +735,12 @@
   }
   .verdict.rejected::before {
     content: '✕ ';
+  }
+  .verdict.withdrawn {
+    color: var(--muted);
+  }
+  .verdict.withdrawn::before {
+    content: '↩ ';
   }
   .reason {
     margin: 0;

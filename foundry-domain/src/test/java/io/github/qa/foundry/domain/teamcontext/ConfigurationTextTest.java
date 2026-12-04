@@ -29,11 +29,24 @@ class ConfigurationTextTest {
    }
 
    @ParameterizedTest
-   @CsvSource(delimiter = '|', value = {"'autoAccept: true\n' | true", "'seed: 1\r\nautoAccept: true\r\n' | true",
-         "'autoAccept:true # team rule\n' | true", "'autoAccept: true' | true", "'autoAccept: yes\n' | false",
-         "'autoAccept: \"true\"\n' | false", "'autoAccept: trueish\n' | false", "'# autoAccept: true\n' | false",
-         "'review:\n  autoAccept: true\n' | false", "'' | false"})
-   void allowsAutomaticAcceptanceOnlyByTheTopLevelLineAutoAcceptTrue(String configuration, boolean allowed) {
+   @CsvSource(delimiter = '|', value = {"'confidenceThreshold: 0.90\nautoAccept: true\n' | true",
+         "'seed: 1\r\nconfidenceThreshold: 0.90\r\nautoAccept: true\r\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept:true # team rule\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept: true' | true",
+         "'---\nconfidenceThreshold: 0.90\nautoAccept: true\n' | true",
+         "'# team\n---\nconfidenceThreshold: 0.90\nautoAccept: true\n' | true", "'autoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: yes\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: \"true\"\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: trueish\n' | false",
+         "'confidenceThreshold: 0.90\n# autoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nreview:\n  autoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nautoAccept: false\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: false\nautoAccept: true\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept: true\n---\nautoAccept: false\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\n...\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\n--- # next\n' | false", "'' | false"})
+   void allowsAutomaticAcceptanceOnlyByTheLastTopLevelAutoAcceptTrueOfASingleDocumentWithAnExplicitThreshold(
+         String configuration, boolean allowed) {
       assertEquals(allowed, new ConfigurationText(configuration).allowsAutomaticAcceptance());
    }
 

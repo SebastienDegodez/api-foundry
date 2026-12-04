@@ -4,7 +4,8 @@ Feature: Fusionner automatiquement au-dessus du seuil
   Karim, développeur de l'Order API, laisse Foundry accepter seul les exemples dont le score de confiance atteint le
   seuil de son équipe, si son équipe l'autorise, afin de ne relire que les exemples douteux ; chaque acceptation
   automatique est journalisée au nom de la règle et annulable (E4.3, E1.13, §11 Audit). La règle s'écrit
-  « autoAccept: true » dans « .foundry/config.yaml » ; sans elle, rien n'est accepté seul. Elle ne livre rien : la
+  « autoAccept: true » dans « .foundry/config.yaml », avec un « confidenceThreshold » écrit ; sans elle, rien n'est
+  accepté seul. Elle ne livre rien : la
   proposition part toujours par l'approbation, les contrôles d'E1.10 et la pull request qu'une personne ouvre. Les
   scénarios entrent par la soumission d'une proposition, telle qu'une génération la termine, puis par la commande
   d'annulation que l'écran Revue appelle, avec un entrepôt de propositions, un journal, une horloge et un dossier
@@ -206,3 +207,76 @@ Feature: Fusionner automatiquement au-dessus du seuil
     When Karim annule la fusion automatique de « Claim created »
     Then l'annulation est refusée : « Claim created » n'est pas accepté automatiquement
     And « Claim created » reste accepté
+
+  @AC-02 @error-path
+  Scenario: S15_Sans seuil écrit, la règle n'accepte rien
+    Given le fichier « .foundry/config.yaml » de « payments-team » écrit :
+      """
+      autoAccept: true
+      """
+    And une génération de « payments-team » propose « Order created » avec 4 valeurs « contract »
+    When la génération se termine
+    Then « Order created » attend une décision
+    And le journal de « payments-team » est vide
+
+  @AC-02 @error-path
+  Scenario: S16_Un « autoAccept: false » plus bas l'emporte
+    Given le fichier « .foundry/config.yaml » de « payments-team » écrit :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoAccept: false
+      """
+    And une génération de « payments-team » propose « Order created » avec 4 valeurs « contract »
+    When la génération se termine
+    Then « Order created » attend une décision
+
+  @AC-02 @error-path
+  Scenario: S17_Un second document YAML n'autorise rien
+    Given le fichier « .foundry/config.yaml » de « payments-team » écrit :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      ---
+      autoAccept: false
+      """
+    And une génération de « payments-team » propose « Order created » avec 4 valeurs « contract »
+    When la génération se termine
+    Then « Order created » attend une décision
+
+  @AC-01 @error-path
+  Scenario: S18_Une acceptation que le journal n'a pas gardée laisse son exemple et les suivants à une personne
+    Given le fichier « .foundry/config.yaml » de « payments-team » écrit :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      """
+    And une génération de « payments-team » propose « Order created » avec 4 valeurs « contract »
+    And elle propose « Order cancelled » avec 4 valeurs « contract »
+    And elle propose « Order paid » avec 4 valeurs « contract »
+    And le journal de l'équipe refuse sa 2e écriture
+    When la génération se termine
+    Then « Order created » est accepté automatiquement
+    And « Order cancelled » attend une décision
+    And « Order paid » attend une décision
+    And le journal de « payments-team » garde « Order created » accepté automatiquement par « team rule » à 11:02 pour « 1.00 ≥ 0.90 »
+    And le journal de « payments-team » ne garde rien sur « Order cancelled »
+
+  @AC-03 @error-path
+  Scenario: S19_Chaque PR de retrait retire toutes les fusions automatiques annulées jusque-là
+    Given le fichier « .foundry/config.yaml » de « payments-team » écrit :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      """
+    And une génération de « payments-team » propose « Order created » avec 4 valeurs « contract »
+    And elle propose « Order cancelled » avec 4 valeurs « contract »
+    And elle propose « Order paid » avec 4 valeurs « contract »
+    And la génération se termine
+    And Karim approuve la proposition de l'Order API
+    And Karim annule la fusion automatique de « Order created »
+    When Karim annule la fusion automatique de « Order cancelled »
+    Then une PR de retrait est proposée dont les fichiers ne gardent que « Order paid »
+    And « Order created » est retiré
+    And « Order cancelled » est retiré
+    And « Order paid » est accepté automatiquement

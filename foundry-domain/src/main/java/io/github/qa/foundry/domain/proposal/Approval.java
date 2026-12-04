@@ -57,14 +57,14 @@ final class Approval {
    }
 
    /**
-    * What withdrawing the example of that item from the approved snapshot delivers
-    * (E4.3): the snapshot's files without it, designed from the same contract,
-    * nothing left to cover.
+    * What withdrawing the examples of those items from the approved snapshot
+    * delivers (E4.3): the snapshot's files without any of them, designed from the
+    * same contract, nothing left to cover.
     */
-   ProposedDelivery withdrawal(RejectionFilter filter, ReviewItemKey key) {
+   ProposedDelivery withdrawal(RejectionFilter filter, List<ReviewItemKey> withdrawn) {
       ProposedContent approved = approvedSnapshot().content().content();
       return new ProposedDelivery(new ProposedContent(approved.subject(),
-            filter.withoutRejected(approved.files(), List.of(key)), new CoverageReport(List.of())),
+            filter.withoutRejected(approved.files(), withdrawn), new CoverageReport(List.of())),
             draft.proposed().contract());
    }
 

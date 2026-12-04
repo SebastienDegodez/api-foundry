@@ -26,16 +26,21 @@ import org.junit.jupiter.api.Test;
  * auto-accept-team} writes {@code confidenceThreshold: 0.90} and
  * {@code autoAccept: true}, so the boundary values of API Pastry 2.0 it
  * generates at or above 0.90 come back accepted by the team rule, journaled in
- * its name; {@code payments-team} writes no rule and has none. A member cancels
- * an automatic acceptance: back to pending before approval, a withdrawal
- * proposal after it, whose pull request a person opens. Nothing is written to
- * any repository by the rule or the cancellation.
+ * its name; {@code payments-team} writes no rule and has none. Neither an AI
+ * value ({@code auto-accept-ai-team}, threshold 0.00) nor a secret in what
+ * would leave is ever accepted by the rule. A member cancels an automatic
+ * acceptance: back to pending before approval, a withdrawal proposal after it,
+ * whose pull request a person opens. Nothing is written to any repository by
+ * the rule or the cancellation.
  */
 @QuarkusTest
 @TestSecurity(user = "Karim", roles = "auto-accept-team")
 class AutomaticAcceptanceApiIT {
    private static final String OPERATION = "PATCH /pastry/{name}";
    private static final String MINIMUM = "boundary.values price 0.01";
+   private static final String AI_CONTRACT = "reference/api-pastry-2.0-ai/api-pastry-2.0.yaml";
+   private static final String SECRET_CONTRACT = "reference/api-pastry-2.0-secret/api-pastry-2.0.yaml";
+   private static final String AI_PRICE = "items.find { it.operation == 'POST /pastry' }.values.find { it.path == 'request.body.price' }";
    private static final String AUTOMATIC = "items.findAll { it.decision == 'automatically_accepted' }";
 
    // AC-01 — Fusion automatique autorisée (FR-403, NFR-006)
@@ -94,7 +99,9 @@ class AutomaticAcceptanceApiIT {
       given().accept(ContentType.JSON).when().post("/api/proposals/{id}/approval", proposal).then().statusCode(200);
 
       String withdrawal = cancel(proposal, MINIMUM).statusCode(200).body("withdrawalProposalId", notNullValue())
-            .body("proposal.approved", equalTo(true)).extract().path("withdrawalProposalId");
+            .body("proposal.approved", equalTo(true))
+            .body("proposal.items.find { it.itemName == '" + MINIMUM + "' }.decision", equalTo("withdrawn")).extract()
+            .path("withdrawalProposalId");
 
       JsonPath withdrawn = review(withdrawal).body("items", empty()).body("pendingCount", equalTo(0))
             .body("notes[0].reason", equalTo("AutomaticAcceptanceWithdrawn"))
@@ -105,6 +112,35 @@ class AutomaticAcceptanceApiIT {
             .body("entries[0].decision", equalTo("acceptance_cancelled"))
             .body("entries[0].reason", equalTo(withdrawal));
       cancel(proposal, MINIMUM).statusCode(409);
+   }
+
+   // AC-02 — Une valeur IA laisse l'exemple à une personne, même au seuil 0.00
+   @Test
+   @TestSecurity(user = "Karim", roles = "auto-accept-ai-team")
+   void AC02_anAiValueLeavesItsExampleToAPersonEvenAtThresholdZero() {
+      String proposal = given().accept(ContentType.JSON)
+            .multiPart("contract", ReferenceDatasets.path(AI_CONTRACT).toFile(), "application/yaml").when()
+            .post("/api/proposals").then().statusCode(201).body(AI_PRICE + ".origin", equalTo("ai copilot-cli gpt-4.1"))
+            .extract().path("proposalId");
+
+      review(proposal).body("automaticAcceptance", equalTo(true))
+            .body("items.find { it.operation == 'POST /pastry' }.decision", equalTo("pending"));
+      given().accept(ContentType.JSON).when().get("/api/decisions?proposal={id}", proposal).then().statusCode(200)
+            .body("entries.findAll { it.operation == 'POST /pastry' }", empty());
+   }
+
+   // AC-02 — Un secret dans ce qui partirait laisse tout à une personne
+   @Test
+   void AC02_aSecretInWhatWouldLeaveLeavesEveryExampleToAPerson() {
+      String proposal = given().accept(ContentType.JSON)
+            .multiPart("contract", ReferenceDatasets.path(SECRET_CONTRACT).toFile(), "application/yaml").when()
+            .post("/api/proposals").then().statusCode(201).extract().path("proposalId");
+
+      JsonPath review = review(proposal).body("automaticAcceptance", equalTo(true)).body(AUTOMATIC, empty()).extract()
+            .jsonPath();
+      assertTrue(review.getString("files.content").contains("AKIA2E0A8F3B244C9986"), review.getString("files.path"));
+      given().accept(ContentType.JSON).when().get("/api/decisions?proposal={id}", proposal).then().statusCode(200)
+            .body("entries", empty());
    }
 
    private static ValidatableResponse cancel(String proposal, String item) {

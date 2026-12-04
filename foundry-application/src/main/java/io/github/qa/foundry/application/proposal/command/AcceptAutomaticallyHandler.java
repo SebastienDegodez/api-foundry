@@ -6,22 +6,22 @@ import io.github.qa.foundry.application.proposal.port.TeamAcceptanceRules;
 import io.github.qa.foundry.application.proposal.port.UnitOfWork;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
 import io.github.qa.foundry.domain.proposal.AcceptanceRule;
+import io.github.qa.foundry.domain.proposal.AcceptanceSafeguards;
 import io.github.qa.foundry.domain.proposal.CheckOutcome;
 import io.github.qa.foundry.domain.proposal.Proposal;
-import io.github.qa.foundry.domain.proposal.ProposalItemDecided;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
-import java.util.List;
 
 /**
  * Handles {@link AcceptAutomatically} (E4.3, E1.13): only for a team space
  * whose {@code config.yaml} allows it with a valid threshold (deny by default),
  * and only when the checks of E1.10 find nothing, neither failed nor flagged,
- * on what the proposal would let out, so never with a secret. The proposal
- * accepts the items the rule accepts, each acceptance is appended to the team
- * space's journal in the name of the rule, then the proposal is committed: an
- * acceptance the journal could not keep is never committed (PRD §11 Audit).
- * Nothing is written to any repository.
+ * on what the proposal would let out, so never with a secret; the checks are
+ * read under the proposal's lock, with the acceptance. Each acceptance is
+ * appended to the team space's journal in the name of the rule before its item
+ * changes, then the proposal is committed: an acceptance the journal could not
+ * keep leaves its item pending (PRD §11 Audit). Nothing is written to any
+ * repository.
  */
 public final class AcceptAutomaticallyHandler {
    private final ProposalRepository proposals;
@@ -44,8 +44,7 @@ public final class AcceptAutomaticallyHandler {
    public void handle(AcceptAutomatically command) {
       Proposal proposal = proposals.find(command.proposalId(), command.teamSpaceId())
             .orElseThrow(() -> new ProposalNotFound(command.proposalId()));
-      rules.of(command.teamSpaceId()).rule().filter(rule -> checked(proposal, command))
-            .ifPresent(rule -> accept(proposal, rule, command));
+      rules.of(command.teamSpaceId()).rule().ifPresent(rule -> accept(proposal, rule, command));
    }
 
    private boolean checked(Proposal proposal, AcceptAutomatically command) {
@@ -54,8 +53,8 @@ public final class AcceptAutomaticallyHandler {
    }
 
    private void accept(Proposal proposal, AcceptanceRule rule, AcceptAutomatically command) {
-      List<ProposalItemDecided> accepted = proposal.acceptAutomatically(rule, clock.now());
-      accepted.forEach(decided -> journal.record(command.teamSpaceId(), decided));
+      proposal.acceptAutomatically(rule, clock.now(), new AcceptanceSafeguards(() -> checked(proposal, command),
+            decided -> journal.record(command.teamSpaceId(), decided)));
       unitOfWork.commit(proposal);
    }
 }

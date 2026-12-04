@@ -7,6 +7,7 @@ import static io.github.qa.foundry.app.review.ReviewScreen.screenshot;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.AriaRole;
 import io.github.qa.foundry.app.examples.ConfigurableBrowserAdapter;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
@@ -53,7 +54,10 @@ class AutomaticAcceptanceJourneyIT {
          assertThat(minimum.locator(".cancel-acceptance")).hasText("Cancel");
          screenshot(page, "s07-review-auto-accepted");
 
-         page.evaluate("document.documentElement.dataset.theme = 'deep-ink'");
+         page.locator("#theme").selectOption("deep-ink");
+         assertThat(page.locator("html")).hasAttribute("data-theme", "deep-ink");
+         assertThat(page.locator("microcks-foundry")).hasAttribute("theme", "deep-ink");
+         assertThat(page.locator("#theme")).hasValue("deep-ink");
          screenshot(page, "s07-review-auto-accepted-deep-ink");
       }
    }
@@ -69,10 +73,15 @@ class AutomaticAcceptanceJourneyIT {
          assertThat(log.locator(".log li", new Locator.LocatorOptions().setHasText("Team rule auto-accepted")).first())
                .isVisible();
          assertThat(log.locator("#team-rule")).containsText("on for this space");
-         log.scrollIntoViewIfNeeded();
-         log.screenshot(new Locator.ScreenshotOptions()
-               .setPath(ReviewScreen.SCREENSHOTS.resolve("s07-overview-decision-log-zone9.png")));
          screenshot(page, "s07-overview-decision-log");
+         // The whole overview down to zone 9, under the shell bar and its pickers.
+         page.setViewportSize(1280, 3000);
+         page.evaluate("window.scrollTo(0, 0)");
+         BoundingBox zone9 = log.boundingBox();
+         page.setViewportSize(1280, (int) Math.ceil(zone9.y + zone9.height) + 32);
+         assertThat(page.locator("#preferences")).isInViewport();
+         page.screenshot(new Page.ScreenshotOptions()
+               .setPath(ReviewScreen.SCREENSHOTS.resolve("s07-overview-decision-log-zone9.png")));
       }
    }
 
@@ -100,6 +109,30 @@ class AutomaticAcceptanceJourneyIT {
 
          assertThat(minimum.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Accept"))).isVisible();
          screenshot(page, "s07-review-acceptance-cancelled");
+      }
+   }
+
+   // AC-03 — Après l'approbation, l'exemple est retiré une fois : plus
+   // d'« Annuler », une PR de retrait est proposée
+   @Test
+   void AC03_cancellingAfterApprovalWithdrawsTheExampleOnce() {
+      try (BrowserContext karims = ReviewScreen.browser(context.browser())) {
+         Page page = reviewed(karims.newPage(), "en");
+         Locator accept = page.locator("#items > li .actions button.primary");
+         for (int left = accept.count(); left > 0; left--) {
+            accept.first().click();
+            assertThat(accept).hasCount(left - 1);
+         }
+         page.locator("#approve").click();
+         assertThat(page.locator("#download")).isVisible();
+         Locator minimum = row(page, OPERATION, MINIMUM);
+
+         minimum.locator(".cancel-acceptance").click();
+
+         assertThat(page.locator("#withdrawal")).isVisible();
+         assertThat(minimum.locator(".verdict.withdrawn")).containsText("Withdrawn by Karim");
+         assertThat(minimum.locator(".cancel-acceptance")).hasCount(0);
+         screenshot(page, "s07-review-acceptance-withdrawn");
       }
    }
 

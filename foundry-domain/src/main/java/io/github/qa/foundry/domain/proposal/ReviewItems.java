@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * The review items of one proposal, in submission order; their keys are unique
@@ -43,11 +44,18 @@ final class ReviewItems {
 
    /**
     * The team's rule accepts every pending item it accepts, in submission order
-    * (E4.3).
+    * (E4.3): each verdict is recorded before its item changes, so a verdict that
+    * could not be recorded leaves that item, and the ones after it, pending.
     */
-   List<ItemVerdict> acceptAutomatically(AcceptanceRule rule) {
-      return items.stream().filter(item -> item.isAcceptedBy(rule)).map(item -> item.acceptAutomatically(rule))
-            .toList();
+   List<ProposalItemDecided> acceptAutomatically(AcceptanceRule rule,
+         Function<ItemVerdict, ProposalItemDecided> record) {
+      return items.stream().filter(item -> item.isAcceptedBy(rule))
+            .map(item -> acceptedOnceRecorded(item, record.apply(item.automaticVerdict(rule)))).toList();
+   }
+
+   private static ProposalItemDecided acceptedOnceRecorded(ReviewItem item, ProposalItemDecided recorded) {
+      item.acceptAutomatically();
+      return recorded;
    }
 
    void requireAutomaticallyAccepted(ReviewItemKey key) {
@@ -56,6 +64,15 @@ final class ReviewItems {
 
    void cancelAutomaticAcceptance(ReviewItemKey key) {
       item(key).cancelAutomaticAcceptance();
+   }
+
+   void withdraw(ReviewItemKey key) {
+      item(key).withdraw();
+   }
+
+   /** The keys of the withdrawn items, in submission order. */
+   List<ReviewItemKey> withdrawn() {
+      return items.stream().filter(ReviewItem::isWithdrawn).map(ReviewItem::key).toList();
    }
 
    /** The keys of the rejected items, in submission order. */
