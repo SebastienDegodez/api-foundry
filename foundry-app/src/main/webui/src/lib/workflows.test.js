@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SCENARIO_WORKFLOWS, buildForm, checkRows, documentRows, fileForm, saveWorkflow, stepRows, unreadRows, validated }
-  from './workflows.js';
+import { SCENARIO_WORKFLOWS, SCENARIO_WORKFLOW_CONTRACT, buildForm, checkRows, contractForm, documentRows, fileForm,
+  linksProposal, saveWorkflow, stepRows, unreadRows, validated } from './workflows.js';
 import { labelOf } from './labels.js';
 
 const labels = {
@@ -11,6 +11,10 @@ const labels = {
   'ui.workflows.step.example': '{0} · example: {1}',
   'ui.workflows.step.input': 'uses {0} from {1}',
   'ui.workflows.step.criteria': 'Success criteria: {0}',
+  'ui.workflows.step.via': '{0} · via {1}',
+  'ui.workflows.origin.location': 'the Location header',
+  'ui.workflows.origin.dictionary': 'links.yaml',
+  'ui.workflows.links.link': '{0} → {1}: {2}, deduced from {3} Location headers',
   'ui.workflows.flag.NoOperation': 'No operation of the contract: {0}',
   'ui.workflows.unread.pattern.one': '{0} step pattern not read',
   'ui.workflows.unread.feature.many': '{0} feature files not read',
@@ -86,6 +90,35 @@ describe('the Workflows screen', () => {
       flagText: 'No operation of the contract: DELETE /orders/{orderId}' }]);
   });
 
+  it('says where a link the contract does not write comes from', () => {
+    const located = { ...pay, steps: [
+      { ...pay.steps[0], outputs: [{ name: 'orderId', expression: '$response.body#/id', origin: 'location' }] },
+      { ...pay.steps[1], inputs: [{ ...pay.steps[1].inputs[0], origin: 'dictionary' }] }] };
+    expect(stepRows(label, located).map(step => [step.outputs, step.inputs])).toEqual([
+      [['$response.body#/id → orderId · via the Location header'], []],
+      [[], ['uses orderId from createOrder · via links.yaml']]
+    ]);
+    const declared = { ...pay, steps: [{ ...pay.steps[1], inputs: [{ ...pay.steps[1].inputs[0], origin: 'contract' }] }] };
+    expect(stepRows(label, declared)[0].inputs).toEqual(['uses orderId from createOrder']);
+  });
+
+  it('proposes the links deduced from traffic with their diff, or nothing', () => {
+    const link = { operation: 'POST /orders', status: '201', target: 'GET /orders/{orderId}', targetId: 'getOrder',
+      parameters: [{ name: 'orderId', expression: '$response.body#/id' }], calls: 18 };
+    const links = { file: 'order-api-1.3.yaml', links: [link], refused: [{ ...link, targetId: '' }], addedLines: 1,
+      removedLines: 0, digest: 'f00', diff: [{ kind: 'UNCHANGED', text: 'status: CREATED' },
+        { kind: 'ADDED', text: 'links:' }] };
+    expect(linksProposal(label, { ...preview, links })).toEqual({
+      file: 'order-api-1.3.yaml', added: 1, removed: 0, digest: 'f00',
+      links: ['POST /orders 201 → getOrder: orderId = $response.body#/id, deduced from 18 Location headers'],
+      refused: ['POST /orders 201 → GET /orders/{orderId}: orderId = $response.body#/id, deduced from 18 Location headers'],
+      hunks: [{ header: '@@ -1,1 +1,2 @@', lines: [{ kind: 'unchanged', text: '  status: CREATED' },
+        { kind: 'added', text: '+ links:' }] }]
+    });
+    expect(linksProposal(label, { ...preview, links: { ...links, links: [], refused: [] } })).toBeNull();
+    expect(linksProposal(label, preview)).toBeNull();
+  });
+
   it('shows the Arazzo check and the checks of example files as not applicable', () => {
     expect(checkRows(label, { checks: [{ check: 'operation-keys', outcome: 'passed', findings: [] },
       { check: 'arazzo-1.1', outcome: 'passed', findings: [] }] })).toEqual([
@@ -109,6 +142,8 @@ describe('the Workflows screen', () => {
     expect(form.get('previewed')).toBe('abc');
     expect(buildForm(contract, []).getAll('features')).toEqual([]);
     expect(SCENARIO_WORKFLOWS).toBe('/api/workflows/scenarios');
+    expect(contractForm(contract, [feature], 'f00').get('previewed')).toBe('f00');
+    expect(SCENARIO_WORKFLOW_CONTRACT).toBe('/api/workflows/scenarios/contract');
   });
 
   it('saves the file under the name Foundry gives, or throws its refusal', async () => {

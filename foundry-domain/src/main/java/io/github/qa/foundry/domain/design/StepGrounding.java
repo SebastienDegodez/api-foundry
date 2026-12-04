@@ -10,18 +10,19 @@ import java.util.stream.IntStream;
 /**
  * Grounds the steps of one scenario in the contract, in order (E3.2 to E3.4):
  * each matched step's operation and success status, its criteria, the inputs
- * the links of the closest earlier grounded steps feed, then its example.
+ * the links of the closest earlier grounded steps feed (the contract's, then
+ * the team's, then those deduced from traffic), then its example.
  */
 final class StepGrounding {
    private static final Pattern PLAIN = Pattern.compile("[A-Za-z0-9_\\-]{1,64}");
    private static final Pattern OUTPUT_NAME = Pattern.compile("[a-zA-Z0-9.\\-_]{1,64}");
    private static final List<String> EXPRESSIONS = List.of("$response.body#", "$response.header.");
 
-   private final WorkflowOperations operations;
+   private final LinkedContract contract;
    private final List<ComposedStep> steps = new ArrayList<>();
 
-   StepGrounding(WorkflowOperations operations) {
-      this.operations = operations;
+   StepGrounding(LinkedContract contract) {
+      this.contract = contract;
    }
 
    void flag(StepHeading heading, StepFlag flag, String detail) {
@@ -38,7 +39,7 @@ final class StepGrounding {
     * criterion.
     */
    int ignored(MatchedStep matched) {
-      return operations.find(matched.operation())
+      return contract.operations().find(matched.operation())
             .map(operation -> (int) matched.captures().keySet().stream()
                   .filter(name -> operation.fields().stream().map(EnumeratedField::name).noneMatch(name::equals))
                   .count())
@@ -50,7 +51,7 @@ final class StepGrounding {
    }
 
    private StepVerdict verdict(StepHeading heading, MatchedStep matched) {
-      Optional<WorkflowOperation> found = operations.find(matched.operation());
+      Optional<WorkflowOperation> found = contract.operations().find(matched.operation());
       if (found.isEmpty()) {
          return new FlaggedStep(StepFlag.NO_OPERATION, matched.operation().value());
       }
@@ -103,9 +104,10 @@ final class StepGrounding {
    private Optional<LinkedOutput> producer(WorkflowOperation operation, DeclaredParameter parameter) {
       return IntStream.iterate(steps.size() - 1, index -> index >= 0, index -> index - 1).mapToObj(steps::get)
             .flatMap(step -> grounded(step).stream())
-            .flatMap(producer -> producer.call().example().operation().links().stream().filter(operation::targetedBy)
-                  .flatMap(link -> link.parameters().stream())
-                  .map(link -> new LinkedOutput(producer.call().id(), link)))
+            .flatMap(producer -> contract.links(producer.call().example().operation())
+                  .filter(traced -> operation.targetedBy(traced.link()))
+                  .flatMap(traced -> traced.link().parameters().stream()
+                        .map(link -> new LinkedOutput(new OutputSource(producer.call().id(), traced.origin()), link))))
             .filter(output -> feeds(output, parameter)).filter(this::free).findFirst();
    }
 
