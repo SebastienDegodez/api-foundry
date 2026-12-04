@@ -5,6 +5,8 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -14,6 +16,9 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.MethodOrderer;
@@ -124,6 +129,30 @@ class AiProviderAdministrationIT {
       assertEquals("gap-filling", call.get("skill"));
       assertEquals("1.00", call.get("score"));
       assertEquals("POST /pastry request.body.price (price)", call.get("input"));
+   }
+
+   // AC-03, §11 Audit: a call the journal cannot keep brings no AI value, and
+   // the generation completes without it; a journal that cannot be read is
+   // named, never a 500
+   @Test
+   @Order(3)
+   @TestSecurity(user = "omar", roles = {"openai-team", "foundry-admins"})
+   void S6_aJournalThatCannotBeWrittenNorReadNeverFailsTheGenerationNorTheUsage() throws IOException {
+      Path journal = Path.of("target/decisions", OpenAiSimulation.SPACE, "ai-calls.jsonl");
+      Path aside = journal.resolveSibling("ai-calls.jsonl.aside");
+      Files.move(journal, aside);
+      Files.createDirectories(journal);
+      try {
+         given().accept(ContentType.JSON)
+               .multiPart("contract", ReferenceDatasets.path(PASTRY).toFile(), "application/yaml").when()
+               .post("/api/proposals").then().statusCode(201).body(PRICE + ".value", notNullValue())
+               .body(PRICE + ".origin", not(startsWith("ai ")));
+         given().accept(ContentType.JSON).get("/api/admin/ai-usage").then().statusCode(200).body("unreadable",
+               equalTo(List.of(OpenAiSimulation.SPACE)));
+      } finally {
+         Files.delete(journal);
+         Files.move(aside, journal);
+      }
    }
 
    private static Map<String, Object> provider(JsonPath providers, String name) {

@@ -25,12 +25,14 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayDeque;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 
 /**
  * The AI calls of each team space, kept on disk (§11 Audit, §11 Isolation): one
@@ -41,27 +43,32 @@ import java.util.stream.Stream;
  * {@code ai-calls.previous.jsonl}, dropping the one before, so a team space
  * keeps at most twice that; a call's input is cut at {@value #LONGEST_INPUT}
  * characters, its model and skill at {@value #LONGEST_NAME}. Read under a
- * shared lock, streaming the lines of both files, it keeps at most the
- * {@value #LATEST} latest calls; a line it cannot read is skipped with a
- * warning. A team space reads only its own files; the team spaces with a
- * journal are the folders of the directory named as a team space, at most
- * {@value #SPACES}.
+ * shared lock, a line at a time and handed over at once, so that reading holds
+ * no more than one call: a previous file last written before the time asked is
+ * not opened, and a line kept before it is not parsed; a line it cannot read is
+ * skipped with a warning. Within this process, each team space's journal is
+ * written or read by one thread at a time, other team spaces never waiting. A
+ * call that cannot be appended, or a journal that cannot be read, is logged and
+ * answered false, never an error. A team space reads only its own files; the
+ * team spaces with a journal are the folders of the directory named as a team
+ * space, at most {@value #SPACES}.
  */
 public final class FileAiUsageJournal implements AiUsageJournal {
    static final String FILE = "ai-calls.jsonl";
    static final String PREVIOUS = "ai-calls.previous.jsonl";
    static final long LARGEST_FILE = 4L * 1024 * 1024;
-   static final int LATEST = 1000;
    static final int LONGEST_INPUT = 2000;
    static final int LONGEST_NAME = 64;
    static final int SPACES = 1000;
    private static final System.Logger LOG = System.getLogger(FileAiUsageJournal.class.getName());
    private static final byte[] NEW_LINE = {'\n'};
+   private static final String AT = "{\"at\":\"";
    private static final ObjectMapper JSON = new ObjectMapper()
          .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
    private final Path directory;
    private final Clock clock;
+   private final Map<TeamSpaceId, ReentrantLock> locks = new ConcurrentHashMap<>();
 
    public FileAiUsageJournal(Path directory, Clock clock) {
       this.directory = directory;
@@ -69,36 +76,40 @@ public final class FileAiUsageJournal implements AiUsageJournal {
    }
 
    @Override
-   public synchronized void record(TeamSpaceId teamSpaceId, AiCalled call) {
+   public boolean record(TeamSpaceId teamSpaceId, AiCalled call) {
       Path file = file(teamSpaceId, FILE);
+      ReentrantLock lock = lock(teamSpaceId);
+      lock.lock();
       try {
-         Files.createDirectories(file.getParent());
-         byte[] line = (JSON.writeValueAsString(Line.of(clock.instant(), call)) + "\n")
-               .getBytes(StandardCharsets.UTF_8);
-         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.READ,
-               StandardOpenOption.WRITE); FileLock lock = channel.lock()) {
-            if (channel.size() > LARGEST_FILE) {
-               rotate(file, file(teamSpaceId, PREVIOUS));
-               channel.truncate(0);
-            }
-            channel.position(channel.size());
-            if (!endsWithNewLine(channel)) {
-               channel.write(ByteBuffer.wrap(NEW_LINE));
-            }
-            channel.write(ByteBuffer.wrap(line));
-            channel.force(true);
-         }
-      } catch (IOException e) {
-         throw new UncheckedIOException("Cannot append to the AI usage journal " + file, e);
+         append(teamSpaceId, file, call);
+         return true;
+      } catch (IOException | RuntimeException failed) {
+         LOG.log(System.Logger.Level.WARNING, "Cannot append to the AI usage journal {0}: {1}", file,
+               failed.getClass().getSimpleName());
+         return false;
+      } finally {
+         lock.unlock();
       }
    }
 
    @Override
-   public synchronized List<AiCallEntry> calls(TeamSpaceId teamSpaceId) {
-      Deque<AiCallEntry> latest = new ArrayDeque<>();
-      Stream.of(file(teamSpaceId, PREVIOUS), file(teamSpaceId, FILE)).filter(Files::exists)
-            .forEach(file -> read(teamSpaceId, file, latest));
-      return List.copyOf(latest);
+   public boolean read(TeamSpaceId teamSpaceId, Instant since, Consumer<AiCallEntry> reader) {
+      ReentrantLock lock = lock(teamSpaceId);
+      lock.lock();
+      try {
+         for (Path file : List.of(file(teamSpaceId, PREVIOUS), file(teamSpaceId, FILE))) {
+            if (Files.exists(file) && !Files.getLastModifiedTime(file).toInstant().isBefore(since)) {
+               read(teamSpaceId, file, since, reader);
+            }
+         }
+         return true;
+      } catch (IOException | UncheckedIOException unreadable) {
+         LOG.log(System.Logger.Level.WARNING, "Cannot read the AI usage journal of {0}: {1}", teamSpaceId.value(),
+               unreadable.getClass().getSimpleName());
+         return false;
+      } finally {
+         lock.unlock();
+      }
    }
 
    @Override
@@ -120,6 +131,28 @@ public final class FileAiUsageJournal implements AiUsageJournal {
       return List.copyOf(spaces);
    }
 
+   private ReentrantLock lock(TeamSpaceId teamSpaceId) {
+      return locks.computeIfAbsent(teamSpaceId, space -> new ReentrantLock());
+   }
+
+   private void append(TeamSpaceId teamSpaceId, Path file, AiCalled call) throws IOException {
+      Files.createDirectories(file.getParent());
+      byte[] line = (JSON.writeValueAsString(Line.of(clock.instant(), call)) + "\n").getBytes(StandardCharsets.UTF_8);
+      try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.READ,
+            StandardOpenOption.WRITE); FileLock fileLock = channel.lock()) {
+         if (channel.size() > LARGEST_FILE) {
+            rotate(file, file(teamSpaceId, PREVIOUS));
+            channel.truncate(0);
+         }
+         channel.position(channel.size());
+         if (!endsWithNewLine(channel)) {
+            channel.write(ByteBuffer.wrap(NEW_LINE));
+         }
+         channel.write(ByteBuffer.wrap(line));
+         channel.force(true);
+      }
+   }
+
    /**
     * The full file becomes the previous one, replaced at once so that a reader
     * never sees it half written.
@@ -130,24 +163,33 @@ public final class FileAiUsageJournal implements AiUsageJournal {
       Files.move(copy, previous, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
    }
 
-   private static void read(TeamSpaceId teamSpaceId, Path file, Deque<AiCallEntry> latest) {
+   private static void read(TeamSpaceId teamSpaceId, Path file, Instant since, Consumer<AiCallEntry> reader)
+         throws IOException {
       try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
-            FileLock lock = channel.lock(0, Long.MAX_VALUE, true)) {
-         BufferedReader reader = new BufferedReader(Channels.newReader(channel, StandardCharsets.UTF_8.newDecoder()
+            FileLock fileLock = channel.lock(0, Long.MAX_VALUE, true)) {
+         BufferedReader lines = new BufferedReader(Channels.newReader(channel, StandardCharsets.UTF_8.newDecoder()
                .onMalformedInput(CodingErrorAction.REPLACE).onUnmappableCharacter(CodingErrorAction.REPLACE), -1));
-         reader.lines().filter(line -> !line.isBlank()).flatMap(line -> entry(teamSpaceId, file, line).stream())
-               .forEach(entry -> keep(latest, entry));
-      } catch (IOException e) {
-         throw new UncheckedIOException("Cannot read the AI usage journal " + file, e);
-      } catch (UncheckedIOException e) {
-         throw new UncheckedIOException("Cannot read the AI usage journal " + file, e.getCause());
+         for (String line = lines.readLine(); line != null; line = lines.readLine()) {
+            if (!line.isBlank() && !keptBefore(line, since)) {
+               entry(teamSpaceId, file, line).filter(entry -> !entry.at().isBefore(since)).ifPresent(reader);
+            }
+         }
       }
    }
 
-   private static void keep(Deque<AiCallEntry> latest, AiCallEntry entry) {
-      latest.addLast(entry);
-      if (latest.size() > LATEST) {
-         latest.removeFirst();
+   /**
+    * Whether the line, as this journal writes it, starts with a time before this
+    * one: such a line is not parsed. Any other line is.
+    */
+   static boolean keptBefore(String line, Instant since) {
+      int end = line.indexOf('"', AT.length());
+      if (!line.startsWith(AT) || end < 0) {
+         return false;
+      }
+      try {
+         return Instant.parse(line.substring(AT.length(), end)).isBefore(since);
+      } catch (DateTimeParseException unreadable) {
+         return false;
       }
    }
 

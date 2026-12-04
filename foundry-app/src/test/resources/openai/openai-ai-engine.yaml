@@ -6,7 +6,8 @@ info:
     The OpenAI-compatible endpoint Foundry asks as an AI engine, simulated by Microcks in the tests of foundry-app
     (PRD §11 Tests): no provider is ever called.  The request's model picks the answer (JSON_BODY
     dispatcher): gpt-4o-mini fills the first gap with 12.50; quota-model answers 429; failing-model answers 500;
-    huge-model answers a number of a billion digits; prose-model answers prose without JSON.
+    huge-model answers a number of a billion digits; prose-model answers prose without JSON;
+    redirect-model answers 302 towards another host, its body a valid completion that must not be read.
 paths:
   /chat/completions:
     post:
@@ -15,7 +16,7 @@ paths:
       x-microcks-operation:
         dispatcher: JSON_BODY
         dispatcherRules: |-
-          {"exp": "/model", "operator": "equals", "cases": {"gpt-4o-mini": "fills", "quota-model": "quota", "failing-model": "failure", "huge-model": "huge", "prose-model": "prose", "default": "fills"}}
+          {"exp": "/model", "operator": "equals", "cases": {"gpt-4o-mini": "fills", "quota-model": "quota", "failing-model": "failure", "huge-model": "huge", "prose-model": "prose", "redirect-model": "redirect", "default": "fills"}}
       requestBody:
         required: true
         content:
@@ -41,6 +42,8 @@ paths:
                 value: {model: huge-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
               prose:
                 value: {model: prose-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+              redirect:
+                value: {model: redirect-model, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
       responses:
         "200":
           description: The completion
@@ -75,6 +78,29 @@ paths:
                     choices:
                       - index: 0
                         message: {role: assistant, content: I would rather not answer.}
+                        finish_reason: stop
+        "302":
+          description: Moved elsewhere, a redirect Foundry never follows
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                redirect:
+                  value: https://elsewhere.example.com/v1/chat/completions
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                redirect:
+                  value:
+                    id: chatcmpl-5
+                    object: chat.completion
+                    model: redirect-model
+                    choices:
+                      - index: 0
+                        message: {role: assistant, content: '{"1": 12.50}'}
                         finish_reason: stop
         "429":
           description: Quota exceeded

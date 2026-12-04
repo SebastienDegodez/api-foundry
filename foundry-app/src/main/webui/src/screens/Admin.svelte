@@ -96,6 +96,9 @@
             {/each}
           </tbody>
         </table>
+        {#if usage.unreadable?.length}
+          <p class="hint unreadable" role="status">{label('ui.admin.usage.unreadable', usage.unreadable.join(', '))}</p>
+        {/if}
         <p class="hint">{label('ui.admin.usage.premium')}</p>
       {/if}
     </section>
@@ -249,6 +252,10 @@
   }
   .empty {
     color: var(--muted);
+  }
+  .hint.unreadable {
+    color: var(--rejected, var(--muted));
+    font-weight: 600;
   }
   .scroll {
     overflow-x: auto;

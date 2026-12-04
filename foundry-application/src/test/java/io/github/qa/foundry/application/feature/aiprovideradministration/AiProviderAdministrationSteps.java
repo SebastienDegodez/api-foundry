@@ -54,7 +54,7 @@ import java.util.Optional;
  * (ListAiProviders) and the usage of the last thirty days (ListAiUsage) from an
  * in-memory journal; a member reads the engines of their space (ListAiEngines)
  * and generates through GenerateExamples. Scenario names start with their
- * number (S1_…S5_).
+ * number (S1_…S6_).
  */
 public class AiProviderAdministrationSteps {
    private static final String PROPOSAL = "ai-provider-administration-1";
@@ -113,6 +113,11 @@ public class AiProviderAdministrationSteps {
    @Given("^le fournisseur « ([^»]+) » ne répond pas$")
    public void theProviderDoesNotAnswer(String provider) {
       engine.silences(new AiProvider(provider));
+   }
+
+   @Given("^le journal de ([a-z-]+) ne peut rien garder$")
+   public void theJournalOfTheSpaceKeepsNothing(String space) {
+      journal.refuses(new TeamSpaceId(space));
    }
 
    @When("Nadia consulte les fournisseurs IA")

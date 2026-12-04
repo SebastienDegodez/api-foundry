@@ -55,7 +55,8 @@ public class AiAdministrationResource {
       return new UsageView(USAGE_PERIOD.toDays(),
             usage.providers().stream()
                   .map(provider -> new ProviderCallsView(provider.provider().identifier(), provider.calls())).toList(),
-            usage.latest().stream().map(AiAdministrationResource::call).toList());
+            usage.latest().stream().map(AiAdministrationResource::call).toList(),
+            usage.unreadable().stream().map(TeamSpaceId::value).toList());
    }
 
    private static ProviderView provider(EnabledEngine engine) {
@@ -81,8 +82,12 @@ public class AiAdministrationResource {
          List<String> spaces) {
    }
 
-   /** The AI calls of the period: per provider, then the latest. */
-   public record UsageView(long days, List<ProviderCallsView> providers, List<CallView> latest) {
+   /**
+    * The AI calls of the period: per provider, then the latest; and the team
+    * spaces whose journal could not be read, left out of both.
+    */
+   public record UsageView(long days, List<ProviderCallsView> providers, List<CallView> latest,
+         List<String> unreadable) {
    }
 
    /** How many calls a provider received over the period. */

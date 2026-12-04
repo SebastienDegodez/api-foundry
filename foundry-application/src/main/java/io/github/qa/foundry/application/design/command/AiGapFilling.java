@@ -31,11 +31,13 @@ import java.util.Optional;
  * its input, skill, score and model version (§11 Audit), and the examples are
  * designed again with its answers the schema accepts. An engine that answers
  * nothing leaves the first design, the one without AI, and its call a score of
- * zero.
+ * zero. A call the journal cannot keep is not used either: no AI value without
+ * its trace, and the generation still completes without AI.
  */
 final class AiGapFilling {
    /** What the engine is asked to do: Foundry's own gap filling (E4.5). */
    static final String SKILL = "gap-filling";
+   private static final System.Logger LOG = System.getLogger(AiGapFilling.class.getName());
 
    private final RetrieveAiChoiceHandler retrieveChoice;
    private final AiEngine engine;
@@ -67,8 +69,15 @@ final class AiGapFilling {
       Optional<AiAnswer> answer = engine.fill(new AiQuestion(enabled.provider(), asked));
       Optional<AiValues> values = answer
             .map(given -> gaps.filled(ValueOrigin.suggestedBy(enabled.provider(), given.model()), given.values()));
-      journal.record(teamSpaceId, new AiCalled(enabled.provider(), answer.map(AiAnswer::model).orElse(enabled.model()),
-            SKILL, AiCallInput.of(asked), values.map(gaps::scoreOf).orElseGet(gaps::unanswered)));
+      boolean kept = journal.record(teamSpaceId,
+            new AiCalled(enabled.provider(), answer.map(AiAnswer::model).orElse(enabled.model()), SKILL,
+                  AiCallInput.of(asked), values.map(gaps::scoreOf).orElseGet(gaps::unanswered)));
+      if (!kept) {
+         LOG.log(System.Logger.Level.WARNING,
+               "The AI call of {0} could not be journaled: its answer is not used, the design stays without AI",
+               teamSpaceId.value());
+         return first;
+      }
       return values.map(filled -> designer.design(contract, resolution.with(filled))).orElse(first);
    }
 

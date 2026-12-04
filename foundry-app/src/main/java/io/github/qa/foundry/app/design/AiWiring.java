@@ -34,7 +34,9 @@ public class AiWiring {
    /**
     * The engines the instance enables: GitHub Copilot CLI when its executable can
     * be run and its model is configured, at most {@code concurrent-runs} runs at
-    * once; an OpenAI-compatible endpoint when its URL and model are configured.
+    * once; an OpenAI-compatible endpoint when its URL and model are configured,
+    * serving no team space until its spaces are named ({@code *} for every one:
+    * deny by default, as the repository bindings).
     */
    @Produces
    @Singleton
@@ -46,14 +48,14 @@ public class AiWiring {
          @ConfigProperty(name = "foundry.ai.openai.url") Optional<URI> openAiUrl,
          @ConfigProperty(name = "foundry.ai.openai.model") Optional<String> openAiModel,
          @ConfigProperty(name = "foundry.ai.openai.key-path") Optional<Path> openAiKey,
-         @ConfigProperty(name = OPENAI_SPACES, defaultValue = "*") String openAiSpaces,
+         @ConfigProperty(name = OPENAI_SPACES) Optional<String> openAiSpaces,
          @ConfigProperty(name = "foundry.ai.openai.timeout", defaultValue = "30s") Duration openAiTimeout,
          @ConfigProperty(name = "foundry.ai.openai.concurrent-calls", defaultValue = "4") int openAiCalls) {
       CopilotCliEngine copilot = new CopilotCliEngine(command.orElse(null), model.orElse(null), timeout, concurrentRuns,
             System.getenv(), ConfiguredSpaces.of(COPILOT_SPACES, copilotSpaces));
       List<AiEngine> openAi = openAiUrl
             .map(url -> List.<AiEngine>of(new OpenAiCompatibleEngine(url, openAiModel.orElse(null), openAiKey,
-                  ConfiguredSpaces.of(OPENAI_SPACES, openAiSpaces), openAiTimeout, openAiCalls)))
+                  ConfiguredSpaces.of(OPENAI_SPACES, openAiSpaces.orElse("")), openAiTimeout, openAiCalls)))
             .orElse(List.of());
       return new InstanceAiEngines(Stream.concat(Stream.of(copilot), openAi.stream()).toList());
    }

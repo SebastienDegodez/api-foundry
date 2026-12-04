@@ -51,3 +51,10 @@ Feature: Nadia active les fournisseurs IA par espace, chaque équipe choisit par
     When un membre de payments-team génère les exemples de son espace
     And Nadia consulte l'usage des 30 derniers jours
     Then le dernier appel est celui de payments-team, au modèle « gpt-4o-mini », au skill « gap-filling », au score « 0.00 »
+
+  @AC-03 @error-path
+  Scenario: S6_Un appel que le journal ne peut garder n'apporte aucune valeur IA et la génération reste complète
+    Given l'espace claims-team a la graine 217 et choisit l'IA « copilot-cli »
+    And le journal de claims-team ne peut rien garder
+    When un membre de claims-team génère les exemples de son espace
+    Then la génération reste complète : « price » = 42.50, d'origine « generators.format v1 »

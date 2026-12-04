@@ -17,11 +17,16 @@ import java.util.Map;
  * administrator would (E4.5). No hand-made server, no provider: every answer is
  * Microcks', and the request's model picks it (its JSON_BODY dispatcher). A
  * second contract, {@code openai-ai-engine-slow.yaml}, answers three seconds
- * late.
+ * late; a third, {@code openai-ai-engine-keyed.yaml}, answers only the request
+ * whose Authorization header carries the key {@value #KEY} (its SCRIPT
+ * dispatcher), 401 otherwise.
  */
 public final class OpenAiSimulation implements QuarkusTestResourceLifecycleManager {
    public static final String SERVICE = "OpenAI-compatible AI engine";
    public static final String SLOW_SERVICE = "OpenAI-compatible AI engine slow";
+   public static final String KEYED_SERVICE = "OpenAI-compatible AI engine keyed";
+   /** The only key the keyed service accepts, as « Bearer simulated-key ». */
+   public static final String KEY = "simulated-key";
    public static final String VERSION = "1.0.0";
    public static final String MODEL = "gpt-4o-mini";
    public static final String SPACE = "openai-team";
@@ -45,6 +50,7 @@ public final class OpenAiSimulation implements QuarkusTestResourceLifecycleManag
          try {
             microcks.importAsMainArtifact(CONTRACTS.resolve("openai-ai-engine.yaml").toFile());
             microcks.importAsMainArtifact(CONTRACTS.resolve("openai-ai-engine-slow.yaml").toFile());
+            microcks.importAsMainArtifact(CONTRACTS.resolve("openai-ai-engine-keyed.yaml").toFile());
          } catch (Exception e) {
             throw new IllegalStateException("import the OpenAI simulation into Microcks", e);
          }

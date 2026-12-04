@@ -10,26 +10,35 @@ import io.github.qa.foundry.application.design.port.AskedField;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.EnabledSpaces;
 import io.github.qa.foundry.infrastructure.ai.OpenAiCompatibleEngine;
+import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The OpenAI-compatible engine against an endpoint simulated by a real Microcks
  * ({@link OpenAiSimulation}, PRD §11 Tests): its answer, and every failure of a
- * provider read as no answer, never an error (E4.5). The request's model picks
- * Microcks' answer. Needs Docker (Testcontainers).
+ * provider read as no answer, never an error (E4.5), a redirect included; the
+ * key sent as a Bearer token. The request's model picks Microcks' answer, and
+ * the keyed service answers only the right key. Needs Docker (Testcontainers).
  */
 class OpenAiCompatibleEngineIT {
    private static final AiProvider OPENAI = new AiProvider("openai");
    private static final AiQuestion PRICE = new AiQuestion(OPENAI, List.of(new AskedField("POST /pastry",
          "request.body.price", "price", "{\"type\":\"number\",\"minimum\":0.50,\"multipleOf\":0.50}")));
    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+   @TempDir
+   Path keys;
 
    @Test
    void answersWithTheModelVersionOfTheProviderAndOneValuePerGap() {
@@ -84,15 +93,42 @@ class OpenAiCompatibleEngineIT {
    }
 
    @Test
+   void aRedirectIsNoAnswerItsBodyNeverRead() {
+      assertEquals(Optional.empty(), engine("redirect-model", TIMEOUT).fill(PRICE));
+   }
+
+   @Test
+   void theKeyOfItsFileTravelsAsABearerTokenOverTheLoopbackInterface() throws IOException {
+      assertTrue(
+            Set.of("localhost", "127.0.0.1").contains(OpenAiSimulation.url(OpenAiSimulation.KEYED_SERVICE).getHost()),
+            "the simulation is not on the loopback interface: " + OpenAiSimulation.url(OpenAiSimulation.KEYED_SERVICE));
+
+      Optional<AiAnswer> keyed = keyed(OpenAiSimulation.KEY + "\n").fill(PRICE);
+
+      assertEquals(List.of(Optional.of("12.50")), keyed.orElseThrow().values());
+      assertEquals(Optional.empty(), keyed("another-key").fill(PRICE));
+      assertEquals(Optional.empty(),
+            engine(OpenAiSimulation.KEYED_SERVICE, "gpt-4o-mini", Optional.empty()).fill(PRICE));
+   }
+
+   @Test
    void aKeyNeverTravelsOverPlainHttpOutsideTheLoopbackInterface() {
       assertThrows(IllegalArgumentException.class,
             () -> new OpenAiCompatibleEngine(URI.create("http://llm.example.com/v1"), "gpt-4o-mini",
-                  Optional.of(java.nio.file.Path.of("src/test/resources/ai/copilot")), EnabledSpaces.every(), TIMEOUT,
-                  1));
+                  Optional.of(Path.of("src/test/resources/ai/copilot")), EnabledSpaces.every(), TIMEOUT, 1));
    }
 
    private static OpenAiCompatibleEngine engine(String model, Duration timeout) {
       return new OpenAiCompatibleEngine(OpenAiSimulation.url(OpenAiSimulation.SERVICE), model, Optional.empty(),
             EnabledSpaces.every(), timeout, 1);
+   }
+
+   private OpenAiCompatibleEngine keyed(String key) throws IOException {
+      Path file = Files.writeString(keys.resolve("key-" + key.strip()), key);
+      return engine(OpenAiSimulation.KEYED_SERVICE, "gpt-4o-mini", Optional.of(file));
+   }
+
+   private static OpenAiCompatibleEngine engine(String service, String model, Optional<Path> key) {
+      return new OpenAiCompatibleEngine(OpenAiSimulation.url(service), model, key, EnabledSpaces.every(), TIMEOUT, 1);
    }
 }

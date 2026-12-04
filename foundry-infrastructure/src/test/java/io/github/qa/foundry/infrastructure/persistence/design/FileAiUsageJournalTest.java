@@ -1,6 +1,7 @@
 package io.github.qa.foundry.infrastructure.persistence.design;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.design.port.AiCallEntry;
@@ -13,18 +14,26 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The AI usage journal on disk (§11 Audit, §11 Isolation, story #57 AC-03):
- * each team space's calls in its own file, stamped, bounded, read back in the
- * order they were kept.
+ * each team space's calls in its own file, stamped, bounded, read back one at a
+ * time in the order they were kept and only since the time asked; a failure
+ * answered false, never an error; team spaces written and read from many
+ * threads at once.
  */
 class FileAiUsageJournalTest {
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
@@ -46,9 +55,9 @@ class FileAiUsageJournalTest {
 
       journal.record(PAYMENTS, CALL);
 
-      assertEquals(List.of(new AiCallEntry(PAYMENTS, NOW, CALL)), journal.calls(PAYMENTS));
-      assertEquals("0.64", journal.calls(PAYMENTS).get(0).call().score().text());
-      assertEquals(List.of(), journal.calls(CLAIMS));
+      assertEquals(List.of(new AiCallEntry(PAYMENTS, NOW, CALL)), calls(journal, PAYMENTS));
+      assertEquals("0.64", calls(journal, PAYMENTS).get(0).call().score().text());
+      assertEquals(List.of(), calls(journal, CLAIMS));
       assertEquals(List.of(PAYMENTS), journal.teamSpaces());
       assertTrue(Files.exists(directory.resolve("payments-team").resolve(FileAiUsageJournal.FILE)));
    }
@@ -60,7 +69,7 @@ class FileAiUsageJournalTest {
             StandardCharsets.UTF_8, StandardOpenOption.APPEND);
       journal().record(PAYMENTS, CALL);
 
-      assertEquals(2, journal().calls(PAYMENTS).size());
+      assertEquals(2, calls(journal(), PAYMENTS).size());
    }
 
    @Test
@@ -70,18 +79,18 @@ class FileAiUsageJournalTest {
       journal.record(PAYMENTS, new AiCalled(new AiProvider("openai"), "m".repeat(100), "s".repeat(100),
             "i".repeat(3000), new AiScore(0, 1)));
 
-      AiCalled kept = journal.calls(PAYMENTS).get(0).call();
+      AiCalled kept = calls(journal, PAYMENTS).get(0).call();
       assertEquals(FileAiUsageJournal.LONGEST_NAME, kept.model().length());
       assertEquals(FileAiUsageJournal.LONGEST_NAME, kept.skill().length());
       assertEquals(FileAiUsageJournal.LONGEST_INPUT, kept.input().length());
    }
 
    @Test
-   void keepsTheLatestThousandCallsAndAFullFileBecomesThePreviousOne() throws IOException {
+   void aFullFileBecomesThePreviousOneAndBothAreRead() throws IOException {
       FileAiUsageJournal journal = journal();
       Path file = directory.resolve("payments-team").resolve(FileAiUsageJournal.FILE);
       IntStream.range(0, 1001).forEach(call -> journal.record(PAYMENTS, CALL));
-      assertEquals(FileAiUsageJournal.LATEST, journal.calls(PAYMENTS).size());
+      assertEquals(1001, calls(journal, PAYMENTS).size());
 
       Files.writeString(file, " ".repeat((int) FileAiUsageJournal.LARGEST_FILE) + "\n", StandardCharsets.UTF_8,
             StandardOpenOption.APPEND);
@@ -90,7 +99,73 @@ class FileAiUsageJournalTest {
       assertTrue(Files.size(file) < 1024, "the full file was not set aside: " + Files.size(file));
       assertTrue(Files.size(
             directory.resolve("payments-team").resolve(FileAiUsageJournal.PREVIOUS)) > FileAiUsageJournal.LARGEST_FILE);
-      assertEquals(FileAiUsageJournal.LATEST, journal.calls(PAYMENTS).size());
+      assertEquals(1002, calls(journal, PAYMENTS).size());
+   }
+
+   @Test
+   void givesOnlyTheCallsKeptSinceTheTimeAskedWithoutParsingTheOthers() {
+      new FileAiUsageJournal(directory, Clock.fixed(NOW.minusSeconds(60), ZoneOffset.UTC)).record(PAYMENTS, CALL);
+      journal().record(PAYMENTS, CALL);
+      List<AiCallEntry> read = new ArrayList<>();
+
+      assertTrue(journal().read(PAYMENTS, NOW, read::add));
+
+      assertEquals(List.of(new AiCallEntry(PAYMENTS, NOW, CALL)), read);
+      assertTrue(FileAiUsageJournal.keptBefore("{\"at\":\"2026-12-04T08:59:00Z\",\"provider\":\"openai\"}", NOW));
+      assertFalse(FileAiUsageJournal.keptBefore("{\"at\":\"2026-12-04T09:00:00Z\",\"provider\":\"openai\"}", NOW));
+      assertFalse(FileAiUsageJournal.keptBefore("{\"at\":\"yesterday\"}", NOW));
+      assertFalse(FileAiUsageJournal.keptBefore("{\"at\":\"2026-12-04T08:59:00Z", NOW));
+      assertFalse(FileAiUsageJournal.keptBefore("{\"provider\":\"openai\",\"at\":\"2026-12-04T08:59:00Z\"}", NOW));
+   }
+
+   @Test
+   void doesNotOpenAPreviousFileLastWrittenBeforeTheTimeAsked() throws IOException {
+      journal().record(PAYMENTS, CALL);
+      Path previous = directory.resolve("payments-team").resolve(FileAiUsageJournal.PREVIOUS);
+      Files.copy(directory.resolve("payments-team").resolve(FileAiUsageJournal.FILE), previous);
+      Files.setLastModifiedTime(previous, FileTime.from(NOW.minusSeconds(1)));
+
+      assertEquals(1, calls(journal(), PAYMENTS, NOW).size());
+      Files.setLastModifiedTime(previous, FileTime.from(NOW));
+      assertEquals(2, calls(journal(), PAYMENTS, NOW).size());
+   }
+
+   @Test
+   void aCallThatCannotBeAppendedIsAnsweredFalseNeverAnError() throws IOException {
+      Path notADirectory = Files.writeString(directory.resolve("file"), "");
+
+      assertFalse(new FileAiUsageJournal(notADirectory, Clock.systemUTC()).record(PAYMENTS, CALL));
+      assertTrue(journal().record(PAYMENTS, CALL));
+   }
+
+   @Test
+   void aJournalThatCannotBeReadIsAnsweredFalseNeverAnError() throws IOException {
+      Files.createDirectories(directory.resolve("payments-team").resolve(FileAiUsageJournal.FILE));
+
+      assertFalse(journal().read(PAYMENTS, Instant.MIN, entry -> {
+      }));
+   }
+
+   @Test
+   void spacesAreWrittenAndReadAtOnceFromManyThreads() throws Exception {
+      FileAiUsageJournal journal = journal();
+      ExecutorService threads = Executors.newFixedThreadPool(8);
+      try {
+         List<Future<Boolean>> done = new ArrayList<>();
+         for (int call = 0; call < 200; call++) {
+            TeamSpaceId space = call % 2 == 0 ? PAYMENTS : CLAIMS;
+            done.add(threads.submit(() -> journal.record(space, CALL)));
+            done.add(threads.submit(() -> journal.read(space, Instant.MIN, entry -> {
+            })));
+         }
+         for (Future<Boolean> each : done) {
+            assertTrue(each.get(30, TimeUnit.SECONDS));
+         }
+      } finally {
+         threads.shutdownNow();
+      }
+      assertEquals(100, calls(journal, PAYMENTS).size());
+      assertEquals(100, calls(journal, CLAIMS).size());
    }
 
    @Test
@@ -102,5 +177,15 @@ class FileAiUsageJournalTest {
 
       assertEquals(List.of(CLAIMS), journal().teamSpaces());
       assertEquals(List.of(), new FileAiUsageJournal(directory.resolve("absent"), Clock.systemUTC()).teamSpaces());
+   }
+
+   private static List<AiCallEntry> calls(FileAiUsageJournal journal, TeamSpaceId teamSpaceId) {
+      return calls(journal, teamSpaceId, Instant.MIN);
+   }
+
+   private static List<AiCallEntry> calls(FileAiUsageJournal journal, TeamSpaceId teamSpaceId, Instant since) {
+      List<AiCallEntry> read = new ArrayList<>();
+      assertTrue(journal.read(teamSpaceId, since, read::add));
+      return read;
    }
 }

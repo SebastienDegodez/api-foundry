@@ -12,14 +12,18 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
  * The usage the administrator reads (§11 Audit, story #57 AC-03): the journals
  * of every team space, only the calls since the period's start, counted by
- * provider and the latest listed newest first, at most fifty.
+ * provider and the latest listed newest first, at most fifty, whatever the
+ * journals hold; a journal that cannot be read is named, the others still read.
  */
 class ListAiUsageHandlerTest {
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
@@ -56,24 +60,90 @@ class ListAiUsageHandlerTest {
       assertEquals(List.of(new ProviderCalls(OPENAI, 60)), usage.providers());
    }
 
-   /** A journal holding the calls the test keeps, per team space. */
-   private static final class Journal implements AiUsageJournal {
-      private final Map<TeamSpaceId, List<AiCallEntry>> calls = new LinkedHashMap<>();
+   @Test
+   void readsEveryCallOfAHugeJournalButHoldsOnlyTheLatestFiftyAndTheCounts() {
+      AiUsage usage = new ListAiUsageHandler(new Endless(200_000)).handle(new ListAiUsage(SINCE));
 
-      void keep(TeamSpaceId teamSpaceId, Instant at, AiProvider provider) {
-         calls.computeIfAbsent(teamSpaceId, space -> new ArrayList<>())
-               .add(new AiCallEntry(teamSpaceId, at, new AiCalled(provider, "model", "gap-filling",
-                     "POST /pastry request.body.price (price)", new AiScore(1, 1))));
-      }
+      assertEquals(List.of(new ProviderCalls(OPENAI, 100_000), new ProviderCalls(COPILOT, 100_000)), usage.providers());
+      assertEquals(ListAiUsageHandler.LATEST, usage.latest().size());
+      assertEquals(SINCE.plusSeconds(199_999), usage.latest().get(0).at());
+      assertEquals(SINCE.plusSeconds(199_950), usage.latest().get(49).at());
+   }
 
+   @Test
+   void asksEachJournalOnlyForTheCallsSinceTheStart() {
+      journal.keep(PAYMENTS, SINCE.minusSeconds(1), OPENAI);
+
+      new ListAiUsageHandler(journal).handle(new ListAiUsage(SINCE));
+
+      assertEquals(List.of(SINCE), journal.asked);
+   }
+
+   @Test
+   void namesAJournalThatCannotBeReadAndStillReadsTheOthers() {
+      journal.keep(PAYMENTS, SINCE, OPENAI);
+      journal.keep(CLAIMS, SINCE.plusSeconds(60), COPILOT);
+      journal.unreadable.add(CLAIMS);
+
+      AiUsage usage = new ListAiUsageHandler(journal).handle(new ListAiUsage(SINCE));
+
+      assertEquals(List.of(CLAIMS), usage.unreadable());
+      assertEquals(List.of(new ProviderCalls(OPENAI, 1)), usage.providers());
+      assertEquals(List.of(), new ListAiUsageHandler(new Journal()).handle(new ListAiUsage(SINCE)).unreadable());
+   }
+
+   private static AiCallEntry entry(TeamSpaceId teamSpaceId, Instant at, AiProvider provider) {
+      return new AiCallEntry(teamSpaceId, at, new AiCalled(provider, "model", "gap-filling",
+            "POST /pastry request.body.price (price)", new AiScore(1, 1)));
+   }
+
+   /**
+    * One team space whose journal gives this many calls, one second apart,
+    * alternating providers, made one at a time and held nowhere.
+    */
+   private record Endless(int calls) implements AiUsageJournal {
       @Override
-      public void record(TeamSpaceId teamSpaceId, AiCalled call) {
+      public boolean record(TeamSpaceId teamSpaceId, AiCalled call) {
          throw new UnsupportedOperationException("read only");
       }
 
       @Override
-      public List<AiCallEntry> calls(TeamSpaceId teamSpaceId) {
-         return calls.getOrDefault(teamSpaceId, List.of());
+      public boolean read(TeamSpaceId teamSpaceId, Instant since, Consumer<AiCallEntry> reader) {
+         IntStream.range(0, calls).forEach(second -> reader
+               .accept(entry(teamSpaceId, SINCE.plusSeconds(second), second % 2 == 0 ? OPENAI : COPILOT)));
+         return true;
+      }
+
+      @Override
+      public List<TeamSpaceId> teamSpaces() {
+         return List.of(PAYMENTS);
+      }
+   }
+
+   /** A journal holding the calls the test keeps, per team space. */
+   private static final class Journal implements AiUsageJournal {
+      private final Map<TeamSpaceId, List<AiCallEntry>> calls = new LinkedHashMap<>();
+      private final List<Instant> asked = new ArrayList<>();
+      private final Set<TeamSpaceId> unreadable = new HashSet<>();
+
+      void keep(TeamSpaceId teamSpaceId, Instant at, AiProvider provider) {
+         calls.computeIfAbsent(teamSpaceId, space -> new ArrayList<>()).add(entry(teamSpaceId, at, provider));
+      }
+
+      @Override
+      public boolean record(TeamSpaceId teamSpaceId, AiCalled call) {
+         throw new UnsupportedOperationException("read only");
+      }
+
+      @Override
+      public boolean read(TeamSpaceId teamSpaceId, Instant since, Consumer<AiCallEntry> reader) {
+         asked.add(since);
+         if (unreadable.contains(teamSpaceId)) {
+            return false;
+         }
+         calls.getOrDefault(teamSpaceId, List.of()).stream().filter(entry -> !entry.at().isBefore(since))
+               .forEach(reader);
+         return true;
       }
 
       @Override
