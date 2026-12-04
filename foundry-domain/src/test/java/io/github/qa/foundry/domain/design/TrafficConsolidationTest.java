@@ -150,6 +150,58 @@ class TrafficConsolidationTest {
    }
 
    @Test
+   void theMembersOfAMapAreMergedNestedObjectsAndArraysIncluded() {
+      List<PatternedCall> calls = IntStream.range(0, 8)
+            .mapToObj(index -> post("{\"stock\":{"
+                  + IntStream.range(0, 4)
+                        .mapToObj(slot -> "\"" + name(index * 4 + slot) + "\":{\"pack\":{\"w\":" + slot
+                              + "},\"tags\":[{\"t\":\"x\"}]}")
+                        .collect(java.util.stream.Collectors.joining(","))
+                  + "}}"))
+            .toList();
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(calls);
+
+      assertEquals(
+            List.of("type: object", "additionalProperties > type: object",
+                  "additionalProperties > properties > pack > type: object",
+                  "additionalProperties > properties > pack > properties > w > type: integer",
+                  "additionalProperties > properties > pack > required[0]: w",
+                  "additionalProperties > properties > tags > type: array",
+                  "additionalProperties > properties > tags > items > type: object",
+                  "additionalProperties > properties > tags > items > properties > t > type: string",
+                  "additionalProperties > properties > tags > items > required[0]: t",
+                  "additionalProperties > required[0]: pack", "additionalProperties > required[1]: tags"),
+            FlatDocument.under(consolidated.document(), REQUEST + "properties > stock > "));
+   }
+
+   @Test
+   void namesHiddenUnderAHiddenNameOrInAnArrayAreCountedToo() {
+      ConsolidatedDocument consolidated = consolidation
+            .consolidate(List.of(post("{\"AKIAIOSFODNN7EXAMPLE\":{\"2024-01-31\":1},\"list\":[{\"a@b.co\":1}]}")));
+
+      assertEquals(Map.of(Omission.NAME, 3), consolidated.report().omissions().made());
+      assertTrue(FlatDocument.under(consolidated.document(), POST).stream()
+            .noneMatch(line -> line.startsWith("parameters")));
+   }
+
+   @Test
+   void eachOmissionHasTheCodeTheScreenReads() {
+      assertEquals(List.of("body", "unreadable", "field", "status", "name", "query-name"),
+            Stream.of(Omission.values()).map(Omission::code).toList());
+   }
+
+   @Test
+   void theBodiesPastTheCharactersOfAnOperationAreCountedUnread() {
+      String large = "{\"a\":\"" + "x".repeat(900 * 1024) + "\"}";
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(List.of(post(large), post(large), post(large)));
+
+      assertEquals(List.of("request a 2/2 string 2"), fields(consolidated));
+      assertEquals(Map.of(Omission.BODY, 1), consolidated.report().omissions().made());
+   }
+
+   @Test
    void manyNamesSeenInMostObjectsAreProperties() {
       String object = "{\"stock\":{" + IntStream.range(0, MemberTallies.MAP_NAMES)
             .mapToObj(slot -> "\"" + name(slot) + "\":1").collect(java.util.stream.Collectors.joining(",")) + "}}";
@@ -175,6 +227,7 @@ class TrafficConsolidationTest {
 
       assertEquals(3, consolidated.report().operations().getFirst().count());
       assertEquals(List.of("request a 2/2 number 2"), fields(consolidated));
+      assertEquals(Map.of(Omission.UNREADABLE, 1), consolidated.report().omissions().made());
    }
 
    @Test

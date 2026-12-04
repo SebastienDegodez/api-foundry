@@ -15,7 +15,8 @@ class ValueLikeNameTest {
          "123E4567-E89B-12D3-A456-426614174000", "2024-01-31", "2024-01-31T10:00:00Z", "1042", "C-1042", "007",
          "AKIAIOSFODNN7EXAMPLE", "ASIAIOSFODNN7EXAMPLE", "AIzaSyD-abcdefgh", "eyJhbGciOiJIUzI1NiJ9", "sk_live_abc",
          "SK_TEST_x", "rk_live_1", "pk_test_z", "ghp_abc", "github_pat_x", "xoxb-1", "9f86d081884c", "DEADBEEF0001",
-         "x7Kq9mZp2Lw8Rt4Vn6Yb"})
+         "x7Kq9mZp2Lw8Rt4Vn6Yb", "abcdef0a-bcde-fabc-defa-bcdefabcdefa", "2024-01-31-orders-archive", "AKIAABCDEFGH",
+         "aBcDeFgHiJkLmNoPq123"})
    void readsAsAValue(String name) {
       assertEquals(true, ValueLikeName.reads(name), name);
    }
@@ -24,7 +25,10 @@ class ValueLikeNameTest {
    @ValueSource(strings = {"customer", "email", "customerId", "address1", "sha256", "line_2", "v2", "@type", "a@b",
          "user@localhost", "AKIA", "AKIAshort", "eyJ", "deadbeefcafe", "abcdef01234", "abcd-01-31",
          "abcdefab-cdef-abcd-efab-cdefabcdefag", "abcdefabxcdef-abcd-efab-cdefabcdefab", "paymentMethodIdentifier1",
-         "customerIdentifier2", "shippingAddressLine2", "createdAt", "x-request-id", "a1b2c"})
+         "customerIdentifier2", "shippingAddressLine2", "createdAt", "x-request-id", "a1b2c", "a@.co", "@b.co",
+         "abcdefab-cdefa-bcd-efab-cdefabcdefab", "2024x01-31-orders-archive", "202a-01-31-orders-archive",
+         "2024-0a-31-orders-archive", "2024-01x31-orders-archive", "2024-01-3a-orders-archive", "AKIAABCDEFG",
+         "aBcDeFgHiJkLmNoPqr12", "aBcDeFgHiJkLmNoPq12"})
    void readsAsAName(String name) {
       assertEquals(false, ValueLikeName.reads(name), name);
    }
