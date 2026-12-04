@@ -13,14 +13,15 @@ import java.util.Locale;
  * The catalogue of divergence rules at three levels (E2.11), the table of
  * {@code diff.classifier v1} between a contract and its traffic (PRD §8): a
  * call that leaves what the contract requires or allows breaks it, at the error
- * level; a status it does not declare is a warning; a header, a query parameter
- * or a body property it does not declare is information. In this order.
+ * level; a status it does not declare is a warning; a header or a body property
+ * it does not declare is information. A query parameter it does not declare is
+ * the coverage's (E2.18, {@link TrafficCoverage}), never a divergence. In this
+ * order.
  */
 public enum DivergenceRule {
    REQUIRED_FIELD_ABSENT(BREAKING, ERROR), VALUE_OUTSIDE_TYPE(BREAKING, ERROR), VALUE_OUTSIDE_ENUM(BREAKING,
-         ERROR), VALUE_OUTSIDE_BOUNDS(BREAKING, ERROR), STATUS_NOT_DECLARED(NON_BREAKING, WARNING), HEADER_NOT_DECLARED(
-               NON_BREAKING,
-               INFO), QUERY_PARAMETER_NOT_DECLARED(NON_BREAKING, INFO), FIELD_NOT_DECLARED(NON_BREAKING, INFO);
+         ERROR), VALUE_OUTSIDE_BOUNDS(BREAKING, ERROR), STATUS_NOT_DECLARED(NON_BREAKING,
+               WARNING), HEADER_NOT_DECLARED(NON_BREAKING, INFO), FIELD_NOT_DECLARED(NON_BREAKING, INFO);
 
    /** The algorithm every divergence cites. */
    public static final AlgorithmRef ALGORITHM = new AlgorithmRef("diff.classifier", 1);

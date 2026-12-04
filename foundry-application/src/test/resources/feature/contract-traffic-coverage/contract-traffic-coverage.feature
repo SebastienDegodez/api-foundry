@@ -89,6 +89,12 @@ Feature: Mesurer la couverture du contrat par le trafic
     Then la couverture de Order API 1.3 ne liste aucune opération non documentée
     And la couverture de Order API 1.3 compte 5 appels implicites jamais listés
 
+  @hostile-input
+  Scenario: S14_Un contrat dont la mesure échoue est listé non mesuré, sans rien d'autre
+    Given la lecture des clés d'API de Order API 1.3 qui échoue
+    When le Collector de payments-team exporte 2 appels « GET /orders » du service « order-api »
+    Then la couverture de Order API 1.3 dit qu'elle n'a pas pu être mesurée, sans rien lister d'autre
+
   @isolation
   Scenario: S9_L'API d'une autre équipe n'est jamais mesurée, et le trafic d'un espace n'est jamais lu par un autre
     Given Shop API 1.0, avec « GET /baskets/{basketId} », importée dans Microcks depuis le dépôt shop/shop-api, lié par l'administrateur à shop-team

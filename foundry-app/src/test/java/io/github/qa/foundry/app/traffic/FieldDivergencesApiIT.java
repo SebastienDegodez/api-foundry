@@ -56,7 +56,7 @@ class FieldDivergencesApiIT {
                   contains("required-field-absent breaking error", "value-outside-type breaking error",
                         "value-outside-enum breaking error", "value-outside-bounds breaking error",
                         "status-not-declared non-breaking warning", "header-not-declared non-breaking info",
-                        "query-parameter-not-declared non-breaking info", "field-not-declared non-breaking info"))
+                        "field-not-declared non-breaking info"))
             .body("apis.find { it.apiName == 'Order API' }.apiVersion", equalTo("1.3"))
             .body("apis.find { it.apiName == 'Order API' }.source", equalTo("microcks"))
             .body("apis.find { it.apiName == 'Order API' }.operations.operation", contains("POST /orders"))

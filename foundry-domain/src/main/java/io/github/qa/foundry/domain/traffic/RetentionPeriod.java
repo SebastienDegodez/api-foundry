@@ -35,8 +35,9 @@ public record RetentionPeriod(Duration duration) {
     * within the log's bounds; nothing when nothing is kept.
     */
    public Duration window(Instant now, Optional<Instant> completeSince) {
-      return completeSince.map(since -> Duration.between(since, now)).filter(span -> !span.isNegative())
-            .map(span -> span.compareTo(duration) < 0 ? span : duration).orElse(Duration.ZERO);
+      return completeSince.filter(since -> !since.isAfter(now))
+            .map(since -> since.isAfter(oldestKept(now)) ? Duration.between(since, now) : duration)
+            .orElse(Duration.ZERO);
    }
 
    /** The oldest reception still kept at that moment. */

@@ -6,10 +6,11 @@ import java.util.SequencedMap;
 
 /**
  * One call read against the operation it matched (E2.9), in this order: its
- * status, the names of its query, its path and query values, its request body,
- * then for a status the operation declares the names of its response headers
- * and its response body. Only what the call carries is judged (E2.10); a
- * header, query or path value never leaves the comparison, only its name.
+ * status, its path and query values, its request body, then for a status the
+ * operation declares the names of its response headers and its response body.
+ * Only what the call carries is judged (E2.10); a header, query or path value
+ * never leaves the comparison, only its name. A query parameter the operation
+ * does not declare is the coverage's (E2.18).
  */
 final class CallComparison {
    static final int MOST_NAMES = 64;
@@ -33,9 +34,7 @@ final class CallComparison {
          findings.found(DivergenceKey.named(status, DivergenceLocation.STATUS, "", DivergenceRule.STATUS_NOT_DECLARED),
                FindingDetail.none());
       }
-      SequencedMap<String, ExampleValue> query = call.request().input().queryParameters();
-      queryNames(List.copyOf(query.sequencedKeySet()), findings);
-      parameterValues(query, findings);
+      parameterValues(call.request().input().queryParameters(), findings);
       body(DivergencePlace.REQUEST, specification.request().body(), call.request().input().body(), findings);
       answering.ifPresent(response -> {
          findings.judge(status);
@@ -43,15 +42,6 @@ final class CallComparison {
          body(status, response.content().flatMap(content -> content.body().schema()), call.response().body(), findings);
       });
       return findings;
-   }
-
-   private void queryNames(List<String> names, CallFindings findings) {
-      ParameterSpecs parameters = specification.request().parameters();
-      findings.unnamed(Math.max(0, names.size() - MOST_NAMES));
-      names.stream().limit(MOST_NAMES).filter(name -> listed(name, findings))
-            .filter(name -> parameters.schema(name).isEmpty() && match.values().value(name).isEmpty())
-            .forEach(name -> findings.found(DivergenceKey.named(DivergencePlace.REQUEST, DivergenceLocation.QUERY, name,
-                  DivergenceRule.QUERY_PARAMETER_NOT_DECLARED), FindingDetail.none()));
    }
 
    /** Each path or query value outside its declared schema; its value withheld. */

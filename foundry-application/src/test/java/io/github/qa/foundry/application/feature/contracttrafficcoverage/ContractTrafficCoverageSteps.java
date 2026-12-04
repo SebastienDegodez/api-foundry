@@ -131,6 +131,11 @@ public class ContractTrafficCoverageSteps {
       servers.declareQueryKey("Order API-1.3.yaml", name);
    }
 
+   @Given("^la lecture des clés d'API de Order API 1\\.3 qui échoue$")
+   public void theQueryKeysOfOrderApiCannotBeRead() {
+      servers.failOn("Order API-1.3.yaml");
+   }
+
    @Given("^Payment API 2\\.1, commune, importée dans Microcks avec « GET /payments »$")
    public void paymentApiInMicrocks() {
       importApi(ApiIdentity.of("Payment API", "2.1"), Map.of("GET /payments", List.of()));
@@ -181,7 +186,7 @@ public class ContractTrafficCoverageSteps {
    @Then("^la couverture de Order API 1\\.3 affiche « ([^»]+) » non observée depuis (\\d+) jours, sans alerte$")
    public void theOperationIsNotObserved(String operation, int days) {
       ContractCoverage measured = measure(PAYMENTS_TEAM);
-      assertEquals(days, measured.windowDays());
+      assertEquals(List.of((long) days, days * 24L), List.of(measured.windowDays(), measured.windowHours()));
       assertTrue(
             api(measured, "Order API", "1.3").unobserved()
                   .contains(new UnobservedView(operation, ContractCoverage.NOT_REPORTED)),
@@ -209,6 +214,14 @@ public class ContractTrafficCoverageSteps {
       ApiCoverage api = orderApi();
       assertEquals(List.of(0, unobserved("GET /orders", "GET /orders/{orderId}", "DELETE /orders/{orderId}")),
             List.of(api.calls(), api.unobserved()));
+   }
+
+   @Then("^la couverture de Order API 1\\.3 dit qu'elle n'a pas pu être mesurée, sans rien lister d'autre$")
+   public void orderApiIsUnmeasured() {
+      ApiCoverage api = orderApi();
+      assertEquals(
+            List.of(0, List.of(), List.of(), List.of(), List.of(new OmittedView(ContractCoverage.UNMEASURED, 1))),
+            List.of(api.calls(), api.unobserved(), api.undocumented(), api.parameters(), api.omitted()));
    }
 
    @Then("^la couverture de Order API 1\\.3 compte (\\d+) appels implicites jamais listés$")

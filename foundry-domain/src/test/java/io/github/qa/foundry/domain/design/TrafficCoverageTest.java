@@ -114,13 +114,13 @@ class TrafficCoverageTest {
    }
 
    @Test
-   void aCredentialATooLongNameOrANameThatReadsAsAValueIsWithheld() {
+   void aCredentialATooLongNameFreeTextOrANameThatReadsAsAValueIsWithheld() {
       CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"),
-            Stream.of(unbound("GET", "/orders", "API_KEY=1&" + "n".repeat(129) + "=1&" + "n".repeat(128)
-                  + "=1&2024-01-31=1&" + "x".repeat(385) + "%41=1")));
+            Stream.of(unbound("GET", "/orders", "API_KEY=1&" + "n".repeat(65) + "=1&" + "n".repeat(64)
+                  + "=1&2024-01-31=1&" + "x".repeat(385) + "%41=1&Jean%20Dupont=1&sk_live_abcdefghijkl=1")));
 
-      assertEquals(List.of("GET /orders " + "n".repeat(128) + " 1/1"), parameters(report));
-      assertEquals(Map.of(CoverageOmission.WITHHELD_PARAMETER, 4), report.omissions().made());
+      assertEquals(List.of("GET /orders " + "n".repeat(64) + " 1/1"), parameters(report));
+      assertEquals(Map.of(CoverageOmission.WITHHELD_PARAMETER, 6), report.omissions().made());
    }
 
    @Test
