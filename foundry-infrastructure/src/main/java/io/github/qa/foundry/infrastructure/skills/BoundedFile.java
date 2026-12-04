@@ -18,7 +18,6 @@ import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -40,7 +39,7 @@ final class BoundedFile {
     * A few readers, so that pipes left blocked never pile up threads: once they
     * are all blocked and their queue full, a reading reads as none.
     */
-   private static final ExecutorService READERS = new ThreadPoolExecutor(READERS_COUNT, READERS_COUNT, 0L,
+   private static final ThreadPoolExecutor READERS = new ThreadPoolExecutor(READERS_COUNT, READERS_COUNT, 0L,
          TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(WAITING),
          Thread.ofPlatform().daemon().name("skill-reader-", 0).factory(), new ThreadPoolExecutor.AbortPolicy());
 
@@ -71,12 +70,18 @@ final class BoundedFile {
          return reading.get(patience.toMillis(), TimeUnit.MILLISECONDS);
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
-         reading.cancel(true);
+         giveUp(reading);
          return Optional.empty();
       } catch (ExecutionException | TimeoutException | RuntimeException unread) {
-         reading.cancel(true);
+         giveUp(reading);
          return Optional.empty();
       }
+   }
+
+   /** A reading given up leaves no cancelled task queued behind stuck readers. */
+   private static void giveUp(Future<Optional<String>> reading) {
+      reading.cancel(true);
+      READERS.purge();
    }
 
    private static Optional<String> read(Path file, int largest) throws IOException {
