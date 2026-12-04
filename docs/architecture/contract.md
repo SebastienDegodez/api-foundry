@@ -118,6 +118,12 @@ A contract Foundry proposes is compared with the contract as it is now (E1.14): 
 | `ContractVersion` | Value object | the version as the contract writes it | Numbered when it is one to three numbers separated by dots; its next major, minor or patch version keeps its numbering (`1.3` → `2.0`, `1.3.0` → `1.4.0`, `1.3` → `1.3.1`); none when it is not numbered. | E1.14 |
 | `CompatibilityReport` | Value object | the `ClassifiedChanges` and the current `ContractVersion` | Its `Compatibility` and its suggested version. | E1.14 |
 
+## Contract sources
+
+Event model: [Flow binding](../domain/event-model/flow-binding/README.md).
+
+When an API, by its name, is both in Microcks and in the team's repository, the team's configuration designates its primary source (`sources.primary` of `.foundry/config.yaml`, `PrimarySource` of the shared kernel, the repository by default); the copy in the other source is secondary. `SourceRoles` gives each audited contract its part with that designation (`primary`, `secondary`, `no-microcks-copy` for a repository contract without a Microcks copy), `AuditOverview` shows it, and `CorrectContract` refuses a contract whose part is `secondary` with `ContractIsSecondarySource`, naming the primary's key: Foundry proposes to change only the primary source (E2.4). `ListContractSources` pairs the live contracts the same way, by name, and compares each secondary with its primary through `ClassifyCompatibility` (in sync, or the operations its changes name); nothing is written.
+
 ## Use cases
 
 | Use case | Kind | Package | Calls | PRD |
@@ -128,6 +134,7 @@ A contract Foundry proposes is compared with the contract as it is now (E1.14): 
 | `RetrieveContractAudit` | Query | `application.contract.query` | `ContractAudits`; answers the `ContractAudited` of one contract key (zone 3, and the SARIF export), or `ContractAuditNotFound` | E1.9, E1.19 |
 | `CorrectContract` | Query of the open host service `application.contract.api` (published to Proposal and decision) | `application.contract.api` | `RetrieveContractAudit`, `RetrieveTeamContract` (Test design, open host service), `ContractOutlines`, `ContractCorrector`, `ContractEditor`; answers the published record `ContractCorrection`, or `ContractAuditNotFound`, `ContractNoLongerFound`, `ContractNotReadable`, `ApiOwnedByAnotherTeam` (the contract, read again, is another team's) | E1.9, E1.15, E2.4 |
 | `ClassifyCompatibility` | Query of the open host service `application.contract.api` (published to Proposal and decision) | `application.contract.api` | `ContractShapes`, `CompatibilityClassifier`; answers the published record `ContractCompatibility`, `unavailable` when a text cannot be read or is too large, or the classification fails | E1.14, E1.12 |
+| `ListContractSources` | Query, Read Model `ContractSourceList` | `application.contract.query` | `ListTeamContracts` (Test design), `ContractOutlines`, `RetrievePrimarySource` (Team context), `ClassifyCompatibility`: each API the team owns or shares with its primary and its secondary source, the secondary compared with the primary | E2.4, E1.14 |
 | `AuditContract` | Query | `application.contract.query` | `ContractOutlines`, `Ruleset`; answers the `ContractAudit` of one contract text, recording nothing (the CLI, `foundry audit`) | E1.9, E1.19, E1.6 |
 
 `AuditContract` audits with `foundry v1`: the CLI reads no team folder. Every use case but `AuditContract` takes the caller's `TeamSpaceId` and reads or records only that team space's audits (§11 Isolation): an audit of another team space is indistinguishable from an absent one.
@@ -150,11 +157,14 @@ The SARIF 2.1.0 report is written by `infrastructure.sarif.SarifReport` from an 
 | --- | --- | --- | --- |
 | `ContractAuditNotFound` | `RetrieveContractAudit` | no audit of that key in the caller's team space | 404 |
 | `AuditRulesInvalid` | `RuleChoices` | `.foundry/rules/audit.yaml` names a set, a rule or a level Foundry does not know, or sets a rule of a set it does not turn on; the entry is named (`AuditContracts`, `ListAuditRules`) | 422 |
+| `ContractIsSecondarySource` | `CorrectContract` | the contract's audit shows it `secondary`: the configuration designates the other source of its API as primary (E2.4); names the primary's key | 409 |
 | `AuditRulesNotReadable` | `TeamAuditRules` (Team context) | `.foundry/rules/audit.yaml` is empty, not YAML, writes a key twice, is not of the expected shape, cannot be read, is a link to nothing, or leaves the team folder (`AuditContracts`, `ListAuditRules`) | 422 |
 
 ## Published language consumed
 
 Contract governance is downstream of Test design for the contracts of a team space: `ListTeamContracts` of `application.design.api` answers `TeamContracts`, plain records (source, artifact, text) with no type of `domain.design`; `RetrieveTeamContract` answers one of them as its source holds it now, with the repository branch of a git contract (`LocatedTeamContract`). It never reaches Microcks or a forge itself.
+
+The primary source of the team space comes from Team context too: `RetrievePrimarySource` of `application.teamcontext.api` answers the shared-kernel `PrimarySource` (`microcks` or `git`).
 
 The team's audit choices come from Team context: `RetrieveAuditRuleChoices` of `application.teamcontext.api` answers an optional `AuditRuleChoices` (version, set names, rule → level as text), with no type of `domain.teamcontext`. `TeamRulesets` translates them into `RuleChoices` and builds the team's `Ruleset`.
 

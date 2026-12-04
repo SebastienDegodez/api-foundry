@@ -101,7 +101,7 @@ Trigger: Test design asks Traffic observation for the exchanges it keeps, throug
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListObservedExchanges` (`application.traffic.api`) | `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | list of `ObservedExchange` | `Method`, `Path: text`, `Query: optional text`, `Status: number`, `RequestHeaders`, `ResponseHeaders: map of text`, `RequestBody`, `ResponseBody: optional text` |
+| Outcome | Read Model | list of `ObservedExchange` | `Method`, `Path: text`, `Query: optional text`, `Status: number`, `RequestHeaders`, `ResponseHeaders: map of text`, `RequestBody`, `ResponseBody: optional text`, `Service`, `Host: optional text` (its flow, [Flow binding](../flow-binding/README.md)) |
 
 Rules: only the exchanges within the retention, in the order received; plain records, no type of `domain.traffic` (§11 Isolation: only the caller's team space).
 
@@ -117,6 +117,7 @@ Trigger: the person opens the Sources screen (zone 3, « Candidates from traffic
 
 Rules:
 
+- An exchange of a flow bound to an API ([Flow binding](../flow-binding/README.md), E2.4) is matched only against that API's contract; an exchange of a flow no rule binds gives no candidate; an exchange without `service.name` (a HAR call, a resource that names no service) is matched against every contract, as follows.
 - An exchange matches the operation whose method and path template it fits: segment by segment, a `{name}` takes one non-empty segment, URL-decoded. When several fit, the one with the fewest parameters wins (`/pastry/today` before `/pastry/{name}`).
 - Each class of the exchanges that match becomes one example of the technique `traffic` (« Observed traffic »), named `traffic-1`, `traffic-2`… per API in the order received: its path parameters and query as observed, its request body when there is one, its response status and body (JSON when the content type says so, else text). The request headers are never copied (the authorization the sender left, among others).
 - An incomplete exchange gives an example noted `IncompleteExchange` on its response body.
