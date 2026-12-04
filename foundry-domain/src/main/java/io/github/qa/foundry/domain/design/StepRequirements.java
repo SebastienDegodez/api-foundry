@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.design;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.SequencedMap;
 
 /**
@@ -25,6 +26,16 @@ record StepRequirements(List<PropagatedValue> values, List<FieldCriterion> crite
    boolean heldBy(NamedExample example) {
       return propagatedTo(example) && criteria.stream()
             .allMatch(criterion -> criterion.value().equals(example.scalars().body().get(criterion.pointer())));
+   }
+
+   /**
+    * The field of the first criterion the example answers with another value: a
+    * criterion its schema refused, as no other source outranks it.
+    */
+   Optional<String> refusedBy(NamedExample example) {
+      return criteria.stream().filter(criterion -> example.scalars().body().containsKey(criterion.pointer()))
+            .filter(criterion -> !criterion.value().equals(example.scalars().body().get(criterion.pointer())))
+            .map(FieldCriterion::field).findFirst();
    }
 
    /** The values a new example takes, by field name. */

@@ -10,19 +10,23 @@ import java.util.SequencedMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Gives the steps of one written workflow their examples, in order (E3.8,
  * E3.4): each step on the operation it names, the values its parameters take
- * from the outputs of the earlier steps' examples, its criteria, then the first
- * named example of the contract that holds them, else a designed one.
+ * from the outputs of the earlier steps' examples or as it writes them for a
+ * path or query parameter, its criteria, then the first named example of the
+ * contract that holds them, else a designed one.
  */
 final class WorkflowCompletion {
    private static final Pattern STEP_OUTPUT = Pattern
          .compile("\\$steps\\.([A-Za-z0-9_\\-]+)\\.outputs\\.([A-Za-z0-9.\\-_]+)");
    private static final Pattern CRITERION = Pattern
          .compile("\\$response\\.body#/([A-Za-z0-9_\\-]{1,64})\\s*==\\s*'([^']{0,100})'");
+   private static final Pattern STATUS_CODE = Pattern.compile("\\$statusCode\\s*==\\s*(\\d{3})");
    private static final String BODY = "$response.body#";
+   private static final String STATUS_DETAIL = "$statusCode";
 
    private final StepSources sources;
    private final CompletionLog log = new CompletionLog();
@@ -53,14 +57,48 @@ final class WorkflowCompletion {
       if (operation.success().isEmpty()) {
          return new FlaggedStep(StepFlag.NO_SUCCESS_RESPONSE, operation.key().value());
       }
-      List<FieldCriterion> criteria = criteria(step.call().exchange().results().criteria());
+      List<String> conditions = step.call().exchange().results().criteria();
+      if (otherStatus(operation, conditions)) {
+         return new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, STATUS_DETAIL);
+      }
+      List<FieldCriterion> criteria = criteria(conditions);
       Optional<String> outside = criteria.stream().filter(criterion -> outside(operation, criterion))
             .map(FieldCriterion::field).findFirst();
       if (outside.isPresent()) {
          return new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, outside.get());
       }
-      return choose(operation, "arazzo " + workflowId + " " + step.stepId(),
-            new StepRequirements(log.propagated(step.call().exchange().parameters()), criteria));
+      SequencedMap<String, String> parameters = step.call().exchange().parameters();
+      List<PropagatedValue> values = Stream
+            .concat(log.propagated(parameters).stream(), literals(operation, parameters).stream()).toList();
+      return choose(operation, "arazzo " + workflowId + " " + step.stepId(), new StepRequirements(values, criteria));
+   }
+
+   /**
+    * Whether a condition {@code $statusCode == <code>} asks a status other than
+    * the success the example answers: the first the contract declares.
+    */
+   private static boolean otherStatus(WorkflowOperation operation, List<String> conditions) {
+      return conditions.stream().map(condition -> STATUS_CODE.matcher(condition.strip())).filter(Matcher::matches)
+            .map(match -> Integer.parseInt(match.group(1)))
+            .anyMatch(code -> operation.success().filter(success -> success.code() == code).isEmpty());
+   }
+
+   /**
+    * Each path or query parameter of the operation the step writes as a plain
+    * value ({@code ORD-7}), not as a runtime expression: the example takes it as
+    * written.
+    */
+   private static List<PropagatedValue> literals(WorkflowOperation operation, SequencedMap<String, String> parameters) {
+      return parameters.entrySet().stream()
+            .filter(parameter -> !parameter.getValue().contains("$") && addressed(operation, parameter.getKey()))
+            .map(parameter -> new PropagatedValue(parameter.getKey(),
+                  new PropagatedSource(parameter.getValue(), parameter.getValue())))
+            .toList();
+   }
+
+   private static boolean addressed(WorkflowOperation operation, String name) {
+      return operation.parameters().stream().anyMatch(declared -> declared.name().equals(name)
+            && (declared.place() == ParameterPlace.PATH || declared.place() == ParameterPlace.QUERY));
    }
 
    private StepOutcome choose(WorkflowOperation operation, String name, StepRequirements requirements) {

@@ -222,10 +222,13 @@ export function completionRows(label, completion, chosen = '') {
   });
 }
 
-// « $steps.createOrder.outputs.orderId » names the step createOrder.
-function producer(expression) {
-  const match = /^\$steps\.([^.]+)\.outputs\./.exec(expression);
-  return match ? match[1] : expression;
+// « orderId = ORD-104233 from createOrder » for « $steps.createOrder.outputs.orderId »;
+// « orderId = ORD-7 as written » for a value the step writes as such.
+function propagated(label, value) {
+  const match = /^\$steps\.([^.]+)\.outputs\./.exec(value.expression);
+  return match
+    ? label('ui.workflows.arazzo.value', value.parameter, value.value, match[1])
+    : label('ui.workflows.arazzo.literal', value.parameter, value.value);
 }
 
 // Zone 3 for an existing Arazzo: each step with its operation, its example and
@@ -248,8 +251,7 @@ export function completionSteps(label, workflow) {
       example: label('ui.workflows.step.example', step.stepId, step.example),
       reuse: step.reuse,
       reuseText: label(`ui.workflows.arazzo.${step.reuse}`),
-      values: step.values.map(value => label('ui.workflows.arazzo.value', value.parameter, value.value,
-        producer(value.expression))),
+      values: step.values.map(value => propagated(label, value)),
       flag: ''
     };
   });

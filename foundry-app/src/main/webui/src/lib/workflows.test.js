@@ -185,6 +185,7 @@ describe('the examples of an existing Arazzo (E3.8)', () => {
     'ui.workflows.arazzo.reused': 'Reused',
     'ui.workflows.arazzo.designed': 'New',
     'ui.workflows.arazzo.value': '{0} = {1} from {2}',
+    'ui.workflows.arazzo.literal': '{0} = {1} as written',
     'ui.workflows.step.example': '{0} · example: {1}',
     'ui.workflows.flag.NoOperation': 'No operation of the contract for this step {0}',
     'ui.workflows.unread.workflow.one': '{0} workflow not read: past 20'
@@ -215,6 +216,8 @@ describe('the examples of an existing Arazzo (E3.8)', () => {
     expect(first).toMatchObject({ method: 'POST', path: '/orders', example: 'createOrder · example: commande-creee',
       reuse: 'reused', reuseText: 'Reused', values: [] });
     expect(second.values).toEqual(['orderId = ORD-104233 from createOrder']);
+    expect(completionSteps(say, { steps: [{ ...read, values: [{ parameter: 'orderId', expression: 'ORD-7',
+      value: 'ORD-7' }] }] })[0].values).toEqual(['orderId = ORD-7 as written']);
     expect(second.reuseText).toBe('New');
     expect(completionSteps(say, completion.examples.workflows[1])[1])
       .toMatchObject({ flag: 'NoOperation', flagText: 'No operation of the contract for this step cancelOrder' });

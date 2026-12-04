@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.SequencedMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -29,14 +31,18 @@ import org.yaml.snakeyaml.LoaderOptions;
  * Reads an existing Arazzo document with Jackson YAML (Anti-Corruption Layer,
  * E3.8; JSON is YAML): no Jackson type leaves it. The document is untrusted
  * (§11 Données): at most {@value #LARGEST} characters, {@value #DEEPEST} levels
- * deep and {@value #MOST_ALIASES} aliases, a mapping, passing the
- * {@code arazzo-1.1} check; otherwise {@link ArazzoNotReadable} with its first
- * {@value #MOST_FINDINGS} findings. Nothing it references is fetched: the
- * {@code url} of its source descriptions, a {@code $ref} and a parameter given
- * by {@code reference} are not read. Of each step: its {@code stepId}, its
- * {@code operationId} or {@code operationPath}, at most {@value #MOST_ENTRIES}
- * parameters (name and value), outputs and success criteria, a text over
- * {@value #LONGEST} characters not read.
+ * deep, at most {@value #MOST_ALIASES} aliases of a mapping or a sequence (an
+ * alias of a scalar is not counted, it cannot inflate the tree), a mapping,
+ * passing the {@code arazzo-1.1} check; otherwise {@link ArazzoNotReadable}
+ * with its first {@value #MOST_FINDINGS} findings. Nothing it references is
+ * fetched: the {@code url} of its source descriptions, a {@code $ref} and a
+ * parameter given by {@code reference} are not read. Of each step: its
+ * {@code stepId}, its {@code operationId} or {@code operationPath}, at most
+ * {@value #MOST_ENTRIES} parameters (name and value, a number or a boolean read
+ * as its text), outputs and success criteria, a text over {@value #LONGEST}
+ * characters not read. The contract is the document's only source description,
+ * else its first {@code openapi} one: a step that names another
+ * ({@code $sourceDescriptions.payments.pay}) names no operation.
  */
 public final class JacksonArazzoReader implements ArazzoReader {
    static final int LARGEST = 1_048_576;
@@ -46,6 +52,7 @@ public final class JacksonArazzoReader implements ArazzoReader {
    static final int MOST_ENTRIES = 20;
    static final int LONGEST = 300;
    private static final int LONGEST_FINDING = 200;
+   private static final Pattern SOURCE = Pattern.compile("^\\{?\\$sourceDescriptions\\.([A-Za-z0-9_\\-]+)\\.");
 
    private final ObjectMapper yaml = new ObjectMapper(bounded());
    private final ArazzoValidation validation = new ArazzoValidation();
@@ -61,7 +68,16 @@ public final class JacksonArazzoReader implements ArazzoReader {
       if (!findings.isEmpty()) {
          throw refused(document, findings);
       }
-      return new WrittenWorkflows(elements(root.path("workflows")).map(JacksonArazzoReader::workflow).toList());
+      Optional<String> contract = contract(root.path("sourceDescriptions"));
+      return new WrittenWorkflows(
+            elements(root.path("workflows")).map(workflow -> workflow(workflow, contract)).toList());
+   }
+
+   /** The name of the source description the contract stands for. */
+   private static Optional<String> contract(JsonNode sources) {
+      List<JsonNode> all = elements(sources).toList();
+      return all.stream().filter(source -> all.size() == 1 || "openapi".equals(source.path("type").asText("openapi")))
+            .findFirst().flatMap(source -> text(source.path("name")));
    }
 
    private JsonNode tree(ArazzoDocument document) {
@@ -76,23 +92,46 @@ public final class JacksonArazzoReader implements ArazzoReader {
       }
    }
 
-   private static WrittenWorkflow workflow(JsonNode workflow) {
+   private static WrittenWorkflow workflow(JsonNode workflow, Optional<String> contract) {
       return new WrittenWorkflow(text(workflow.path("workflowId")).orElse(""),
-            elements(workflow.path("steps")).map(JacksonArazzoReader::step).toList());
+            elements(workflow.path("steps")).map(step -> step(step, contract)).toList());
    }
 
-   private static WrittenStep step(JsonNode step) {
+   private static WrittenStep step(JsonNode step, Optional<String> contract) {
       SequencedMap<String, String> parameters = new LinkedHashMap<>();
       elements(step.path("parameters")).limit(MOST_ENTRIES).forEach(parameter -> text(parameter.path("name"))
-            .ifPresent(name -> text(parameter.path("value")).ifPresent(value -> parameters.put(name, value))));
+            .ifPresent(name -> scalar(parameter.path("value")).ifPresent(value -> parameters.put(name, value))));
       SequencedMap<String, String> outputs = new LinkedHashMap<>();
       step.path("outputs").properties().stream().limit(MOST_ENTRIES)
             .forEach(output -> text(output.getValue()).ifPresent(value -> outputs.put(output.getKey(), value)));
       List<String> criteria = elements(step.path("successCriteria")).limit(MOST_ENTRIES)
             .flatMap(criterion -> text(criterion.path("condition")).stream()).toList();
-      return new WrittenStep(text(step.path("stepId")).orElse(""),
-            new WrittenCall(new WrittenOperation(text(step.path("operationId")), text(step.path("operationPath"))),
-                  new WrittenExchange(parameters, new WrittenResults(outputs, criteria))));
+      return new WrittenStep(text(step.path("stepId")).orElse(""), new WrittenCall(operation(step, contract),
+            new WrittenExchange(parameters, new WrittenResults(outputs, criteria))));
+   }
+
+   /**
+    * The operation the step names, none when it names it in another source
+    * description than the contract's.
+    */
+   private static WrittenOperation operation(JsonNode step, Optional<String> contract) {
+      Optional<String> identifier = text(step.path("operationId"));
+      Optional<String> path = text(step.path("operationPath"));
+      boolean elsewhere = Stream.concat(identifier.stream(), path.stream()).map(written -> SOURCE.matcher(written))
+            .filter(Matcher::find).anyMatch(named -> contract.filter(named.group(1)::equals).isEmpty());
+      if (elsewhere) {
+         return new WrittenOperation(Optional.empty(), Optional.empty());
+      }
+      return new WrittenOperation(identifier, path);
+   }
+
+   /**
+    * A text, a number or a boolean, as text of at most {@value #LONGEST}
+    * characters.
+    */
+   private static Optional<String> scalar(JsonNode node) {
+      return Optional.of(node).filter(value -> value.isNumber() || value.isBoolean()).map(JsonNode::asText)
+            .or(() -> text(node));
    }
 
    /** A text of at most {@value #LONGEST} characters; none otherwise. */

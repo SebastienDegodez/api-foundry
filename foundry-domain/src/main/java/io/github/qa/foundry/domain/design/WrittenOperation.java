@@ -41,15 +41,18 @@ public record WrittenOperation(Optional<String> identifier, Optional<String> pat
 
    /**
     * The key of the JSON pointer after {@code #/paths/}: {@code ~1orders/post} is
-    * {@code POST /orders}.
+    * {@code POST /orders}; none when the path holds no {@code #/paths/}.
     */
    private static Optional<OperationKey> key(String written) {
       int paths = written.indexOf(PATHS);
+      if (paths < 0) {
+         return Optional.empty();
+      }
       String pointer = written.substring(paths + PATHS.length());
       int method = pointer.lastIndexOf('/');
       String verb = pointer.substring(method + 1);
       String template = pointer.substring(0, Math.max(method, 0)).replace("~1", "/").replace("~0", "~");
-      return Optional.of(template).filter(text -> paths >= 0 && text.startsWith("/") && METHODS.contains(verb))
+      return Optional.of(template).filter(text -> text.startsWith("/") && METHODS.contains(verb))
             .map(text -> new OperationKey(verb.toUpperCase(Locale.ROOT) + " " + text));
    }
 }

@@ -58,6 +58,7 @@ class ArazzoExampleDesignerTest {
       assertEquals(new OperationKey(GET_ORDER), designed.operation());
       assertEquals(Map.of("orderId", "ORD-1"), read.chosen().example().scalars().parameters());
       assertEquals("PAID", read.chosen().example().scalars().body().get("/status"));
+      assertEquals("ORD-1", read.chosen().example().scalars().body().get("/id"));
       assertEquals(List.of("arazzo " + FROM_CREATE, "arazzo " + PAID), designed.values().values().stream()
             .map(trace -> trace.origin().source()).filter(source -> source.startsWith("arazzo")).distinct().toList());
    }
@@ -121,7 +122,7 @@ class ArazzoExampleDesignerTest {
    @Test
    void anOperationPathThatNamesNoOperationOfTheContractIsFlagged() {
       List.of("{$sourceDescriptions.order-api.url}#/paths/~1orders/fetch", "https://other.example.com/api.yaml",
-            "#/paths/orders/post", "#/paths/~1orders~0archive/get")
+            "#/paths/orders/post", "#/paths/~1orders~0archive/get", "x", "")
             .forEach(path -> assertEquals(new FlaggedStep(StepFlag.NO_OPERATION, ""), outcome(complete(orders(),
                   workflow("w",
                         new WrittenStep("s", new WrittenCall(new WrittenOperation(Optional.empty(), Optional.of(path)),
@@ -167,8 +168,11 @@ class ArazzoExampleDesignerTest {
 
       CompletedWorkflows completed = complete(orders(), workflow);
 
-      IntStream.range(1, 6)
+      List.of(1, 2, 4, 5)
             .forEach(index -> assertEquals(List.of(), given(completed, index).provenance().values(), "step " + index));
+      assertEquals(List.of(new PropagatedValue("orderId", new PropagatedSource("ORD-7", "ORD-7"))),
+            given(completed, 3).provenance().values());
+      assertEquals(Map.of("orderId", "ORD-7"), given(completed, 3).chosen().example().scalars().parameters());
       assertEquals(List.of(new PropagatedValue("orderId", new PropagatedSource(FROM_CREATE, "ORD-1"))),
             given(completed, 6).provenance().values());
    }
@@ -223,6 +227,77 @@ class ArazzoExampleDesignerTest {
    }
 
    @Test
+   void aLiteralIdentifierIsTakenAsWrittenAndAnAcceptedExampleOfItAtAnotherStateFlagsTheStep() {
+      WorkflowContract contract = contract(creation(),
+            read(List.of(example("lue", Map.of("orderId", "ORD-0"), Map.of("/id", "ORD-0", "/status", "CREATED")))));
+
+      CompletedWorkflows completed = complete(contract, workflow("w", new WrittenStep("seven", literalRead("ORD-7")),
+            new WrittenStep("zero", literalRead("ORD-0"))));
+
+      GivenExample seven = given(completed, 0);
+      assertEquals(List.of(ExampleReuse.DESIGNED, Map.of("orderId", "ORD-7")),
+            List.of(seven.provenance().reuse(), seven.chosen().example().scalars().parameters()));
+      assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(completed, 1));
+   }
+
+   @Test
+   void aNewExampleMicrocksWouldServeAtTheSamePathAsAnAcceptedOneFlagsTheStep() {
+      WorkflowContract contract = contract(creation(),
+            read(List.of(example("lue", Map.of("orderId", "ORD-0"), Map.of("/id", "ORD-0", "/status", "CREATED")))));
+
+      CompletedWorkflows completed = complete(contract,
+            workflow("w",
+                  new WrittenStep("input",
+                        new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+                              exchange(Map.of("orderId", "$inputs.orderId"), Map.of(), List.of(PAID))))));
+
+      assertEquals(new FlaggedStep(StepFlag.NO_COHERENT_EXAMPLE, GET_ORDER), outcome(completed, 0));
+      assertEquals(List.of(), completed.designed().stream().toList());
+   }
+
+   @Test
+   void aCriterionTheSchemaRefusesOrAnotherStatusCodeFlagsTheStep() {
+      CompletedWorkflows completed = complete(orders(),
+            workflow("w", step("create", "createOrder"),
+                  new WrittenStep("typed", read("$response.body#/total == 'abc'")),
+                  new WrittenStep("created",
+                        new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+                              exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of("$statusCode == 201")))),
+                  new WrittenStep("number", read("$response.body#/total == '42.5'"))));
+
+      assertEquals(new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, "total"), outcome(completed, 1));
+      assertEquals(new FlaggedStep(StepFlag.CRITERION_OUTSIDE_CONTRACT, "$statusCode"), outcome(completed, 2));
+      assertEquals("42.5", given(completed, 3).chosen().example().scalars().body().get("/total"));
+   }
+
+   @Test
+   void aPropagatedValueTheFieldsSchemaRefusesIsNotWritten() {
+      PropagatedValues values = new StepRequirements(
+            List.of(new PropagatedValue("page", new PropagatedSource(FROM_CREATE, "ORD-1"))), List.of()).source();
+
+      assertEquals(Optional.empty(), values.valueOf(new ValueField(new OperationKey("GET /orders"),
+            ValuePath.parameter("page"), "page", scalar("integer"), Optional.empty())));
+      assertEquals(Optional.of(new ExampleValue("3")),
+            new StepRequirements(List.of(new PropagatedValue("page", new PropagatedSource("3", "3"))), List.of())
+                  .source().valueOf(new ValueField(new OperationKey("GET /orders"), ValuePath.parameter("page"), "page",
+                        scalar("integer"), Optional.empty()))
+                  .map(ResolvedValue::value));
+   }
+
+   @Test
+   void theIdOfTheResourceTheRequestNamesTakesItsIdentifierNotOfAnotherResource() {
+      PropagatedValues values = new StepRequirements(
+            List.of(new PropagatedValue("orderId", new PropagatedSource(FROM_CREATE, "ORD-1"))), List.of()).source();
+      ValuePath id = ValuePath.responseBody().property("id");
+
+      assertEquals(Optional.of(ExampleValue.ofText("ORD-1")),
+            values.valueOf(new ValueField(new OperationKey(GET_ORDER), id, "id", scalar("string"), Optional.empty()))
+                  .map(ResolvedValue::value));
+      assertEquals(Optional.empty(), values.valueOf(new ValueField(new OperationKey("POST /orders/{orderId}/payments"),
+            id, "id", scalar("string"), Optional.empty())));
+   }
+
+   @Test
    void theTechniqueOfAnExistingWorkflowIsSelectedByNoCode() {
       assertThrows(TechniqueNotSupported.class, () -> Technique.withText("arazzo"));
       assertThrows(TechniqueNotSupported.class, () -> AlgorithmCatalog.of(List.of()).techniqueFor(Technique.ARAZZO));
@@ -247,7 +322,7 @@ class ArazzoExampleDesignerTest {
    }
 
    private static RestContract rest() {
-      SchemaSpec order = object("id", scalar("string"), "status", scalar("string"));
+      SchemaSpec order = object("id", scalar("string"), "status", scalar("string"), "total", scalar("number"));
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
       parameters.put("orderId", withExample("string", null, "\"ORD-0\""));
       return new RestContract(ApiIdentity.of("Order API", "1.3"),
@@ -269,6 +344,11 @@ class ArazzoExampleDesignerTest {
    private static WrittenCall read(String criterion) {
       return new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
             exchange(Map.of("orderId", FROM_CREATE), Map.of(), List.of("$statusCode == 200", criterion)));
+   }
+
+   private static WrittenCall literalRead(String orderId) {
+      return new WrittenCall(new WrittenOperation(Optional.of("getOrder"), Optional.empty()),
+            exchange(Map.of("orderId", orderId), Map.of(), List.of(PAID)));
    }
 
    private static WrittenWorkflow workflow(String id, WrittenStep... steps) {

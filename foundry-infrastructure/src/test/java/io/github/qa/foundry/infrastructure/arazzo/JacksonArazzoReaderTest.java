@@ -63,6 +63,34 @@ class JacksonArazzoReaderTest {
    }
 
    @Test
+   void aStepOnAnotherSourceDescriptionNamesNoOperationAndALiteralNumberIsRead() {
+      String content = valid("../order-api-1.3.yaml", """
+              - stepId: pay
+                operationId: $sourceDescriptions.payments-api.payOrder
+              - stepId: path
+                operationPath: '{$sourceDescriptions.payments-api.url}#/paths/~1payments/post'
+              - stepId: read
+                operationId: $sourceDescriptions.order-api.getOrder
+                parameters:
+                  - name: page
+                    in: query
+                    value: 3
+            """.indent(4)).replace("    type: openapi\n", """
+                type: openapi
+              - name: payments-api
+                url: ../payments-api.yaml
+                type: openapi
+            """);
+
+      List<WrittenStep> steps = reader.read(document(content)).workflows().getFirst().steps();
+
+      assertEquals(List.of(Optional.empty(), Optional.empty()),
+            List.of(steps.get(0).call().operation().identifier(), steps.get(1).call().operation().path()));
+      assertEquals(Optional.of("$sourceDescriptions.order-api.getOrder"), steps.get(2).call().operation().identifier());
+      assertEquals(Map.of("page", "3"), steps.get(2).call().exchange().parameters());
+   }
+
+   @Test
    void refusesADocumentLargerThanOneMebibyte() {
       String large = valid("../order-api-1.3.yaml", "") + "#" + "x".repeat(JacksonArazzoReader.LARGEST);
 

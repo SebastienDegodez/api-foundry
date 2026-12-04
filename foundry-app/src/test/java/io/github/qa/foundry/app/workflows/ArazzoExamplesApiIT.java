@@ -105,6 +105,18 @@ class ArazzoExamplesApiIT {
                     operationId: getOrder
                     parameters: [{name: orderId, in: path, value: $steps.unknown.outputs.id}]
             """.getBytes(StandardCharsets.UTF_8));
+      given().header("Accept-Language", "en")
+            .multiPart("contract", resource(DATASET + "order-api-1.3.yaml").toFile(), "application/yaml")
+            .multiPart("arazzo", "short-path.arazzo.yaml", """
+                  arazzo: 1.1.0
+                  info: {title: t, version: 1.0.0}
+                  sourceDescriptions: [{name: order-api, url: ../order-api-1.3.yaml}]
+                  workflows:
+                    - workflowId: w
+                      steps:
+                        - {stepId: s, operationPath: x}
+                  """.getBytes(StandardCharsets.UTF_8), "application/yaml").post("/api/workflows/arazzo-examples")
+            .then().statusCode(200).body("examples.workflows[0].steps[0].flag", equalTo("NoOperation"));
    }
 
    private static void refused(byte[] arazzo) {
