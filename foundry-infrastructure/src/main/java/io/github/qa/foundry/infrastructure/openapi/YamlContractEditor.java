@@ -70,6 +70,7 @@ public final class YamlContractEditor implements ContractEditor {
             case ReferenceReplacement replacement -> replacement(root, text, replacement)
                   .filter(span -> spans.add(List.of(span.line(), span.start()))).map(replacements::add).isPresent();
             case ResponseAddition addition -> insertion(root, text, addition).map(insertions::add).isPresent();
+            default -> false;
          };
          if (!planned) {
             refused.add(edit);

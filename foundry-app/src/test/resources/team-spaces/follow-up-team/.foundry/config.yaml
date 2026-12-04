@@ -1,0 +1,9 @@
+# The team space of the divergence follow-up tests (E2.6, E2.10, E2.13): Order API 1.3 lives in Microcks only, common.
+seed: "4211"
+prLanguage: en
+# How this team follows its divergences (PRD §10, §14): alert then PR by hand, its headers left aside.
+divergences:
+  mode: alert-pr-on-demand
+  update: documented-only
+  rules:
+    header-not-declared: ignore
