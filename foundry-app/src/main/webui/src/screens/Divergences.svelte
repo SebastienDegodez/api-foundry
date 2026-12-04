@@ -9,8 +9,11 @@
   // Microcks. Every figure comes from the HTTP resources.
   // « Review » opens the divergence detail of an operation (zones 1 to 4): the
   // field-level differences, what the contract declares, what the traffic
-  // shows and the traces that prove it.
+  // shows and the traces that prove it. Below the divergences, the coverage of
+  // each contract by its traffic, in both directions (3; E2.18).
   import { onMount, tick } from 'svelte';
+  import { COVERAGE, windowText } from '../lib/contractCoverage.js';
+  import ContractCoverage from './divergences/ContractCoverage.svelte';
   import { BINDINGS, CONTRACT_SOURCES, comparisonText, mappableApis, mappingSnippet, secondarySources,
     sourceText } from '../lib/flows.js';
   import { FIELD_DIVERGENCES, FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText,
@@ -21,6 +24,7 @@
 
   let sources = $state(null);
   let bindings = $state(null);
+  let coverage = $state(null);
   let mapping = $state(null);
   let chosen = $state(0);
   let snippet = $state(null);
@@ -35,9 +39,13 @@
   let shown = $derived(filtered(rows, filter));
   let detail = $derived(operations(divergences).find(operation => operation.key === reviewed) ?? null);
 
-  async function load() {
-    [sources, bindings, divergences] = await Promise.all([api.ask(CONTRACT_SOURCES), api.ask(BINDINGS),
-      api.ask(FIELD_DIVERGENCES)]);
+  // Each zone loads alone: one that fails says so and leaves the others shown.
+  function load() {
+    const refused = error => onRefusal(error.message);
+    api.ask(CONTRACT_SOURCES).then(answer => { sources = answer; }).catch(refused);
+    api.ask(BINDINGS).then(answer => { bindings = answer; }).catch(refused);
+    api.ask(FIELD_DIVERGENCES).then(answer => { divergences = answer; }).catch(refused);
+    api.ask(COVERAGE).then(answer => { coverage = answer; }).catch(refused);
   }
 
   async function review(row) {
@@ -53,7 +61,7 @@
     snippet?.focus();
   }
 
-  onMount(() => load().catch(error => onRefusal(error.message)));
+  onMount(load);
 </script>
 
 <section id="divergences" class="divergences" aria-label={label('ui.tab.divergences')}>
@@ -196,6 +204,14 @@
     {#each divergences?.unreached ?? [] as source (source)}
       <p class="muted unreached">{label('ui.divergences.unreached', source)}</p>
     {/each}
+  </section>
+
+  <section id="contract-coverage" class="zone card" aria-labelledby="contract-coverage-title">
+    <h3 id="contract-coverage-title">{label('ui.coverage.traffic.title')}</h3>
+    {#if coverage}<p class="intro">{label('ui.coverage.traffic.intro', windowText(label, coverage))}</p>{/if}
+    <div class="scroll">
+      <ContractCoverage {coverage} {label} />
+    </div>
   </section>
 
   <section id="secondary-sources" class="zone card" aria-labelledby="secondary-sources-title">

@@ -39,8 +39,7 @@ class ComparedCallsTest {
             "{\"customer\":{\"id\":7},\"tags\":{},\"total\":101,\"size\":\"XL\",\"count\":1.0,\"extra\":null}", 201,
             "{\"status\":null}", "x-request-id", "content-type", "x-order-version", "Access-Control-Allow-Origin")));
 
-      assertEquals(List.of("request query debug query-parameter-not-declared 1/1",
-            "request path shopId value-outside-type 1/1", "request query page value-outside-type 1/1",
+      assertEquals(List.of("request path shopId value-outside-type 1/1", "request query page value-outside-type 1/1",
             "request body customer.id value-outside-type 1/1", "request body customer.email required-field-absent 1/1",
             "request body tags value-outside-type 1/1", "request body total value-outside-bounds 1/1",
             "request body size value-outside-enum 1/1", "request body extra field-not-declared 1/1",
@@ -86,8 +85,9 @@ class ComparedCallsTest {
    @Test
    void evidenceListsTheFirstThreeTracesAndCountsTheOthersWithoutTrace() {
       List<ComparedCall> calls = new ArrayList<>();
-      IntStream.rangeClosed(1, 5).forEach(index -> calls.add(
-            traced(call("POST", "/shops/1/orders", "debug=1", ORDER, 201, ANSWER), index == 2 ? "" : "t" + index)));
+      IntStream.rangeClosed(1, 5)
+            .forEach(index -> calls.add(traced(call("POST", "/shops/1/orders", "", ORDER, 201, ANSWER, "x-request-id"),
+                  index == 2 ? "" : "t" + index)));
 
       ListedDivergence divergence = operation(compare(calls.toArray(ComparedCall[]::new))).divergences().getFirst();
 
@@ -189,21 +189,20 @@ class ComparedCallsTest {
             call("POST", "/shops/1/orders", "debug=1", "{\"customer\":", 500, ANSWER, "x-request-id"),
             call("POST", "/shops/1/orders", "", ORDER, 201, "{\"status\":", "x-request-id"));
 
-      assertEquals(List.of("500 status  status-not-declared 1/2",
-            "request query debug query-parameter-not-declared 1/2", "201 header x-request-id header-not-declared 1/1"),
+      assertEquals(List.of("500 status  status-not-declared 1/2", "201 header x-request-id header-not-declared 1/1"),
             divergences(divergences));
       assertEquals(2, operation(divergences).unreadCalls());
    }
 
    @Test
    void aNameThatReadsAsAValueIsCountedNeverListed() {
-      OperationTally tally = operation(compare(call("POST", "/shops/1/orders", "sk_test_abc=1&debug=1",
+      OperationTally tally = operation(compare(call("POST", "/shops/1/orders", "",
             "{\"customer\":{\"id\":\"C\",\"email\":\"e\"},\"9f86d081884c7d659a2feaa0c55ad015\":1,"
                   + "\"3f2504e0-4f89-11d3-9a0c-0305e82c3301\":1,\"4111111111111111\":1,"
                   + "\"aB3dE5gH7jK9mN1pQ3sT5vX7z\":1}",
-            201, ANSWER)));
+            201, ANSWER, "sk_test_abcdefghijklmnop", "x-request-id")));
 
-      assertEquals(List.of(List.of("debug"), 5),
+      assertEquals(List.of(List.of("x-request-id"), 5),
             List.of(tally.divergences().stream().map(divergence -> divergence.key().place().field().path()).toList(),
                   tally.unnamedFields()));
    }
@@ -242,22 +241,17 @@ class ComparedCallsTest {
    void namesThatAreNotPlainOrLookLikeASecretAndNamesBeyondTheBoundsAreCountedNeverListed() {
       String members = IntStream.rangeClosed(1, ObservedObject.MOST_MEMBERS + 4)
             .mapToObj(index -> "\"m" + index + "\":1").collect(Collectors.joining(","));
-      String query = IntStream.rangeClosed(1, CallComparison.MOST_NAMES + 2).mapToObj(index -> "q" + index + "=1")
-            .collect(Collectors.joining("&"));
       List<String> headers = IntStream.rangeClosed(1, CallComparison.MOST_NAMES + 1).mapToObj(index -> "x-h" + index)
             .collect(Collectors.toCollection(ArrayList::new));
       headers.add(0, "ghp_0123456789abcdefghijABCDEFGHIJ012345");
 
-      OperationTally tally = operation(compare(call("POST", "/shops/1/orders", query + "&a%20b=1",
+      OperationTally tally = operation(compare(call("POST", "/shops/1/orders", "q1=1&a%20b=1",
             "{\"customer\":{\"id\":\"C-1\",\"email\":\"e\",\"" + "n".repeat(65) + "\":1}," + members + "}", 201, ANSWER,
             headers.toArray(String[]::new))));
 
-      assertEquals(
-            List.of(FoundDivergences.MOST_LISTED,
-                  CallComparison.MOST_NAMES + ObservedObject.MOST_MEMBERS - 1 + CallComparison.MOST_NAMES - 1
-                        - FoundDivergences.MOST_LISTED,
-                  3 + 1 + 5 + 1 + 2),
-            List.of(tally.divergences().size(), tally.unlisted(), tally.unnamedFields()));
+      assertEquals(List.of(FoundDivergences.MOST_LISTED,
+            ObservedObject.MOST_MEMBERS - 1 + CallComparison.MOST_NAMES - 1 - FoundDivergences.MOST_LISTED,
+            1 + 5 + 1 + 2), List.of(tally.divergences().size(), tally.unlisted(), tally.unnamedFields()));
       assertEquals(DivergenceImpact.NON_BREAKING, tally.impact());
    }
 
@@ -283,9 +277,10 @@ class ComparedCallsTest {
 
    @Test
    void anOperationDivergesBreakinglyWhenOneOfItsDivergencesBreaksTheContract() {
-      assertEquals(List.of("breaking", "non-breaking"), List.of(
-            operation(compare(call("POST", "/shops/1/orders", "debug=1", "{}", 201, ANSWER))).impact().identifier(),
-            operation(compare(call("POST", "/shops/1/orders", "debug=1", ORDER, 201, ANSWER))).impact().identifier()));
+      assertEquals(List.of("breaking", "non-breaking"),
+            List.of(operation(compare(call("POST", "/shops/1/orders", "", "{}", 201, ANSWER))).impact().identifier(),
+                  operation(compare(call("POST", "/shops/1/orders", "", ORDER, 201, ANSWER, "x-request-id"))).impact()
+                        .identifier()));
    }
 
    @Test
@@ -295,7 +290,7 @@ class ComparedCallsTest {
             List.of("required-field-absent breaking error", "value-outside-type breaking error",
                   "value-outside-enum breaking error", "value-outside-bounds breaking error",
                   "status-not-declared non-breaking warning", "header-not-declared non-breaking info",
-                  "query-parameter-not-declared non-breaking info", "field-not-declared non-breaking info"),
+                  "field-not-declared non-breaking info"),
             List.of(DivergenceRule.values()).stream()
                   .map(rule -> rule.identifier() + " " + rule.impact().identifier() + " " + rule.level().identifier())
                   .toList());

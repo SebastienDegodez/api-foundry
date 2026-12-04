@@ -118,6 +118,29 @@ class InMemoryExchangeLogTest {
       assertEquals(64, log.history(CLAIMS).ignoredCount());
    }
 
+   @Test
+   void itsTrafficIsCompleteSinceTheFirstReceptionThoughARetentionForgetsIt() {
+      InMemoryExchangeLog log = new InMemoryExchangeLog(10, 10_000, 100_000);
+      assertEquals(Optional.empty(), log.completeSince(PAYMENTS));
+      log.append(PAYMENTS, received(NOW.minusSeconds(30), 0, List.of()));
+      log.append(PAYMENTS, received(NOW.minusSeconds(10), 0, List.of()));
+      log.forgetBefore(PAYMENTS, NOW.minusSeconds(20));
+
+      assertEquals(Optional.of(NOW.minusSeconds(30)), log.completeSince(PAYMENTS));
+      assertEquals(Optional.empty(), log.completeSince(CLAIMS));
+   }
+
+   @Test
+   void onceABoundMadeItForgetAReceptionItsTrafficIsCompleteOnlySinceTheOldestKept() {
+      InMemoryExchangeLog log = new InMemoryExchangeLog(2, 10_000, 100_000);
+      log.append(PAYMENTS, received(NOW.minusSeconds(30), 0, List.of()));
+      log.append(PAYMENTS, received(NOW.minusSeconds(20), 0, List.of()));
+      assertEquals(Optional.of(NOW.minusSeconds(30)), log.completeSince(PAYMENTS));
+      log.append(PAYMENTS, received(NOW.minusSeconds(10), 0, List.of()));
+
+      assertEquals(Optional.of(NOW.minusSeconds(20)), log.completeSince(PAYMENTS));
+   }
+
    private static Exchange exchange(String body) {
       return new Exchange(
             new ExchangeRequest(

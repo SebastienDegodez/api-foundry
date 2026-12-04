@@ -40,7 +40,6 @@ Feature: Voir les écarts au niveau du champ
       | value-outside-bounds         | breaking     | error   |
       | status-not-declared          | non-breaking | warning |
       | header-not-declared          | non-breaking | info    |
-      | query-parameter-not-declared | non-breaking | info    |
       | field-not-declared           | non-breaking | info    |
 
   @AC-03 @happy-path
@@ -59,7 +58,6 @@ Feature: Voir les écarts au niveau du champ
     Then les écarts de « POST /orders » d'Order API 1.3 sont, dans l'ordre :
       | écart                  | règle                        | impact       | niveau  | appels |
       | 202                    | status-not-declared          | non-breaking | warning | 1 / 2  |
-      | request · query dryRun | query-parameter-not-declared | non-breaking | info    | 1 / 2  |
       | request · customer.id  | value-outside-type           | breaking     | error   | 1 / 2  |
       | request · customer.vip | field-not-declared           | non-breaking | info    | 1 / 2  |
       | request · total        | value-outside-bounds         | breaking     | error   | 1 / 2  |
