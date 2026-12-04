@@ -69,6 +69,15 @@ final class OrdersTraffic implements ExchangeLog, TeamTrafficSettings, TrafficCl
       return new Span(SpanKind.SERVER, new SpanAttributes(attributes));
    }
 
+   /**
+    * Forgets the oldest receptions of the team space, as the bounded log does once
+    * it is full.
+    */
+   void forgetOldest(TeamSpaceId teamSpaceId, int receptions) {
+      List<ReceivedTraffic> kept = log.getOrDefault(teamSpaceId, new ArrayList<>());
+      kept.subList(0, Math.min(receptions, kept.size())).clear();
+   }
+
    @Override
    public void append(TeamSpaceId teamSpaceId, ReceivedTraffic traffic) {
       log.computeIfAbsent(teamSpaceId, empty -> new ArrayList<>()).add(traffic);

@@ -125,9 +125,8 @@ class ContractFromTrafficApiIT {
       String document = preview.getString("contract.document");
 
       String file = given().queryParam("flow", FLOW).queryParam("previewed", preview.getString("digest"))
-            .queryParam("until", preview.getInt("contract.observed")).get("/api/traffic/contracts/file").then()
-            .statusCode(200).header("Content-Disposition", containsString("orders-svc.openapi.yaml")).extract()
-            .asString();
+            .get("/api/traffic/contracts/file").then().statusCode(200)
+            .header("Content-Disposition", containsString("orders-svc.openapi.yaml")).extract().asString();
 
       assertEquals(document, file);
       assertTrue(read(file).getPaths().get("/orders").getPost().getParameters().stream()

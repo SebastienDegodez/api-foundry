@@ -60,10 +60,10 @@ public final class ConsolidateTrafficContractHandler {
    public ConsolidatedContract handle(ConsolidateTrafficContract query) {
       TeamSpaceId teamSpaceId = query.teamSpaceId();
       FlowName flow = new FlowName(query.flow().strip());
-      List<ObservedExchange> exchanges = observedExchanges
-            .handle(new ListObservedExchanges(teamSpaceId)).stream().filter(exchange -> exchange.service()
-                  .map(service -> new FlowName(service).key().equals(flow.key())).orElse(false))
-            .limit(query.until().orElse(Integer.MAX_VALUE)).toList();
+      List<ObservedExchange> exchanges = observedExchanges.handle(new ListObservedExchanges(teamSpaceId)).stream()
+            .filter(exchange -> exchange.service().map(service -> new FlowName(service).key().equals(flow.key()))
+                  .orElse(false))
+            .toList();
       if (exchanges.isEmpty()) {
          throw new TrafficFlowNotFound(query.flow());
       }
@@ -84,7 +84,7 @@ public final class ConsolidateTrafficContractHandler {
             consolidated.report().pending().leftOut(),
             consolidated.report().omissions().made().entrySet().stream()
                   .map(omission -> new UnreadView(omission.getKey().code(), omission.getValue())).toList(),
-            exchanges.size(), writer.write(consolidated.document()));
+            writer.write(consolidated.document()));
    }
 
    private static ConsolidatedOperationView view(ConsolidatedOperation operation) {

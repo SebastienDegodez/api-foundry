@@ -213,7 +213,7 @@
       </button>
       {#if downloadable(trafficPreview)}
         <a id="traffic-download" class="primary" data-download
-          href={api.url(filePath(trafficPreview.contract.flow, trafficPreview.digest, trafficPreview.contract.observed))}>
+          href={api.url(filePath(trafficPreview.contract.flow, trafficPreview.digest))}>
           {label('ui.trafficContract.download')}
         </a>
       {/if}

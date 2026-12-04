@@ -15,12 +15,10 @@ export function previewPath(flow) {
   return `${TRAFFIC_CONTRACTS}?flow=${encodeURIComponent(flow)}`;
 }
 
-// The file is downloaded only as previewed: Foundry consolidates again the
-// calls the preview read (until), and refuses the file when its digest is no
-// longer the one the person read.
-export function filePath(flow, digest, until) {
-  return `${TRAFFIC_CONTRACTS}/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`
-    + (until ? `&until=${encodeURIComponent(until)}` : '');
+// The file is downloaded only as previewed: Foundry keeps the document of the
+// preview a short while by its digest, and refuses the file once it is gone.
+export function filePath(flow, digest) {
+  return `${TRAFFIC_CONTRACTS}/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`;
 }
 
 function calls(label, count) {

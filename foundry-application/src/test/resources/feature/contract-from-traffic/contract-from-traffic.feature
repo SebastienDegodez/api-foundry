@@ -99,3 +99,13 @@ Feature: Consolider un OpenAPI depuis le trafic
     Then le fichier téléchargé est « orders-svc.openapi.yaml » et son contenu est le document prévisualisé
     When Karim prévisualise l'OpenAPI du flux « orders-svc »
     Then le document prévisualisé ne rend plus « customer » obligatoire
+
+  @AC-03 @rules
+  Scenario: S11_Le fichier téléchargé reste celui prévisualisé quand la mémoire de trafic, pleine, oublie les premiers appels
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », chacune avec customer.id, dont 37 avec customer.email
+    And Karim qui confirme le motif « /orders »
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    And le Collector de orders-team exporte ensuite 5 créations « POST /orders » de « orders-svc » sans customer
+    And la mémoire de trafic de orders-team, pleine, oublie la réception des 40 premières créations
+    And Karim télécharge l'OpenAPI qu'il a prévisualisé
+    Then le fichier téléchargé est « orders-svc.openapi.yaml » et son contenu est le document prévisualisé

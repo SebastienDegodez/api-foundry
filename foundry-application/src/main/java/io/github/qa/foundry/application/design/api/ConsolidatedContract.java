@@ -11,11 +11,10 @@ import java.util.List;
  * confirm, left out of the document (E2.12); the calls of the operations past
  * the limit, left out; what the inference did not read or write, by kind
  * ({@code body}, {@code unreadable}, {@code field}, {@code status},
- * {@code name}, {@code query-name}); how many calls of the flow it read, the
- * cut-off a download reuses.
+ * {@code name}, {@code query-name}).
  */
 public record ConsolidatedContract(String flow, List<String> algorithms, List<ConsolidatedOperationView> operations,
-      List<PatternToConfirmView> toConfirm, int leftOut, List<UnreadView> unread, int observed, String document) {
+      List<PatternToConfirmView> toConfirm, int leftOut, List<UnreadView> unread, String document) {
    public ConsolidatedContract {
       algorithms = List.copyOf(algorithms);
       operations = List.copyOf(operations);

@@ -1,8 +1,9 @@
 package io.github.qa.foundry.application.proposal.query;
 
 /**
- * The OpenAPI consolidated from the flow is no longer the one previewed: its
- * traffic or its path decisions changed since; nothing is delivered (E1.10).
+ * The OpenAPI previewed from the flow is no longer kept: never previewed, past
+ * its time or pushed out by newer previews; nothing is delivered (E1.10), the
+ * person previews again.
  */
 public final class TrafficContractOutdated extends RuntimeException {
    private final String flow;

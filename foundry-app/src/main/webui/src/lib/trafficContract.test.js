@@ -49,7 +49,6 @@ describe('the contract consolidated from the traffic of a flow', () => {
     expect(TRAFFIC_CONTRACTS).toBe('/api/traffic/contracts');
     expect(previewPath('orders svc')).toBe('/api/traffic/contracts?flow=orders%20svc');
     expect(filePath('orders-svc', 'ab&c')).toBe('/api/traffic/contracts/file?flow=orders-svc&previewed=ab%26c');
-    expect(filePath('orders-svc', 'd', 43)).toBe('/api/traffic/contracts/file?flow=orders-svc&previewed=d&until=43');
   });
 
   it('shows each field required or optional with its counts, a conflict with each type, never decided', () => {
