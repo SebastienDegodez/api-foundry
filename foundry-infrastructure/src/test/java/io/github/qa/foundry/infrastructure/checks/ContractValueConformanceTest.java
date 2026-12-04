@@ -20,6 +20,7 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -223,6 +224,17 @@ class ContractValueConformanceTest {
    void withoutContractOnlyAnEmptiedValueIsRefused(String value, ConformanceReason reason) {
       assertEquals(expected(reason, ""),
             conformance.judge(delivery(Optional.empty()), PRICE_AT_MINIMUM, new ValueEdit("request.body.size", value)));
+   }
+
+   @Test
+   void aContractReferringToAnotherDocumentRefusesTheValueItCannotCheck() {
+      String external = CONTRACT.replace("schema: {$ref: \"#/components/schemas/Order\"}",
+            "schema: {$ref: \"http://127.0.0.1:9/order.json\"}");
+
+      assertEquals(expected(ConformanceReason.EXTERNAL_REFERENCE, "http://127.0.0.1:9/order.json"), conformance
+            .judge(delivery(Optional.of(external)), PRICE_AT_MINIMUM, new ValueEdit("request.body.size", "\"M\"")));
+      assertEquals(expected(ConformanceReason.EMPTY_VALUE, ""), conformance.judge(delivery(Optional.of("[: no yaml")),
+            PRICE_AT_MINIMUM, new ValueEdit("request.body.size", "")));
    }
 
    private static ConformanceFindings expected(ConformanceReason reason, String detail) {
