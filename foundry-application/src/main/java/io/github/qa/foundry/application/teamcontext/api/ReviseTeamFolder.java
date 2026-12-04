@@ -100,6 +100,10 @@ public final class ReviseTeamFolder {
       return new TeamFolderRevision(MEMORY + name.value(), current, revised.value());
    }
 
+   public TeamFolderRevision dictionaryValue(TeamSpaceId teamSpaceId, String dictionary, String value) {
+      throw new DictionaryNotFound(dictionary);
+   }
+
    private void readable(DictionaryName name, String text) {
       try {
          files.readDictionary(name, text);
