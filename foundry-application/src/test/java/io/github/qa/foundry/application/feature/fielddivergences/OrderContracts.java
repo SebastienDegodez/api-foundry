@@ -44,8 +44,8 @@ import java.util.SequencedMap;
  * {@code POST /baskets} answers 201. The real reader is proven by the
  * foundry-infrastructure and foundry-app tests.
  */
-final class OrderContracts {
-   static final ApiIdentity ORDER_API = ApiIdentity.of("Order API", "1.3");
+public final class OrderContracts {
+   public static final ApiIdentity ORDER_API = ApiIdentity.of("Order API", "1.3");
    static final ApiIdentity SHOP_API = ApiIdentity.of("Shop API", "1.0");
    static final OperationKey CREATE_ORDER = new OperationKey("POST /orders");
    static final OperationKey READ_ORDER = new OperationKey("GET /orders/{orderId}");
@@ -54,7 +54,7 @@ final class OrderContracts {
    private OrderContracts() {
    }
 
-   static RestContract orderApi() {
+   public static RestContract orderApi() {
       SchemaSpec customer = object(properties("id", scalar("string", null), "email", scalar("string", "email")),
             List.of("id", "email"));
       SchemaSpec total = new SchemaSpec(DeclaredValues.none(),

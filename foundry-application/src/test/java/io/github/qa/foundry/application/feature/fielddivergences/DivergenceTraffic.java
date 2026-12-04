@@ -28,15 +28,15 @@ import java.util.Set;
  * foundry-infrastructure tests, the reception by the foundry-app integration
  * tests.
  */
-final class DivergenceTraffic implements ExchangeLog, TeamTrafficSettings, TrafficClock {
+public final class DivergenceTraffic implements ExchangeLog, TeamTrafficSettings, TrafficClock {
    static final Instant NOW = Instant.parse("2026-12-04T09:30:00Z");
 
    private final Map<TeamSpaceId, List<ReceivedTraffic>> log = new HashMap<>();
    private int traces;
 
    /** One HTTP server call of a service, as its Collector records it. */
-   record ServerCall(String method, String path, String query, int status, String requestBody, String responseBody,
-         Map<String, String> responseHeaders) {
+   public record ServerCall(String method, String path, String query, int status, String requestBody,
+         String responseBody, Map<String, String> responseHeaders) {
    }
 
    /**
@@ -44,7 +44,7 @@ final class DivergenceTraffic implements ExchangeLog, TeamTrafficSettings, Traff
     * numbered in the order exported: the n-th call of the scenario has the trace
     * id {@code n} written on 32 hexadecimal characters.
     */
-   void export(TeamSpaceId teamSpaceId, String service, List<ServerCall> calls) {
+   public void export(TeamSpaceId teamSpaceId, String service, List<ServerCall> calls) {
       List<Span> spans = new ArrayList<>();
       for (ServerCall call : calls) {
          traces++;

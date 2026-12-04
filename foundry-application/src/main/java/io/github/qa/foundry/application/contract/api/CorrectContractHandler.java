@@ -76,6 +76,7 @@ public final class CorrectContractHandler {
       return switch (edit) {
          case ReferenceReplacement replacement -> replacement.corrected();
          case ResponseAddition addition -> addition.response().status();
+         default -> "";
       };
    }
 }

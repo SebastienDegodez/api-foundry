@@ -71,6 +71,7 @@ public final class ListFieldDivergencesHandler {
                .compare(contract.contract(), observed.decisions());
          return Optional.of(divergences.operations()).filter(operations -> !operations.isEmpty())
                .map(operations -> new ApiDivergences(api.name().value(), api.version().value(), contract.source(),
+                     contract.document().name(),
                      operations.stream().map(ListFieldDivergencesHandler::operation).toList()));
       } catch (RuntimeException failed) {
          return Optional.empty();

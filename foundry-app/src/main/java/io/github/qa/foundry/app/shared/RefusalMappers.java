@@ -1,5 +1,7 @@
 package io.github.qa.foundry.app.shared;
 
+import io.github.qa.foundry.application.contract.api.ContractNoLongerFound;
+import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.design.port.RepositoryContractNotFound;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
@@ -59,6 +61,21 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 /** Translates the refusals of the core into HTTP answers with their message. */
 public class RefusalMappers {
+
+   /**
+    * A contract its source no longer holds, read by an audit correction or a
+    * contract update (E1.15, E2.13), whichever resource asked.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> contractNoLongerFound(ContractNoLongerFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "ContractNoLongerFound", refusal.contract()));
+   }
+
+   /** A contract the minimal patch cannot read (E1.15, E2.13). */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> contractNotReadable(ContractNotReadable refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ContractNotReadable"));
+   }
 
    @ServerExceptionMapper
    public RestResponse<Refusal> contractNotSupported(ContractNotSupported refusal, HttpHeaders headers) {
