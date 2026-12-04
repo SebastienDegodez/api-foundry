@@ -10,10 +10,10 @@ import java.util.function.Supplier;
  * Background describes, whatever document is read. The swagger-parser adapter
  * is proven by the foundry-infrastructure tests on the reference Order API 1.3.
  */
-final class PreparedWorkflowContracts implements WorkflowContracts {
+public final class PreparedWorkflowContracts implements WorkflowContracts {
    private final Supplier<WorkflowContract> contract;
 
-   PreparedWorkflowContracts(Supplier<WorkflowContract> contract) {
+   public PreparedWorkflowContracts(Supplier<WorkflowContract> contract) {
       this.contract = contract;
    }
 

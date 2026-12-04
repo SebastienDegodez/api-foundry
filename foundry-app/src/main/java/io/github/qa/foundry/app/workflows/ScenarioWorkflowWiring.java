@@ -12,6 +12,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.github.qa.foundry.application.design.api.ApiChangeRights;
 import io.github.qa.foundry.application.design.api.ComposeScenarioWorkflowsHandler;
+import io.github.qa.foundry.application.design.api.ComposeTrafficWorkflowsHandler;
+import io.github.qa.foundry.application.proposal.query.DownloadTrafficWorkflowHandler;
+import io.github.qa.foundry.application.proposal.query.PreviewTrafficWorkflowsHandler;
 import io.github.qa.foundry.application.design.port.GeneratedDocumentWriter;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.port.WorkflowContracts;
@@ -32,7 +35,9 @@ import jakarta.inject.Singleton;
  * decision's preview and download wired to it and to the checks of E1.10. The
  * links the team declares and the exchanges it keeps (E3.4) join the
  * composition; the contract editor patches the links deduced from traffic
- * (E3.7).
+ * (E3.7). The workflows of the journeys the traffic correlates (E3.1, §14 H9)
+ * are composed from the same contract reading, links and exchanges, and
+ * previewed and downloaded the same way.
  */
 @Singleton
 public class ScenarioWorkflowWiring {
@@ -76,5 +81,27 @@ public class ScenarioWorkflowWiring {
    DownloadScenarioWorkflowHandler downloadScenarioWorkflow(ComposeScenarioWorkflowsHandler compose,
          DeliveryChecks checks) {
       return new DownloadScenarioWorkflowHandler(compose, checks);
+   }
+
+   @Produces
+   @Singleton
+   ComposeTrafficWorkflowsHandler composeTrafficWorkflows(ApiChangeRights rights, WorkflowContracts contracts,
+         GeneratedDocumentWriter writer, TeamLinkFiles teamLinks, ListObservedExchangesHandler observedExchanges) {
+      return new ComposeTrafficWorkflowsHandler(rights, contracts, writer, new RetrieveTeamLinksHandler(teamLinks),
+            observedExchanges);
+   }
+
+   @Produces
+   @Singleton
+   PreviewTrafficWorkflowsHandler previewTrafficWorkflows(ComposeTrafficWorkflowsHandler compose,
+         DeliveryChecks checks) {
+      return new PreviewTrafficWorkflowsHandler(compose, checks);
+   }
+
+   @Produces
+   @Singleton
+   DownloadTrafficWorkflowHandler downloadTrafficWorkflow(ComposeTrafficWorkflowsHandler compose,
+         DeliveryChecks checks) {
+      return new DownloadTrafficWorkflowHandler(compose, checks);
    }
 }

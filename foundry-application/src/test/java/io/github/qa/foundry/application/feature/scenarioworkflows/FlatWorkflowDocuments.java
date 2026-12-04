@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  * the document's structure from; the YAML writer is proven by the
  * foundry-infrastructure tests and the walking skeleton.
  */
-final class FlatWorkflowDocuments implements GeneratedDocumentWriter {
+public final class FlatWorkflowDocuments implements GeneratedDocumentWriter {
    static final String SEPARATOR = " > ";
 
    @Override

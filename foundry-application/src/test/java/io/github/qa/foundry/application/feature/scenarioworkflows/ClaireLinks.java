@@ -12,11 +12,11 @@ import java.util.List;
  * file-system reader is proven by the foundry-infrastructure tests and the
  * walking skeleton.
  */
-final class ClaireLinks implements TeamLinkFiles {
+public final class ClaireLinks implements TeamLinkFiles {
    private final TeamSpaceId teamSpaceId;
    private final List<DeclaredLink> links = new ArrayList<>();
 
-   ClaireLinks(TeamSpaceId teamSpaceId) {
+   public ClaireLinks(TeamSpaceId teamSpaceId) {
       this.teamSpaceId = teamSpaceId;
    }
 

@@ -40,23 +40,23 @@ import java.util.regex.Pattern;
  * its success body. The swagger-parser reading of the same contract is proven
  * by the foundry-infrastructure tests and the walking skeleton.
  */
-final class OrderApiWorkflowContract {
+public final class OrderApiWorkflowContract {
    private static final Pattern PATH_PARAMETER = Pattern.compile("\\{([^}]+)}");
 
    private final Map<OperationKey, Draft> operations = new LinkedHashMap<>();
 
-   void operation(String key, String identifier, int status, List<String> examples, String links) {
+   public void operation(String key, String identifier, int status, List<String> examples, String links) {
       Draft draft = new Draft(new OperationKey(key), identifier, status);
       examples.forEach(example -> draft.examples.put(example, new Scalars()));
       Arrays.stream(links.split(";")).map(String::strip).filter(link -> !link.isEmpty()).forEach(draft::link);
       operations.put(draft.key, draft);
    }
 
-   void parameter(String identifier, String example, String parameter, String value) {
+   public void parameter(String identifier, String example, String parameter, String value) {
       draft(identifier).examples.get(example).parameters.put(parameter, value);
    }
 
-   void body(String identifier, String example, String pointer, String value) {
+   public void body(String identifier, String example, String pointer, String value) {
       draft(identifier).examples.get(example).body.put(pointer, value);
    }
 
@@ -64,7 +64,7 @@ final class OrderApiWorkflowContract {
       draft(identifier).fields.add(new EnumeratedField(field, values));
    }
 
-   WorkflowContract contract() {
+   public WorkflowContract contract() {
       return new WorkflowContract(new WorkflowSource("order-api", "../order-api-1.3.yaml"),
             new WorkflowOperations(operations.values().stream().map(Draft::operation).toList()));
    }
