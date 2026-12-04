@@ -109,3 +109,9 @@ export function usesAi(aiEngines) {
 export function flagMessages(preview) {
   return (preview?.flags ?? []).map(flag => flag.message);
 }
+
+// The flags shown beside the dictionary editor: only those of a preview made
+// from the editor, never those of a preview of the memory or of the traffic.
+export function editorFlags(preview, previewFrom) {
+  return previewFrom === 'dictionary' ? flagMessages(preview) : [];
+}

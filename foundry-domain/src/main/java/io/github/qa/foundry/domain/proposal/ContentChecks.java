@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.proposal;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -15,7 +16,6 @@ final class ContentChecks {
    private static final List<String> AI_FILE_SUFFIXES = List.of(".ai-examples.yaml", ".ai-examples.yml");
    private static final String PULL_REQUEST_TITLE = "pull-request/title";
    private static final String PULL_REQUEST_BODY = "pull-request/body";
-   private static final String TEAM_DICTIONARIES = ".foundry/dictionaries/";
 
    private ContentChecks() {
    }
@@ -47,25 +47,33 @@ final class ContentChecks {
    }
 
    /**
-    * The secrets of a team folder change (E5.3, E4.2), each list item read beside
-    * its key ({@link KeyedText}): in a team dictionary, the team's own test data,
-    * a credential an example may show is only flagged and a key or token fails;
-    * anywhere else in the team folder (the memory, the configuration) every secret
-    * fails; then those of the pull request text, which all fail.
+    * The secrets of a team folder change (E5.3, E4.2, E4.7), which all fail: a
+    * value the team did not write itself (learned, observed in traffic) or a
+    * configuration holds no credential; each list item is read beside its key
+    * ({@link KeyedText}); then those of the pull request text.
     */
    static List<CheckFinding> secretsInTeamFolder(ProposedFiles proposed, PullRequestText text) {
-      Stream<CheckFinding> files = proposed.stream().flatMap(ContentChecks::secretsInTeamFile);
+      return secretsInTeamFolder(proposed, text, ContentChecks::secretsInDescription);
+   }
+
+   /**
+    * The secrets of the team's own test data, a dictionary a person wrote (E5.3):
+    * a credential an example may show is only flagged, a key or token fails, each
+    * list item read beside its key; then those of the pull request text, which all
+    * fail.
+    */
+   static List<CheckFinding> secretsInTestData(ProposedFiles proposed, PullRequestText text) {
+      return secretsInTeamFolder(proposed, text, ContentChecks::secretsInExample);
+   }
+
+   private static List<CheckFinding> secretsInTeamFolder(ProposedFiles proposed, PullRequestText text,
+         Function<ScannedText, Stream<CheckFinding>> secretsInFile) {
+      Stream<CheckFinding> files = proposed.stream()
+            .map(file -> new ScannedText(file.path(), new KeyedText(file.content()).withItemsBesideTheirKeys()))
+            .flatMap(secretsInFile);
       Stream<CheckFinding> description = Stream.of(new ScannedText(PULL_REQUEST_TITLE, text.title().value()),
             new ScannedText(PULL_REQUEST_BODY, text.body().value())).flatMap(ContentChecks::secretsInDescription);
       return Stream.concat(files, description).toList();
-   }
-
-   private static Stream<CheckFinding> secretsInTeamFile(ProposedFile file) {
-      ScannedText text = new ScannedText(file.path(), new KeyedText(file.content()).withItemsBesideTheirKeys());
-      if (file.path().startsWith(TEAM_DICTIONARIES)) {
-         return secretsInExample(text);
-      }
-      return secretsInDescription(text);
    }
 
    /**

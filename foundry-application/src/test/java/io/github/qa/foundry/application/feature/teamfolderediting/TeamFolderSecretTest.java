@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.qa.foundry.application.proposal.api.CheckIssue;
+import io.github.qa.foundry.application.proposal.command.DictionaryAddition;
 import io.github.qa.foundry.application.proposal.command.DictionaryEdit;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenTeamFolderPullRequestHandler;
@@ -97,6 +98,28 @@ class TeamFolderSecretTest {
       assertEquals(1, forge.opened().size());
       assertEquals("Modifié dans Foundry par claire\n\nAttention : .foundry/dictionaries/test-logins.yaml (password)",
             forge.opened().getFirst().description().body().value());
+   }
+
+   // Only a dictionary a person writes is relaxed: a value observed in traffic
+   // promoted into a dictionary of passwords is still refused, before any pull
+   // request is prepared
+   @Test
+   void aTrafficValuePromotedIntoAPasswordDictionaryIsStillBlocked() {
+      folder.dictionary(TEAM, "test-logins.yaml", "user.pwd:\n  - <password>\n");
+      RecordingPullRequestForge forge = new RecordingPullRequestForge();
+      OpenTeamFolderPullRequestHandler open = new OpenTeamFolderPullRequestHandler(
+            new RepositoryAccess(teamSpace -> new AllowedRepositories(List.of(ORDER_API))),
+            new ReviseTeamFolder(folder), teamSpace -> Language.FRENCH, wording("Modifier"), forge);
+      DictionaryAddition fromTraffic = new DictionaryAddition("test-logins.yaml", "hunter2");
+
+      DeliveryBlocked previewed = assertThrows(DeliveryBlocked.class, () -> preview(wording("Modifier"))
+            .handle(new PreviewTeamFolderChange(TEAM, fromTraffic, new Reviewer("claire"))));
+      assertThrows(DeliveryBlocked.class, () -> open.handle(new OpenTeamFolderPullRequest(TEAM, fromTraffic,
+            new Reviewer("claire"), RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))));
+
+      assertEquals(List.of("SecretFound"),
+            previewed.failed().getFirst().findings().stream().map(finding -> finding.reason().code()).toList());
+      assertEquals(List.of(), forge.opened());
    }
 
    private PreviewTeamFolderChangeHandler preview(TeamFolderWording wording) {

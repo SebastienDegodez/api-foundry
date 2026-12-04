@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
-  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages } from './context.js';
+  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context.js';
 import { labelOf } from './labels.js';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
@@ -95,6 +95,13 @@ describe('the Context screen', () => {
     expect(flagMessages({ flags: [] })).toEqual([]);
     expect(flagMessages({})).toEqual([]);
     expect(flagMessages(null)).toEqual([]);
+  });
+
+  it('shows beside the editor only the flags of a preview made from the editor', () => {
+    const flagged = { flags: [{ message: 'looks like a credential' }] };
+    expect(editorFlags(flagged, 'dictionary')).toEqual(['looks like a credential']);
+    expect(editorFlags(flagged, 'memory')).toEqual([]);
+    expect(editorFlags(flagged, null)).toEqual([]);
   });
 });
 

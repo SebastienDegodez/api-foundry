@@ -12,15 +12,16 @@ import java.util.stream.Stream;
  * Whether a field name names a credential (§11 Données): the name, in any case
  * and without its separators, holds a credential word anywhere
  * ({@code newPassword2}, {@code clientsecret}, {@code x-api-key},
- * {@code password.value}), or one of its words, or two words in a row, in camel
- * case or between {@code .}, {@code _} or {@code -}, singular or plural, is a
- * short credential word ({@code userPwd}, {@code card.cvv}) that within a
- * longer word means nothing ({@code shipping}, {@code options}). Shared by the
- * divergences a person reads and the values a team memory learns.
+ * {@code password.value}, {@code userpwd}, {@code loginpwd}), or one of its
+ * words, or two words in a row, in camel case or between {@code .}, {@code _}
+ * or {@code -}, singular or plural, is a short credential word
+ * ({@code userPwd}, {@code card.cvv}) that within a longer word means nothing
+ * ({@code shipping}, {@code options}). Shared by the divergences a person reads
+ * and the values a team memory learns.
  */
 public record CredentialName(String field) {
    private static final List<String> CREDENTIALS = List.of("password", "passwd", "secret", "token", "apikey",
-         "authorization", "cookie", "credential", "privatekey", "passphrase", "accesskey");
+         "authorization", "cookie", "credential", "privatekey", "passphrase", "accesskey", "pwd");
    private static final Set<String> SHORT_CREDENTIALS = Set.of("pin", "pwd", "otp", "cvv", "cvc", "ssn");
    private static final Pattern SEPARATORS = Pattern.compile("[^A-Za-z0-9]+");
    private static final Pattern WORDS = Pattern.compile("(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+");

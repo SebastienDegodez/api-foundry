@@ -69,17 +69,17 @@ class RevisedFileTest {
       assertEquals(CheckOutcome.PASSED, memory("customer.id: [CUS-1, CUS-2]\n").secretCheck(plain).outcome());
    }
 
-   // A team dictionary is the team's own test data: a credential there (a test
-   // password, an Authorization header) is only flagged, so the change still
-   // leaves; a key or token recognised by its shape still blocks it
+   // A dictionary a person writes is the team's own test data: a credential
+   // there (a test password, an Authorization header) is only flagged, so the
+   // change still leaves; a key or token recognised by its shape still blocks it
    @Test
-   void aCredentialInATeamDictionaryIsOnlyFlagged() {
+   void aCredentialInTestDataIsOnlyFlagged() {
       PullRequestText plain = new PullRequestText("Modifier .foundry/dictionaries/test-logins.yaml",
             "Modifié dans Foundry");
 
-      CheckResult flow = dictionary("user.password: [Test1234!]\n").secretCheck(plain);
-      CheckResult listed = dictionary("user.password:\n  - <password>\n  - Test1234!\n").secretCheck(plain);
-      CheckResult header = dictionary("authorization:\n  - Bearer abc\n").secretCheck(plain);
+      CheckResult flow = dictionary("user.password: [Test1234!]\n").secretCheckOfTestData(plain);
+      CheckResult listed = dictionary("user.password:\n  - <password>\n  - Test1234!\n").secretCheckOfTestData(plain);
+      CheckResult header = dictionary("authorization:\n  - Bearer abc\n").secretCheckOfTestData(plain);
 
       assertEquals(CheckOutcome.FLAGGED, flow.outcome());
       assertEquals(DeliveryCheck.NO_SECRET, flow.check());
@@ -89,35 +89,33 @@ class RevisedFileTest {
       assertEquals(List.of(new CheckFinding(FindingReason.SECRET_SUSPECTED, TEST_LOGINS.value(), "authorization")),
             header.findings());
       assertEquals(CheckOutcome.PASSED,
-            dictionary("user.password:\n  - <password>\n  - ${PASSWORD}\n").secretCheck(plain).outcome());
+            dictionary("user.password:\n  - <password>\n  - ${PASSWORD}\n").secretCheckOfTestData(plain).outcome());
    }
 
    @Test
-   void aTokenInATeamDictionaryOrACredentialInItsPullRequestTextStillBlocksTheChange() {
+   void aTokenInTestDataOrACredentialInItsPullRequestTextStillBlocksTheChange() {
       PullRequestText plain = new PullRequestText("Modifier .foundry/dictionaries/test-logins.yaml",
             "Modifié dans Foundry");
       RevisedFile token = dictionary("deploy.key:\n  - ghp_" + "a".repeat(36) + "\n");
 
-      DeliveryBlocked blocked = assertThrows(DeliveryBlocked.class, () -> token.secretCheck(plain));
+      DeliveryBlocked blocked = assertThrows(DeliveryBlocked.class, () -> token.secretCheckOfTestData(plain));
       assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, TEST_LOGINS.value(), "github-token")),
             blocked.failed().get(0).findings());
       assertThrows(DeliveryBlocked.class, () -> dictionary("user.password: [Test1234!]\n")
-            .secretCheck(new PullRequestText("Modifier", "password: Test1234!")));
+            .secretCheckOfTestData(new PullRequestText("Modifier", "password: Test1234!")));
    }
 
-   // Only the dictionaries folder: a file merely named like it elsewhere, the
-   // memory or the team configuration, stays blocked
+   // The strict check, for what a person did not write (a value from traffic,
+   // the memory, the configuration), blocks a credential in a dictionary too:
+   // the path alone never relaxes it
    @Test
-   void aCredentialOutsideTheDictionariesFolderIsBlocked() {
+   void theStrictCheckBlocksACredentialEvenInADictionary() {
       PullRequestText plain = new PullRequestText("Modifier", "Modifié dans Foundry");
 
-      assertThrows(DeliveryBlocked.class, () -> new RevisedFile(new DocumentPath("dictionaries/test-logins.yaml"),
-            new FileRevision("", "user.password: [Test1234!]\n")).secretCheck(plain));
-      assertThrows(DeliveryBlocked.class,
-            () -> new RevisedFile(new DocumentPath("other/.foundry/dictionaries/test-logins.yaml"),
-                  new FileRevision("", "user.password: [Test1234!]\n")).secretCheck(plain));
-      assertThrows(DeliveryBlocked.class, () -> new RevisedFile(new DocumentPath(".foundry/config.yaml"),
-            new FileRevision("", "password: Test1234!\n")).secretCheck(plain));
+      DeliveryBlocked blocked = assertThrows(DeliveryBlocked.class,
+            () -> dictionary("user.pwd:\n  - <password>\n  - hunter2\n").secretCheck(plain));
+      assertEquals(List.of(new CheckFinding(FindingReason.SECRET_FOUND, TEST_LOGINS.value(), "password")),
+            blocked.failed().get(0).findings());
    }
 
    private static RevisedFile dictionary(String revised) {

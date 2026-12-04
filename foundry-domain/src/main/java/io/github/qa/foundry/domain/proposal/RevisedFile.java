@@ -35,15 +35,27 @@ public record RevisedFile(DocumentPath path, FileRevision revision) {
    }
 
    /**
-    * The no-secret check of E1.10 on every team folder change, on the file, each
-    * list item beside its key, and this pull request text: refused with
-    * {@link DeliveryBlocked} when a secret fails there; otherwise the check, whose
-    * findings only flag a credential a team dictionary holds, for a person to look
-    * at.
+    * The no-secret check of E1.10 on a team folder change, on the file, each list
+    * item beside its key, and this pull request text: refused with
+    * {@link DeliveryBlocked} when it holds any secret, a credential included.
+    * Otherwise the check, which found nothing.
     */
    public CheckResult secretCheck(PullRequestText description) {
-      CheckResult check = new CheckResult(DeliveryCheck.NO_SECRET,
-            ContentChecks.secretsInTeamFolder(files(), description));
+      return checked(ContentChecks.secretsInTeamFolder(files(), description));
+   }
+
+   /**
+    * The no-secret check of E1.10 on the team's own test data, a dictionary a
+    * person wrote (E5.3): refused with {@link DeliveryBlocked} when it holds a key
+    * or token, or when this pull request text holds any secret; otherwise the
+    * check, whose findings only flag a credential, for the reviewers to look at.
+    */
+   public CheckResult secretCheckOfTestData(PullRequestText description) {
+      return checked(ContentChecks.secretsInTestData(files(), description));
+   }
+
+   private static CheckResult checked(List<CheckFinding> findings) {
+      CheckResult check = new CheckResult(DeliveryCheck.NO_SECRET, findings);
       if (check.failed()) {
          throw new DeliveryBlocked(new CheckResults(List.of(check)));
       }

@@ -22,10 +22,11 @@ import java.util.stream.Collectors;
  * revises the edit, refusing one a generation could not read; the revised file
  * gives its branch and its line differences, and the title and body are written
  * in the team space's pull request language. A change holding a secret, in its
- * file or its text, is refused with {@code DeliveryBlocked} (E1.10); a
- * credential a team dictionary holds, the team's own test data, is only
- * flagged: the change carries the flags and its body warns the reviewers.
- * Nothing is written.
+ * file or its text, is refused with {@code DeliveryBlocked} (E1.10); only a
+ * dictionary a person edited, the team's own test data, has a credential
+ * flagged instead (the edit chooses its check): the change carries the flags
+ * and its body warns the reviewers. A value observed in traffic or learned is
+ * never relaxed. Nothing is written.
  */
 public final class TeamFolderChanges {
    private final ReviseTeamFolder revise;
@@ -47,7 +48,7 @@ public final class TeamFolderChanges {
       Language language = languages.of(teamSpaceId);
       PullRequestText plain = new PullRequestText(wording.title(language, revision.path()),
             wording.body(language, author.name(), differences.added(), differences.removed()));
-      List<CheckIssue> flags = file.secretCheck(plain).findings().stream()
+      List<CheckIssue> flags = edit.secretCheck(file, plain).findings().stream()
             .map(finding -> new CheckIssue(finding.reason().code(), finding.path(), finding.detail())).toList();
       return new PreparedChange(file, differences, warned(plain, flags, language), flags);
    }
