@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
-  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi, flagMessages } from './context.js';
+  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages } from './context.js';
 import { labelOf } from './labels.js';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
@@ -95,5 +95,12 @@ describe('the Context screen', () => {
     expect(flagMessages({ flags: [] })).toEqual([]);
     expect(flagMessages({})).toEqual([]);
     expect(flagMessages(null)).toEqual([]);
+  });
+});
+
+describe('values seen in traffic (E4.7)', () => {
+  it('keys a value by its field, its value and its dictionary', () => {
+    expect(trafficValueKey({ field: 'order.status', value: 'SHIPPED', dictionary: 'order-status.csv' }))
+      .toBe('order.status\nSHIPPED\norder-status.csv');
   });
 });

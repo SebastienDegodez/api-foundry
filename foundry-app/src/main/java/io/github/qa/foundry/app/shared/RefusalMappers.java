@@ -48,6 +48,7 @@ import io.github.qa.foundry.domain.teamcontext.ConfigurationNotFound;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotFound;
 import io.github.qa.foundry.domain.teamcontext.LearnedValueNotFound;
 import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
+import io.github.qa.foundry.domain.design.ObservedValueNotFound;
 import io.github.qa.foundry.domain.proposal.TeamFolderUnchanged;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
@@ -253,6 +254,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> learnedValueNotFound(LearnedValueNotFound refusal, HttpHeaders headers) {
       return answer(404, Messages.refusal(headers, "LearnedValueNotFound", refusal.field(), refusal.value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> observedValueNotFound(ObservedValueNotFound refusal, HttpHeaders headers) {
+      return answer(404, Messages.refusal(headers, "ObservedValueNotFound", refusal.field(), refusal.value()));
    }
 
    @ServerExceptionMapper

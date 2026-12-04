@@ -3,7 +3,9 @@
   // audit rules of the team with their levels (zone 2, E1.18), the
   // dictionaries of the team (zone 3), its memory (zone 4, E4.2: the values the
   // team confirmed by correcting proposals, promoted by pull request or
-  // discarded for good), in zone 5 the skills and agents of the company and of
+  // discarded for good; and the values seen in the team's traffic that its
+  // dictionaries lack, E4.7, promoted into their dictionary by pull request
+  // or discarded for good), in zone 5 the skills and agents of the company and of
   // the team with where each comes from and its effect, the refused files with
   // their reason (E4.1, read only: they act only through the AI and change by
   // pull request), and in zone 6 the AI engines the
@@ -15,7 +17,7 @@
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
   import { aiEngineRows, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
-    valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, usesAi, flagMessages } from '../lib/context.js';
+    valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear, onAdministration = () => {} } = $props();
@@ -34,6 +36,7 @@
   let aiEngines = $state(null);
   let memory = $state(null);
   let memoryNote = $state(null);
+  let trafficValues = $state(null);
   let skills = $state(null);
 
   let chosen = $derived(target ? chosenRepository(target) : null);
@@ -137,6 +140,32 @@
     }
   }
 
+  async function loadTrafficValues() {
+    try {
+      trafficValues = await api.ask('/api/dictionary-proposals');
+    } catch (error) {
+      refuse('memory', error);
+    }
+  }
+
+  function promoteObserved(observed) {
+    memoryNote = null;
+    return previewChange('memory', { preview: '/api/team-folder/dictionary-value/preview',
+      open: '/api/team-folder/dictionary-value/pull-request' }, { field: observed.field, value: observed.value });
+  }
+
+  async function discardObserved(observed) {
+    forget();
+    memoryNote = null;
+    try {
+      trafficValues = await api.post('/api/dictionary-proposals/discard', { field: observed.field, value: observed.value });
+      memoryNote = label('ui.context.memory.discarded', observed.field, observed.value);
+      onClear();
+    } catch (error) {
+      refuse('memory', error);
+    }
+  }
+
   async function loadRules() {
     try {
       rules = await api.ask(RULES);
@@ -164,6 +193,7 @@
   onMount(() => {
     load();
     loadMemory();
+    loadTrafficValues();
     loadSkills();
     loadRules();
     loadAiEngines();
@@ -290,6 +320,41 @@
           {#if memory.promoted.length}
             <p class="hint promoted">{label('ui.context.memory.promoted', memory.promoted.map(file => file.file).join(', '),
               memory.promoted.map(file => file.field).join(', '))}</p>
+          {/if}
+        {/if}
+        {#if trafficValues}
+          <h4 id="traffic-heading">{label('ui.context.traffic')}</h4>
+          {#if trafficValues.proposed.length}
+            <table id="traffic-values" aria-labelledby="traffic-heading">
+              <thead>
+                <tr>
+                  <th scope="col">{label('ui.context.memory.field')}</th>
+                  <th scope="col">{label('ui.context.traffic.value')}</th>
+                  <th scope="col">{label('ui.context.memory.seen')}</th>
+                  <th scope="col">{label('ui.context.traffic.dictionary')}</th>
+                  <th scope="col"><span class="hidden">{label('ui.context.memory.promote')}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each trafficValues.proposed as observed (trafficValueKey(observed))}
+                  <tr>
+                    <td class="field"><code>{observed.field}</code></td>
+                    <td class="learned"><code>{observed.value}</code></td>
+                    <td class="seen">{seenTimes(label, observed.observations)}</td>
+                    <td class="dictionary"><code>{observed.dictionary}</code></td>
+                    <td class="actions">
+                      <button type="button"
+                        aria-label={label('ui.context.traffic.promoteValue', observed.field, observed.value, observed.dictionary)}
+                        onclick={() => promoteObserved(observed)}>{label('ui.context.memory.promote')}</button>
+                      <button type="button" aria-label={label('ui.context.memory.discardValue', observed.field, observed.value)}
+                        onclick={() => discardObserved(observed)}>{label('ui.context.memory.discard')}</button>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {:else}
+            <p class="hint">{label('ui.context.traffic.none', trafficValues.threshold)}</p>
           {/if}
         {/if}
         {#if memoryNote}<p class="noted" role="status">{memoryNote}</p>{/if}
@@ -582,6 +647,9 @@
   .seen {
     white-space: nowrap;
     font-family: var(--mono);
+  }
+  #traffic-heading {
+    margin-top: 1.25em;
   }
   .actions {
     text-align: right;
