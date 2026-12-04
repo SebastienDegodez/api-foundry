@@ -2,6 +2,7 @@ package io.github.qa.foundry.app.workflows;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.app.shared.MicrocksV2;
 import io.quarkus.test.junit.QuarkusTest;
@@ -12,9 +13,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * The examples Foundry completes for an existing Arazzo document (E3.8),
@@ -26,12 +31,14 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  *
  * <p>
  * Its Order API 1.3 lacks the examples of the reads, so it runs in a Microcks
- * v2 of its own. Disabled until Microcks v2 is released ({@link MicrocksV2}).
+ * v2 of its own, stopped after the class. Disabled until Microcks v2 is
+ * released ({@link MicrocksV2}).
  */
 @QuarkusTest
 @Tag("microcks-v2")
 @EnabledIfSystemProperty(named = MicrocksV2.IMAGE_PROPERTY, matches = ".+", disabledReason = MicrocksV2.DISABLED_REASON)
 @TestSecurity(user = "claire", roles = "journeys-team")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ArazzoExamplesInMicrocksV2IT {
    private static final String DATASET = "reference/arazzo-examples/";
    private static final String CONTRACT = DATASET + "order-api-1.3.yaml";
@@ -44,14 +51,28 @@ class ArazzoExamplesInMicrocksV2IT {
     */
    private static final String OPERATION_PATH = "operationPath: '{$sourceDescriptions.order-api.url}#/paths/~1orders~1{orderId}/get'";
 
+   private MicrocksV2 microcks;
+   @TempDir
+   Path folder;
+
+   @BeforeAll
+   void startMicrocks() {
+      microcks = MicrocksV2.started();
+   }
+
+   @AfterAll
+   void stopMicrocks() {
+      microcks.stop();
+   }
+
    // Paying an order fails the workflow while its reads have no example, and
    // passes its 4 steps once the examples Foundry completed are imported
    @Test
    void theExamplesFoundryCompletesMakeTheWorkflowPassInMicrocks() throws Exception {
-      MicrocksV2 microcks = MicrocksV2.apart("arazzo-examples");
       microcks.importContract(resource(CONTRACT));
-      String arazzo = Files.readString(resource(DATASET + DOCUMENT).toPath(), StandardCharsets.UTF_8)
-            .replace(OPERATION_PATH, "operationId: getOrder");
+      String written = Files.readString(resource(DATASET + DOCUMENT).toPath(), StandardCharsets.UTF_8);
+      assertTrue(written.contains(OPERATION_PATH), "the step getOrder of " + DOCUMENT + " is named by its path");
+      String arazzo = written.replace(OPERATION_PATH, "operationId: getOrder");
       JsonPath document = microcks.importDocument(arazzo, DOCUMENT, OrderJourneyInMicrocks.ORDER_API);
       assertEquals(Boolean.TRUE, document.get("workflows[0].status.runnable"), document.prettify());
 
@@ -72,12 +93,11 @@ class ArazzoExamplesInMicrocksV2IT {
    }
 
    /** The APIExamples file Foundry proposes for the steps no example covers. */
-   private static File foundryExamples() throws Exception {
+   private File foundryExamples() throws Exception {
       JsonPath answer = given().header("Accept-Language", "en")
             .multiPart("contract", resource(CONTRACT), "application/yaml")
             .multiPart("arazzo", resource(DATASET + DOCUMENT), "application/yaml").when()
             .post("/api/workflows/arazzo-examples").then().statusCode(201).extract().jsonPath();
-      Path folder = Files.createTempDirectory("arazzo-examples");
       return Files.writeString(folder.resolve(Path.of(answer.getString("proposal.files[0].path")).getFileName()),
             answer.getString("proposal.files[0].content"), StandardCharsets.UTF_8).toFile();
    }

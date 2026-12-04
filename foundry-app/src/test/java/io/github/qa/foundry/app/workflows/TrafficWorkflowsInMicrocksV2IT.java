@@ -22,14 +22,16 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  * {@link TrafficWorkflowsApiIT} checks the structure alone.
  *
  * <p>
- * Disabled until Microcks v2 is released ({@link MicrocksV2}).
+ * Its own team space keeps its sessions apart from those
+ * {@link TrafficWorkflowsApiIT} exports. Disabled until Microcks v2 is released
+ * ({@link MicrocksV2}).
  */
 @QuarkusTest
 @Tag("microcks-v2")
 @EnabledIfSystemProperty(named = MicrocksV2.IMAGE_PROPERTY, matches = ".+", disabledReason = MicrocksV2.DISABLED_REASON)
-@TestSecurity(user = "claire", roles = "correlation-team")
+@TestSecurity(user = "claire", roles = "microcks-v2-traffic-team")
 class TrafficWorkflowsInMicrocksV2IT {
-   private static final String TOKEN = "fdy_c0rr3l4t10nc0rr3l4t10n";
+   private static final String TOKEN = "fdy_m1cr0cksv2m1cr0cksv2";
 
    @Inject
    OtlpReceiver receiver;

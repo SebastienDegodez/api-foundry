@@ -18,7 +18,8 @@ import org.testcontainers.utility.DockerImageName;
  * through its mocks. No official image exists yet: the image is named by the
  * system property {@value #IMAGE_PROPERTY} (for instance a local build,
  * {@code microcks-uber:v2-arazzo}), and the tests that need it are disabled
- * without it. Started once per test JVM, like {@link SharedMicrocks}.
+ * without it. The shared one is started once per test JVM, like
+ * {@link SharedMicrocks}.
  *
  * <p>
  * Calls of its workflow API: {@code POST /api/workflows/documents/analysis} and
@@ -38,43 +39,53 @@ public final class MicrocksV2 {
    public static final String SESSION_HEADER = "x-microcks-session";
    private static final String JVM_OPTIONS = "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC";
 
-   private final SharedMicrocks microcks;
+   private final String endpoint;
+   private final MicrocksContainer own;
 
-   private MicrocksV2(SharedMicrocks microcks) {
-      this.microcks = microcks;
+   private MicrocksV2(String endpoint, MicrocksContainer own) {
+      this.endpoint = endpoint;
+      this.own = own;
    }
 
    /** The Microcks v2 of this JVM, started on its first call. */
    public static MicrocksV2 shared() {
-      return named("v2-arazzo");
+      return new MicrocksV2(SharedMicrocks.of("v2-arazzo", MicrocksV2::container).getHttpEndpoint(), null);
    }
 
    /**
-    * A Microcks v2 of its own, for tests that import another version of an API the
-    * shared one already serves: an import replaces the API of the same name and
-    * version.
+    * A Microcks v2 of its own, for a test class that imports another version of an
+    * API the shared one serves (an import replaces the API of the same name and
+    * version). The class stops it with {@link #stop()} in its {@code @AfterAll}.
     */
-   public static MicrocksV2 apart(String name) {
-      return named("v2-arazzo-" + name);
+   public static MicrocksV2 started() {
+      MicrocksContainer own = container();
+      own.start();
+      return new MicrocksV2(own.getHttpEndpoint(), own);
    }
 
-   private static MicrocksV2 named(String name) {
+   /** Stops a Microcks v2 of its own; the shared one stays up. */
+   public void stop() {
+      if (own != null) {
+         own.stop();
+      }
+   }
+
+   private static MicrocksContainer container() {
       DockerImageName image = DockerImageName.parse(System.getProperty(IMAGE_PROPERTY))
             .asCompatibleSubstituteFor("quay.io/microcks/microcks-uber");
-      return new MicrocksV2(SharedMicrocks.of(name,
-            () -> new MicrocksContainer(image).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS)
-                  // Microcks v2 runs on Quarkus: no « Started MicrocksApplication » line.
-                  .waitingFor(Wait.forHttp("/api/health").forPort(8080).forStatusCode(200)
-                        .withStartupTimeout(Duration.ofMinutes(2)))));
+      return new MicrocksContainer(image).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS)
+            // Microcks v2 runs on Quarkus: no « Started MicrocksApplication » line.
+            .waitingFor(Wait.forHttp("/api/health").forPort(8080).forStatusCode(200)
+                  .withStartupTimeout(Duration.ofMinutes(2)));
    }
 
    public void importContract(File contract) throws Exception {
-      microcks.importAsMainArtifact(contract);
+      MicrocksContainer.importArtifact(endpoint, contract, true);
    }
 
    /** Imports examples of an imported API, such as an APIExamples file. */
    public void importExamples(File examples) throws Exception {
-      microcks.importAsSecondaryArtifact(examples);
+      MicrocksContainer.importArtifact(endpoint, examples, false);
    }
 
    /**
@@ -83,7 +94,7 @@ public final class MicrocksV2 {
     */
    public JsonPath analyse(String document, String fileName, Map<String, String> links) {
       return api().body(importRequest(document, fileName, links)).when().post("/api/workflows/documents/analysis")
-            .then().statusCode(200).extract().jsonPath();
+            .then().log().ifValidationFails().statusCode(200).extract().jsonPath();
    }
 
    /** Imports an Arazzo document; answers the summary of the imported document. */
@@ -95,25 +106,25 @@ public final class MicrocksV2 {
    /** Opens a session of a workflow; answers its id. */
    public String openSession(String documentId, String workflowId) {
       return api().body(Map.of("documentId", documentId, "workflowId", workflowId, "inputs", Map.of())).when()
-            .post("/api/workflows/sessions").then().statusCode(201).extract().path("id");
+            .post("/api/workflows/sessions").then().log().ifValidationFails().statusCode(201).extract().path("id");
    }
 
    /** A call to the mocks of an API, recorded in the session. */
    public RequestSpecification mock(String sessionId, String service, String version) {
-      return given().baseUri(microcks.getHttpEndpoint()).basePath("/rest/" + service + "/" + version)
-            .header(SESSION_HEADER, sessionId).contentType(ContentType.JSON).accept(ContentType.JSON);
+      return given().baseUri(endpoint).basePath("/rest/" + service + "/" + version).header(SESSION_HEADER, sessionId)
+            .contentType(ContentType.JSON).accept(ContentType.JSON);
    }
 
    /**
     * Microcks' verification of the calls a session recorded against its workflow.
     */
    public JsonPath verify(String sessionId) {
-      return api().when().post("/api/workflows/sessions/{id}/verification", sessionId).then().statusCode(200).extract()
-            .jsonPath();
+      return api().when().post("/api/workflows/sessions/{id}/verification", sessionId).then().log().ifValidationFails()
+            .statusCode(200).extract().jsonPath();
    }
 
    private RequestSpecification api() {
-      return given().baseUri(microcks.getHttpEndpoint()).contentType(ContentType.JSON).accept(ContentType.JSON);
+      return given().baseUri(endpoint).contentType(ContentType.JSON).accept(ContentType.JSON);
    }
 
    private Map<String, Object> importRequest(String document, String fileName, Map<String, String> links) {
@@ -123,6 +134,9 @@ public final class MicrocksV2 {
          String[] nameVersion = api.split(":", 2);
          Map<String, String> service = services
                .getMap("find { it.name == '" + nameVersion[0] + "' && it.version == '" + nameVersion[1] + "' }");
+         if (service == null) {
+            throw new IllegalStateException(api + " is not imported in Microcks: import its contract first");
+         }
          refs.put(source, Map.of("serviceId", service.get("id"), "name", nameVersion[0], "version", nameVersion[1]));
       });
       return Map.of("content", document, "fileName", fileName, "links", refs);

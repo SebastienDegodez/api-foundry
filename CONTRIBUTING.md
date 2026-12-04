@@ -76,10 +76,10 @@ a container in a `static` field of a test class; a container a test needs on its
 
 Microcks 1.16 imports no Arazzo document. The `*InMicrocksV2IT` tests (tag `microcks-v2`) import Foundry's Arazzo
 documents into a Microcks v2 and verify a workflow session played on its mocks. No official image exists yet, so they
-are skipped unless the image is named, as CI does; run them locally with a v2 build:
-`mvn -pl foundry-app -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false '-Dit.test=*InMicrocksV2IT' -Dfoundry.microcks-v2.image=<image>`.
-A test that imports another version of an API the shared one serves takes `MicrocksV2.apart(name)`, since an import
-replaces the API of the same name and version.
+are skipped unless the image is named; CI does not name it, so it skips them. Run them locally with a v2 build:
+`mvn -pl foundry-app -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dgroups=microcks-v2 -Dfoundry.microcks-v2.image=<image>`.
+A test class that imports another version of an API the shared one serves starts its own with `MicrocksV2.started()`
+and stops it in its `@AfterAll`, since an import replaces the API of the same name and version.
 When an official image is released, make it `MicrocksV2`'s default and drop the condition.
 
 Run the application (stand-alone mode) against an OIDC provider whose tokens carry a `groups` claim listing the caller's
