@@ -123,7 +123,8 @@ for spans in 0 -1; do
 done
 
 # E5.6: host origins are exact origins, never a wildcard, a path or a pattern; an audience is never empty.
-for origin in '*' 'https://*.example.com' 'https://microcks.example.com/' 'microcks.example.com'; do
+for origin in '*' 'https://*.example.com' 'https://microcks.example.com/' 'microcks.example.com' \
+  'https://Microcks.example.com' 'https://microcks.example.com.'; do
   if "${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set "hostOrigins[0]=$origin" \
     >"$out/refused.yaml" 2>&1; then
     echo "FAIL: the chart accepted the host origin $origin" >&2
@@ -141,6 +142,13 @@ for inline in githubApp.privateKey azureDevOps.token oidc.clientSecret microcks.
     exit 1
   fi
 done
+
+# E5.6: an operator's own audience reaches Foundry.
+"${helm[@]}" template foundry "$chart" "${oidc[@]}" "${decisions[@]}" --set oidc.audience=foundry-api >"$out/audience.yaml"
+grep -A1 'name: FOUNDRY_OIDC_AUDIENCE' "$out/audience.yaml" | grep -q 'value: "foundry-api"' || {
+  echo "FAIL: oidc.audience foundry-api is not rendered: $(grep -A1 FOUNDRY_OIDC_AUDIENCE "$out/audience.yaml")" >&2
+  exit 1
+}
 
 python3 -I "$here/chart_assertions.py" "$chart/values.yaml" "$out/install.yaml" "$out/no-secret.yaml"
 echo "Chart test passed."
