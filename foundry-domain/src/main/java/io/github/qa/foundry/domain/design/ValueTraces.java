@@ -31,6 +31,19 @@ public record ValueTraces(List<ValueTrace> values, List<ValueNote> notes) {
             notes.stream().filter(note -> !note.path().isWithin(trace.path())).toList());
    }
 
+   /**
+    * The same traces with {@code trace} added after them, its notes kept: the
+    * value of a field nothing else traced (E2.3).
+    */
+   ValueTraces plus(ValueTrace trace) {
+      return new ValueTraces(Stream.concat(values.stream(), Stream.of(trace)).toList(), notes);
+   }
+
+   /** Whether a value at that path, or within it, is traced. */
+   boolean traces(ValuePath path) {
+      return values.stream().anyMatch(trace -> trace.path().isWithin(path));
+   }
+
    /** The same traces with these notes added. */
    ValueTraces noted(List<ValueNote> added) {
       return new ValueTraces(values, Stream.concat(notes.stream(), added.stream()).toList());

@@ -24,10 +24,12 @@ class ConfidenceScoreTest {
    @CsvSource({"reviewer, reviewer, 1.00", "technique boundary.values v1, technique, 1.00",
          "microcks expression, expression, 1.00", "contract, contract, 1.00",
          "gherkin features/pastry.feature#order, gherkin, 0.90", "dictionary pastry-names.csv, dictionary, 0.80",
-         "memory customers.yaml, memory, 0.70", "dispatch key, dispatch, 0.60", "generators.format v1, generator, 0.60",
-         "an origin no kind writes, generator, 0.60",
+         "memory customers.yaml, memory, 0.70", "traffic, traffic, 0.70", "dispatch key, dispatch, 0.60",
+         "generators.format v1, generator, 0.60",
          "ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2, ai-skill, 0.50", "ai copilot-cli gpt-4.1, ai, 0.40",
-         "contracts, generator, 0.60", "reviewers, generator, 0.60", "ai copilot-cli gpt-4.1 skill, ai, 0.40"})
+         "traffic masked, masked, 0.00", "an origin no kind writes, unknown, 0.00", "contracts, unknown, 0.00",
+         "reviewers, unknown, 0.00", "ai copilot-cli gpt-4.1 skill, unknown, 0.00",
+         "generators.format v0, unknown, 0.00", "traffic observed, unknown, 0.00", "'', unknown, 0.00"})
    void eachOriginTextWeighsAsItsKind(String origin, String kind, String weight) {
       OriginKind read = OriginKind.of(origin);
 
@@ -62,6 +64,45 @@ class ConfidenceScoreTest {
             new OriginShare(OriginKind.AI, 1)), mixed.shares());
       assertEquals(List.of(new BigDecimal("0.20"), new BigDecimal("0.36"), new BigDecimal("0.08")),
             mixed.shares().stream().map(mixed::contribution).toList());
+   }
+
+   @Test
+   void theContributionsAreRoundedByLargestRemainderSoTheyAlwaysAddUpToTheScore() {
+      ConfidenceScore four = scoreOf("contract,gherkin s,dictionary a.csv,memory m.yaml");
+
+      assertEquals(Optional.of(new BigDecimal("0.85")), four.score());
+      assertEquals(
+            List.of(new BigDecimal("0.25"), new BigDecimal("0.23"), new BigDecimal("0.20"), new BigDecimal("0.17")),
+            four.contributions());
+   }
+
+   @Test
+   void theLargestRemainderGoesFirstToTheShareThatLostTheMost() {
+      ConfidenceScore three = scoreOf("contract,contract,ai copilot-cli gpt-4.1");
+
+      assertEquals(Optional.of(new BigDecimal("0.80")), three.score());
+      assertEquals(List.of(new BigDecimal("0.67"), new BigDecimal("0.13")), three.contributions());
+   }
+
+   @Test
+   void theThresholdIsComparedToTheExactMeanNotToTheRoundedScore() {
+      ConfidenceScore almost = scoreOf("dictionary a.csv,".repeat(19) + "memory m.yaml");
+
+      assertEquals(Optional.of(new BigDecimal("0.80")), almost.score());
+      assertTrue(almost.isBelow(new BigDecimal("0.80")));
+      assertFalse(almost.isBelow(new BigDecimal("0.79")));
+   }
+
+   @Test
+   void aValueOfUnknownOriginAndAMaskedValueWeighNothing() {
+      ConfidenceScore traffic = scoreOf("microcks expression,traffic,traffic masked,an origin no kind writes");
+
+      assertEquals(Optional.of(new BigDecimal("0.43")), traffic.score());
+      assertEquals(List.of(new OriginShare(OriginKind.EXPRESSION, 1), new OriginShare(OriginKind.TRAFFIC, 1),
+            new OriginShare(OriginKind.MASKED, 1), new OriginShare(OriginKind.UNKNOWN, 1)), traffic.shares());
+      assertEquals(
+            List.of(new BigDecimal("0.25"), new BigDecimal("0.18"), new BigDecimal("0.00"), new BigDecimal("0.00")),
+            traffic.contributions());
    }
 
    @Test

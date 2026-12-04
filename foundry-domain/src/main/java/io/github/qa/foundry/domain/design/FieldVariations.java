@@ -45,6 +45,16 @@ final class FieldVariations {
             (example, variation) -> variation.templateNoted(example), (kept, unused) -> kept);
    }
 
+   /**
+    * The candidate with each field the calls gave and nothing else traced traced
+    * to the observed call it was copied from (E2.3, E2.15), so that its confidence
+    * score weighs every value it holds (E4.6).
+    */
+   Example observed(Example candidate) {
+      return variations.stream().reduce(candidate, (example, variation) -> variation.observed(example),
+            (kept, unused) -> kept);
+   }
+
    /** Whether one of its body fields arrived masked (E2.15). */
    boolean holdsMaskedValue() {
       return variations.stream().anyMatch(FieldVariation::isMasked);

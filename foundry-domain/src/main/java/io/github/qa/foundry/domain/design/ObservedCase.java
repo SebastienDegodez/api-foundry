@@ -9,10 +9,12 @@ import java.util.Optional;
 public record ObservedCase(Example first, CaseTally tally) {
    /**
     * Its candidate example: the first call, each response field that changed at
-    * every call within one form written as a Microcks expression (E2.14).
+    * every call within one form written as a Microcks expression (E2.14), every
+    * value traced: copied from the call ({@code traffic}), masked and left to
+    * complete ({@code traffic masked}), or as resolved or rewritten (E2.3, E2.15).
     */
    public Example candidate() {
-      return tally.variations().stabilized(first);
+      return tally.variations().observed(tally.variations().stabilized(first));
    }
 
    /** How many calls it stands for. */

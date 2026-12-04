@@ -12,11 +12,15 @@ import io.github.qa.foundry.domain.shared.AlgorithmRef;
  * field it varies ({@code technique boundary.values v1}, E1.2), or the AI that
  * filled a gap ({@code ai copilot-cli gpt-4.1}, E4.5), naming the skill it
  * applied ({@code ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2},
- * E4.1).
+ * E4.1), or the observed call it was copied from ({@code traffic}, or
+ * {@code traffic masked} for a masked value left to complete, E2.3, E2.15).
  */
 public record ValueOrigin(ValueRank rank, String source) {
    private static final ValueOrigin CONTRACT = new ValueOrigin(ValueRank.CONTRACT, "contract");
    private static final ValueOrigin MICROCKS_EXPRESSION = new ValueOrigin(ValueRank.TECHNIQUE, "microcks expression");
+   private static final ValueOrigin DISPATCH_KEY = new ValueOrigin(ValueRank.GENERATORS, "dispatch key");
+   private static final ValueOrigin OBSERVED = new ValueOrigin(ValueRank.TECHNIQUE, "traffic");
+   private static final ValueOrigin MASKED = new ValueOrigin(ValueRank.TECHNIQUE, "traffic masked");
 
    /** A value the contract declares. */
    public static ValueOrigin contract() {
@@ -71,6 +75,39 @@ public record ValueOrigin(ValueRank rank, String source) {
     */
    public static ValueOrigin suggestedBy(AiProvider provider, String model, String skill) {
       return new ValueOrigin(ValueRank.AI, suggestedBy(provider, model).source() + " skill " + skill);
+   }
+
+   /**
+    * The value the Gherkin of rank 2 gave: {@code gherkin <scenario reference>}
+    * (E1.3).
+    */
+   static ValueOrigin gherkin(ScenarioReference scenario) {
+      return new ValueOrigin(ValueRank.GHERKIN, "gherkin " + scenario.text());
+   }
+
+   /**
+    * A path parameter numbered so that each example of an operation has its own
+    * dispatch key: {@code dispatch key} (E1.12).
+    */
+   static ValueOrigin dispatchKey() {
+      return DISPATCH_KEY;
+   }
+
+   /**
+    * A value copied from an observed call, as the sender sent it: {@code traffic}
+    * (E2.3, E2.16). Like a technique's value it is set, not resolved: no rank of
+    * PRD §9 gave it.
+    */
+   static ValueOrigin observed() {
+      return OBSERVED;
+   }
+
+   /**
+    * A body value the sender masked and no rank of PRD §9 replaced, kept as
+    * received for a person to complete: {@code traffic masked} (E2.15).
+    */
+   static ValueOrigin masked() {
+      return MASKED;
    }
 
    /** A value a deterministic generator of rank 5 produced. */
