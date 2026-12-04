@@ -107,10 +107,10 @@ public final class ReviseTeamFolder {
     * The dictionary of the team space with this value added as its last line
     * (E4.7): a CSV line, or a YAML list item written like its last one. Only the
     * added line is checked: a value blank, longer than a memory value or holding a
-    * control character is {@code DictionaryNotReadable}; every other line is kept
-    * as the team wrote it, a blank one included, with the line endings of the
-    * file, and the revised dictionary must read as a generation reads it, else
-    * {@code DictionaryNotReadable}.
+    * control character is {@code DictionaryNotReadable}. The current text is kept
+    * byte for byte, a blank line or a mixed line ending included, so the pull
+    * request shows only the added line; the revised dictionary must read as a
+    * generation reads it, else {@code DictionaryNotReadable}.
     */
    public TeamFolderRevision dictionaryValue(TeamSpaceId teamSpaceId, String dictionary, String value) {
       if (dictionary == null || dictionary.isBlank()) {
@@ -119,7 +119,7 @@ public final class ReviseTeamFolder {
       DictionaryName name = new DictionaryName(dictionary);
       String current = files.dictionaryText(teamSpaceId, name).orElseThrow(() -> new DictionaryNotFound(dictionary));
       MemoryValue added = MemoryValue.named(value).orElseThrow(() -> new DictionaryNotReadable(name));
-      DictionaryText revised = new DictionaryText(current).adding(name, added).writtenLike(current);
+      DictionaryText revised = new DictionaryText(current).adding(name, added);
       files.readDictionary(name, revised.value());
       return new TeamFolderRevision(DICTIONARIES + name.value(), current, revised.value());
    }

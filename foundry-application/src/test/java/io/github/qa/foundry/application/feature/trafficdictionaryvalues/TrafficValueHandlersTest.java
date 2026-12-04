@@ -47,6 +47,20 @@ class TrafficValueHandlersTest {
    }
 
    @Test
+   void addsTheValueToADictionaryOfMixedLineEndingsKeepingEveryByte() {
+      folder.dictionaryText(TEAM, "order-status.csv", "status\r\nPENDING\nPAID\r\n");
+      folder.dictionaryText(TEAM, "order-states.csv", "status\r\nPENDING\r\nPAID");
+      folder.dictionaryText(TEAM, "order-steps.csv", "status\nPENDING\r\nPAID\n");
+
+      assertEquals("status\r\nPENDING\nPAID\r\nSHIPPED\r\n",
+            revise.dictionaryValue(TEAM, "order-status.csv", "SHIPPED").revised());
+      assertEquals("status\r\nPENDING\r\nPAID\r\nSHIPPED\r\n",
+            revise.dictionaryValue(TEAM, "order-states.csv", "SHIPPED").revised());
+      assertEquals("status\nPENDING\r\nPAID\nSHIPPED\n",
+            revise.dictionaryValue(TEAM, "order-steps.csv", "SHIPPED").revised());
+   }
+
+   @Test
    void addsTheValueToAYamlDictionaryWhoseBlankLinesAreKept() {
       folder.dictionaryText(TEAM, "order-status.yaml", "status:\n    - PENDING\n\n    - PAID\n\n");
 

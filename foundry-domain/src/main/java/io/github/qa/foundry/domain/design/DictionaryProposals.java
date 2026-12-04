@@ -26,8 +26,8 @@ public final class DictionaryProposals {
    /** The proposals of the values these exchanges carry. */
    public static DictionaryProposals of(List<ExchangeBodies> exchanges, ProposalTargets targets) {
       ObservedValueTally tally = new ObservedValueTally();
-      exchanges.stream().flatMap(ExchangeBodies::values)
-            .filter(value -> targets.dictionaryFor(value).isPresent() && value.isProposable()).forEach(tally::observe);
+      exchanges.stream().flatMap(ExchangeBodies::values).filter(TrafficValue::isProposable)
+            .forEach(value -> targets.dictionaryFor(value).ifPresent(dictionary -> tally.observe(dictionary, value)));
       return new DictionaryProposals(tally.counts().filter(count -> count.observations() >= THRESHOLD)
             .flatMap(count -> targets.dictionaryFor(count.value())
                   .map(dictionary -> new DictionaryProposal(count, dictionary.file())).stream())

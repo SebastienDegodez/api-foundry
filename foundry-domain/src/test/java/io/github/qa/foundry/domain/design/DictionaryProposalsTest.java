@@ -119,38 +119,41 @@ class DictionaryProposalsTest {
    }
 
    @Test
-   void aFullFieldForgetsItsValuesSeenOnceToCountANewOne() {
-      FieldValueTally tally = new FieldValueTally();
-      IntStream.range(0, FieldValueTally.MOST).forEach(index -> tally.observe(new TrafficValue("s", "V" + index)));
+   void fieldPathsKeyedByIdentifiersNeverKeepAValueFromBeingProposed() {
+      List<ExchangeBodies> exchanges = new ArrayList<>(IntStream.range(0, 5_000)
+            .mapToObj(index -> response("{\"orders\":{\"O-" + index + "\":{\"status\":\"S" + index + "\"}}}"))
+            .toList());
+      exchanges.addAll(orders("SHIPPED", 12));
+
+      assertEquals(List.of(proposal("order.status", "SHIPPED", 12, "order-status.csv")),
+            DictionaryProposals.of(exchanges, TARGETS).shown());
+   }
+
+   @Test
+   void aFullTallyForgetsTheOldestValueSeenOnceToCountANewOne() {
+      DictionaryValueTally tally = new DictionaryValueTally();
+      IntStream.range(0, DictionaryValueTally.MOST).forEach(index -> tally.observe(new TrafficValue("s", "V" + index)));
       tally.observe(new TrafficValue("s", "V0"));
       tally.observe(new TrafficValue("s", "SHIPPED"));
       tally.observe(new TrafficValue("s", "SHIPPED"));
 
+      assertEquals(DictionaryValueTally.MOST, tally.counts().count());
       assertEquals(List.of(new ObservedValueCount(new TrafficValue("s", "V0"), 2),
-            new ObservedValueCount(new TrafficValue("s", "SHIPPED"), 2)), tally.counts().toList());
+            new ObservedValueCount(new TrafficValue("s", "V2"), 1)), tally.counts().limit(2).toList());
+      assertEquals(new ObservedValueCount(new TrafficValue("s", "SHIPPED"), 2),
+            tally.counts().reduce((first, last) -> last).orElseThrow());
    }
 
    @Test
-   void aFullFieldOfValuesSeenOftenCountsNoNewOne() {
-      FieldValueTally tally = new FieldValueTally();
-      IntStream.range(0, 2 * FieldValueTally.MOST)
-            .forEach(index -> tally.observe(new TrafficValue("s", "V" + index % FieldValueTally.MOST)));
+   void aFullTallyOfValuesSeenOftenCountsNoNewOne() {
+      DictionaryValueTally tally = new DictionaryValueTally();
+      IntStream.range(0, 2 * DictionaryValueTally.MOST)
+            .forEach(index -> tally.observe(new TrafficValue("s", "V" + index % DictionaryValueTally.MOST)));
       tally.observe(new TrafficValue("s", "NEW"));
       tally.observe(new TrafficValue("s", "V0"));
 
-      assertEquals(FieldValueTally.MOST, tally.counts().count());
+      assertEquals(DictionaryValueTally.MOST, tally.counts().count());
       assertEquals(3, tally.counts().findFirst().orElseThrow().observations());
-   }
-
-   @Test
-   void countsAtMostAHundredFields() {
-      ObservedValueTally tally = new ObservedValueTally();
-      IntStream.range(0, ObservedValueTally.FIELDS + 1)
-            .forEach(index -> tally.observe(new TrafficValue("f" + index, "V")));
-      tally.observe(new TrafficValue("f0", "V"));
-
-      assertEquals(ObservedValueTally.FIELDS, tally.counts().count());
-      assertEquals(2, tally.counts().findFirst().orElseThrow().observations());
    }
 
    private static List<ExchangeBodies> orders(String status, int count) {

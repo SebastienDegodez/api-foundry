@@ -56,14 +56,16 @@ class TrafficValueTest {
       assertTrue(new TrafficValue("order.reference", "C-1042").isProposable());
       assertTrue(new TrafficValue("order.number", "4970101234567891").isProposable());
       assertTrue(new TrafficValue("order.created", "20250101").isProposable());
+      assertTrue(new TrafficValue("account.number", "5551234567").isProposable());
       assertTrue(new TrafficValue("account.iban", "FR7630006000011234567890188").isProposable());
    }
 
    @ParameterizedTest
    @ValueSource(strings = {"alice.martin@gmail.com", "claire.martin@payments.fr", "4970101234567893",
-         "4970 1012 3456 7893", "4970-1012-3456-7893", "FR7630006000011234567890189",
-         "FR76 3000 6000 0112 3456 7890 189", "+33 6 12 34 56 78", "+33612345678", "0033612345678", "06 12 34 56 78",
-         "06.12.34.56.78", "0612345678", "(555) 123-4567", "555-123-4567"})
+         "4970 1012 3456 7893", "4970-1012-3456-7893", "4111.1111.1111.1111", "4111/1111/1111/1111",
+         "FR7630006000011234567890189", "FR76 3000 6000 0112 3456 7890 189", "+33 6 12 34 56 78", "+33612345678",
+         "0033612345678", "06 12 34 56 78", "06.12.34.56.78", "0612345678", "(555) 123-4567", "555-123-4567",
+         "555.123.4567", "555/123/4567", "030/1234567", "+49/30/1234567"})
    void aValueShapedAsPersonalDataIsNeverProposable(String value) {
       assertFalse(new TrafficValue("customer.contact", value).isProposable());
    }
