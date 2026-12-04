@@ -32,7 +32,7 @@ Code names (aggregates, commands, queries, events) are in English; the PRD gloss
 
 | Subdomain | Type | Why | Requirements |
 | --- | --- | --- | --- |
-| Test design (examples and Arazzo workflows) | Core | The reason the product exists: named ISTQB techniques, value resolution, Gherkin → example traceability, cross-operation consistency | E1.2–E1.4, E1.7, E1.8, E1.12, E1.16, E1.17, E3.1–E3.5, E3.8, §8, §9 |
+| Test design (examples and Arazzo workflows) | Core | The reason the product exists: named ISTQB techniques, value resolution, Gherkin → example traceability, cross-operation consistency | E1.2–E1.4, E1.7, E1.8, E1.12, E1.16, E1.17, E2.14, E2.15, E3.1–E3.5, E3.8, §8, §9 |
 | Contract / traffic divergences | Core | The arbitration "contract is late" versus "implementation is suspect" is specific to Foundry | E2.6, E2.9–E2.11 |
 | Proposal and human decision | Supporting | Principle 1 is non-negotiable, but review and diff mechanics do not differentiate the product | E1.5, E1.10, E1.13, E1.20, E4.3, E4.4, E5.1 |
 | Traffic observation | Supporting | Turns OTLP and HAR into exchanges and deduplicated cases for the core (path patterns decided in Test design, #87) | E2.1–E2.5, E2.7, E2.16, E2.17 |
