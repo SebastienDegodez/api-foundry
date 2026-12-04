@@ -250,7 +250,11 @@ Kubernetes first (PRD §11 Déploiement, NFR-005), since story #8:
   `<foundry.decisions.directory>/<team space>/ai-calls.jsonl` (at most 8 MiB per team space). Only a member of the
   OIDC group `foundry.admin.group` (`FOUNDRY_ADMIN_GROUP`, `foundry-admins` by default), never read as a team space,
   opens the Administration screen (`/api/admin/ai-providers`, `/api/admin/ai-usage`): the providers, the spaces each
-  serves and the calls of the last thirty days.
+  serves and the calls of the last thirty days. The skills and agents of the company
+  (`<foundry.team-spaces.directory>/.foundry/skills/`) and of each team (`<team space>/.foundry/skills/`), `<name>/SKILL.md`
+  or `<name>.agent.md`, are sent with the gaps, each value citing the skill and the checkout's commit that produced it
+  ([team skills and agents](docs/domain/event-model/team-skills/README.md)); they bring instructions only, never a
+  flag, tool or setting of an engine, and are read only when the AI is asked.
 - **Traffic reception (E2.1, E2.5, E2.7).** The OTLP receiver listens on ports 4318 (HTTP, `FOUNDRY_OTLP_HTTP_PORT`)
   and 4317 (gRPC, `FOUNDRY_OTLP_GRPC_PORT`) of the pod, the chart's OTLP ports. The team tokens are a file mounted from an existing
   Secret, `foundry.traffic.tokens-path`, one `<team space>=<token>` line each; without it every export is refused

@@ -66,7 +66,7 @@ Rules:
 - **Only an enabled provider.** The team's `AiChoice` is used only when an engine of that provider is enabled for its team space; otherwise the generation is the one without AI: no gap is looked for and no engine is asked (E4.5). A team naming a provider not enabled for it gets no AI.
 - **Every call is journaled** (§11 Audit), once the engine is asked, whether it answered or not, in the team space's own journal (§11 Isolation):
   - `Input`: what was sent, one line per gap, `<operation> <path> (<field name>)`, at most 20 lines then `… and <n> more`, at most 2,000 characters; never a value, so no masked value nor secret (the schema sent with it is not repeated);
-  - `Skill`: what the engine was asked to do: `gap-filling`, Foundry's own instructions (team skills, E4.1, do not exist yet);
+  - `Skill`: what the engine was asked to do: `gap-filling`, Foundry's own instructions, when no skill was sent; since [team skills and agents](../team-skills/README.md), the skills sent with their commit (E4.1);
   - `Score`: `AiScore`, the share of the gaps asked whose answer the field's schema accepted, two decimals (`0.64` for 16 of 25), `0.00` when nothing was answered;
   - `Model`: the model version the provider names in its answer, else the configured model;
   - `At`: when the journal kept it.

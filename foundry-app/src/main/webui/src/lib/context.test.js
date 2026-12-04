@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
-  memoryKey, seenTimes, trafficValueKey } from './context.js';
+  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi } from './context.js';
 import { labelOf } from './labels.js';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
@@ -63,6 +63,29 @@ describe('the Context screen', () => {
     expect(engineName(label, 'copilot-cli')).toBe('GitHub Copilot CLI');
     expect(engineName(label, 'other-engine')).toBe('other-engine');
     expect(engineName(label, null)).toBe('No AI');
+  });
+
+  it('names where a skill comes from as the mock-up does', () => {
+    const named = key => ({ 'ui.context.skills.company': 'Company', 'ui.context.skills.team': 'Team · .foundry/skills/' })[key];
+    expect(skillOrigin(named, { from: 'company' })).toBe('Company');
+    expect(skillOrigin(named, { from: 'team' })).toBe('Team · .foundry/skills/');
+  });
+
+  it('cites a skill by the first 7 characters of its commit, none without checkout', () => {
+    expect(skillCommit({ commit: 'a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4' })).toBe('a41f9c2');
+    expect(skillCommit({ commit: null })).toBeNull();
+  });
+
+  it('gives the reason of a refused skill in the person\'s language, an unknown code as it is', () => {
+    const named = key => ({ 'ui.context.skills.reason.SkillDescriptionMissing': 'no description' })[key] ?? key;
+    expect(skillRefusal(named, { reason: 'SkillDescriptionMissing' })).toBe('no description');
+    expect(skillRefusal(named, { reason: 'SkillSomethingNew' })).toBe('SkillSomethingNew');
+  });
+
+  it('tells whether the space uses an AI, through which alone skills act', () => {
+    expect(usesAi({ engines: [], chosen: 'copilot-cli' })).toBe(true);
+    expect(usesAi({ engines: [], chosen: null })).toBe(false);
+    expect(usesAi(null)).toBe(false);
   });
 });
 

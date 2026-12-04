@@ -15,7 +15,9 @@ import java.util.stream.IntStream;
 /**
  * The text an AI engine answered, untrusted (E4.5): its first JSON object, from
  * its first {@code {} to its last {@code }}, and in it one value per gap by its
- * number, a JSON number, string or boolean. JSON is read with bounded nesting
+ * number, a JSON number, string or boolean, or an object {@code {"value": …,
+ * "skill": "<name>"}} naming the skill that shaped it (E4.1), a name of at most
+ * {@value #LONGEST_SKILL} characters. JSON is read with bounded nesting
  * ({@value #DEEPEST}) and number lengths ({@value #LONGEST_NUMBER}); a number
  * whose scale or precision goes beyond {@value #LONGEST_NUMBER} is no value:
  * {@code 1e999999999} would otherwise be written as a billion digits.
@@ -23,6 +25,9 @@ import java.util.stream.IntStream;
 final class AiAnswerText {
    static final int LONGEST_NUMBER = 512;
    static final int DEEPEST = 32;
+   static final int LONGEST_SKILL = 64;
+   private static final String VALUE = "value";
+   private static final String SKILL = "skill";
    static final ObjectMapper JSON = JsonMapper
          .builder(com.fasterxml.jackson.core.JsonFactory.builder()
                .streamReadConstraints(
@@ -51,7 +56,26 @@ final class AiAnswerText {
    /** One answer per gap, by its number: a number, a string or a boolean. */
    static List<Optional<String>> values(JsonNode answer, int gaps) {
       return IntStream.rangeClosed(1, gaps).mapToObj(number -> answer.path(String.valueOf(number)))
-            .map(AiAnswerText::scalar).toList();
+            .map(AiAnswerText::proposed).map(AiAnswerText::scalar).toList();
+   }
+
+   /** One skill name per gap, by its number, when its answer names one. */
+   static List<Optional<String>> skills(JsonNode answer, int gaps) {
+      return IntStream.rangeClosed(1, gaps).mapToObj(number -> answer.path(String.valueOf(number)))
+            .map(value -> value.path(SKILL)).map(AiAnswerText::skillName).toList();
+   }
+
+   /** The value itself, or the value an object holds under {@code value}. */
+   private static JsonNode proposed(JsonNode answer) {
+      if (answer.isObject()) {
+         return answer.path(VALUE);
+      }
+      return answer;
+   }
+
+   private static Optional<String> skillName(JsonNode name) {
+      return Optional.of(name).filter(JsonNode::isTextual).map(JsonNode::asText)
+            .filter(text -> text.length() <= LONGEST_SKILL);
    }
 
    private static Optional<String> scalar(JsonNode value) {
