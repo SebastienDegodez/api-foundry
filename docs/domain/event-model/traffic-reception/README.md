@@ -118,10 +118,10 @@ Trigger: the person opens the Sources screen (zone 3, « Candidates from traffic
 Rules:
 
 - An exchange matches the operation whose method and path template it fits: segment by segment, a `{name}` takes one non-empty segment, URL-decoded. When several fit, the one with the fewest parameters wins (`/pastry/today` before `/pastry/{name}`).
-- Each exchange that matches becomes one example of the technique `traffic` (« Observed traffic »), named `traffic-1`, `traffic-2`… per API in the order received: its path parameters and query as observed, its request body when there is one, its response status and body (JSON when the content type says so, else text). The request headers are never copied (the authorization the sender left, among others).
+- Each class of the exchanges that match becomes one example of the technique `traffic` (« Observed traffic »), named `traffic-1`, `traffic-2`… per API in the order received: its path parameters and query as observed, its request body when there is one, its response status and body (JSON when the content type says so, else text). The request headers are never copied (the authorization the sender left, among others).
 - An incomplete exchange gives an example noted `IncompleteExchange` on its response body.
 - Ownership ([API ownership](../api-ownership/README.md)): every API some call matches is listed, whichever team owns it, with its owner. Only the team that owns it, or any team for a common API (no repository, or one bound to no team), proposes its candidates; another team's API is shown, never proposed. An API read from the team's bound repository is read from there first. An API with no candidate is not listed; a contract Foundry cannot read is left out.
-- A contract receives at most 100 candidates, the first received (`ObservedCalls.CANDIDATE_LIMIT`), so that a review stays readable until deduplication (E2.16).
+- The calls of an operation that fall in the same case give one candidate, which says how many calls it stands for ([Traffic deduplication](../traffic-deduplication/README.md), E2.16); a contract receives at most 100 candidates, one per class, the first classes to appear (`ObservedCalls.CANDIDATE_LIMIT`).
 - Paths and queries are percent-decoded leniently: a bad escape (`%zz`, `50%`, a trailing `%`) or bytes that are not UTF-8 are kept as observed, a `+` is itself in a path and a space in a query. Header names are lower-cased.
 
 ## Open the candidates of an API for review
