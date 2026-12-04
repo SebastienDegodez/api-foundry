@@ -3,9 +3,13 @@ package io.github.qa.foundry.infrastructure.yaml;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.design.CallTarget;
 import io.github.qa.foundry.domain.design.DecidedPattern;
+import io.github.qa.foundry.domain.design.DocumentMapping;
+import io.github.qa.foundry.domain.design.DocumentNode;
+import io.github.qa.foundry.domain.design.DocumentText;
 import io.github.qa.foundry.domain.design.HiddenParameters;
 import io.github.qa.foundry.domain.design.MediaType;
 import io.github.qa.foundry.domain.design.NamingOrigin;
@@ -24,13 +28,17 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * An OpenAPI consolidated from traffic, written as YAML, is read by
@@ -58,9 +66,8 @@ class YamlGeneratedDocumentsTest {
               version: 0.1.0
               description: "Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v1)."
             paths:
-              /orders/{orderId}:
+              "/orders/{orderId}":
                 get:
-                  description: Observed in 1 call
                   parameters:
                   - name: orderId
                     in: path
@@ -74,9 +81,9 @@ class YamlGeneratedDocumentsTest {
                       type: string
                   responses:
                     "200":
-                      description: Observed in 1 call
+                      description: "Observed response"
                       content:
-                        application/json:
+                        "application/json":
                           schema:
                             type: object
                             properties:
@@ -125,6 +132,52 @@ class YamlGeneratedDocumentsTest {
       assertEquals("true", api.getInfo().getTitle());
       assertEquals(Set.of("/1.5"), api.getPaths().keySet());
       assertFalse(document.contains("---"), document);
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"<<", "2024-01-01", "1_000", "&a", "*a", "!!str", "a: b", "x #y", "line\nbreak", "yes", "no",
+         "on", "off", "null", "true", "False", "~", "", " lead", "- item", "? q", "%x", "@at", "`tick`", "'single'",
+         "\"double\"", "{a}", "[a]", "a,b", "0x1F", ".5", "12", "1.5", "1..2.3", "1.2.", "1.2.x"})
+   void aNameOrATextThatIsNotPlainSafeIsQuotedAndReadBackAsWritten(String text) {
+      SequencedMap<String, DocumentNode> property = new LinkedHashMap<>();
+      property.put(text, mapping("type", new DocumentText("string")));
+      DocumentMapping schema = mapping("type", new DocumentText("object"), "properties", new DocumentMapping(property));
+      DocumentMapping response = mapping("description", new DocumentText(text), "content",
+            mapping("application/json", mapping("schema", schema)));
+      SequencedMap<String, DocumentNode> document = new LinkedHashMap<>();
+      document.put("openapi", new DocumentText("3.1.0"));
+      document.put("info", mapping("title", new DocumentText(text), "version", new DocumentText("1.0")));
+      document.put("paths", mapping("/x", mapping("get", mapping("responses", mapping("200", response)))));
+
+      String written = writer.write(new DocumentMapping(document));
+
+      OpenAPI api = read(written);
+      assertEquals(text, api.getInfo().getTitle(), written);
+      io.swagger.v3.oas.models.responses.ApiResponse observed = api.getPaths().get("/x").getGet().getResponses()
+            .get("200");
+      assertEquals(text, observed.getDescription(), written);
+      assertEquals(Set.of(text), observed.getContent().get("application/json").getSchema().getProperties().keySet(),
+            written);
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"type", "orderId", "_x", "a.b-c_d", "Observed", "3.1.0", "0.1.0.7"})
+   void aPlainSafeTextIsWrittenPlain(String text) {
+      assertTrue(PlainSafeQuoting.plain(text));
+      assertEquals(text + ": " + text + "\n", writer.write(mapping(text, new DocumentText(text))));
+   }
+
+   private static DocumentMapping mapping(String key, DocumentNode value) {
+      SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>();
+      entries.put(key, value);
+      return new DocumentMapping(entries);
+   }
+
+   private static DocumentMapping mapping(String key, DocumentNode value, String secondKey, DocumentNode second) {
+      SequencedMap<String, DocumentNode> entries = new LinkedHashMap<>();
+      entries.put(key, value);
+      entries.put(secondKey, second);
+      return new DocumentMapping(entries);
    }
 
    private static PatternedCall call(String method, String pattern, String path, String query, String request,

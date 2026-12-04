@@ -18,15 +18,16 @@ import io.github.qa.foundry.domain.design.DocumentText;
 
 /**
  * Writes a generated document as YAML text, keys in their order, with no
- * document start marker and quotes only where YAML needs them: a text that
- * reads as a number, a boolean or {@code null} stays a text.
+ * document start marker, every name and text quoted unless it is plain-safe
+ * ({@link PlainSafeQuoting}): a name taken from traffic always reads back as
+ * that name.
  */
 public final class YamlGeneratedDocuments implements GeneratedDocumentWriter {
    private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
    private static final ObjectMapper YAML = new ObjectMapper(YAMLFactory.builder()
          .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER).enable(YAMLGenerator.Feature.MINIMIZE_QUOTES)
          .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS).disable(YAMLGenerator.Feature.SPLIT_LINES)
-         .build());
+         .stringQuotingChecker(new PlainSafeQuoting()).build());
 
    @Override
    public String write(DocumentMapping document) {
