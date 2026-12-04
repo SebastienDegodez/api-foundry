@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: OpenAI-compatible AI engine keyed
+  version: 1.0.0
+  description: >-
+    The OpenAI-compatible endpoint Foundry asks as an AI engine, simulated by Microcks in the tests of foundry-app
+    (PRD §11 Tests): no provider is ever called. This one reads the request's Authorization header (SCRIPT
+    dispatcher): « Bearer simulated-key » fills the first gap with 12.50; any other value, or none, answers 401.
+paths:
+  /chat/completions:
+    post:
+      operationId: createChatCompletion
+      summary: Create a chat completion
+      x-microcks-operation:
+        dispatcher: SCRIPT
+        dispatcherRules: |-
+          def headers = mockRequest.getRequestHeaders()
+          def authorization = headers.get("Authorization", headers.get("authorization", "none"))
+          return authorization == "Bearer simulated-key" ? "authorized" : "refused"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, messages]
+              properties:
+                model:
+                  type: string
+                messages:
+                  type: array
+                  items:
+                    type: object
+            examples:
+              authorized:
+                value: {model: gpt-4o-mini, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+              refused:
+                value: {model: gpt-4o-mini, messages: [{role: user, content: "1. POST /pastry request.body.price (price)"}]}
+      responses:
+        "200":
+          description: The completion
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                authorized:
+                  value:
+                    id: chatcmpl-4
+                    object: chat.completion
+                    model: gpt-4o-mini
+                    choices:
+                      - index: 0
+                        message: {role: assistant, content: '{"1": 12.50}'}
+                        finish_reason: stop
+        "401":
+          description: No valid key
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                refused:
+                  value: {error: {message: Incorrect API key provided, type: invalid_request_error}}

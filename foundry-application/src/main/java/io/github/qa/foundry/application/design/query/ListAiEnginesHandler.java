@@ -7,8 +7,10 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import java.util.List;
 
 /**
- * Handles {@link ListAiEngines}: the engines the instance enables and the one
- * the team space chose, when the instance enables it (E4.5).
+ * Handles {@link ListAiEngines}: the engines the instance enables for the team
+ * space, and the one it chose among them (E4.5, §11 Isolation). A provider
+ * enabled for other team spaces only is never listed, and a choice of a
+ * provider not enabled for it is no choice.
  */
 public final class ListAiEnginesHandler {
    private final AiEngine engine;
@@ -20,7 +22,8 @@ public final class ListAiEnginesHandler {
    }
 
    public AiEngines handle(ListAiEngines query) {
-      List<EnabledEngine> engines = engine.enabled();
+      List<EnabledEngine> engines = engine.enabled().stream()
+            .filter(enabled -> enabled.spaces().admits(query.teamSpaceId())).toList();
       return new AiEngines(engines, retrieveChoice.handle(new RetrieveAiChoice(query.teamSpaceId())).provider()
             .filter(chosen -> engines.stream().anyMatch(enabled -> enabled.provider().equals(chosen))));
    }

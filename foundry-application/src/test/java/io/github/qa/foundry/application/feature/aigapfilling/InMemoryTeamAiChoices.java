@@ -12,10 +12,11 @@ import java.util.Optional;
  * policy); the key {@code ai} of {@code config.yaml} is proven by
  * FileSystemTeamFolderTest.
  */
-final class InMemoryTeamAiChoices implements TeamAiChoices {
+public final class InMemoryTeamAiChoices implements TeamAiChoices {
    private final Map<TeamSpaceId, AiProvider> choices = new HashMap<>();
 
-   void choose(TeamSpaceId teamSpaceId, AiProvider provider) {
+   /** The team space names this provider under the key ai of its config.yaml. */
+   public void choose(TeamSpaceId teamSpaceId, AiProvider provider) {
       choices.put(teamSpaceId, provider);
    }
 

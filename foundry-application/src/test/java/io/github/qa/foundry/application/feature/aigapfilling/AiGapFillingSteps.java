@@ -9,6 +9,7 @@ import io.cucumber.java.en.When;
 import io.github.qa.foundry.application.design.command.GenerateExamples;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.feature.SeededDrawSource;
+import io.github.qa.foundry.application.feature.aiprovideradministration.InMemoryAiUsageJournal;
 import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
 import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.feature.nominalexamples.InMemoryContractReader;
@@ -55,7 +56,7 @@ public class AiGapFillingSteps {
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, AiGapFillingSteps::listed,
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource(),
-         new RetrieveAiChoiceHandler(aiChoices), engine);
+         new RetrieveAiChoiceHandler(aiChoices), engine, new InMemoryAiUsageJournal());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
    private final PreviewDeliveryHandler previewDelivery = new PreviewDeliveryHandler(proposals,
          DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()));

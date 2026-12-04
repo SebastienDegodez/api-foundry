@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.qa.foundry.application.design.port.AiAnswer;
 import io.github.qa.foundry.application.design.port.AiQuestion;
 import io.github.qa.foundry.application.design.port.AskedField;
-import io.github.qa.foundry.application.design.port.EnabledEngine;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,7 +104,7 @@ class CopilotCliEngineTest {
       CopilotCliEngine onPath = new CopilotCliEngine(Path.of("answers"), "gpt-4.1", TIMEOUT, 1,
             Map.of("PATH", "/nonexistent" + File.pathSeparator + script("answers").getParent()));
 
-      assertEquals(List.of(new EnabledEngine(new AiProvider("copilot-cli"), "gpt-4.1")), onPath.enabled());
+      assertEquals(List.of("copilot-cli gpt-4.1"), described(onPath));
       assertEquals(Optional.of("12.50"), onPath.fill(question(PRICE)).flatMap(answer -> answer.values().get(0)));
       assertEquals(List.of(), new CopilotCliEngine(Path.of("answers"), "gpt-4.1", TIMEOUT, 1, Map.of()).enabled());
    }
@@ -202,8 +201,7 @@ class CopilotCliEngineTest {
 
    @Test
    void isEnabledWithItsModelOnlyWhenTheInstanceNamesItsExecutableAndAModel() {
-      assertEquals(List.of(new EnabledEngine(new AiProvider("copilot-cli"), "gpt-4.1")),
-            engine("answers", TIMEOUT).enabled());
+      assertEquals(List.of("copilot-cli gpt-4.1"), described(engine("answers", TIMEOUT)));
       assertEquals(List.of(), new CopilotCliEngine(null, "gpt-4.1", TIMEOUT).enabled());
       assertEquals(List.of(), new CopilotCliEngine(script("answers"), null, TIMEOUT).enabled());
       assertEquals(List.of(), new CopilotCliEngine(script("answers"), "gpt 4; rm", TIMEOUT).enabled());
@@ -230,5 +228,10 @@ class CopilotCliEngineTest {
 
    private static AiQuestion question(AskedField... fields) {
       return new AiQuestion(new AiProvider("copilot-cli"), List.of(fields));
+   }
+
+   /** Each enabled engine as « provider model ». */
+   private static List<String> described(CopilotCliEngine engine) {
+      return engine.enabled().stream().map(enabled -> enabled.provider().identifier() + " " + enabled.model()).toList();
    }
 }
