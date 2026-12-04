@@ -5,22 +5,29 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Whether a name observed in traffic reads as a value rather than as a name
  * (§11 Données): a body keyed by emails, ids or keys, a query that carries a
  * token as its name. Such a name is never written in a document. It reads as a
- * value when it is an email, a UUID, a date, mostly digits, starts as a known
- * key or token does ({@code AKIA}, {@code sk_live_}, {@code ghp_},
- * {@code eyJ}…), is a long run of hexadecimal digits, or a long token of high
- * entropy. Read character by character, by Foundry's own rules: no pattern of a
- * contract ever runs on it.
+ * value when it is an email, a UUID, a date, a number ({@code 1042},
+ * {@code C-1042}), an AWS access key, starts as a known key or token does
+ * ({@code sk_live_}, {@code ghp_}, {@code eyJ}…), is a long run of hexadecimal
+ * digits, or a long token of high entropy that changes between lower case,
+ * upper case and digits at most characters. A name of words and versions
+ * ({@code x509}, {@code h264}, {@code fy2024},
+ * {@code iso3166Alpha2CountryCode}) stays a name. Read character by character,
+ * by Foundry's own rules: no pattern of a contract ever runs on it.
  */
 final class ValueLikeName {
    private static final List<String> SECRET_PREFIXES = List.of("sk_live_", "sk_test_", "rk_live_", "rk_test_",
          "pk_live_", "pk_test_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "xoxa-", "xoxb-", "xoxp-",
          "xoxr-", "xoxs-");
-   private static final List<String> KEY_PREFIXES = List.of("AKIA", "ASIA", "AIza", "eyJ");
+   private static final List<String> KEY_PREFIXES = List.of("AIza", "eyJ");
+   private static final List<String> AWS_PREFIXES = List.of("AKIA", "ASIA");
+   private static final int AWS_LENGTH = 20;
+   private static final int NUMBER_DIGITS = 4;
    private static final int KEY_LENGTH = 12;
    private static final int HEXADECIMAL_LENGTH = 12;
    private static final int UUID_LENGTH = 36;
@@ -34,7 +41,7 @@ final class ValueLikeName {
    }
 
    static boolean reads(String name) {
-      return email(name) || uuid(name) || date(name) || mostlyDigits(name) || secret(name) || hexadecimal(name)
+      return email(name) || uuid(name) || date(name) || number(name) || secret(name) || aws(name) || hexadecimal(name)
             || token(name);
    }
 
@@ -64,10 +71,26 @@ final class ValueLikeName {
    }
 
    /**
-    * More than half of its characters are digits: {@code 1042}, {@code C-1042}.
+    * At least {@value #NUMBER_DIGITS} digits, more than half of its characters,
+    * and not a word followed by its digits: {@code 1042}, {@code C-1042},
+    * {@code INV-2024-001}, never {@code fy2024}.
     */
-   private static boolean mostlyDigits(String name) {
-      return name.chars().filter(ValueLikeName::digit).count() * 2 > name.length();
+   private static boolean number(String name) {
+      long digits = name.chars().filter(ValueLikeName::digit).count();
+      return digits >= NUMBER_DIGITS && digits * 2 > name.length() && !wordThenDigits(name);
+   }
+
+   /** Two letters or more, then only digits: {@code fy2024}, {@code abc1234}. */
+   private static boolean wordThenDigits(String name) {
+      int letters = (int) name.chars().takeWhile(Character::isLetter).count();
+      return letters >= 2 && digits(name.substring(letters));
+   }
+
+   /** {@code AKIA} or {@code ASIA}, then 16 upper case letters or digits. */
+   private static boolean aws(String name) {
+      return name.length() == AWS_LENGTH && AWS_PREFIXES.stream().anyMatch(name::startsWith)
+            && name.substring(AWS_PREFIXES.getFirst().length()).chars()
+                  .allMatch(character -> digit(character) || character >= 'A' && character <= 'Z');
    }
 
    private static boolean secret(String name) {
@@ -84,11 +107,30 @@ final class ValueLikeName {
 
    /**
     * At least {@value #TOKEN_LENGTH} characters, {@value #TOKEN_DIGITS} digits,
-    * spread as a random key's.
+    * spread as a random key's, and changing between lower case, upper case and
+    * digits at half of its characters at least, where a camel case name changes
+    * only between its words.
     */
    private static boolean token(String name) {
       return name.length() >= TOKEN_LENGTH && name.chars().filter(ValueLikeName::digit).count() >= TOKEN_DIGITS
-            && entropy(name) >= TOKEN_ENTROPY;
+            && entropy(name) >= TOKEN_ENTROPY && changes(name) * 2 >= name.length();
+   }
+
+   /** How many times two characters in a row are of different classes. */
+   private static long changes(String name) {
+      return IntStream.range(1, name.length()).filter(index -> kind(name.charAt(index - 1)) != kind(name.charAt(index)))
+            .count();
+   }
+
+   /** Its class: 0 a digit, 1 a lower case letter, 2 an upper case one, 3 else. */
+   private static int kind(char character) {
+      if (digit(character)) {
+         return 0;
+      }
+      if (Character.isLowerCase(character)) {
+         return 1;
+      }
+      return Character.isUpperCase(character) ? 2 : 3;
    }
 
    /** Shannon entropy, in bits per character. */

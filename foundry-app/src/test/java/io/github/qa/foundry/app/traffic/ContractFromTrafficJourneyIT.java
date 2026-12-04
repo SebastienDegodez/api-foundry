@@ -82,8 +82,8 @@ class ContractFromTrafficJourneyIT {
                .hasText(new String[]{"/orders", "/orders/{orderId}", "/orders/history"});
          assertThat(page.locator("#traffic-contract-checks [data-check='openapi-valid']")).containsText("Passed");
          assertThat(page.locator("#traffic-contract-document")).containsText("openapi: 3.1.0");
-         assertThat(page.locator("#traffic-contract-unread [data-unread='name']"))
-               .hasText("4 names that read as values (emails, ids, keys), never written");
+         assertThat(page.locator("#traffic-contract-unread [data-unread='name']")).hasText(
+               "4 members never named: their names read as values (emails, ids, keys) or are seen in one object only");
          screenshot(page, "generate-contract-from-traffic");
 
          Download download = page.waitForDownload(

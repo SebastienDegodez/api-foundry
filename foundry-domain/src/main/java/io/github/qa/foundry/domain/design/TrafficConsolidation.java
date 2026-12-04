@@ -42,8 +42,9 @@ public final class TrafficConsolidation {
             .limit(OPERATIONS).toList();
       int leftOut = decided.get(true).size() - described.stream().mapToInt(operation -> operation.calls().size()).sum();
       Omissions omissions = new Omissions();
+      DocumentBudget budget = new DocumentBudget(omissions);
       List<ConsolidatedOperation> consolidated = described.stream()
-            .map(operation -> operation.consolidated(hidden, omissions)).toList();
+            .map(operation -> operation.consolidated(hidden, budget)).toList();
       return new ConsolidatedDocument(document(consolidated),
             new ConsolidationReport(consolidated, new Unread(new PendingCalls(toConfirm, leftOut), omissions)));
    }

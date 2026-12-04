@@ -22,7 +22,7 @@ class InferenceBudgetTest {
 
    @Test
    void atMostFourHundredPlacesPerOperationTheOthersCounted() {
-      InferenceBudget budget = new InferenceBudget(omissions);
+      InferenceBudget budget = new InferenceBudget(new DocumentBudget(omissions));
 
       assertEquals(InferenceBudget.PLACES,
             IntStream.range(0, InferenceBudget.PLACES + 5).filter(index -> budget.place()).count());
@@ -31,8 +31,21 @@ class InferenceBudgetTest {
    }
 
    @Test
+   void atMostFourThousandPlacesForAllTheOperationsOfADocumentTheOthersCounted() {
+      DocumentBudget document = new DocumentBudget(omissions);
+      int operations = DocumentBudget.PLACES / InferenceBudget.PLACES;
+
+      long taken = IntStream.range(0, operations + 1).mapToObj(operation -> new InferenceBudget(document))
+            .mapToLong(budget -> IntStream.range(0, InferenceBudget.PLACES).filter(index -> budget.place()).count())
+            .sum();
+
+      assertEquals(DocumentBudget.PLACES, taken);
+      assertEquals(Map.of(Omission.FIELD, InferenceBudget.PLACES), omissions.made());
+   }
+
+   @Test
    void atMostTwoMebibytesOfBodyTextPerOperationTheOthersCounted() {
-      InferenceBudget budget = new InferenceBudget(omissions);
+      InferenceBudget budget = new InferenceBudget(new DocumentBudget(omissions));
       String mebibyte = "a".repeat(1_048_576);
 
       assertEquals(2, IntStream.range(0, 3).filter(index -> budget.read(mebibyte)).count());
@@ -44,7 +57,7 @@ class InferenceBudgetTest {
 
    @Test
    void nothingOmittedCountsNothing() {
-      new InferenceBudget(omissions).omit(Omission.STATUS, 0);
+      new InferenceBudget(new DocumentBudget(omissions)).omit(Omission.STATUS, 0);
 
       assertEquals(Map.of(), omissions.made());
       omissions.add(Omission.NAME, 2);
@@ -54,7 +67,7 @@ class InferenceBudgetTest {
 
    @Test
    void aPropertyBeyondTheBudgetIsNotAdded() {
-      InferenceBudget budget = new InferenceBudget(omissions);
+      InferenceBudget budget = new InferenceBudget(new DocumentBudget(omissions));
       IntStream.range(0, InferenceBudget.PLACES - 1).forEach(index -> budget.place());
       SequencedMap<String, BodyValue> members = new LinkedHashMap<>();
       members.put("kept", new BodyScalar(ObservedKind.STRING));

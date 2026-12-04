@@ -37,8 +37,8 @@ public record OperationCalls(TrafficOperation operation, List<ObservedCall> call
       calls = List.copyOf(calls);
    }
 
-   ConsolidatedOperation consolidated(HiddenParameters hidden, Omissions omissions) {
-      InferenceBudget budget = new InferenceBudget(omissions);
+   ConsolidatedOperation consolidated(HiddenParameters hidden, DocumentBudget document) {
+      InferenceBudget budget = new InferenceBudget(document);
       List<InferredField> fields = new ArrayList<>();
       SequencedMap<String, DocumentNode> node = new LinkedHashMap<>();
       List<DocumentNode> parameters = new ArrayList<>(pathParameters());

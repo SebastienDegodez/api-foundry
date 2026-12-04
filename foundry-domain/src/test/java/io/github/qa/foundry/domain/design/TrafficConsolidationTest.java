@@ -126,7 +126,7 @@ class TrafficConsolidationTest {
             "additionalProperties > properties > active > type: boolean",
             "additionalProperties > properties > since > type: string", "additionalProperties > required[0]: active"),
             keys);
-      assertEquals(List.of("request owner 2/2 string 2", "request keys 2/2 object 2", "request keys.* 5/2 object 5",
+      assertEquals(List.of("request owner 2/2 string 2", "request keys 2/2 object 2", "request keys.* 5/5 object 5",
             "request keys.*.active 5/5 boolean 5", "request keys.*.since 1/5 string 1"), fields(consolidated));
       assertEquals(Map.of(Omission.NAME, 5), consolidated.report().omissions().made());
       String text = String.join("\n", FlatDocument.lines(consolidated.document()));
@@ -145,7 +145,7 @@ class TrafficConsolidationTest {
 
       assertEquals(List.of("type: object", "additionalProperties > type: integer"),
             FlatDocument.under(consolidated.document(), REQUEST + "properties > stock > "));
-      assertEquals(List.of("request stock 8/8 object 8", "request stock.* 32/8 integer 32"), fields(consolidated));
+      assertEquals(List.of("request stock 8/8 object 8", "request stock.* 32/32 integer 32"), fields(consolidated));
       assertEquals(32, consolidated.report().omissions().count(Omission.NAME));
    }
 
@@ -199,6 +199,63 @@ class TrafficConsolidationTest {
 
       assertEquals(List.of("request a 2/2 string 2"), fields(consolidated));
       assertEquals(Map.of(Omission.BODY, 1), consolidated.report().omissions().made());
+   }
+
+   @Test
+   void inAMapTheNamesOfHalfItsObjectsStayPropertiesTheOthersAreMerged() {
+      List<PatternedCall> calls = IntStream
+            .range(0,
+                  8)
+            .mapToObj(
+                  index -> post(
+                        "{\"stock\":{\"total\":\"t\","
+                              + IntStream.range(0, 4).mapToObj(slot -> "\"" + name(index * 4 + slot) + "\":" + slot)
+                                    .collect(java.util.stream.Collectors.joining(","))
+                              + (index < 4 ? ",\"unit\":\"u\"" : "") + "}}"))
+            .toList();
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(calls);
+
+      assertEquals(
+            List.of("type: object", "properties > total > type: string", "properties > unit > type: string",
+                  "required[0]: total", "additionalProperties > type: integer"),
+            FlatDocument.under(consolidated.document(), REQUEST + "properties > stock > "));
+      assertEquals(List.of("request stock 8/8 object 8", "request stock.total 8/8 string 8",
+            "request stock.unit 4/8 string 4", "request stock.* 32/32 integer 32"), fields(consolidated));
+      assertEquals(32, consolidated.report().omissions().count(Omission.NAME));
+   }
+
+   @Test
+   void theVariantsOfAUnionAreAllPropertiesEachSeenInAFewObjects() {
+      List<PatternedCall> calls = IntStream.range(0, 10)
+            .mapToObj(index -> post("{\"id\":\"e\",\"type\":\"t\"," + "\"created\":\"c\",\"source\":\"s\","
+                  + IntStream.range(0, 4).mapToObj(slot -> "\"" + name((index % 5) * 4 + slot) + "\":" + slot)
+                        .collect(java.util.stream.Collectors.joining(","))
+                  + "}"))
+            .toList();
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(calls);
+
+      assertEquals(24, fields(consolidated).size());
+      assertTrue(fields(consolidated).contains("request aa 2/10 integer 2"), fields(consolidated).toString());
+      assertEquals(Map.of(), consolidated.report().omissions().made());
+   }
+
+   @Test
+   void theFieldsOfAPartialUpdateAreAllPropertiesEachSetByAFewCalls() {
+      List<PatternedCall> calls = IntStream.range(0, 24)
+            .mapToObj(index -> post("{"
+                  + IntStream.of(index, index + 7, index + 13).mapToObj(slot -> "\"" + name(slot % 24) + "\":" + slot)
+                        .collect(java.util.stream.Collectors.joining(","))
+                  + "}"))
+            .toList();
+
+      ConsolidatedDocument consolidated = consolidation.consolidate(calls);
+
+      assertEquals(24, fields(consolidated).size());
+      assertTrue(fields(consolidated).stream().allMatch(field -> field.contains(" 3/24 ")),
+            fields(consolidated).toString());
+      assertEquals(Map.of(), consolidated.report().omissions().made());
    }
 
    @Test
