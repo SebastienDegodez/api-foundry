@@ -11,9 +11,11 @@ import io.github.qa.foundry.application.design.query.FollowedDivergences.Followe
 import io.github.qa.foundry.application.design.query.ListFieldDivergencesHandler;
 import io.github.qa.foundry.domain.design.DivergenceChoice;
 import io.github.qa.foundry.domain.design.DivergenceDecided;
+import io.github.qa.foundry.domain.design.DivergenceDecisions;
 import io.github.qa.foundry.domain.design.DivergenceStamp;
 import io.github.qa.foundry.domain.design.DivergenceVerdict;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.util.List;
 
 /**
  * Handles {@link DecideDivergence} (E2.10, E2.6, principle 1): the choice must
@@ -23,9 +25,10 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * divergence answers the same as one that no longer shows). A choice that
  * repeats the one standing changes nothing and is not journaled; once the
  * journal holds {@link FollowedDivergences#LIMIT} decisions, the next one is
- * refused with {@link DivergenceDecisionsFull}. Otherwise the decision is
- * journaled with its decider and its time, and the follow-up of the divergence
- * is answered as it now stands.
+ * refused with {@link DivergenceDecisionsFull}; both are checked on the journal
+ * as it holds when the decision is appended, in one step. Otherwise the
+ * decision is journaled with its decider and its time, and the follow-up of the
+ * divergence is answered as it now stands.
  */
 public final class DecideDivergenceHandler {
    private final FollowedDivergences followed;
@@ -45,14 +48,23 @@ public final class DecideDivergenceHandler {
       FollowedDivergences.Followed team = followed.of(teamSpaceId);
       FollowedDivergence divergence = seen(team, command.divergence());
       DivergenceVerdict verdict = new DivergenceVerdict(divergence.subject(), choice);
-      if (team.decisions().repeats(verdict)) {
-         return divergence.view();
+      journal.record(teamSpaceId, new DivergenceDecided(verdict, new DivergenceStamp(command.decider(), clock.now())),
+            FollowedDivergences.LIMIT, held -> admits(held, verdict));
+      return seen(followed.of(teamSpaceId), command.divergence()).view();
+   }
+
+   /**
+    * Whether the journal, as it holds now, takes the verdict: not when it repeats
+    * the one standing; refused once it holds its limit.
+    */
+   private static boolean admits(List<DivergenceDecided> held, DivergenceVerdict verdict) {
+      if (new DivergenceDecisions(held).repeats(verdict)) {
+         return false;
       }
-      if (team.journaled() >= FollowedDivergences.LIMIT) {
+      if (held.size() >= FollowedDivergences.LIMIT) {
          throw new DivergenceDecisionsFull(FollowedDivergences.LIMIT);
       }
-      journal.record(teamSpaceId, new DivergenceDecided(verdict, new DivergenceStamp(command.decider(), clock.now())));
-      return seen(followed.of(teamSpaceId), command.divergence()).view();
+      return true;
    }
 
    private static FollowedDivergence seen(FollowedDivergences.Followed team, DivergenceReference reference) {

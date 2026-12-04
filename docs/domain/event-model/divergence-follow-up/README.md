@@ -69,6 +69,7 @@ Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 - `contract-outdated` and `implementation-suspect` judge this divergence; a later choice on it replaces the former. `rule-ignored` ignores the divergence's rule for its API, every operation of it, while that subject's last choice stays `rule-ignored`.
 - A decision that repeats the last choice on the same divergence changes nothing and is not journaled.
 - The journal of a team space holds at most 10 000 decisions: the next one is refused with `DivergenceDecisionsFull`, nothing written.
+- The repeat and the limit are checked on the journal as it holds when the decision is appended, under its lock: two requests deciding at once never keep a decision twice nor go past the limit.
 - The journal holds names only: the API, the operation as the contract writes it, the part, location and field as the divergence lists them (never a value-like name, `ObservedName`), the rule, the choice, the decider and the time. No observed value is ever journaled.
 
 Refusals (none writes anything): `DivergenceChoiceUnknown` (HTTP 400, checked first), `DivergenceNotFound` (HTTP 404), `DivergenceDecisionsFull` (HTTP 409).
@@ -124,7 +125,7 @@ Context: Test design. Trigger: Contract governance, through the open host servic
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveContractDepartures` | `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `ListFieldDivergences`, `ListDivergenceFollowUps` | the divergences of that API and their follow-up |
-| Reads | Query | `MeasureContractCoverage` | only in the `add-new` mode: the operations of that API's bound flows the contract does not document |
+| Reads | Query | `MeasureContractCoverage` | only in the `add-new` mode, and only with at least one divergence that departs: the operations of that API's bound flows the contract does not document, on a path pattern a person confirmed or corrected (never one only proposed) |
 | Outcome | Read Model | `ContractDepartures` | `Source`, `Artifact`, `Update`, `Departures: list of (Operation, Part, Location, Field, Rule, Values: list of JSON text)`, `Additions: list of (Method, Pattern, Parameters, Response)` |
 
 Rules (E2.10, E2.13):

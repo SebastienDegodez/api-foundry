@@ -2,6 +2,8 @@ package io.github.qa.foundry.infrastructure.persistence.design;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.design.Decider;
 import io.github.qa.foundry.domain.design.DivergenceChoice;
@@ -25,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -51,7 +54,7 @@ class FileDivergenceDecisionJournalTest {
       DivergenceDecided accepted = decided("202", DivergenceLocation.STATUS, List.of(),
             DivergenceRule.STATUS_NOT_DECLARED, DivergenceChoice.RULE_IGNORED, "2026-12-04T10:03:00Z");
       FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
-      List.of(status, email, accepted).forEach(decided -> journal.record(PAYMENTS, decided));
+      List.of(status, email, accepted).forEach(decided -> keep(PAYMENTS, decided));
 
       assertEquals(List.of(status, email, accepted),
             new FileDivergenceDecisionJournal(directory).decisions(PAYMENTS, 10));
@@ -61,7 +64,7 @@ class FileDivergenceDecisionJournalTest {
    @Test
    void aTeamSpaceReadsOnlyItsOwnJournal() {
       FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
-      journal.record(SHOP, status("2026-12-04T10:01:00Z"));
+      keep(SHOP, status("2026-12-04T10:01:00Z"));
 
       assertEquals(List.of(), journal.decisions(PAYMENTS, 10));
       assertEquals(1, journal.decisions(SHOP, 10).size());
@@ -72,7 +75,7 @@ class FileDivergenceDecisionJournalTest {
       DivergenceDecided dotted = decided("201", DivergenceLocation.BODY, List.of("meta.data", "id"),
             DivergenceRule.VALUE_OUTSIDE_TYPE, DivergenceChoice.CONTRACT_OUTDATED, "2026-12-04T10:01:00Z");
       FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
-      journal.record(PAYMENTS, dotted);
+      keep(PAYMENTS, dotted);
 
       assertEquals(List.of(dotted), journal.decisions(PAYMENTS, 10));
    }
@@ -105,8 +108,8 @@ class FileDivergenceDecisionJournalTest {
       Files.writeString(file, Files.readString(file).strip(), StandardCharsets.UTF_8);
       DivergenceDecided status = status("2026-12-04T10:04:00Z");
       FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
-      journal.record(PAYMENTS, status);
-      journal.record(PAYMENTS, status);
+      keep(PAYMENTS, status);
+      keep(PAYMENTS, status);
 
       assertEquals(List.of(status, status), journal.decisions(PAYMENTS, 10));
       assertEquals(3, Files.readAllLines(file).size());
@@ -115,14 +118,14 @@ class FileDivergenceDecisionJournalTest {
    @Test
    void readsAtMostTheLimitOfALongJournal() {
       FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
-      IntStream.range(0, 30).forEach(index -> journal.record(PAYMENTS, status("2026-12-04T10:04:00Z")));
+      IntStream.range(0, 30).forEach(index -> keep(PAYMENTS, status("2026-12-04T10:04:00Z")));
 
       assertEquals(25, journal.decisions(PAYMENTS, 25).size());
    }
 
    @Test
    void writesNamesOnly() throws IOException {
-      new FileDivergenceDecisionJournal(directory).record(PAYMENTS, status("2026-12-04T10:04:00Z"));
+      keep(PAYMENTS, status("2026-12-04T10:04:00Z"));
 
       String written = Files.readString(file());
       assertEquals(
@@ -131,6 +134,45 @@ class FileDivergenceDecisionJournalTest {
                   + "\"choice\":\"contract-outdated\",\"decider\":\"ines\",\"decidedAt\":\"2026-12-04T10:04:00Z\"}"),
             written.lines().toList());
       assertFalse(written.contains("SHIPPED"));
+   }
+
+   // E2.10: the journal appends only what it admits, read under the same lock
+   @Test
+   void keepsADecisionOnlyWhenWhatItHoldsAdmitsIt() {
+      FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
+      DivergenceDecided first = status("2026-12-04T10:01:00Z");
+      DivergenceDecided second = status("2026-12-04T10:02:00Z");
+      List<List<DivergenceDecided>> seen = new ArrayList<>();
+
+      assertTrue(journal.record(PAYMENTS, first, 10, held -> seen.add(held)));
+      assertFalse(journal.record(PAYMENTS, second, 10, held -> seen.add(held) && held.isEmpty()));
+      assertTrue(journal.record(PAYMENTS, second, 1, held -> seen.add(held)));
+
+      assertEquals(List.of(List.of(), List.of(first), List.of(first)), seen);
+      assertEquals(List.of(first, second), journal.decisions(PAYMENTS, 10));
+      assertThrows(IllegalStateException.class, () -> journal.record(PAYMENTS, first, 10, held -> {
+         throw new IllegalStateException("full");
+      }));
+      assertEquals(2, journal.decisions(PAYMENTS, 10).size());
+   }
+
+   // Several requests deciding the same at once keep it once (§11 Audit); other
+   // replicas are kept out by the file lock the same way
+   @Test
+   void keepsTheSameDecisionOnceWhenSeveralRequestsAppendAtOnce() throws InterruptedException {
+      DivergenceDecided status = status("2026-12-04T10:03:00Z");
+      FileDivergenceDecisionJournal journal = new FileDivergenceDecisionJournal(directory);
+      List<Thread> requests = IntStream.range(0, 8).mapToObj(index -> Thread.ofPlatform()
+            .start(() -> journal.record(PAYMENTS, status, 10, held -> !held.contains(status)))).toList();
+      for (Thread request : requests) {
+         request.join();
+      }
+
+      assertEquals(List.of(status), new FileDivergenceDecisionJournal(directory).decisions(PAYMENTS, 10));
+   }
+
+   private void keep(TeamSpaceId teamSpaceId, DivergenceDecided decided) {
+      new FileDivergenceDecisionJournal(directory).record(teamSpaceId, decided, 10_000, held -> true);
    }
 
    private Path file() {

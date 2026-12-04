@@ -4,6 +4,7 @@ import io.github.qa.foundry.application.design.port.DivergenceDecisionClock;
 import io.github.qa.foundry.application.design.port.DivergenceDecisionJournal;
 import io.github.qa.foundry.application.design.port.MicrocksService;
 import io.github.qa.foundry.application.design.port.MicrocksServices;
+import io.github.qa.foundry.application.design.port.PathDecisionJournal;
 import io.github.qa.foundry.application.design.port.TeamDivergenceSettings;
 import io.github.qa.foundry.domain.design.ContractUpdateMode;
 import io.github.qa.foundry.domain.design.DivergenceDecided;
@@ -12,6 +13,7 @@ import io.github.qa.foundry.domain.design.DivergenceMode;
 import io.github.qa.foundry.domain.design.DivergenceModes;
 import io.github.qa.foundry.domain.design.DivergencePolicy;
 import io.github.qa.foundry.domain.design.DivergenceRule;
+import io.github.qa.foundry.domain.design.PathPatternDecided;
 import io.github.qa.foundry.domain.design.RuleTreatment;
 import io.github.qa.foundry.domain.design.RuleTreatments;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
@@ -23,20 +25,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * In-memory doubles of the divergence decisions journal and its clock, one
  * minute later at each decision, of the divergence settings of the team
- * folders, and of the services Microcks holds. The journal file and the
- * {@code config.yaml} reader are proven by the foundry-infrastructure tests,
- * the read of a real Microcks by the foundry-app integration tests.
+ * folders, of the services Microcks holds, and of the path patterns a person
+ * confirmed. The journal file and the {@code config.yaml} reader are proven by
+ * the foundry-infrastructure tests, the read of a real Microcks by the
+ * foundry-app integration tests.
  */
 final class FollowUpDoubles
       implements
          DivergenceDecisionJournal,
          DivergenceDecisionClock,
          TeamDivergenceSettings,
-         MicrocksServices {
+         MicrocksServices,
+         PathDecisionJournal {
    static final String MICROCKS = "https://microcks.preprod.local";
 
    private final Map<TeamSpaceId, List<DivergenceDecided>> journal = new HashMap<>();
@@ -44,6 +49,7 @@ final class FollowUpDoubles
    private final Map<ApiIdentity, DivergenceMode> apiModes = new HashMap<>();
    private final Map<DivergenceRule, RuleTreatment> treatments = new HashMap<>();
    private final Map<ApiIdentity, String> services = new HashMap<>();
+   private final Map<TeamSpaceId, List<PathPatternDecided>> paths = new HashMap<>();
    private ContractUpdateMode update = ContractUpdateMode.DOCUMENTED_ONLY;
    private Instant now = Instant.parse("2026-12-04T10:00:00Z");
 
@@ -76,8 +82,13 @@ final class FollowUpDoubles
    }
 
    @Override
-   public void record(TeamSpaceId teamSpaceId, DivergenceDecided decided) {
-      journal.computeIfAbsent(teamSpaceId, none -> new ArrayList<>()).add(decided);
+   public boolean record(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit,
+         Predicate<List<DivergenceDecided>> admits) {
+      boolean kept = admits.test(decisions(teamSpaceId, limit));
+      if (kept) {
+         journal.computeIfAbsent(teamSpaceId, none -> new ArrayList<>()).add(decided);
+      }
+      return kept;
    }
 
    @Override
@@ -96,6 +107,16 @@ final class FollowUpDoubles
       return new DivergenceHandling(
             new DivergenceModes(modes.getOrDefault(teamSpaceId, DivergenceMode.ALERT_PULL_REQUEST_ON_DEMAND), apiModes),
             new DivergencePolicy(new RuleTreatments(treatments), update));
+   }
+
+   @Override
+   public void record(TeamSpaceId teamSpaceId, PathPatternDecided decided) {
+      paths.computeIfAbsent(teamSpaceId, none -> new ArrayList<>()).add(decided);
+   }
+
+   @Override
+   public List<PathPatternDecided> decisions(TeamSpaceId teamSpaceId) {
+      return List.copyOf(paths.getOrDefault(teamSpaceId, List.of()));
    }
 
    @Override

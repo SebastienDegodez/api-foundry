@@ -89,6 +89,11 @@ import io.github.qa.foundry.domain.design.DivergenceVerdict;
 import io.github.qa.foundry.domain.design.FieldPath;
 import io.github.qa.foundry.domain.design.RuleTreatment;
 import io.github.qa.foundry.domain.contract.TrafficCorrector;
+import io.github.qa.foundry.domain.design.PathPatternDecided;
+import io.github.qa.foundry.domain.design.PathConfirmation;
+import io.github.qa.foundry.domain.design.PathPattern;
+import io.github.qa.foundry.domain.design.NamingOrigin;
+import io.github.qa.foundry.domain.design.PathDecisionStamp;
 import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequestHandler;
@@ -172,8 +177,8 @@ public class DivergenceFollowUpSteps {
    private final MeasureContractCoverageHandler coverage = new MeasureContractCoverageHandler(flows,
          new ListObservedExchangesHandler(traffic, traffic, traffic),
          new PathPatterns(teamContracts, contractReader, new ListObservedExchangesHandler(traffic, traffic, traffic),
-               new RetrieveTeamDictionariesHandler(new NoDictionaries()), new NoPathDecisions()),
-         new NoPathDecisions(), new RetrieveObservationWindowHandler(traffic, traffic, traffic), new NoServers());
+               new RetrieveTeamDictionariesHandler(new NoDictionaries()), doubles),
+         doubles, new RetrieveObservationWindowHandler(traffic, traffic, traffic), new NoServers());
    private final UpdateContractToTrafficHandler update = new UpdateContractToTrafficHandler(
          new RetrieveContractDeparturesHandler(divergences, doubles, doubles, coverage),
          new RetrieveTeamContractHandler(ownership, sources, declaredFiles, new RepositoryDeclaration(sources),
@@ -219,6 +224,13 @@ public class DivergenceFollowUpSteps {
    @Given("^payments-team met à jour ses contrats en mode « ([^»]+) »$")
    public void theUpdateMode(String mode) {
       doubles.update(ContractUpdateMode.named(mode.strip()).orElseThrow());
+   }
+
+   @Given("^Inès a confirmé le motif « ([^»]+) »$")
+   public void inesConfirmedThePattern(String pattern) {
+      doubles.record(PAYMENTS_TEAM,
+            new PathPatternDecided(new PathConfirmation(PathPattern.parse(pattern.strip(), NamingOrigin.person())),
+                  new PathDecisionStamp(INES, Instant.parse("2026-12-04T09:00:00Z"))));
    }
 
    @Given("^payments-team règle la règle « ([^»]+) » sur « ([^»]+) »$")

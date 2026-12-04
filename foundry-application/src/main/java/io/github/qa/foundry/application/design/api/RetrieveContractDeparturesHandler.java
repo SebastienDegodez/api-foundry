@@ -13,8 +13,10 @@ import io.github.qa.foundry.application.design.query.ListFieldDivergencesHandler
 import io.github.qa.foundry.application.design.query.MeasureContractCoverage;
 import io.github.qa.foundry.application.design.query.MeasureContractCoverageHandler;
 import io.github.qa.foundry.domain.design.ContractUpdateMode;
+import io.github.qa.foundry.domain.design.PatternStatus;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Handles {@link RetrieveContractDepartures} (E2.10, E2.13): the divergences of
@@ -26,12 +28,15 @@ import java.util.List;
  * add the new operations » mode, the operations its bound flows use and the
  * contract does not document ({@code MeasureContractCoverage}), at most
  * {@link #ADDITIONS}, each with its path parameters and the status most of its
- * calls got (E2.13). An API the team space sees no divergence of is
- * {@link DivergenceNotFound} (§11 Isolation). Reads only.
+ * calls got (E2.13), and only along with a divergence that departs, and on a
+ * path pattern a person confirmed or corrected (E2.12): an update nobody asked
+ * for, or on a pattern only proposed, adds nothing. An API the team space sees
+ * no divergence of is {@link DivergenceNotFound} (§11 Isolation). Reads only.
  */
 public final class RetrieveContractDeparturesHandler {
    /** The operations an update adds at most. */
    public static final int ADDITIONS = 100;
+   private static final String PROPOSED = PatternStatus.PROPOSED.name().toLowerCase(Locale.ROOT);
 
    private final FollowedDivergences followed;
    private final MeasureContractCoverageHandler coverage;
@@ -49,19 +54,20 @@ public final class RetrieveContractDeparturesHandler {
       ApiDivergences read = divergences.stream().findFirst().map(FollowedDivergence::api)
             .orElseThrow(() -> new DivergenceNotFound(api.displayName()));
       ContractUpdateMode update = team.handling().policy().update();
-      return new ContractDepartures(read.source(), read.artifact(), update.identifier(),
-            divergences.stream().filter(divergence -> divergence.followUp().departs(divergence.choice()))
-                  .map(RetrieveContractDeparturesHandler::departure).toList(),
-            update.addsOperations() ? additions(query, read) : List.of());
+      List<DepartureView> departures = divergences.stream()
+            .filter(divergence -> divergence.followUp().departs(divergence.choice()))
+            .map(RetrieveContractDeparturesHandler::departure).toList();
+      return new ContractDepartures(read.source(), read.artifact(), update.identifier(), departures,
+            update.addsOperations() && !departures.isEmpty() ? additions(query, read) : List.of());
    }
 
    private List<AdditionView> additions(RetrieveContractDepartures query, ApiDivergences read) {
       return coverage.handle(new MeasureContractCoverage(query.teamSpaceId())).apis().stream()
             .filter(api -> api.apiName().equals(read.apiName()) && api.apiVersion().equals(read.apiVersion())
                   && api.source().equals(read.source()))
-            .flatMap(api -> api.undocumented().stream()).limit(ADDITIONS)
-            .map(operation -> new AdditionView(operation.method(), operation.pattern(), operation.parameters(),
-                  operation.response()))
+            .flatMap(api -> api.undocumented().stream()).filter(operation -> !PROPOSED.equals(operation.status()))
+            .limit(ADDITIONS).map(operation -> new AdditionView(operation.method(), operation.pattern(),
+                  operation.parameters(), operation.response()))
             .toList();
    }
 

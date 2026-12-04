@@ -27,6 +27,7 @@ Feature: Donner une suite graduée à un écart
   @AC-02 @happy-path
   Scenario: S2_En mode « ajouter les nouvelles », l'opération observée non documentée est ajoutée à la proposition
     Given payments-team met à jour ses contrats en mode « add-new »
+    And Inès a confirmé le motif « /orders/{orderId}/history »
     And le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED », et 8 lectures de « /orders/O-1/history »
     When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     Then la prévisualisation de la PR d'Order API 1.3 ajoute « "SHIPPED" » à l'enum de « 201 · status » de « POST /orders »
@@ -39,6 +40,16 @@ Feature: Donner une suite graduée à un écart
     Then le journal de payments-team trace « implementation-suspect » sur « request · customer.email » de « POST /orders », décidé par Inès
     And Foundry propose de lancer le test Microcks de « POST /orders » d'Order API 1.3, service « 6571a0c2e4b0f1d2a3c4b5d6 »
     And le contrat d'Order API 1.3 reste inchangé : aucune modification n'est proposée
+
+  @AC-02 @rules
+  Scenario: S11_Une opération non documentée n'entre qu'avec un écart retenu, et sur un motif confirmé
+    Given payments-team met à jour ses contrats en mode « add-new »
+    And le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED », et 8 lectures de « /orders/O-1/history »
+    When Inès juge l'implémentation suspecte sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    Then le contrat d'Order API 1.3 reste inchangé : aucune modification n'est proposée
+    When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    Then la prévisualisation de la PR d'Order API 1.3 ajoute « "SHIPPED" » à l'enum de « 201 · status » de « POST /orders »
+    And seule l'opération documentée « POST /orders » est modifiée : aucune opération n'est ajoutée
 
   @AC-04 @happy-path
   Scenario: S4_En mode par défaut, une alerte par écart non ignoré, aucune PR, aucun pipeline en échec

@@ -37,19 +37,21 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * The divergence decisions of each team space, kept on disk so that they
  * survive a restart (E2.10, PRD §11 Audit): one JSON object per line in
  * {@code <directory>/<team space>/divergence-decisions.jsonl}, appended, never
  * rewritten, beside the path decisions. Several replicas may share the
- * directory: each append holds an exclusive file lock and each read a shared
- * one, streaming the lines up to the limit asked (a byte that is not UTF-8 is
- * replaced). A file that does not end a line (a crash tore the last append)
- * gets one before the next append. A line it cannot read (torn, or written by a
- * later version) is skipped with a warning; unknown fields are ignored. A team
- * space reads only its own file (§11 Isolation). Names only: no observed value
- * is ever written.
+ * directory: each append holds an exclusive file lock, under which it reads
+ * what the journal holds and appends only what that admits, and each read a
+ * shared one, streaming the lines up to the limit asked (a byte that is not
+ * UTF-8 is replaced). A file that does not end a line (a crash tore the last
+ * append) gets one before the next append. A line it cannot read (torn, or
+ * written by a later version) is skipped with a warning; unknown fields are
+ * ignored. A team space reads only its own file (§11 Isolation). Names only: no
+ * observed value is ever written.
  */
 public final class FileDivergenceDecisionJournal implements DivergenceDecisionJournal {
    private static final System.Logger LOG = System.getLogger(FileDivergenceDecisionJournal.class.getName());
@@ -64,19 +66,24 @@ public final class FileDivergenceDecisionJournal implements DivergenceDecisionJo
    }
 
    @Override
-   public synchronized void record(TeamSpaceId teamSpaceId, DivergenceDecided decided) {
+   public synchronized boolean record(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit,
+         Predicate<List<DivergenceDecided>> admits) {
       Path file = file(teamSpaceId);
       try {
          Files.createDirectories(file.getParent());
          byte[] line = (JSON.writeValueAsString(Line.of(decided)) + "\n").getBytes(StandardCharsets.UTF_8);
          try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.READ,
                StandardOpenOption.WRITE); FileLock lock = channel.lock()) {
+            if (!admits.test(read(channel, file, limit))) {
+               return false;
+            }
             channel.position(channel.size());
             if (!endsWithNewLine(channel)) {
                channel.write(ByteBuffer.wrap(NEW_LINE));
             }
             channel.write(ByteBuffer.wrap(line));
             channel.force(true);
+            return true;
          }
       } catch (IOException e) {
          throw new UncheckedIOException("Cannot append to the divergence decisions journal " + file, e);
@@ -91,14 +98,27 @@ public final class FileDivergenceDecisionJournal implements DivergenceDecisionJo
       }
       try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
             FileLock lock = channel.lock(0, Long.MAX_VALUE, true)) {
+         return read(channel, file, limit);
+      } catch (IOException e) {
+         throw new UncheckedIOException("Cannot read the divergence decisions journal " + file, e);
+      } catch (UncheckedIOException e) {
+         throw new UncheckedIOException("Cannot read the divergence decisions journal " + file, e.getCause());
+      }
+   }
+
+   /**
+    * The decisions of the channel's file from its start, the line it cannot read
+    * left out, at most the limit first; the channel stays open.
+    */
+   private static List<DivergenceDecided> read(FileChannel channel, Path file, int limit) {
+      try {
+         channel.position(0);
          BufferedReader reader = new BufferedReader(Channels.newReader(channel, StandardCharsets.UTF_8.newDecoder()
                .onMalformedInput(CodingErrorAction.REPLACE).onUnmappableCharacter(CodingErrorAction.REPLACE), -1));
          return reader.lines().filter(line -> !line.isBlank()).flatMap(line -> decided(file, line).stream())
                .limit(limit).toList();
       } catch (IOException e) {
-         throw new UncheckedIOException("Cannot read the divergence decisions journal " + file, e);
-      } catch (UncheckedIOException e) {
-         throw new UncheckedIOException("Cannot read the divergence decisions journal " + file, e.getCause());
+         throw new UncheckedIOException(e);
       }
    }
 
