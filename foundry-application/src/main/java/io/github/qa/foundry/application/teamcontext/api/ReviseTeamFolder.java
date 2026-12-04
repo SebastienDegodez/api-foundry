@@ -105,9 +105,11 @@ public final class ReviseTeamFolder {
 
    /**
     * The dictionary of the team space with this value added as its last line
-    * (E4.7), then revised as an edited dictionary: a CSV line, or a YAML list item
-    * written like its last one. A value blank, longer than a memory value or
-    * holding a control character makes a dictionary a generation would not read:
+    * (E4.7): a CSV line, or a YAML list item written like its last one. Only the
+    * added line is checked: a value blank, longer than a memory value or holding a
+    * control character is {@code DictionaryNotReadable}; every other line is kept
+    * as the team wrote it, a blank one included, with the line endings of the
+    * file, and the revised dictionary must read as a generation reads it, else
     * {@code DictionaryNotReadable}.
     */
    public TeamFolderRevision dictionaryValue(TeamSpaceId teamSpaceId, String dictionary, String value) {
@@ -117,7 +119,9 @@ public final class ReviseTeamFolder {
       DictionaryName name = new DictionaryName(dictionary);
       String current = files.dictionaryText(teamSpaceId, name).orElseThrow(() -> new DictionaryNotFound(dictionary));
       MemoryValue added = MemoryValue.named(value).orElseThrow(() -> new DictionaryNotReadable(name));
-      return dictionary(teamSpaceId, dictionary, new DictionaryText(current).adding(name, added).value());
+      DictionaryText revised = new DictionaryText(current).adding(name, added).writtenLike(current);
+      files.readDictionary(name, revised.value());
+      return new TeamFolderRevision(DICTIONARIES + name.value(), current, revised.value());
    }
 
    private void readable(DictionaryName name, String text) {

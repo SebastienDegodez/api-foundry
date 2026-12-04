@@ -39,6 +39,22 @@ class TrafficValueHandlersTest {
    }
 
    @Test
+   void addsTheValueToACsvDictionaryWhoseBlankLinesAreKept() {
+      folder.dictionaryText(TEAM, "order-status.csv", "status\r\nPENDING\r\n\r\nPAID\r\n\r\n");
+
+      assertEquals("status\r\nPENDING\r\n\r\nPAID\r\n\r\nSHIPPED\r\n",
+            revise.dictionaryValue(TEAM, "order-status.csv", "SHIPPED").revised());
+   }
+
+   @Test
+   void addsTheValueToAYamlDictionaryWhoseBlankLinesAreKept() {
+      folder.dictionaryText(TEAM, "order-status.yaml", "status:\n    - PENDING\n\n    - PAID\n\n");
+
+      assertEquals("status:\n    - PENDING\n\n    - PAID\n\n    - SHIPPED\n",
+            revise.dictionaryValue(TEAM, "order-status.yaml", "SHIPPED").revised());
+   }
+
+   @Test
    void refusesADictionaryTheTeamSpaceDoesNotHaveOrAValueNoDictionaryCouldHold() {
       folder.dictionary(TEAM, "order-status.csv", "status", List.of("PAID"));
 

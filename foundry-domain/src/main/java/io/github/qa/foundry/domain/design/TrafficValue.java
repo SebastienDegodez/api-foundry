@@ -8,15 +8,16 @@ import java.util.regex.Pattern;
  * A value observed in a body of the traffic and its field (E4.7):
  * {@code order.status} = {@code SHIPPED}. The field is the dotted path of the
  * member names, letters, digits, {@code _} and {@code -}, at most
- * {@value #LONGEST} characters; the value 1 to {@value #LONGEST} characters
- * without control character nor line or paragraph separator. Traffic is
+ * {@value #LONGEST} characters; the value 1 to {@value #LONGEST} characters,
+ * not only spaces, without control or format character ({@code U+FEFF},
+ * {@code U+202E}, {@code U+200B}) nor line or paragraph separator. Traffic is
  * untrusted: anything else is no value of the traffic, so it is never proposed
  * nor found.
  */
 public record TrafficValue(String field, String value) {
    static final int LONGEST = 128;
    private static final Pattern SHAPE = Pattern.compile("[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*");
-   private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}]");
+   private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
 
    public TrafficValue {
       if (!fitsField(field) || !fitsValue(value)) {
@@ -33,11 +34,12 @@ public record TrafficValue(String field, String value) {
    /**
     * Whether it may be proposed to a dictionary (§11 Données): its field names no
     * credential, and its value is neither masked, nor shaped as a secret, nor
-    * synthetic.
+    * synthetic, nor shaped as personal data, nor read as a spreadsheet formula.
     */
    boolean isProposable() {
       return !new CredentialName(field).isCredential() && !MaskedText.masks(ExampleValue.ofText(value))
-            && !SecretShapes.shown(value) && !SyntheticValues.holds(value);
+            && !SecretShapes.shown(value) && !SyntheticValues.holds(value) && !PersonalValues.holds(value)
+            && !FormulaValues.holds(value);
    }
 
    /** The last segment of its field, the name a dictionary targets. */
@@ -50,6 +52,6 @@ public record TrafficValue(String field, String value) {
    }
 
    private static boolean fitsValue(String value) {
-      return !value.isEmpty() && value.length() <= LONGEST && !CONTROL.matcher(value).find();
+      return !value.isBlank() && value.length() <= LONGEST && !CONTROL.matcher(value).find();
    }
 }

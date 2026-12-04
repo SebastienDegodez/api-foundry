@@ -31,6 +31,11 @@ final class DictionaryTeamFolder implements TeamFolder, TeamFolderFiles {
       dictionaries.computeIfAbsent(teamSpaceId, space -> new TreeMap<>()).put(name, text.toString());
    }
 
+   /** A dictionary of the team space as this exact text. */
+   void dictionaryText(TeamSpaceId teamSpaceId, String name, String text) {
+      dictionaries.computeIfAbsent(teamSpaceId, space -> new TreeMap<>()).put(name, text);
+   }
+
    @Override
    public TeamConfiguration configuration(TeamSpaceId teamSpaceId) {
       return new TeamConfiguration(Optional.empty(), new PrLanguage("fr"));

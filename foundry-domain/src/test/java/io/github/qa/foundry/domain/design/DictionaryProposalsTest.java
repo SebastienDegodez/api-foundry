@@ -95,7 +95,7 @@ class DictionaryProposalsTest {
    }
 
    @Test
-   void showsAtMostFiftyAndCountsAtMostTenThousandValues() {
+   void showsAtMostFifty() {
       List<ExchangeBodies> exchanges = new ArrayList<>();
       IntStream.range(0, 2).forEach(
             time -> exchanges.add(response(IntStream.range(0, 60).mapToObj(index -> "{\"status\":\"S" + index + "\"}")
@@ -105,12 +105,51 @@ class DictionaryProposalsTest {
       assertEquals(DictionaryProposals.SHOWN, proposals.shown().size());
       assertEquals(2, proposals.proposal(new TrafficValue("status", "S59")).orElseThrow().observations());
 
-      ObservedValueTally tally = new ObservedValueTally();
-      IntStream.range(0, ObservedValueTally.MOST + 1)
-            .forEach(index -> tally.observe(new TrafficValue("s", "V" + index)));
+   }
+
+   @Test
+   void aBusyFieldOfUniqueValuesNeverKeepsAnotherFieldFromBeingProposed() {
+      ValueDictionary references = new ValueDictionary("references.csv", "reference", List.of("R-0"));
+      List<ExchangeBodies> exchanges = new ArrayList<>(IntStream.range(0, 10_000)
+            .mapToObj(index -> response("{\"order\":{\"reference\":\"R-" + (index + 1) + "\"}}")).toList());
+      exchanges.addAll(orders("SHIPPED", 12));
+
+      assertEquals(List.of(proposal("order.status", "SHIPPED", 12, "order-status.csv")),
+            DictionaryProposals.of(exchanges, new ProposalTargets(List.of(STATUSES, references), Set.of())).shown());
+   }
+
+   @Test
+   void aFullFieldForgetsItsValuesSeenOnceToCountANewOne() {
+      FieldValueTally tally = new FieldValueTally();
+      IntStream.range(0, FieldValueTally.MOST).forEach(index -> tally.observe(new TrafficValue("s", "V" + index)));
       tally.observe(new TrafficValue("s", "V0"));
-      tally.observe(new TrafficValue("s", "V" + ObservedValueTally.MOST));
-      assertEquals(ObservedValueTally.MOST, tally.counts().count());
+      tally.observe(new TrafficValue("s", "SHIPPED"));
+      tally.observe(new TrafficValue("s", "SHIPPED"));
+
+      assertEquals(List.of(new ObservedValueCount(new TrafficValue("s", "V0"), 2),
+            new ObservedValueCount(new TrafficValue("s", "SHIPPED"), 2)), tally.counts().toList());
+   }
+
+   @Test
+   void aFullFieldOfValuesSeenOftenCountsNoNewOne() {
+      FieldValueTally tally = new FieldValueTally();
+      IntStream.range(0, 2 * FieldValueTally.MOST)
+            .forEach(index -> tally.observe(new TrafficValue("s", "V" + index % FieldValueTally.MOST)));
+      tally.observe(new TrafficValue("s", "NEW"));
+      tally.observe(new TrafficValue("s", "V0"));
+
+      assertEquals(FieldValueTally.MOST, tally.counts().count());
+      assertEquals(3, tally.counts().findFirst().orElseThrow().observations());
+   }
+
+   @Test
+   void countsAtMostAHundredFields() {
+      ObservedValueTally tally = new ObservedValueTally();
+      IntStream.range(0, ObservedValueTally.FIELDS + 1)
+            .forEach(index -> tally.observe(new TrafficValue("f" + index, "V")));
+      tally.observe(new TrafficValue("f0", "V"));
+
+      assertEquals(ObservedValueTally.FIELDS, tally.counts().count());
       assertEquals(2, tally.counts().findFirst().orElseThrow().observations());
    }
 

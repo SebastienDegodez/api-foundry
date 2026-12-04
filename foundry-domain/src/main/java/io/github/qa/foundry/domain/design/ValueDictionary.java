@@ -36,11 +36,6 @@ public record ValueDictionary(String file, DictionaryEntries entries) {
       return entries.targetsName(name);
    }
 
-   /** Whether it holds this value, as written. */
-   boolean holds(String value) {
-      return entries.values().contains(value);
-   }
-
    /** The source text a value is drawn with: {@code dictionary <file>}. */
    String source() {
       return ValueOrigin.dictionary(file).source();

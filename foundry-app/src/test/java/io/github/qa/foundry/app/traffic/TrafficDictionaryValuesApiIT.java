@@ -48,8 +48,8 @@ class TrafficDictionaryValuesApiIT {
 
    // AC-01 — SHIPPED, seen in 12 calls, and DELAYED, in 2, are proposed to
    // order-status.csv with their counts; PAID (held), RETURNED (once), the
-   // synthetic e-mail, the masked and the token statuses and the password are
-   // not
+   // synthetic and the personal e-mails, the masked and the token statuses and
+   // the password are not
    @Test
    void AC01_theValuesObservedInTheTrafficAreProposedWithTheirCounts() {
       given().accept(ContentType.JSON).when().get("/api/dictionary-proposals").then().statusCode(200)
@@ -70,8 +70,9 @@ class TrafficDictionaryValuesApiIT {
             .body("branch", startsWith("foundry/order-status-"));
    }
 
-   // AC-03 — a discarded value is no longer proposed, nor discarded or
-   // promoted again; the synthetic value is never promoted
+   // AC-03, §11 Données — a discarded value is no longer proposed, nor
+   // discarded or promoted again; a synthetic or personal value and a password
+   // are never promoted
    @Test
    void AC03_aDiscardedOrSyntheticValueIsNeverProposed() {
       discard(value("DELAYED")).then().statusCode(200).body("proposed", equalTo(List.of(proposed("SHIPPED", 12))));
@@ -81,6 +82,10 @@ class TrafficDictionaryValuesApiIT {
       discard(value("DELAYED")).then().statusCode(404).body("reason", equalTo("ObservedValueNotFound"));
       promotion("preview", value("DELAYED")).then().statusCode(404).body("reason", equalTo("ObservedValueNotFound"));
       promotion("preview", Map.of("field", "customer.email", "value", "lea.durand@example.com")).then().statusCode(404)
+            .body("reason", equalTo("ObservedValueNotFound"));
+      promotion("preview", Map.of("field", "customer.email", "value", "alice.martin@gmail.com")).then().statusCode(404)
+            .body("reason", equalTo("ObservedValueNotFound"));
+      promotion("preview", Map.of("field", "user.password", "value", "Sup3r-Secret")).then().statusCode(404)
             .body("reason", equalTo("ObservedValueNotFound"));
    }
 
