@@ -88,8 +88,8 @@ class ContractCorrectionApiIT {
             .body("removedLines", equalTo(0)).body("corrected", equalTo(6))
             .body("branch", startsWith("foundry/openapi-"))
             .body("title", equalTo("foundry: fix the audit findings of openapi.yaml"))
-            .body("body", startsWith("Microcks Foundry proposes this minimal patch of `openapi.yaml` after its audit,"
-                  + " asked for by ines."))
+            .body("body", startsWith(
+                  "API Foundry proposes this minimal patch of `openapi.yaml` after its audit," + " asked for by ines."))
             .extract().jsonPath();
 
       open(contract, preview.getString("digest")).then().statusCode(201)

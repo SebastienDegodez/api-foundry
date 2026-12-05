@@ -1,6 +1,6 @@
 apiVersion: v2
 name: foundry
-description: Microcks Foundry, deployed beside Microcks without depending on it
+description: API Foundry, deployed beside Microcks without depending on it
 type: application
 # Chart version, bumped with every change of the chart.
 version: 0.2.0
