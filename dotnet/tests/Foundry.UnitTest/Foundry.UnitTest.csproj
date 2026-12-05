@@ -72,8 +72,8 @@
           Link="ApiOwnerships/api-owner-unknown.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <!-- har-import.feature: every scenario waits in PendingScenarios (its Background wires ApiHosts to Test design's
-         ListServedHosts, not ported yet); the HAR reader is proven by HarImport/HarRecordingsTests on the Java reference HAR files. -->
+    <!-- har-import.feature: S6 and S11 wait in PendingScenarios (traffic candidates and proposal not ported yet); the HAR
+         reader is proven by HarImport/HarRecordingsTests on the Java reference HAR files. -->
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
                           Link="HarImport/har-import.feature" />
     <None Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
