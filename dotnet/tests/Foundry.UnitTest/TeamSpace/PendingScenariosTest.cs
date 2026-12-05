@@ -2,7 +2,7 @@ namespace Foundry.UnitTest.TeamSpace;
 
 public sealed class PendingScenariosTest
 {
-    private static readonly string Feature = Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature");
+    private static readonly string Feature = Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature.copy");
 
     [Fact]
     public void Every_pending_scenario_is_a_scenario_of_the_feature()

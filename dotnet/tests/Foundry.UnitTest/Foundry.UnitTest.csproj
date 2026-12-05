@@ -31,9 +31,10 @@
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
                           Link="TeamSpace/team-space.feature" />
-    <!-- Also copied beside the tests: PendingScenariosTest checks the pending list against it. -->
+    <!-- Also copied beside the tests for PendingScenariosTest, under another extension so that Reqnroll never
+         generates a second test class from the copy. -->
     <None Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
-          Link="TeamSpace/team-space.feature" CopyToOutputDirectory="PreserveNewest" />
+          Link="TeamSpace/team-space.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

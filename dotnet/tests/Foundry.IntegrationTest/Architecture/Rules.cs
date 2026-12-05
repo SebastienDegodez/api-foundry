@@ -63,7 +63,7 @@ internal static class Rules
             .Distinct()
             .ToArray();
         return [.. features.SelectMany(feature => Names(
-            NetArchTest.Rules.Types.InAssembly(layer.Assembly).That().ResideInNamespace(root + feature)
+            NetArchTest.Rules.Types.InAssembly(layer.Assembly).That().ResideInNamespaceMatching($"^{System.Text.RegularExpressions.Regex.Escape(root + feature)}(\\.|$)")
                 .Should().NotHaveDependencyOnAny([.. features.Where(other => other != feature).Select(other => root + other)])
                 .GetResult()))];
     }
