@@ -71,7 +71,7 @@ Context: Team context. Trigger: a member clicks « Discard » on a proposed valu
 | State change | Domain Event | `LearnedValueDiscarded` | `Value: LearnedValue`, `Author`, `At` |
 | Outcome | Read Model | `TeamMemoryOverview` | without the discarded value |
 
-Refusals (no event): `LearnedValueNotFound` (`Field`, `Value`) for a value the team space does not propose: unknown, below its threshold, discarded already, promoted already, of another team space, or out of bounds.
+Refusals (no event): `LearnedValueNotFound` (`Field`, `Value`) for a value the team space does not propose: unknown, below its threshold, discarded already, promoted already, of another team space, or out of bounds; `TeamMemoryFull` (`TeamSpaceId`) for a discard beyond the 16 MiB its discards keep, the value still proposed.
 
 Observed: `CUS-00000` absent from `TeamMemoryOverview.Proposed` after its discard, even after a fourth correction.
 

@@ -5,12 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.qa.foundry.application.teamcontext.port.TeamMemoryFull;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.LearnedValue;
 import io.github.qa.foundry.domain.teamcontext.MemoryEntry;
 import io.github.qa.foundry.domain.teamcontext.TeamMemory;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -123,7 +123,7 @@ class FileMemoryJournalTest {
       LearnedValue late = LearnedValue.named("order.id", "ORD-2").orElseThrow();
       long before = Files.size(discards);
 
-      assertThrows(UncheckedIOException.class, () -> journal.record(PAYMENTS, MemoryEntry.discarded(late), "karim"));
+      assertThrows(TeamMemoryFull.class, () -> journal.record(PAYMENTS, MemoryEntry.discarded(late), "karim"));
       assertEquals(before, Files.size(discards));
       Files.writeString(discards,
             "{\"field\":\"order.id\",\"value\":\"ORD-2\",\"verdict\":\"DISCARDED\",\"proposal\":\"\"}\n",
