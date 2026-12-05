@@ -11,7 +11,6 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Request;
 import io.github.qa.foundry.app.examples.ConfigurableBrowserAdapter;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
-import io.github.qa.foundry.app.review.ReviewScreen;
 import io.quarkiverse.playwright.InjectPlaywright;
 import io.quarkiverse.playwright.WithPlaywright;
 import io.quarkus.test.common.http.TestHTTPResource;
@@ -47,7 +46,7 @@ class GenerateScenariosJourneyIT {
    // scénarios avec leur origine
    @Test
    void AC01_theAttachedScenariosGiveTheirExamplesWithTheirOrigin() {
-      try (BrowserContext linas = ReviewScreen.browser(context.browser())) {
+      try (BrowserContext linas = screenshots()) {
          Page page = generateScreen(linas.newPage(), "en", "paper");
          attach(page, ReferenceDatasets.path(GenerateScenariosApiIT.CLAIMS_FEATURE));
 
@@ -75,7 +74,7 @@ class GenerateScenariosJourneyIT {
    // envoyé; la génération sans scénario reste possible
    @Test
    void AC02_aFileThatIsNotGherkinIsRefusedWithItsCauseAndNotSent() {
-      try (BrowserContext linas = ReviewScreen.browser(context.browser())) {
+      try (BrowserContext linas = screenshots()) {
          Page page = generateScreen(linas.newPage(), "fr", "paper");
          attach(page, ReferenceDatasets.path(GenerateScenariosApiIT.CONTRACT));
 
@@ -95,7 +94,7 @@ class GenerateScenariosJourneyIT {
    // pris en charge, plus de « coming next »
    @Test
    void AC03_zonesTwoAndThreeDescribeTheInputsAndTheProtocols() {
-      try (BrowserContext linas = ReviewScreen.browser(context.browser())) {
+      try (BrowserContext linas = screenshots()) {
          Page page = linas.newPage();
          page.navigate(index + "#generate");
          page.locator("#language").selectOption("en");
@@ -116,6 +115,15 @@ class GenerateScenariosJourneyIT {
          assertThat(needs.locator("h3")).hasText("Ce que chaque génération demande");
          assertThat(protocols.locator("tbody tr").last().locator(".phase")).hasText("Plus tard");
       }
+   }
+
+   /**
+    * A browser of the journey's own, as DESIGN.md takes screenshots: 1440 px wide,
+    * scale 2.
+    */
+   private BrowserContext screenshots() {
+      return context.browser().newContext(new com.microsoft.playwright.Browser.NewContextOptions()
+            .setViewportSize(1440, 900).setDeviceScaleFactor(2));
    }
 
    private Page generateScreen(Page page, String language, String theme) {
