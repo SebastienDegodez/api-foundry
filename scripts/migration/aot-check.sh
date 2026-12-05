@@ -6,7 +6,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="${1:-$root/dotnet/artifacts/aot}"
-entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj)
+entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj spikes/AotDependencies/AotDependencies.csproj)
 
 cd "$root/dotnet"
 for project in "${entry_points[@]}"; do
@@ -25,3 +25,7 @@ for project in "${entry_points[@]}"; do
   rm -f "$log"
 done
 echo "Native AOT: no trimming or AOT warning"
+
+# The dependency spike must also run: every risky dependency is exercised by the Native AOT binary.
+echo "Running the AotDependencies spike"
+"$out/AotDependencies/AotDependencies" "$root"

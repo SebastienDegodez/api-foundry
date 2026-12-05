@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/spikes/">
+    <Project Path="spikes/AotDependencies/AotDependencies.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
     <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
