@@ -1,6 +1,8 @@
 import {
   FoundryRefusal,
   type AiEngines,
+  type AiProviders,
+  type AiUsage,
   type ArazzoCompletion,
   type Algorithms,
   type AuditOverview,
@@ -191,6 +193,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     openContractCorrection: (key, digest) =>
       ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
+    aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
+    aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
     discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
     dictionaryProposals: () => ask<DictionaryProposals>('/api/dictionary-proposals'),

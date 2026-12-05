@@ -22,6 +22,8 @@ const labels = {
   'ui.workflows.arazzo.review': 'Review the new examples', 'ui.workflows.builtFromArazzo': 'Arazzo · {0}', 'ui.workflows.arazzo.status.complete': '{0} new · {1} reused',
   'ui.tab.audit': 'Audit', 'ui.nav.check': 'Check', 'ui.audit.title': 'Audit contracts', 'ui.audit.column.api': 'API',
   'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
+  'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
+  'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
   'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -32,11 +34,13 @@ let audits: () => { status: number; body: unknown } = () => ({ status: 200, body
 let auditsGate: Promise<void> | null = null;
 let divergences: () => { status: number; body: unknown } = () => ({ status: 200, body: aDivergenceList() });
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
+let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
+let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
-  if (url.endsWith('/api/team-space')) return { status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } };
+  if (url.endsWith('/api/team-space')) return teamSpace();
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
@@ -70,6 +74,8 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && url.includes('/api/audits/findings')) return { status: 200, body: aContractAudit() };
   if (method === 'GET' && url.includes('/api/audits/correction')) return { status: 200, body: aCorrection() };
   if (url.endsWith('/api/audits/rules')) return { status: 200, body: { ruleset: 'acme v2', rules: [] } };
+  if (url.endsWith('/api/admin/ai-providers')) return administrator();
+  if (url.endsWith('/api/admin/ai-usage')) return { status: 200, body: { days: 30, providers: [{ provider: 'openai', calls: 12 }], latest: [], unreadable: [], listed: true } };
   if (url.endsWith('/api/ai-engines')) return { status: 200, body: { engines: [], chosen: null } };
   if (url.endsWith('/api/team-memory')) return { status: 200, body: { proposed: [], promoted: [], threshold: 3 } };
   if (url.endsWith('/api/dictionary-proposals')) return { status: 200, body: { proposed: [], threshold: 5 } };
@@ -93,6 +99,8 @@ beforeEach(() => {
   auditsGate = null;
   divergences = () => ({ status: 200, body: aDivergenceList() });
   teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
+  administrator = () => ({ status: 200, body: { providers: [] } });
+  teamSpace = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
   generation = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
@@ -183,6 +191,71 @@ describe('App', () => {
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
     expect(container.querySelector('#context-heading')).not.toBeNull();
     expect(container.querySelector('.columns')).toBeNull();
+  });
+
+  it('opens the Administration from its entry under « Administration », names the team space it links back to and leaves it when another screen opens', async () => {
+    const { container } = await mount();
+    expect(screen.getByRole('navigation', { name: 'Screens' }).querySelector('#group-administration')?.textContent).toBe('Administration');
+    fireEvent.click(tab('AI providers'));
+    expect(tab('AI providers').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#admin-heading')?.textContent).toBe('Administration of the AI providers');
+    await waitFor(() => expect(container.querySelector('#ai-usage thead th:last-child')?.textContent).toBe('Calls over 30 days'));
+    expect(container.querySelectorAll('#ai-providers tbody tr')).toHaveLength(2);
+    expect(container.querySelector('.crumbs a')?.textContent).toBe('Back to acme-payments');
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(tab('Overview'));
+    expect(container.querySelector('#administration')).toBeNull();
+  });
+
+  it('opens the Administration from the link of the Context, which the link back returns to, without leaving the address', async () => {
+    const { container } = await mount();
+    fireEvent.click(tab('Context'));
+    await waitFor(() => expect(container.querySelector('a[href="#admin"]')).not.toBeNull());
+    fireEvent.click(container.querySelector('a[href="#admin"]') as HTMLElement);
+    expect(container.querySelector('#admin-heading')).not.toBeNull();
+    expect(container.querySelector('#context-heading')).toBeNull();
+    expect(window.location.hash).toBe('');
+    await waitFor(() => expect(container.querySelector('.crumbs a')).not.toBeNull());
+    fireEvent.click(container.querySelector('.crumbs a') as HTMLElement);
+    expect(container.querySelector('#context-heading')).not.toBeNull();
+    expect(container.querySelector('#administration')).toBeNull();
+  });
+
+  it('opens « #admin » on the Administration alone, without navigation and without reading what the navigation counts, standalone or inside Microcks', async () => {
+    window.history.replaceState(null, '', '/#admin');
+    for (const host of ['', 'microcks']) {
+      asked = [];
+      const { container } = await mount(host);
+      expect(container.querySelector('#admin-heading')).not.toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(container.querySelector('.sidebar')).toBeNull();
+      await waitFor(() => expect(container.querySelector('.crumbs a')?.textContent).toBe('Back to acme-payments'));
+      const urls = asked.map(call => call.url);
+      expect(urls.some(url => url.endsWith('/api/admin/ai-providers'))).toBe(true);
+      expect(urls.some(url => /\/api\/(audits|proposals\/open|traffic\/divergences)$/.test(url))).toBe(false);
+      cleanup();
+    }
+  });
+
+  it('opens « #admin » for an administrator who belongs to no team space without showing that refusal, nor reading the team folder of a linked proposal', async () => {
+    window.history.replaceState(null, '', '/?proposal=prop-9#admin');
+    teamSpace = () => ({ status: 403, body: { message: 'No team space', reason: 'NoTeamSpace', parameters: [] } });
+    asked = [];
+    const { container } = await mount();
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/team-space'))).toBe(true));
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/admin/ai-providers'))).toBe(true));
+    expect(container.querySelector('#admin-heading')).not.toBeNull();
+    expect(container.querySelector('#refusal')?.textContent ?? '').toBe('');
+    expect(asked.some(call => call.url.endsWith('/api/team-folder'))).toBe(false);
+  });
+
+  it('shows the refusal of a non administrator in the shell, in the language of the labels, with the usage still shown', async () => {
+    administrator = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['administrators'] } });
+    const { container } = await mount();
+    fireEvent.click(tab('AI providers'));
+    await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: administrators'));
+    expect(container.querySelector('#ai-providers')).toBeNull();
+    await waitFor(() => expect(container.querySelector('#ai-usage')).not.toBeNull());
   });
 
   it('opens the Settings from the navigation, names the team space and reads its zones, and leaves them when another screen opens', async () => {

@@ -358,6 +358,29 @@ export type CorrectionPreview = {
 // GET /api/ai-engines (E4.5): the engines the instance enables and the provider the space uses, if any.
 export type AiEngines = { engines: { provider: string; model: string }[]; chosen: string | null };
 
+// GET /api/admin/ai-providers (E4.5, §11 Audit): the providers the instance enables, the spaces each serves and where its
+// secret comes from (an environment variable or a key file, never the secret).
+export type AiProvider = {
+  provider: string;
+  model: string;
+  endpoint: string;
+  credential: string;
+  everySpace: boolean;
+  spaces: string[];
+};
+export type AiProviders = { providers: AiProvider[] };
+
+// GET /api/admin/ai-usage: the AI calls of the last `days` days, per provider then the latest; the spaces whose journal could
+// not be read are left out, and `listed` says whether the journals could be listed at all.
+export type AiCall = { teamSpace: string; at: string; provider: string; model: string; skill: string; input: string; score: string };
+export type AiUsage = {
+  days: number;
+  providers: { provider: string; calls: number }[];
+  latest: AiCall[];
+  unreadable: string[];
+  listed: boolean;
+};
+
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };
 export type TeamMemory = {
@@ -711,6 +734,9 @@ export interface FoundryApi {
   contractCorrection(key: string): Promise<CorrectionPreview>;
   openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
   aiEngines(): Promise<AiEngines>;
+  // Only an administrator reads them.
+  aiProviders(): Promise<AiProviders>;
+  aiUsage(): Promise<AiUsage>;
   teamMemory(): Promise<TeamMemory>;
   // Discards a learned value for good; answers the memory as it now reads.
   discardLearnedValue(field: string, value: string): Promise<TeamMemory>;

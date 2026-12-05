@@ -91,7 +91,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -107,7 +107,8 @@ describe('the navigation of the React front', () => {
     expect(openingScreen('#sources', false)).toBe('overview');
     expect(openingScreen('#settings', true)).toBe('settings');
     expect(openingScreen('#settings', false)).toBe('overview');
-    expect(openingScreen('#admin', true)).toBe('overview');
+    expect(openingScreen('#admin', true)).toBe('admin');
+    expect(openingScreen('#admin', false)).toBe('overview');
     expect(openingScreen('#review', true)).toBe('overview');
     expect(openingScreen('', true)).toBe('overview');
     expect(openingScreen('#generate', false)).toBe('overview');
@@ -127,7 +128,9 @@ describe('the navigation of the React front', () => {
       { key: 'configure', heading: 'nav configure',
         entries: [{ screen: 'sources', text: 'tab sources', current: false, disabled: false, count: null },
           { screen: 'context', text: 'tab context', current: false, disabled: false, count: null },
-          { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] }]);
+          { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] },
+      { key: 'administration', heading: 'nav administration',
+        entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {
@@ -156,10 +159,11 @@ describe('the navigation of the React front', () => {
     expect(navigation.groups[2]?.entries.map(entry => entry.screen)).toEqual(['sources', 'context', 'settings']);
   });
 
-  it('keeps the Administration screen out of the row inside a host page, and offers it grouped once ported', () => {
-    const all = [...AVAILABLE_SCREENS, 'admin'];
+  it('keeps the Administration screen out of the row inside a host page, and offers it grouped under its own heading', () => {
+    const all = AVAILABLE_SCREENS;
 
     expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings']);
     expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['build', 'check', 'configure', 'administration']);
+    expect(navigationEntries(named, 'admin', true, all).groups[3]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true]]);
   });
 });

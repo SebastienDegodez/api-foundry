@@ -278,6 +278,13 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
   });
 
+  it('reads the AI providers and their usage of the Administration screen with a GET each, sending nothing but the session', async () => {
+    const urls = await Promise.all([asked(api => api.aiProviders()), asked(api => api.aiUsage())]);
+    expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/admin/ai-providers', 'http://foundry/api/admin/ai-usage']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined]);
+    expect(urls.map(sent => sent.body)).toEqual([undefined, undefined]);
+  });
+
   it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {
     const learned = await asked(api => api.discardLearnedValue('customer.id', 'CUS-20931'));
     expect(learned).toMatchObject({ url: 'http://foundry/api/team-memory/discard', method: 'POST' });
