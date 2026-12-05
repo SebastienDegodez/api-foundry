@@ -1,0 +1,14 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Order API implementation
+  version: "1.0"
+operations:
+  GET /orders:
+    nominal:
+      request: {}
+      response:
+        status: "200"
+        mediaType: application/json
+        body:
+          unexpected: true

@@ -1,0 +1,1 @@
+5cbb28acf6eb836ffba00c1294bd7f6e81a577cae12f914345b27e4bb2708cc2 examples/order-api-1.0.examples.yaml
