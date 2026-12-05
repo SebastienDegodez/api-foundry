@@ -127,7 +127,7 @@ ce qu'il faut pour ne plus deviner.
   qui en est responsable. Pas une page de wiki oubliée.
 - **Des exemples vérifiés.** Chaque exemple a été relu par l'équipe et rejoué dans Microcks : l'agent écrit ses tests
   à partir de cas réels, erreurs comprises.
-- **Un mock tout de suite.** L'adresse du mock Microcks fait partie du contexte : l'agent code et teste sans attendre
+- **Un mock tout de suite.** Microcks sert le mock, le portail en donne l'adresse : l'agent code et teste sans attendre
   que le service existe ou soit disponible.
 - **Les changements avant la casse.** Ce qui a changé depuis une version, cassant ou non, et qui consomme
   l'opération touchée.
@@ -139,8 +139,8 @@ ce qu'il faut pour ne plus deviner.
 
 <img src="docs/readme/portal-agents.png" alt="Maquette « Connecter un agent IA » : adresse du serveur MCP, droits de l'équipe, outils exposés, et une session où l'agent trouve l'API, code contre le mock et propose un changement de contrat en revue" width="880">
 
-Dès aujourd'hui, les agents et les pipelines peuvent utiliser la CLI `foundry` (génération, audit, écarts, revue,
-pull request) et ses codes de retour.
+Dès aujourd'hui, les agents et les pipelines peuvent utiliser la CLI `foundry` (génération, audit, écarts, workflows,
+revue, pull request…) et ses codes de retour.
 
 ## Démarrer
 
