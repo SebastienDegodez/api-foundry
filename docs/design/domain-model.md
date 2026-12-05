@@ -207,8 +207,9 @@ A `GenerationManifest` pins every input of a generation (E1.7, §11):
 - team context snapshot hash (dictionaries, rules, memory);
 - generation options (required-only or complete examples, E1.16; selected techniques);
 - seed;
-- algorithm references, including plugins, in their deterministic order;
-- hash of the reused AI output file, which is regenerated only on request (E1.7, E4.4).
+- algorithm references, including plugins, in their deterministic order.
+
+The AI outputs, written once and regenerated only on request (E1.7), are decided: [AI gap filling](../domain/event-model/ai-gap-filling/README.md).
 
 Same manifest, same bytes. Plugin selection order and serialization are stable, and reproducibility is tested byte for byte across independent runs, not only twice in one process.
 
@@ -221,7 +222,6 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
 | `GenerateExamples` | Developer, QA, CLI | `Proposal` | Nominal examples (#23), declared errors, one negative example per constraint and the report of a missing declared error (#10), value resolution with origins, `generators.format` v1 and required-only or complete examples (#16), the examples of an OpenAI-compatible API and the report of a streaming mode the contract does not describe (#83) decided ([design.md](../architecture/design.md)); proposed: boundaries, partitions | E1.2, E1.3, E1.4, E1.8, E1.12, E1.16, E1.17 |
-| `RegenerateAiExamples` | QA, developer | `Proposal` | The only way to regenerate AI output | E1.7, E4.4 |
 | `ComposeWorkflows` | QA, developer | `Proposal` | Arazzo workflows from correlated sequences; each step references an operation and examples; identifiers consistent across steps (from Gherkin scenarios decided: `ComposeScenarioWorkflows`, previewed and downloaded without a proposal, [design.md](../architecture/design.md); one per path of state transitions decided: `LifecycleComposer`, [resource lifecycle](../domain/event-model/resource-lifecycle/README.md)) | E3.1–E3.5 |
 | `AlignExamplesWithWorkflow` | QA | `Proposal` | Consistent examples for each step of an existing Arazzo (decided: `GenerateArazzoExamples`, [examples of an existing Arazzo](../domain/event-model/arazzo-examples/README.md)) | E3.8 |
 

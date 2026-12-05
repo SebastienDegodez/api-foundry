@@ -1,0 +1,39 @@
+@ai-output-reuse
+Feature: Une sortie de l'IA déjà écrite n'est régénérée que sur demande
+
+  Lina, testeuse de la Claims API, garde d'une génération à l'autre les valeurs que l'IA a proposées, pour obtenir des
+  fichiers stables et ne pas repayer l'IA (story #200, EP-008-S05, E1.7). Seule une demande explicite, ou une
+  opération changée, fait rappeler l'IA.
+
+  Background:
+    Given l'espace de Lina, claims-team, a la graine 4211 et autorise l'IA « copilot-cli »
+    And l'instance de Lina active Copilot CLI avec le modèle « gpt-4.1 »
+    And la Claims API 0.9 où « déclarer un sinistre » envoie un « amount » et « estimer un sinistre » un « motif », sans exemple
+    And l'IA propose 120.00 pour « amount » et « "Grêle" » pour « motif »
+    And Lina a généré les exemples de la Claims API 0.9
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Lina régénère avec la même graine et retrouve les valeurs de l'IA sans nouvel appel
+    Given l'IA proposerait désormais 450.00 pour « amount » et « "Tempête" » pour « motif »
+    When Lina génère à nouveau sans demander l'IA
+    Then la valeur « amount » de « déclarer un sinistre » vaut 120.00
+    And la valeur « motif » de « estimer un sinistre » vaut "Grêle"
+    And l'IA n'a été appelée qu'une fois
+
+  @AC-02 @happy-path
+  Scenario: S2_Lina demande à régénérer l'IA et obtient de nouvelles valeurs, l'appel tracé au journal
+    Given l'IA proposerait désormais 450.00 pour « amount » et « "Tempête" » pour « motif »
+    When Lina génère à nouveau en demandant l'IA
+    Then la valeur « amount » de « déclarer un sinistre » vaut 450.00
+    And la valeur « motif » de « estimer un sinistre » vaut "Tempête"
+    And la valeur « amount » vient de l'IA « copilot-cli » au modèle « gpt-4.1 »
+    And le journal de claims-team trace le dernier appel comme une régénération demandée
+
+  @AC-03 @edge-case
+  Scenario: S3_Lina change le contrat de « estimer un sinistre » et seule sa valeur est redemandée
+    Given l'IA proposerait désormais 450.00 pour « amount » et « "Tempête" » pour « motif »
+    And le contrat limite désormais « motif » de « estimer un sinistre » à 40 caractères
+    When Lina génère à nouveau sans demander l'IA
+    Then l'IA n'a été redemandée que pour « motif » de « estimer un sinistre »
+    And la valeur « motif » de « estimer un sinistre » vaut "Tempête"
+    And la valeur « amount » de « déclarer un sinistre » vaut 120.00

@@ -47,12 +47,13 @@ public class MicrocksProposalResource {
    @POST
    @Consumes({MediaType.MULTIPART_FORM_DATA, MediaType.APPLICATION_FORM_URLENCODED})
    public RestResponse<ProposalView> generate(@RestForm("name") String name, @RestForm("version") String version,
-         @RestForm("technique") List<String> techniques) {
+         @RestForm("technique") List<String> techniques, @RestForm("regenerateAi") boolean regenerateAi) {
       String proposalId = UUID.randomUUID().toString();
       ProposalId id = new ProposalId(proposalId);
       proposeExamples
             .handle(new ProposeImportedApiExamples(proposalId, caller.teamSpaceId(), ApiIdentity.of(name, version),
-                  Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
+                  Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList(),
+                  AiRegenerationForm.of(regenerateAi)));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(ProposalView.of(retrieveProposal.handle(new RetrieveProposal(id, caller.teamSpaceId())), headers))
             .build();

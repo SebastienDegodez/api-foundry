@@ -10,8 +10,14 @@ import java.util.List;
  * (E1.1), with these techniques, as the proposal of this identifier.
  */
 public record ProposeRepositoryContractExamples(String proposalId, TeamSpaceId teamSpaceId, ContractLocation location,
-      List<Technique> techniques) {
+      List<Technique> techniques, AiRegeneration aiRegeneration) {
    public ProposeRepositoryContractExamples {
       techniques = List.copyOf(techniques);
+   }
+
+   /** The written AI outputs taken again (E1.7). */
+   public ProposeRepositoryContractExamples(String proposalId, TeamSpaceId teamSpaceId, ContractLocation location,
+         List<Technique> techniques) {
+      this(proposalId, teamSpaceId, location, techniques, AiRegeneration.NOT_REQUESTED);
    }
 }

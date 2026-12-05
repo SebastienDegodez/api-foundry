@@ -1,6 +1,7 @@
 package io.github.qa.foundry.app.design;
 
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.port.AiOutputs;
 import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.query.ListAiProvidersHandler;
 import io.github.qa.foundry.application.design.query.ListAiUsageHandler;
@@ -8,6 +9,7 @@ import io.github.qa.foundry.infrastructure.ai.ConfiguredSpaces;
 import io.github.qa.foundry.infrastructure.ai.CopilotCliEngine;
 import io.github.qa.foundry.infrastructure.ai.InstanceAiEngines;
 import io.github.qa.foundry.infrastructure.ai.OpenAiCompatibleEngine;
+import io.github.qa.foundry.infrastructure.persistence.design.FileAiOutputs;
 import io.github.qa.foundry.infrastructure.persistence.design.FileAiUsageJournal;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
@@ -24,7 +26,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * Composition root of the AI providers (E4.5, §11 Audit): the engines the
  * instance's settings enable, each for the team spaces they name, behind the
  * one {@link AiEngine} gateway, and the journal of their calls, one file per
- * team space under {@code foundry.decisions.directory}.
+ * team space under {@code foundry.decisions.directory}, and the AI outputs they
+ * wrote, taken again until a person asks for new ones (E1.7).
  */
 @Singleton
 public class AiWiring {
@@ -64,6 +67,16 @@ public class AiWiring {
    @Singleton
    AiUsageJournal aiUsageJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
       return new FileAiUsageJournal(directory, Clock.systemUTC());
+   }
+
+   /**
+    * The AI outputs each team space has written, under
+    * {@code foundry.decisions.directory}, taken again by every replica (E1.7).
+    */
+   @Produces
+   @Singleton
+   AiOutputs aiOutputs(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileAiOutputs(directory);
    }
 
    @Produces

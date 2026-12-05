@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.qa.foundry.application.design.port.AiCallEntry;
+import io.github.qa.foundry.application.design.port.AiCallReason;
 import io.github.qa.foundry.application.design.port.AiCalled;
 import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.domain.design.AiScore;
@@ -43,15 +44,17 @@ import java.util.function.Consumer;
  * {@code ai-calls.previous.jsonl}, dropping the one before, so a team space
  * keeps at most twice that; a call's input is cut at {@value #LONGEST_INPUT}
  * characters, its model at {@value #LONGEST_NAME} and its skill at
- * {@value #LONGEST_SKILL}. Read under a shared lock, a line at a time and
- * handed over at once, so that reading holds no more than one call: a previous
- * file last written before the time asked is not opened, and a line kept before
- * it is not parsed; a line it cannot read is skipped with a warning. Within
- * this process, each team space's journal is written or read by one thread at a
- * time, other team spaces never waiting. A call that cannot be appended, or a
- * journal that cannot be read, is logged and answered false, never an error. A
- * team space reads only its own files; the team spaces with a journal are the
- * folders of the directory named as a team space, at most {@value #SPACES}.
+ * {@value #LONGEST_SKILL}; each line names why the call was made (E1.7), a line
+ * written before that counting as a call about unwritten gaps. Read under a
+ * shared lock, a line at a time and handed over at once, so that reading holds
+ * no more than one call: a previous file last written before the time asked is
+ * not opened, and a line kept before it is not parsed; a line it cannot read is
+ * skipped with a warning. Within this process, each team space's journal is
+ * written or read by one thread at a time, other team spaces never waiting. A
+ * call that cannot be appended, or a journal that cannot be read, is logged and
+ * answered false, never an error. A team space reads only its own files; the
+ * team spaces with a journal are the folders of the directory named as a team
+ * space, at most {@value #SPACES}.
  */
 public final class FileAiUsageJournal implements AiUsageJournal {
    static final String FILE = "ai-calls.jsonl";
@@ -218,17 +221,18 @@ public final class FileAiUsageJournal implements AiUsageJournal {
    }
 
    /** One AI call as a line of the journal file. Additions only. */
-   record Line(String at, String provider, String model, String skill, String input, int accepted, int asked) {
+   record Line(String at, String provider, String model, String skill, String input, int accepted, int asked,
+         String reason) {
       static Line of(Instant at, AiCalled call) {
          return new Line(at.toString(), call.provider().identifier(), cut(call.model(), LONGEST_NAME),
                cut(call.skill(), LONGEST_SKILL), cut(call.input(), LONGEST_INPUT), call.score().accepted(),
-               call.score().asked());
+               call.score().asked(), call.reason().text());
       }
 
       AiCallEntry entry(TeamSpaceId teamSpaceId) {
          return new AiCallEntry(teamSpaceId, Instant.parse(at),
                new AiCalled(new AiProvider(provider), cut(model, LONGEST_NAME), cut(skill, LONGEST_SKILL),
-                     cut(input, LONGEST_INPUT), new AiScore(accepted, asked)));
+                     cut(input, LONGEST_INPUT), new AiScore(accepted, asked), AiCallReason.withText(reason)));
       }
 
       private static String cut(String text, int longest) {

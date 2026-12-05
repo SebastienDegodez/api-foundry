@@ -103,10 +103,11 @@ public class ProposalResource {
    @POST
    @Consumes(MediaType.MULTIPART_FORM_DATA)
    public RestResponse<ProposalView> generate(@RestForm("contract") FileUpload contract,
-         @RestForm("technique") List<String> techniques) {
+         @RestForm("technique") List<String> techniques, @RestForm("regenerateAi") boolean regenerateAi) {
       String proposalId = UUID.randomUUID().toString();
       generateExamples.handle(new GenerateExamples(proposalId, caller.teamSpaceId(), ContractUpload.document(contract),
-            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
+            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList(),
+            AiRegenerationForm.of(regenerateAi)));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(review(new ProposalId(proposalId))).build();
    }
