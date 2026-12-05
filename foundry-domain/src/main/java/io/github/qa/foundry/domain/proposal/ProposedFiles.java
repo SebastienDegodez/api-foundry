@@ -19,4 +19,14 @@ public final class ProposedFiles {
    public Stream<ProposedFile> stream() {
       return files.stream();
    }
+
+   @Override
+   public boolean equals(Object other) {
+      return other instanceof ProposedFiles same && files.equals(same.files);
+   }
+
+   @Override
+   public int hashCode() {
+      return files.hashCode();
+   }
 }
