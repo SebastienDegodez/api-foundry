@@ -10,14 +10,14 @@ Feature: Les skills et agents de l'entreprise et de l'équipe guident l'IA, et c
     And l'API Order où « créer un contrat » envoie un « contractNumber » et un « paymentReference » sans exemple ni dictionnaire
 
   @AC-01 @walking-skeleton @happy-path
-  Scenario: S1_Le skill d'entreprise axa-contract-numbers donne le numéro de contrat au format maison et la valeur le cite
+  Scenario: S1_Le skill d'entreprise acme-contract-numbers donne le numéro de contrat au format maison et la valeur le cite
     Given l'espace payments-team, graine 4211, fait combler ses manques par l'IA « copilot-cli »
-    And l'entreprise versionne le skill « axa-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
-    And l'IA propose "CT-2026-000123" pour « contractNumber » en citant le skill « axa-contract-numbers »
+    And l'entreprise versionne le skill « acme-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
+    And l'IA propose "CT-2026-000123" pour « contractNumber » en citant le skill « acme-contract-numbers »
     When Karim génère les exemples de l'Order API
     Then l'exemple de « créer un contrat » envoie « contractNumber » = "CT-2026-000123"
-    And la valeur de « contractNumber » a pour origine « ai copilot-cli gpt-4.1 skill axa-contract-numbers »
-    And l'IA a reçu le skill « axa-contract-numbers » avec sa description et sa consigne
+    And la valeur de « contractNumber » a pour origine « ai copilot-cli gpt-4.1 skill acme-contract-numbers »
+    And l'IA a reçu le skill « acme-contract-numbers » avec sa description et sa consigne
 
   @AC-02 @happy-path
   Scenario: S2_Après la PR qui modifie payments-iban-rules, la génération suivante applique la nouvelle version et cite son commit
@@ -35,15 +35,15 @@ Feature: Les skills et agents de l'entreprise et de l'équipe guident l'IA, et c
   @AC-03 @error-path
   Scenario: S3_Le skill broken-skill sans description est écarté avec son fichier, la génération continue avec les deux autres
     Given l'espace payments-team, graine 4211, fait combler ses manques par l'IA « copilot-cli »
-    And l'entreprise versionne le skill « axa-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
+    And l'entreprise versionne le skill « acme-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
     And l'équipe versionne au commit « a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4 » le skill « payments-iban-rules » : « Références de paiement » avec la consigne « paymentReference : PAY-FR- puis 8 chiffres »
     And l'équipe versionne le skill « broken-skill » sans description
-    And l'IA propose "CT-2026-000123" pour « contractNumber » en citant le skill « axa-contract-numbers »
+    And l'IA propose "CT-2026-000123" pour « contractNumber » en citant le skill « acme-contract-numbers »
     When Karim consulte les skills de son espace
     Then le skill est refusé avec le fichier « .foundry/skills/broken-skill/SKILL.md » et la raison « SkillDescriptionMissing »
-    And les skills retenus sont « axa-contract-numbers, payments-iban-rules »
+    And les skills retenus sont « acme-contract-numbers, payments-iban-rules »
     When Karim génère les exemples de l'Order API
-    Then l'IA a reçu les skills « axa-contract-numbers, payments-iban-rules »
+    Then l'IA a reçu les skills « acme-contract-numbers, payments-iban-rules »
     And l'exemple de « créer un contrat » envoie « contractNumber » = "CT-2026-000123"
 
   @AC-03 @error-path
@@ -58,7 +58,7 @@ Feature: Les skills et agents de l'entreprise et de l'équipe guident l'IA, et c
   @AC-01 @edge-case
   Scenario: S5_Une valeur qui cite un skill inconnu reste une valeur de l'IA sans skill
     Given l'espace payments-team, graine 4211, fait combler ses manques par l'IA « copilot-cli »
-    And l'entreprise versionne le skill « axa-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
+    And l'entreprise versionne le skill « acme-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
     And l'IA propose "CT-2026-000123" pour « contractNumber » en citant le skill « invented-skill »
     When Karim génère les exemples de l'Order API
     Then la valeur de « contractNumber » a pour origine « ai copilot-cli gpt-4.1 »
@@ -66,15 +66,15 @@ Feature: Les skills et agents de l'entreprise et de l'équipe guident l'IA, et c
   @AC-01 @happy-path
   Scenario: S6_Le journal des appels IA nomme les skills envoyés et leur commit
     Given l'espace payments-team, graine 4211, fait combler ses manques par l'IA « copilot-cli »
-    And l'entreprise versionne le skill « axa-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
+    And l'entreprise versionne le skill « acme-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
     And l'équipe versionne au commit « a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4 » le skill « payments-iban-rules » : « Références de paiement » avec la consigne « paymentReference : PAY-FR- puis 8 chiffres »
     When Karim génère les exemples de l'Order API
-    Then le journal de l'appel IA nomme le skill « axa-contract-numbers, payments-iban-rules@a41f9c2 »
+    Then le journal de l'appel IA nomme le skill « acme-contract-numbers, payments-iban-rules@a41f9c2 »
 
   @edge-case
   Scenario: S7_Sans IA, les skills ne sont pas lus et la génération reste complète
     Given l'espace claims-team, graine 217, n'utilise aucune IA
-    And l'entreprise versionne le skill « axa-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
+    And l'entreprise versionne le skill « acme-contract-numbers » : « Numéros de contrat au format maison » avec la consigne « contractNumber : CT-AAAA-NNNNNN »
     When Karim génère les exemples de l'Order API
     Then aucune question n'est posée à l'IA
     And les skills de l'espace ne sont pas lus

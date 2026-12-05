@@ -7,8 +7,7 @@
 
 <p align="center">
   <strong>Les jeux de données de vos API, prêts pour Microcks.<br>
-  Et tout ce qu'il faut savoir de vos API, pour les développeurs et leurs agents IA.</strong><br>
-  <sub>Anciennement Microcks Foundry : le dépôt et les paquets Java gardent ce nom.</sub>
+  Et tout ce qu'il faut savoir de vos API, pour les développeurs et leurs agents IA.</strong>
 </p>
 
 <p align="center">
