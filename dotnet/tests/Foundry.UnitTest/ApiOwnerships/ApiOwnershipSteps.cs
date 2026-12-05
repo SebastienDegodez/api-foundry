@@ -2,8 +2,8 @@
 // ApiOwnershipSteps.java: the API ownership rule at the use-case level (§11 Isolation, E1.1, E1.5, E1.9). An API belongs to
 // the team space an administrator bound the repository of its Microcks importer to; every team reads every API; only a team
 // the owner admits changes it and sees its audit; an API without an owner is common. The steps of the scenarios that
-// generate examples, send a contract file or ask for a correction are not bound: those scenarios wait for EP-011 in
-// PendingScenarios.
+// generate examples or send a contract file are not bound: those scenarios wait for EP-011 in PendingScenarios. The
+// correction (CorrectContractUseCase, EP-010-S04) is bound.
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits;
@@ -30,8 +30,10 @@ public sealed partial class ApiOwnershipSteps
     private readonly ListContractAuditsUseCase listAudits;
     private readonly AuditContractsUseCase auditContracts;
     private readonly RetrieveContractAuditUseCase retrieveAudit;
+    private readonly CorrectContractUseCase correctContract;
     private readonly Dictionary<TeamSpaceId, AuditOverviewViewModel> audited = [];
     private IReadOnlyList<OwnedApi> listed = [];
+    private Action? refused;
 
     public ApiOwnershipSteps()
     {
@@ -50,6 +52,11 @@ public sealed partial class ApiOwnershipSteps
             owned,
             new IgnoredLog());
         retrieveAudit = new RetrieveContractAuditUseCase(owned);
+        correctContract = new CorrectContractUseCase(
+            retrieveAudit,
+            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            new OutlinesOfSteps(outlined),
+            new UnchangedEditor());
     }
 
     [Given(@"l'administrateur lie les dépôts « payments\/* » à payments-team et « shipping\/* » à shipping-team")]
@@ -115,6 +122,25 @@ public sealed partial class ApiOwnershipSteps
         var shippingKey = audited[new TeamSpaceId("shipping-team")].Contracts.First(summary => summary.ApiName == "Shipping API").Key;
         Assert.Throws<ContractAuditNotFoundException>(() => retrieveAudit.Retrieve(new TeamSpaceId("payments-team"), shippingKey));
     }
+
+    [Given(@"un importeur de Microcks importe désormais Payment API 2.1 depuis le dépôt « {word} »")]
+    public void AnImporterNowImportsPaymentApiFrom(string repository) =>
+        ImportApi(Api("Payment API 2.1"), Repositories(repository), []);
+
+    [When(@"payments-team demande la correction de Payment API 2.1")]
+    public void PaymentsTeamAsksForTheCorrection()
+    {
+        var caller = new TeamSpaceId("payments-team");
+        var key = audited[caller].Contracts.Where(summary => summary.ApiName == "Payment API").Select(summary => summary.Key).First();
+        refused = () => correctContract.Correct(new CorrectContractQuery(caller, key));
+    }
+
+    [Then(@"l'audit de payments-team ne liste plus Payment API 2.1")]
+    public void TheAuditNoLongerListsPaymentApi() =>
+        Assert.Equal(["Order API"], listAudits.List(new TeamSpaceId("payments-team")).Contracts.Select(summary => summary.ApiName));
+
+    [Then(@"la correction est refusée comme celle d'un audit absent")]
+    public void TheCorrectionIsRefusedAsAnAbsentAudit() => Assert.Throws<ContractAuditNotFoundException>(refused!);
 
     [Given(@"un second importeur actif de Microcks importe aussi Order API 1.3 depuis le dépôt « {word} »")]
     public void ASecondImporterAlsoImportsOrderApi(string repository)
@@ -197,6 +223,12 @@ public sealed partial class ApiOwnershipSteps
     private sealed class GitIsPrimary : ITeamContractSources
     {
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
+    }
+
+    /// <summary>The editor of the scenarios that stop before editing: the text comes back unchanged, no edit refused.</summary>
+    private sealed class UnchangedEditor : IContractEditor
+    {
+        public EditedContract Edit(string content, IReadOnlyList<IContractEdit> edits) => new(content, []);
     }
 
     private sealed class NoAuditRuleChoices : ITeamAuditRules

@@ -50,6 +50,11 @@
     <!-- Also copied beside the tests for PendingScenariosTest (EP-010-S04, EP-013 deliver the preview and the pull request). -->
     <None Include="../../../foundry-application/src/test/resources/feature/contract-compatibility/contract-compatibility.feature"
           Link="ContractCompatibility/contract-compatibility.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-correction/contract-correction.feature"
+                          Link="ContractCorrection/contract-correction.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (the preview and the pull request wait for EP-011-S13 #312). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/contract-correction/contract-correction.feature"
+          Link="ContractCorrection/contract-correction.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-audit/contract-audit.feature"
                           Link="ContractAudits/contract-audit.feature" />
   </ItemGroup>
