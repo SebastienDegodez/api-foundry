@@ -15,7 +15,7 @@
   import { chosenRepository, forgeName, repositoryOption } from '../lib/context.js';
   import { pullRequestUnavailable } from '../lib/review.js';
 
-  let { api, label, labels, proposalId, approved, download, counts, targets = [], onBack, onApprove, onOpened = () => {},
+  let { api, label, labels, proposalId, approved, download, counts, targets = null, onBack, onApprove, onOpened = () => {},
     onRefusal, onClear } = $props();
 
   let preview = $state(null);
@@ -31,7 +31,7 @@
   let file = $derived(preview?.files[selectedFile] ?? { path: '', diff: [] });
   let chosen = $derived(target ? chosenRepository(target) : null);
   let failed = $derived(preview ? failedCheckNames(preview.checks.checks) : []);
-  let unavailable = $derived(pullRequestUnavailable(counts, targets));
+  let unavailable = $derived(targets ? pullRequestUnavailable(counts, targets) : null);
   let closed = $derived(Boolean(unavailable) || failed.length > 0 || !chosen || opening || Boolean(opened));
   let algorithms = $derived([...new Set((preview?.changes ?? []).map(change => change.algorithm).filter(Boolean))]);
 
@@ -82,7 +82,7 @@
   }
 
   $effect(() => {
-    if (!target && targets.length) {
+    if (!target && targets?.length) {
       target = repositoryOption(targets[0]);
     }
   });
@@ -126,7 +126,7 @@
       {#if noAi(preview.checks.checks)}<span class="chip">{label('ui.preview.noAi')}</span>{/if}
       <span class="chip decision">{label('ui.preview.decision')}</span>
     </div>
-    {#if targets.length}
+    {#if targets?.length}
       <div class="chips target">
         <label class="chip" for="pull-request-target">{label('ui.preview.target')}
           <select id="pull-request-target" bind:value={target} disabled={Boolean(opened)}>

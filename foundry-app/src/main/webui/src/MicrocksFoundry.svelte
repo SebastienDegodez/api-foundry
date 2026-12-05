@@ -60,7 +60,7 @@
   let decisions = $state([]);
   let merge = $state(null);
   // The repositories the team space reaches, where a pull request may be
-  // opened (E1.5); none when the team folder does not answer.
+  // opened (E1.5): null until asked, none when the team folder does not answer.
   let targets = $state(null);
   let refusal = $state('');
   let focusItem = $state(null);
@@ -329,12 +329,12 @@
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
         onDecide={decide} onValidate={validate} {merge} {withdrawal} onCancelAcceptance={cancelAcceptance}
-        onOpenWithdrawal={openWithdrawal} onApprove={approve} targets={targets ?? []}
+        onOpenWithdrawal={openWithdrawal} onApprove={approve} {targets}
         onPreview={() => (screen = 'preview')} />
     {/if}
     {#if proposal && screen === 'preview'}
       <Preview {api} {label} {labels} proposalId={proposal.proposalId} approved={proposal.approved}
-        counts={tally(proposal.items)} targets={targets ?? []} onOpened={pullRequestOpened}
+        counts={tally(proposal.items)} {targets} onOpened={pullRequestOpened}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
         onBack={() => (screen = 'review')} onApprove={approve}
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />

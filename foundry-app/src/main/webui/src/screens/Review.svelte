@@ -18,7 +18,7 @@
   import { forgeName } from '../lib/context.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
-    onApprove, onPreview, targets = [], merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
+    onApprove, onPreview, targets = null, merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
 
   let technique = $state(null);
   let selectedKey = $state(null);
@@ -46,8 +46,9 @@
   let editorBlocked = $derived(blocked(verdicts));
   // Zone 6: the pull request is opened from the preview, onto the first
   // repository the team space reaches unless the person picks another (E1.5).
-  let unavailable = $derived(pullRequestUnavailable(counts, targets));
-  let forge = $derived(forgeName(targets[0]?.forge ?? 'github'));
+  // Until the repositories are known, the button waits without a reason.
+  let unavailable = $derived(targets ? pullRequestUnavailable(counts, targets) : null);
+  let forge = $derived(forgeName(targets?.[0]?.forge ?? 'github'));
   // Zone 1: whether the team's rule accepts examples on its own (E4.3).
   let autoAccept = $derived(automaticAcceptance(proposal));
   let autoAcceptText = $derived(autoAccept === 'on'
@@ -418,7 +419,7 @@
       {:else}
         <button id="approve" type="button" onclick={onApprove}>{label('ui.approve')}</button>
       {/if}
-      <button id="pull-request-open" type="button" class="primary" disabled={Boolean(unavailable)}
+      <button id="pull-request-open" type="button" class="primary" disabled={!targets || Boolean(unavailable)}
         aria-describedby={unavailable ? 'pull-request-unavailable' : undefined}
         onclick={onPreview}>{label('ui.review.pullRequest.open', forge)}</button>
     </div>
