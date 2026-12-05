@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-brand="api-foundry">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Microcks Foundry</title>
-  <link rel="icon" href="data:,">
+  <title>API Foundry</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="brand.css">
   <!-- The Foundry shell around the web component <microcks-foundry> (PRD E5.6): standalone, the shell owns the
        language and the colours and passes them to the element (component/foundry-shell.js). -->
   <script>
@@ -34,9 +36,9 @@
   </script>
   <script type="module" src="component/microcks-foundry.js"></script>
   <style>
-    body { margin: 0; background: var(--foundry-page, #f5f7fb); color: var(--foundry-ink, #1b2533); }
+    body { margin: 0; background: var(--foundry-page, #f4f6f9); color: var(--foundry-ink, #0f1b2d); }
     /* Deep Ink from the first paint, before the component's theme sheet arrives. */
-    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #263140); color: var(--foundry-ink, #e8edf4); }
+    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #0f1b2d); color: var(--foundry-ink, #e8edf4); }
     /* The pickers sit at the right of the element's top bar, which leaves them this room (PRD §19 « Foundry
        autonome », zone 1); on a narrow screen, above it. */
     microcks-foundry { --shell-room: 21em; }
@@ -84,7 +86,7 @@
       background: var(--foundry-surface, #2e3b4d);
     }
     .shell-bar select:focus-visible {
-      outline: 2px solid var(--foundry-primary, #0b63c4);
+      outline: 2px solid var(--foundry-accent, #f26a21);
       outline-offset: 1px;
     }
   </style>

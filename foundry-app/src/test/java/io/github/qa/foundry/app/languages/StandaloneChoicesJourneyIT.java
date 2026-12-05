@@ -36,8 +36,8 @@ import org.junit.jupiter.api.Test;
 @WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
 class StandaloneChoicesJourneyIT {
    private static final Path SCREENSHOTS = Path.of("target", "screenshots");
-   private static final String PAPER_PAGE = "rgb(245, 247, 251)";
-   private static final String DEEP_INK_PAGE = "rgb(38, 49, 64)";
+   private static final String PAPER_PAGE = "rgb(244, 246, 249)";
+   private static final String DEEP_INK_PAGE = "rgb(15, 27, 45)";
 
    @InjectPlaywright
    BrowserContext context;

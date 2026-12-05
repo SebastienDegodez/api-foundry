@@ -1,0 +1,23 @@
+<svg style="color:#0F1B2D" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="API Foundry"><title>API Foundry</title><g transform="translate(0 8)">
+  <defs><mask id="gap-api-foundry-icon-mono" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round" d="M113 61 C121 55 133 57 134 70 L134 103 C134 107 137 110 143 110 L109 110 C115 110 118 107 118 103 L118 76 C118 70 116 65 113 61 Z"/></mask></defs>
+  <g mask="url(#gap-api-foundry-icon-mono)">
+  <g id="anvil" fill="currentColor">
+    <path fill-rule="evenodd" d="M22 110 L156 110 L156 140 L146 140 C138 140 134 146 134 154 L134 168 C134 177 142 182 152 186 L160 190 L160 208 L72 208 L72 190 L80 186 C90 182 98 177 98 168 L98 154 C98 147 92 143 82 141 C56 137 36 126 22 110 Z M102 208 C102 197 130 197 130 208 Z"/>
+  </g>
+  <g id="crucible" transform="translate(78 62) rotate(38)">
+    <path fill="currentColor" d="M-31 -22 L31 -22 C31 6 20 34 0 34 C-20 34 -31 6 -31 -22 Z"/>
+    <ellipse cx="0" cy="-26" rx="34" ry="12" fill="none" stroke="currentColor" stroke-width="7"/>
+    <path fill="currentColor" d="M4 -32 C18 -32 30 -30 33 -25 C30 -21 18 -19 6 -19 Z"/>
+  </g>
+  </g>
+  <path id="pour" fill="currentColor" d="M113 61 C121 55 133 57 134 70 L134 103 C134 107 137 110 143 110 L109 110 C115 110 118 107 118 103 L118 76 C118 70 116 65 113 61 Z"/>
+  <g id="circuit" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="currentColor" stroke-width="5" d="M156 116 H164 L174 103 M156 125 H186 M156 134 H164 L174 147"/>
+    <circle cx="179" cy="97" r="6.5" stroke="currentColor" stroke-width="4.5"/>
+    <circle cx="193" cy="125" r="6.5" stroke="currentColor" stroke-width="4.5"/>
+    <circle cx="179" cy="153" r="6.5" stroke="currentColor" stroke-width="4.5"/>
+  </g>
+  <g id="brace">
+    <path fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M208 78 C218 78 221 84 221 94 V112 C221 120 224 125 231 125 C224 125 221 130 221 138 V156 C221 166 218 172 208 172"/>
+    <circle cx="246" cy="125" r="6" fill="currentColor"/>
+  </g></g></svg>
