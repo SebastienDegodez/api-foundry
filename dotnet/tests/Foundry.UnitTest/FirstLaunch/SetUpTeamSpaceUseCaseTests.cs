@@ -133,7 +133,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
         public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => BoundRepositories.None();
     }
 
-    private sealed class AskedFiles(RepositoryFiles? answer) : IRepositoryContractFiles
+    private sealed class AskedFiles(RepositoryFiles? answer) : IRepositoryContractFilesGateway
     {
         public List<RepositoryBranch> Asked { get; } = [];
 
@@ -144,7 +144,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
         }
     }
 
-    private sealed class Journal : ISetupJournal
+    private sealed class Journal : ISetupJournalGateway
     {
         public List<string> Entries { get; } = [];
 
@@ -152,13 +152,13 @@ public sealed class SetUpTeamSpaceUseCaseTests
             Entries.Add($"{teamSpaceId.Value} {author.Name} {setup.Contracts.Repository.Value}");
     }
 
-    private sealed class UnwritableJournal : ISetupJournal
+    private sealed class UnwritableJournal : ISetupJournalGateway
     {
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
             throw new InvalidOperationException("journal unwritable");
     }
 
-    private class Setups(SetupState state) : ITeamSetups
+    private class Setups(SetupState state) : ITeamSetupsGateway
     {
         public List<TeamSetup> Recorded { get; } = [];
 

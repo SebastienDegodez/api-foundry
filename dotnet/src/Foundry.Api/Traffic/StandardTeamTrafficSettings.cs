@@ -11,7 +11,7 @@ namespace Foundry.Api.Traffic;
 /// switched off) are ignored: when a team-spaces directory is configured (<c>foundry.team-spaces.directory</c>), the host
 /// says so at startup with a warning (a release blocker, see <c>docs/migration/inventory.md</c>).
 /// </summary>
-internal sealed partial class StandardTeamTrafficSettings : ITeamTrafficSettings
+internal sealed partial class StandardTeamTrafficSettings : ITeamTrafficSettingsGateway
 {
     public const string TeamSpacesDirectory = "foundry.team-spaces.directory";
 

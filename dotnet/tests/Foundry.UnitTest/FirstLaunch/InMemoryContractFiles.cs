@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.FirstLaunch;
 
 /// <summary>The files of the branches of in-memory repositories, in forge order.</summary>
-internal sealed class InMemoryContractFiles : IRepositoryContractFiles
+internal sealed class InMemoryContractFiles : IRepositoryContractFilesGateway
 {
     private readonly Dictionary<RepositoryBranch, IReadOnlyList<string>> files = [];
 
