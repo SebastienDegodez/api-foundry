@@ -50,6 +50,14 @@ class StreamOperations(unittest.TestCase):
 
 
 class Patterns(unittest.TestCase):
+    def test_regex_classes_become_java_exact_ascii_forms(self):
+        out = snippet('static final Pattern P = Pattern.compile("\\\\bkey\\\\s+\\\\w\\\\d[^\\\\s,]$");')
+        self.assertIn(r'new Regex("(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))key[ \\t\\n\\x0B\\f\\r]+[a-zA-Z0-9_][0-9][^ \\t\\n\\x0B\\f\\r,]', out)
+        self.assertIn(r'(?=(?:\\r\\n|[\\n\\r\\u0085\\u2028\\u2029])?\\z)")', out)
+
+    def test_a_non_space_class_inside_a_class_is_flagged(self):
+        self.assertIn("TODO(java2cs): Java regex semantics", snippet('static final Pattern P = Pattern.compile("[\\\\S]+");'))
+
     def test_package_becomes_a_file_scoped_namespace(self):
         self.assertIn("namespace Foundry.Domain.SharedKernel;", snippet(""))
 
@@ -97,6 +105,11 @@ class Patterns(unittest.TestCase):
     def test_equals_ignore_case_keeps_its_meaning(self):
         out = snippet("boolean f(String a, String b) {\n return a.equalsIgnoreCase(b);\n }")
         self.assertIn("string.Equals(a, b, StringComparison.OrdinalIgnoreCase)", out)
+
+    def test_is_blank_keeps_the_java_meaning_through_the_shared_kernel(self):
+        out = snippet("boolean f(String a) {\n return a == null || a.isBlank();\n }")
+        self.assertIn("PlainText.IsBlank(a)", out)
+        self.assertNotIn("IsNullOrWhiteSpace", out)
 
     def test_none_match_is_never_turned_into_all_match(self):
         out = snippet("boolean f(List<String> a) {\n return a.stream().noneMatch(x -> x.isEmpty());\n }")
