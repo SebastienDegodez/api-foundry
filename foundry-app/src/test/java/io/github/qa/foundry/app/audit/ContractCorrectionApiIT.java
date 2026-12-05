@@ -54,7 +54,7 @@ class ContractCorrectionApiIT {
             .body("reason", equalTo("ContractIsSecondarySource"))
             .body("message", equalTo("microcks:Order API-1.3.yaml is a secondary source: Foundry compares it with "
                   + "its primary source git:openapi.yaml and never changes it"));
-      given().header("Accept-Language", "fr").queryParam("contract", contract)
+      given().header("Accept-Language", "fr").queryParam("contract", contract).queryParam("digest", "any")
             .post("/api/audits/correction/pull-request").then().statusCode(409)
             .body("reason", equalTo("ContractIsSecondarySource"))
             .body("message", equalTo("microcks:Order API-1.3.yaml est une source secondaire : Foundry la compare à "
@@ -71,11 +71,13 @@ class ContractCorrectionApiIT {
 
       JsonPath preview = given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(200)
             .body("revised", equalTo(read("audit/openapi.corrected.yaml")))
-            .body("digest", equalTo(sha256(read("audit/openapi.corrected.yaml")))).body("source", equalTo("git"))
-            .body("path", equalTo("openapi.yaml")).body("target.repository", equalTo("payments/order-api"))
-            .body("target.base", equalTo("main")).body("target.forge", equalTo("github"))
-            .body("deliverable", equalTo(true)).body("addedLines", equalTo(12)).body("removedLines", equalTo(0))
-            .body("corrected", equalTo(6)).body("branch", startsWith("foundry/openapi-"))
+            .body("digest",
+                  equalTo(sha256("github\npayments/order-api\nmain\n" + read("audit/openapi.corrected.yaml"))))
+            .body("source", equalTo("git")).body("path", equalTo("openapi.yaml"))
+            .body("target.repository", equalTo("payments/order-api")).body("target.base", equalTo("main"))
+            .body("target.forge", equalTo("github")).body("deliverable", equalTo(true)).body("addedLines", equalTo(12))
+            .body("removedLines", equalTo(0)).body("corrected", equalTo(6))
+            .body("branch", startsWith("foundry/openapi-"))
             .body("title", equalTo("foundry: fix the audit findings of openapi.yaml"))
             .body("body", startsWith("Microcks Foundry proposes this minimal patch of `openapi.yaml` after its audit,"
                   + " asked for by ines."))
@@ -110,6 +112,29 @@ class ContractCorrectionApiIT {
       } finally {
          push("Revert Order API on main");
       }
+   }
+
+   // E1.15: the digest binds the corrected text to the repository and branch
+   // its pull request targets: the digest of the text alone, as a preview for
+   // another target would show it, opens nothing; a request naming no digest
+   // is malformed
+   @Test
+   void aDigestOfTheTextAloneOrNoDigestOpensNoPullRequest() {
+      String contract = key(audit(), "git");
+      preview(contract);
+
+      open(contract, sha256(read("audit/openapi.corrected.yaml"))).then().statusCode(409).body("reason",
+            equalTo("ContractCorrectionOutdated"));
+      long refused = GitHubSimulation.settledCalls();
+      given().header("Accept-Language", "fr").queryParam("contract", contract)
+            .post("/api/audits/correction/pull-request").then().statusCode(400)
+            .body("reason", equalTo("PreviewDigestMissing"))
+            .body("message", equalTo("la requête ne nomme aucune empreinte de la prévisualisation qu'elle ouvre : "
+                  + "prévisualisez, puis ouvrez la PR depuis cette prévisualisation"));
+      given().queryParam("contract", contract).queryParam("digest", " ").post("/api/audits/correction/pull-request")
+            .then().statusCode(400).body("reason", equalTo("PreviewDigestMissing"));
+
+      assertEquals(refused, GitHubSimulation.settledCalls(), "a request without digest asks nothing");
    }
 
    // E1.15: a push that lands on main while the pull request opens leaves the
@@ -147,7 +172,7 @@ class ContractCorrectionApiIT {
 
       given().header(TEAM_SPACE, "claims-team").header("Accept-Language", "fr").queryParam("contract", contract)
             .get("/api/audits/correction").then().statusCode(404).body("reason", equalTo("ContractAuditNotFound"));
-      given().header(TEAM_SPACE, "claims-team").queryParam("contract", contract)
+      given().header(TEAM_SPACE, "claims-team").queryParam("contract", contract).queryParam("digest", "any")
             .post("/api/audits/correction/pull-request").then().statusCode(404)
             .body("reason", equalTo("ContractAuditNotFound"));
 
