@@ -20,6 +20,9 @@
     <!-- OTLP (EP-012-S04): the messages of the OpenTelemetry protos vendored in Foundry.UnitTest (linked) build the exports the receiver tests send. -->
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <!-- ReceptionInnocuityTest: an application instrumented with the OpenTelemetry SDK exports its spans in gRPC, as Java's does. -->
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
   <ItemGroup>
     <Protobuf Include="../Foundry.UnitTest/Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="../Foundry.UnitTest/Traffic/Protos"
