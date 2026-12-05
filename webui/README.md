@@ -1,0 +1,67 @@
+# API Foundry web UI (React skeleton)
+
+React 19 + TypeScript front of API Foundry (story #227), built beside the Svelte front of `foundry-app/src/main/webui/`
+(the reference until the migration ends). It ships as the custom element `<microcks-foundry>` and as a standalone shell.
+
+## Layout
+
+Clean architecture, MVVM: View (TSX, no logic) → ViewModel hook → use case → port ← adapter.
+
+```text
+src/
+  element/   custom element: shadow root, React root, attributes lang/theme/base/host, `session` property
+  shell/     standalone page: language and light/dark pickers, OIDC login (Authorization Code + PKCE, by hand)
+  app/       App.tsx (composition root), labels loading, element styles
+  screens/   overview/: OverviewView, useOverviewViewModel, OverviewScreen
+  usecases/  overview.ts, labels.ts (plain TS, no React, no fetch)
+  ports/     FoundryApi.ts (what the UI asks of Foundry)
+  adapters/  httpFoundryApi.ts, session.ts (bearer token, Microcks' window.keycloak)
+  theme/     foundry-theme.css (Paper and Deep Ink tokens, copied from the Svelte front)
+```
+
+Only the Overview exists so far (zones 6 and 7, coverage, are marked TODO).
+
+## Commands
+
+Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set otherwise).
+
+| Goal | Command |
+| --- | --- |
+| Install | `npm install` |
+| Dev server (proxies `/api` to `FOUNDRY_API`, default `http://localhost:8080`) | `npm run dev` |
+| Type check | `npm run typecheck` |
+| Tests | `npm test` |
+| Build | `npm run build` → `dist/` (shell) and `dist/component/microcks-foundry.js` (element) |
+
+## How it mounts
+
+- Standalone: `index.html` loads `src/shell/main.ts`, which defines the element, owns the pickers (`foundry.language`,
+  `foundry.theme` in localStorage) and sets `lang`, `theme` and `session` on it. For single sign-on, add
+  `<meta name="foundry-oidc-authority" content="...">` (and optionally `foundry-oidc-client-id`, default
+  `microcks-foundry`); without it, Foundry's cookie session applies.
+- Inside Microcks: load `dist/component/microcks-foundry.js` and add `<microcks-foundry host="microcks">`. It follows
+  the page's `<html lang>`, takes the token from `window.keycloak`, or from a `session` function property.
+- Brand tokens (`--foundry-*`, DESIGN.md) come from the page (`src/shell/brand.css`); the element falls back to Paper.
+
+## End-to-end tests (Playwright)
+
+`npm run build && npm run e2e` (Docker required, Chromium from `~/Library/Caches/ms-playwright`; otherwise
+`npx playwright install chromium`).
+
+- `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview reads, with fictitious
+  examples. Its `/api/messages` example is generated from `foundry-app`'s `messages.properties` (English):
+  `node e2e/messages-example.mjs`.
+- `e2e/global-setup.ts` starts one Microcks uber container (`quay.io/microcks/microcks-uber:1.16.0-native`) that
+  imports the contract, then `vite preview` of `dist/` with `/api` proxied to the mock (`FOUNDRY_API_MOCK`, read by
+  `vite.config.ts`). Containers are stopped when the run ends.
+- `e2e/overview.spec.ts`: the standalone page, language and theme switches, and the captures
+  `e2e-captures/standalone-light.png` and `standalone-dark.png` (1440 px wide, device scale factor 2).
+- `e2e/microcks.spec.ts`: `<microcks-foundry host="microcks">` inside the Microcks v2 web UI (a SvelteKit app), captured
+  to `e2e-captures/microcks-integrated.png` (light) and `microcks-integrated-dark.png`. It skips unless
+  `MICROCKS_V2_UI` is set to the folder of that app (`web-ui/app` of a Microcks checkout, only read and run) and the
+  local image `microcks-uber:v2-arazzo` (its backend, no UI) exists. The spec starts the image (tmpfs `/tmp`), runs
+  the app's `vite dev` on a free port with `MICROCKS_API_URL` pointing at it, adds a « Foundry » entry to its
+  `nav.sidenav`, and mounts the element in `main#main`. The v2 UI wears `<html data-theme="light|dark">` (saved in
+  localStorage `microcks-theme`) and `<html lang>`; the element follows both. Example:
+  `MICROCKS_V2_UI=~/src/microcks/web-ui/app npm run e2e`.
+- `e2e-captures/`, `test-results/` and `playwright-report/` are gitignored: never commit screenshots.
