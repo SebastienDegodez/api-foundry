@@ -2,8 +2,8 @@
 # No secret value ever goes here: name existing Secrets instead.
 
 # Proposals live in each pod's memory (see `service.sessionAffinity`); the decision
-# journal lives on `decisions.volume`, which every replica must share: with more than
-# one replica the chart refuses to render without it.
+# journal and the contract audits live on `decisions.volume`, which every replica must
+# share: with more than one replica the chart refuses to render without it.
 replicaCount: 2
 
 image:
@@ -136,8 +136,8 @@ teamSpaces:
   # default. Like githubBindings, they make each API its team's.
   azureDevOpsBindings: {}
 
-# Decision journal: one file per team space, appended by Foundry under a file lock,
-# mounted writable.
+# Decision journal and contract audits: files per team space, written by Foundry under
+# a file lock, mounted writable.
 decisions:
   # Volume source of that directory, shared by every replica, for instance a
   # ReadWriteMany claim (whose file system honours file locks):

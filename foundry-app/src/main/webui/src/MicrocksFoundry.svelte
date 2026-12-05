@@ -22,6 +22,7 @@
   import { adoptTheme } from './lib/theme.js';
   import { inherits, languageOf, watchLanguage, latestOnly } from './lib/preferences.js';
   import theme from './theme/foundry-theme.css?inline';
+  import lockup from './brand/lockup.svg?raw';
   import Overview from './screens/Overview.svelte';
   import Generate from './screens/Generate.svelte';
   import Review from './screens/Review.svelte';
@@ -273,7 +274,12 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="foundry" class:standalone lang={language} onclick={download}>
   <header class="top-bar">
-    <h1 class="brand">{standalone ? 'Microcks Foundry' : 'Foundry'}</h1>
+    {#if standalone}
+      <!-- The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays. -->
+      <h1 class="brand logo">{@html lockup}</h1>
+    {:else}
+      <h1 class="brand">API Foundry</h1>
+    {/if}
     <span class="space-label">{label('ui.overview.space')}</span>
     <span id="space" class="space">{settings?.teamSpace ?? '—'}</span>
     {#if standalone && screen !== 'onboarding' && !administration}
@@ -466,6 +472,17 @@
     font-size: 1.4em;
     white-space: nowrap;
     text-transform: none;
+  }
+  .brand.logo {
+    display: flex;
+    align-items: center;
+    color: var(--ink);
+    line-height: 0;
+  }
+  .brand.logo :global(svg) {
+    display: block;
+    height: 2.25rem;
+    width: auto;
   }
   .standalone .team-space {
     grid-area: status;

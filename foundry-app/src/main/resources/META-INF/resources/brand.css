@@ -1,0 +1,36 @@
+/*
+ * API Foundry's own colours (DESIGN.md), for Foundry's own page only: index.html links this sheet, a host page such
+ * as Microcks does not, so inside Microcks Foundry keeps the host's theme. The selectors outrank the Paper and
+ * Deep Ink tokens of the component's theme sheet (theme/foundry-theme.css): light ones on the page, which the
+ * element inherits; dark ones on the page and on the element, where the theme sheet also sets Deep Ink.
+ */
+:root[data-brand='api-foundry'] {
+  --foundry-ink: #0a192f;
+  --foundry-muted: #4f5d70;
+  --foundry-line: #d9dee6;
+  --foundry-surface: #ffffff;
+  --foundry-page: #f4f6f9;
+  --foundry-soft: #eceff4;
+  --foundry-primary: #b8360b;
+  --foundry-primary-ink: #ffffff;
+  --foundry-accent: #ff5722;
+  --foundry-selected: #ffe8df;
+  --foundry-banner: #e8edf4;
+  --foundry-banner-line: #c3cddb;
+}
+
+:root[data-brand='api-foundry'][data-theme='deep-ink'],
+:root[data-brand='api-foundry'] microcks-foundry[theme='deep-ink'] {
+  --foundry-ink: #e8edf4;
+  --foundry-muted: #a3b0c2;
+  --foundry-line: #2a3c58;
+  --foundry-surface: #112138;
+  --foundry-page: #0a192f;
+  --foundry-soft: #1a2b45;
+  --foundry-primary: #ff8a5c;
+  --foundry-primary-ink: #0a192f;
+  --foundry-accent: #ff5722;
+  --foundry-selected: #233756;
+  --foundry-banner: #172a45;
+  --foundry-banner-line: #33507c;
+}
