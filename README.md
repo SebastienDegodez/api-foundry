@@ -7,8 +7,7 @@
 
 <p align="center">
   <strong>Les jeux de données de vos API, prêts pour Microcks.<br>
-  Et tout ce qu'il faut savoir de vos API, pour les développeurs et leurs agents IA.</strong><br>
-  <sub>Anciennement Microcks Foundry : le dépôt et les paquets Java gardent ce nom.</sub>
+  Et tout ce qu'il faut savoir de vos API, pour les développeurs et leurs agents IA.</strong>
 </p>
 
 <p align="center">
@@ -79,7 +78,7 @@ Voici ce qu'un agent de code peut déjà faire :
 
 | L'agent veut | Aujourd'hui |
 | --- | --- |
-| Générer, auditer, comparer au trafic | La CLI `foundry` : chaque commande lit le dossier `.foundry/` de l'équipe ou l'instance partagée, écrit des fichiers et rend un code de retour exploitable (`0`, `1`, `2`, `64`) ; `--lang fr` pour les messages |
+| Générer, auditer, comparer au trafic | La CLI `foundry` : chaque commande lit un contrat, le dossier `.foundry/` de l'équipe ou l'instance partagée, et rend un code de retour exploitable (`0`, `1`, `2`, `64`) ; `generate` écrit les fichiers, `audit --sarif` son rapport ; `--lang fr` pour les messages |
 | Relire et faire avancer une proposition | `foundry review list / accept / correct / reject / approve` et `foundry pr`, contre l'instance partagée (`FOUNDRY_URL`, `FOUNDRY_TOKEN`) : l'agent propose, un humain garde la main sur ce qu'il approuve |
 | Appeler une API qui n'existe pas encore | Les exemples produits par API Foundry, importés dans Microcks, donnent des réponses réalistes ; Microcks sait aussi présenter une API simulée comme un serveur MCP ([documentation Microcks](https://microcks.io/documentation/)) |
 | Respecter les règles de l'équipe | Dictionnaires, règles d'audit et skills sont des fichiers versionnés dans `.foundry/`, lisibles tels quels par l'agent |
