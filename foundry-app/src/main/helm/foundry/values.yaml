@@ -1,9 +1,10 @@
 # Values of the Foundry chart (PRD §11 Déploiement and Innocuité).
 # No secret value ever goes here: name existing Secrets instead.
 
-# Proposals live in each pod's memory (see `service.sessionAffinity`); the decision
-# journal and the contract audits live on `decisions.volume`, which every replica must
-# share: with more than one replica the chart refuses to render without it.
+# Proposals, the decision journal and the contract audits live on `decisions.volume`,
+# which every replica must share: with more than one replica the chart refuses to
+# render without it. Received traffic stays in each pod's memory (see
+# `service.sessionAffinity`).
 replicaCount: 2
 
 image:
@@ -31,9 +32,11 @@ service:
   # OTLP reception ports (PRD E2.1): gRPC and HTTP.
   otlpGrpcPort: 4317
   otlpHttpPort: 4318
-  # Until proposals are persisted, each replica keeps its own: keep a client on
-  # one replica. The ingress controller needs its own affinity setting as well,
-  # on the Ingress or on the Service depending on the controller.
+  # Proposals are shared by every replica; what a replica received stays its own:
+  # the traffic it shows, a contract-from-traffic preview until its download, and
+  # the follow-up of an automatic merge it started. Keep a client on one replica
+  # for those. The ingress controller needs its own affinity setting as well, on
+  # the Ingress or on the Service depending on the controller.
   sessionAffinity: ClientIP
   # For instance, Traefik cookie affinity:
   #   traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
@@ -136,8 +139,8 @@ teamSpaces:
   # default. Like githubBindings, they make each API its team's.
   azureDevOpsBindings: {}
 
-# Decision journal and contract audits: files per team space, written by Foundry under
-# a file lock, mounted writable.
+# Decision journal, proposals and contract audits: files per team space, written by
+# Foundry under a file lock, mounted writable.
 decisions:
   # Volume source of that directory, shared by every replica, for instance a
   # ReadWriteMany claim (whose file system honours file locks):
