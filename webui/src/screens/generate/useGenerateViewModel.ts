@@ -156,6 +156,10 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
   const generatingNow = useRef(false);
   const scenarioNow = useRef<ScenarioEntry[]>([]);
   const checks = useRef(0);
+  // Each choice of contract bumps it: the answer of an earlier one is dropped.
+  const inspection = useRef(0);
+  const previewing = useRef(0);
+  const flowsAsked = useRef(false);
 
   const putFiles = (next: ScenarioEntry[]) => {
     scenarioNow.current = next;
@@ -210,6 +214,7 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
   }
 
   function loadFile(file: File | null) {
+    const mine = ++inspection.current;
     setReady(false);
     setChosenApi(null);
     setChosenIndex('');
@@ -218,10 +223,14 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
       setDescribed(null);
       return;
     }
-    api.inspectContractFile(file).then(contract => describe(contract, { kind: 'file', file }), failed);
+    api.inspectContractFile(file).then(
+      contract => mine === inspection.current && describe(contract, { kind: 'file', file }),
+      (error: unknown) => mine === inspection.current && failed(error)
+    );
   }
 
   function chooseApiAmong(index: string, among: ImportedApi[]) {
+    const mine = ++inspection.current;
     setReady(false);
     setChosenIndex(index);
     const chosen = among[Number(index)] ?? null;
@@ -234,8 +243,8 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
     setFileInputKey(key => key + 1);
     setContractFile(null);
     api.inspectImportedContract(chosen.name, chosen.version).then(
-      contract => describe(contract, { kind: 'imported', name: chosen.name, version: chosen.version }),
-      failed
+      contract => mine === inspection.current && describe(contract, { kind: 'imported', name: chosen.name, version: chosen.version }),
+      (error: unknown) => mine === inspection.current && failed(error)
     );
   }
 
@@ -286,24 +295,34 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
       return;
     }
     setKind(chosen);
-    if (chosen !== 'traffic-contract' || flowsRead) {
+    // The radio and its card both call: bindings are asked once while the answer is awaited.
+    if (chosen !== 'traffic-contract' || flowsRead || flowsAsked.current) {
       return;
     }
+    flowsAsked.current = true;
     try {
       setFlows(unmatchedFlows(await api.trafficBindings()));
       setFlowsRead(true);
     } catch (error) {
+      flowsAsked.current = false;
       refuse(error);
     }
   }
 
   async function previewTrafficContract() {
+    const mine = ++previewing.current;
     setTrafficPreview(null);
     try {
-      setTrafficPreview(await api.previewTrafficContract(flow));
+      const previewed = await api.previewTrafficContract(flow);
+      if (mine !== previewing.current) {
+        return;
+      }
+      setTrafficPreview(previewed);
       notify.current.onRefusal(null);
     } catch (error) {
-      refuse(error);
+      if (mine === previewing.current) {
+        refuse(error);
+      }
     }
   }
 
@@ -378,6 +397,7 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
         : null,
       download: preview && downloadable(preview) ? api.trafficContractFile(preview.contract.flow, preview.digest) : null,
       selectFlow: next => {
+        previewing.current++;
         setFlow(next);
         setTrafficPreview(null);
       },

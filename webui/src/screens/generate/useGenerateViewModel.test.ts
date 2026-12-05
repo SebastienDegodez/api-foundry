@@ -298,6 +298,33 @@ describe('useGenerateViewModel', () => {
       expect(hook.result.current.scenarios.rows[0]?.summary).toBe('5 scenarios · linked to 2 operations');
     });
 
+    it('drop the answer of a contract chosen before another one, or before a file', async () => {
+      type Overview = { apiName: string; apiVersion: string; operations: string[] };
+      const answers: Record<string, (answer: Overview) => void> = {};
+      const inspectImportedContract = vi.fn((name: string) => new Promise<Overview>(resolve => { answers[name] = resolve; }));
+      const hook = setup({ inspectImportedContract });
+      await apisListed(hook);
+      act(() => hook.result.current.contract.chooseApi('0'));
+      act(() => hook.result.current.contract.chooseApi('1'));
+      await act(async () => answers['Payment API']!({ apiName: 'Payment API', apiVersion: '2.1', operations: ['GET /payments'] }));
+      await act(async () => answers['Order API']!({ apiName: 'Order API', apiVersion: '1.3', operations: ['GET /orders', 'POST /orders'] }));
+      expect(hook.result.current.contract.overview).toBe('Payment API 2.1: 1 operation');
+      expect(hook.result.current.actions.generateDisabled).toBe(false);
+    });
+
+    it('drop the answer of a contract chosen before a file', async () => {
+      let answer: (overview: { apiName: string; apiVersion: string; operations: string[] }) => void = () => undefined;
+      const inspectImportedContract = vi.fn(() => new Promise<{ apiName: string; apiVersion: string; operations: string[] }>(resolve => { answer = resolve; }));
+      const inspectContractFile = vi.fn(async () => ({ apiName: 'File API', apiVersion: '1', operations: ['GET /f'] }));
+      const hook = setup({ inspectImportedContract, inspectContractFile });
+      await apisListed(hook);
+      act(() => hook.result.current.contract.chooseApi('0'));
+      act(() => hook.result.current.contract.loadFile(new File(['openapi'], 'f.yaml')));
+      await waitFor(() => expect(hook.result.current.contract.overview).toBe('File API 1: 1 operation'));
+      await act(async () => answer({ apiName: 'Order API', apiVersion: '1.3', operations: ['GET /orders'] }));
+      expect(hook.result.current.contract.overview).toBe('File API 1: 1 operation');
+    });
+
     it('refuse the files beyond the bound without reading them', async () => {
       const checkScenarioFile = vi.fn(async () => summary);
       const hook = setup({ checkScenarioFile });
@@ -329,6 +356,17 @@ describe('useGenerateViewModel', () => {
       expect(trafficBindings).toHaveBeenCalledTimes(1);
     });
 
+    it('asks the bindings once when the radio and its card both choose the kind', async () => {
+      const trafficBindings = vi.fn(async () => ({ apis: [], unmatched: [], unlisted: 0, unreached: [] }));
+      const hook = setup({ trafficBindings });
+      act(() => {
+        hook.result.current.chooseKind('traffic-contract');
+        hook.result.current.chooseKind('traffic-contract');
+      });
+      await waitFor(() => expect(hook.result.current.traffic.noFlow).toBe(true));
+      expect(trafficBindings).toHaveBeenCalledTimes(1);
+    });
+
     it('says when there is no flow without contract', async () => {
       const hook = setup();
       act(() => hook.result.current.chooseKind('traffic-contract'));
@@ -344,6 +382,17 @@ describe('useGenerateViewModel', () => {
       act(() => hook.result.current.chooseKind('contract-examples'));
       act(() => hook.result.current.chooseKind('traffic-contract'));
       await waitFor(() => expect(trafficBindings).toHaveBeenCalledTimes(2));
+    });
+
+    it('drops the preview of a flow once another is chosen', async () => {
+      let answer: (answer: typeof preview) => void = () => undefined;
+      const previewTrafficContract = vi.fn(() => new Promise<typeof preview>(resolve => { answer = resolve; }));
+      const hook = setup({ previewTrafficContract });
+      act(() => hook.result.current.traffic.selectFlow('orders-svc'));
+      act(() => hook.result.current.traffic.previewContract());
+      act(() => hook.result.current.traffic.selectFlow('other-svc'));
+      await act(async () => answer(preview));
+      expect(hook.result.current.traffic.preview).toBeNull();
     });
 
     it('previews the flow chosen, then offers its file as previewed; another flow forgets the preview', async () => {

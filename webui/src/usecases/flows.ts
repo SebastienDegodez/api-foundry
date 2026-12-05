@@ -1,5 +1,5 @@
 // Ported from foundry-app/src/main/webui/src/lib/flows.js by scripts/migration/svelte2react.mjs
-import type { Correspondence } from '../ports/FoundryApi';
+import type { Correspondence, TrafficBindings } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Sources screen (zone 2) and the Contract vs traffic screen (zones 4
 // and 5) show of the binding of each flow to its contract and of the primary
@@ -20,15 +20,8 @@ export type ApiSources = {
 export type ContractSources = { apis: ApiSources[] };
 
 // GET /api/traffic/bindings, as far as the Sources screen reads it.
-export type Bindings = {
-  apis: {
-    apiName: string;
-    apiVersion: string;
-    correspondences: Correspondence[];
-    flows: { service: string; rule: string; exchanges: number }[];
-    unlisted?: number;
-  }[];
-};
+type BoundApi = TrafficBindings['apis'][number];
+export type Bindings = { apis: (Pick<BoundApi, 'apiName' | 'apiVersion' | 'correspondences' | 'flows'> & Partial<Pick<BoundApi, 'unlisted'>>)[] };
 
 const SOURCE_NAMES: Record<string, string> = { microcks: 'Microcks', git: 'git' };
 

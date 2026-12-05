@@ -18,7 +18,7 @@ test.describe('standalone Generate', () => {
     await page.goto('/');
     await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' }).click();
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
-    await expect(page.locator('#generate-heading')).toBeVisible();
+      await expect(page.locator('#generate-heading')).toBeVisible();
   };
 
   const choose = async (page: Page, index: string) => {
@@ -33,7 +33,7 @@ test.describe('standalone Generate', () => {
     await expect(page.locator('#generate-heading')).toBeHidden();
     await navigation.getByRole('button', { name: 'Generate' }).click();
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
-    await expect(page.locator('#generate-heading')).toBeVisible();
+      await expect(page.locator('#generate-heading')).toBeVisible();
     await expect(navigation.getByRole('button', { name: 'Generate' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeHidden();
     await navigation.getByRole('button', { name: 'Overview' }).click();
@@ -43,7 +43,7 @@ test.describe('standalone Generate', () => {
   test('is opened by its link, #generate', async ({ page }) => {
     await page.goto('/#generate');
     await expect(page.locator('#generate-heading')).toHaveText('Generate');
-    await expect(page.locator('#generate-heading')).toBeVisible();
+      await expect(page.locator('#generate-heading')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeHidden();
   });
 
@@ -179,7 +179,7 @@ test.describe('standalone Generate', () => {
       await page.goto('/#generate');
       await page.locator('#theme').selectOption(picker);
       await expect(page.locator('#generate-heading')).toHaveText('Generate');
-    await expect(page.locator('#generate-heading')).toBeVisible();
+      await expect(page.locator('#generate-heading')).toBeVisible();
       await page.locator('#microcks-api').selectOption('0');
       await expect(page.locator('#overview')).toHaveText(PAYMENTS);
       await page.locator('#features').setInputFiles({

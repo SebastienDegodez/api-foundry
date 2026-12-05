@@ -19,7 +19,7 @@ src/
   theme/     foundry-theme.css (Paper and Deep Ink tokens, copied from the Svelte front)
 ```
 
-Two screens exist so far, with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Overview until the Review screen is ported. The Overview exists with with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
+Two screens exist so far, with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Overview until the Review screen is ported. The Overview exists with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
 zone 7 (coverage by operation and technique of the proposal named by `?proposal=<id>`, `GET /api/proposals/{id}/coverage`).
 
 ## Commands
@@ -49,7 +49,7 @@ Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set o
 `npm run build && npm run e2e` (Docker required, Chromium from `~/Library/Caches/ms-playwright`; otherwise
 `npx playwright install chromium`).
 
-- `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview reads, with fictitious
+- `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview and Generate read, with fictitious
   examples. Its `/api/messages` example is generated from `foundry-app`'s `messages.properties` (English):
   `node e2e/messages-example.mjs`.
 - `e2e/global-setup.ts` starts one Microcks uber container (`quay.io/microcks/microcks-uber:1.16.0-native`) that
