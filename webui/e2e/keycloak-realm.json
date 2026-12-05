@@ -1,0 +1,29 @@
+{
+  "realm": "acme-payments",
+  "enabled": true,
+  "sslRequired": "none",
+  "users": [
+    {
+      "username": "nadia",
+      "enabled": true,
+      "email": "nadia@acme-payments.example",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Platform",
+      "credentials": [{ "type": "password", "value": "nadia-password", "temporary": false }]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-foundry",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:4174/*"],
+      "webOrigins": ["+"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ]
+}

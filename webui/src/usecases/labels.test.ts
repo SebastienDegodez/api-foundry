@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelOf, refusalText } from './labels';
+import { labelOf, refusalText, techniqueLabel } from './labels';
 
 describe('labelOf', () => {
   it('writes the parameters in place of {0}, {1}', () => {
@@ -26,5 +26,15 @@ describe('refusalText', () => {
     expect(refusalText({}, { message: 'Unknown space acme', reason: 'unknown-space' })).toBe('Unknown space acme');
     expect(refusalText({ 'ui.refusal.': 'x' }, { message: 'Network down' })).toBe('Network down');
     expect(refusalText({}, null)).toBe('');
+  });
+});
+
+describe('techniqueLabel', () => {
+  it('names a technique by its label, never by its code', () => {
+    expect(techniqueLabel({ 'ui.technique.boundary-values': 'Boundary values' }, 'boundary-values')).toBe('Boundary values');
+  });
+
+  it('shows the code of a technique it does not know', () => {
+    expect(techniqueLabel({}, 'mutation')).toBe('mutation');
   });
 });

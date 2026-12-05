@@ -4,7 +4,9 @@ import {
   type Decisions,
   type FoundryApi,
   type Messages,
-  type OpenProposals
+  type OpenProposals,
+  type ProposalCoverage,
+  type TrafficCoverage
 } from '../ports/FoundryApi';
 import { authorization } from './session';
 
@@ -39,6 +41,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     decisions: () => ask<Decisions>('/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
     microcksApis: () => ask<unknown[]>('/api/microcks/apis'),
-    openProposals: () => ask<OpenProposals>('/api/proposals/open')
+    openProposals: () => ask<OpenProposals>('/api/proposals/open'),
+    trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
+    proposalCoverage: proposalId => ask<ProposalCoverage>(`/api/proposals/${encodeURIComponent(proposalId)}/coverage`)
   };
 }

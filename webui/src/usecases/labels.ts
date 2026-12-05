@@ -18,3 +18,9 @@ export function refusalText(labels: Labels, refusal: Refusal | null): string {
   const key = `ui.refusal.${refusal.reason ?? ''}`;
   return refusal.reason && key in labels ? labelOf(labels, key, ...(refusal.parameters ?? [])) : refusal.message;
 }
+
+// A technique as the person reads it, never its code (« Boundary values », not « boundary-values »); an unknown code is
+// shown as it is.
+export function techniqueLabel(labels: Labels, technique: string): string {
+  return labels[`ui.technique.${technique}`] ?? technique;
+}

@@ -1,8 +1,8 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
-import { refusalText } from '../usecases/labels';
+import { refusalText, type Refusal } from '../usecases/labels';
 import { useMessages } from './useMessages';
 
 export type AppProps = {
@@ -21,6 +21,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
     [base, host, session]
   );
   const speech = useMessages(api, language);
+  const [coverageRefusal, setCoverageRefusal] = useState<Refusal | null>(null);
+  // A review link « ?proposal=<id> » opens that proposal: its coverage fills zone 7 of the Overview.
+  const proposalId = useMemo(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined, []);
 
   return (
     <div className="foundry" lang={speech.language}>
@@ -28,8 +31,14 @@ export const App = ({ base, host, language, session }: AppProps) => {
         <h1 className="brand">API Foundry</h1>
       </header>
       <main>
-        <OverviewScreen api={api} labels={speech.labels} language={speech.language} />
-        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, speech.refusal)}</p>
+        <OverviewScreen
+          api={api}
+          labels={speech.labels}
+          language={speech.language}
+          proposalId={proposalId}
+          onRefusal={setCoverageRefusal}
+        />
+        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, coverageRefusal ?? speech.refusal)}</p>
       </main>
     </div>
   );
