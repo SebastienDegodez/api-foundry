@@ -91,7 +91,7 @@ Foundry only reads from Microcks and never registers anything there: Microcks st
 - **Every input is untrusted.** Contracts, team folders, traffic, HAR files and AI answers are bounded and validated before use; what a sender sent is refused with a reason, never answered with a server error.
 - **Team isolation.** Every use case acts for one team space, resolved from the caller's identity; another team's content is indistinguishable from absent content. Repository access is deny by default.
 - **No secrets delivered.** Secrets live in mounted files, never in chart values, repositories, logs or generated artefacts.
-- **Nothing leaves without a person.** Every artefact is a proposal a person reviews, unless the team's explicit rule accepts it, off by default, journaled and cancellable; Foundry never writes to a team's repository on its own.
+- **Nothing leaves without a person.** Every artefact is a proposal a person reviews, unless the team's explicit rule accepts it, off by default, journaled and cancellable; Foundry never writes to a team's repository on its own, except merging a pull request it opened when a second explicit rule of the team allows it, never past the forge's own protections.
 - **AI output is a proposal.** AI is off by default, configured by the instance only, fills only gaps the deterministic rules leave, receives no values, and its answers are checked against the schema and marked for review.
 
 ## Testing strategy

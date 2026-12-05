@@ -35,12 +35,14 @@ import org.junit.jupiter.api.Test;
  * counts prove what Foundry did not send.
  * <p>
  * A team space reaches only the repositories its {@code .foundry/config.yaml}
- * allows (§11 Isolation), deny by default. payments/order-api is allowed to
- * payments-team only: claims-team, which allows claims/claims-api, can neither
- * read a contract there, nor generate from it, nor open a pull request into it;
- * qa-team, which names no repository, reaches none. Each is answered as a file
- * or a repository Foundry does not reach, so the answer never tells whether the
- * repository exists, and nothing reaches GitHub. Needs Docker (Testcontainers).
+ * names and an administrator bound to it ({@code foundry.github.team-bindings},
+ * §11 Isolation), deny by default. claims-team, which allows claims/claims-api,
+ * can neither read a contract in payments/order-api, nor generate from it, nor
+ * open a pull request into it; qa-team, which names no repository, reaches
+ * none; squatter-team, which names payments/order-api with no binding, reaches
+ * it no more. Each is answered as a file or a repository Foundry does not
+ * reach, so the answer never tells whether the repository exists, and nothing
+ * reaches GitHub. Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = GitHubSimulation.class, restrictToAnnotatedClass = true)
@@ -168,6 +170,26 @@ class GitHubRepositoriesApiIT {
       accept(proposalId, "GET /orders", "nominal");
       long callsBefore = GitHubSimulation.settledCalls();
 
+      openPullRequest(proposalId, ORDER_API).then().statusCode(404).body("reason", equalTo("ForgeRepositoryNotFound"))
+            .body("message", equalTo("Foundry n'atteint pas la branche main de payments/order-api"));
+
+      assertEquals(callsBefore, GitHubSimulation.settledCalls(), "GitHub is not asked");
+      given().accept(ContentType.JSON).when().get("/api/proposals/{id}", proposalId).then().statusCode(200)
+            .body("approved", equalTo(false));
+   }
+
+   // §11 Isolation: squatter-team names payments/order-api in its own
+   // .foundry/config.yaml, but no administrator bound it to that repository
+   // (foundry.github.team-bindings): it neither reads it nor writes to it
+   @Test
+   @TestSecurity(user = "sam", roles = "squatter-team")
+   void aRepositoryATeamNamesInItsOwnSettingsWithoutAnAdministratorBindingIsNotReached() {
+      String proposalId = submit(new TeamSpaceId("squatter-team"), EXAMPLES);
+      accept(proposalId, "GET /orders", "nominal");
+      long callsBefore = GitHubSimulation.settledCalls();
+
+      readContract(ORDER_API).then().statusCode(404).body("reason", equalTo("RepositoryContractNotFound"));
+      generate().then().statusCode(404).body("reason", equalTo("RepositoryContractNotFound"));
       openPullRequest(proposalId, ORDER_API).then().statusCode(404).body("reason", equalTo("ForgeRepositoryNotFound"))
             .body("message", equalTo("Foundry n'atteint pas la branche main de payments/order-api"));
 

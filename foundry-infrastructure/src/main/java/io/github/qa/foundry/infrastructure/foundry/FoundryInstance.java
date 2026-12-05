@@ -104,6 +104,14 @@ public final class FoundryInstance {
       return json(send(request(proposal(proposalId, "/checks")).GET(), HttpResponse.BodyHandlers.ofString()));
    }
 
+   /**
+    * Whether the team allows the automatic merge of its pull requests, and where
+    * the one of this proposal stands (E4.3).
+    */
+   public JsonNode automaticMerge(String proposalId) {
+      return json(send(request(proposal(proposalId, "/automatic-merge")).GET(), HttpResponse.BodyHandlers.ofString()));
+   }
+
    /** The pull request description of the proposal. */
    public JsonNode description(String proposalId) {
       return json(send(request(proposal(proposalId, "/pull-request-description")).GET(),

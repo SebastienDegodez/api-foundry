@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.contractcompatibility;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.application.contract.query.OwnedAudits;
@@ -110,10 +111,11 @@ public class ContractCompatibilitySteps {
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final ContractCorrectionWording wording = new CompatibilityWording();
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
-         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, new ScriptedDeliveryChecks());
-   private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources,
+         classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording,
          new ScriptedDeliveryChecks());
+   private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
+         correctContract, classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording,
+         sources, new ScriptedDeliveryChecks());
 
    private String version;
    private String current;

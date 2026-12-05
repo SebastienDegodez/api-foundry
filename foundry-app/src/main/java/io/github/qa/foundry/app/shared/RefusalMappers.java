@@ -22,10 +22,12 @@ import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleInvalid;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
+import io.github.qa.foundry.app.proposal.PreviewDigestMissing;
 import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
 import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.ApiOwnerUnknown;
 import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.stream.Collectors;
@@ -109,6 +111,15 @@ public class RefusalMappers {
    public RestResponse<Refusal> apiOwnedByAnotherTeam(ApiOwnedByAnotherTeam refusal, HttpHeaders headers) {
       return answer(403, Messages.refusal(headers, "ApiOwnedByAnotherTeam", refusal.api().displayName(),
             refusal.owner().teams().stream().map(TeamSpaceId::value).collect(Collectors.joining(", "))));
+   }
+
+   /**
+    * A change to an API whose owner Foundry cannot tell (API ownership rule, fail
+    * closed): named with its API; reading it stays open.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> apiOwnerUnknown(ApiOwnerUnknown refusal, HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "ApiOwnerUnknown", refusal.api().displayName()));
    }
 
    @ServerExceptionMapper
@@ -390,6 +401,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> pullRequestTextMissing(PullRequestTextMissing refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "PullRequestTextMissing"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> previewDigestMissing(PreviewDigestMissing refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "PreviewDigestMissing"));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

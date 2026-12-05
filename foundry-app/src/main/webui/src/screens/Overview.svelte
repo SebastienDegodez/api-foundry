@@ -10,7 +10,7 @@
   import { onMount } from 'svelte';
   import { COVERAGE } from '../lib/contractCoverage.js';
   import { coveragePath } from '../lib/coverage.js';
-  import { automaticallyAccepted, builtBy, deliveries, latestEntries } from '../lib/overview.js';
+  import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries } from '../lib/overview.js';
   import { clockTime } from '../lib/review.js';
   import ContractCoverage from './divergences/ContractCoverage.svelte';
   import Coverage from './overview/Coverage.svelte';
@@ -28,6 +28,9 @@
   // Zone 9: what the team's rule accepted on its own (E4.3), and whether it is on.
   let teamRule = $state(false);
   let autoAccepted = $derived(automaticallyAccepted(journal));
+  // And the pull requests it merged on its own, when the team allows it.
+  let mergeRule = $state(false);
+  let autoMerged = $derived(automaticallyMerged(journal));
   let coverage = $state(null);
   // Coverage belongs to the proposal open in this page; without one, the zones
   // say so, in step with the team-space figures of zones 1 and 5.
@@ -54,6 +57,7 @@
       api.ask('/api/decisions').then(body => {
         journal = body.entries;
         teamRule = body.automaticAcceptance === true;
+        mergeRule = body.automaticMerge === true;
       }).catch(() => { journal = []; }),
       api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; }),
       api.ask(COVERAGE).then(body => { traffic = body; }).catch(() => { traffic = null; })
@@ -147,7 +151,7 @@
         {#if latest.length}
           <ul class="log">
             {#each latest as entry, index (index)}
-              <li><strong>{entry.decision === 'automatically_accepted' ? label('ui.overview.log.teamRule')
+              <li><strong>{byTeamRule(entry) ? label('ui.overview.log.teamRule')
                 : entry.reviewer}</strong> {label(`ui.overview.log.${entry.decision}`, entry.itemName)}
                 <span class="muted">· {entry.operation} · {clockTime(entry.decidedAt, language)}</span></li>
             {/each}
@@ -158,6 +162,9 @@
         <p id="team-rule" class="team-rule"><strong>{label('ui.overview.log.teamRule')}</strong>
           {label('ui.overview.log.teamRuleSummary', autoAccepted)}
           <span class="muted">· {label(teamRule ? 'ui.overview.log.teamRuleOn' : 'ui.overview.log.teamRuleOff')}</span></p>
+        <p id="merge-rule" class="team-rule"><strong>{label('ui.overview.log.teamRule')}</strong>
+          {label('ui.overview.log.mergeRuleSummary', autoMerged)}
+          <span class="muted">· {label(mergeRule ? 'ui.overview.log.mergeRuleOn' : 'ui.overview.log.mergeRuleOff')}</span></p>
       </section>
     </div>
   </div>

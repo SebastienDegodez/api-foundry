@@ -67,6 +67,8 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.ApiOwnerUnknown;
+import io.github.qa.foundry.application.design.query.RetrieveImportedContract;
 import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.RepositoryName;
@@ -203,7 +205,7 @@ public class ApiOwnershipSteps {
       try {
          refused.run();
          refused = null;
-      } catch (ApiOwnedByAnotherTeam refusal) {
+      } catch (ApiOwnedByAnotherTeam | ApiOwnerUnknown refusal) {
          refused = () -> {
             throw refusal;
          };
@@ -310,6 +312,70 @@ public class ApiOwnershipSteps {
             java.util.stream.Stream
                   .concat(first.repositories().stream(), OwnershipSources.repository(repository).stream()).toList(),
             first.labels()));
+   }
+
+   @Given("{word} {word} {word} importée dans Microcks par l'importeur du dépôt « {word} », dont le dernier import a échoué")
+   public void anApiOfAnUnlinkedImporter(String name, String apiName, String version, String repository) {
+      ApiIdentity api = ApiIdentity.of(name + " " + apiName, version);
+      importApi(api, List.of(), List.of());
+      sources.importApi(
+            new ImportedApi(api, List.of(), List.of(), OwnershipSources.repository(repository).stream().toList()));
+   }
+
+   @Given("{word} {word} {word} importée dans Microcks par l'importeur du dépôt « {word} », dont le dernier import a échoué, et nommée par l'importeur arrêté du dépôt « {word} »")
+   public void anApiOfAFailedImporterAndAStoppedOne(String name, String apiName, String version, String failed,
+         String stopped) {
+      ApiIdentity api = ApiIdentity.of(name + " " + apiName, version);
+      importApi(api, List.of(), List.of());
+      sources.importApi(new ImportedApi(api, List.of(), List.of(),
+            java.util.stream.Stream
+                  .concat(OwnershipSources.repository(failed).stream(), OwnershipSources.repository(stopped).stream())
+                  .toList()));
+   }
+
+   @Given("l'importeur du dépôt « {word} », qui peut importer Order API 1.3, a échoué son dernier import")
+   public void anotherImporterOfOrderApiFailed(String repository) {
+      ImportedApi order = sources.importedApis().stream()
+            .filter(imported -> imported.api().equals(api("Order API 1.3"))).findFirst().orElseThrow();
+      sources.importApi(new ImportedApi(order.api(), order.repositories(), order.labels(),
+            OwnershipSources.repository(repository).stream().toList()));
+   }
+
+   @Then("{word} voit ces propriétaires :")
+   public void theTeamSeesTheseOwners(String team, DataTable expected) {
+      TeamSpaceId caller = new TeamSpaceId(team);
+      assertEquals(
+            expected.asMaps().stream()
+                  .map(row -> List.of(row.get("API"), row.get("propriétaire"), row.get("modifiable"))).toList(),
+            listed.stream().map(owned -> List.of(owned.api().displayName(), ownerOrUnknown(owned),
+                  owned.owner().admits(caller) ? "oui" : "non")).toList());
+   }
+
+   @When("{word} envoie en fichier le contrat de {word} {word} {word}")
+   public void aTeamSendsAContractAsAFile(String team, String name, String apiName, String version) {
+      ApiIdentity api = ApiIdentity.of(name + " " + apiName, version);
+      refused = () -> proposeFileExamples
+            .handle(new GenerateExamples(team + "-file", new TeamSpaceId(team), contract(api), List.of()));
+   }
+
+   @Then("la modification est refusée : le propriétaire de {word} {word} {word} est inconnu")
+   public void theChangeIsRefusedForAnUnknownOwner(String name, String apiName, String version) {
+      ApiOwnerUnknown refusal = assertThrows(ApiOwnerUnknown.class, refused::run);
+      assertEquals(ApiIdentity.of(name + " " + apiName, version), refusal.api());
+   }
+
+   @Then("{word} lit le contrat de {word} {word} {word}")
+   public void theTeamReadsTheContract(String team, String name, String apiName, String version) {
+      ApiIdentity api = ApiIdentity.of(name + " " + apiName, version);
+      assertEquals(OwnershipSources.content(api),
+            new RetrieveImportedContractHandler(sources).handle(new RetrieveImportedContract(api)).content());
+   }
+
+   private static String ownerOrUnknown(OwnedApi owned) {
+      if (owned.owner().isUnknown()) {
+         return "inconnu";
+      }
+      return owner(owned);
    }
 
    private void attempt(Runnable change) {

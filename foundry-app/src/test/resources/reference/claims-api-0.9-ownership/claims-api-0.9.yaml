@@ -1,0 +1,32 @@
+openapi: 3.0.3
+info:
+  title: Claims API
+  version: "0.9"
+  description: "Claims API of the API ownership rule, imported from payments/claims-api by an importer whose last import failed: its owner is unknown."
+paths:
+  /claims/{claimId}:
+    get:
+      operationId: getClaim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: CL-1
+      responses:
+        '200':
+          description: The claim
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+              examples:
+                CL-1:
+                  value:
+                    id: CL-1

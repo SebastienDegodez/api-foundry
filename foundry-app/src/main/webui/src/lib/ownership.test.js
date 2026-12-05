@@ -10,7 +10,9 @@ const labels = {
   'ui.ownership.belongsTo': 'belongs to {0}',
   'ui.ownership.belongsToOf': '{0} belongs to the team {1}: only its team changes it',
   'ui.ownership.commonChip': 'common API',
-  'ui.ownership.commonWarning': '{0} is a common API'
+  'ui.ownership.commonWarning': '{0} is a common API',
+  'ui.ownership.unknownChip': 'owner unknown',
+  'ui.ownership.unknownWarning': '{0} has no known owner'
 };
 const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true,
@@ -56,5 +58,18 @@ describe('the ownership of one API', () => {
   it("names the team another team's API belongs to", () => {
     expect(ownership(label, shipping)).toEqual({ kind: 'other', chip: 'belongs to shipping-team',
       title: 'Shipping API 1.0 belongs to the team shipping-team: only its team changes it' });
+  });
+});
+
+describe('an API whose owner is unknown', () => {
+  const orphan = { name: 'Orphan API', version: '1.0', owners: [], common: false, mine: false, changeable: false,
+    labels: [] };
+
+  it('says its owner is unknown and keeps it out of my APIs and the common ones', () => {
+    expect(ownership(label, orphan)).toEqual({ kind: 'unknown', chip: 'owner unknown',
+      title: 'Orphan API 1.0 has no known owner' });
+    expect(filtered([orphan], MINE)).toEqual([]);
+    expect(filtered([orphan], COMMON)).toEqual([]);
+    expect(filtered([orphan], ALL)).toEqual([orphan]);
   });
 });

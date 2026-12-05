@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
  * simulated by Microcks in a container ({@link AzureDevOpsSimulation}, PRD §11
  * Tests). The simulation checks every request; the calls Microcks counts prove
  * what Foundry did not send. A team space reaches only the Azure DevOps
- * repositories its {@code .foundry/config.yaml} allows (§11 Isolation). Needs
- * Docker (Testcontainers).
+ * repositories its {@code .foundry/config.yaml} names and an administrator
+ * bound to it (§11 Isolation). Needs Docker (Testcontainers).
  */
 @QuarkusTest
 @QuarkusTestResource(value = AzureDevOpsSimulation.class, restrictToAnnotatedClass = true)
@@ -146,6 +146,24 @@ class AzureDevOpsRepositoriesApiIT {
       assertEquals(callsBefore, AzureDevOpsSimulation.settledCalls(), "Azure DevOps is not asked");
       given().accept(ContentType.JSON).when().get("/api/proposals/{id}", proposalId).then().statusCode(200)
             .body("approved", equalTo(false));
+   }
+
+   // §11 Isolation: squatter-team names contoso/Payments/order-api in its own
+   // .foundry/config.yaml, but no administrator bound it to that repository
+   // (foundry.azure-devops.team-bindings): it neither reads it nor writes to it
+   @Test
+   @TestSecurity(user = "sam", roles = "squatter-team")
+   void aRepositoryATeamNamesInItsOwnSettingsWithoutAnAdministratorBindingIsNotReached() {
+      String proposalId = submitValid(new TeamSpaceId("squatter-team"));
+      accept(proposalId, "GET /orders", "nominal");
+      long callsBefore = AzureDevOpsSimulation.settledCalls();
+
+      readContract(ORDER_API, "openapi.yaml").then().statusCode(404).body("reason",
+            equalTo("RepositoryContractNotFound"));
+      openPullRequest(proposalId, ORDER_API).then().statusCode(404).body("reason", equalTo("ForgeRepositoryNotFound"))
+            .body("message", equalTo("Foundry n'atteint pas la branche main de contoso/Payments/order-api"));
+
+      assertEquals(callsBefore, AzureDevOpsSimulation.settledCalls(), "Azure DevOps is not asked");
    }
 
    // Each forge is reached by its own gateway: GitHub, without its App, is

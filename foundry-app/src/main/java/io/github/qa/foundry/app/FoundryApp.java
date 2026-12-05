@@ -3,6 +3,7 @@ package io.github.qa.foundry.app;
 import io.github.qa.foundry.infrastructure.microcks.ImporterRepositories;
 import io.github.qa.foundry.application.proposal.command.AcceptAutomaticallyHandler;
 import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptanceHandler;
+import io.github.qa.foundry.application.proposal.command.ProposalLocks;
 import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
 import io.github.qa.foundry.application.proposal.port.TeamAcceptanceRules;
 import io.github.qa.foundry.application.teamcontext.api.AutomaticAcceptanceSetting;
@@ -74,6 +75,7 @@ import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
 import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
+import io.github.qa.foundry.application.proposal.command.MergeAutomaticallyHandler;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
@@ -411,13 +413,15 @@ public class FoundryApp {
    }
 
    /**
-    * The repositories each team space's {@code .foundry/config.yaml} allows (E1.1,
-    * E1.5, §11 Isolation): none unless named.
+    * The repositories a team space reaches (E1.1, E1.5, E5.6, §11 Isolation):
+    * those its {@code .foundry/config.yaml} names and an administrator bound to
+    * it; none otherwise.
     */
    @Produces
    @Singleton
-   RepositoryAccess repositoryAccess(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
-      return new RepositoryAccess(new FileSystemTeamFolder(directory));
+   RepositoryAccess repositoryAccess(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory,
+         TeamBindings bindings) {
+      return new RepositoryAccess(new FileSystemTeamFolder(directory), bindings);
    }
 
    @Produces
@@ -430,8 +434,10 @@ public class FoundryApp {
    @Produces
    @Singleton
    OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
-         PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners) {
-      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners);
+         PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
+         MergeAutomaticallyHandler mergeAutomatically) {
+      return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners,
+            mergeAutomatically::schedule);
    }
 
    @Produces
@@ -474,13 +480,14 @@ public class FoundryApp {
    @Produces
    @Singleton
    CancelAutomaticAcceptanceHandler cancelAutomaticAcceptance(ProposalRepository proposals, UnitOfWork unitOfWork,
-         DecisionJournal journal, DecisionClock clock, RejectionFilter rejectionFilter) {
-      return new CancelAutomaticAcceptanceHandler(proposals, unitOfWork, journal, clock, rejectionFilter);
+         DecisionJournal journal, DecisionClock clock, RejectionFilter rejectionFilter, ProposalLocks locks) {
+      return new CancelAutomaticAcceptanceHandler(proposals, unitOfWork, journal, clock, rejectionFilter, locks);
    }
 
    /**
-    * Whether each team space allows automatic acceptance, and its threshold, as
-    * Team context reads them from its {@code config.yaml} (E4.3): deny by default.
+    * Whether each team space allows automatic acceptance, and its threshold, and
+    * whether it also allows the automatic merge, as Team context reads them from
+    * its {@code config.yaml} (E4.3): deny by default.
     */
    @Produces
    @Singleton
@@ -489,7 +496,8 @@ public class FoundryApp {
       return teamSpace -> {
          AutomaticAcceptanceSetting setting = settings.handle(new RetrieveAutomaticAcceptance(teamSpace));
          return new AcceptanceSetting(setting.allowed(),
-               new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()));
+               new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()),
+               setting.mergeAllowed());
       };
    }
 
@@ -843,8 +851,8 @@ public class FoundryApp {
    @Produces
    @Singleton
    RetrieveTeamFolderHandler retrieveTeamFolder(TeamFolder teamFolder, TeamFolderFiles files,
-         @ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
-      return new RetrieveTeamFolderHandler(teamFolder, files, new FileSystemTeamFolder(directory));
+         @ConfigProperty(name = "foundry.team-spaces.directory") Path directory, RepositoryAccess access) {
+      return new RetrieveTeamFolderHandler(teamFolder, files, new FileSystemTeamFolder(directory), access);
    }
 
    @Produces
@@ -855,8 +863,10 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   OpenTeamFolderPullRequestHandler openTeamFolderPullRequest(RepositoryAccess access, ReviseTeamFolder revise,
-         PullRequestLanguages languages, PullRequestForge forge) {
-      return new OpenTeamFolderPullRequestHandler(access, revise, languages, new MessagesTeamFolderWording(), forge);
+   OpenTeamFolderPullRequestHandler openTeamFolderPullRequest(RepositoryAccess access,
+         IdentifyRepositoryOwnerHandler owners, ReviseTeamFolder revise, PullRequestLanguages languages,
+         PullRequestForge forge) {
+      return new OpenTeamFolderPullRequestHandler(access, owners, revise, languages, new MessagesTeamFolderWording(),
+            forge);
    }
 }

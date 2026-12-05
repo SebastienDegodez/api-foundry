@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiGenerated, automaticAcceptance, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
+import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -49,7 +49,7 @@ describe('the Review screen', () => {
   });
 
   it('counts the accepted, rejected and pending items of the delivery bar', () => {
-    expect(tally(pastry)).toEqual({ accepted: 1, rejected: 1, pending: 1 });
+    expect(tally(pastry)).toEqual({ accepted: 1, rejected: 1, withdrawn: 0, pending: 1 });
   });
 
   it('shows the time of a decision on a 24-hour clock in English as in French', () => {
@@ -135,6 +135,38 @@ describe('the team rule of automatic acceptance (zone 1)', () => {
 
   it('counts an example the team rule accepted as accepted', () => {
     expect(tally([{ decision: 'automatically_accepted' }, { decision: 'accepted' }, { decision: 'pending' }]))
-      .toEqual({ accepted: 2, rejected: 0, pending: 1 });
+      .toEqual({ accepted: 2, rejected: 0, withdrawn: 0, pending: 1 });
+  });
+
+  it('counts a withdrawn example apart, neither accepted nor pending', () => {
+    expect(tally([{ decision: 'withdrawn' }, { decision: 'automatically_accepted' }]))
+      .toEqual({ accepted: 1, rejected: 0, withdrawn: 1, pending: 0 });
+  });
+
+  it('reads the decision of an item past the entries of an automatic merge', () => {
+    const latest = latestDecisions([
+      { operation: 'GET /a', itemName: 'n', decision: 'automatically_merged', reviewer: 'team rule' },
+      { operation: 'GET /a', itemName: 'n', decision: 'automatic_merge_stopped', reviewer: 'team rule' },
+      { operation: 'GET /a', itemName: 'n', decision: 'automatically_accepted', reviewer: 'team rule', reason: '0.95 ≥ 0.90' }
+    ]);
+    expect(latest.get('GET /a n').decision).toBe('automatically_accepted');
+  });
+
+  it('zone 1 reads the automatic merge on only when the team allows it', () => {
+    expect(automaticMerge({ allowed: true, state: 'none' })).toBe('on');
+    expect(automaticMerge({ allowed: false, state: 'merged' })).toBe('off');
+    expect(automaticMerge(null)).toBe('off');
+  });
+
+  it('says where the automatic merge of the pull request stands, nothing before Foundry took it', () => {
+    expect(automaticMergeLine(null)).toBeNull();
+    expect(automaticMergeLine({ state: 'none' })).toBeNull();
+    expect(automaticMergeLine({ state: 'merged', address: 'https://github.com/o/r/pull/42', detail: '9f8e7d6c5b' }))
+      .toEqual({ state: 'merged', key: 'ui.review.autoMerge.merged', parameters: ['https://github.com/o/r/pull/42', '9f8e7d6'] });
+    expect(automaticMergeLine({ state: 'awaiting', address: 'https://github.com/o/r/pull/42', detail: null }))
+      .toEqual({ state: 'awaiting', key: 'ui.review.autoMerge.awaiting', parameters: ['https://github.com/o/r/pull/42', ''] });
+    expect(automaticMergeLine({ state: 'stopped', cause: 'forge-refused', detail: 'Review required' }))
+      .toEqual({ state: 'stopped', key: 'ui.review.autoMerge.stopped',
+        parameters: ['ui.review.autoMerge.cause.forge-refused', 'Review required'] });
   });
 });

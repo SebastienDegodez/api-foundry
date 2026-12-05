@@ -146,7 +146,7 @@
                 title={owned.title}>{owned.chip}</span>
             {/if}
             <button type="button" class="primary" disabled={opening !== null || !candidate.changeable}
-              title={owned.kind === 'other' ? owned.title : ''}
+              title={owned.kind === 'other' || owned.kind === 'unknown' ? owned.title : ''}
               aria-label={label('ui.sources.openCandidatesOf', `${candidate.apiName} ${candidate.apiVersion}`)}
               onclick={() => open(candidate)}>{label('ui.sources.openCandidates')}</button>
           </li>

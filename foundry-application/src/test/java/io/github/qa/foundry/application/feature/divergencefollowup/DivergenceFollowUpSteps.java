@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.divergencefollowup;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -186,11 +187,11 @@ public class DivergenceFollowUpSteps {
                sources),
          sources);
    private final PreviewContractUpdateHandler preview = new PreviewContractUpdateHandler(update,
-         new ClassifyCompatibilityHandler(sources), new RepositoryAccess(sources), teamSpace -> Language.ENGLISH,
-         new PlainWording(), new ScriptedDeliveryChecks());
+         new ClassifyCompatibilityHandler(sources), AdminBindings.declaredAndBound(sources),
+         teamSpace -> Language.ENGLISH, new PlainWording(), new ScriptedDeliveryChecks());
    private final OpenContractUpdatePullRequestHandler openPullRequest = new OpenContractUpdatePullRequestHandler(update,
-         new ClassifyCompatibilityHandler(sources), new RepositoryAccess(sources), teamSpace -> Language.ENGLISH,
-         new PlainWording(), sources, new ScriptedDeliveryChecks());
+         new ClassifyCompatibilityHandler(sources), AdminBindings.declaredAndBound(sources),
+         teamSpace -> Language.ENGLISH, new PlainWording(), sources, new ScriptedDeliveryChecks());
 
    private DivergenceFollowUps listed;
    private FollowUpView decided;

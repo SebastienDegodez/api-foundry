@@ -48,14 +48,13 @@ public final class SharedMicrocks {
     */
    private static final String UPLOAD_LIMIT = "50MB";
    /**
-    * The schedule of Microcks' importer refresh, switched off ({@code -}, Spring's
-    * disabled cron): by default every two hours on the hour Microcks runs the
-    * active importers the tests declare ({@code MicrocksImporters}), fetches their
-    * URLs and rewrites the jobs Foundry reads the owner of each API from, so that
-    * a test running at that moment saw every API common.
+    * Microcks' scheduled re-import of its active importers, off: every even hour
+    * it fetches each importer's URL again, and a fetch that fails (the tests have
+    * no network) empties the job's {@code serviceRefs}, so the APIs the tests gave
+    * an owner through their importer turned common at 00:00, 02:00... UTC.
+    * {@code -} is Spring's disabled cron.
     */
-   static final String IMPORTER_REFRESH = "SERVICES_UPDATE_INTERVAL";
-   static final String NEVER = "-";
+   private static final String NO_SCHEDULED_IMPORT = "-";
 
    private final String endpoint;
    private final String containerId;
@@ -77,13 +76,14 @@ public final class SharedMicrocks {
    /** A Microcks on the JVM image, its heap capped. */
    public static MicrocksContainer jvm() {
       return new MicrocksContainer(JVM_IMAGE).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS).withLogConsumer(AOT_LINES)
-            .withEnv(IMPORTER_REFRESH, NEVER).withEnv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UPLOAD_LIMIT)
+            .withEnv("SERVICES_UPDATE_INTERVAL", NO_SCHEDULED_IMPORT)
+            .withEnv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UPLOAD_LIMIT)
             .withEnv("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UPLOAD_LIMIT);
    }
 
    /** A Microcks on the native image, its memory capped. */
    public static MicrocksContainer nativeImage() {
-      return new MicrocksContainer(NATIVE_IMAGE).withEnv(IMPORTER_REFRESH, NEVER)
+      return new MicrocksContainer(NATIVE_IMAGE).withEnv("SERVICES_UPDATE_INTERVAL", NO_SCHEDULED_IMPORT)
             .withCreateContainerCmdModifier(command -> command.getHostConfig().withMemory(NATIVE_MEMORY));
    }
 

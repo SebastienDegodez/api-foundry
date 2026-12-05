@@ -32,6 +32,11 @@ record AzureDevOpsRepository(String organization, String project, String name) {
       return organization + "/" + project + "/" + name;
    }
 
+   /** {@code /{organization}/{project}/_apis/policy/evaluations}. */
+   String policyEvaluations() {
+      return "/" + organization + "/" + project + "/_apis/policy/evaluations";
+   }
+
    /** {@code /{organization}/_apis/security/permissionevaluationbatch}. */
    String permissionEvaluation() {
       return "/" + organization + "/_apis/security/permissionevaluationbatch";
