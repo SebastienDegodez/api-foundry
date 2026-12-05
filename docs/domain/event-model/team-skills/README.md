@@ -42,7 +42,7 @@ Rules:
 - **A skill is refused, naming its file** (AC-03), with the first defect found: `SkillFileNotReadable`, `SkillNameMissing`, `SkillNameInvalid`, `SkillNameNotItsFile`, `SkillDescriptionMissing`, `SkillDescriptionTooLong`, `SkillInstructionsMissing`, `SkillInstructionsTooLong`, `SkillHoldsControlCharacter` (a control character other than a line feed or a tab, which would stop the engine's command line), `SkillHoldsSecret` (a line of its description or of its instructions giving a value on that line to a credential name, `apiKey: sk-…`, `**API key**: sk-…`, `export GITHUB_TOKEN=ghp_…`, a table row `| token | abc |`, as `CredentialName` of the shared kernel reads it: no secret is ever sent to a provider nor shown. Only the name of at most three words before the line's first `:` or `=`, within its first 128 characters, is read, in linear time; a rule such as `Password policy: 12 characters` is refused too, and is written without the colon), `SkillNameTaken` (a company skill keeps its name: a team cannot replace it), `SkillsBeyondBound` (beyond 20 skills, or 12,000 characters of names, descriptions and instructions all together: whatever is kept fits in the prompt, so every skill cited or journaled was sent). The others are kept: a refusal never stops a generation.
 - Never a refusal of the query: a missing folder reads as no skill.
 
-Observed: `TeamSkills.Skills` (`axa-contract-numbers`, company; `payments-iban-rules`, team, commit `a41f9c2…`), `TeamSkills.Refused` (`.foundry/skills/broken-skill/SKILL.md`, `SkillDescriptionMissing`).
+Observed: `TeamSkills.Skills` (`acme-contract-numbers`, company; `payments-iban-rules`, team, commit `a41f9c2…`), `TeamSkills.Refused` (`.foundry/skills/broken-skill/SKILL.md`, `SkillDescriptionMissing`).
 
 ## Apply the skills when the AI fills a gap
 
@@ -64,7 +64,7 @@ Rules:
 - **Journal.** `AiCalled.Skill` is `gap-filling` when no skill was sent, otherwise the skills sent, `<name>@<commit>` separated by `, `, at most 512 characters then `… and <n> more` (§11 Audit). A skill's instructions are never journaled.
 - **Versioned.** Skills are read again at each generation: after a pull request changed a skill and the checkout moved, the next generation sends the new text and cites the new commit (AC-02).
 
-Observed: `ProposalReview.Items[].Values` (`contractNumber` = `CT-2026-000123`, origin `ai copilot-cli gpt-4.1 skill axa-contract-numbers`; `iban`, origin `… skill payments-iban-rules@a41f9c2`), `AiCalled.Skill`, the `AiQuestion` the engine received (skills sent, `broken-skill` absent).
+Observed: `ProposalReview.Items[].Values` (`contractNumber` = `CT-2026-000123`, origin `ai copilot-cli gpt-4.1 skill acme-contract-numbers`; `iban`, origin `… skill payments-iban-rules@a41f9c2`), `AiCalled.Skill`, the `AiQuestion` the engine received (skills sent, `broken-skill` absent).
 
 ## Show the skills and agents of the team space
 

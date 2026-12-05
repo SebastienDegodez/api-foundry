@@ -57,11 +57,11 @@ class FileSystemTeamSkillsTest {
    void theCompanySkillsThenTheTeamsAreReadAndTheMalformedOneIsRefusedNamingItsFile() {
       TeamSkills skills = TeamSkills.loaded(files.skillsOf(PAYMENTS));
 
-      assertEquals(List.of("axa-contract-numbers", "payments-iban-rules", "reviewer"),
+      assertEquals(List.of("acme-contract-numbers", "payments-iban-rules", "reviewer"),
             skills.skills().stream().map(skill -> skill.name().value()).toList());
       TeamSkill company = skills.skills().getFirst();
       assertEquals(SkillScope.COMPANY, company.place().scope());
-      assertEquals(".foundry/skills/axa-contract-numbers/SKILL.md", company.place().file());
+      assertEquals(".foundry/skills/acme-contract-numbers/SKILL.md", company.place().file());
       assertEquals("Contract numbers in the house format", company.description());
       assertEquals("# Contract numbers\n\nEvery `contractNumber` is `CT-`, the year, `-`, then six digits: "
             + "`CT-2026-000123`.", company.instructions());
@@ -80,7 +80,7 @@ class FileSystemTeamSkillsTest {
 
    @Test
    void aTeamSpaceNeverReadsTheSkillsOfAnotherTeamSpace() {
-      assertEquals(List.of("axa-contract-numbers", "claims-only"),
+      assertEquals(List.of("acme-contract-numbers", "claims-only"),
             TeamSkills.loaded(files.skillsOf(new TeamSpaceId("claims-team"))).skills().stream()
                   .map(skill -> skill.name().value()).toList());
       assertTrue(
@@ -89,7 +89,7 @@ class FileSystemTeamSkillsTest {
 
    @Test
    void aTeamSpaceWithoutFolderReadsTheCompanySkillsAlone() {
-      assertEquals(List.of(".foundry/skills/axa-contract-numbers/SKILL.md"), files(new TeamSpaceId("new-team")));
+      assertEquals(List.of(".foundry/skills/acme-contract-numbers/SKILL.md"), files(new TeamSpaceId("new-team")));
       assertEquals(List.of(), new FileSystemTeamSkills(directory.resolve("nowhere")).skillsOf(PAYMENTS));
    }
 
@@ -99,7 +99,7 @@ class FileSystemTeamSkillsTest {
       write(directory.resolve("payments-team/.git/refs/heads/main"), COMMIT + "\n");
 
       assertEquals(Optional.of(COMMIT), version("payments-iban-rules").commit());
-      assertEquals(SkillVersion.none(), version("axa-contract-numbers"));
+      assertEquals(SkillVersion.none(), version("acme-contract-numbers"));
    }
 
    @Test
@@ -109,7 +109,7 @@ class FileSystemTeamSkillsTest {
             + " refs/heads/other\n" + COMMIT + " refs/heads/main\n");
       checkout(directory.resolve("payments-team"), OTHER_COMMIT + "\n");
 
-      assertEquals(Optional.of(COMMIT), version("axa-contract-numbers").commit());
+      assertEquals(Optional.of(COMMIT), version("acme-contract-numbers").commit());
       assertEquals(Optional.of(OTHER_COMMIT), version("payments-iban-rules").commit());
    }
 
@@ -132,7 +132,7 @@ class FileSystemTeamSkillsTest {
       Files.createSymbolicLink(directory.resolve(".git/HEAD"), outside);
 
       assertEquals(SkillVersion.none(), version("payments-iban-rules"));
-      assertEquals(SkillVersion.none(), version("axa-contract-numbers"));
+      assertEquals(SkillVersion.none(), version("acme-contract-numbers"));
    }
 
    @Test
@@ -169,7 +169,7 @@ class FileSystemTeamSkillsTest {
       Path team = Files.createDirectories(directory.resolve("linked-team/.foundry"));
       Files.createSymbolicLink(team.resolve("skills"), directory.resolve("claims-team/.foundry/skills"));
 
-      assertEquals(List.of(".foundry/skills/axa-contract-numbers/SKILL.md"), files(new TeamSpaceId("linked-team")));
+      assertEquals(List.of(".foundry/skills/acme-contract-numbers/SKILL.md"), files(new TeamSpaceId("linked-team")));
    }
 
    @Test
@@ -234,7 +234,7 @@ class FileSystemTeamSkillsTest {
                "---\nname: bulk-%02d\ndescription: Bulk\n---\nDo it".formatted(index));
       }
 
-      List<String> team = files(PAYMENTS).stream().filter(file -> !file.contains("axa")).toList();
+      List<String> team = files(PAYMENTS).stream().filter(file -> !file.contains("acme")).toList();
 
       // README.md and assets/ come first in name order and are no skill.
       assertEquals(FileSystemTeamSkills.MOST_ENTRIES - 2, team.size(), team.toString());

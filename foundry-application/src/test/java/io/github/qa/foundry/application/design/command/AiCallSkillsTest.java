@@ -27,8 +27,8 @@ class AiCallSkillsTest {
 
    @Test
    void theSkillsSentAreNamedWithTheirCommit() {
-      assertEquals("axa-contract-numbers, payments-iban-rules@a41f9c2",
-            AiCallSkills.of(TeamSkills.loaded(List.of(skill(SkillScope.COMPANY, "axa-contract-numbers", ""),
+      assertEquals("acme-contract-numbers, payments-iban-rules@a41f9c2",
+            AiCallSkills.of(TeamSkills.loaded(List.of(skill(SkillScope.COMPANY, "acme-contract-numbers", ""),
                   skill(SkillScope.TEAM, "payments-iban-rules", COMMIT)))));
    }
 
