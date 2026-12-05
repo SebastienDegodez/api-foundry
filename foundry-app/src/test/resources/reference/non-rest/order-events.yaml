@@ -2,7 +2,7 @@ asyncapi: 2.6.0
 info:
   title: Order events
   version: "1.0"
-  description: Reference contract of Microcks Foundry for story #23, an AsyncAPI contract the loading refuses.
+  description: Reference contract of API Foundry for story #23, an AsyncAPI contract the loading refuses.
 channels:
   order/created:
     subscribe:

@@ -3,7 +3,7 @@ info:
   title: Order API
   version: "1.3"
   description: >-
-    Reference contract of Microcks Foundry, written for story #42: creating an order requires the customer with its
+    Reference contract of API Foundry, written for story #42: creating an order requires the customer with its
     id and email and bounds its total; the created order answers a status among PENDING and PAID and the headers Location
     and X-Order-Version. Reading an order is never called by the reference traffic.
 paths:
