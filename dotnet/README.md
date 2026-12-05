@@ -7,7 +7,7 @@ It keeps the same layers as the Java code: `Foundry.Domain` (no package), `Found
 | Goal | Command (from the repository root) |
 | --- | --- |
 | Build | `dotnet build dotnet/Foundry.slnx -c Release` |
-| Test | `dotnet test --solution dotnet/Foundry.slnx -c Release` |
+| Test | `dotnet test --solution dotnet/Foundry.slnx -c Release` (global.json at the root selects the test platform) |
 | Native AOT gate | `bash scripts/migration/aot-check.sh` |
 
 Production projects are `IsAotCompatible` and every warning is an error, so a dependency that is not

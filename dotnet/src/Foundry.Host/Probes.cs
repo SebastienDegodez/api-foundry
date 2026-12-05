@@ -11,11 +11,12 @@ internal static class Probes
 {
     private const string Live = "live";
     private const string Ready = "ready";
+    private const string Started = "started";
 
     public static IServiceCollection AddFoundryProbes(this IServiceCollection services)
     {
         services.AddHealthChecks()
-            .AddCheck("alive", () => HealthCheckResult.Healthy(), [Live, Ready]);
+            .AddCheck("alive", () => HealthCheckResult.Healthy(), [Live, Ready, Started]);
         return services;
     }
 
@@ -24,6 +25,7 @@ internal static class Probes
         app.MapHealthChecks("/q/health", Options(_ => true));
         app.MapHealthChecks("/q/health/live", Options(check => check.Tags.Contains(Live)));
         app.MapHealthChecks("/q/health/ready", Options(check => check.Tags.Contains(Ready)));
+        app.MapHealthChecks("/q/health/started", Options(check => check.Tags.Contains(Started)));
         return app;
     }
 

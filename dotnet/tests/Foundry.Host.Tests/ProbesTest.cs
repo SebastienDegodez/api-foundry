@@ -9,6 +9,7 @@ public sealed class ProbesTest(WebApplicationFactory<Program> factory) : IClassF
     [InlineData("/q/health")]
     [InlineData("/q/health/live")]
     [InlineData("/q/health/ready")]
+    [InlineData("/q/health/started")]
     public async Task Answers_up_on_every_probe_path(string path)
     {
         using var client = factory.CreateClient();
