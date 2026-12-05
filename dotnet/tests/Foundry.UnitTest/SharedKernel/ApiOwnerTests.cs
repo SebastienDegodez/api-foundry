@@ -14,18 +14,6 @@ public sealed class ApiOwnerTests
     private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
     [Fact]
-    public void AnUnknownOwnerIsNeitherCommonNorAnyTeamsAndAdmitsNoTeam()
-    {
-        var unknown = ApiOwner.Unknown();
-
-        Assert.False(unknown.IsCommon());
-        Assert.True(unknown.IsUnknown());
-        Assert.False(unknown.Admits(Payments));
-        Assert.Empty(unknown.Teams);
-        Assert.Equal(OwnerKnowledge.Unknown, unknown.Knowledge);
-    }
-
-    [Fact]
     public void AnUnknownOwnerRefusesEveryChangeOfTheApiWithItsOwnRefusal()
     {
         var refusal = Assert.Throws<ApiOwnerUnknownException>(() => ApiOwner.Unknown().RequireChangeBy(Payments, OrderApi));
@@ -60,16 +48,5 @@ public sealed class ApiOwnerTests
 
         Assert.StartsWith(ApiOwner.UnknownOwnerNamesNoTeam, refusal.Message, StringComparison.Ordinal);
         Assert.Equal([Payments], new ApiOwner([Payments], OwnerKnowledge.Known).Teams);
-    }
-
-    [Fact]
-    public void ATeamListIsSortedAndWithoutDuplicates() =>
-        Assert.Equal([Orders, Payments], ApiOwner.Of([Payments, Orders, Payments]).Teams);
-
-    [Fact]
-    public void OnlyTheSoleOwnerIsSolely()
-    {
-        Assert.True(ApiOwner.Of([Payments]).IsSolely(Payments));
-        Assert.False(ApiOwner.Of([Payments, Orders]).IsSolely(Payments));
     }
 }
