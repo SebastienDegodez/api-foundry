@@ -11,6 +11,7 @@
   import { BINDINGS } from '../lib/flows.js';
   import { checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, unmatchedFlows, unreadRows }
     from '../lib/trafficContract.js';
+  import { contractSummary } from '../lib/contractSummary.js';
 
   let { api, label, labels, settings, onGenerated, onRefusal, onClear } = $props();
 
@@ -32,7 +33,8 @@
   let shownApis = $derived(filtered(microcksApis, filter));
   let chosenOwnership = $derived(chosenApi ? ownership(label, chosenApi) : null);
   let changeable = $derived(!chosenApi || chosenApi.changeable);
-  let overview = $state('');
+  let described = $state(null);
+  let overview = $derived(contractSummary(label, described));
   let ready = $state(false);
   let techniques = $state(TECHNIQUES.map(technique => ({ ...technique })));
   let kind = $state('contract-examples');
@@ -53,13 +55,13 @@
   ].join(' \\\n'));
 
   function describe(contract) {
-    overview = label('ui.overview', contract.apiName, contract.apiVersion, contract.operations.length);
+    described = contract;
     ready = true;
     onClear();
   }
 
   function refuse(error) {
-    overview = '';
+    described = null;
     onRefusal(error.message);
   }
 
@@ -69,7 +71,7 @@
     chosenIndex = '';
     contractFile = contractInput.files[0] ?? null;
     if (!contractFile) {
-      overview = '';
+      described = null;
       return;
     }
     const form = new FormData();
@@ -97,7 +99,7 @@
     chosenApi = shownApis[Number(chosenIndex)] ?? null;
     if (chosenIndex === '' || !chosenApi) {
       chosenApi = null;
-      overview = '';
+      described = null;
       return;
     }
     contractInput.value = '';
