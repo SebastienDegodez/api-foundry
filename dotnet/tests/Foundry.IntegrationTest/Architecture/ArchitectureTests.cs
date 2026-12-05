@@ -78,6 +78,20 @@ public sealed class ArchitectureTests
     [Fact]
     public void Domain_names_use_no_abbreviation() => Assert.Empty(Rules.UsesNoAbbreviation(Layer.Domain));
 
+    // ----- Layout and names: where the files and the ports are -----
+
+    [Fact]
+    public void Domain_exceptions_are_in_the_Exceptions_folder_of_their_context() =>
+        Assert.Empty(Rules.DomainExceptionsOutsideExceptionsFolder(SourceDirectory("Foundry.Domain")));
+
+    [Fact]
+    public void Application_use_cases_are_in_a_folder_named_after_them() =>
+        Assert.Empty(Rules.UseCasesOutsideTheirFolder(SourceDirectory("Foundry.Application")));
+
+    [Fact]
+    public void Application_interfaces_that_adapters_use_to_reach_the_outside_end_with_Gateway() =>
+        Assert.Empty(Rules.OutsidePortsWithoutGatewaySuffix(Layer.Infrastructure, Layer.Application.Namespace));
+
     // ----- The rules prove something only if the layers hold types -----
 
     [Theory]
@@ -93,6 +107,8 @@ public sealed class ArchitectureTests
         { "Api", Layer.Api },
         { "Cli", Layer.Cli },
     };
+
+    private static string SourceDirectory(string project) => Path.GetDirectoryName(ProjectFile(project))!;
 
     private static string ProjectFile(string project)
     {

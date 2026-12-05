@@ -4,6 +4,10 @@ namespace Foundry.Domain.Proposal;
 /// What a proposal tells about itself to whoever reads it (a read model, a test): the proposal answers through these
 /// calls instead of exposing its state. Every call is optional to listen to.
 /// </summary>
+/// <remarks>
+/// Kept in Domain on purpose: the proposal tells about itself to the description it receives as a parameter, and Domain cannot reference Application, so a port declared there could not be named
+/// by an aggregate method.
+/// </remarks>
 public interface IProposalDescription
 {
     void IdentifiedBy(ProposalId id)

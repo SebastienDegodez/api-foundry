@@ -81,6 +81,56 @@ internal static class Rules
         return [.. references.Except(allowed).Concat(allowed.Except(references).Select(missing => "missing " + missing))];
     }
 
+    /// <summary>
+    /// Outside systems an adapter reaches: HTTP, the file system, gRPC, YAML files. An application interface that such an
+    /// adapter implements is a gateway to the outside.
+    /// </summary>
+    public static readonly string[] Outside = ["System.Net.Http", "System.IO", "Grpc"];
+
+    /// <summary>
+    /// The application interfaces implemented by an adapter of <paramref name="adapters"/> that reaches the outside
+    /// (<see cref="Outside"/>) and whose name does not end with <c>Gateway</c>.
+    /// </summary>
+    public static string[] OutsidePortsWithoutGatewaySuffix(Layer adapters, string applicationNamespace) =>
+    [
+        .. adapters.BusinessTypes().And().AreClasses().And().HaveDependencyOnAny(Outside).GetTypes()
+            .SelectMany(adapter => adapter.GetInterfaces())
+            .Where(port => port.Namespace is not null
+                && port.Namespace.StartsWith(applicationNamespace, StringComparison.Ordinal)
+                && !port.Name.EndsWith("Gateway", StringComparison.Ordinal))
+            .Select(port => port.FullName!)
+            .Distinct()
+            .Order(StringComparer.Ordinal),
+    ];
+
+    /// <summary>
+    /// The source files of the domain whose name ends with <c>Exception</c> and that are not in the <c>Exceptions</c>
+    /// folder of their context (<c>&lt;Context&gt;/Exceptions/X.cs</c>); the paths are relative to <paramref name="domainRoot"/>.
+    /// </summary>
+    public static string[] DomainExceptionsOutsideExceptionsFolder(string domainRoot) =>
+    [
+        .. SourceFiles(domainRoot, "*Exception.cs").Where(file => file.Split('/') is not [_, "Exceptions", _]),
+    ];
+
+    /// <summary>
+    /// The source files of the application whose name ends with <c>UseCase</c> and that are not in a folder named after
+    /// the use case (<c>&lt;Feature&gt;/&lt;UseCase&gt;/&lt;UseCase&gt;UseCase.cs</c>); the paths are relative to <paramref name="applicationRoot"/>.
+    /// </summary>
+    public static string[] UseCasesOutsideTheirFolder(string applicationRoot) =>
+    [
+        .. SourceFiles(applicationRoot, "*UseCase.cs").Where(file =>
+        {
+            var parts = file.Split('/');
+            return parts.Length < 3 || parts[^2] + "UseCase.cs" != parts[^1];
+        }),
+    ];
+
+    private static IEnumerable<string> SourceFiles(string root, string pattern) =>
+        Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+            .Where(file => !file.StartsWith("obj/", StringComparison.Ordinal) && !file.StartsWith("bin/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal);
+
     public static string Violations(string rule, string[] names) => $"{rule}. Violations: {string.Join(", ", names)}";
 
     private static string[] Names(NetArchTest.Rules.TestResult result) => [.. result.FailingTypeNames ?? []];

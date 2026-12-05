@@ -146,6 +146,48 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
     }
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
+{
+    /// <summary>Counter-example: a port an adapter implements by reading a file, named without <c>Gateway</c>.</summary>
+    public interface IFileReading
+    {
+        string Read();
+    }
+
+    /// <summary>A port an adapter implements by reading a file, named with <c>Gateway</c>.</summary>
+    public interface IFileReadingGateway
+    {
+        string Read();
+    }
+
+    /// <summary>A port an adapter implements in process.</summary>
+    public interface IInProcessPort
+    {
+        string Read();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
+{
+    /// <summary>Counter-example: reads a file for a port that does not end with <c>Gateway</c>.</summary>
+    internal sealed class FileReadingAdapter : Application.IFileReading
+    {
+        public string Read() => File.ReadAllText("a");
+    }
+
+    /// <summary>Reads a file for a port that ends with <c>Gateway</c>.</summary>
+    internal sealed class FileReadingGatewayAdapter : Application.IFileReadingGateway
+    {
+        public string Read() => File.ReadAllText("a");
+    }
+
+    /// <summary>Touches no outside system.</summary>
+    internal sealed class InProcessAdapter : Application.IInProcessPort
+    {
+        public string Read() => "a";
+    }
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.EntryPoint
 {
     internal sealed class AnEntryPointType;
