@@ -4,6 +4,7 @@ import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.application.proposal.query.AutomaticMergeReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveAutomaticMerge;
 import io.github.qa.foundry.application.proposal.query.RetrieveAutomaticMergeHandler;
+import io.github.qa.foundry.domain.proposal.MergeState;
 import io.github.qa.foundry.domain.proposal.MergeStatus;
 import io.github.qa.foundry.domain.proposal.MergeStopCause;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -39,16 +40,21 @@ public class AutomaticMergeResource {
    /**
     * As JSON: {@code allowed}; {@code state} {@code none}, {@code awaiting},
     * {@code merged} or {@code stopped}; the pull request's address; the cause of a
-    * stop ({@code forge-refused}); the merge commit or the forge's words.
+    * stop ({@code forge-refused}); the merge commit or the forge's words. A merge
+    * the rule asked the forge for, not confirmed yet, still awaits it.
     */
    public record AutomaticMergeView(boolean allowed, String state, String address, String cause, String detail) {
       static AutomaticMergeView of(AutomaticMergeReview review) {
-         return new AutomaticMergeView(review.allowed(),
-               review.status().map(status -> status.state().name().toLowerCase(Locale.ROOT)).orElse("none"),
+         return new AutomaticMergeView(review.allowed(), review.status().map(AutomaticMergeView::shown).orElse("none"),
                review.pullRequest().map(pullRequest -> pullRequest.address().toString()).orElse(null),
                review.status().flatMap(status -> status.outcome().cause()).map(MergeStopCause::code).orElse(null),
                review.status().map(MergeStatus::outcome).map(outcome -> outcome.words())
                      .filter(words -> !words.isBlank()).orElse(null));
+      }
+
+      private static String shown(MergeStatus status) {
+         MergeState state = status.state() == MergeState.MERGING ? MergeState.AWAITING : status.state();
+         return state.name().toLowerCase(Locale.ROOT);
       }
    }
 }

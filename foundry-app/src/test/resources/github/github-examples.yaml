@@ -34,7 +34,8 @@
 # foundry/order-api-1.3-7f3a9c2e is deleted; #51 (blocked), #52 (dirty), #53 (clean, but GitHub refuses the merge,
 # 405: a review is required), #54 (clean, but its head moved, 409), all at head 8d2f3b6; #55 (clean, but at head
 # c3d4e5f, a commit pushed after Foundry's: the pull request opened from the branch ending in pushed01), #56 (closed
-# without a merge) and #57 (merged into 9f8e7d6 at head 8d2f3b6). Anything else on these operations is refused. The
+# without a merge), #57 (merged into 9f8e7d6 at head 8d2f3b6) and #58 (clean at head 8d2f3b6, retargeted on
+# release/1.x). Anything else on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -1289,6 +1290,26 @@ operations:
             sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: main
+    pull-58-retargeted:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 58
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 58
+          state: open
+          draft: false
+          mergeable_state: clean
+          html_url: https://github.com/payments/order-api/pull/58
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+          base:
+            ref: release/1.x
     unexpected-pull-request-read:
       request:
         parameters:

@@ -410,6 +410,16 @@ class AzureDevOpsConnectorIT {
    }
 
    @Test
+   void tellsAPullRequestWhoseTargetIsNoLongerTheBranchFoundryOpenedItOnRetargeted() {
+      PullRequestMerges merges = merges();
+
+      assertEquals(new ForgePullRequestStatus("26", PUSHED, MergeReadiness.RETARGETED, "release/1.x"),
+            merges.statusOf(pinned(MAIN, "26", PUSHED)));
+      assertEquals(new ForgePullRequestStatus("42", PUSHED, MergeReadiness.RETARGETED, "main"),
+            merges.statusOf(pinned(RepositoryBranch.of(Forge.AZURE_DEVOPS, ORDER_API, "release/1.x"), "42", PUSHED)));
+   }
+
+   @Test
    void readsTheCommitPushedOnTheBranchAfterFoundrysAsItsHead() {
       assertEquals("c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", merges().statusOf(pinned(MAIN, "22", PUSHED)).head());
    }

@@ -164,6 +164,7 @@ Feature: Fusionner automatiquement la pull request au-dessus du seuil
       | Conflits sur la forge        | la PR en conflit : « merge conflict »                               | forge-conflict · merge conflict                |
       | Une revue requise manque     | la PR prête, de tête « a1b2c3d », puis refusera : « Review required » | forge-refused · Review required                |
       | La PR fermée par une personne | la PR fermée : « closed »                                          | pull-request-closed · closed                   |
+      | La PR reciblée par une personne | la PR reciblée sur « release/1.x », de tête « a1b2c3d »          | base-changed · release/1.x                     |
 
   @AC-02 @edge-case
   Scenario: S8_La règle retirée avant la relance arrête la fusion sans solliciter la forge
@@ -342,11 +343,77 @@ Feature: Fusionner automatiquement la pull request au-dessus du seuil
           - payments/order-api
       """
     And « payments-team » génère « Order created » avec 4 valeurs « contract »
-    And la forge dira la PR déjà fusionnée dans « 9f8e7d6 », de tête « a1b2c3d »
+    And la forge dira la PR prête, de tête « a1b2c3d »
+    And le journal de fusion manquera sa 1re écriture
     When Karim ouvre la PR sur « payments/order-api »
+    Then la forge a fusionné la PR en attendant la tête « a1b2c3d »
+    And la fusion automatique est « merging »
+    When Foundry relance les fusions en attente
     Then la fusion automatique est « merged »
     And le journal de fusion de « payments-team » garde « Order created » « automatically_merged » par « team rule » à 11:02 pour « https://github.com/payments/order-api/pull/42 · 9f8e7d6 »
     When Foundry reçoit de nouveau la PR ouverte
     Then la fusion automatique est « merged »
-    And la forge a été interrogée 1 fois
-    And la forge n'a fusionné aucune PR
+    And la forge a été interrogée 2 fois
+    And la forge a fusionné 1 PR
+
+  @AC-01 @edge-case
+  Scenario: S17_Une PR fusionnée à la main n'est jamais journalisée comme la fusion de la règle
+    Given « payments-team » écrit dans son config.yaml :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoMerge: true
+      repositories:
+        github:
+          - payments/order-api
+      """
+    And « payments-team » génère « Order created » avec 4 valeurs « contract »
+    And la forge dira la PR déjà fusionnée dans « 9f8e7d6 », de tête « a1b2c3d »
+    When Karim ouvre la PR sur « payments/order-api »
+    Then la forge n'a fusionné aucune PR
+    And la fusion automatique est « stopped »
+    And le journal de fusion de « payments-team » garde « Order created » « automatic_merge_stopped » par « team rule » à 11:02 pour « merged-by-person · 9f8e7d6 »
+
+  @AC-01 @edge-case
+  Scenario: S18_Un journal manqué à moitié se complète sans rien journaliser deux fois
+    Given « payments-team » écrit dans son config.yaml :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoMerge: true
+      repositories:
+        github:
+          - payments/order-api
+      """
+    And « payments-team » génère « Order created » avec 4 valeurs « contract »
+    And la génération propose aussi « Order cancelled » avec 4 valeurs « contract »
+    And la forge dira la PR prête, de tête « a1b2c3d »
+    And le journal de fusion manquera sa 2e écriture
+    When Karim ouvre la PR sur « payments/order-api »
+    And Foundry relance les fusions en attente
+    Then la fusion automatique est « merged »
+    And la forge a fusionné 1 PR
+    And le journal de fusion de « payments-team » garde « Order created » « automatically_merged » par « team rule » à 11:02 pour « https://github.com/payments/order-api/pull/42 · 9f8e7d6 »
+    And le journal de fusion de « payments-team » garde « Order cancelled » « automatically_merged » par « team rule » à 11:02 pour « https://github.com/payments/order-api/pull/42 · 9f8e7d6 »
+
+  @AC-03 @edge-case
+  Scenario: S19_Une annulation pendant que la forge achève la fusion attend la parole de la forge
+    Given « payments-team » écrit dans son config.yaml :
+      """
+      confidenceThreshold: 0.90
+      autoAccept: true
+      autoMerge: true
+      repositories:
+        github:
+          - payments/order-api
+      """
+    And « payments-team » génère « Order created » avec 4 valeurs « contract »
+    And la forge dira la PR prête, de tête « a1b2c3d »
+    And la forge dira que l'achèvement de la fusion est en cours
+    When Karim ouvre la PR sur « payments/order-api »
+    Then la fusion automatique est « merging »
+    When Karim annule l'acceptation fusionnée de « Order created »
+    And la forge dira la PR déjà fusionnée dans « 9f8e7d6 », de tête « a1b2c3d »
+    And Foundry relance les fusions en attente
+    Then la fusion automatique est « merged »
+    And le journal de fusion de « payments-team » garde « Order created » « automatically_merged » par « team rule » à 11:02 pour « https://github.com/payments/order-api/pull/42 · 9f8e7d6 »

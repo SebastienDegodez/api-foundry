@@ -115,4 +115,26 @@ class AutomaticMergeTest {
       assertFalse(merge.awaitedLongerThan(Duration.ofDays(7), SINCE.plus(Duration.ofDays(7))));
       assertTrue(merge.awaitedLongerThan(Duration.ofDays(7), SINCE.plus(Duration.ofDays(7)).plusSeconds(1)));
    }
+
+   @Test
+   void isMergingOnceTheRuleAskedTheForgeStillAwaitingItsAnswer() {
+      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
+      assertFalse(merge.mergeRequested());
+
+      merge.requestMerge();
+
+      assertTrue(merge.mergeRequested());
+      assertTrue(merge.isAwaiting());
+      assertEquals(new MergeStatus(MergeState.MERGING, new MergeOutcome(Optional.empty(), "")), merge.status());
+      List<Verdict> journaled = new ArrayList<>();
+      merge.merge(new MergeCommit("9f8e7d6c"), journaled::add);
+      assertFalse(merge.mergeRequested());
+      assertThrows(IllegalStateException.class, merge::requestMerge);
+   }
+
+   @Test
+   void tellsARetargetedOrAPersonsMergeByItsCode() {
+      assertEquals("base-changed", MergeStopCause.BASE_CHANGED.code());
+      assertEquals("merged-by-person", MergeStopCause.MERGED_BY_PERSON.code());
+   }
 }

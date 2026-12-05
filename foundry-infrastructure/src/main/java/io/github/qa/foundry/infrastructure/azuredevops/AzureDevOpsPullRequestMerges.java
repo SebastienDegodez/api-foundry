@@ -25,11 +25,12 @@ import java.util.stream.StreamSupport;
  * sign-in page) is the missing right « Code (Read &amp; Write) ». The pull
  * request is read by the id Azure DevOps gave it when Foundry opened it
  * ({@code GET …/pullrequests/{id}}), with its head commit
- * ({@code lastMergeSourceCommit}): {@code completed} is merged, with its
- * {@code lastMergeCommit}; {@code abandoned} is closed; an active one that is a
- * draft waits; {@code mergeStatus} {@code conflicts}, {@code rejectedByPolicy}
- * or {@code failure} is blocked; {@code succeeded} is ready once every enabled
- * blocking policy of the branch is {@code approved}
+ * ({@code lastMergeSourceCommit}): one whose {@code targetRefName} is no longer
+ * the branch Foundry opened it on is retargeted; {@code completed} is merged,
+ * with its {@code lastMergeCommit}; {@code abandoned} is closed; an active one
+ * that is a draft waits; {@code mergeStatus} {@code conflicts},
+ * {@code rejectedByPolicy} or {@code failure} is blocked; {@code succeeded} is
+ * ready once every enabled blocking policy of the branch is {@code approved}
  * ({@code GET {project}/_apis/policy/evaluations}: builds, required reviewers,
  * statuses), and waits otherwise. The completion sends the commit Foundry
  * pushed as {@code lastMergeSourceCommit}, with {@code bypassPolicy} false
@@ -42,6 +43,7 @@ import java.util.stream.StreamSupport;
 final class AzureDevOpsPullRequestMerges implements PullRequestMerges {
    private static final List<String> BLOCKED = List.of("conflicts", "rejectedByPolicy", "failure");
    private static final String COMPLETED = "completed";
+   private static final String HEADS = "refs/heads/";
 
    private final AzureDevOpsApi api;
 
@@ -89,6 +91,11 @@ final class AzureDevOpsPullRequestMerges implements PullRequestMerges {
          String number = pullRequest.path("pullRequestId").asText();
          String head = pullRequest.path("lastMergeSourceCommit").path("commitId").asText();
          String status = pullRequest.path("status").asText();
+         String base = pullRequest.path("targetRefName").asText();
+         if (!(HEADS + location.branches().base().branch().value()).equals(base)) {
+            return new ForgePullRequestStatus(number, head, MergeReadiness.RETARGETED,
+                  base.startsWith(HEADS) ? base.substring(HEADS.length()) : base);
+         }
          if (COMPLETED.equals(status)) {
             return new ForgePullRequestStatus(number, head, MergeReadiness.MERGED,
                   pullRequest.path("lastMergeCommit").path("commitId").asText());

@@ -10,7 +10,8 @@ import java.util.function.Consumer;
  * Aggregate root: the merge, by the team's explicit rule, of the pull request
  * Foundry opened for a proposal (E4.3, E1.13). It awaits the forge until it is
  * merged or stopped, once and for good; each outcome is journaled, in the name
- * of the rule, before it changes the state (PRD §11 Audit).
+ * of the rule, before it changes the state (PRD §11 Audit). It is merging once
+ * the rule asked the forge to merge it, and still awaits the forge then.
  */
 public final class AutomaticMerge {
    private final MergeSubject subject;
@@ -58,8 +59,27 @@ public final class AutomaticMerge {
       return status;
    }
 
+   /** Whether it still awaits the forge, asked to merge or not yet. */
    public synchronized boolean isAwaiting() {
-      return status.state() == MergeState.AWAITING;
+      return status.state() == MergeState.AWAITING || mergeRequested();
+   }
+
+   /**
+    * Whether the rule asked the forge to merge it: only then is a pull request
+    * found merged the rule's merge, and not a person's.
+    */
+   public synchronized boolean mergeRequested() {
+      return status.state() == MergeState.MERGING;
+   }
+
+   /**
+    * The rule is about to ask the forge to merge it: kept before the forge is
+    * asked, so a merge whose answer or journal went missing is still known as the
+    * rule's. Refused unless awaiting.
+    */
+   public synchronized void requestMerge() {
+      requireAwaiting();
+      status = MergeStatus.MERGING;
    }
 
    /**

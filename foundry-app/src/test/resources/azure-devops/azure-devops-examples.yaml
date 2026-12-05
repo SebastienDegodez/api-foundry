@@ -31,7 +31,8 @@
 # policies approved), completed into 9f8e7d6 only with lastMergeSourceCommit = that commit and bypassPolicy false;
 # #18 (a blocking build running), #19 (conflicts), #20 (the policies refuse the completion), #21 (its source moved,
 # 409), #22 (at head c3d4e5f, a commit pushed after Foundry's), #23 (abandoned), #24 (completed into 9f8e7d6) and #25
-# (its completion taken, still active: Azure DevOps completes it later). Anything else is refused.
+# (its completion taken, still active: Azure DevOps completes it later), and #26 (succeeded at head 8d2f3b6,
+# retargeted on release/1.x). Anything else is refused.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -909,6 +910,25 @@ operations:
           mergeStatus: succeeded
           sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
           targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-26:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 26
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 26
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/release/1.x
           lastMergeSourceCommit:
             commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
     unexpected-read:

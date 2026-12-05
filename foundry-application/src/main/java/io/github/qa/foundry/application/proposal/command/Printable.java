@@ -5,11 +5,11 @@ package io.github.qa.foundry.application.proposal.command;
  * included, written as its {@code \\uXXXX} escape, so that a value a caller
  * chose never forges a line of its own.
  */
-final class Printable {
+public final class Printable {
    private Printable() {
    }
 
-   static String of(String text) {
+   public static String of(String text) {
       StringBuilder printable = new StringBuilder();
       String.valueOf(text).codePoints()
             .forEach(character -> printable

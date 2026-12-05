@@ -14,11 +14,15 @@ import io.github.qa.foundry.domain.proposal.AutomaticMerge;
 import io.github.qa.foundry.domain.proposal.MergeCommit;
 import io.github.qa.foundry.domain.proposal.MergeStopCause;
 import io.github.qa.foundry.domain.proposal.Proposal;
+import io.github.qa.foundry.domain.proposal.ProposalItemDecided;
 import io.github.qa.foundry.domain.proposal.ProposalRepository;
 import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Handles {@link ScheduleAutomaticMerge} and {@link MergeAutomatically} (E4.3,
@@ -33,14 +37,19 @@ import java.util.Optional;
  * the forge's status of the pull request of the pinned number. The pull request
  * must still be the one Foundry opened, at the commit Foundry pushed, the one
  * the delivery checks and the secret check saw: any other head stops it for
- * good. Ready, the rules are read once more, then it is merged expecting that
- * commit, never past what the forge protects. Merged meanwhile by Foundry (a
- * merge whose journal could not be written): merged now. A forge not ready yet,
- * out of reach, or completing the merge later leaves it awaiting; a rule no
- * longer met, a pull request closed, in conflict, moved, or a merge the forge
- * refuses stop it for good. Every merge and every stop is journaled for every
- * item in the name of the rule, before the merge changes. Nothing here ever
- * fails the opening of a pull request.
+ * good, so does a base other than the branch Foundry opened it on. Ready, the
+ * rules are read once more, the merge is kept as asked, then it is merged
+ * expecting that commit, never past what the forge protects. Found merged: the
+ * rule's merge when the rule had asked for it (an answer or a journal that went
+ * missing), journaled for the items the journal does not keep yet; a person's
+ * otherwise, which stops it. Once asked, only the repository stops it before
+ * the forge is read: a cancellation or a rule changed while the forge completes
+ * the merge waits for the forge's word. A forge not ready yet, out of reach, or
+ * completing the merge later leaves it awaiting; a rule no longer met, a pull
+ * request closed, in conflict, moved, or a merge the forge refuses stop it for
+ * good. Every merge and every stop is journaled for every item in the name of
+ * the rule, before the merge changes. Nothing here ever fails the opening of a
+ * pull request.
  */
 public final class MergeAutomaticallyHandler {
    /** How long a merge awaits the forge by default before it is given up. */
@@ -48,7 +57,11 @@ public final class MergeAutomaticallyHandler {
 
    private static final System.Logger LOG = System.getLogger(MergeAutomaticallyHandler.class.getName());
    private static final Map<MergeReadiness, MergeStopCause> FORGE_STOPS = Map.of(MergeReadiness.CLOSED,
-         MergeStopCause.PULL_REQUEST_CLOSED, MergeReadiness.BLOCKED, MergeStopCause.FORGE_CONFLICT);
+         MergeStopCause.PULL_REQUEST_CLOSED, MergeReadiness.BLOCKED, MergeStopCause.FORGE_CONFLICT,
+         MergeReadiness.RETARGETED, MergeStopCause.BASE_CHANGED);
+   /** What stops a merge at once, even one the forge may be completing. */
+   private static final Set<MergeStopCause> REPOSITORY_HOLDS = Set.of(MergeStopCause.NOT_TEAM_REPOSITORY,
+         MergeStopCause.SHARED_REPOSITORY);
    private static final Map<ForgeMergeOutcome, MergeStopCause> MERGE_STOPS = Map.of(ForgeMergeOutcome.MOVED,
          MergeStopCause.HEAD_CHANGED, ForgeMergeOutcome.REFUSED, MergeStopCause.FORGE_REFUSED);
 
@@ -134,7 +147,8 @@ public final class MergeAutomaticallyHandler {
          stop(merge, proposal, MergeStopCause.EXPIRED, maximumAge.toString());
          return;
       }
-      Optional<MergeStopCause> hold = holdOf(merge, proposal);
+      Optional<MergeStopCause> hold = holdOf(merge, proposal)
+            .filter(cause -> !merge.mergeRequested() || REPOSITORY_HOLDS.contains(cause));
       if (hold.isPresent()) {
          stop(merge, proposal, hold.get(), "");
          return;
@@ -146,7 +160,7 @@ public final class MergeAutomaticallyHandler {
          return;
       }
       if (status.readiness() == MergeReadiness.MERGED) {
-         merged(merge, proposal, status.words());
+         mergedOnTheForge(merge, proposal, status.words());
       }
       Optional.ofNullable(FORGE_STOPS.get(status.readiness()))
             .ifPresent(cause -> stop(merge, proposal, cause, status.words()));
@@ -164,6 +178,8 @@ public final class MergeAutomaticallyHandler {
          Optional<MergeStopCause> hold = holdOf(merge, proposal);
          hold.ifPresent(cause -> stop(merge, proposal, cause, ""));
          if (hold.isEmpty()) {
+            merge.requestMerge();
+            merges.save(merge);
             answered(merge, proposal, forge.merge(merge.pullRequest()));
          }
       });
@@ -181,15 +197,40 @@ public final class MergeAutomaticallyHandler {
             .ifPresent(cause -> stop(merge, proposal, cause, result.words()));
    }
 
+   /**
+    * The forge says the pull request merged: the rule's merge when the rule asked
+    * for it (an answer or a journal that went missing), a person's otherwise.
+    */
+   private void mergedOnTheForge(AutomaticMerge merge, Proposal proposal, String commit) {
+      if (merge.mergeRequested()) {
+         merged(merge, proposal, commit);
+         return;
+      }
+      stop(merge, proposal, MergeStopCause.MERGED_BY_PERSON, commit);
+   }
+
    private void merged(AutomaticMerge merge, Proposal proposal, String commit) {
-      merge.merge(new MergeCommit(commit), verdict -> proposal.journalAutomaticMerge(verdict, clock.now(),
-            decided -> journal.record(merge.teamSpaceId(), decided)));
+      merge.merge(new MergeCommit(commit),
+            verdict -> proposal.journalAutomaticMerge(verdict, clock.now(), journalOnce(merge)));
       merges.save(merge);
    }
 
    private void stop(AutomaticMerge merge, Proposal proposal, MergeStopCause cause, String words) {
-      merge.stop(cause, words, verdict -> proposal.journalAutomaticMerge(verdict, clock.now(),
-            decided -> journal.record(merge.teamSpaceId(), decided)));
+      merge.stop(cause, words, verdict -> proposal.journalAutomaticMerge(verdict, clock.now(), journalOnce(merge)));
       merges.save(merge);
+   }
+
+   /**
+    * Journals each item's decision unless the journal already keeps it: a journal
+    * that failed half way is completed, never doubled.
+    */
+   private Consumer<ProposalItemDecided> journalOnce(AutomaticMerge merge) {
+      List<ProposalItemDecided> kept = journal.decisions(merge.teamSpaceId());
+      return decided -> {
+         if (kept.stream().noneMatch(earlier -> earlier.item().equals(decided.item())
+               && earlier.ruling().verdict().equals(decided.ruling().verdict()))) {
+            journal.record(merge.teamSpaceId(), decided);
+         }
+      };
    }
 }

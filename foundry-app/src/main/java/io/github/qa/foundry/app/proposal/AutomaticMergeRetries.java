@@ -1,6 +1,7 @@
 package io.github.qa.foundry.app.proposal;
 
 import io.github.qa.foundry.application.proposal.command.MergeAutomaticallyHandler;
+import io.github.qa.foundry.application.proposal.command.Printable;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -51,7 +52,8 @@ public class AutomaticMergeRetries {
       try {
          mergeAutomatically.retryAwaiting();
       } catch (RuntimeException failed) {
-         LOG.log(System.Logger.Level.WARNING, "A round of automatic merges failed: " + failed.getMessage());
+         LOG.log(System.Logger.Level.WARNING, "A round of automatic merges failed: {0}",
+               Printable.of(failed.getMessage()));
       }
    }
 }

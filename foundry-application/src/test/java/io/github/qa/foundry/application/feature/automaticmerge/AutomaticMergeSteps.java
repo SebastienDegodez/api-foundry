@@ -29,6 +29,7 @@ import io.github.qa.foundry.application.proposal.command.OpenPullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
 import io.github.qa.foundry.application.proposal.port.AutomaticMerges;
+import io.github.qa.foundry.application.proposal.port.DecisionJournal;
 import io.github.qa.foundry.application.proposal.port.ForgeMergeOutcome;
 import io.github.qa.foundry.application.proposal.port.MergeReadiness;
 import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
@@ -121,8 +122,9 @@ public class AutomaticMergeSteps {
    private final IdentifyRepositoryOwnerHandler owners = new IdentifyRepositoryOwnerHandler(
          () -> new RepositoryOwners(bindings));
    private final ProposalLocks locks = new ProposalLocks();
+   private final FlakyJournal mergeJournal = new FlakyJournal(journal, new int[]{0, 0});
    private final MergeAutomaticallyHandler mergeAutomatically = new MergeAutomaticallyHandler(proposals, merges,
-         new MergeEligibility(rules, gate, access, owners), forge, journal, clock, locks,
+         new MergeEligibility(rules, gate, access, owners), forge, mergeJournal, clock, locks,
          MergeAutomaticallyHandler.DEFAULT_MAXIMUM_AGE);
    private final CancelAutomaticAcceptanceHandler cancel = new CancelAutomaticAcceptanceHandler(proposals,
          proposals::save, journal, clock, filter, locks);
@@ -239,6 +241,21 @@ public class AutomaticMergeSteps {
       assertEquals(List.of("cancellation waits", "cancelled"), happenings);
    }
 
+   @Given("^la forge dira la PR reciblée sur « ([^»]+) », de tête « ([^»]+) »$")
+   public void theForgeWillSayRetargeted(String base, String head) {
+      forge.reports(MergeReadiness.RETARGETED, head, base);
+   }
+
+   @Given("^la forge dira que l'achèvement de la fusion est en cours$")
+   public void theCompletionWillBePending() {
+      forge.answersNextMerge(ForgeMergeOutcome.PENDING, "");
+   }
+
+   @Given("^le journal de fusion manquera sa (\\d+)(?:re|e) écriture$")
+   public void theJournalWillMiss(int write) {
+      mergeJournal.failing()[0] = write;
+   }
+
    @Given("^la forge dira que la tête a bougé pendant la fusion$")
    public void theHeadWillMove() {
       forge.answersNextMerge(ForgeMergeOutcome.MOVED, "Head branch was modified");
@@ -295,7 +312,7 @@ public class AutomaticMergeSteps {
       assertEquals(times, forge.statusReads());
    }
 
-   @Then("^la fusion automatique est « (none|awaiting|merged|stopped) »$")
+   @Then("^la fusion automatique est « (none|awaiting|merging|merged|stopped) »$")
    public void theMergeIs(String state) {
       String read = review().status().map(status -> status.state().name().toLowerCase(Locale.ROOT)).orElse("none");
       assertEquals(state, read);
@@ -388,6 +405,26 @@ public class AutomaticMergeSteps {
       return new AcceptanceSetting(setting.allowed(),
             new ReviewThreshold(setting.threshold().threshold().value(), setting.threshold().valid()),
             setting.mergeAllowed());
+   }
+
+   /**
+    * The journal, missing once the write of that rank, counted from 1: {@code
+    * failing[0]} the rank, {@code failing[1]} the writes so far.
+    */
+   private record FlakyJournal(DecisionJournal journal, int[] failing) implements DecisionJournal {
+      @Override
+      public void record(TeamSpaceId teamSpaceId, ProposalItemDecided decided) {
+         failing[1]++;
+         if (failing[1] == failing[0]) {
+            throw new IllegalStateException("the journal could not be written");
+         }
+         journal.record(teamSpaceId, decided);
+      }
+
+      @Override
+      public List<ProposalItemDecided> decisions(TeamSpaceId teamSpaceId) {
+         return journal.decisions(teamSpaceId);
+      }
    }
 
    /** The automatic merges, in memory. */

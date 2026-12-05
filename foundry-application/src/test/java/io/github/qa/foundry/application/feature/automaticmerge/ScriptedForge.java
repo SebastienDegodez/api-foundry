@@ -86,6 +86,7 @@ final class ScriptedForge implements PullRequestForge, PullRequestMerges {
       nextMerge = Optional.empty();
       if (result.outcome() == ForgeMergeOutcome.MERGED) {
          mergedHeads.add(pullRequest.pin().head().value());
+         status = new ForgePullRequestStatus(status.number(), status.head(), MergeReadiness.MERGED, result.words());
       }
       return result;
    }

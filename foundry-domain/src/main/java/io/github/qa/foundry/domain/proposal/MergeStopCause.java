@@ -11,10 +11,12 @@ import java.util.Locale;
  * closed, the forge reports conflicts or refuses the merge, the pull request is
  * not the one Foundry opened at the head it pushed (a commit pushed since, a
  * pull request reopened or opened anew), the repository is bound to other teams
- * too, or the merge awaited the forge longer than allowed.
+ * too, the merge awaited the forge longer than allowed, the pull request's base
+ * is no longer the branch Foundry opened it on, or a person merged it before
+ * the rule asked the forge to.
  */
 public enum MergeStopCause {
-   RULE_OFF, NOT_TEAM_REPOSITORY, NOT_APPROVED, NOT_ACCEPTED_BY_RULE, PRODUCER_REPORTS, CHECK_FAILED, PULL_REQUEST_CLOSED, FORGE_CONFLICT, FORGE_REFUSED, HEAD_CHANGED, SHARED_REPOSITORY, EXPIRED;
+   RULE_OFF, NOT_TEAM_REPOSITORY, NOT_APPROVED, NOT_ACCEPTED_BY_RULE, PRODUCER_REPORTS, CHECK_FAILED, PULL_REQUEST_CLOSED, FORGE_CONFLICT, FORGE_REFUSED, HEAD_CHANGED, SHARED_REPOSITORY, EXPIRED, BASE_CHANGED, MERGED_BY_PERSON;
 
    /** Its code, as the journal and the screens read it: {@code rule-off}. */
    public String code() {

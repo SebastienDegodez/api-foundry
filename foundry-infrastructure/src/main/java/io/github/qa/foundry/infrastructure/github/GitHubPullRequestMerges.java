@@ -23,8 +23,9 @@ import java.util.function.Function;
  * {@link GitHubPullRequests}, limited to the repository with
  * {@code contents:write} and {@code pull_requests:write}: without them, nothing
  * is asked. The pull request is read by the number GitHub gave it when Foundry
- * opened it ({@code GET pulls/{number}}), with its head commit: an open one
- * whose {@code mergeable_state} is {@code clean} or {@code has_hooks} is ready
+ * opened it ({@code GET pulls/{number}}), with its head commit; one whose base
+ * is no longer the branch Foundry opened it on is retargeted; an open one whose
+ * {@code mergeable_state} is {@code clean} or {@code has_hooks} is ready
  * (mergeable, every required status green), {@code dirty} is blocked
  * (conflicts), anything else waits (required checks running or failing, a
  * review required, behind its base, a draft, not computed yet); a closed one is
@@ -84,6 +85,10 @@ final class GitHubPullRequestMerges implements PullRequestMerges {
                .succeeded(api.get(repository + "/pulls/" + location.pin().number(), token.value()));
          String head = pullRequest.path("head").path("sha").asText();
          String number = pullRequest.path("number").asText();
+         String base = pullRequest.path("base").path("ref").asText();
+         if (!location.branches().base().branch().value().equals(base)) {
+            return new ForgePullRequestStatus(number, head, MergeReadiness.RETARGETED, base);
+         }
          if (!"open".equals(pullRequest.path("state").asText())) {
             return pullRequest.path("merged").asBoolean()
                   ? new ForgePullRequestStatus(number, head, MergeReadiness.MERGED,
