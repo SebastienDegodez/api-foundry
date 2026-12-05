@@ -110,4 +110,8 @@ final class ReviewItems {
       items.forEach(item -> item.describeTo(description));
       description.pending(pendingCount());
    }
+
+   void recordTo(ProposalRecording recording) {
+      items.forEach(item -> item.recordTo(recording));
+   }
 }

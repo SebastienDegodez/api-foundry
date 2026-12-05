@@ -16,4 +16,8 @@ final class Notices {
    void describeTo(ProposalDescription description) {
       notices.forEach(description::notice);
    }
+
+   void recordTo(ProposalRecording recording) {
+      recording.notices(notices);
+   }
 }
