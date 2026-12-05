@@ -1,9 +1,13 @@
+import sys
 import tempfile
+from pathlib import Path
 import unittest
 from pathlib import Path
 
-import inventory
-import routes2openapi
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import inventory  # noqa: E402
+import routes2openapi  # noqa: E402
 
 RESOURCE = '''package io.github.qa.foundry.app.traffic;
 

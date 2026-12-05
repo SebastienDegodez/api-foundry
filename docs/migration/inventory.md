@@ -56,7 +56,7 @@ _none_
 - [ ] `POST /api/audits/correction/pull-request` (ContractCorrectionResource.java produces=application/json)
 - [ ] `GET /api/audits/findings` (AuditResource.java produces=application/json)
 - [ ] `GET /api/audits/rules` (AuditResource.java produces=application/json)
-- [ ] `GET /api/audits/sarif` (AuditResource.java)
+- [ ] `GET /api/audits/sarif` (AuditResource.java produces=application/sarif+json)
 - [ ] `GET /api/contracts/sources` (ContractSourcesResource.java produces=application/json)
 
 ### Screens (4)

@@ -200,9 +200,9 @@ paths:
         "200":
           description: "OK"
           content:
-            application/json:
+            "application/sarif+json":
               schema:
-                type: "object"
+                type: "string"
                 x-java-type: "String"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -655,7 +655,8 @@ paths:
           content:
             application/zip:
               schema:
-                type: "object"
+                type: "string"
+                format: "binary"
                 x-java-type: "byte[]"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -1554,7 +1555,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "string"
                 x-java-type: "String"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -1915,7 +1916,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "string"
                 x-java-type: "String"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -1953,7 +1954,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "string"
                 x-java-type: "String"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -2015,7 +2016,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "string"
                 x-java-type: "String"
         default:
           description: "Error mapped by the Java exception mappers"

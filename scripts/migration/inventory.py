@@ -105,6 +105,15 @@ def media_types(arguments):
     return found
 
 
+def inline_media_constants(text):
+    """Replaces @Produces(NAME) / @Consumes(NAME) by the value of a String constant of the same file."""
+    constants = dict(re.findall(r'static\s+final\s+String\s+(\w+)\s*=\s*"([^"]*)"', text))
+    def quoted(match):
+        name = match.group(2)
+        return f'@{match.group(1)}("{constants[name]}")' if name in constants else match.group(0)
+    return re.sub(r'@(Produces|Consumes)\((\w+)\)', quoted, text)
+
+
 def path_value(arguments):
     match = re.search(r'"([^"]*)"', arguments or "")
     return match.group(1) if match else ""
@@ -117,6 +126,7 @@ def join_paths(*segments):
 
 def routes_of(text, file):
     """Routes of one JAX-RS resource: [(verb, path, produces, consumes, file, signature)]."""
+    text = inline_media_constants(text)
     class_start = re.search(r"^\s*(?:public\s+|final\s+|abstract\s+)*(?:class|interface)\s", text, re.M)
     header = text[:class_start.start()] if class_start else ""
     body = text[class_start.start():] if class_start else text

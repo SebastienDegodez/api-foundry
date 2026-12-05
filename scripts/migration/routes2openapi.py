@@ -25,6 +25,15 @@ import inventory  # noqa: E402
 INJECTED = ("@Context", "@Inject", "@HeaderParam", "@CookieParam", "@BeanParam")
 
 
+
+def response_schema(returns):
+    """Loose schema of a response body: text and bytes are strings, anything else an object."""
+    if returns == "String":
+        return {"type": "string", "x-java-type": returns}
+    if returns == "byte[]":
+        return {"type": "string", "format": "binary", "x-java-type": returns}
+    return {"type": "object", "x-java-type": returns}
+
 def split_parameters(text):
     depth, current, found = 0, "", []
     for char in text:
@@ -90,8 +99,7 @@ def operation(verb, path, produces, consumes, file, signature):
     if returns in ("void", "Response", "Void"):
         ok = {"description": "OK"}
     else:
-        ok = {"description": "OK", "content": {t: {"schema": {"type": "object", "x-java-type": returns}}
-                                              for t in types}}
+        ok = {"description": "OK", "content": {t: {"schema": response_schema(returns)} for t in types}}
     op["responses"] = {"200": ok, "default": {"description": "Error mapped by the Java exception mappers"}}
     if not listed:
         del op["parameters"]
