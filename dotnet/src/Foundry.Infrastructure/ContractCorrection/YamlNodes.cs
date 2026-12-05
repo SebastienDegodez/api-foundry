@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.ContractCorrection;
 internal static class YamlNodes
 {
     public static MarkedEntry? Entry(MarkedMapping mapping, string key) =>
-        mapping.Entries.FirstOrDefault(tuple => key == (Scalar(tuple.Key) ?? string.Empty) && tuple.Written);
+        mapping.Entries.FirstOrDefault(tuple => key == (Scalar(tuple.Key) ?? string.Empty)) is { Written: true } entry ? entry : null;
 
     public static MarkedMapping? Mapping(MarkedNode? node) => node as MarkedMapping;
 

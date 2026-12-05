@@ -78,6 +78,7 @@ internal sealed class MarkedYamlTree
         }
         var root = new MarkedYamlTree().Read(parser);
         parser.Consume<DocumentEnd>();
+        // Thrown directly: the outline reader rejects these texts first, so the editor only meets them from a caller that skipped it.
         return parser.TryConsume<StreamEnd>(out _) ? root : throw new ContractNotReadableException();
     }
 
@@ -97,6 +98,7 @@ internal sealed class MarkedYamlTree
             Scalar => ReadScalar(parser.Consume<Scalar>()),
             MappingStart => Mapping(parser),
             SequenceStart => Sequence(parser),
+            // Thrown directly: the outline reader rejects these texts first (see Compose).
             _ => throw new ContractNotReadableException(),
         };
 

@@ -56,6 +56,9 @@ internal sealed class InMemorySources :
         outlines[content] = outline;
     }
 
+    /// <summary>The file is deleted from the repository since it was audited.</summary>
+    public void Delete(ContractLocation location) => files.Remove(location);
+
     public void SetUp(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
 
     public void Bind(TeamSpaceId teamSpaceId, RepositoryScope scope)
