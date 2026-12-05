@@ -20,12 +20,13 @@ import java.util.concurrent.TimeoutException;
  * read through a stream that stops one byte past its bound, within a patience
  * (§11 Innocuité): a file swapped for a named pipe between its check and its
  * opening never holds the request. A reader blocked on a pipe past the patience
- * is released, the pipe opened once for writing and closed at once, so that its
- * opening returns and reads nothing: no reader thread is left behind.
+ * is released, the pipe opened once for reading and writing, which never
+ * blocks, and closed at once, so that its opening returns and reads nothing; a
+ * reader blocked on its read is freed by its interruption: no thread is left
+ * behind.
  */
 final class PatientReading {
    static final String READER = "team-file-reader";
-   private static final Duration RELEASE = Duration.ofSeconds(1);
 
    private PatientReading() {
    }
@@ -43,6 +44,8 @@ final class PatientReading {
          throw new IllegalStateException("file not read", failed.getCause());
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
+         reading.cancel(true);
+         release(file);
          throw new IllegalStateException("file not read", interrupted);
       }
    }
@@ -59,25 +62,19 @@ final class PatientReading {
    }
 
    /**
-    * Opens a named pipe for writing and closes it, which lets the reader blocked
-    * on its opening go; never a regular file, nothing written, within
-    * {@link #RELEASE}.
+    * Opens a named pipe for reading and writing at once, which never blocks, and
+    * closes it: a reader blocked on its opening goes. Only a pipe, as checked just
+    * before (a file swapped in after the check is opened, never written nor cut),
+    * nothing written.
     */
    private static void release(Path file) {
       try {
-         if (!Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther()) {
-            return;
+         if (Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther()) {
+            Files.newByteChannel(file,
+                  Set.of(StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)).close();
          }
-         FutureTask<Void> opening = new FutureTask<>(() -> {
-            Files.newByteChannel(file, Set.of(StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)).close();
-            return null;
-         });
-         Thread.ofPlatform().daemon().name(READER + "-release").start(opening);
-         opening.get(RELEASE.toMillis(), TimeUnit.MILLISECONDS);
-      } catch (IOException | ExecutionException | TimeoutException | RuntimeException notReleased) {
+      } catch (IOException | RuntimeException notReleased) {
          // The reader stays blocked until the pipe opens: nothing more to do.
-      } catch (InterruptedException interrupted) {
-         Thread.currentThread().interrupt();
       }
    }
 }
