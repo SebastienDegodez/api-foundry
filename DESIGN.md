@@ -27,8 +27,10 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
 
 | Token | Value | Role |
 | --- | --- | --- |
-| Marine | `#0F1B2D` | Ink and primary actions on light; page on dark |
-| Orange | `#F26A21` | The molten metal: accent, focus ring, primary actions on dark. Never body text on white (3:1). |
+| Marine | `#0F1B2D` | Ink on light; page on dark; the mark on light |
+| Orange | `#F26A21` | The molten metal in the mark; the shell's focus ring. Never text: 3:1 on white. |
+| Forged orange | `#A8430E` | Links and primary actions on light (6:1 with white) |
+| Glowing orange | `#FF8A4C` | Links and primary actions on dark (7.4:1 on marine) |
 | White | `#FFFFFF` | Surfaces on light; ink of the mark on dark |
 
 Status colours (accepted, rejected, AI, REST) keep their meaning in both themes and are not brand colours.
@@ -47,11 +49,13 @@ Foundry's own page. Microcks never loads it, so inside Microcks the Paper and De
 | `--foundry-line` | `#D9DEE6` | `#2C3D57` |
 | `--foundry-ink` | `#0F1B2D` | `#E8EDF4` |
 | `--foundry-muted` | `#4F5D70` | `#A3B0C2` |
-| `--foundry-primary` / `-ink` | `#0F1B2D` / `#FFFFFF` | `#F26A21` / `#0F1B2D` |
+| `--foundry-primary` / `-ink` | `#A8430E` / `#FFFFFF` | `#FF8A4C` / `#0F1B2D` |
 | `--foundry-accent` | `#F26A21` | `#F26A21` |
 | `--foundry-selected` | `#FDE9DC` | `#263A5A` |
+| `--foundry-banner` / `-line` | `#E8EDF4` / `#C3CDDB` | `#1A2C46` / `#34507A` |
 
-Text and its background stay at 4.5:1 or more (WCAG AA); the muted ink too.
+Ink, muted ink and primary stay at 4.5:1 or more (WCAG AA) on page, surface, soft and selected. `--foundry-accent`
+serves the shell only; the component draws its focus ring with `--foundry-primary`.
 
 ## Type
 

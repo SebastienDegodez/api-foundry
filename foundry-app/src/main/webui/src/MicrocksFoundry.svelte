@@ -477,7 +477,7 @@
   }
   .brand.logo :global(svg) {
     display: block;
-    height: 2.6rem;
+    height: 2.25rem;
     width: auto;
   }
   .standalone .team-space {
