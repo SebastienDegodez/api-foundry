@@ -114,6 +114,19 @@ class TeamFolderEditingApiIT {
       assertEquals(callsBefore, GitHubSimulation.settledCalls(), "no call reaches GitHub");
    }
 
+   // §11 Isolation: a repository squatter-team names in its own settings, but
+   // no administrator bound to it, is not reached
+   @Test
+   @TestSecurity(user = "sam", roles = "squatter-team")
+   void aRepositoryNamedWithoutAnAdministratorBindingIsNotReached() {
+      long callsBefore = GitHubSimulation.settledCalls();
+
+      open("confidence-threshold", Map.of("threshold", "0.90", "repository", "payments/order-api", "base", "main"))
+            .then().statusCode(404).body("reason", equalTo("ForgeRepositoryNotFound"));
+
+      assertEquals(callsBefore, GitHubSimulation.settledCalls(), "no call reaches GitHub");
+   }
+
    // The change was computed from Foundry's copy of .foundry/: a base holding
    // another config.yaml, or none, would see the lines merged since reverted,
    // so nothing is written

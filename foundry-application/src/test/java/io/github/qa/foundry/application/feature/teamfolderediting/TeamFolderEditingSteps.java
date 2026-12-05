@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.teamfolderediting;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -77,7 +78,7 @@ public class TeamFolderEditingSteps {
 
    private final InMemoryTeamFolderTexts folder = new InMemoryTeamFolderTexts();
    private final RecordingPullRequestForge forge = new RecordingPullRequestForge();
-   private final RepositoryAccess access = new RepositoryAccess(teamSpace -> CLAIRE_TEAM.equals(teamSpace)
+   private final RepositoryAccess access = AdminBindings.declaredAndBound(teamSpace -> CLAIRE_TEAM.equals(teamSpace)
          ? new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")))
          : AllowedRepositories.none());
    private final ReviseTeamFolder revise = new ReviseTeamFolder(folder);

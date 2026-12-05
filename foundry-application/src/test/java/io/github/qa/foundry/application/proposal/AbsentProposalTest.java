@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.proposal.query.DeliveryGate;
@@ -145,7 +146,7 @@ class AbsentProposalTest {
             Arguments.of("OpenPullRequest",
                   attempt(() -> new OpenPullRequestHandler(NO_PROPOSAL, NOTHING_COMMITTED, NOTHING_LEAVES, delivery -> {
                      throw new AssertionError("nothing is sent to the forge for an absent proposal");
-                  }, new RepositoryAccess(teamSpace -> {
+                  }, AdminBindings.declaredAndBound(teamSpace -> {
                      throw new AssertionError("no repository access is asked for an absent proposal");
                   }), new IdentifyRepositoryOwnerHandler(RepositoryOwners::none)).handle(new OpenPullRequest(ABSENT,
                         TEAM_SPACE, RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))))),

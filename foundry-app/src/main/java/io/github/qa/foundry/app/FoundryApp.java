@@ -407,13 +407,15 @@ public class FoundryApp {
    }
 
    /**
-    * The repositories each team space's {@code .foundry/config.yaml} allows (E1.1,
-    * E1.5, §11 Isolation): none unless named.
+    * The repositories a team space reaches (E1.1, E1.5, E5.6, §11 Isolation):
+    * those its {@code .foundry/config.yaml} names and an administrator bound to
+    * it; none otherwise.
     */
    @Produces
    @Singleton
-   RepositoryAccess repositoryAccess(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
-      return new RepositoryAccess(new FileSystemTeamFolder(directory));
+   RepositoryAccess repositoryAccess(@ConfigProperty(name = "foundry.team-spaces.directory") Path directory,
+         TeamBindings bindings) {
+      return new RepositoryAccess(new FileSystemTeamFolder(directory), bindings);
    }
 
    @Produces

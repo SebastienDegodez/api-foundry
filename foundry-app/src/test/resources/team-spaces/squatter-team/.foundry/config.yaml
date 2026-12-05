@@ -1,0 +1,9 @@
+# A team space whose settings name repositories no administrator bound to it (§11 Isolation): it reaches none.
+seed: 5150
+prLanguage: fr
+confidenceThreshold: 0.80
+repositories:
+  github:
+    - payments/order-api
+  azure-devops:
+    - contoso/Payments/order-api

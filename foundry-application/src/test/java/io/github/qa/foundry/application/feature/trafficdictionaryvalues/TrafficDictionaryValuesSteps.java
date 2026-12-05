@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.trafficdictionaryvalues;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -91,8 +92,8 @@ public class TrafficDictionaryValuesSteps {
    private final RecordedMemoryJournal journal = new RecordedMemoryJournal();
    private final RecordingForge forge = new RecordingForge();
    private final Map<TeamSpaceId, String> repositories = new HashMap<>(Map.of(CLAIRE_TEAM, "payments/order-api"));
-   private final RepositoryAccess access = new RepositoryAccess(
-         teamSpace -> Optional.ofNullable(repositories.get(teamSpace))
+   private final RepositoryAccess access = AdminBindings
+         .declaredAndBound(teamSpace -> Optional.ofNullable(repositories.get(teamSpace))
                .map(repository -> new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, repository))))
                .orElseGet(AllowedRepositories::none));
    private final ListDictionaryProposalsHandler listProposals = new ListDictionaryProposalsHandler(

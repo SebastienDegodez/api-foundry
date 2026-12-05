@@ -33,7 +33,7 @@ Rules:
 
 - `Dictionaries` in file-name order, `Text` the file as it is now; `Values` the number of values a generation reads.
 - `ConfidenceThreshold` is the key `confidenceThreshold` of `.foundry/config.yaml`, written with two decimals (`0.80`); `0.80` when the key is absent (E4.3); a value that is not a threshold is given as written with `ConfidenceThresholdValid` no, so that it can be fixed.
-- `Repositories` are those the team space allows (`repositories` of `.foundry/config.yaml`), the only ones a change can be opened into (§11 Isolation).
+- `Repositories` are those the team space allows (`repositories` of `.foundry/config.yaml`) and an administrator bound to it, the only ones a change can be opened into (§11 Isolation).
 - A dictionary a generation cannot read is still listed, with an empty `Field` and `0` values, so that it can be fixed; its `Text` is empty when the file cannot be read as UTF-8 text in the team space.
 
 Refusals: none; the screen always opens.
