@@ -427,7 +427,7 @@ _none_
 - [ ] `contract-traffic-coverage` (contract-traffic-coverage.feature)
 - [ ] `divergence-follow-up` (divergence-follow-up.feature)
 - [ ] `field-divergences` (field-divergences.feature)
-- [ ] `har-import` (har-import.feature)
+- [ ] `har-import` (har-import.feature) — EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); the 13 scenarios are linked and pending until Test design's `ListServedHosts` (the `ApiHosts` the Java steps compose) is ported, S6 and S11 also until the traffic candidates and the proposal are
 - [ ] `path-patterns` (path-patterns.feature)
 - [ ] `traffic-deduplication` (traffic-deduplication.feature)
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)

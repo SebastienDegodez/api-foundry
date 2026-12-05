@@ -7,6 +7,7 @@ public sealed class PendingScenariosTest
         Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature.copy"),
         Path.Combine(AppContext.BaseDirectory, "ContractCompatibility", "contract-compatibility.feature.copy"),
         Path.Combine(AppContext.BaseDirectory, "TrafficReception", "traffic-reception.feature.copy"),
+        Path.Combine(AppContext.BaseDirectory, "HarImport", "har-import.feature.copy"),
     ];
 
     [Fact]
@@ -14,8 +15,8 @@ public sealed class PendingScenariosTest
     {
         var scenarios = Features.SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())
-            .Where(line => line.StartsWith("Scenario:", StringComparison.Ordinal))
-            .Select(line => line["Scenario:".Length..].Trim())
+            .Where(line => line.StartsWith("Scenario:", StringComparison.Ordinal) || line.StartsWith("Scenario Outline:", StringComparison.Ordinal))
+            .Select(line => line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim())
             .ToList();
 
         Assert.All(PendingScenarios.Names, name => Assert.Contains(name, scenarios));

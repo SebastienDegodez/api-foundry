@@ -40,6 +40,25 @@ internal static class PendingScenarios
         "S5_Une API d'une autre équipe a ses candidats montrés avec son équipe, jamais proposés ; une API commune se propose",
         "S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement",
         "S9_Ouvrir les candidats d'une API que le trafic n'a pas atteinte est refusé",
+
+        // har-import.feature: the Java steps wire ImportHarFile's port ApiHosts to Test design's ListServedHostsHandler
+        // (ListTeamContracts and the ContractServers port) in the composition of every scenario, and its Background
+        // serves API Pastry through it; ListServedHosts is not ported yet (Test design), and a stub of ApiHosts would
+        // bypass what the scenarios prove. S6 and S11 also open the traffic candidates and the proposal. All thirteen
+        // wait; the HAR reader itself (EP-012-S02) is proven by HarImport/HarRecordingsTests on the Java reference files.
+        "S1_Les 18 requêtes vers l'hôte d'API Pastry deviennent 18 échanges de payments-team, au même modèle que l'OTLP",
+        "S2_Les 6 requêtes vers un autre hôte sont ignorées et comptées dans le rapport d'import",
+        "S3_Un HAR portant 2 en-têtes Authorization non masqués est refusé et le message nomme l'en-tête à masquer",
+        "S4_Un en-tête d'authentification masqué est accepté, puis retiré de l'échange gardé",
+        "S5_Un cookie de session non masqué dans une réponse refuse aussi l'import",
+        "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
+        "S7_Un HAR dont aucune requête ne vise un hôte des contrats n'ajoute rien",
+        "S8_Une clé d'API non masquée dans l'URL refuse l'import et le message nomme le paramètre à masquer",
+        "S9_Une clé d'API masquée dans l'URL est acceptée, puis retirée de l'échange gardé",
+        "S12_Un paramètre d'URL au nom courant, comme code ou token, n'est pas pris pour une clé et l'import passe",
+        "S13_La clé d'API qu'un contrat déclare dans l'URL refuse l'import quand elle n'est pas masquée",
+        "S10_Quand Microcks ne répond plus, l'import est refusé plutôt que de tout ignorer, et rien n'est gardé",
+        "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
     ];
 
     [BeforeScenario(Order = int.MinValue)]
