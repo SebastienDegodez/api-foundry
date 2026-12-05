@@ -18,7 +18,8 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * refused ({@link ContractNotInRepository}, E2.4); the base is the repository
  * and branch the contract was read from, which the team space must allow
  * ({@code ForgeRepositoryNotFound}, §11 Isolation); the corrected text must be
- * the one previewed ({@link ContractCorrectionOutdated}) and change something
+ * the one previewed, for that repository and branch
+ * ({@link ContractCorrectionOutdated}) and change something
  * ({@link ContractCorrectionEmpty}); then the forge opens it, once the checks
  * of E1.10 find no failure ({@code DeliveryBlocked}, P-I5).
  */
@@ -39,7 +40,7 @@ final class CorrectionPullRequests {
       if (!access.allows(teamSpaceId, base.repository())) {
          throw new ForgeRepositoryNotFound(base);
       }
-      if (!ContractCorrections.digest(prepared.correction().revised()).equals(previewed)) {
+      if (!ContractCorrections.digest(prepared).equals(previewed)) {
          throw new ContractCorrectionOutdated(contract);
       }
       if (prepared.correction().corrected() == 0) {

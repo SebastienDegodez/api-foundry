@@ -134,8 +134,8 @@ Feature: Fusionner automatiquement la pull request au-dessus du seuil
       """
     And « payments-team » génère « Order created » avec 4 valeurs « contract »
     And la forge dira la PR prête, de tête « a1b2c3d »
-    When Karim ouvre la PR sur « payments/common-api »
-    Then la forge n'a été interrogée sur aucune PR
+    Then Karim ne peut pas ouvrir la PR sur « payments/common-api », qu'aucun administrateur n'a liée à son équipe
+    And la forge n'a été interrogée sur aucune PR
     And la fusion automatique est « none »
 
   @AC-02 @edge-case

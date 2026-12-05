@@ -52,7 +52,7 @@ public final class MergeEligibility {
     */
    private Optional<MergeStopCause> repositoryHold(TeamSpaceId teamSpace, RepositoryName repository) {
       ApiOwner owner = owners.handle(new IdentifyRepositoryOwner(Optional.of(repository)));
-      if (!access.allows(teamSpace, repository) || owner.isCommon() || !owner.admits(teamSpace)) {
+      if (!access.allows(teamSpace, repository) || !owner.admits(teamSpace)) {
          return Optional.of(MergeStopCause.NOT_TEAM_REPOSITORY);
       }
       return Optional.of(MergeStopCause.SHARED_REPOSITORY).filter(cause -> !owner.isSolely(teamSpace));

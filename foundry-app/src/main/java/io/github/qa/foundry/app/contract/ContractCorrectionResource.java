@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.contract;
 
+import io.github.qa.foundry.app.proposal.PreviewDigestMissing;
 import io.github.qa.foundry.app.proposal.CallerReviewer;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
 import io.github.qa.foundry.app.shared.Messages;
@@ -62,7 +63,7 @@ public class ContractCorrectionResource {
    public RestResponse<OpenedPullRequestView> open(@QueryParam("contract") String contract,
          @QueryParam("digest") String digest) {
       OpenedPullRequest opened = openPullRequest.handle(new OpenContractCorrectionPullRequest(caller.teamSpaceId(),
-            String.valueOf(contract), String.valueOf(digest), reviewer.reviewer()));
+            String.valueOf(contract), PreviewDigestMissing.required(digest), reviewer.reviewer()));
       return RestResponse.ResponseBuilder.<OpenedPullRequestView>created(opened.address())
             .entity(new OpenedPullRequestView(opened.address().toString(), opened.branch().value())).build();
    }

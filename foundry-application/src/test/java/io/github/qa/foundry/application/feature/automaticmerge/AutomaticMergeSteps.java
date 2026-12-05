@@ -2,6 +2,7 @@ package io.github.qa.foundry.application.feature.automaticmerge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.cucumber.java.en.Given;
@@ -30,6 +31,8 @@ import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
 import io.github.qa.foundry.application.proposal.port.AutomaticMerges;
 import io.github.qa.foundry.application.proposal.port.DecisionJournal;
+import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
+import io.github.qa.foundry.domain.teamcontext.BoundRepositories;
 import io.github.qa.foundry.application.proposal.port.ForgeMergeOutcome;
 import io.github.qa.foundry.application.proposal.port.MergeReadiness;
 import io.github.qa.foundry.application.proposal.port.ReviewThreshold;
@@ -118,7 +121,9 @@ public class AutomaticMergeSteps {
          new RetrieveAutomaticAcceptanceHandler(new ConfigurationTexts(configurations))
                .handle(new RetrieveAutomaticAcceptance(teamSpace)));
    private final RepositoryAccess access = new RepositoryAccess(
-         teamSpace -> new AllowedRepositories(repositories(configurations.getOrDefault(teamSpace, ""))));
+         teamSpace -> new AllowedRepositories(repositories(configurations.getOrDefault(teamSpace, ""))),
+         teamSpace -> new BoundRepositories(bindings.stream().filter(binding -> binding.teamSpace().equals(teamSpace))
+               .map(TeamBinding::scope).toList()));
    private final IdentifyRepositoryOwnerHandler owners = new IdentifyRepositoryOwnerHandler(
          () -> new RepositoryOwners(bindings));
    private final ProposalLocks locks = new ProposalLocks();
@@ -268,6 +273,11 @@ public class AutomaticMergeSteps {
       }
       new OpenPullRequestHandler(proposals, proposals::save, gate, forge, access, owners, mergeAutomatically::schedule)
             .handle(new OpenPullRequest(PROPOSAL, team, RepositoryBranch.of(Forge.GITHUB, repository, "main")));
+   }
+
+   @Then("^Karim ne peut pas ouvrir la PR sur « ([^»]+) », qu'aucun administrateur n'a liée à son équipe$")
+   public void karimCannotOpenThePullRequest(String repository) {
+      assertThrows(ForgeRepositoryNotFound.class, () -> karimOpensThePullRequest(repository));
    }
 
    @When("^Foundry relance les fusions en attente$")

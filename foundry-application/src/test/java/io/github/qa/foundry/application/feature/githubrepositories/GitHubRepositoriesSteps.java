@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.githubrepositories;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.application.design.api.ApiChangeRights;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
@@ -118,8 +119,8 @@ public class GitHubRepositoriesSteps {
    private final DeliveryGate gate = DeliveryGates.gate(DeliveryGates.KEEP_FILES, checks);
    private final Map<TeamSpaceId, AllowedRepositories> allowed = new HashMap<>(
          Map.of(PAYMENTS, new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")))));
-   private final RepositoryAccess access = new RepositoryAccess(
-         teamSpace -> allowed.getOrDefault(teamSpace, AllowedRepositories.none()));
+   private final RepositoryAccess access = AdminBindings
+         .declaredAndBound(teamSpace -> allowed.getOrDefault(teamSpace, AllowedRepositories.none()));
    private final RetrieveRepositoryContractHandler retrieveRepositoryContract = new RetrieveRepositoryContractHandler(
          repositories, access);
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);

@@ -1,5 +1,11 @@
 package io.github.qa.foundry.application.feature.teamfolderediting;
 
+import io.github.qa.foundry.domain.teamcontext.TeamBinding;
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.domain.teamcontext.BoundRepositories;
+import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -77,16 +83,23 @@ public class TeamFolderEditingSteps {
 
    private final InMemoryTeamFolderTexts folder = new InMemoryTeamFolderTexts();
    private final RecordingPullRequestForge forge = new RecordingPullRequestForge();
-   private final RepositoryAccess access = new RepositoryAccess(teamSpace -> CLAIRE_TEAM.equals(teamSpace)
-         ? new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")))
-         : AllowedRepositories.none());
+   private final List<TeamBinding> bindings = new ArrayList<>(
+         List.of(new TeamBinding(CLAIRE_TEAM, new RepositoryScope(Forge.GITHUB, "payments/order-api"))));
+   private final RepositoryAccess access = new RepositoryAccess(
+         teamSpace -> CLAIRE_TEAM.equals(teamSpace)
+               ? new AllowedRepositories(List.of(new RepositoryName(Forge.GITHUB, "payments/order-api")))
+               : AllowedRepositories.none(),
+         teamSpace -> new BoundRepositories(bindings.stream().filter(binding -> binding.teamSpace().equals(teamSpace))
+               .map(TeamBinding::scope).toList()));
+   private final IdentifyRepositoryOwnerHandler owners = new IdentifyRepositoryOwnerHandler(
+         () -> new RepositoryOwners(bindings));
    private final ReviseTeamFolder revise = new ReviseTeamFolder(folder);
    private final RetrieveTeamFolderHandler retrieveTeamFolder = new RetrieveTeamFolderHandler(folder, folder,
-         teamSpace -> AllowedRepositories.none());
+         teamSpace -> AllowedRepositories.none(), access);
    private final PreviewTeamFolderChangeHandler previewChange = new PreviewTeamFolderChangeHandler(revise,
          teamSpace -> Language.FRENCH, WORDING);
-   private final OpenTeamFolderPullRequestHandler openPullRequest = new OpenTeamFolderPullRequestHandler(access, revise,
-         teamSpace -> Language.FRENCH, WORDING, forge);
+   private final OpenTeamFolderPullRequestHandler openPullRequest = new OpenTeamFolderPullRequestHandler(access, owners,
+         revise, teamSpace -> Language.FRENCH, WORDING, forge);
 
    private String dictionary;
    private String dictionaryText;
@@ -127,6 +140,13 @@ public class TeamFolderEditingSteps {
       preview = attempt(() -> previewChange.handle(new PreviewTeamFolderChange(CLAIRE_TEAM, edit, CLAIRE)));
       attempt(() -> openPullRequest.handle(new OpenTeamFolderPullRequest(CLAIRE_TEAM, edit, CLAIRE,
             RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))));
+   }
+
+   @Given("^l'administrateur a lié « (.+) » à l'équipe de Claire et « (.+) » à l'équipe « (.+) »$")
+   public void theAdministratorBoundOverlappingScopes(String claireScope, String otherScope, String otherTeam) {
+      bindings.clear();
+      bindings.add(new TeamBinding(CLAIRE_TEAM, new RepositoryScope(Forge.GITHUB, claireScope)));
+      bindings.add(new TeamBinding(new TeamSpaceId(otherTeam), new RepositoryScope(Forge.GITHUB, otherScope)));
    }
 
    @When("^Claire passe le seuil à « (.+) » et ouvre la PR sur la branche « (.+) » du dépôt « (.+) »$")
@@ -192,6 +212,14 @@ public class TeamFolderEditingSteps {
       assertEquals(1, refusals.size(), () -> "refusals: " + refusals);
       ForgeRepositoryNotFound notFound = assertInstanceOf(ForgeRepositoryNotFound.class, refusals.getFirst());
       assertEquals(repository, notFound.base().repository().value());
+   }
+
+   @Then("^le dépôt « (.+) » est refusé comme celui de l'équipe « (.+) »$")
+   public void theRepositoryIsAnotherTeams(String repository, String owner) {
+      assertEquals(1, refusals.size(), () -> "refusals: " + refusals);
+      RepositoryOwnedByAnotherTeam refused = assertInstanceOf(RepositoryOwnedByAnotherTeam.class, refusals.getFirst());
+      assertEquals(repository, refused.repository().value());
+      assertEquals(List.of(new TeamSpaceId(owner)), refused.owner().teams());
    }
 
    private void store(String name, String field, List<String> values) {

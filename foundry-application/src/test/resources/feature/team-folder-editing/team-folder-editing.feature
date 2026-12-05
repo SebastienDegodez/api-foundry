@@ -36,3 +36,11 @@ Feature: Éditer les dictionnaires et le seuil de confiance
     When Claire passe le seuil à « 0.90 » et ouvre la PR sur la branche « main » du dépôt « claims/claims-api »
     Then le dépôt « claims/claims-api » n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée
     And aucune PR n'est préparée
+
+  @isolation @error-case
+  Scenario: S5_Claire n'ouvre pas la PR de son seuil dans un dépôt qu'un lien plus précis donne à une autre équipe
+    Given la configuration de l'équipe de Claire avec le seuil de confiance « 0.80 »
+    And l'administrateur a lié « payments/* » à l'équipe de Claire et « payments/order-api » à l'équipe « orders-team »
+    When Claire passe le seuil à « 0.90 » et ouvre la PR sur la branche « main » du dépôt « payments/order-api »
+    Then le dépôt « payments/order-api » est refusé comme celui de l'équipe « orders-team »
+    And aucune PR n'est préparée

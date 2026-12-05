@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.contractcorrection;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySourceHandler;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import io.github.qa.foundry.application.contract.query.OwnedAudits;
@@ -144,10 +145,10 @@ public class ContractCorrectionSteps {
    private final ContractCorrectionWording wording = new PlainWording();
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
-         classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, this::checked);
+         classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording, this::checked);
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
-         correctContract, classify, new RepositoryAccess(sources), teamSpace -> Language.ENGLISH, wording, sources,
-         this::checked);
+         correctContract, classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording,
+         sources, this::checked);
 
    private final ScriptedDeliveryChecks deliveryChecks = new ScriptedDeliveryChecks();
 

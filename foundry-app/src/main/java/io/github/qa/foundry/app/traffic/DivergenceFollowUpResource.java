@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.traffic;
 
+import io.github.qa.foundry.app.proposal.PreviewDigestMissing;
 import io.github.qa.foundry.app.contract.ContractCorrectionResource.OpenedPullRequestView;
 import io.github.qa.foundry.app.proposal.CallerReviewer;
 import io.github.qa.foundry.app.shared.CallerTeamSpace;
@@ -120,7 +121,7 @@ public class DivergenceFollowUpResource {
    public RestResponse<OpenedPullRequestView> openContractUpdate(@QueryParam("api") String api,
          @QueryParam("version") String version, @QueryParam("digest") String digest) {
       OpenedPullRequest opened = updates.openPullRequest().handle(new OpenContractUpdatePullRequest(
-            caller.teamSpaceId(), api(api, version), String.valueOf(digest), reviewer.reviewer()));
+            caller.teamSpaceId(), api(api, version), PreviewDigestMissing.required(digest), reviewer.reviewer()));
       return RestResponse.ResponseBuilder.<OpenedPullRequestView>created(opened.address())
             .entity(new OpenedPullRequestView(opened.address().toString(), opened.branch().value())).build();
    }

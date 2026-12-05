@@ -105,8 +105,9 @@ class FlowBindingApiIT {
             .body("corrections[0].citation", equalTo("audit.references v1"))
             .body("corrections[0].correction", equalTo("#/components/schemas/Address"))
             .body("deliverable", equalTo(false));
-      given().queryParam("contract", "microcks:Order API-1.3.yaml").post("/api/audits/correction/pull-request").then()
-            .statusCode(409).body("reason", equalTo("ContractNotInRepository"));
+      given().queryParam("contract", "microcks:Order API-1.3.yaml").queryParam("digest", "any")
+            .post("/api/audits/correction/pull-request").then().statusCode(409)
+            .body("reason", equalTo("ContractNotInRepository"));
    }
 
    // §11 Isolation: another team space sees none of these flows
@@ -162,7 +163,7 @@ class FlowBindingApiIT {
       String contract = "microcks:Order API-1.3.yaml";
       long callsBefore = GitHubSimulation.settledCalls();
 
-      given().header("Accept-Language", "fr").queryParam("contract", contract)
+      given().header("Accept-Language", "fr").queryParam("contract", contract).queryParam("digest", "any")
             .post("/api/audits/correction/pull-request").then().statusCode(409)
             .body("reason", equalTo("ContractNotInRepository"));
 

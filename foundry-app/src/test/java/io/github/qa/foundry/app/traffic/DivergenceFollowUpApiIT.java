@@ -86,6 +86,15 @@ class DivergenceFollowUpApiIT {
             .body("deliverable", equalTo(false));
    }
 
+   // E1.15: a contract update opens only the patch previewed, named by its
+   // digest; a request naming none is malformed
+   @Test
+   void aContractUpdateRequestNamingNoDigestIsMalformed() {
+      given().queryParam("api", "Order API").queryParam("version", "1.3")
+            .post("/api/traffic/divergences/contract-update/pull-request").then().statusCode(400)
+            .body("reason", equalTo("PreviewDigestMissing"));
+   }
+
    // AC-03 — the implementation is suspect on customer.email: Foundry proposes
    // the Microcks test of the operation, the service Microcks gives, and runs
    // nothing
