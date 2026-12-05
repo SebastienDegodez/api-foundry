@@ -63,6 +63,7 @@ public final class AuditContractsHandler {
             .filter(contract -> contract.owner().admits(command.teamSpaceId()))
             .flatMap(contract -> audited(contract, ruleset, now, unreadable).stream()).toList();
       answered(contracts).forEach(source -> audits.replace(command.teamSpaceId(), source,
+            contracts.repository().filter(read -> source == SourceKind.GIT),
             audited.stream().filter(audit -> audit.source() == source).toList()));
       return owned.overview(command.teamSpaceId(), contracts.unreached(), unreadable);
    }

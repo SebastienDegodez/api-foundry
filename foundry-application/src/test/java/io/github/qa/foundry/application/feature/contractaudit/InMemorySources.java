@@ -5,6 +5,7 @@ import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
 import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.contract.port.AuditClock;
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
@@ -68,6 +69,7 @@ final class InMemorySources
    private final Map<ApiIdentity, RepositoryName> importers = new HashMap<>();
    private final Map<String, ContractOutline> outlines = new HashMap<>();
    private final Map<TeamSpaceId, Map<String, ContractAudited>> audits = new HashMap<>();
+   private final Map<TeamSpaceId, RepositoryName> repositoriesRead = new HashMap<>();
    private final List<RepositoryName> read = new ArrayList<>();
    private final Map<TeamSpaceId, AuditRuleChoices> rules = new HashMap<>();
    private boolean microcksStopped;
@@ -209,15 +211,21 @@ final class InMemorySources
    }
 
    @Override
-   public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
+   public void replace(TeamSpaceId teamSpaceId, SourceKind source, Optional<RepositoryName> readFrom,
+         List<ContractAudited> audited) {
+      if (source == SourceKind.GIT) {
+         readFrom.ifPresentOrElse(read -> repositoriesRead.put(teamSpaceId, read),
+               () -> repositoriesRead.remove(teamSpaceId));
+      }
       Map<String, ContractAudited> space = audits.computeIfAbsent(teamSpaceId, empty -> new LinkedHashMap<>());
       space.values().removeIf(previous -> previous.source() == source);
       audited.forEach(audit -> space.put(audit.key(), audit));
    }
 
    @Override
-   public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
-      return List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values());
+   public AuditsKept kept(TeamSpaceId teamSpaceId) {
+      return new AuditsKept(List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values()),
+            Optional.ofNullable(repositoriesRead.get(teamSpaceId)));
    }
 
    @Override
