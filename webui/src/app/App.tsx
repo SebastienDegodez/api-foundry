@@ -1,4 +1,6 @@
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import type { OpenProposals, TeamSettings } from '../ports/FoundryApi';
@@ -33,7 +35,13 @@ export const App = ({ base, host, language, session }: AppProps) => {
   // opens that proposal on the Review, with that item selected.
   const linked = useMemo(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined, []);
   const [screen, setScreen] = useState(() => (linked ? 'review' : openingScreen(window.location.hash, standalone)));
-  const [focusItem] = useState<string | null>(() => (linked ? decodeURIComponent(window.location.hash.slice(1)) || null : null));
+  const [focusItem, setFocusItem] = useState<string | null>(() => {
+    try {
+      return linked ? decodeURIComponent(window.location.hash.slice(1)) || null : null;
+    } catch {
+      return null;
+    }
+  });
   const [settings, setSettings] = useState<TeamSettings | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
@@ -43,12 +51,42 @@ export const App = ({ base, host, language, session }: AppProps) => {
   // What waits for a decision in the team space, the figure beside the Review; the proposal's own until it is known.
   const [open, setOpen] = useState<OpenProposals | null>(null);
   const [pending, setPending] = useState<number | null>(null);
+  // Only the latest question about what waits in the team space counts: a slow older answer is dropped.
+  const asking = useRef(0);
+  const refreshOpen = useCallback(() => {
+    const mine = ++asking.current;
+    api.openProposals().then(
+      read => mine === asking.current && setOpen(read),
+      () => mine === asking.current && setOpen(null)
+    );
+  }, [api]);
   const summarize = useCallback((own: number) => {
     setPending(own);
-    api.openProposals().then(setOpen, () => setOpen(null));
-  }, [api]);
+    refreshOpen();
+  }, [refreshOpen]);
+  useEffect(() => {
+    refreshOpen();
+    return () => {
+      asking.current++;
+    };
+  }, [refreshOpen]);
   // A refusal belongs to the calls it answered: a new API or proposal starts without it.
   useEffect(() => setRefusal(null), [api, proposalId]);
+  // Why a proposal could not be read: it stays visible on the screen the person came back to, until another proposal is
+  // opened.
+  const [unreadable, setUnreadable] = useState<Refusal | null>(null);
+  useEffect(() => setUnreadable(null), [api]);
+  // Inside a host page, a download link fetches its file with the host's session instead of leaving the page (E5.6).
+  const download = (event: ReactMouseEvent<HTMLElement>) => {
+    const link = (event.target as Element).closest?.('a[data-download]') as HTMLAnchorElement | null;
+    if (!link || (host !== 'microcks' && !session)) {
+      return;
+    }
+    event.preventDefault();
+    bearerToken(session, host)
+      .then(token => saveWithSession(link.href, token))
+      .catch((error: unknown) => setRefusal(refusalOf(error)));
+  };
   useEffect(() => {
     let current = true;
     api.teamSpace().then(
@@ -61,7 +99,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
   }, [api]);
 
   return (
-    <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language}>
+    <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language} onClick={download}>
       <header className="top-bar">
         <h1 className="brand">API Foundry</h1>
       </header>
@@ -72,7 +110,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
           grouped={standalone}
           onScreen={setScreen}
           disabled={{ review: !proposalId }}
-          counts={proposalId ? { review: open?.pendingItems ?? pending ?? 0 } : {}}
+          counts={proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}}
         />
       </div>
       <main>
@@ -83,6 +121,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             settings={settings}
             onGenerated={(proposal, regeneration) => {
               setRegeneration(regeneration);
+              setUnreadable(null);
               setProposalId(proposal.proposalId);
               setScreen('review');
             }}
@@ -100,7 +139,18 @@ export const App = ({ base, host, language, session }: AppProps) => {
             regeneration={regeneration}
             onRegenerated={again => {
               setRegeneration(again);
+              setFocusItem(null);
               setProposalId(again.proposalId);
+            }}
+            onOpened={opened => {
+              setRegeneration(null);
+              setFocusItem(null);
+              setProposalId(opened);
+            }}
+            onUnavailable={why => {
+              setUnreadable(why);
+              setProposalId(undefined);
+              setScreen(HOME);
             }}
             onChanged={summarize}
             onRefusal={setRefusal}
@@ -115,7 +165,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? speech.refusal)}</p>
+        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>
       </main>
     </div>
   );

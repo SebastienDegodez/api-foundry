@@ -55,6 +55,10 @@ export type ReviewViewModelInput = {
   regeneration: Regeneration | null;
   // The proposal a regeneration created replaces the one shown.
   onRegenerated: (regeneration: Regeneration) => void;
+  // The withdrawal proposal the person opened replaces the one shown: every later action targets it.
+  onOpened: (proposalId: string) => void;
+  // The proposal asked for could not be read at all (unknown, refused): there is nothing to review.
+  onUnavailable: (refusal: Refusal) => void;
   // A proposal was read: how many of its examples wait for a person, which the navigation counts.
   onChanged: (pending: number) => void;
   onRefusal: (refusal: Refusal | null) => void;
@@ -164,11 +168,11 @@ export type ReviewViewModel = {
 };
 
 export function useReviewViewModel({
-  api, labels, language, settings, proposalId, focusItem, regeneration, onRegenerated, onChanged, onRefusal
+  api, labels, language, settings, proposalId, focusItem, regeneration, onRegenerated, onOpened, onUnavailable, onChanged, onRefusal
 }: ReviewViewModelInput): ReviewViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const notify = useRef({ onRegenerated, onChanged, onRefusal });
-  notify.current = { onRegenerated, onChanged, onRefusal };
+  const notify = useRef({ onRegenerated, onOpened, onUnavailable, onChanged, onRefusal });
+  notify.current = { onRegenerated, onOpened, onUnavailable, onChanged, onRefusal };
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [proposal, setProposal] = useState<ReviewedProposal | null>(null);
@@ -195,6 +199,10 @@ export function useReviewViewModel({
   const editorSession = useRef(0);
   const regeneratingNow = useRef(false);
   const correctionsNow = useRef<Record<string, string>>({});
+  // Whether this proposal was shown once: only a failure of the first reading leaves the screen.
+  const shownOnce = useRef(false);
+  // The proposal the review link named, whose item is selected once.
+  const focusedFor = useRef<string | null>(null);
   const proposalNow = useRef<string>(proposalId);
   proposalNow.current = proposalId;
 
@@ -215,15 +223,19 @@ export function useReviewViewModel({
   // Reads a proposal and what goes with it (its journal and the state of its automatic merge) and shows them together;
   // whether the answer was shown, so that an action that needs the previous one stops when it was not.
   const show = useCallback(
-    async (read: () => Promise<ReviewedProposal>): Promise<boolean> => {
+    async (read: () => Promise<ReviewedProposal>, onFailure?: (error: unknown) => void): Promise<boolean> => {
       const mine = ++showing.current;
       try {
         const fetched = await read();
         if (mine !== showing.current) {
           return false;
         }
+        let journalRefusal: unknown = null;
         const [journal, automatic] = await Promise.all([
-          api.decisions(fetched.proposalId),
+          api.decisions(fetched.proposalId).catch((error: unknown) => {
+            journalRefusal = error;
+            return { entries: [] as DecisionEntry[] };
+          }),
           api.automaticMerge(fetched.proposalId).catch(() => null)
         ]);
         if (mine !== showing.current) {
@@ -232,12 +244,18 @@ export function useReviewViewModel({
         setProposal(fetched);
         setDecisions(journal.entries);
         setMerge(automatic);
-        notify.current.onRefusal(null);
+        shownOnce.current = true;
+        if (journalRefusal) {
+          refuse(journalRefusal);
+        } else {
+          notify.current.onRefusal(null);
+        }
         notify.current.onChanged(tally(fetched.items).pending);
         return true;
       } catch (error) {
         if (mine === showing.current) {
           refuse(error);
+          onFailure?.(error);
         }
         return false;
       }
@@ -249,6 +267,7 @@ export function useReviewViewModel({
   useEffect(() => {
     const mine = ++scope.current;
     showing.current++;
+    shownOnce.current = false;
     setProposal(null);
     setWithdrawal(null);
     setTechnique(null);
@@ -270,7 +289,11 @@ export function useReviewViewModel({
 
   // The proposal asked for, again when the language changes (its texts are written in it).
   useEffect(() => {
-    void show(() => api.proposal(proposalId));
+    void show(() => api.proposal(proposalId), error => {
+      if (!shownOnce.current) {
+        notify.current.onUnavailable(refusalOf(error));
+      }
+    });
   }, [api, proposalId, language, show]);
 
   const items = useMemo(() => numbered(proposal?.items ?? []), [proposal]);
@@ -283,10 +306,11 @@ export function useReviewViewModel({
   const summaries = useMemo(() => exampleSummaries(proposal?.files ?? [], items), [proposal, items]);
 
   useEffect(() => {
-    if (focusItem && items.some(item => itemKey(item) === focusItem)) {
+    if (focusItem && focusedFor.current !== proposalId && items.some(item => itemKey(item) === focusItem)) {
+      focusedFor.current = proposalId;
       setSelectedKey(focusItem);
     }
-  }, [focusItem, items]);
+  }, [focusItem, items, proposalId]);
 
   // What is decided is read again from Foundry: a decision answered after a later one is dropped.
   async function decide(read: () => Promise<ReviewedProposal>): Promise<boolean> {
@@ -400,7 +424,7 @@ export function useReviewViewModel({
     const opened = withdrawal;
     setWithdrawal(null);
     if (opened) {
-      void show(() => api.proposal(opened));
+      notify.current.onOpened(opened);
     }
   }
 

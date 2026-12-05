@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import type { ItemRow, ReviewViewModel } from './useReviewViewModel';
 
 export type ReviewViewProps = { viewModel: ReviewViewModel };
@@ -252,7 +251,7 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
             ) : null}
             <h4>{label('ui.review.sources')}</h4>
             <ol className="sources">
-              {vm.sources.map(source => <Fragment key={source}><li>{source}</li></Fragment>)}
+              {vm.sources.map(source => <li key={source}>{source}</li>)}
             </ol>
           </section>
         </aside>

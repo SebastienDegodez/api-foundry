@@ -57,12 +57,14 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Part
   const onChanged = vi.fn();
   const onRefusal = vi.fn();
   const onRegenerated = vi.fn();
+  const onOpened = vi.fn();
+  const onUnavailable = vi.fn();
   const api = fakeFoundryApi({ proposal: async id => created(id), ...overrides });
   const hook = renderHook((props: Partial<ReviewViewModelInput>) => useReviewViewModel({
     api, labels, language: 'en', settings: { teamSpace: 'acme-payments', seed: 'acme-seed' }, proposalId: 'p1', regeneration: null,
-    onRegenerated, onChanged, onRefusal, ...input, ...props
+    onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, ...input, ...props
   }), { initialProps: {} });
-  return { ...hook, api, onChanged, onRefusal, onRegenerated };
+  return { ...hook, api, onChanged, onRefusal, onRegenerated, onOpened, onUnavailable };
 }
 
 const loaded = (hook: ReturnType<typeof setup>) => waitFor(() => expect(hook.result.current.loaded).toBe(true));
@@ -114,6 +116,37 @@ describe('useReviewViewModel', () => {
     await loaded(hook);
     await waitFor(() => expect(hook.result.current.rows.map(row => row.selected)).toEqual([false, true]));
     expect(hook.result.current.preview.heading).toBe('ui.review.preview');
+  });
+
+  it('selects the linked example once: a later decision keeps the selection the person made', async () => {
+    const acceptItem = vi.fn(async () => created('p1', { items: [anItem({ decision: 'accepted' }), second] }));
+    const hook = setup({ proposal: async () => created('p1', { items: [anItem(), second] }), acceptItem }, { focusItem: 'GET /payments 200 ok' });
+    await loaded(hook);
+    await waitFor(() => expect(hook.result.current.rows.map(row => row.selected)).toEqual([false, true]));
+    act(() => hook.result.current.rows[0]?.select());
+    act(() => hook.result.current.rows[0]?.accept());
+    await waitFor(() => expect(hook.result.current.rows[0]?.decision).toBe('accepted'));
+    expect(hook.result.current.rows.map(row => row.selected)).toEqual([true, false]);
+  });
+
+  it('shows the proposal with an empty journal and a refusal when the journal cannot be read', async () => {
+    const hook = setup({ decisions: async () => { throw new FoundryRefusal('Pas à vous', 'NotYours', ['Order API']); } });
+    await loaded(hook);
+    expect(hook.result.current.rows).toHaveLength(1);
+    expect(hook.onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'NotYours' }));
+    expect(hook.onUnavailable).not.toHaveBeenCalled();
+  });
+
+  it('reports a proposal that cannot be read at first, but not a later failure of the same screen', async () => {
+    const down = setup({ proposal: async () => { throw new FoundryRefusal('Unknown', 'NotFound', []); } });
+    await waitFor(() => expect(down.onUnavailable).toHaveBeenCalledOnce());
+    let fail = false;
+    const hook = setup({ proposal: async () => { if (fail) throw new Error('down'); return created('p1'); } });
+    await loaded(hook);
+    fail = true;
+    act(() => hook.rerender({ language: 'fr' }));
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledTimes(2));
+    expect(hook.onUnavailable).not.toHaveBeenCalled();
   });
 
   describe('a decision', () => {
@@ -421,8 +454,23 @@ describe('useReviewViewModel', () => {
       await waitFor(() => expect(hook.result.current.withdrawal).not.toBeNull());
       expect(cancelAcceptance).toHaveBeenCalledExactlyOnceWith('p1', expect.objectContaining({ itemName: '201 created' }));
       act(() => hook.result.current.withdrawal?.open());
-      await waitFor(() => expect(hook.result.current.header.proposalId).toBe('w1'));
+      expect(hook.onOpened).toHaveBeenCalledExactlyOnceWith('w1');
       expect(hook.result.current.withdrawal).toBeNull();
+    });
+
+    it('targets the withdrawal proposal in every action once the screen follows it', async () => {
+      const acceptItem = vi.fn(async (id: string) => created(id));
+      const cancelAcceptance = vi.fn(async () => ({ proposal: accepted, withdrawalProposalId: 'w1' }));
+      const hook = setup({ proposal: async (id: string) => (id === 'w1' ? created('w1') : accepted), acceptItem, cancelAcceptance },
+        { onOpened: (id: string) => hook.rerender({ proposalId: id }) });
+      await loaded(hook);
+      act(() => hook.result.current.rows[0]?.cancelAcceptance());
+      await waitFor(() => expect(hook.result.current.withdrawal).not.toBeNull());
+      act(() => hook.result.current.withdrawal?.open());
+      await waitFor(() => expect(hook.result.current.header.proposalId).toBe('w1'));
+      await loaded(hook);
+      act(() => hook.result.current.rows[0]?.accept());
+      await waitFor(() => expect(acceptItem).toHaveBeenCalledExactlyOnceWith('w1', expect.anything()));
     });
 
     it('does not offer the withdrawal when the proposal was not approved yet', async () => {
