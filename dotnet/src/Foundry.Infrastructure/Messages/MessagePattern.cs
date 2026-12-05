@@ -88,16 +88,26 @@ internal static class MessagePattern
 
     private static string Choice(string style, object value, object[] arguments)
     {
+        // As java.text.ChoiceFormat: the last limit the number reaches wins; under the first limit, the first choice.
         var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
-        var chosen = "";
-        foreach (var choice in SplitChoices(style))
+        var choices = SplitChoices(style);
+        var chosen = Text(choices[0]);
+        foreach (var choice in choices)
         {
-            var mark = choice.IndexOfAny(['#', '<']);
-            var limit = double.Parse(choice[..mark], CultureInfo.InvariantCulture);
-            var holds = choice[mark] == '#' ? number >= limit : number > limit;
-            chosen = holds ? choice[(mark + 1)..] : chosen;
+            chosen = Reaches(choice, number) ? Text(choice) : chosen;
         }
         return Format(chosen, arguments);
+    }
+
+    private static int Mark(string choice) => choice.IndexOfAny(['#', '<', '\u2264']);
+
+    private static string Text(string choice) => choice[(Mark(choice) + 1)..];
+
+    private static bool Reaches(string choice, double number)
+    {
+        var mark = Mark(choice);
+        var limit = double.Parse(choice[..mark], CultureInfo.InvariantCulture);
+        return choice[mark] == '<' ? number > limit : number >= limit;
     }
 
     private static List<string> SplitChoices(string style) => Split(style, '|', int.MaxValue);
