@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/ci.yml"><img src="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/codeql.yml"><img src="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+  <a href="https://github.com/SebastienDegodez/api-foundry/actions/workflows/ci.yml"><img src="https://github.com/SebastienDegodez/api-foundry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/SebastienDegodez/api-foundry/actions/workflows/codeql.yml"><img src="https://github.com/SebastienDegodez/api-foundry/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-blue.svg" alt="Licence Apache 2.0"></a>
 </p>
 
@@ -130,7 +130,7 @@ récepteur OTLP sont facultatifs. Variables et exemple de dossier d'équipe : [C
 | Ouvrir API Foundry dans Microcks | [Foundry dans Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) (session, thème et langue de Microcks) |
 | Utiliser la CLI dans un pipeline | `java -jar foundry-cli/target/foundry-cli.jar --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
 | Comprendre l'architecture | [ARCHITECTURE.md](ARCHITECTURE.md), [carte des contextes](docs/architecture/context-map.md), [modèle d'événements](docs/domain/event-model/README.md) |
-| Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/microcks-foundry/issues?q=is%3Aissue+label%3Aepic) |
+| Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/api-foundry/issues?q=is%3Aissue+label%3Aepic) |
 | Respecter l'identité visuelle | [DESIGN.md](DESIGN.md) |
 
 ## Contribuer et licence
