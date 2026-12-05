@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -135,6 +137,19 @@ class JacksonArazzoReaderTest {
       assertTrue(refusal.findings().stream().anyMatch(finding -> finding.contains("$steps.missing.outputs.orderId")),
             refusal.findings().toString());
       assertTrue(refusal.findings().size() <= JacksonArazzoReader.MOST_FINDINGS);
+   }
+
+   @Test
+   void everySourceDescriptionIsReadPastTheTwentieth() {
+      String extra = IntStream.rangeClosed(1, 24)
+            .mapToObj(index -> "  - name: api-" + index + "\n    url: ../api-" + index + ".yaml\n    type: openapi\n")
+            .collect(Collectors.joining());
+      String content = valid("../order-api-1.3.yaml", "").replace("    type: openapi\n", "    type: openapi\n" + extra);
+
+      List<WrittenSource> sources = reader.read(document(content)).sources();
+
+      assertEquals(25, sources.size());
+      assertEquals(new WrittenSource("api-24", "../api-24.yaml"), sources.getLast());
    }
 
    private ArazzoNotReadable refused(String content) {

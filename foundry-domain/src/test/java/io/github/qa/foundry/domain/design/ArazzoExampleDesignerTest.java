@@ -314,6 +314,26 @@ class ArazzoExampleDesignerTest {
    }
 
    @Test
+   void aPathParameterThatEnumeratesAnotherValueTakesItRatherThanFlagTheStep() {
+      WorkflowContract accepted = contract(creation(), read(List
+            .of(example("lue", Map.of("orderId", "ORD-000000"), Map.of("/id", "ORD-000000", "/status", "CREATED")))));
+
+      CompletedWorkflows paid = designer
+            .complete(
+                  new WrittenWorkflows(List.of(workflow("w", new WrittenStep("paid", inputRead(PAID)))),
+                        List.of(ORDER_API)),
+                  new ArazzoContract(accepted,
+                        rest(new SchemaSpec(
+                              new DeclaredValues(Optional.empty(),
+                                    new EnumeratedValues(List.of(new ExampleValue("\"ORD-000000\""),
+                                          new ExampleValue("\"ORD-000001\"")))),
+                              new SchemaStructure(new SchemaType("string", null), SchemaMembers.none())))),
+                  RESOLUTION);
+
+      assertEquals(Map.of("orderId", "ORD-000001"), given(paid, 0).chosen().example().scalars().parameters());
+   }
+
+   @Test
    void aPathValueIsHeldAsTextNotAsANumber() {
       WorkflowContract contract = contract(creation(),
             read(List.of(example("lue", Map.of("orderId", "7"), Map.of("/id", "7", "/status", "PAID")))));

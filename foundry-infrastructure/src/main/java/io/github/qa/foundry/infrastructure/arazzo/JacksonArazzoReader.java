@@ -37,10 +37,11 @@ import org.yaml.snakeyaml.LoaderOptions;
  * each step: its {@code stepId}, its {@code operationId} or
  * {@code operationPath}, at most {@value #MOST_ENTRIES} parameters (name and
  * value, a number or a boolean read as its text), outputs and success criteria,
- * a text over {@value #LONGEST} characters not read; of its first
- * {@value #MOST_ENTRIES} source descriptions, the name and the {@code url} as
- * written. An alias is never expanded: Jackson reads it as the name of its
- * anchor, so no alias inflates the tree.
+ * a text over {@value #LONGEST} characters not read; of every source
+ * description, the name and the {@code url} as written, so that a step on the
+ * 21st still finds its contract (the document's bound bounds them). An alias is
+ * never expanded: Jackson reads it as the name of its anchor, so no alias
+ * inflates the tree.
  */
 public final class JacksonArazzoReader implements ArazzoReader {
    static final int LARGEST = 1_048_576;
@@ -70,7 +71,7 @@ public final class JacksonArazzoReader implements ArazzoReader {
 
    /** The source descriptions, name and {@code url} as written, never fetched. */
    private static List<WrittenSource> sources(JsonNode sources) {
-      return elements(sources).limit(MOST_ENTRIES).flatMap(source -> text(source.path("name"))
+      return elements(sources).flatMap(source -> text(source.path("name"))
             .map(name -> new WrittenSource(name, text(source.path("url")).orElse(""))).stream()).toList();
    }
 
