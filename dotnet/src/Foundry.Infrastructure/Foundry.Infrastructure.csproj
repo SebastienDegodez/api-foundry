@@ -2,6 +2,10 @@
   <ItemGroup>
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Reads the raw YAML tree of a contract (RepresentationModel, no reflection): docs/migration/aot-dependencies.md. -->
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
   <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
   <ItemGroup>
     <EmbeddedResource Include="../../../foundry-app/src/main/resources/i18n/messages.properties"

@@ -75,9 +75,10 @@ RENAMES = {
     "allMatch": "All", "noneMatch": "All", "findFirst": "FirstOrDefault", "toList": "ToList", "sorted": "OrderBy",
     "limit": "Take", "equalsIgnoreCase": "Equals", "orElseThrow": "OrElseThrow", "toArray": "ToArray",
     "forEach": "ForEach", "hashCode": "GetHashCode", "mapToObj": "Select", "boxed": "Select", "peek": "Select",
+    "reduce": "Aggregate",
 }
 JAVA_ONLY = ("Collectors.", "::", ".class", "switch (", "synchronized", "instanceof final", "Map.of", "Map.entry",
-             "Stream.of", "Stream.concat", "IntStream", "Thread", "Pattern.", "String.format", ".formatted(",
+             "Stream.of", "IntStream", "Thread", "Pattern.", "String.format", ".formatted(",
              "orElseThrow(", "Set.Of", "Map.Of", ".put(", ".putAll(", ".sort(")
 KEYWORDS = {"return", "throw", "else", "new", "case", "yield", "assert", "if", "for", "while", "do", "try", "catch",
             "switch", "package", "import"}
@@ -122,6 +123,21 @@ def rewrite_calls(text: str, name: str, rewrite) -> str:
         replacement = rewrite(text[open_index + 1:close])
         text = text[:start] + replacement + text[close + 1:]
         start = text.find(marker, start + len(replacement) if replacement else start)
+    return text
+
+
+def rewrite_concat(text: str) -> str:
+    """`Stream.concat(a, b)` becomes `a.Concat(b)`: the two streams are the first operands of a LINQ chain."""
+    marker = "Stream.concat("
+    start = text.find(marker)
+    while start >= 0:
+        open_index = start + len(marker) - 1
+        close = close_of(text, open_index)
+        arguments = split_arguments(text[open_index + 1:close]) if close >= 0 else []
+        if len(arguments) != 2:
+            return text
+        text = text[:start] + arguments[0] + ".Concat(" + arguments[1] + ")" + text[close + 1:]
+        start = text.find(marker)
     return text
 
 
@@ -315,6 +331,7 @@ def convert_expression(code: str, context: Context) -> str:
     code = re.sub(r"\bObjects\.hash\(", "HashCode.Combine(", code)
     code = re.sub(r"\bObjects\.equals\(", "Equals(", code)
     code = re.sub(r"\.stream\(\)", "", code)
+    code = rewrite_concat(code)
     code = re.sub(r"\.(?:toLowerCase|toUpperCase)\(Locale\.ROOT\)",
                   lambda m: ".ToLowerInvariant()" if "Lower" in m.group(0) else ".ToUpperInvariant()", code)
     code = code.replace("Locale.ROOT", "CultureInfo.InvariantCulture")
