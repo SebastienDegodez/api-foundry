@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Publishes every Native AOT entry point of the .NET solution and fails on the first
-# trimming or AOT warning (IL2xxx, IL3xxx), so that no dependency breaks Native AOT unseen.
+# Publishes every Native AOT entry point and the dependency spike of the .NET solution and fails on the first
+# trimming or AOT warning (IL2xxx, IL3xxx), then runs the dependency spike binary, so that no dependency breaks Native AOT unseen.
 # Usage: scripts/migration/aot-check.sh [output-dir]
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="${1:-$root/dotnet/artifacts/aot}"
-entry_points=(src/Foundry.Host/Foundry.Host.csproj src/Foundry.Cli/Foundry.Cli.csproj)
+entry_points=(src/Foundry.Host/Foundry.Host.csproj src/Foundry.Cli/Foundry.Cli.csproj spikes/AotDependencies/AotDependencies.csproj)
 
 cd "$root/dotnet"
 for project in "${entry_points[@]}"; do
@@ -25,3 +25,7 @@ for project in "${entry_points[@]}"; do
   rm -f "$log"
 done
 echo "Native AOT: no trimming or AOT warning"
+
+# The dependency spike must also run: every risky dependency is exercised by the Native AOT binary.
+echo "Running the AotDependencies spike"
+"$out/AotDependencies/AotDependencies" "$root"

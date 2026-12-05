@@ -10,4 +10,7 @@
     <Project Path="tests/Foundry.Cli.Tests/Foundry.Cli.Tests.csproj" />
     <Project Path="tests/Foundry.Host.Tests/Foundry.Host.Tests.csproj" />
   </Folder>
+  <Folder Name="/spikes/">
+    <Project Path="spikes/AotDependencies/AotDependencies.csproj" />
+  </Folder>
 </Solution>
