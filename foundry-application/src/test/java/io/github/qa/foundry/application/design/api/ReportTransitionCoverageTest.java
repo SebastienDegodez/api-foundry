@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.design.api;
 
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDisabledAlgorithmsHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
@@ -26,19 +28,24 @@ class ReportTransitionCoverageTest {
          team -> List.of(new DeclaredTransition("status", "PENDING", "CANCELLED")));
    private static final RetrieveTeamLinksHandler NO_LINK = new RetrieveTeamLinksHandler(team -> List.of());
 
+   private static final RetrieveDisabledAlgorithmsHandler OFF_NOTHING = new RetrieveDisabledAlgorithmsHandler(
+         new InMemoryTeamFolder());
+
    @Test
    void aContractThatIsNotOpenApiReportsNoneOnNone() {
       ReportTransitionCoverageHandler handler = new ReportTransitionCoverageHandler(contract -> {
          throw new ContractNotSupported(contract.name());
-      }, NO_LINK, DECLARED);
+      }, NO_LINK, DECLARED, OFF_NOTHING);
 
       assertEquals(new TransitionCoverage(0, 0, List.of()), handler.handle(QUERY));
    }
 
    @Test
    void aContractWithoutLifecycleReportsNoneOnNone() {
-      ReportTransitionCoverageHandler handler = new ReportTransitionCoverageHandler(contract -> new WorkflowContract(
-            new WorkflowSource("order-api", "order-api.yaml"), new WorkflowOperations(List.of())), NO_LINK, DECLARED);
+      ReportTransitionCoverageHandler handler = new ReportTransitionCoverageHandler(
+            contract -> new WorkflowContract(new WorkflowSource("order-api", "order-api.yaml"),
+                  new WorkflowOperations(List.of())),
+            NO_LINK, DECLARED, OFF_NOTHING);
 
       assertEquals(TransitionCoverage.none(), handler.handle(QUERY));
    }

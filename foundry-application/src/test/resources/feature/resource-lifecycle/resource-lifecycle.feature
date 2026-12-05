@@ -70,3 +70,18 @@ Feature: Couvrir le cycle de vie d'une ressource
       | PENDING | CANCELLED |
     When Claire construit les workflows d'Order API 2.0
     Then le seul workflow du cycle de vie décrit le chemin « créer, payer, expédier »
+
+  @AC-02 @edge-case
+  Scenario: S6_Une équipe qui désactive state.transitions n'obtient aucun workflow de cycle de vie
+    Given l'équipe de Claire a désactivé l'algorithme « state.transitions »
+    When Claire construit les workflows d'Order API 2.0
+    Then aucun workflow du cycle de vie n'est construit
+
+  @AC-02 @edge-case
+  Scenario: S7_Une équipe qui désactive state.transitions ne voit aucune transition à couvrir
+    Given l'équipe de Claire a désactivé l'algorithme « state.transitions »
+    And le dictionnaire de l'équipe de Claire déclare les transitions de « status » :
+      | de      | vers      |
+      | PENDING | CANCELLED |
+    When Claire consulte la couverture des transitions d'Order API 2.0
+    Then la couverture des transitions affiche 0 sur 0

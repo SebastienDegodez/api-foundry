@@ -7,6 +7,8 @@ import io.github.qa.foundry.application.design.api.ScenarioWorkflows.UnreadView;
 import io.github.qa.foundry.application.design.port.GeneratedDocumentWriter;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.port.WorkflowContracts;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDisabledAlgorithms;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDisabledAlgorithmsHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappings;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamLinksHandler;
@@ -18,6 +20,8 @@ import io.github.qa.foundry.domain.design.DeducedLinks;
 import io.github.qa.foundry.domain.design.FeatureDocument;
 import io.github.qa.foundry.domain.design.LifecycleComposer;
 import io.github.qa.foundry.domain.design.LinkedContract;
+import io.github.qa.foundry.domain.design.Lifecycles;
+import io.github.qa.foundry.domain.design.WorkflowOmissions;
 import io.github.qa.foundry.domain.design.LocationLinks;
 import io.github.qa.foundry.domain.design.ProducerLinks;
 import io.github.qa.foundry.domain.design.Scenario;
@@ -63,13 +67,16 @@ public final class ComposeScenarioWorkflowsHandler {
    private final WorkflowContracts contracts;
    private final GeneratedDocumentWriter writer;
    private final WorkflowLinkSources links;
+   private final RetrieveDisabledAlgorithmsHandler disabled;
    private final WorkflowComposer composer = new WorkflowComposer();
    private final StateTransitionsV1 transitions = new StateTransitionsV1();
    private final LifecycleComposer lifecycleComposer = new LifecycleComposer();
 
    public ComposeScenarioWorkflowsHandler(ApiChangeRights rights, ScenarioReader scenarioReader,
          RetrieveGherkinMappingsHandler mappings, WorkflowContracts contracts, GeneratedDocumentWriter writer,
-         RetrieveTeamLinksHandler teamLinks, ListObservedExchangesHandler observedExchanges) {
+         RetrieveTeamLinksHandler teamLinks, ListObservedExchangesHandler observedExchanges,
+         RetrieveDisabledAlgorithmsHandler disabled) {
+      this.disabled = disabled;
       this.rights = rights;
       this.scenarioReader = scenarioReader;
       this.mappings = mappings;
@@ -90,7 +97,7 @@ public final class ComposeScenarioWorkflowsHandler {
       LinkedContract linked = new LinkedContract(contract, declared.and(deduced.asProducerLinks()));
       ComposedWorkflows composed = composer.compose(scenarios, patterns(query), linked);
       ComposedWorkflows lifecycles = lifecycleComposer.compose(
-            transitions.lifecycles(new LinkedContract(contract, declared)), linked,
+            lifecycles(query, new LinkedContract(contract, declared)), linked,
             composed.workflows().stream().map(workflow -> workflow.heading().id().value()).collect(Collectors.toSet()));
       List<ScenarioWorkflow> workflows = Stream.concat(composed.workflows().stream(), lifecycles.workflows().stream())
             .toList();
@@ -105,6 +112,16 @@ public final class ComposeScenarioWorkflowsHandler {
                         .map(omission -> new UnreadView(omission.kind(), omission.count())))
                   .flatMap(unread -> unread).filter(unread -> unread.count() > 0).toList(),
             deduced.chainedIn(workflows).stream().map(link -> view(link, contract)).toList());
+   }
+
+   /**
+    * None when the team switched {@code state.transitions} off in its config.yaml
+    * (E1.12).
+    */
+   private Lifecycles lifecycles(ComposeScenarioWorkflows query, LinkedContract contract) {
+      return disabled.handle(new RetrieveDisabledAlgorithms(query.teamSpaceId())).disables(StateTransitionsV1.ALGORITHM)
+            ? new Lifecycles(List.of(), new WorkflowOmissions(List.of()))
+            : transitions.lifecycles(contract);
    }
 
    private static DeducedLinkView view(DeducedLink deduced, WorkflowContract contract) {

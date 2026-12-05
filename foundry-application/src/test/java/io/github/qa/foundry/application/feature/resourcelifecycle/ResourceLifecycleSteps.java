@@ -34,6 +34,7 @@ import io.github.qa.foundry.application.feature.scenarioworkflows.OrderApiWorkfl
 import io.github.qa.foundry.application.feature.scenarioworkflows.PaymentsTraffic;
 import io.github.qa.foundry.application.feature.scenarioworkflows.PreparedWorkflowContracts;
 import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDisabledAlgorithmsHandler;
 import io.github.qa.foundry.application.proposal.api.SubmitProposalHandler;
 import io.github.qa.foundry.application.proposal.query.ProposalReview;
 import io.github.qa.foundry.application.proposal.query.RetrieveProposal;
@@ -98,6 +99,7 @@ public class ResourceLifecycleSteps {
    private ExampleSet written;
    private ScenarioWorkflows composed;
    private TransitionCoverage coverage;
+   private final InMemoryTeamFolder teamFolder = new InMemoryTeamFolder();
 
    public ResourceLifecycleSteps() {
       contractReader.prepare(CONTRACT_FILE, ContractMother
@@ -111,6 +113,16 @@ public class ResourceLifecycleSteps {
                List.of(row.get("exemples").strip()), row.get("links") == null ? "" : row.get("links"));
          lifecycle.operation(row.get("opération"), row.get("succès"));
       });
+   }
+
+   @Given("^l'équipe de Claire a désactivé l'algorithme « ([^»]+) »$")
+   public void claireSwitchedOff(String algorithm) {
+      teamFolder.switchOff(PAYMENTS_TEAM, algorithm.strip());
+   }
+
+   @Then("aucun workflow du cycle de vie n'est construit")
+   public void noLifecycleWorkflow() {
+      assertEquals(List.of(), lifecycleWorkflows());
    }
 
    @Given("^les exemples suivent la commande ([^ ]+), chacun à son statut :$")
@@ -142,9 +154,8 @@ public class ResourceLifecycleSteps {
    public void claireGenerates(String technique) {
       Technique selected = TECHNIQUES.get(technique);
       assertNotNull(selected, "technique connue des scénarios : " + technique);
-      InMemoryTeamFolder folder = new InMemoryTeamFolder();
-      folder.configure(PAYMENTS_TEAM, "4211");
-      new GenerateExamplesHandler(new RetrieveGenerationSettingsHandler(folder), document -> lifecycle.contract(),
+      teamFolder.configure(PAYMENTS_TEAM, "4211");
+      new GenerateExamplesHandler(new RetrieveGenerationSettingsHandler(teamFolder), document -> lifecycle.contract(),
             (api, examples) -> {
                written = examples;
                return "APIExamples of " + api.displayName();
@@ -179,7 +190,8 @@ public class ResourceLifecycleSteps {
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), contractReader),
             noFeature, new RetrieveGherkinMappingsHandler(new ClaireMappings(PAYMENTS_TEAM)),
             new PreparedWorkflowContracts(orderApi::contract), new FlatWorkflowDocuments(),
-            new RetrieveTeamLinksHandler(links), new ListObservedExchangesHandler(traffic, traffic, traffic))
+            new RetrieveTeamLinksHandler(links), new ListObservedExchangesHandler(traffic, traffic, traffic),
+            new RetrieveDisabledAlgorithmsHandler(teamFolder))
             .handle(new ComposeScenarioWorkflows(PAYMENTS_TEAM, CONTRACT, List.of()));
    }
 
@@ -205,7 +217,8 @@ public class ResourceLifecycleSteps {
    @When("Claire consulte la couverture des transitions d'Order API 2.0")
    public void claireReadsTheCoverage() {
       coverage = new ReportTransitionCoverageHandler(new PreparedWorkflowContracts(orderApi::contract),
-            new RetrieveTeamLinksHandler(links), new RetrieveTeamTransitionsHandler(transitions))
+            new RetrieveTeamLinksHandler(links), new RetrieveTeamTransitionsHandler(transitions),
+            new RetrieveDisabledAlgorithmsHandler(teamFolder))
             .handle(new ReportTransitionCoverage(PAYMENTS_TEAM, CONTRACT));
    }
 

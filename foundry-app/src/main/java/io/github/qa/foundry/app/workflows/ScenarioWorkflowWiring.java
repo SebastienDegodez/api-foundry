@@ -1,5 +1,7 @@
 package io.github.qa.foundry.app.workflows;
 
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDisabledAlgorithmsHandler;
+import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.design.command.GenerateArazzoExamplesHandler;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ArazzoReader;
@@ -76,19 +78,20 @@ public class ScenarioWorkflowWiring {
    @Produces
    @Singleton
    ReportTransitionCoverageHandler reportTransitionCoverage(WorkflowContracts contracts, TeamLinkFiles teamLinks,
-         TeamTransitionFiles teamTransitions) {
+         TeamTransitionFiles teamTransitions, TeamFolder teamFolder) {
       return new ReportTransitionCoverageHandler(contracts, new RetrieveTeamLinksHandler(teamLinks),
-            new RetrieveTeamTransitionsHandler(teamTransitions));
+            new RetrieveTeamTransitionsHandler(teamTransitions), new RetrieveDisabledAlgorithmsHandler(teamFolder));
    }
 
    @Produces
    @Singleton
    ComposeScenarioWorkflowsHandler composeScenarioWorkflows(ApiChangeRights rights, ScenarioReader scenarioReader,
          TeamMappings teamMappings, WorkflowContracts contracts, GeneratedDocumentWriter writer,
-         TeamLinkFiles teamLinks, ListObservedExchangesHandler observedExchanges) {
+         TeamLinkFiles teamLinks, ListObservedExchangesHandler observedExchanges, TeamFolder teamFolder) {
       return new ComposeScenarioWorkflowsHandler(rights, scenarioReader,
             new RetrieveGherkinMappingsHandler(teamMappings), contracts, writer,
-            new RetrieveTeamLinksHandler(teamLinks), observedExchanges);
+            new RetrieveTeamLinksHandler(teamLinks), observedExchanges,
+            new RetrieveDisabledAlgorithmsHandler(teamFolder));
    }
 
    @Produces
