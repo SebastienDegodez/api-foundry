@@ -43,7 +43,7 @@ public sealed class ContractFilePattern : IEquatable<ContractFilePattern>
     public override string ToString() => Value;
 
     private static bool IsAcceptable(string? value) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= MaximumLength && Wildcards(value) <= MaximumWildcards;
+        !PlainText.IsBlank(value) && value.Length <= MaximumLength && Wildcards(value) <= MaximumWildcards;
 
     private static int Wildcards(string pattern) => pattern.Count(character => "*?[{".Contains(character));
 

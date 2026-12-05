@@ -9,4 +9,7 @@
     <EmbeddedResource Include="../../../foundry-app/src/main/resources/i18n/messages_fr.properties"
                       LogicalName="i18n/messages_fr.properties" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Foundry.UnitTest" />
+  </ItemGroup>
 </Project>
