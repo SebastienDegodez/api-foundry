@@ -24,14 +24,15 @@ internal static class FoundryCli
         var environment = new CliEnvironment(variables);
         var model = new CommandModel();
         var tokens = Expanded(arguments);
-        var result = model.Root.Parse(tokens, new ParserConfiguration { ResponseFileTokenReplacer = null });
-        var audit = result.CommandResult.Command == model.Audit;
-        // A flag written before the command (foundry --version audit) is the root's: the request is answered at once.
-        var rootHelp = result.GetResult(model.RootHelp) is not null && result.GetValue(model.RootHelp);
-        var rootVersion = result.GetResult(model.RootVersion) is not null && result.GetValue(model.RootVersion);
-        var auditHelp = audit && result.GetValue(model.AuditHelp);
-        var auditVersion = audit && result.GetValue(model.AuditVersion);
-        var refusal = Refusal(model, result, tokens, audit, rootHelp || rootVersion || auditHelp || auditVersion);
+        // System.CommandLine routes the command; the options are read as picocli reads them (ArgumentScan).
+        var routed = model.Root.Parse(tokens, new ParserConfiguration { ResponseFileTokenReplacer = null });
+        var scan = ArgumentScan.Of(model, tokens);
+        var audit = scan.Audit && routed.CommandResult.Command == model.Audit;
+        var rootHelp = scan.RootHelp;
+        var rootVersion = scan.RootVersion;
+        var auditHelp = scan.AuditHelp;
+        var auditVersion = scan.AuditVersion;
+        var refusal = scan.Refusal ?? scan.Incomplete();
         if (refusal is not null)
         {
             errors.Write(refusal + "\n" + UsageHelp.Of(Help(audit, environment)));
@@ -53,20 +54,20 @@ internal static class FoundryCli
             errors.Write("Missing command: " + string.Join(", ", Commands) + "\n" + UsageHelp.Of(Help(false, environment)));
             return ExitCode.Usage;
         }
-        return Audit(model, result, output, errors, environment, workingDirectory);
+        return Audit(model, scan, output, errors, environment, workingDirectory);
     }
 
-    private static int Audit(CommandModel model, ParseResult result, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory)
+    private static int Audit(CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory)
     {
         var command = new AuditCommand(output, environment, workingDirectory);
-        var language = result.GetValue(model.Language);
+        var language = scan.Value(model.Language);
         try
         {
             return command.Run(
-                result.GetValue(model.Contract)!,
-                result.GetValue(model.Sarif),
+                scan.Value(model.Contract)!,
+                scan.Value(model.Sarif),
                 language,
-                new MicrocksOptions(result.GetValue(model.MicrocksUrl), result.GetValue(model.MicrocksClientId), result.GetValue(model.MicrocksClientSecretFile), result.GetValue(model.MicrocksTokenUrl)));
+                new MicrocksOptions(scan.Value(model.MicrocksUrl), scan.Value(model.MicrocksClientId), scan.Value(model.MicrocksClientSecretFile), scan.Value(model.MicrocksTokenUrl)));
         }
 #pragma warning disable CA1031 // Whatever stopped the run is told in the person's language, with its exit code.
         catch (Exception refusal)
@@ -74,73 +75,6 @@ internal static class FoundryCli
         {
             return new Refusals(command.Messages(language), errors).ExitCodeOf(refusal);
         }
-    }
-
-    /// <summary>
-    /// The reason a command line is refused, in the order picocli finds it: an option without its value or given twice, then
-    /// (unless the help or the version is asked) a missing required option and an argument nothing takes.
-    /// </summary>
-    private static string? Refusal(CommandModel model, ParseResult result, string[] tokens, bool audit, bool asked)
-    {
-        if (audit && OptionRefusal(model, result) is { } broken)
-        {
-            return broken;
-        }
-        if (asked)
-        {
-            return null;
-        }
-        if (audit && result.GetResult(model.Contract) is null)
-        {
-            return "Missing required option: '--contract=<source>'";
-        }
-        var unmatched = result.UnmatchedTokens.ToList();
-        return unmatched.Count == 0 ? null : unmatched[0] is ['-', _, ..] && !AfterSeparator(tokens, unmatched[0])
-            ? "Unknown option: '" + unmatched[0] + "'"
-            : Unmatched(tokens, unmatched);
-    }
-
-    private static string? OptionRefusal(CommandModel model, ParseResult result)
-    {
-        foreach (var (option, parameter) in model.Valued)
-        {
-            var given = result.GetResult(option);
-            if (given is null)
-            {
-                continue;
-            }
-            var label = "'" + option.Name + "' (" + parameter + ")";
-            if (given.Tokens.Count == 0)
-            {
-                return "Missing required parameter for option " + label;
-            }
-            if (result.Tokens.Count(token => token.Value == option.Name || option.Aliases.Contains(token.Value)) > 1)
-            {
-                return "option " + label + " should be specified only once";
-            }
-        }
-        return null;
-    }
-
-    private static string Unmatched(string[] tokens, List<string> unmatched)
-    {
-        var indexes = new List<int>();
-        var from = 0;
-        foreach (var token in unmatched)
-        {
-            var index = Array.IndexOf(tokens, token, from);
-            indexes.Add(index);
-            from = index + 1;
-        }
-        return unmatched.Count == 1
-            ? "Unmatched argument at index " + indexes[0] + ": '" + unmatched[0] + "'"
-            : "Unmatched arguments from index " + indexes[0] + ": " + string.Join(", ", unmatched.Select(token => "'" + token + "'"));
-    }
-
-    private static bool AfterSeparator(string[] tokens, string token)
-    {
-        var separator = Array.IndexOf(tokens, "--");
-        return separator >= 0 && Array.IndexOf(tokens, token) > separator;
     }
 
     /// <summary>A cluster of short flags (<c>-hV</c>) is its flags.</summary>
@@ -154,7 +88,7 @@ internal static class FoundryCli
     /// <summary>The usage help, in the language of <c>LANG</c>, as the Java command line reads its message files for the system's.</summary>
     private static CommandHelp Help(bool audit, CliEnvironment environment)
     {
-        var messages = MessageBundle.ForCommandLine(environment.Language(null));
+        var messages = MessageBundle.ForCommandLine(environment.HelpLanguage());
         var description = messages.Raw("usage.description");
         OptionHelp[] flags =
         [

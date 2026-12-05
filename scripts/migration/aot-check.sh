@@ -56,5 +56,5 @@ audit() {
 }
 audit order-api-1.3 order-api-1.3-audit/order-api.yaml en_US.UTF-8
 audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
-"$out/Foundry.Cli/foundry" audit --help | diff "$root/docs/migration/golden/cli/audit-help.en.txt" -
+LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/docs/migration/golden/cli/audit-help.en.txt" -
 echo "Native foundry audit: golden console, SARIF and help identical"

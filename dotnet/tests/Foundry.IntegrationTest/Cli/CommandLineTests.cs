@@ -22,6 +22,25 @@ public sealed class CommandLineTests
         { "contract without value", ["audit", "--contract"], "Missing required parameter for option '--contract' (<source>)" },
         { "report without value", ["audit", "--contract=x.yaml", "--sarif"], "Missing required parameter for option '--sarif' (<file>)" },
         { "contract twice", ["audit", "--contract", "a", "--contract", "b"], "option '--contract' (<source>) should be specified only once" },
+        { "option value is an option", ["audit", "--contract", "o.yaml", "--sarif", "--lang"], "Expected parameter for option '--sarif' but found '--lang'" },
+        { "option value is a short option", ["audit", "--contract", "o.yaml", "--lang", "-h"], "Expected parameter for option '--language' but found '-h'" },
+        { "option value is a flag", ["audit", "--contract", "o.yaml", "--sarif", "-h"], "Expected parameter for option '--sarif' but found '-h'" },
+        { "option value is the separator", ["audit", "--contract", "--", "o.yaml"], "Expected parameter for option '--contract' but found '--'" },
+        { "option value is the last separator", ["audit", "--contract", "o.yaml", "--sarif", "--"], "Expected parameter for option '--sarif' but found '--'" },
+        { "contract value is an option", ["audit", "--contract", "--sarif", "x"], "Expected parameter for option '--contract' but found '--sarif'" },
+        { "option value is its own alias", ["audit", "--contract", "x", "--lang", "--language"], "Expected parameter for option '--language' but found '--language'" },
+        { "option value is the version flag", ["audit", "--contract", "x", "--lang", "-V"], "Expected parameter for option '--language' but found '-V'" },
+        { "microcks url without value", ["audit", "--contract=x", "--microcks-url"], "Missing required parameter for option '--microcks-url' (<url>)" },
+        { "colon is no separator", ["audit", "--contract:o.yaml"], "Missing required option: '--contract=<source>'" },
+        { "colon is no separator with a contract", ["audit", "--contract:o.yaml", "--contract", "x"], "Unknown option: '--contract:o.yaml'" },
+        { "directive is an argument", ["audit", "[diagram]", "--contract", "x"], "Unmatched argument at index 1: '[diagram]'" },
+        { "help twice", ["audit", "-h", "-h"], "option '--help' should be specified only once" },
+        { "help twice by its two names", ["audit", "--contract", "x", "--help", "-h"], "option '--help' should be specified only once" },
+        { "version twice", ["audit", "--contract", "x", "-V", "-V"], "option '--version' should be specified only once" },
+        { "help twice at the root", ["-h", "-h"], "option '--help' should be specified only once" },
+        { "language twice", ["audit", "--contract", "x", "--lang=fr", "--lang=en"], "option '--language' (fr|en) should be specified only once" },
+        { "unknown option and an argument", ["audit", "--contract", "x", "--colour", "extra"], "Unknown options: '--colour', 'extra'" },
+        { "options after the separator", ["audit", "--contract", "x", "--", "--sarif", "x"], "Unknown options: '--sarif', 'x'" },
         { "one argument nothing takes", ["audit", "--contract", Order, "extra"], "Unmatched argument at index 3: 'extra'" },
         { "arguments nothing takes", ["audit", "--contract", Order, "a", "b"], "Unmatched arguments from index 3: 'a', 'b'" },
         { "argument after the separator", ["audit", "--contract", Order, "--", "extra"], "Unmatched argument at index 4: 'extra'" },
@@ -73,6 +92,73 @@ public sealed class CommandLineTests
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.Equal(option + " needs an absolute http or https address, not: " + address + "\n", run.Errors);
+    }
+
+    [Fact]
+    public void An_empty_value_after_an_equals_sign_is_the_empty_string_as_in_Java()
+    {
+        var empty = CliRun.Of("audit", "--contract=");
+        var language = CliRun.In(CliRun.French, "audit", "--contract=missing.yaml", "--lang=");
+        var report = CliRun.Of("audit", "--contract=missing.yaml", "--sarif=");
+        var address = CliRun.Of("audit", "--contract=microcks:A:1", "--microcks-url=");
+
+        Assert.Equal((1, "file not readable or not writable: \n"), (empty.ExitCode, empty.Errors));
+        // --lang= is the empty language, which is English whatever LANG says.
+        Assert.Equal((1, "file not readable or not writable: missing.yaml\n"), (language.ExitCode, language.Errors));
+        Assert.Equal((1, "file not readable or not writable: missing.yaml\n"), (report.ExitCode, report.Errors));
+        Assert.Equal((64, "--microcks-url needs an absolute http or https address, not: \n"), (address.ExitCode, address.Errors));
+    }
+
+    [Fact]
+    public void A_path_is_written_as_Java_writes_a_path()
+    {
+        var sarif = Path.Combine(Directory.CreateTempSubdirectory("foundry-path-").FullName, "x.sarif");
+        var doubled = sarif.Replace("/x.sarif", "//x.sarif", StringComparison.Ordinal);
+
+        var run = CliRun.Of("audit", "--contract", "reference/payment-api-2.1-audit//payment-api.yaml", "--sarif", doubled);
+
+        Assert.Equal(0, run.ExitCode);
+        Assert.EndsWith("Written: " + sarif + "\n", run.Output, StringComparison.Ordinal);
+        Assert.Equal("file not readable or not writable: a/b.yaml\n", CliRun.Of("audit", "--contract", "a//b.yaml").Errors);
+        Assert.Equal("file not readable or not writable: a/b\n", CliRun.Of("audit", "--contract", "a/b/").Errors);
+        Directory.Delete(Path.GetDirectoryName(sarif)!, recursive: true);
+    }
+
+    [Fact]
+    public void A_secret_file_that_is_a_folder_or_cannot_be_opened_is_a_file_error()
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-secret-").FullName;
+        try
+        {
+            var run = CliRun.Of("audit", "--contract", "microcks:A:1", "--microcks-url", "http://localhost:1", "--microcks-client-secret-file", folder + "//");
+
+            Assert.Equal(1, run.ExitCode);
+            Assert.Equal("file not readable or not writable: Cannot read the Microcks client secret file " + folder + "\n", run.Errors);
+        }
+        finally
+        {
+            Directory.Delete(folder);
+        }
+    }
+
+    [Fact]
+    public void The_message_of_an_unexpected_argument_exception_has_no_parameter_suffix()
+    {
+        var run = CliRun.Of("audit", "--contract", "microcks:A:1", "--microcks-url", "http://localhost:1", "--microcks-token-url", "http://keycloak/token", "--microcks-client-secret-file", Path.Combine(CliRun.Workspace, "reference/order-api-1.3-audit/order-api.yaml"));
+
+        Assert.StartsWith("generation impossible: System.ArgumentException: The Microcks token endpoint must use https to receive the client secret: http://keycloak/token\n", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_help_language_is_the_one_of_LC_ALL_before_LANG_and_an_empty_variable_is_unset()
+    {
+        var all = CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = "fr_FR.UTF-8", ["LANG"] = "en_US.UTF-8" }, "--help");
+        var posix = CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = "C", ["LANG"] = "fr_FR.UTF-8" }, "--help");
+        var empty = CliRun.In(new Dictionary<string, string> { ["LC_ALL"] = string.Empty, ["LANG"] = "fr_FR.UTF-8" }, "--help");
+
+        Assert.Contains("exemples et contrats à jour", all.Output, StringComparison.Ordinal);
+        Assert.Contains("examples and contracts kept up to date", posix.Output, StringComparison.Ordinal);
+        Assert.Contains("exemples et contrats à jour", empty.Output, StringComparison.Ordinal);
     }
 
     [Fact]

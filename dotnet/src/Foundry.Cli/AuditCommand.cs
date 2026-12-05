@@ -27,7 +27,7 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
         if (sarif is not null)
         {
             files.Write(sarif, new SarifReport(new MessageRuleWording(MessageBundle.ForCommandLine(Domain.SharedKernel.Language.English))).Write(audit));
-            output.Write(messages.Text("report.written", sarif) + "\n");
+            output.Write(messages.Text("report.written", ContractFiles.Displayed(sarif)) + "\n");
         }
         return audit.Report.Findings.Errors() > 0 ? ExitCode.ErrorFound : ExitCode.Valid;
     }

@@ -2,7 +2,7 @@ using System.Text;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Microcks;
 
-namespace Foundry.UnitTest.ApiOwnerships;
+namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>The contract files and the addresses the command line reads, as the Java command line reads them (FileContractSource, HttpAddress).</summary>
 public sealed class ContractFilesTests : IDisposable

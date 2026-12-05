@@ -29,6 +29,12 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         MicrocksUnavailableException => messages.Text("MicrocksUnavailable"),
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
         IOException file => messages.Text("FileError", file.Message),
-        _ => messages.Text("GenerationImpossible", refusal.GetType().FullName + ": " + refusal.Message),
+        _ => messages.Text("GenerationImpossible", refusal.GetType().FullName + ": " + Plain(refusal)),
     };
+
+    /// <summary>The message without the " (Parameter 'name')" suffix .NET adds to an argument exception, which Java's messages do not carry.</summary>
+    private static string Plain(Exception refusal) =>
+        refusal is ArgumentException { ParamName: { } name } && refusal.Message.EndsWith($" (Parameter '{name}')", StringComparison.Ordinal)
+            ? refusal.Message[..^$" (Parameter '{name}')".Length]
+            : refusal.Message;
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Foundry.Domain.Design;
 
 namespace Foundry.Infrastructure.ContractAudits;
@@ -9,9 +10,16 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// stays in the text. A file that cannot be read or written is refused with <see cref="FileRefusedException"/>, whose
 /// message is the path as written.
 /// </summary>
-public sealed class ContractFiles(string workingDirectory)
+public sealed partial class ContractFiles(string workingDirectory)
 {
     private static readonly UTF8Encoding Strict = new(false, true);
+
+    /// <summary>The path as Java's <c>Path.toString()</c> writes it: repeated separators are one, a trailing one is dropped.</summary>
+    public static string Displayed(string path)
+    {
+        var single = DoubleSeparators().Replace(path, "/");
+        return single.Length > 1 && single.EndsWith('/') ? single[..^1] : single;
+    }
 
     /// <summary>The contract file, named after its file name.</summary>
     public ContractDocument Read(string file)
@@ -23,7 +31,7 @@ public sealed class ContractFiles(string workingDirectory)
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or DecoderFallbackException or ArgumentException or NotSupportedException)
         {
-            throw new FileRefusedException(file, unreadable);
+            throw new FileRefusedException(Displayed(file), unreadable);
         }
     }
 
@@ -36,7 +44,10 @@ public sealed class ContractFiles(string workingDirectory)
         }
         catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            throw new FileRefusedException(file, unwritable);
+            throw new FileRefusedException(Displayed(file), unwritable);
         }
     }
+
+    [GeneratedRegex("/{2,}")]
+    private static partial Regex DoubleSeparators();
 }

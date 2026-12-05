@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
@@ -15,7 +17,7 @@ public sealed class UsageHelpTests
         var run = CliRun.In(language == "fr" ? CliRun.French : CliRun.English, "audit", "--help");
 
         Assert.Equal(0, run.ExitCode);
-        Assert.Equal(Golden("audit-help." + language + ".txt"), run.Output);
+        Assert.Equal(Golden("audit-help." + language + ".txt"), Encoding.UTF8.GetBytes(run.Output));
     }
 
     [Fact]
@@ -24,7 +26,7 @@ public sealed class UsageHelpTests
         var run = CliRun.Of("audit");
 
         Assert.Equal(64, run.ExitCode);
-        Assert.Equal(Golden("audit-missing-contract.en.txt"), run.Errors);
+        Assert.Equal(Golden("audit-missing-contract.en.txt"), Encoding.UTF8.GetBytes(run.Errors));
     }
 
     [Fact]
@@ -50,5 +52,5 @@ public sealed class UsageHelpTests
         Assert.All(run.Output.Split('\n'), line => Assert.True(line.Length <= 80, line));
     }
 
-    private static string Golden(string name) => File.ReadAllText(Path.Combine(CliRun.Workspace, "golden", "cli", name));
+    private static byte[] Golden(string name) => File.ReadAllBytes(Path.Combine(CliRun.Workspace, "golden", "cli", name));
 }

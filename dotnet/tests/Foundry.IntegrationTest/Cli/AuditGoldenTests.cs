@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
@@ -20,8 +22,8 @@ public sealed class AuditGoldenTests : IDisposable
 
         var run = CliRun.In(work, variables, "audit", "--contract", "contract.yaml", "--sarif", name + ".sarif");
 
-        Assert.Equal(Golden("golden/" + name + ".txt"), run.Output + "exit code: " + run.ExitCode + "\n");
-        Assert.Equal(Golden("golden/" + name + ".sarif"), File.ReadAllText(Path.Combine(work, name + ".sarif")));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(CliRun.Workspace, "golden", name + ".txt")), Encoding.UTF8.GetBytes(run.Output + "exit code: " + run.ExitCode + "\n"));
+        Assert.Equal(File.ReadAllBytes(Path.Combine(CliRun.Workspace, "golden", name + ".sarif")), File.ReadAllBytes(Path.Combine(work, name + ".sarif")));
     }
 
     private static string Golden(string relative) => File.ReadAllText(Path.Combine(CliRun.Workspace, relative));
