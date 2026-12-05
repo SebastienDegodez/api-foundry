@@ -1,23 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="API Foundry"><title>API Foundry</title><g transform="translate(0 8)">
-  <defs><mask id="gap-api-foundry-icon-light" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round" d="M113 61 C121 55 133 57 134 70 L134 103 C134 107 137 110 143 110 L109 110 C115 110 118 107 118 103 L118 76 C118 70 116 65 113 61 Z"/></mask></defs>
-  <g mask="url(#gap-api-foundry-icon-light)">
-  <g id="anvil" fill="#0F1B2D">
-    <path fill-rule="evenodd" d="M22 110 L156 110 L156 140 L146 140 C138 140 134 146 134 154 L134 168 C134 177 142 182 152 186 L160 190 L160 208 L72 208 L72 190 L80 186 C90 182 98 177 98 168 L98 154 C98 147 92 143 82 141 C56 137 36 126 22 110 Z M102 208 C102 197 130 197 130 208 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -10 516 516" role="img" aria-label="API Foundry"><title>API Foundry</title>
+  <path id="anvil" fill="#0A192F" d="M40 232 C80 230 120 226 150 226 V220 H340 V262 H310 C288 262 276 276 276 302 C276 346 292 380 326 392 V440 H272 C264 422 202 422 194 440 H140 V392 C174 380 190 346 190 302 C190 290 186 280 176 274 C140 270 85 256 40 232 Z"/>
+  <g id="crucible" transform="translate(165 115) rotate(45)">
+    <path fill="#0A192F" d="M-50 0 L-36 66 C-33 80 -18 86 0 86 C18 86 33 80 36 66 L50 0 Z"/>
+    <ellipse rx="50" ry="20" fill="#FF5722" stroke="#0A192F" stroke-width="9"/>
   </g>
-  <g id="crucible" transform="translate(78 62) rotate(38)">
-    <path fill="#0F1B2D" d="M-31 -22 L31 -22 C31 6 20 34 0 34 C-20 34 -31 6 -31 -22 Z"/>
-    <ellipse cx="0" cy="-26" rx="34" ry="12" fill="none" stroke="#0F1B2D" stroke-width="7"/>
-    <path fill="#F26A21" d="M4 -32 C18 -32 30 -30 33 -25 C30 -21 18 -19 6 -19 Z"/>
+  <g id="molten" fill="#FF5722">
+    <path d="M186 118 C214 114 250 136 250 180 L249 221 H229 L229 190 C229 168 216 158 200 158 C192 158 184 152 180 144 Z"/>
+    <path d="M228 218 H250 V256 A5 5 0 0 1 240 256 V284 A6 6 0 0 1 228 284 Z"/>
   </g>
+  <g id="network" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#0A192F" stroke-width="6" d="M340 243 H393 M360 243 L386 215 M360 243 L386 271"/>
+    <g stroke="#FF5722" stroke-width="6"><circle cx="394" cy="207" r="11"/><circle cx="404" cy="243" r="11"/><circle cx="394" cy="279" r="11"/></g>
   </g>
-  <path id="pour" fill="#F26A21" d="M113 61 C121 55 133 57 134 70 L134 103 C134 107 137 110 143 110 L109 110 C115 110 118 107 118 103 L118 76 C118 70 116 65 113 61 Z"/>
-  <g id="circuit" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#0F1B2D" stroke-width="5" d="M156 116 H164 L174 103 M156 125 H186 M156 134 H164 L174 147"/>
-    <circle cx="179" cy="97" r="6.5" stroke="#F26A21" stroke-width="4.5"/>
-    <circle cx="193" cy="125" r="6.5" stroke="#F26A21" stroke-width="4.5"/>
-    <circle cx="179" cy="153" r="6.5" stroke="#F26A21" stroke-width="4.5"/>
-  </g>
-  <g id="brace">
-    <path fill="none" stroke="#0F1B2D" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M208 78 C218 78 221 84 221 94 V112 C221 120 224 125 231 125 C224 125 221 130 221 138 V156 C221 166 218 172 208 172"/>
-    <circle cx="246" cy="125" r="6" fill="#F26A21"/>
-  </g></g></svg>
+  <path id="brace" fill="none" stroke="#0A192F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M428 150 C441 150 448 157 448 172 V220 C448 233 454 241 466 243 C454 245 448 253 448 266 V314 C448 329 441 336 428 336"/>
+  <circle id="endpoint" cx="488" cy="243" r="8" fill="#FF5722"/>
+</svg>

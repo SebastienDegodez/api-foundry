@@ -5,7 +5,7 @@ Inside Microcks, Foundry is a guest: it wears Microcks' theme and language, and 
 
 ## Logo
 
-The mark: a crucible pours molten metal onto an anvil, which leaves as an API (a circuit and a `}` brace). It says
+The mark: a crucible pours molten metal onto an anvil, which leaves as an API (a network and a `}` brace). It says
 what Foundry does: it casts raw material (contracts, scenarios, traffic) into datasets and contracts for Microcks.
 
 | File (`docs/brand/`) | Use |
@@ -13,7 +13,7 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
 | `logo-light.svg`, `logo-dark.svg` | Full logo, mark above the name: README header, title slides |
 | `lockup-light.svg`, `lockup-dark.svg` | Mark beside the name: top bars, narrow headers |
 | `icon-light.svg`, `icon-dark.svg`, `icon-mono.svg` | Mark alone: avatars, app icons |
-| `favicon.svg`, `favicon-dark.svg`, `favicon-mono.svg` | Simplified mark for 16 to 64 px (no circuit) |
+| `favicon.svg`, `favicon-dark.svg`, `favicon-mono.svg` | Simplified anvil and drop for 16 to 64 px. `favicon.svg` is transparent and turns white in a dark browser theme; `favicon-dark.svg` sits on a marine tile |
 
 - `-light` sits on a light background, `-dark` on marine or any dark one; `mono` where only one colour prints.
 - Keep clear space around the mark of at least the height of the `}` dot; never under 24 px high (the favicon below).
@@ -27,10 +27,10 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
 
 | Token | Value | Role |
 | --- | --- | --- |
-| Marine | `#0F1B2D` | Ink on light; page on dark; the mark on light |
-| Orange | `#F26A21` | The molten metal in the mark; the shell's focus ring. Never text: 3:1 on white. |
-| Forged orange | `#A8430E` | Links and primary actions on light (6:1 with white) |
-| Glowing orange | `#FF8A4C` | Links and primary actions on dark (7.4:1 on marine) |
+| Marine | `#0A192F` | Ink on light; page on dark; the mark on light |
+| Orange | `#FF5722` | The molten metal in the mark; the shell's focus ring. Never text on light: 3.2:1 on white. |
+| Forged orange | `#B8360B` | Links and primary actions on light (5.9:1 with white) |
+| Glowing orange | `#FF8A5C` | Links and primary actions on dark (7.6:1 on marine) |
 | White | `#FFFFFF` | Surfaces on light; ink of the mark on dark |
 
 Status colours (accepted, rejected, AI, REST) keep their meaning in both themes and are not brand colours.
@@ -43,16 +43,16 @@ Foundry's own page. Microcks never loads it, so inside Microcks the Paper and De
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| `--foundry-page` | `#F4F6F9` | `#0F1B2D` |
-| `--foundry-surface` | `#FFFFFF` | `#16243A` |
-| `--foundry-soft` | `#ECEFF4` | `#1E2F48` |
-| `--foundry-line` | `#D9DEE6` | `#2C3D57` |
-| `--foundry-ink` | `#0F1B2D` | `#E8EDF4` |
+| `--foundry-page` | `#F4F6F9` | `#0A192F` |
+| `--foundry-surface` | `#FFFFFF` | `#112138` |
+| `--foundry-soft` | `#ECEFF4` | `#1A2B45` |
+| `--foundry-line` | `#D9DEE6` | `#2A3C58` |
+| `--foundry-ink` | `#0A192F` | `#E8EDF4` |
 | `--foundry-muted` | `#4F5D70` | `#A3B0C2` |
-| `--foundry-primary` / `-ink` | `#A8430E` / `#FFFFFF` | `#FF8A4C` / `#0F1B2D` |
-| `--foundry-accent` | `#F26A21` | `#F26A21` |
-| `--foundry-selected` | `#FDE9DC` | `#263A5A` |
-| `--foundry-banner` / `-line` | `#E8EDF4` / `#C3CDDB` | `#1A2C46` / `#34507A` |
+| `--foundry-primary` / `-ink` | `#B8360B` / `#FFFFFF` | `#FF8A5C` / `#0A192F` |
+| `--foundry-accent` | `#FF5722` | `#FF5722` |
+| `--foundry-selected` | `#FFE8DF` | `#233756` |
+| `--foundry-banner` / `-line` | `#E8EDF4` / `#C3CDDB` | `#172A45` / `#33507C` |
 
 Ink, muted ink and primary stay at 4.5:1 or more (WCAG AA) on page, surface, soft and selected. `--foundry-accent`
 serves the shell only; the component draws its focus ring with `--foundry-primary`.

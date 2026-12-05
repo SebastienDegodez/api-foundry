@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API Foundry</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="brand.css">
   <!-- The Foundry shell around the web component <microcks-foundry> (PRD E5.6): standalone, the shell owns the
        language and the colours and passes them to the element (component/foundry-shell.js). -->
@@ -36,9 +35,9 @@
   </script>
   <script type="module" src="component/microcks-foundry.js"></script>
   <style>
-    body { margin: 0; background: var(--foundry-page, #f4f6f9); color: var(--foundry-ink, #0f1b2d); }
+    body { margin: 0; background: var(--foundry-page, #f4f6f9); color: var(--foundry-ink, #0a192f); }
     /* Deep Ink from the first paint, before the component's theme sheet arrives. */
-    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #0f1b2d); color: var(--foundry-ink, #e8edf4); }
+    :root[data-theme='deep-ink'] body { background: var(--foundry-page, #0a192f); color: var(--foundry-ink, #e8edf4); }
     /* The pickers sit at the right of the element's top bar, which leaves them this room (PRD §19 « Foundry
        autonome », zone 1); on a narrow screen, above it. */
     microcks-foundry { --shell-room: 21em; }
@@ -72,7 +71,7 @@
     .shell-bar select {
       font: inherit;
       font-size: 0.9em;
-      color: var(--foundry-ink, #0f1b2d);
+      color: var(--foundry-ink, #0a192f);
       padding: 0.25em 0.5em;
       border: 1px solid var(--foundry-line, #d9dee6);
       border-radius: 6px;
@@ -82,11 +81,11 @@
     :root[data-theme='deep-ink'] .shell-bar label { color: var(--foundry-muted, #a3b0c2); }
     :root[data-theme='deep-ink'] .shell-bar select {
       color: var(--foundry-ink, #e8edf4);
-      border-color: var(--foundry-line, #2c3d57);
-      background: var(--foundry-surface, #16243a);
+      border-color: var(--foundry-line, #2a3c58);
+      background: var(--foundry-surface, #112138);
     }
     .shell-bar select:focus-visible {
-      outline: 2px solid var(--foundry-accent, #f26a21);
+      outline: 2px solid var(--foundry-accent, #ff5722);
       outline-offset: 1px;
     }
   </style>

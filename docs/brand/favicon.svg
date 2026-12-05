@@ -1,4 +1,2 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="API Foundry"><title>API Foundry</title>
-  <path fill="#F26A21" d="M4 2.5 C11 2.5 16 4.5 16 10 V11.4 H11.2 V10.5 C11.2 8 9 7 4 7 Z"/>
-  <path fill="#0F1B2D" d="M1 13 H21 V18 H18 V21 L21 23 V27 H6 V23 L9 21 V18 C5 18 2 16 1 13 Z"/>
-  <path fill="none" stroke="#0F1B2D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M24 6 C26.5 6 27 7 27 9 V13 C27 15 28 16 30 16 C28 16 27 17 27 19 V23 C27 25 26.5 26 24 26"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="API Foundry"><title>API Foundry</title><style>.b{fill:#0A192F}@media (prefers-color-scheme:dark){.b{fill:#FFFFFF}}</style><g ><path class="b" d="M3 26 C10 26 16 25 21 25 V22 H61 V35 H54 C48 35 45 38 45 43 C45 48 48 51 54 52 V61 H16 V52 C22 51 25 48 25 43 C25 39 23 36 19 35 C12 34 7 31 3 26 Z"/><path fill="#FF5722" d="M40 2 C44 8 47 11 47 14.5 A7 7 0 0 1 33 14.5 C33 11 36 8 40 2 Z"/></g>
+</svg>

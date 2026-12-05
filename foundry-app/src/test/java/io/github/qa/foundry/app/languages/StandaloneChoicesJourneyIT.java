@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 class StandaloneChoicesJourneyIT {
    private static final Path SCREENSHOTS = Path.of("target", "screenshots");
    private static final String PAPER_PAGE = "rgb(244, 246, 249)";
-   private static final String DEEP_INK_PAGE = "rgb(15, 27, 45)";
+   private static final String DEEP_INK_PAGE = "rgb(10, 25, 47)";
 
    @InjectPlaywright
    BrowserContext context;
