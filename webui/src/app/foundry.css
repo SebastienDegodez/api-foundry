@@ -85,3 +85,57 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6em; }
 .rows li { display: flex; justify-content: space-between; gap: 0.5em; flex-wrap: wrap; }
 .mono { font-family: var(--mono); font-size: 0.85em; color: var(--primary); }
 .done { color: var(--accepted); font-weight: 600; font-size: 0.85em; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1em; align-items: start; }
+.main { display: grid; gap: 1em; }
+@media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); padding: 0.5em 0.5em 0.5em 0; border-bottom: 1px solid var(--line);
+}
+td.empty { padding: 1.25em 0; }
+
+/* Zone 6: contract vs traffic (ContractCoverage) */
+.contract-traffic .coverage-table th { padding: 0.6em 0.75em; }
+.contract-traffic td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+.contract-traffic code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: break-word; }
+.contract-traffic .api {
+  font-family: var(--mono); font-size: 0.85em; background: var(--soft); border: 1px solid var(--line);
+  border-radius: 4px; padding: 0.15em 0.45em; white-space: nowrap;
+}
+.contract-traffic .impact { white-space: nowrap; }
+.contract-traffic .impact.non-breaking { color: var(--ai); font-weight: 600; }
+.contract-traffic .impact.non-breaking::before { content: '! '; }
+.contract-traffic .impact.quiet, .contract-traffic .omitted { color: var(--muted); }
+.contract-traffic .omitted { font-size: 0.85em; margin: 0.5em 0 0; }
+
+/* Zone 7: coverage by technique (Coverage) and by operation (OperationCoverage) */
+.coverage { padding: 1.25em 1.25em 1em; display: block; }
+.coverage h3 { margin: 0 0 1em; font-size: 1.3em; font-weight: 600; }
+.coverage .bars { gap: 1.05em; }
+.coverage .bars li { display: grid; grid-template-columns: 1fr auto; row-gap: 0.35em; align-items: baseline; }
+.coverage .technique-name { font-size: 0.95em; }
+.coverage .figure {
+  font-family: var(--mono); font-size: 0.85em; font-weight: 400; line-height: inherit; color: var(--ink);
+  white-space: pre; word-spacing: 0.15em;
+}
+.coverage .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.coverage .fill { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+.coverage .missing { grid-column: 1 / -1; font-size: 0.8em; color: var(--rejected); }
+.coverage .hint { margin: 1em 0 0; font-size: 0.8em; }
+.operations { padding: 1.25em; overflow-x: auto; }
+.operations header { display: flex; flex-wrap: wrap; gap: 0.5em 1em; align-items: baseline; justify-content: space-between; margin-bottom: 1em; }
+.operations h3 { font-size: 1.3em; font-weight: 600; }
+.operations .summary { font-size: 0.8em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.15em 0.7em; }
+.operations th { font-size: 0.72em; padding: 0 0.75em 0.6em 0; }
+.operations td { padding: 0.85em 0.75em 0.85em 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.operations tbody tr:last-child td { border-bottom: none; }
+.operations .operation { font-family: var(--mono); font-size: 0.85em; white-space: nowrap; }
+.operations .technique {
+  display: inline-block; margin: 0.1em 0.3em 0.1em 0; padding: 0.05em 0.45em; font-size: 0.78em;
+  background: var(--soft); border-radius: 4px;
+}
+.operations .none { color: var(--muted); font-size: 0.85em; }
+.operations .flag { color: var(--rejected); font-weight: 600; white-space: nowrap; }
+.operations .flag::before { content: '✕ '; }
+.operations .covered { color: var(--accepted); white-space: nowrap; }

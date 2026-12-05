@@ -24,7 +24,19 @@ export type LoginDeps = {
   fetch: typeof fetch;
   now: () => number;
   redirect: (url: string) => void;
+  // The query string of the page when the sign-in starts (« ?proposal=<id> » of a review link), given back on return.
+  search?: (() => string) | undefined;
 };
+
+// The query string without the parts the provider adds on its return.
+export function withoutReturnParameters(search: string): string {
+  const parameters = new URLSearchParams(search);
+  for (const name of ['code', 'state', 'error', 'error_description', 'session_state', 'iss']) {
+    parameters.delete(name);
+  }
+  const rest = parameters.toString();
+  return rest ? `?${rest}` : '';
+}
 
 // The login of the standalone shell. `session()` is the element's session function: it gives the access token, renewed
 // with the refresh token when about to expire, or sends the person to sign in.
@@ -56,7 +68,8 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
   async function startSignIn(): Promise<void> {
     const verifier = randomString();
     const state = randomString();
-    deps.storage.setItem(PENDING, JSON.stringify({ verifier, state }));
+    const search = withoutReturnParameters(deps.search?.() ?? '');
+    deps.storage.setItem(PENDING, JSON.stringify({ verifier, state, search }));
     deps.redirect(authorizeUrl(await provider(), config, await challengeOf(verifier), state));
   }
 
@@ -72,9 +85,10 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
       }));
   }
 
-  const pendingSignIn = (): { verifier: string; state: string } | null => {
+  type Pending = { verifier: string; state: string; search?: string };
+  const pendingSignIn = (): Pending | null => {
     try {
-      return JSON.parse(deps.storage.getItem(PENDING) ?? 'null') as { verifier: string; state: string } | null;
+      return JSON.parse(deps.storage.getItem(PENDING) ?? 'null') as Pending | null;
     } catch {
       return null;
     }
@@ -82,6 +96,7 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
 
   // On return from the provider (?code=...&state=... or ?error=...): checks the state, exchanges the code. True when
   // handled, false when the page was not opened by the provider; throws when the provider refused or the state differs.
+  let returnedSearch = '';
   async function complete(search: string): Promise<boolean> {
     const parameters = new URLSearchParams(search);
     const code = parameters.get('code');
@@ -91,6 +106,7 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
     }
     const pending = pendingSignIn();
     deps.storage.removeItem(PENDING);
+    returnedSearch = pending?.search ?? '';
     if (refused) {
       throw new Error(`OIDC sign-in refused: ${refused}`);
     }
@@ -122,5 +138,5 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
     return tokens.accessToken;
   };
 
-  return { signIn, complete, session, signedIn: () => stored() !== null };
+  return { signIn, complete, session, returnedSearch: () => returnedSearch, signedIn: () => stored() !== null };
 }

@@ -1,0 +1,46 @@
+import type { ContractTraffic as ContractTrafficModel } from './useOverviewViewModel';
+
+export type ContractTrafficProps = {
+  traffic: ContractTrafficModel;
+  label: (key: string, ...parameters: unknown[]) => string;
+};
+
+// ContractCoverage.svelte as the Overview shows it (compact): the findings of the contracts some call counted for,
+// what was not listed, or the empty sentence.
+export const ContractTraffic = ({ traffic, label }: ContractTrafficProps) => (
+  <>
+    {traffic.rows.length > 0 && (
+      <table className="coverage-table">
+        <thead>
+          <tr>
+            <th scope="col">{label('ui.overview.column.api')}</th>
+            <th scope="col">{label('ui.overview.column.operation')}</th>
+            <th scope="col">{label('ui.overview.column.finding')}</th>
+            <th scope="col">{label('ui.overview.column.impact')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {traffic.rows.map(row => (
+            <tr key={row.key} data-kind={row.kind}>
+              <td><span className="api">{row.api}</span></td>
+              <td>
+                <code className="operation">
+                  {row.operationParts.map((part, index) => (
+                    <span key={index}>{index > 0 && <><wbr />/</>}{part}</span>
+                  ))}
+                </code>
+              </td>
+              <td className="finding">{row.finding}</td>
+              <td className={`impact ${row.quiet ? 'quiet' : 'non-breaking'}`}>{row.impact}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+    {traffic.more && <p className="omitted more">{traffic.more}</p>}
+    {traffic.omitted.map(line => (
+      <p key={line.key} className="omitted">{line.text}</p>
+    ))}
+    {traffic.empty && <p className="empty">{traffic.empty}</p>}
+  </>
+);

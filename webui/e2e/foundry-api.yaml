@@ -1448,6 +1448,94 @@ paths:
                     pendingItems: 7
                     values: 40
                     aiValues: 6
+  /api/traffic/coverage:
+    get:
+      operationId: trafficCoverage
+      summary: The coverage of each contract of the team space by its traffic (zone 6, E2.18).
+      responses:
+        '200':
+          description: The coverage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractCoverage'
+              examples:
+                coverage:
+                  value:
+                    windowDays: 7
+                    windowHours: 168
+                    apisLeftOut: 0
+                    unreached: []
+                    apis:
+                      - apiName: Acme Payments API
+                        apiVersion: 1.0.0
+                        source: microcks
+                        calls: 412
+                        unobserved:
+                          - {operation: 'DELETE /payments/{paymentId}', impact: not-reported}
+                        undocumented:
+                          - method: GET
+                            pattern: /payments/{paymentId}/history
+                            status: proposed
+                            parameters: [paymentId]
+                            calls: 38
+                            response: '200'
+                            action: propose-addition
+                        parameters:
+                          - {operation: GET /payments, name: currency, calls: 120, of: 214}
+                        omitted:
+                          - {kind: withheld-parameter, count: 2}
+                      - apiName: Acme Refunds API
+                        apiVersion: 1.2.0
+                        source: git
+                        calls: 0
+                        unobserved:
+                          - {operation: 'GET /refunds', impact: not-reported}
+                        undocumented: []
+                        parameters: []
+                        omitted: []
+  /api/proposals/{id}/coverage:
+    get:
+      operationId: proposalCoverage
+      summary: The coverage of a proposal before delivery (zone 7, E5.2, E3.5).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            acme:
+              value: prop-0042
+      responses:
+        '200':
+          description: The coverage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalCoverage'
+              examples:
+                acme:
+                  value:
+                    operationCount: 24
+                    withNominal: 22
+                    withError: 17
+                    techniques:
+                      - {technique: equivalence-partitions, covered: 18}
+                      - {technique: boundary-values, covered: 15}
+                      - {technique: nominal, covered: 22}
+                      - {technique: declared-error, covered: 17}
+                      - {technique: constraint-negative, covered: 9}
+                    operations:
+                      - {operation: GET /payments, techniques: [nominal, equivalence-partitions, boundary-values], errorCase: true}
+                      - {operation: POST /payments, techniques: [nominal, declared-error, constraint-negative], errorCase: true}
+                      - {operation: 'GET /payments/{paymentId}', techniques: [nominal], errorCase: false}
+                      - {operation: 'DELETE /payments/{paymentId}', techniques: [], errorCase: false}
+                    scenarios: {traced: 11, total: 14}
+                    transitions:
+                      covered: 2
+                      possible: 3
+                      missing:
+                        - {field: status, from: PENDING, to: CANCELLED}
 components:
   schemas:
     UiMessages:
@@ -1524,3 +1612,102 @@ components:
         pendingItems: {type: integer}
         values: {type: integer}
         aiValues: {type: integer}
+    ContractCoverage:
+      type: object
+      required: [windowDays, windowHours, apis, apisLeftOut, unreached]
+      properties:
+        windowDays: {type: integer}
+        windowHours: {type: integer}
+        apisLeftOut: {type: integer}
+        unreached:
+          type: array
+          items: {type: string}
+        apis:
+          type: array
+          items:
+            type: object
+            required: [apiName, apiVersion, source, calls, unobserved, undocumented, parameters, omitted]
+            properties:
+              apiName: {type: string}
+              apiVersion: {type: string}
+              source: {type: string}
+              calls: {type: integer}
+              unobserved:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    operation: {type: string}
+                    impact: {type: string}
+              undocumented:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    method: {type: string}
+                    pattern: {type: string}
+                    status: {type: string}
+                    parameters:
+                      type: array
+                      items: {type: string}
+                    calls: {type: integer}
+                    response: {type: string}
+                    action: {type: string}
+              parameters:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    operation: {type: string}
+                    name: {type: string}
+                    calls: {type: integer}
+                    of: {type: integer}
+              omitted:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    kind: {type: string}
+                    count: {type: integer}
+    ProposalCoverage:
+      type: object
+      required: [operationCount, withNominal, withError, techniques, operations, scenarios, transitions]
+      properties:
+        operationCount: {type: integer}
+        withNominal: {type: integer}
+        withError: {type: integer}
+        techniques:
+          type: array
+          items:
+            type: object
+            properties:
+              technique: {type: string}
+              covered: {type: integer}
+        operations:
+          type: array
+          items:
+            type: object
+            properties:
+              operation: {type: string}
+              techniques:
+                type: array
+                items: {type: string}
+              errorCase: {type: boolean}
+        scenarios:
+          type: object
+          properties:
+            traced: {type: integer}
+            total: {type: integer}
+        transitions:
+          type: object
+          properties:
+            covered: {type: integer}
+            possible: {type: integer}
+            missing:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: {type: string}
+                  from: {type: string}
+                  to: {type: string}

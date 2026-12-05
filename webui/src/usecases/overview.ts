@@ -1,6 +1,6 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give. Port of lib/overview.js of the Svelte front, same behaviour.
-import type { ContractChange, DecisionEntry, Delivery, FoundryApi, OpenProposals } from '../ports/FoundryApi';
+import type { ContractChange, DecisionEntry, Delivery, FoundryApi, OpenProposals, TrafficCoverage } from '../ports/FoundryApi';
 
 export type BuiltBy = { algorithms: number; ai: number };
 
@@ -121,16 +121,18 @@ export type OverviewData = {
   changes: ContractChange[];
   contracts: number | null;
   open: OpenProposals | null;
+  traffic: TrafficCoverage | null;
 };
 
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: FoundryApi): Promise<OverviewData> {
-  const [decisions, changes, apis, open] = await Promise.all([
+  const [decisions, changes, apis, open, traffic] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.microcksApis().catch(() => null),
-    api.openProposals().catch(() => null)
+    api.openProposals().catch(() => null),
+    api.trafficCoverage().catch(() => null)
   ]);
   return {
     entries: decisions?.entries ?? [],
@@ -138,6 +140,7 @@ export async function loadOverview(api: FoundryApi): Promise<OverviewData> {
     mergeRule: decisions?.automaticMerge === true,
     changes: changes?.changes ?? [],
     contracts: Array.isArray(apis) ? apis.length : null,
-    open
+    open,
+    traffic
   };
 }

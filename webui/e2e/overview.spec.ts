@@ -29,6 +29,45 @@ test.describe('standalone Overview', () => {
     await expect(page.locator('#merge-rule')).toContainText('auto-merge on for this space');
   });
 
+  test('shows the contract against its traffic (zone 6)', async ({ page }) => {
+    await page.goto('/');
+    const traffic = page.locator('.contract-traffic');
+    await expect(traffic.locator('tbody tr')).toHaveCount(3);
+    await expect(traffic.getByText('Acme Payments API 1.0.0').first()).toBeVisible();
+    await expect(traffic.getByText('Called 38 times, not in the contract')).toBeVisible();
+    await expect(traffic.getByText('Undocumented query parameter currency, in 120 of 214 calls')).toBeVisible();
+    await expect(traffic.getByText('Not observed for 7 days')).toBeVisible();
+    await expect(traffic.locator('.impact.non-breaking')).toHaveCount(2);
+    await expect(traffic.getByText('Acme Payments API 1.0.0: 2 parameter names that read as values or carry credentials, never shown')).toBeVisible();
+    // The contract no call counted for stays out of the compact view.
+    await expect(traffic.getByText('Acme Refunds API 1.2.0')).toHaveCount(0);
+  });
+
+  test('says in zone 7 that the open proposals are elsewhere when none is open in the page', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.coverage .hint')).toHaveText(
+      'Coverage shows for the proposal open on this page; 2 proposals of the team space are waiting for a decision.'
+    );
+    await expect(page.locator('#coverage-summary')).toHaveCount(0);
+  });
+
+  test('shows the coverage of the proposal open in the page (zone 7)', async ({ page }) => {
+    await page.goto('/?proposal=prop-0042');
+    await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
+    const operations = page.locator('.operations tbody tr');
+    await expect(operations).toHaveCount(4);
+    await expect(operations.first()).toContainText('GET /payments');
+    await expect(operations.first()).toContainText('Equivalence partitions');
+    await expect(operations.nth(2).locator('.flag')).toBeVisible();
+    await expect(operations.nth(3).locator('.none')).toHaveText('no example');
+    const coverage = page.locator('.coverage');
+    await expect(coverage.getByText('18 / 24 ops')).toBeVisible();
+    await expect(coverage.getByText('Boundary values')).toBeVisible();
+    await expect(coverage.locator('#state-transitions')).toContainText('2 / 3 transitions');
+    await expect(coverage.locator('#state-transitions .missing')).toHaveText('Not covered: status PENDING → CANCELLED');
+    await expect(coverage.getByText('11 / 14')).toBeVisible();
+  });
+
   // The mock serves English labels only (it does not choose a language from Accept-Language): the switch is
   // checked on the lang attribute reaching the element and the page.
   test('switches the language to French', async ({ page }) => {
@@ -58,10 +97,12 @@ test.describe('standalone Overview', () => {
         colorScheme: theme
       });
       const page = await context.newPage();
-      await page.goto('/');
+      await page.goto('/?proposal=prop-0042');
       await page.locator('#theme').selectOption(picker);
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#decision-log ul.log li')).toHaveCount(4);
+      await expect(page.locator('#coverage-summary')).toBeVisible();
+      await expect(page.locator('.contract-traffic tbody tr')).toHaveCount(3);
       await page.screenshot({ path: `e2e-captures/standalone-${theme}.png`, fullPage: true });
       await context.close();
     }

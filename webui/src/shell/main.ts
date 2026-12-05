@@ -54,26 +54,41 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     storage: window.sessionStorage,
     fetch: window.fetch.bind(window),
     now: Date.now,
-    redirect: url => window.location.assign(url)
+    redirect: url => window.location.assign(url),
+    search: () => window.location.search
   });
   const back = new URLSearchParams(window.location.search);
   try {
     await login.complete(window.location.search);
+    element.session = login.session;
   } catch (error) {
     // The provider refused or the return is not ours: show why, and do not send the person back to it in a loop.
     element.setAttribute('data-login-error', error instanceof Error ? error.message : String(error));
     console.error(error);
-    return;
   } finally {
     if (back.has('code') || back.has('error')) {
-      window.history.replaceState(null, '', redirectUri);
+      window.history.replaceState(null, '', `${redirectUri}${login.returnedSearch()}`);
     }
   }
-  element.session = login.session;
 }
 
-defineFoundryElement();
 const element = document.querySelector('microcks-foundry') as MicrocksFoundryElement;
+// With a login, the element joins the page once its session is set and its address restored, so that its first calls
+// carry the token and it reads the review link (?proposal=) the person came with. It leaves the page before it is
+// upgraded, so that nothing renders without the session.
+const parent = element.parentNode;
+const next = element.nextSibling;
+const withLogin = oidcConfigOf(document, '') !== null;
+if (withLogin) {
+  element.remove();
+}
+defineFoundryElement();
+if (withLogin) {
+  customElements.upgrade(element); // a detached element is not upgraded by `define`
+}
 startPreferences(document, window, element);
-void startLogin(element);
-
+void startLogin(element).finally(() => {
+  if (withLogin) {
+    parent?.insertBefore(element, next);
+  }
+});

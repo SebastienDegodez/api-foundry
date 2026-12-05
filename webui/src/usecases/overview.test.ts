@@ -109,19 +109,22 @@ describe('the links of the pull requests delivered (zone 8)', () => {
 });
 
 describe('loadOverview', () => {
+  const traffic = { windowDays: 7, windowHours: 168, apis: [], unreached: [] };
   const answering = {
     url: (path: string) => path,
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [{ decision: 'accepted', decidedAt: 'x' }], automaticAcceptance: true, automaticMerge: false }),
     contractChanges: async () => ({ changes: [] }),
     microcksApis: async () => [1, 2, 3],
-    openProposals: async () => ({ pendingItems: 4 })
+    openProposals: async () => ({ pendingItems: 4 }),
+    trafficCoverage: async () => traffic,
+    proposalCoverage: async () => { throw new Error('not asked'); }
   };
 
-  it('reads the four resources of the overview', async () => {
+  it('reads the five resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [],
-      contracts: 3, open: { pendingItems: 4 }
+      contracts: 3, open: { pendingItems: 4 }, traffic
     });
   });
 
@@ -130,8 +133,8 @@ describe('loadOverview', () => {
       throw new Error('down');
     };
     expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
-      contractChanges: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null
+      contractChanges: refusing, trafficCoverage: refusing })).toEqual({
+      entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null
     });
   });
 });

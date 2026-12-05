@@ -19,7 +19,8 @@ src/
   theme/     foundry-theme.css (Paper and Deep Ink tokens, copied from the Svelte front)
 ```
 
-Only the Overview exists so far (zones 6 and 7, coverage, are marked TODO).
+Only the Overview exists so far, with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
+zone 7 (coverage by operation and technique of the proposal named by `?proposal=<id>`, `GET /api/proposals/{id}/coverage`).
 
 ## Commands
 
@@ -56,6 +57,13 @@ Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set o
   `vite.config.ts`). Containers are stopped when the run ends.
 - `e2e/overview.spec.ts`: the standalone page, language and theme switches, and the captures
   `e2e-captures/standalone-light.png` and `standalone-dark.png` (1440 px wide, device scale factor 2).
+- `e2e/login.spec.ts`: Authorization Code with PKCE (S256) against Keycloak (image `quay.io/keycloak/keycloak:26.2.5`, or the one named by `KEYCLOAK_IMAGE`,
+  `start-dev`, in-memory database, tmpfs `/tmp`, realm `e2e/keycloak-realm.json` with the public client
+  `microcks-foundry`). It serves a copy of `dist/` whose `index.html` carries `<meta name="foundry-oidc-authority">`
+  with a second `vite preview` on port 4174, signs in, and checks that `/api/*` calls carry the bearer token and that
+  `code` and `state` leave the address; a refused sign-in (`?error=access_denied`) sets `data-login-error` and does not
+  redirect again. Rewriting the page with `page.route` does not work: Chromium refuses a fulfilled page's calls to
+  Keycloak on localhost (local network access).
 - `e2e/microcks.spec.ts`: `<microcks-foundry host="microcks">` inside the Microcks v2 web UI (a SvelteKit app), captured
   to `e2e-captures/microcks-integrated.png` (light) and `microcks-integrated-dark.png`. It skips unless
   `MICROCKS_V2_UI` is set to the folder of that app (`web-ui/app` of a Microcks checkout, only read and run) and the

@@ -28,8 +28,11 @@ describe('the HTTP adapter of Foundry', () => {
     await api.contractChanges();
     await api.microcksApis();
     await api.openProposals();
+    await api.trafficCoverage();
+    await api.proposalCoverage('a b/c');
     expect(calls.map(call => call.url)).toEqual(['http://foundry/api/messages', 'http://foundry/api/decisions',
-      'http://foundry/api/contract-changes', 'http://foundry/api/microcks/apis', 'http://foundry/api/proposals/open']);
+      'http://foundry/api/contract-changes', 'http://foundry/api/microcks/apis', 'http://foundry/api/proposals/open', 'http://foundry/api/traffic/coverage',
+      'http://foundry/api/proposals/a%20b%2Fc/coverage']);
     expect(calls[0]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
