@@ -166,9 +166,9 @@ public final class FileSystemTeamFolder
     * The settings of the Settings screen read from this {@code config.yaml} text
     * exactly as {@link #configuration} and {@link #settingsOf} read them (PRD §19,
     * §10): {@code prLanguage} as a scalar, {@code traffic.retentionDays} as
-    * written and, when it is a whole number from 1, as the days the reception
-    * keeps; whether the text is one YAML document. A text that is not YAML gives
-    * {@link ConfiguredSettings#unread()}.
+    * written and, when it is a whole number, as that number of days, before the
+    * bound of 1 to 30 days is applied; whether the text is one YAML document. A
+    * text that is not YAML gives {@link ConfiguredSettings#unread()}.
     */
    @Override
    public ConfiguredSettings readConfiguration(String text) {
