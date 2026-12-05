@@ -60,4 +60,14 @@ class MemoryTextTest {
       assertEquals(new MemoryText("customer.id: [CUS-3\n]\n"),
             new MemoryText("customer.id: [\n]\n").adding(new MemoryValue("CUS-3")));
    }
+
+   @Test
+   void aValueIsNeverWrittenInsideTheCommentsThatEndAFlowList() {
+      assertEquals(new MemoryText("customer.id: [\n  CUS-1, CUS-3 # legacy\n]\n"),
+            new MemoryText("customer.id: [\n  CUS-1, # legacy\n]\n").adding(new MemoryValue("CUS-3")));
+      assertEquals(new MemoryText("customer.id: [\n  CUS-1, CUS-3 # a\n  # b\n]\n"),
+            new MemoryText("customer.id: [\n  CUS-1, # a\n  # b\n]\n").adding(new MemoryValue("CUS-3")));
+      assertEquals(new MemoryText("customer.id: [CUS-3 # none yet\n  ]\n"),
+            new MemoryText("customer.id: [ # none yet\n  ]\n").adding(new MemoryValue("CUS-3")));
+   }
 }

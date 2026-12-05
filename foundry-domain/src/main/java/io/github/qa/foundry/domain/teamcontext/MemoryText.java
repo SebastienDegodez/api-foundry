@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 public record MemoryText(String value) {
    private static final Pattern ITEM = Pattern.compile("(?m)^([ \\t]*-[ \\t]+)");
    private static final Pattern FLOW = Pattern.compile("(?m)^[^#\\r\\n]*:[ \\t]*\\[([^\\]]*+)][ \\t]*$");
+   private static final Pattern LAST_COMMENT = Pattern.compile("(?m)(?:^|[ \\t])#[^\\r\\n]*\\z");
    private static final String FIRST_ITEM = "  - ";
 
    /** The file a first promotion of this value creates. */
@@ -31,12 +32,26 @@ public record MemoryText(String value) {
    private Optional<MemoryText> inFlowList(MemoryValue added) {
       Matcher flow = FLOW.matcher(value);
       return Optional.of(flow).filter(list -> !ITEM.matcher(value).find() && list.find())
-            .map(list -> added(list.start(1) + list.group(1).stripTrailing().length(), list.group(1), added));
+            .map(list -> added(list.start(1), uncommented(list.group(1)), added));
    }
 
-   /** This text with the value written at this place of its flow list. */
-   private MemoryText added(int end, String items, MemoryValue added) {
+   /**
+    * This text with the value written after these items of its flow list, which
+    * start at that place.
+    */
+   private MemoryText added(int start, String items, MemoryValue added) {
+      int end = start + items.length();
       return new MemoryText(value.substring(0, end) + separator(items) + added.yamlItem() + value.substring(end));
+   }
+
+   /**
+    * The items without the comments that end them, so that a value is never
+    * written inside a comment.
+    */
+   private static String uncommented(String items) {
+      String trimmed = items.stripTrailing();
+      Matcher comment = LAST_COMMENT.matcher(trimmed);
+      return comment.find() ? uncommented(trimmed.substring(0, comment.start())) : trimmed;
    }
 
    /** Nothing in an empty list, a space after a last comma, else a comma. */

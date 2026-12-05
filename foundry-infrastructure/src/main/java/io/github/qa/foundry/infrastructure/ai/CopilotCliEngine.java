@@ -14,6 +14,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
@@ -45,15 +46,17 @@ import java.util.stream.Stream;
  * than Copilot's. At most {@code concurrentRuns} run at once; a question beyond
  * them is answered nothing. Its output goes to a file beside its working
  * folder, never to a pipe, so that a process it leaves behind holds neither a
- * run nor a reader: the file is read up to {@value #LONGEST_OUTPUT} bytes and
- * the run bounded by the timeout: beyond either, the process and the processes
- * it started are killed and nothing is answered, as for an exit code other than
- * 0, a process that cannot start or an output without one JSON object. A number
- * of the answer whose scale or precision goes beyond {@value #LONGEST_NUMBER}
- * is no answer. The prompt holds the gaps only (operation, path, field name and
- * schema), never a value, and the skills of the company and of the team as
- * instructions (E4.1): they never add an argument, a tool or a setting, the
- * argument list above being fixed; neither the prompt nor the output is logged.
+ * run nor a reader (it may go on writing to that file, deleted with its folder,
+ * until it ends): the file, never a link, is read up to
+ * {@value #LONGEST_OUTPUT} bytes and the run bounded by the timeout: beyond
+ * either, the process and the processes it started are killed and nothing is
+ * answered, as for an exit code other than 0, a process that cannot start or an
+ * output without one JSON object. A number of the answer whose scale or
+ * precision goes beyond {@value #LONGEST_NUMBER} is no answer. The prompt holds
+ * the gaps only (operation, path, field name and schema), never a value, and
+ * the skills of the company and of the team as instructions (E4.1): they never
+ * add an argument, a tool or a setting, the argument list above being fixed;
+ * neither the prompt nor the output is logged.
  */
 public final class CopilotCliEngine implements AiEngine {
    static final AiProvider PROVIDER = new AiProvider("copilot-cli");
@@ -236,7 +239,7 @@ public final class CopilotCliEngine implements AiEngine {
 
    /** Its output, none beyond {@value #LONGEST_OUTPUT} bytes. */
    private static Optional<byte[]> bounded(Path output) {
-      try (InputStream read = Files.newInputStream(output)) {
+      try (InputStream read = Files.newInputStream(output, LinkOption.NOFOLLOW_LINKS)) {
          return Optional.of(read.readNBytes(LONGEST_OUTPUT + 1)).filter(bytes -> bytes.length <= LONGEST_OUTPUT);
       } catch (IOException unreadable) {
          return Optional.empty();

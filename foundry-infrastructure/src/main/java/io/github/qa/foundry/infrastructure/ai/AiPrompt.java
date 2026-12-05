@@ -38,11 +38,11 @@ final class AiPrompt {
    private static final String OPENING = "<<<";
    private static final String CLOSING = ">>>";
    /** {@code <} and the characters that look like it. */
-   private static final String LESS = "[<\\u02C2\\u1438\\u2039\\u2329\\u276E\\u2770\\u27E8\\u29FC\\u3008\\uFE64\\uFF1C]";
+   private static final String LESS = "[<\\u00AB\\u226A\\u300A\\u02C2\\u1438\\u2039\\u2329\\u276E\\u2770\\u27E8\\u29FC\\u3008\\uFE64\\uFF1C]";
    /** {@code >} and the characters that look like it. */
-   private static final String GREATER = "[>\\u02C3\\u1433\\u203A\\u232A\\u276F\\u2771\\u27E9\\u29FD\\u3009\\uFE65\\uFF1E]";
-   private static final Pattern OPENINGS = Pattern.compile(LESS + "(?:\\p{Cf}*+" + LESS + "){2,}+");
-   private static final Pattern CLOSINGS = Pattern.compile(GREATER + "(?:\\p{Cf}*+" + GREATER + "){2,}+");
+   private static final String GREATER = "[>\\u00BB\\u226B\\u300B\\u02C3\\u1433\\u203A\\u232A\\u276F\\u2771\\u27E9\\u29FD\\u3009\\uFE65\\uFF1E]";
+   private static final Pattern OPENINGS = Pattern.compile(LESS + "(?:[\\p{Cf}\\p{Mn}]*+" + LESS + "){2,}+");
+   private static final Pattern CLOSINGS = Pattern.compile(GREATER + "(?:[\\p{Cf}\\p{Mn}]*+" + GREATER + "){2,}+");
 
    private AiPrompt() {
    }

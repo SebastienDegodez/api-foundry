@@ -26,7 +26,7 @@ enum SecretKind {
    JSON_WEB_TOKEN("json-web-token", "\\b(?<value>eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,})"),
    AUTHORIZATION("authorization",
          "(?i)\\bauthorization[\"']?[ \\t]*[:=][ \\t]*[\"']?(?:(?:bearer|basic|token|digest)[ \\t]+)?(?<value>[^\\s\"',]+)"),
-   PASSWORD("password", "(?i)(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[^\\s\"',]+)"),
+   PASSWORD("password", "(?i)(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?!(?:true|false|null)(?![^\\s\"',]))(?<value>[^\\s\"',]+)"),
    CLIENT_SECRET("client-secret", "(?i)client[_-]?secret[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"),
    API_KEY("api-key", "(?i)\\bx-api-key[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b");
    // @formatter:on

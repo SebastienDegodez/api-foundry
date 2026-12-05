@@ -111,7 +111,8 @@ class DeliveryChecksTest {
             "name: Millefeuille", "password: <your-password>", "password: ${PASSWORD}", "password: '{{password}}'",
             "password: \"********\"", "password:", "password:\n  type: string", "authorization:\n  description: who",
             "Authorization: Bearer {{token}}", "Authorization: <token>", "Authorization: Bearer ${TOKEN}",
-            "sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc", "eyJhbGciOiJIUzI1NiJ9");
+            "sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc", "eyJhbGciOiJIUzI1NiJ9", "\"requirePassword\": true",
+            "showPassword: false", "mustChangePwd=TRUE", "resetPassword: null");
    }
 
    @ParameterizedTest
