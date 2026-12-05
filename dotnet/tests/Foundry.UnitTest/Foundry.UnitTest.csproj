@@ -22,6 +22,12 @@
     <!-- The testing package floors Roslyn at 1.0.1 and Pkcs at a vulnerable 9.0.6: pin newer ones. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- OTLP (EP-012-S03): the messages of the vendored OpenTelemetry protos (Traffic/Protos, v1.5.0, as the Java build) build the test payloads only. -->
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="Traffic/Protos" GrpcServices="None" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />

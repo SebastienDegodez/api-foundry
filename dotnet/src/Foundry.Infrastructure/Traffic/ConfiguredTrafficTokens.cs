@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// <c>foundry.traffic.tokens-path</c>, mounted from an existing Kubernetes Secret: one <c>&lt;team space&gt;=&lt;token&gt;</c>
 /// line per team space, blank lines and lines starting with <c>#</c> ignored. A malformed line, an invalid token or a
 /// token issued twice stops the start, never naming the token. Without the file, no token is issued: every export is
-/// refused. A token is compared in constant time.
+/// refused. A token is compared in constant time, by its SHA-256 hash so that no length shows.
 /// </summary>
 public sealed class ConfiguredTrafficTokens : ITrafficTokens
 {
@@ -46,8 +46,9 @@ public sealed class ConfiguredTrafficTokens : ITrafficTokens
     public TeamSpaceId? TeamSpaceOf(TrafficToken token)
     {
         ArgumentNullException.ThrowIfNull(token);
-        var presented = Encoding.UTF8.GetBytes(token.Value);
-        return tokens.Where(issued => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(issued.Value.Value), presented))
+        // Hashed first, so that the comparison takes the same time whatever the length of either token.
+        var presented = SHA256.HashData(Encoding.UTF8.GetBytes(token.Value));
+        return tokens.Where(issued => CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(issued.Value.Value)), presented))
             .Select(issued => issued.Key)
             .FirstOrDefault();
     }

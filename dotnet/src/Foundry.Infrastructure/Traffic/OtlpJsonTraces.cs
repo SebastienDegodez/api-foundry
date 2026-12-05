@@ -1,8 +1,10 @@
+using System.Buffers;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Shared.Json;
 
 namespace Foundry.Infrastructure.Traffic;
 
@@ -17,8 +19,10 @@ namespace Foundry.Infrastructure.Traffic;
 /// attribute <c>trace_id</c>, a sender's own attribute of that name dropped (E2.9); a <c>traceId</c> that is not text is
 /// left out. Walks the bytes token by token with <see cref="Utf8JsonReader"/> (the Java walk used Jackson's streaming
 /// parser), never holding the export as a tree, an unknown field skipped unread, nesting at most
-/// <see cref="MostNesting"/> deep, a number of at most 400 digits and a field name of at most 50 000 characters (the
-/// constraints the Java parser applied); its spans and attributes are bounded by the bytes read as the protobuf walker
+/// <see cref="MostNesting"/> deep, a number of at most 400 digits, a field name of at most 50 000 bytes once unescaped and
+/// a string of at most 20 000 000 characters (the constraints the Java parser applied), each string as Jackson's UTF-8
+/// parser decodes it (<see cref="JacksonUtf8"/>: a lone surrogate escape kept, an invalid UTF-8 byte refused even in a
+/// string skipped); its spans and attributes are bounded by the bytes read as the protobuf walker
 /// bounds them (§11 Innocuité), beyond, <see cref="TracesTooLargeException"/>. As Jackson did, it reads UTF-8, with or
 /// without its byte order mark, and UTF-16 or UTF-32, told by their byte order mark or their zero bytes; the bytes read
 /// of such a text are unknown, counted as none. Refuses a payload that is not such an export with
@@ -29,6 +33,7 @@ public static class OtlpJsonTraces
     internal const int MostNesting = 32;
     private const int LongestNumber = 400;
     private const int LongestName = 50_000;
+    private const int LongestString = 20_000_000;
     private const string Joined = ", ";
     private static readonly string[] Kinds =
     [
@@ -41,9 +46,9 @@ public static class OtlpJsonTraces
     {
         try
         {
-            var (json, offset) = Utf8(payload);
+            var json = JsonSource.Utf8(payload.Span, out var offset);
             var spans = new List<KeptSpan>();
-            var walk = new Walk(json.Span, offset, spans);
+            var walk = new Walk(json, offset, spans);
             walk.Export();
             return [.. spans.Select(span => span.Span())];
         }
@@ -54,49 +59,6 @@ public static class OtlpJsonTraces
         }
     }
 
-    /// <summary>
-    /// The payload as UTF-8 and where its first byte stands in the bytes read: past a UTF-8 byte order mark, or unknown
-    /// (<c>-1</c>) for a payload transcoded from UTF-16 or UTF-32, after Jackson's <c>ByteSourceJsonBootstrapper</c>.
-    /// </summary>
-    private static (ReadOnlyMemory<byte> Json, long Offset) Utf8(ReadOnlyMemory<byte> payload)
-    {
-        var bytes = payload.Span;
-        var encoding = bytes.Length >= 4 ? FromQuad(payload) : bytes.Length >= 2 ? FromUtf16((bytes[0] << 8) | bytes[1]) : null;
-        if (encoding is { } transcoded)
-        {
-            return (Encoding.UTF8.GetBytes(transcoded.Decoding.GetString(bytes[transcoded.Skipped..])), -1);
-        }
-
-        return bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? (payload[3..], 3) : (payload, 0);
-    }
-
-    /// <summary>The encoding four first bytes tell, and the bytes of its byte order mark; none for UTF-8.</summary>
-    private static (Encoding Decoding, int Skipped)? FromQuad(ReadOnlyMemory<byte> payload)
-    {
-        var bytes = payload.Span;
-        var quad = (uint)((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]);
-        return quad switch
-        {
-            0x0000FEFF => (Utf32(bigEndian: true), 4),
-            0xFFFE0000 => (Utf32(bigEndian: false), 4),
-            0x0000FFFE or 0xFEFF0000 => throw new NotAnExportException("Unsupported UCS-4 endianness"),
-            _ when quad >> 16 == 0xFEFF => (new UnicodeEncoding(bigEndian: true, byteOrderMark: false), 2),
-            _ when quad >> 16 == 0xFFFE => (new UnicodeEncoding(bigEndian: false, byteOrderMark: false), 2),
-            _ when quad >> 8 == 0xEFBBBF => null,
-            _ when quad >> 8 == 0 => (Utf32(bigEndian: true), 0),
-            _ when (quad & 0x00FFFFFF) == 0 => (Utf32(bigEndian: false), 0),
-            _ when (quad & ~0x00FF0000u) == 0 || (quad & ~0x0000FF00u) == 0 => throw new NotAnExportException("Unsupported UCS-4 endianness"),
-            _ => FromUtf16((int)(quad >> 16)),
-        };
-    }
-
-    private static (Encoding Decoding, int Skipped)? FromUtf16(int first) =>
-        (first & 0xFF00) == 0 ? (new UnicodeEncoding(bigEndian: true, byteOrderMark: false), 0)
-        : (first & 0x00FF) == 0 ? (new UnicodeEncoding(bigEndian: false, byteOrderMark: false), 0)
-        : null;
-
-    private static UTF32Encoding Utf32(bool bigEndian) => new(bigEndian, byteOrderMark: false, throwOnInvalidCharacters: true);
-
     /// <summary>JSON that is no OTLP export: what Jackson's <c>IOException</c> said.</summary>
     private sealed class NotAnExportException(string message) : Exception(message);
 
@@ -105,14 +67,19 @@ public static class OtlpJsonTraces
     {
         private readonly List<KeptSpan> spans;
         private readonly long offset;
+        private readonly ReadOnlySpan<byte> json;
         private Utf8JsonReader reader;
         private long attributes;
+        private string fieldName;
+        private bool unreadString;
 
         public Walk(ReadOnlySpan<byte> json, long offset, List<KeptSpan> spans)
         {
             reader = new Utf8JsonReader(json, new JsonReaderOptions { MaxDepth = MostNesting });
+            this.json = json;
             this.offset = offset;
             this.spans = spans;
+            fieldName = string.Empty;
         }
 
         private readonly JsonTokenType Token => reader.TokenType;
@@ -127,10 +94,13 @@ public static class OtlpJsonTraces
             }
 
             Checked();
-            if (!Opened())
+            if (IsNull)
             {
+                NullEnded();
                 return;
             }
+
+            Expect(JsonTokenType.StartObject);
 
             for (var name = NextField(); name is not null; name = NextField())
             {
@@ -281,7 +251,7 @@ public static class OtlpJsonTraces
 
                     if (name == "traceId" && Token == JsonTokenType.String)
                     {
-                        trace = reader.GetString();
+                        trace = Read();
                         continue;
                     }
 
@@ -303,11 +273,11 @@ public static class OtlpJsonTraces
             spans.Add(new KeptSpan(kind, KeptSpan.Traced(texts, trace)));
         }
 
-        private readonly SpanKind Kind()
+        private SpanKind Kind()
         {
             if (Token == JsonTokenType.String)
             {
-                return OtlpProtobufTraces.Kind(Array.IndexOf(Kinds, reader.GetString()));
+                return OtlpProtobufTraces.Kind(Array.IndexOf(Kinds, Read()));
             }
 
             ExpectInteger();
@@ -330,8 +300,7 @@ public static class OtlpJsonTraces
 
                     if (name == "key")
                     {
-                        Expect(JsonTokenType.String);
-                        key = reader.GetString()!;
+                        key = Text();
                         continue;
                     }
 
@@ -386,7 +355,7 @@ public static class OtlpJsonTraces
             return text;
         }
 
-        private readonly string? Scalar(string field) => field switch
+        private string? Scalar(string field) => field switch
         {
             "stringValue" => Text(),
             "boolValue" => Boolean() ? "true" : "false",
@@ -432,10 +401,17 @@ public static class OtlpJsonTraces
             return string.Join(Joined, joined);
         }
 
-        private readonly string Text()
+        private string Text()
         {
             Expect(JsonTokenType.String);
-            return reader.GetString()!;
+            return Read();
+        }
+
+        /// <summary>The string the reader is on, as Jackson's <c>getText()</c> gives it.</summary>
+        private string Read()
+        {
+            unreadString = false;
+            return JacksonUtf8.Value(reader.ValueSpan, LongestString, static () => new NotAnExportException("String value length exceeds the maximum allowed"));
         }
 
         private readonly bool Boolean() => Token switch
@@ -446,7 +422,7 @@ public static class OtlpJsonTraces
         };
 
         /// <summary>An int64, written as a decimal string or as a number.</summary>
-        private readonly long Integer()
+        private long Integer()
         {
             if (Token == JsonTokenType.Number && IsInteger())
             {
@@ -456,12 +432,16 @@ public static class OtlpJsonTraces
             return JavaNumbers.ParseLong(Text()) ?? throw new NotAnExportException("Not an int64 in an OTLP export");
         }
 
-        /// <summary>A double, written as a number, or as a string (<c>"NaN"</c>, <c>"1.5"</c>).</summary>
-        private readonly double Decimal()
+        /// <summary>
+        /// A double, written as a number, or as a string (<c>"NaN"</c>, <c>"1.5"</c>); an integer number converted from the
+        /// integer, as Jackson does, so <c>-0</c> is <c>0.0</c>.
+        /// </summary>
+        private double Decimal()
         {
             if (Token == JsonTokenType.Number)
             {
-                return double.Parse(Encoding.UTF8.GetString(reader.ValueSpan), NumberStyles.Float, CultureInfo.InvariantCulture);
+                var number = double.Parse(Encoding.UTF8.GetString(reader.ValueSpan), NumberStyles.Float, CultureInfo.InvariantCulture);
+                return IsInteger() && number == 0 ? 0d : number;
             }
 
             return JavaNumbers.ParseDouble(Text()) ?? throw new NotAnExportException("Not a double in an OTLP export");
@@ -500,9 +480,9 @@ public static class OtlpJsonTraces
                 return null;
             }
 
-            var name = reader.GetString()!;
+            var field = fieldName;
             Advance();
-            return name;
+            return field;
         }
 
         private readonly void Elements() => Expect(JsonTokenType.StartArray);
@@ -532,6 +512,12 @@ public static class OtlpJsonTraces
 
         private void Advance()
         {
+            if (unreadString)
+            {
+                unreadString = false;
+                JacksonUtf8.Skip(reader.ValueSpan);
+            }
+
             if (!reader.Read())
             {
                 throw new NotAnExportException("The OTLP export ends early");
@@ -540,19 +526,58 @@ public static class OtlpJsonTraces
             Checked();
         }
 
-        /// <summary>The constraints the Java parser applied to each token: numbers of at most 400 digits, names of at most 50 000 characters.</summary>
-        private readonly void Checked()
+        /// <summary>
+        /// The constraints the Java parser applied to each token: numbers of at most 400 digits, names of at most 50 000
+        /// bytes once unescaped; a string is decoded when it is read, or checked when the next token is asked for.
+        /// </summary>
+        private void Checked()
         {
-            if (Token == JsonTokenType.Number && Digits(reader.ValueSpan) > LongestNumber)
+            switch (Token)
             {
-                throw new NotAnExportException("Number length exceeds the maximum allowed");
-            }
-
-            if (Token == JsonTokenType.PropertyName && Length() > LongestName && reader.GetString()!.Length > LongestName)
-            {
-                throw new NotAnExportException("Name length exceeds the maximum allowed");
+                case JsonTokenType.Number when Digits(reader.ValueSpan) > LongestNumber:
+                    throw new NotAnExportException("Number length exceeds the maximum allowed");
+                case JsonTokenType.PropertyName:
+                    fieldName = JacksonUtf8.Name(reader.ValueSpan, LongestName);
+                    break;
+                case JsonTokenType.String:
+                    unreadString = true;
+                    break;
             }
         }
+
+        /// <summary>
+        /// A root <c>null</c> ends the export, as the Java walk read nothing past it; but Jackson matched the literal up to
+        /// its end, refusing <c>null</c> glued to what could continue a name (<c>nullx</c>, <c>null1</c>, a byte past
+        /// ASCII), which <see cref="Utf8JsonReader"/> only sees on the next read.
+        /// </summary>
+        private readonly void NullEnded()
+        {
+            var end = (int)reader.BytesConsumed;
+            if (end >= json.Length || json[end] < '0' || json[end] is (byte)']' or (byte)'}')
+            {
+                return;
+            }
+
+            // Read from UTF-8, Jackson re-reads the first byte of a multibyte character as its continuation, and refuses
+            // it; read from a text transcoded from UTF-16 or UTF-32, it tests the character (a high surrogate is none).
+            var glued = offset >= 0
+                ? json[end] >= 0x80 || JavaIdentifierPart((char)json[end])
+                : Rune.DecodeFromUtf8(json[end..], out var next, out _) == OperationStatus.Done && next.IsBmp
+                    && JavaIdentifierPart((char)next.Value);
+            if (glued)
+            {
+                throw new NotAnExportException("Unrecognized token 'null': was expecting a JSON value");
+            }
+        }
+
+        /// <summary>Java's <c>Character.isJavaIdentifierPart</c> of a character.</summary>
+        private static bool JavaIdentifierPart(char character) =>
+            character is <= '\u0008' or (>= '\u000E' and <= '\u001B') or (>= '\u007F' and <= '\u009F')
+            || CharUnicodeInfo.GetUnicodeCategory(character) is UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter
+                or UnicodeCategory.TitlecaseLetter or UnicodeCategory.ModifierLetter or UnicodeCategory.OtherLetter
+                or UnicodeCategory.LetterNumber or UnicodeCategory.DecimalDigitNumber or UnicodeCategory.CurrencySymbol
+                or UnicodeCategory.ConnectorPunctuation or UnicodeCategory.NonSpacingMark
+                or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.Format;
 
         private static int Digits(ReadOnlySpan<byte> number)
         {
@@ -564,8 +589,6 @@ public static class OtlpJsonTraces
 
             return digits;
         }
-
-        private readonly int Length() => reader.HasValueSequence ? (int)reader.ValueSequence.Length : reader.ValueSpan.Length;
 
         private readonly bool IsInteger() =>
             reader.ValueSpan.IndexOfAny((byte)'.', (byte)'e', (byte)'E') < 0;

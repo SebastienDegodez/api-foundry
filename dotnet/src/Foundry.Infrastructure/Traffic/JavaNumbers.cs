@@ -53,20 +53,30 @@ internal static partial class JavaNumbers
             return null;
         }
 
+        // Java's accumulation: negatively, so that the minimum fits, each step checked before it overflows.
         var negative = text[0] == '-';
-        BigInteger value = 0;
-        foreach (var character in text[start..])
+        var limit = negative ? long.MinValue : -long.MaxValue;
+        var multiplyMinimum = limit / 10;
+        long value = 0;
+        for (var index = start; index < text.Length; index++)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.DecimalDigitNumber)
+            var character = text[index];
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.DecimalDigitNumber || value < multiplyMinimum)
             {
                 return null;
             }
 
-            value = (value * 10) + CharUnicodeInfo.GetDecimalDigitValue(character);
+            var digit = CharUnicodeInfo.GetDecimalDigitValue(character);
+            value *= 10;
+            if (value < limit + digit)
+            {
+                return null;
+            }
+
+            value -= digit;
         }
 
-        value = negative ? -value : value;
-        return value >= long.MinValue && value <= long.MaxValue ? (long)value : null;
+        return negative ? value : -value;
     }
 
     /// <summary>
@@ -140,14 +150,30 @@ internal static partial class JavaNumbers
         var whole = match.Groups["whole"].Value;
         var fraction = match.Groups["fraction"].Value;
         var mantissa = BigInteger.Parse("0" + whole + fraction, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
-        var exponent = BigInteger.Parse(match.Groups["exponent"].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)
-            - (4 * fraction.Length);
+        var exponent = Saturated(match.Groups["exponent"].Value) - (4L * fraction.Length);
         var magnitude = mantissa.IsZero ? 0d : Scaled(mantissa, exponent);
         return match.Groups["sign"].Value == "-" ? -magnitude : magnitude;
     }
 
+    /// <summary>
+    /// A decimal exponent, read in one pass and held within ±2⁵⁹: far beyond what any double or any payload's shift
+    /// reaches, so a longer one rounds the same (Java's <c>parseHexString</c> also reads an overflowing exponent as huge).
+    /// </summary>
+    private static long Saturated(string exponent)
+    {
+        const long Most = 1L << 59;
+        var negative = exponent.StartsWith('-');
+        long value = 0;
+        foreach (var digit in exponent.TrimStart('+', '-'))
+        {
+            value = Math.Min(Most, (value * 10) + (digit - '0'));
+        }
+
+        return negative ? -value : value;
+    }
+
     /// <summary>mantissa × 2^exponent, rounded to the nearest double, ties to even (as Java reads a hexadecimal double).</summary>
-    private static double Scaled(BigInteger mantissa, BigInteger exponent)
+    private static double Scaled(BigInteger mantissa, long exponent)
     {
         // Keep 64 significant bits plus a sticky bit, so that one correctly rounded conversion remains.
         var length = (long)mantissa.GetBitLength();
@@ -191,7 +217,8 @@ internal static partial class JavaNumbers
     [GeneratedRegex(@"^(?<sign>[+-]?)(?:(?<nan>NaN)|Infinity)$", RegexOptions.CultureInvariant)]
     private static partial Regex SpecialPattern();
 
-    [GeneratedRegex(@"^(?<number>[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[fFdD]?$", RegexOptions.CultureInvariant)]
+    // Unambiguous, so linear: the digits before the point are never shared with those after it.
+    [GeneratedRegex(@"^(?<number>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)[fFdD]?$", RegexOptions.CultureInvariant)]
     private static partial Regex DecimalPattern();
 
     [GeneratedRegex(@"^(?<sign>[+-]?)0[xX](?:(?<whole>[0-9a-fA-F]+)\.?(?<fraction>)|(?<whole>[0-9a-fA-F]*)\.(?<fraction>[0-9a-fA-F]+))[pP](?<exponent>[+-]?[0-9]+)[fFdD]?$", RegexOptions.CultureInvariant)]

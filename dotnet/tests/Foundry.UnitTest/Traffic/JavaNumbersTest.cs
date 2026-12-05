@@ -49,4 +49,23 @@ public sealed class JavaNumbersTest
     [InlineData("²", null)]
     public void Reads_a_long_as_java_does(string text, string? read) =>
         Assert.Equal(read, JavaNumbers.ParseLong(text)?.ToString(CultureInfo.InvariantCulture));
+
+    [Fact]
+    public void Reads_a_megabyte_of_digits_in_linear_time()
+    {
+        var digits = new string('7', 1024 * 1024);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.Null(JavaNumbers.ParseLong(digits));
+        Assert.Null(JavaNumbers.ParseLong("0" + digits + "x"));
+        Assert.Equal(double.PositiveInfinity, JavaNumbers.ParseDouble(digits));
+        Assert.Equal(7.777777777777778, JavaNumbers.ParseDouble("7." + digits + "e0d"));
+        Assert.Null(JavaNumbers.ParseDouble(digits + "x"));
+        Assert.Null(JavaNumbers.ParseDouble(digits + "." + digits + "x"));
+        Assert.Equal(double.PositiveInfinity, JavaNumbers.ParseDouble("0x1p" + digits));
+        Assert.Equal(0d, JavaNumbers.ParseDouble("0x1p-" + digits));
+
+        // Quadratic, these took minutes; linear, well under a second.
+        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
+    }
 }
