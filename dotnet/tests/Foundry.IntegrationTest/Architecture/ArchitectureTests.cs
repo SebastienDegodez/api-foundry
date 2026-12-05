@@ -49,6 +49,10 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.DependsOnNone(Layer.Infrastructure, Layer.Api.Namespace, Layer.Cli.Namespace));
 
     [Fact]
+    public void Cli_uses_no_other_entry_point() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));
+
+    [Fact]
     public void Application_features_use_no_other_feature_but_shared() =>
         Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application."));
 

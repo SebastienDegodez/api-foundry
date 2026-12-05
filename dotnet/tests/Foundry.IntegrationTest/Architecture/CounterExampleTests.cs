@@ -97,6 +97,11 @@ public sealed class CounterExampleTests
             Rules.DependsOnNone(Infrastructure, Fixtures + ".EntryPoint"));
 
     [Fact]
+    public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>
+        Assert.Contains(Fixtures + ".Cli.CommandLineReachingAnotherEntryPoint",
+            Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Fixtures + ".EntryPoint"));
+
+    [Fact]
     public void Feature_rule_fails_on_a_feature_that_uses_another_one()
     {
         var violations = Rules.FeaturesAreIndependent(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features.");

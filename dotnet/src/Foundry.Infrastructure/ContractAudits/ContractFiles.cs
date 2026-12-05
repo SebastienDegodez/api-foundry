@@ -1,0 +1,42 @@
+using System.Text;
+using Foundry.Domain.Design;
+
+namespace Foundry.Infrastructure.ContractAudits;
+
+/// <summary>
+/// The contract files the command line reads (<c>foundry audit --contract file</c>, E1.1) and the SARIF report it writes
+/// (E1.19). Text is UTF-8, as the Java command line reads it: a byte that is not UTF-8 refuses the file, a byte order mark
+/// stays in the text. A file that cannot be read or written is refused with <see cref="FileRefusedException"/>, whose
+/// message is the path as written.
+/// </summary>
+public sealed class ContractFiles(string workingDirectory)
+{
+    private static readonly UTF8Encoding Strict = new(false, true);
+
+    /// <summary>The contract file, named after its file name.</summary>
+    public ContractDocument Read(string file)
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(Path.GetFullPath(file, workingDirectory));
+            return new ContractDocument(Path.GetFileName(file), Strict.GetString(bytes));
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or DecoderFallbackException or ArgumentException or NotSupportedException)
+        {
+            throw new FileRefusedException(file, unreadable);
+        }
+    }
+
+    /// <summary>Writes the report as UTF-8 without a byte order mark.</summary>
+    public void Write(string file, string text)
+    {
+        try
+        {
+            File.WriteAllText(Path.GetFullPath(file, workingDirectory), text, new UTF8Encoding(false));
+        }
+        catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            throw new FileRefusedException(file, unwritable);
+        }
+    }
+}

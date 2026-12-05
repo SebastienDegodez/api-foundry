@@ -146,6 +146,17 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
     }
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Cli
+{
+    internal sealed class ACommandLineType;
+
+    /// <summary>Counter-example: the command line reaches another entry point.</summary>
+    internal sealed class CommandLineReachingAnotherEntryPoint
+    {
+        public object Use() => new EntryPoint.AnEntryPointType();
+    }
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.EntryPoint
 {
     internal sealed class AnEntryPointType;

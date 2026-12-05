@@ -1,0 +1,26 @@
+Usage: foundry audit [-hV] --contract=<source> [--lang=fr|en]
+                     [--microcks-client-id=<id>]
+                     [--microcks-client-secret-file=<file>]
+                     [--microcks-token-url=<url>] [--microcks-url=<url>]
+                     [--sarif=<file>]
+API Foundry : exemples et contrats à jour dans votre pipeline.
+      --contract=<source>    Le contrat d'entrée : un chemin de fichier, ou
+                               microcks:<nom de l'API>:<version> pour une API
+                               importée dans Microcks.
+  -h, --help                 Show this help message and exit.
+      --lang, --language=fr|en
+                             La langue du rapport : fr ou en (LANG par défaut).
+      --microcks-client-id=<id>
+                             Le compte de service en lecture seule de Microcks
+                               (FOUNDRY_MICROCKS_CLIENT_ID, foundry-reader par
+                               défaut).
+      --microcks-client-secret-file=<file>
+                             Le fichier qui contient son secret
+                               (FOUNDRY_MICROCKS_CLIENT_SECRET_PATH).
+      --microcks-token-url=<url>
+                             Le point de jeton quand Keycloak protège Microcks
+                               (FOUNDRY_MICROCKS_TOKEN_URL).
+      --microcks-url=<url>   L'adresse de Microcks (FOUNDRY_MICROCKS_URL).
+      --sarif=<file>         Le rapport SARIF 2.1.0 à écrire, lu par les outils
+                               de revue de code (en anglais).
+  -V, --version              Print version information and exit.

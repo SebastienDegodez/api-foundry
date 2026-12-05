@@ -4,6 +4,7 @@ using System.Text.Json;
 
 namespace Foundry.IntegrationTest.Containers;
 
+[Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksSmokeTests(SharedInfrastructure infrastructure)
 {
     private static readonly HttpClient Http = new();
