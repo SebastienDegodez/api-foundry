@@ -14,7 +14,7 @@ namespace Foundry.Domain.Contract;
 public static class CompatibilityClassifier
 {
     /// <summary>The algorithm and its version, as every classification cites it.</summary>
-    public static readonly AlgorithmReference Algorithm = new("diff.classifier", 1);
+    public static AlgorithmReference Algorithm => new("diff.classifier", 1);
 
     public static CompatibilityReport Classify(ContractShape current, ContractShape proposed)
     {

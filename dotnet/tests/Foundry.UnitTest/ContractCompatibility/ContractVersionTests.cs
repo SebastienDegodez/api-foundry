@@ -17,6 +17,7 @@ public sealed class ContractVersionTests
     [InlineData("1", VersionBump.Patch, "1.0.1")]
     [InlineData("0.9.12", VersionBump.Minor, "0.10.0")]
     [InlineData("2.7.4", VersionBump.Major, "3.0.0")]
+    [InlineData("123456788", VersionBump.Major, "123456789")]
     public void The_next_version_keeps_the_numbering(string current, VersionBump bump, string next) =>
         Assert.Equal(new ContractVersion(next), new ContractVersion(current).Next(bump));
 
@@ -27,6 +28,7 @@ public sealed class ContractVersionTests
     [InlineData("")]
     [InlineData("1..3")]
     [InlineData("latest")]
+    [InlineData("1234567890")]
     public void A_version_that_is_not_numbered_has_no_next_version(string current) =>
         Assert.Null(new ContractVersion(current).Next(VersionBump.Major));
 

@@ -46,7 +46,7 @@ public sealed class ContractReferences
             .GroupBy(pointer => new SpellingDistance(target, pointer).Letters())
             .OrderBy(group => group.Key)
             .FirstOrDefault();
-        return closest is { Key: <= Close } && closest.Count() == 1 ? closest.First() : null;
+        return closest is { Key: <= Close } && closest.ToList() is [var only] ? only : null;
     }
 
     private static bool Sibling(string pointer, string kind) =>

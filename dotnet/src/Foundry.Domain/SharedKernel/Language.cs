@@ -7,10 +7,7 @@ namespace Foundry.Domain.SharedKernel;
 /// </summary>
 public sealed class Language
 {
-    private Language(string tag)
-    {
-        Tag = tag;
-    }
+    private Language(string tag) => Tag = tag;
 
     public static Language French { get; } = new("fr");
 

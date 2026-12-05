@@ -19,9 +19,7 @@ internal sealed class ImplicitAlternatives(ShapeFacts other)
     {
         var moves = Moves(facts);
         var others = other.Values.ToHashSet();
-        return moves.Count == 0
-            ? facts
-            : new ShapeFacts(facts.Values.SelectMany(fact => Moved(fact, moves, others)).Concat(moves.Values));
+        return new ShapeFacts(facts.Values.SelectMany(fact => Moved(fact, moves, others)).Concat(moves.Values));
     }
 
     /// <summary>Where each schema referenced alone moves: from its place to the alternative the other shape offers there under its name.</summary>

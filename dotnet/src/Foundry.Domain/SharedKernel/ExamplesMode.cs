@@ -4,16 +4,13 @@ namespace Foundry.Domain.SharedKernel;
 /// Whether a generation writes required-only or complete examples (E1.16). Shared kernel: Team context reads it from
 /// the team configuration (key <c>examples</c>), Test design applies it.
 /// </summary>
-public sealed class ExamplesMode
+public sealed record ExamplesMode
 {
-    private ExamplesMode(string text)
-    {
-        Text = text;
-    }
+    private ExamplesMode(string text) => Text = text;
 
-    public static ExamplesMode RequiredOnly { get; } = new("required-only");
+    public static ExamplesMode RequiredOnly => new("required-only");
 
-    public static ExamplesMode Complete { get; } = new("complete");
+    public static ExamplesMode Complete => new("complete");
 
     /// <summary>The mode as the configuration writes it.</summary>
     public string Text { get; }

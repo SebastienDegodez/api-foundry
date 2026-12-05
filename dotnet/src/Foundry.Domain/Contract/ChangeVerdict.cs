@@ -15,7 +15,7 @@ public enum ChangeVerdict
 public static class ChangeVerdictExtensions
 {
     /// <summary>The more severe of the two.</summary>
-    public static ChangeVerdict Worst(this ChangeVerdict verdict, ChangeVerdict other) => verdict >= other ? verdict : other;
+    public static ChangeVerdict Worst(this ChangeVerdict verdict, ChangeVerdict other) => (ChangeVerdict)Math.Max((int)verdict, (int)other);
 
     /// <summary>The verdict as written: <c>breaking</c>.</summary>
     public static string Identifier(this ChangeVerdict verdict) => verdict.ToString().ToLowerInvariant();

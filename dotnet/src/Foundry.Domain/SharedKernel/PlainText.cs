@@ -29,6 +29,14 @@ public static class PlainText
         return text[start..end];
     }
 
+    /// <summary>
+    /// <c>String.toLowerCase(Locale.ROOT)</c>: the invariant lower case, but U+0130 (capital I with dot above) is
+    /// <c>i</c> and U+0307 (combining dot above), as Java writes it, where .NET writes a lone <c>i</c>. Java's final
+    /// sigma (a word-final U+03A3 lowered to U+03C2, found with a word <c>BreakIterator</c>) is not followed: U+03C3 here.
+    /// </summary>
+    public static string LowerCaseRoot(string text) =>
+        text.Replace("\u0130", "i\u0307", StringComparison.Ordinal).ToLowerInvariant();
+
     public static bool EqualsIgnoringCase(string left, string right) =>
         left.Length == right.Length && left.Zip(right).All(pair => SameLetter(pair.First, pair.Second));
 
