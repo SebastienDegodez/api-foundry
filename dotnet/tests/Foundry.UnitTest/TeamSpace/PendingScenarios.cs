@@ -16,11 +16,10 @@ internal static class PendingScenarios
         "S2_Karim obtient des fichiers identiques en générant deux fois avec la graine 4211",
         "S3_Karim est refusé quand il génère sans graine dans la configuration",
 
-        // api-ownership.feature: the scenarios that generate examples, send a contract file or ask for a correction
+        // api-ownership.feature: the scenarios that generate examples or send a contract file
         // wait for EP-011 (design/GenerateExamples) / proposal stack. S10 lists the APIs, then generates.
         "S2_payments-team ne propose pas d'exemples pour l'API de shipping-team",
         "S3_Une API commune se modifie par toutes les équipes",
-        "S5_Une API passée à une autre équipe depuis son audit ne se corrige plus",
         "S7_Un fichier envoyé ou des scénarios d'une API d'une autre équipe ne donnent pas d'exemples",
         "S8_Le fichier d'une API que Microcks ne connaît pas reste celui de l'équipe",
         "S10_Une API importée d'un dépôt Azure DevOps appartient à l'équipe liée à son organisation",
@@ -30,9 +29,9 @@ internal static class PendingScenarios
 
         // contract-compatibility.feature: the Java steps run AuditContracts in the Background, then the preview of the
         // correction (PreviewContractCorrectionHandler -> CorrectContract -> ClassifyCompatibility), and S8 opens the pull
-        // request (OpenContractCorrectionPullRequestHandler). The audit is ported (EP-010-S02), the correction, the preview
-        // and the pull request are not (EP-010-S04, EP-013): until they are, the nine scenarios wait, and the verdicts of
-        // diff.classifier v1 on the real reader are checked by ContractCompatibilityReferenceTests.
+        // request (OpenContractCorrectionPullRequestHandler). The audit and the correction are ported (EP-010-S02, S04); the
+        // preview and the pull request are not (EP-011-S13 #312): until they are, the nine scenarios wait, and the
+        // verdicts of diff.classifier v1 on the real reader are checked by ContractCompatibilityReferenceTests.
         "S1_Retirer une valeur d'enum est cassant et appelle une version majeure",
         "S2_Rendre un champ de requête facultatif est compatible",
         "S3_Ajouter une valeur d'enum dans une réponse est risqué pour les clients",
@@ -43,6 +42,25 @@ internal static class PendingScenarios
         "S9_Un contrat trop grand pour être comparé est signalé non classé, sans bloquer la prévisualisation",
         "S8_La pull request reprend la compatibilité que la prévisualisation montre",
 
+        // contract-correction.feature: the correction itself is ported (CorrectContractUseCase, EP-010-S04); the
+        // scenarios whose steps read the preview (diff, branch, deliverable, delivery checks) or open the pull request
+        // wait for PreviewContractCorrection and OpenContractCorrectionPullRequest (EP-011-S13 #312). S8 (isolation) and
+        // S10_Un contrat supprimé (error case) need the correction only and run.
+        "S1_La référence mal orthographiée est corrigée sur sa seule ligne",
+        "S2_La réponse d'erreur ajoutée laisse les commentaires à l'identique",
+        "S3_Les extensions et les références restent inchangées",
+        "S4_Un constat que Foundry ne sait pas corriger est laissé tel quel, avec sa raison",
+        "S5_Un contrat modifié depuis l'audit n'est pas corrigé à l'aveugle",
+        "S6_La pull request de la correction part dans le dépôt d'où vient le contrat",
+        "S10_La pull request de la correction est tracée au journal avec son auteur et son adresse",
+        "S11_Une pull request refusée ne laisse aucune trace au journal",
+        "S7_Un contrat lu dans Microcks se prévisualise mais n'est jamais écrit",
+        "S9_Un dépôt que la configuration de l'équipe n'autorise pas ne reçoit rien",
+        "S11_Un contrat modifié entre la prévisualisation et la pull request n'est pas livré",
+        "S9_La prévisualisation montre les contrôles avant ouverture, lus sur le contrat corrigé",
+        "S10_Un contrôle en échec sur le contrat corrigé refuse la pull request",
+        "S12_Les jetons d'exemple que le contrat montre déjà ne bloquent pas sa correction",
+
         // traffic-reception.feature: these four open the traffic candidates of an API through Test design
         // (ListTrafficCandidates, ProposeTrafficExamples, ListTeamContracts, the contract reader) and Proposal and
         // decision (SubmitProposal, RetrieveProposal), with Team context's owner of a repository and the generation
@@ -52,6 +70,11 @@ internal static class PendingScenarios
         "S5_Une API d'une autre équipe a ses candidats montrés avec son équipe, jamais proposés ; une API commune se propose",
         "S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement",
         "S9_Ouvrir les candidats d'une API que le trafic n'a pas atteinte est refusé",
+
+        // har-import.feature: S6 and S11 open Test design's traffic candidates (TrafficCandidates, TrafficFlows) and the
+        // proposal (ProposeTrafficExamples, SubmitProposal), not ported yet; the other eleven run.
+        "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
+        "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
     ];
 
     [BeforeScenario(Order = int.MinValue)]

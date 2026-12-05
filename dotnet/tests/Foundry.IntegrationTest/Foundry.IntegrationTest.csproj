@@ -17,6 +17,16 @@
     <PackageReference Include="NetArchTest.Rules" />
     <PackageReference Include="Microcks.Testcontainers" />
     <PackageReference Include="Testcontainers.Keycloak" />
+    <!-- OTLP (EP-012-S04): the messages of the OpenTelemetry protos vendored in Foundry.UnitTest (linked) build the exports the receiver tests send. -->
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <!-- ReceptionInnocuityTest: an application instrumented with the OpenTelemetry SDK exports its spans in gRPC, as Java's does. -->
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="../Foundry.UnitTest/Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="../Foundry.UnitTest/Traffic/Protos"
+              GrpcServices="None" Link="Traffic/Protos/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Every layer, to scan them all. -->
   <ItemGroup>
@@ -42,6 +52,10 @@
           Link="Simulations/reference/shop-api-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-app/src/test/resources/reference/order-api-1.3/order-api-1.3.yaml"
           Link="Simulations/reference/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/traffic/tokens.properties"
+          Link="Simulations/traffic/tokens.properties" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/reference/pastry-session/pastry-session.otlp.json"
+          Link="Simulations/reference/pastry-session.otlp.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The CLI tests: the reference contracts and the golden outputs of the Java command line, read where they are (never copied into the repository). -->
   <ItemGroup>

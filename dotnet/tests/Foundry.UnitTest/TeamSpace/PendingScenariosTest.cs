@@ -9,8 +9,8 @@ public sealed class PendingScenariosTest
     {
         var scenarios = Features.SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())
-            .Where(line => line.StartsWith("Scenario:", StringComparison.Ordinal))
-            .Select(line => line["Scenario:".Length..].Trim())
+            .Where(line => line.StartsWith("Scenario:", StringComparison.Ordinal) || line.StartsWith("Scenario Outline:", StringComparison.Ordinal))
+            .Select(line => line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim())
             .ToList();
 
         Assert.All(PendingScenarios.Names, name => Assert.Contains(name, scenarios));
@@ -21,7 +21,12 @@ public sealed class PendingScenariosTest
     {
         // contract-compatibility.feature is the exception: its whole story (audit, correction, preview, pull request)
         // is not ported yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
-        var lines = Features.Where(feature => !feature.Contains("contract-compatibility", StringComparison.Ordinal))
+        // contract-correction.feature is the same: its walking skeleton reads the preview (EP-011-S13 #312).
+        // har-import.feature is the other: its Background needs Test design's ListServedHosts (not ported yet), so all
+        // its scenarios, the walking skeleton included, wait (EP-012-S02).
+        var lines = Features.Where(feature => !feature.Contains("contract-compatibility", StringComparison.Ordinal)
+                && !feature.Contains("contract-correction", StringComparison.Ordinal)
+                && !feature.Contains("har-import", StringComparison.Ordinal))
             .SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())
             .ToList();

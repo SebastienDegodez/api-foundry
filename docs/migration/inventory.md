@@ -104,9 +104,9 @@ _none_
 
 ### Domain classes (106)
 
-- [ ] `AddedLink`
-- [ ] `AddedOperation`
-- [ ] `AddedResponse`
+- [x] `AddedLink`
+- [x] `AddedOperation`
+- [x] `AddedResponse`
 - [ ] `AuditReport`
 - [ ] `AuditRule`
 - [ ] `AuditRulesInvalid`
@@ -123,9 +123,9 @@ _none_
 - [ ] `ContractAudit`
 - [ ] `ContractAudited`
 - [x] `ContractChange`
-- [ ] `ContractCorrector`
+- [x] `ContractCorrector`
 - [ ] `ContractDeparture`
-- [ ] `ContractEdit`
+- [x] `ContractEdit`
 - [ ] `ContractMark`
 - [ ] `ContractMarks`
 - [ ] `ContractOrigin`
@@ -134,32 +134,32 @@ _none_
 - [x] `ContractShape`
 - [ ] `ContractTerms`
 - [x] `ContractVersion`
-- [ ] `CorrectionOutcome`
-- [ ] `CorrectionPlan`
-- [ ] `CorrectionVerdict`
+- [x] `CorrectionOutcome`
+- [x] `CorrectionPlan`
+- [x] `CorrectionVerdict`
 - [ ] `DeclaredResponse`
 - [ ] `DeclaredResponses`
-- [ ] `DepartedField`
+- [x] `DepartedField`
 - [ ] `DepartureCause`
 - [ ] `DisabledRules`
-- [ ] `EnumExtension`
+- [x] `EnumExtension`
 - [ ] `ErrorResponsesRule`
 - [ ] `ExamplesRule`
 - [x] `Facet`
 - [x] `FacetKind`
 - [x] `FactPlace`
-- [ ] `FieldPlace`
-- [ ] `FieldTrail`
+- [x] `FieldPlace`
+- [x] `FieldTrail`
 - [ ] `Finding`
 - [ ] `FindingArguments`
-- [ ] `FindingCorrection`
+- [x] `FindingCorrection`
 - [ ] `Findings`
 - [x] `ImplicitAlternatives`
 - [ ] `Line`
-- [ ] `LinkAddition`
-- [ ] `LinkCall`
-- [ ] `LinkHeading`
-- [ ] `LinkSite`
+- [x] `LinkAddition`
+- [x] `LinkCall`
+- [x] `LinkHeading`
+- [x] `LinkSite`
 - [ ] `Location`
 - [ ] `Locations`
 - [ ] `MarkKind`
@@ -167,7 +167,7 @@ _none_
 - [ ] `NamingConflict`
 - [ ] `NamingRule`
 - [ ] `Observation`
-- [ ] `OperationAddition`
+- [x] `OperationAddition`
 - [ ] `OperationDeclaration`
 - [ ] `OperationOutline`
 - [ ] `OperationOutlines`
@@ -179,10 +179,10 @@ _none_
 - [ ] `PropertyName`
 - [ ] `PropertyNames`
 - [ ] `Reference`
-- [ ] `ReferenceReplacement`
+- [x] `ReferenceReplacement`
 - [ ] `ReferencesRule`
-- [ ] `RequiredRelease`
-- [ ] `ResponseAddition`
+- [x] `RequiredRelease`
+- [x] `ResponseAddition`
 - [ ] `ResponseBody`
 - [ ] `RuleChoices`
 - [ ] `RuleCitation`
@@ -205,7 +205,7 @@ _none_
 - [ ] `SiteKind`
 - [ ] `SourceKind`
 - [ ] `SpellingDistance`
-- [ ] `StatusDeclaration`
+- [x] `StatusDeclaration`
 - [ ] `TrafficCorrection`
 - [ ] `TrafficCorrectionPlan`
 - [ ] `TrafficCorrector`
@@ -227,19 +227,19 @@ _none_
 - [ ] `ContractAuditNotFound`
 - [ ] `ContractAudits`
 - [x] `ContractCompatibility`
-- [ ] `ContractCorrection`
-- [ ] `ContractEditor`
+- [x] `ContractCorrection`
+- [x] `ContractEditor`
 - [ ] `ContractIsSecondarySource`
 - [ ] `ContractLinksProposal`
-- [ ] `ContractNoLongerFound`
+- [x] `ContractNoLongerFound`
 - [x] `ContractNotReadable`
 - [ ] `ContractOutlines`
 - [x] `ContractShapes`
 - [ ] `ContractSourceList`
-- [ ] `CorrectContract`
-- [ ] `CorrectContractHandler`
-- [ ] `EditedContract`
-- [ ] `FindingCorrectionView`
+- [x] `CorrectContract`
+- [x] `CorrectContractHandler`
+- [x] `EditedContract`
+- [x] `FindingCorrectionView`
 - [ ] `ListAuditRules`
 - [ ] `ListAuditRulesHandler`
 - [ ] `ListContractAudits`
@@ -729,17 +729,19 @@ _none_
 
 ## traffic
 
+**Release blocker (EP-012-S04):** the OTLP receiver reads every team space with `StandardTeamTrafficSettings` (standard body attributes and retention, reception on) until the team context (M4) ports `FileSystemTeamFolder`: a team's `.foundry/config.yaml` (body aliases, retention, reception switched off, E2.5) is ignored, and the host logs a warning at startup when `foundry.team-spaces.directory` is configured. Do not release the .NET receiver before that adapter replaces it.
+
 ### Feature folders (11)
 
 - [ ] `contract-from-traffic` (contract-from-traffic.feature)
 - [ ] `contract-traffic-coverage` (contract-traffic-coverage.feature)
 - [ ] `divergence-follow-up` (divergence-follow-up.feature)
 - [ ] `field-divergences` (field-divergences.feature)
-- [ ] `har-import` (har-import.feature)
+- [ ] `har-import` (har-import.feature) — EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet); 11 of the 13 scenarios bound and passing, S6 and S11 pending until the traffic candidates and the proposal are ported
 - [ ] `path-patterns` (path-patterns.feature)
 - [ ] `traffic-deduplication` (traffic-deduplication.feature)
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
-- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic)
+- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
 - [ ] `traffic-workflows` (traffic-workflows.feature)
 - [ ] `unstable-and-masked-fields` (unstable-and-masked-fields.feature)
 
