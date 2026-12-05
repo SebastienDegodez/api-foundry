@@ -133,7 +133,7 @@ English and French screens each replay the run in their language, which opened i
 
 | Screen | Shows |
 | --- | --- |
-| `v2-review-traffic-unstable-masked` | Review of the single candidate (« 40 calls »), origins *dictionary*, *generator* and *Microcks expression*. Preview: `createdAt` is `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `requestId` `{{ uuid() }}`, `status` stays `PAID`, `email` is an `example.com` address (`generators.format v1`), `iban` comes from the team dictionary `iban-fr.csv`, `holder` stays `***`. *Why this example* groups the fields by origin and flags « holder: masked by the sender, no format or dictionary to replace it: to complete ». |
+| `v2-review-traffic-unstable-masked` | Review of the single candidate (« 40 calls »), origins *dictionary*, *generator* and *Microcks expression*. Preview: `createdAt` is `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}`, `requestId` `{{ uuid() }}`, `status` stays `PAID`, `email` is an `example.com` address (`generators.format v1`), `iban` comes from the team dictionary `iban-fr.csv`, `holder` stays `***`. *Why this example* groups the fields by origin and flags « holder: masked by the sender, no format or dictionary to replace it: to complete ». |
 | `v2-review-traffic-unstable-masked-fr` | The same review in French (« expression Microcks », « holder: masqué par l'émetteur… : à compléter »). |
 
 Side by side with the mock-up: `v2-compare-review-traffic-unstable-masked.png`, `docs/ui/Review.png` zones 4 and 5 →

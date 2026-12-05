@@ -44,7 +44,7 @@ class UnstableAndMaskedFieldsTest {
             Arguments.of("the same date and time on every call: kept", "2026-12-04T09:30:00Z", "2026-12-04T09:30:00Z",
                   "\"2026-12-04T09:30:00Z\""),
             Arguments.of("two dates and times: now", "2026-12-04T09:30:00Z", "2026-12-04T09:30:01.250+01:00",
-                  "\"{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}\""),
+                  "\"{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}\""),
             Arguments.of("two dates: now as a date", "2026-12-04", "2026-12-05", "\"{{ now(yyyy-MM-dd) }}\""),
             Arguments.of("two UUIDs: uuid", UUID_1, UUID_2, "\"{{ uuid() }}\""),
             Arguments.of("two nonces: a random string of the first one's length", "kDJV4s1VsqNfR7YKvn5e1rko",
@@ -213,6 +213,25 @@ class UnstableAndMaskedFieldsTest {
    }
 
    @Test
+   void aMaskedValueTheResponseSendsBackTakesTheValueTheRequestTook() {
+      Example candidate = unmasked(pay("{\"email\":\"***\",\"name\":\"Léa\",\"quantity\":1}", "{\"email\":\"***\"}"));
+
+      ExampleValue sent = member(candidate.request().body().orElseThrow(), "email").orElseThrow();
+      assertTrue(sent.text().endsWith("@example.com"), sent.json());
+      assertEquals(Optional.of(sent), member(responseBody(candidate), "email"));
+   }
+
+   @Test
+   void everyResponseMemberHoldingATemplateIsNotedDeclaredOrNot() {
+      Example candidate = candidate(read("P-1",
+            "{\"note\":\"{{ a }}\",\"extra\":\"{{ request.body }}\",\"meta\":{\"x\":\"{{ y }}\",\"n\":1},\"plain\":\"ok\"}"));
+
+      assertEquals(List.of("response.body.note", "response.body.extra", "response.body.meta.x"),
+            candidate.values().notes().stream().filter(note -> "ObservedTemplate".equals(note.reason()))
+                  .map(note -> note.path().text()).toList());
+   }
+
+   @Test
    void withoutResolutionEveryMaskedBodyFieldIsKeptAndNotedToComplete() {
       ObservedCases cases = new ObservedCalls(List.of(pay("{\"email\":\"***\",\"name\":\"Léa\",\"quantity\":1}", "{}")))
             .casesFor(PAYMENTS);
@@ -342,6 +361,7 @@ class UnstableAndMaskedFieldsTest {
                   Optional.of(new NumericBound(BigDecimal.TEN, false)))));
       SequencedMap<String, SchemaSpec> paid = new LinkedHashMap<>();
       paid.put("nonce", text);
+      paid.put("email", scalar(new SchemaType("string", "email"), NumericRange.none()));
       order.put("grade",
             constrained(SchemaType.of("string"),
                   new DeclaredValues(Optional.empty(),

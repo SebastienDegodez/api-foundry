@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
@@ -41,8 +43,23 @@ final class FieldVariations {
       Example stable = variations.stream().filter(this::changesOnItsOwn).reduce(candidate,
             (example, variation) -> variation.field().rewritten(example, variation.expression().orElseThrow()),
             (kept, unused) -> kept);
-      return variations.stream().filter(FieldVariation::holdsTemplate).reduce(stable,
+      Example declared = variations.stream().filter(FieldVariation::holdsTemplate).reduce(stable,
             (example, variation) -> variation.templateNoted(example), (kept, unused) -> kept);
+      return undeclaredTemplates(declared);
+   }
+
+   /**
+    * The candidate with each member of its response body that holds {@code {{}
+    * and no declared field reads noted {@code ObservedTemplate} too: Microcks
+    * would read it as a template all the same.
+    */
+   private Example undeclaredTemplates(Example candidate) {
+      List<ValuePath> declared = variations.stream().map(FieldVariation::path).toList();
+      return candidate.response().payload().flatMap(Payload::body).stream()
+            .flatMap(body -> TemplateMembers.of(body, ValuePath.responseBody()))
+            .filter(path -> !declared.contains(path)).reduce(candidate,
+                  (example, path) -> example.noted(new ValueNote(path, ValueNote.OBSERVED_TEMPLATE)),
+                  (kept, unused) -> kept);
    }
 
    /**
@@ -63,11 +80,17 @@ final class FieldVariations {
    /**
     * The candidate with each masked body field set to the value the resolution of
     * PRD §9 gives it, or noted {@code MaskedValueToComplete} when none does, or
-    * when there is no resolution, the team space having no seed (E2.15).
+    * when there is no resolution, the team space having no seed (E2.15). Masked
+    * fields of the same name take the same value, drawn once: a response that
+    * sends back the masked {@code email} its request carried still sends back the
+    * request's.
     */
    Example unmasked(Example candidate, Optional<ValueResolution> resolution) {
+      Map<String, Optional<ResolvedValue>> drawn = new HashMap<>();
       return variations.stream().filter(FieldVariation::isMasked).reduce(candidate,
-            (example, variation) -> variation.unmasked(example, resolution), (kept, unused) -> kept);
+            (example, variation) -> variation.unmasked(example,
+                  drawn.computeIfAbsent(variation.name(), name -> variation.resolved(example, resolution))),
+            (kept, unused) -> kept);
    }
 
    private boolean changesOnItsOwn(FieldVariation variation) {
