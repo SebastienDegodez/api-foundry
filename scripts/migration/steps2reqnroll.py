@@ -6,8 +6,10 @@ expression (Cucumber expression or regular expression, kept as is) and a PascalC
 PendingStepException, so a ported step is visible until someone writes it.
 
 Usage:
-  steps2reqnroll.py --namespace Foundry.Application.Tests.Steps -o out/ TeamSpaceSteps.java [...]
-  steps2reqnroll.py --namespace Foundry.Application.Tests.Steps TeamSpaceSteps.java   # prints to stdout
+  steps2reqnroll.py --namespace Foundry.UnitTest.TeamSpace -o out/ TeamSpaceSteps.java [...]
+  steps2reqnroll.py --namespace Foundry.UnitTest.TeamSpace TeamSpaceSteps.java   # prints to stdout
+
+An existing output file is never overwritten (hand-written bodies live there) unless --force is given.
 
 Standard library only.
 """
@@ -67,11 +69,6 @@ def unescape_java(literal):
         out.append(JAVA_ESCAPES.get(nxt, "\\" + nxt))
         index += 2
     return "".join(out)
-
-
-def is_regex(expression):
-    """Cucumber treats an expression as a regular expression when it is anchored."""
-    return expression.startswith("^") or expression.endswith("$")
 
 
 def pascal_case(name):
@@ -143,15 +140,23 @@ def main(argv=None):
     parser.add_argument("java_files", nargs="+", type=Path)
     parser.add_argument("--namespace", required=True, help="C# namespace of the generated classes")
     parser.add_argument("-o", "--output-dir", type=Path, help="write <Class>.cs here instead of stdout")
+    parser.add_argument("--force", action="store_true", help="overwrite an existing output file")
     args = parser.parse_args(argv)
+    generated = []
     for java_file in args.java_files:
         class_name, steps = parse_steps(java_file.read_text(encoding="utf-8"))
-        code = render(class_name, steps, args.namespace)
-        if args.output_dir is None:
+        generated.append((class_name, render(class_name, steps, args.namespace)))
+    if args.output_dir is None:
+        for _, code in generated:
             sys.stdout.write(code)
-            continue
-        args.output_dir.mkdir(parents=True, exist_ok=True)
-        (args.output_dir / (class_name + ".cs")).write_text(code, encoding="utf-8")
+        return 0
+    existing = [args.output_dir / (name + ".cs") for name, _ in generated if (args.output_dir / (name + ".cs")).exists()]
+    if existing and not args.force:
+        sys.stderr.write("refusing to overwrite " + ", ".join(str(path) for path in existing) + " (use --force)\n")
+        return 1
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for name, code in generated:
+        (args.output_dir / (name + ".cs")).write_text(code, encoding="utf-8")
     return 0
 
 

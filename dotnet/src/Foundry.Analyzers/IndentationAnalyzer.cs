@@ -9,7 +9,8 @@ namespace Foundry.Analyzers;
 
 /// <summary>
 /// FA003: a control statement (if, loop, switch, try, using, lock) holds no other control statement,
-/// so a method has one level of indentation beyond its own body. Lambdas and local functions count as their own bodies.
+/// so a method has one level of indentation beyond its own body. A lambda is part of the body that holds it:
+/// the control statements of its block count with those around it. A local function is a body of its own.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class IndentationAnalyzer : DiagnosticAnalyzer
@@ -59,8 +60,7 @@ public sealed class IndentationAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsBodyBoundary(SyntaxNode node) =>
-        node is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or AnonymousFunctionExpressionSyntax
-            or LocalFunctionStatementSyntax;
+        node is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or LocalFunctionStatementSyntax;
 
     private static bool IsControl(SyntaxNode node) =>
         node is IfStatementSyntax or ForStatementSyntax or ForEachStatementSyntax or WhileStatementSyntax

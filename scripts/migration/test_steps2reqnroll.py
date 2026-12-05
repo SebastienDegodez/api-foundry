@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Tests of steps2reqnroll.py: run with `python3 scripts/migration/test_steps2reqnroll.py`."""
+"""Tests of steps2reqnroll.py: run with `python3 -m unittest discover -s scripts/migration`."""
+import contextlib
+import io
 import re
 import sys
 import tempfile
@@ -18,7 +20,7 @@ TEAM_SPACE_FEATURE = ROOT / "foundry-application/src/test/resources/feature/team
 class GenerateFromTheRealSteps(unittest.TestCase):
     def setUp(self):
         self.name, self.steps = steps2reqnroll.parse_steps(TEAM_SPACE_STEPS.read_text(encoding="utf-8"))
-        self.code = steps2reqnroll.render(self.name, self.steps, "Foundry.Application.Tests.Steps")
+        self.code = steps2reqnroll.render(self.name, self.steps, "Foundry.UnitTest.TeamSpace")
 
     def test_one_binding_per_java_step(self):
         java_steps = re.findall(r"@(?:Given|When|Then)\(", TEAM_SPACE_STEPS.read_text(encoding="utf-8"))
@@ -50,7 +52,7 @@ class GenerateFromTheRealSteps(unittest.TestCase):
 
     @staticmethod
     def matches(expression, text):
-        if steps2reqnroll.is_regex(expression):
+        if expression.startswith("^") or expression.endswith("$"):
             return re.search(expression, text) is not None
         return expression == text
 
@@ -98,8 +100,61 @@ class GenerateFromSmallSources(unittest.TestCase):
 class CommandLine(unittest.TestCase):
     def test_writes_one_file_per_class(self):
         with tempfile.TemporaryDirectory() as out:
-            steps2reqnroll.main(["--namespace", "Demo", "-o", out, str(TEAM_SPACE_STEPS)])
+            code = steps2reqnroll.main(["--namespace", "Demo", "-o", out, str(TEAM_SPACE_STEPS)])
+            self.assertEqual(0, code)
             self.assertTrue((Path(out) / "TeamSpaceSteps.cs").is_file())
+
+    def test_refuses_to_overwrite_an_existing_file(self):
+        with tempfile.TemporaryDirectory() as out:
+            target = Path(out) / "TeamSpaceSteps.cs"
+            target.write_text("// hand-written bodies", encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()) as error:
+                code = steps2reqnroll.main(["--namespace", "Demo", "-o", out, str(TEAM_SPACE_STEPS)])
+            self.assertEqual(1, code)
+            self.assertIn("--force", error.getvalue())
+            self.assertEqual("// hand-written bodies", target.read_text(encoding="utf-8"))
+
+    def test_force_overwrites_an_existing_file(self):
+        with tempfile.TemporaryDirectory() as out:
+            target = Path(out) / "TeamSpaceSteps.cs"
+            target.write_text("// old", encoding="utf-8")
+            code = steps2reqnroll.main(["--namespace", "Demo", "--force", "-o", out, str(TEAM_SPACE_STEPS)])
+            self.assertEqual(0, code)
+            self.assertIn("public sealed class TeamSpaceSteps", target.read_text(encoding="utf-8"))
+
+    def test_refuses_before_writing_any_file_when_one_exists(self):
+        with tempfile.TemporaryDirectory() as out:
+            other = Path(out) / "Other.java"
+            other.write_text("public class OtherSteps { @Given(\"x\") public void x() { } }", encoding="utf-8")
+            (Path(out) / "OtherSteps.cs").write_text("// mine", encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()):
+                code = steps2reqnroll.main(["--namespace", "Demo", "-o", out, str(TEAM_SPACE_STEPS), str(other)])
+            self.assertEqual(1, code)
+            self.assertFalse((Path(out) / "TeamSpaceSteps.cs").exists())
+
+
+class GeneratedCodeShape(unittest.TestCase):
+    """The generated skeleton is compiled by whoever drops it in the test project; here its syntax shape is held."""
+
+    def setUp(self):
+        name, steps = steps2reqnroll.parse_steps(TEAM_SPACE_STEPS.read_text(encoding="utf-8"))
+        self.code = steps2reqnroll.render(name, steps, "Foundry.UnitTest.TeamSpace")
+        self.without_literals = re.sub(r'@"(?:[^"]|"")*"', '""', self.code)
+
+    def test_braces_and_parentheses_are_balanced(self):
+        for opening, closing in ("{}", "()", "[]"):
+            self.assertEqual(self.without_literals.count(opening), self.without_literals.count(closing), opening)
+
+    def test_every_attribute_is_followed_by_exactly_one_public_method(self):
+        attributes = re.findall(r'^    \[(?:Given|When|Then|StepDefinition)\(""\)\]$', self.without_literals, re.M)
+        methods = re.findall(r'^    public void \w+\([^)]*\)$', self.without_literals, re.M)
+        self.assertEqual(len(attributes), len(methods))
+        self.assertTrue(re.search(r'\[(?:Given|When|Then|StepDefinition)\(""\)\]\n    public void', self.without_literals))
+
+    def test_file_scoped_namespace_and_usings_come_first(self):
+        lines = [line for line in self.code.splitlines() if line and not line.startswith("//")]
+        self.assertEqual(["using System.Diagnostics.CodeAnalysis;", "using Reqnroll;"], lines[:2])
+        self.assertEqual("namespace Foundry.UnitTest.TeamSpace;", lines[2])
 
 
 if __name__ == "__main__":

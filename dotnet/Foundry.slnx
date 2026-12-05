@@ -1,18 +1,14 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
+    <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
     <Project Path="src/Foundry.Application/Foundry.Application.csproj" />
     <Project Path="src/Foundry.Cli/Foundry.Cli.csproj" />
     <Project Path="src/Foundry.Domain/Foundry.Domain.csproj" />
-    <Project Path="src/Foundry.Host/Foundry.Host.csproj" />
     <Project Path="src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Foundry.Analyzers.Tests/Foundry.Analyzers.Tests.csproj" />
-    <Project Path="tests/Foundry.Application.Tests/Foundry.Application.Tests.csproj" />
-    <Project Path="tests/Foundry.Architecture.Tests/Foundry.Architecture.Tests.csproj" />
-    <Project Path="tests/Foundry.Cli.Tests/Foundry.Cli.Tests.csproj" />
-    <Project Path="tests/Foundry.Host.Tests/Foundry.Host.Tests.csproj" />
-    <Project Path="tests/Foundry.IntegrationTests/Foundry.IntegrationTests.csproj" />
+    <Project Path="tests/Foundry.IntegrationTest/Foundry.IntegrationTest.csproj" />
+    <Project Path="tests/Foundry.UnitTest/Foundry.UnitTest.csproj" />
   </Folder>
 </Solution>
