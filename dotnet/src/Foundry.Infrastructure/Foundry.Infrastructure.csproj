@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../Foundry.Domain/Foundry.Domain.csproj" />
+  </ItemGroup>
+</Project>

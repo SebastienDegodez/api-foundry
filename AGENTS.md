@@ -18,6 +18,8 @@ foundry-app/             ← Quarkus composition root + ArchitectureTest
   src/main/docker/       ← container images (native, JVM)
   src/main/helm/foundry/ ← Helm chart of Foundry
 foundry-cli/             ← CLI composition root: foundry generate, for pipelines
+dotnet/                  ← .NET 10 solution being migrated to (see dotnet/README.md)
+scripts/migration/       ← reusable migration scripts
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
 docs/domain/event-model/ ← one folder per feature, plus one index per bounded context
@@ -34,6 +36,8 @@ skraft-config.json       ← Skraft V2 component and gate commands
 | Architecture rules only | `mvn -B -q -pl foundry-app -am -Dtest=ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false test` |
 | Core mutation gate | `bash scripts/mutation.sh` |
 | Native executable | `mvn -pl foundry-app -am package -Dnative -Dquarkus.native.container-build=true` |
+| .NET build and tests (migration) | `dotnet test --solution dotnet/Foundry.slnx -c Release` |
+| .NET Native AOT gate (migration) | `bash scripts/migration/aot-check.sh` |
 
 Keep this table and the `commands` block of `skraft-config.json` identical in meaning.
 
