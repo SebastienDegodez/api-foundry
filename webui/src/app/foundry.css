@@ -979,3 +979,91 @@ td.empty { padding: 1.25em 0; }
 @media (max-width: 640px) {
   #differences .zone-header { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The Contract vs traffic screen (PRD §19) with its coverage of each contract by its traffic and « Who is right? »: the
+   Svelte rules of Divergences, ContractCoverage and FollowUp, scoped to the zones of #divergences (the preview of the
+   update of a contract it opens is #correction, styled above; the global .zone, .card, ul, .status, .hint and .muted
+   rules are overridden here). Form controls set their own color: they do not inherit it. */
+#divergences > .heading { border: none; border-radius: 0; background: none; margin-bottom: 1em; }
+#divergences > .heading h2 { margin: 0; font-size: 1.3em; }
+#divergences > .heading p { margin: 0.15em 0 0; }
+#divergences > .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1.25em 1.5em; margin-bottom: 1em; min-width: 0; }
+#divergences > .card h3 { margin: 0; font-size: 1.25em; }
+#divergences > .card h4 { margin: 1.25em 0 0; font-size: 1em; }
+#divergences > .card code, #divergences > .card pre { font-family: var(--mono); font-size: 0.9em; }
+#divergences > .card .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#divergences > .card .intro { margin: 0.35em 0 0.75em; color: var(--muted); font-size: 0.9em; }
+#divergences > .card .muted, #divergences > .card .empty { color: var(--muted); font-size: inherit; }
+#divergences > .card .scroll { overflow-x: auto; }
+#divergences > .card table { width: 100%; border-collapse: collapse; }
+#divergences > .card th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.6em 0.75em; border-bottom: 1px solid var(--line); }
+#divergences > .card td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+#divergences > .card .number { text-align: right; }
+#divergences > .card .actions { text-align: right; white-space: nowrap; }
+#divergences > .card td.api, #divergences > .card .secondaries .api, #divergences > .card h3 .api { font-weight: 600; }
+#divergences > .card .chip { font-family: var(--mono); font-size: 0.8em; border: 1px solid var(--line); border-radius: 999px; padding: 0.1em 0.6em; }
+#divergences > .card button { font: inherit; color: var(--ink); background: var(--surface); }
+#divergences > .card button.link { font-weight: 600; font-size: 0.85em; color: var(--primary); background: none; border: none; padding: 0.35em 0.5em; cursor: pointer; }
+#divergences > .card .coverage-table button.link { text-decoration: underline; }
+#divergences > .card button:disabled { cursor: not-allowed; opacity: 0.6; }
+#divergences > .card .back { padding-left: 0; }
+#divergences > .card .filters { display: flex; flex-wrap: wrap; gap: 0.5em; margin-bottom: 0.75em; }
+#divergences > .card .filter { font-size: 0.85em; border: 1px solid var(--line); border-radius: 999px; padding: 0.25em 0.8em; cursor: pointer; }
+#divergences > .card .filter[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+#divergences > .card .count { font-family: var(--mono); }
+#divergences > .card .impact.breaking { color: var(--rejected); font-weight: 600; }
+#divergences > .card .impact.non-breaking { color: var(--ai); }
+#divergences > .card .level.error { font-weight: 600; }
+#divergences > .card .unread { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.8em; }
+#divergences > .card .service { overflow-wrap: anywhere; }
+#divergences > .card .unknown-api { display: block; margin-top: 0.25rem; color: var(--ai); font-size: 0.85em; }
+#divergences > .card .secondaries { display: grid; gap: 0.5em; }
+#divergences > .card .secondaries li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.8em; padding: 0.5em 0; border-bottom: 1px solid var(--line); }
+#divergences > .card .against { color: var(--muted); font-size: 0.9em; }
+#divergences > .card .comparison.differs { color: var(--ai); font-weight: 600; }
+#divergences > .card .comparison.in-sync { color: var(--accepted); }
+#divergences > .card .comparison.not-compared { color: var(--muted); }
+#divergences > .card .mapping label { display: block; font-size: 0.85em; font-weight: 600; margin-bottom: 0.3em; }
+#divergences > .card select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0.3em 0.5em; max-width: 100%; }
+#divergences > .card .mapping pre, #divergences > .card .addition pre { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.75em 1em; margin: 0.75em 0 0.4em; overflow-x: auto; }
+#divergences > .card .addition pre { margin-top: 0; }
+#divergences > .card .hint { margin: 0; color: var(--muted); font-size: 0.85em; }
+#divergences > .card .coverage-table .api { font-family: var(--mono); font-size: 0.85em; font-weight: 400; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.15em 0.45em; white-space: nowrap; }
+#divergences > .card .coverage-table .operation { overflow-wrap: break-word; }
+#divergences > .card .coverage-table .impact { white-space: nowrap; }
+#divergences > .card .coverage-table .impact.non-breaking { color: var(--ai); font-weight: 600; }
+#divergences > .card .coverage-table .impact.non-breaking::before { content: '! '; }
+#divergences > .card .coverage-table .impact.quiet, #divergences > .card .coverage-table .status, #divergences > .card .omitted { color: var(--muted); }
+#divergences > .card .omitted { font-size: 0.85em; margin: 0.5em 0 0; }
+#divergences > .card .coverage-table .status { display: table-cell; font-weight: 400; }
+#divergences > .card .detail-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em 1em; margin: 0.5em 0 0.25em; }
+#divergences > .card .detail-heading h3:focus { outline: none; }
+#divergences > .card .chips { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0.25em 0 0; }
+#divergences > .card .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: 0 2em; }
+#divergences > .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4em 1em; margin: 0; }
+#divergences > .card dd { margin: 0; }
+#divergences > .card #observed-traffic ul { margin: 0; padding: 0; gap: 0; }
+#divergences > .card #observed-traffic li { display: grid; gap: 0.2em; padding: 0.5em 0; border-bottom: 1px solid var(--line); }
+#divergences > .card .traces { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: baseline; }
+#divergences > .card .trace { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4em; }
+#divergences > .card .who-is-right { border-top: 1px solid var(--line); margin-top: 1.25em; padding-top: 1em; }
+#divergences > .card .who-is-right h3 { font-size: 1.1em; }
+#divergences > .card .who-is-right h4 { margin: 0 0 0.25em; font-size: 1em; }
+#divergences > .card .who-is-right .intro, #divergences > .card .who-is-right .hint { margin: 0.15em 0 0; font-size: inherit; }
+#divergences > .card .who-is-right .divergence { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin: 0.75em 0; }
+#divergences > .card .who-is-right select { font-family: var(--mono); }
+#divergences > .card .who-is-right .state { color: var(--muted); }
+#divergences > .card .who-is-right fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5em; }
+#divergences > .card .who-is-right .choice { display: flex; gap: 0.75em; align-items: flex-start; border: 1px solid var(--line); border-radius: 6px; padding: 0.75em 1em; background: var(--surface); cursor: pointer; }
+#divergences > .card .who-is-right .choice.checked { background: var(--selected); border-color: var(--primary); }
+#divergences > .card .who-is-right .choice .hint { display: block; font-size: 0.9em; }
+#divergences > .card .who-is-right input[type='radio'] { margin-top: 0.25em; accent-color: var(--primary); }
+#divergences > .card .who-is-right .actions { display: flex; flex-wrap: wrap; gap: 0.5em; margin-top: 0.75em; text-align: left; white-space: normal; }
+#divergences > .card .who-is-right .actions button { font-weight: 600; border: 1px solid var(--muted); border-radius: 4px; padding: 0.5em 1em; cursor: pointer; }
+#divergences > .card .who-is-right .actions .primary { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+#divergences > .card .who-is-right .actions button:disabled { opacity: 0.7; cursor: default; }
+#divergences > .card .who-is-right .decided { margin: 0.75em 0 0; color: var(--muted); }
+#divergences > .card .microcks-test { margin-top: 0.75em; padding: 0.75em 1em; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
+#divergences > .card .microcks-test .chips { margin: 0.25em 0; }
+#divergences > .card .microcks-test .chip { display: inline-block; font-family: inherit; font-size: 0.9em; }
+#divergences > .card .microcks-test a { color: var(--primary); font-weight: 600; }

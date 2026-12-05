@@ -455,6 +455,53 @@ export type DivergenceFollowUps = {
   alerts: number;
 };
 
+// GET /api/traffic/divergences (E2.9, E2.11): the field-level divergences between each contract and its traffic, each
+// with the rule that classified it, what the contract declares, the values the traffic shows and the traces that prove it.
+export type DeclaredField = { required: boolean; type: string; format: string; enumeration: string[] };
+export type DivergenceValue = { value: string; calls: number };
+export type FieldDivergence = {
+  part: string;
+  location: string;
+  field: string;
+  rule: string;
+  impact: string;
+  level: string;
+  calls: number;
+  of: number;
+  declared: DeclaredField | null;
+  values: DivergenceValue[];
+  otherValues: number;
+  withheldValues: number;
+  evidence: string[];
+  unlistedEvidence: number;
+};
+export type OperationDivergences = {
+  operation: string;
+  calls: number;
+  impact: string;
+  divergences: FieldDivergence[];
+  unlisted: number;
+  unreadCalls: number;
+  unnamedFields: number;
+};
+export type ApiDivergences = { apiName: string; apiVersion: string; source: string; artifact: string; operations: OperationDivergences[] };
+export type FieldDivergenceList = {
+  algorithm: string;
+  rules: { rule: string; impact: string; level: string }[];
+  apis: ApiDivergences[];
+  unreached: string[];
+};
+
+// GET /api/traffic/divergences/test-proposal (E2.10): the Microcks test of an operation, proposed and never run.
+export type MicrocksTestProposal = {
+  apiName: string;
+  apiVersion: string;
+  operation: string;
+  service: string;
+  address: string;
+  contractChanged: boolean;
+};
+
 // POST /api/proposals/{id}/pull-request (E1.5): the repository and base branch the pull request is opened onto, and
 // the pull request opened.
 export type PullRequestTarget = { forge: string; repository: string; base: string };
@@ -596,6 +643,17 @@ export interface FoundryApi {
   // Asked on its own: an unreachable Microcks is a state, never a refusal.
   microcksConnection(): Promise<MicrocksConnection>;
   divergenceFollowUps(): Promise<DivergenceFollowUps>;
+  // The field-level divergences of the contracts (E2.9, E2.11).
+  fieldDivergences(): Promise<FieldDivergenceList>;
+  // The person's choice about one divergence, journaled under her name: « contract-outdated », « implementation-suspect » or
+  // « rule-ignored ». Answers the follow-up as it now reads.
+  decideDivergence(divergence: DivergenceReference, choice: string): Promise<FollowUp>;
+  // The Microcks test of an operation, proposed; nothing runs.
+  divergenceTestProposal(apiName: string, apiVersion: string, operation: string): Promise<MicrocksTestProposal>;
+  // The minimal update of a contract to its traffic as the pull request it would open, then that pull request opened holding
+  // the patch the preview showed (its digest).
+  divergenceContractUpdate(apiName: string, apiVersion: string): Promise<CorrectionPreview>;
+  openDivergenceContractUpdate(preview: Pick<CorrectionPreview, 'apiName' | 'apiVersion' | 'digest'>): Promise<OpenedPullRequest>;
   // The pull request on .foundry/config.yaml the changed settings would open; nothing is written.
   previewSpaceSettings(change: SettingsChange): Promise<TeamFolderChange>;
   openSpaceSettings(change: SettingsChange, target: PullRequestTarget): Promise<OpenedPullRequest>;
