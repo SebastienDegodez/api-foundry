@@ -10,3 +10,6 @@ dotnet/src/Foundry.Domain/SharedKernel/TeamSpaceId.cs -> .
 dotnet/src/Foundry.Domain/Proposal/ReviewedContent.cs -> Entities
 dotnet/src/Foundry.Domain/Proposal/ReviewItems.cs -> Entities
 dotnet/src/Foundry.Domain/Proposal/ReviewMaterial.cs -> Entities
+
+# Domain service that plans a correction of a contract outline.
+dotnet/src/Foundry.Domain/Contract/ContractCorrector.cs -> Services
