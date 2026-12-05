@@ -30,7 +30,7 @@ internal static class OtlpRequest
     /// Why the request is refused before its body is read, if it is; otherwise the team space its token designates, read
     /// once (the token hashed once).
     /// </summary>
-    public static OtlpAnswer? Refusal(HttpRequest request, OtlpLimits limits, ITrafficTokens tokens, out TeamSpaceId? teamSpace)
+    public static OtlpAnswer? Refusal(HttpRequest request, OtlpLimits limits, ITrafficTokensGateway tokens, out TeamSpaceId? teamSpace)
     {
         teamSpace = null;
         if (!IsTracesExport(request))
@@ -146,7 +146,7 @@ internal static class OtlpRequest
     }
 
     /// <summary>The team space the request's token designates; none for a token not issued.</summary>
-    public static TeamSpaceId? TeamSpace(HttpRequest request, ITrafficTokens tokens)
+    public static TeamSpaceId? TeamSpace(HttpRequest request, ITrafficTokensGateway tokens)
     {
         var token = Header(request, TokenHeader);
         if (token is null)

@@ -23,7 +23,7 @@ internal static class TrafficComposition
     public static IServiceCollection AddFoundryTraffic(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<ITrafficTokens>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
+        services.TryAddSingleton<ITrafficTokensGateway>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
         services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => new StandardTeamTrafficSettings(
             FoundrySettings.Text(configuration, StandardTeamTrafficSettings.TeamSpacesDirectory),
             provider.GetRequiredService<ILogger<StandardTeamTrafficSettings>>()));
@@ -34,7 +34,7 @@ internal static class TrafficComposition
         services.TryAddSingleton(_ => TrafficQueue(FoundrySettings.Int(configuration, QueueSpans, 4096)));
         services.TryAddSingleton<ITraceReaderGateway, OtlpTraces>();
         services.TryAddSingleton(provider => new IngestTracesUseCase(
-            provider.GetRequiredService<ITrafficTokens>(), provider.GetRequiredService<ITeamTrafficSettingsGateway>(),
+            provider.GetRequiredService<ITrafficTokensGateway>(), provider.GetRequiredService<ITeamTrafficSettingsGateway>(),
             provider.GetRequiredService<ITraceReaderGateway>(), provider.GetRequiredService<ITrafficQueue>()));
         services.TryAddSingleton(provider => new KeepQueuedTracesUseCase(
             provider.GetRequiredService<ITrafficQueue>(), provider.GetRequiredService<ITeamTrafficSettingsGateway>(),
@@ -45,7 +45,7 @@ internal static class TrafficComposition
         services.TryAddSingleton(_ => OtlpLimits.From(configuration));
         services.TryAddSingleton(provider => new OtlpReceiver(
             provider.GetRequiredService<IngestTracesUseCase>(), provider.GetRequiredService<KeepQueuedTracesUseCase>(),
-            provider.GetRequiredService<ForgetExpiredTrafficUseCase>(), provider.GetRequiredService<ITrafficTokens>(),
+            provider.GetRequiredService<ForgetExpiredTrafficUseCase>(), provider.GetRequiredService<ITrafficTokensGateway>(),
             provider.GetRequiredService<OtlpLimits>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILoggerFactory>()));
         services.AddHostedService(provider => provider.GetRequiredService<OtlpReceiver>());

@@ -7,7 +7,7 @@ namespace Foundry.Application.Traffic;
 /// Port: the team tokens an administrator issued: each designates exactly one team space (E2.7). Never logs nor returns
 /// a token it was not asked for.
 /// </summary>
-public interface ITrafficTokens
+public interface ITrafficTokensGateway
 {
     /// <summary>The team space the token designates; none for a token not issued.</summary>
     TeamSpaceId? TeamSpaceOf(TrafficToken token);

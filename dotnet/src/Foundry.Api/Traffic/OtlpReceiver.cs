@@ -31,7 +31,7 @@ internal sealed partial class OtlpReceiver(
     IngestTracesUseCase ingestTraces,
     KeepQueuedTracesUseCase keepQueuedTraces,
     ForgetExpiredTrafficUseCase forgetExpiredTraffic,
-    ITrafficTokens tokens,
+    ITrafficTokensGateway tokens,
     OtlpLimits limits,
     TimeProvider clock,
     ILoggerFactory loggers) : IHostedService, IAsyncDisposable
