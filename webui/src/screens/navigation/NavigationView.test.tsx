@@ -8,10 +8,10 @@ const viewModel = (grouped: boolean, onScreen = vi.fn()): NavigationViewModel =>
   label: key => `[${key}]`,
   grouped,
   onScreen,
-  home: { screen: 'overview', text: 'Overview', current: true },
+  home: { screen: 'overview', text: 'Overview', current: true, disabled: false, count: null },
   groups: grouped
-    ? [{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: false }] }]
-    : [{ key: 'all', heading: null, entries: [{ screen: 'generate', text: 'Generate', current: false }] }]
+    ? [{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: false, disabled: false, count: null }] }]
+    : [{ key: 'all', heading: null, entries: [{ screen: 'generate', text: 'Generate', current: false, disabled: false, count: null }] }]
 });
 
 afterEach(cleanup);
@@ -29,6 +29,18 @@ describe('NavigationView', () => {
     const { container } = render(<NavigationView viewModel={viewModel(false)} />);
     expect(container.querySelector('.group')).toBeNull();
     expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Overview', 'Generate']);
+  });
+
+  it('shows the figure beside an entry and does not open an entry that is disabled', () => {
+    const onScreen = vi.fn();
+    const model = viewModel(true, onScreen);
+    model.groups = [{ key: 'build', heading: 'Build', entries: [{ screen: 'review', text: 'Review', current: false, disabled: true, count: 7 }] }];
+    render(<NavigationView viewModel={model} />);
+    const entry = screen.getByRole('button', { name: /Review/ });
+    expect(entry.querySelector('.count')?.textContent).toBe('7');
+    expect((entry as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(entry);
+    expect(onScreen).not.toHaveBeenCalled();
   });
 
   it('opens the screen of the entry clicked', () => {

@@ -94,12 +94,75 @@ export type FeatureUpload = { file: File; path: string };
 // POST /api/proposals/scenarios/check (E1.3): what a feature file holds against the contract.
 export type ScenarioFileSummary = { path: string; scenarios: number; linkedOperations: number };
 
-// A proposal under review, as far as the Generate screen reads it (the Review screen reads the rest).
+// A proposal under review, as far as the Generate screen reads it (the Review screen reads ReviewedProposal).
 export type Proposal = {
   proposalId: string;
   approved?: boolean;
   items: { decision: string; values: { kind: string }[] }[];
 };
+
+// GET /api/proposals/{id} and every decision on it (ProposalView): the API it is about, its files and items, what it
+// could not cover, its notices and notes, the confidence threshold and weights, and whether the team space accepts
+// examples on its own (E4.3).
+export type ItemKey = { operation: string; itemName: string };
+export type ReviewValue = { path: string; value: string; origin: string; originText: string; kind: string };
+export type ReviewNote = { path: string; reason: string };
+export type ConfidenceShare = { kind: string; values: number; weight: string; contribution: string };
+export type Confidence = { score: string | null; belowThreshold: boolean; shares: ConfidenceShare[] };
+export type ReviewItem = ItemKey & {
+  technique: string;
+  algorithm: string | null;
+  decision: string;
+  values: ReviewValue[];
+  notes: ReviewNote[];
+  scenario: { reference: string; link: string } | null;
+  observedCalls: number | null;
+  confidence: Confidence;
+};
+export type CoverageGap = {
+  operation: string;
+  field: string;
+  technique: string;
+  algorithm: string | null;
+  reason: string;
+  message: string;
+};
+export type ReviewedProposal = {
+  proposalId: string;
+  apiName: string;
+  apiVersion: string;
+  files: { path: string; content: string }[];
+  items: ReviewItem[];
+  uncovered: CoverageGap[];
+  pendingCount: number;
+  approved: boolean;
+  notices: { operation: string; reason: string; message: string }[];
+  notes: { reason: string; parameters: string[] }[];
+  threshold: string;
+  thresholdInvalid: boolean;
+  weights: string;
+  automaticAcceptance: boolean;
+};
+
+// GET /api/proposals/{id}/automatic-merge (E4.3): whether the team allows it and where the merge of the pull request
+// stands (state none, awaiting, merged or stopped).
+export type AutomaticMerge = {
+  allowed: boolean;
+  state: string;
+  address: string | null;
+  cause: string | null;
+  detail: string | null;
+};
+
+// POST /api/proposals/{id}/items/validation (E5.5): what the contract says of a value typed.
+export type Conformance = {
+  conforms: boolean;
+  findings: { reason: string; detail: string; location: string; message: string }[];
+};
+
+// POST /api/proposals/{id}/items/cancel-acceptance (E4.3): the proposal as it now reads, and the withdrawal proposal
+// (null before approval).
+export type Cancellation = { proposal: ReviewedProposal; withdrawalProposalId: string | null };
 
 export type ScenarioProposal = {
   proposal: Proposal;
@@ -156,7 +219,8 @@ export type TrafficContractPreview = {
 export interface FoundryApi {
   url(path: string): string;
   messages(): Promise<Messages>;
-  decisions(): Promise<Decisions>;
+  // The journal of the team space, or of one proposal.
+  decisions(proposalId?: string): Promise<Decisions>;
   contractChanges(): Promise<{ changes: ContractChange[] }>;
   microcksApis(): Promise<ImportedApi[]>;
   openProposals(): Promise<OpenProposals>;
@@ -169,6 +233,17 @@ export interface FoundryApi {
   // The examples of a contract; regenerateAi asks the AI again about every gap (E1.7, 2nd sentence).
   generate(contract: ContractSource, techniques: string[], regenerateAi: boolean): Promise<Proposal>;
   generateFromScenarios(contract: ContractSource, features: FeatureUpload[]): Promise<ScenarioProposal>;
+  proposal(proposalId: string): Promise<ReviewedProposal>;
+  automaticMerge(proposalId: string): Promise<AutomaticMerge>;
+  acceptItem(proposalId: string, item: ItemKey): Promise<ReviewedProposal>;
+  rejectItem(proposalId: string, item: ItemKey, reason: string): Promise<ReviewedProposal>;
+  correctItem(proposalId: string, item: ItemKey, path: string, value: string): Promise<ReviewedProposal>;
+  // What the contract says of the value typed in the editor of an example; changes nothing.
+  validateValue(proposalId: string, item: ItemKey, path: string, value: string): Promise<Conformance>;
+  cancelAcceptance(proposalId: string, item: ItemKey): Promise<Cancellation>;
+  approve(proposalId: string): Promise<ReviewedProposal>;
+  // Where the examples archive of an approved proposal is downloaded.
+  archiveUrl(proposalId: string): string;
   trafficBindings(): Promise<TrafficBindings>;
   previewTrafficContract(flow: string): Promise<TrafficContractPreview>;
   // Where the consolidated file is downloaded, as previewed (its digest).
