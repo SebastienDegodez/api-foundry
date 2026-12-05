@@ -10,9 +10,9 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 internal sealed record KeyedText(string Text)
 {
-    private static readonly Regex Key = new(@"^\s*([^\s#\-\[{][^:#]*?)\s*:\s*(.*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex Item = new(@"^\s*-\s+(.*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex Flow = new(@"^\[(.*)]\s*$", RegexOptions.CultureInvariant);
+    private static readonly Regex Key = new(@"^[ \t\n\x0B\f\r]*([^ \t\n\x0B\f\r#\-\[{][^:#]*?)[ \t\n\x0B\f\r]*:[ \t\n\x0B\f\r]*(.*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex Item = new(@"^[ \t\n\x0B\f\r]*-[ \t\n\x0B\f\r]+(.*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex Flow = new(@"^\[(.*)][ \t\n\x0B\f\r]*$", RegexOptions.CultureInvariant);
 
     internal string WithItemsBesideTheirKeys()
     {

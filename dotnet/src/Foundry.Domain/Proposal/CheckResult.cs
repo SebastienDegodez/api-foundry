@@ -30,6 +30,9 @@ public sealed record CheckResult(DeliveryCheck Check, ValueList<CheckFinding> Fi
         return new CheckResult(Check, Findings.Concat(more).ToValueList());
     }
 
+    /// <summary>As the Java record: <c>CheckResult[check=..., findings=[...]]</c>.</summary>
+    public override string ToString() => $"CheckResult[check={Check}, findings={Findings}]";
+
     internal bool Failed()
     {
         return Outcome() == CheckOutcome.Failed;

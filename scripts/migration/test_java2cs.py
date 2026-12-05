@@ -50,6 +50,14 @@ class StreamOperations(unittest.TestCase):
 
 
 class Patterns(unittest.TestCase):
+    def test_regex_classes_become_java_exact_ascii_forms(self):
+        out = snippet('static final Pattern P = Pattern.compile("\\\\bkey\\\\s+\\\\w\\\\d[^\\\\s,]$");')
+        self.assertIn(r'new Regex("(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))key[ \\t\\n\\x0B\\f\\r]+[a-zA-Z0-9_][0-9][^ \\t\\n\\x0B\\f\\r,]', out)
+        self.assertIn(r'(?=(?:\\r\\n|[\\n\\r\\u0085\\u2028\\u2029])?\\z)")', out)
+
+    def test_a_non_space_class_inside_a_class_is_flagged(self):
+        self.assertIn("TODO(java2cs): Java regex semantics", snippet('static final Pattern P = Pattern.compile("[\\\\S]+");'))
+
     def test_package_becomes_a_file_scoped_namespace(self):
         self.assertIn("namespace Foundry.Domain.SharedKernel;", snippet(""))
 

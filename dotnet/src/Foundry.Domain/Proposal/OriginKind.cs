@@ -38,23 +38,26 @@ public static class OriginKinds
 {
     private const string NonSpace = @"[^ \t\n\x0B\f\r]";
 
+    /// <summary>Java's <c>$</c>: also before a final <c>\r\n</c>, <c>\r</c>, <c>\u0085</c>, U+2028 or U+2029.</summary>
+    private const string End = "(?=(?:\r\n|[\n\r\u0085\u2028\u2029])?\\z)";
+
     private static readonly Dictionary<OriginKind, (Regex Written, decimal Weight)> Definitions =
         new()
         {
-            [OriginKind.Reviewer] = (Written("reviewer$"), 1.00m),
+            [OriginKind.Reviewer] = (Written("reviewer" + End), 1.00m),
             [OriginKind.Technique] = (Written("technique " + NonSpace), 1.00m),
             [OriginKind.Arazzo] = (Written("arazzo " + NonSpace), 1.00m),
-            [OriginKind.Expression] = (Written("microcks expression$"), 1.00m),
-            [OriginKind.Contract] = (Written("contract$"), 1.00m),
+            [OriginKind.Expression] = (Written("microcks expression" + End), 1.00m),
+            [OriginKind.Contract] = (Written("contract" + End), 1.00m),
             [OriginKind.Gherkin] = (Written("gherkin " + NonSpace), 0.90m),
             [OriginKind.Dictionary] = (Written("dictionary " + NonSpace), 0.80m),
             [OriginKind.Memory] = (Written("memory " + NonSpace), 0.70m),
-            [OriginKind.Traffic] = (Written("traffic$"), 0.70m),
-            [OriginKind.Dispatch] = (Written("dispatch key$"), 0.60m),
-            [OriginKind.Generator] = (Written("[a-z][A-Za-z0-9_.-]* v[1-9][0-9]*$"), 0.60m),
-            [OriginKind.AiSkill] = (Written("ai " + NonSpace + "+ " + NonSpace + "+ skill " + NonSpace + "+@" + NonSpace + "+$"), 0.50m),
-            [OriginKind.Ai] = (Written("ai " + NonSpace + "+ " + NonSpace + "+(?: skill " + NonSpace + "+)?$"), 0.40m),
-            [OriginKind.Masked] = (Written("traffic masked$"), 0.00m),
+            [OriginKind.Traffic] = (Written("traffic" + End), 0.70m),
+            [OriginKind.Dispatch] = (Written("dispatch key" + End), 0.60m),
+            [OriginKind.Generator] = (Written("[a-z][A-Za-z0-9_.-]* v[1-9][0-9]*" + End), 0.60m),
+            [OriginKind.AiSkill] = (Written("ai " + NonSpace + "+ " + NonSpace + "+ skill " + NonSpace + "+@" + NonSpace + "+" + End), 0.50m),
+            [OriginKind.Ai] = (Written("ai " + NonSpace + "+ " + NonSpace + "+(?: skill " + NonSpace + "+)?" + End), 0.40m),
+            [OriginKind.Masked] = (Written("traffic masked" + End), 0.00m),
             [OriginKind.Unknown] = (Written("(?!)"), 0.00m),
         };
 

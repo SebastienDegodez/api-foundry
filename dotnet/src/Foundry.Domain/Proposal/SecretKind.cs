@@ -74,5 +74,10 @@ internal static class SecretKinds
         return kind.FoundIn(text);
     }
 
-    private static Regex Pattern(string pattern) => new(pattern, RegexOptions.CultureInvariant);
+    /// <summary>Java 21's <c>\b</c> is ASCII-only and its <c>\s</c> is <c>[ \t\n\x0B\f\r]</c>; .NET's are Unicode.</summary>
+    private static Regex Pattern(string pattern) => new(
+        pattern.Replace(@"\b", AsciiBoundary).Replace(@"[^\s""',]", @"[^ \t\n\x0B\f\r""',]"),
+        RegexOptions.CultureInvariant);
+
+    private const string AsciiBoundary = @"(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
 }
