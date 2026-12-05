@@ -1,6 +1,8 @@
 <script>
   // The Context screen (PRD §19, Contexte; E5.3): the header (zone 1), the
-  // audit rules of the team with their levels (zone 2, E1.18), the
+  // algorithms of the catalogue with their version and whether the team keeps
+  // each one on (zone 2, E1.12, read only), under them the audit rules of the
+  // team with their levels (E1.18), the
   // dictionaries of the team (zone 3), its memory (zone 4, E4.2: the values the
   // team confirmed by correcting proposals, promoted by pull request or
   // discarded for good; and the values seen in the team's traffic that its
@@ -16,7 +18,7 @@
   // by the person onto a repository their team space allows. Foundry refuses
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
-  import { aiEngineRows, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
+  import { aiEngineRows, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
     valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
@@ -36,6 +38,7 @@
   let opened = $state(null);
   let refused = $state(null);
   let rules = $state(null);
+  let algorithms = $state(null);
   let aiEngines = $state(null);
   let memory = $state(null);
   let memoryNote = $state(null);
@@ -179,6 +182,14 @@
     }
   }
 
+  async function loadAlgorithms() {
+    try {
+      algorithms = await api.ask('/api/algorithms');
+    } catch (error) {
+      onRefusal(error.message);
+    }
+  }
+
   async function loadAiEngines() {
     try {
       aiEngines = await api.ask('/api/ai-engines');
@@ -200,6 +211,7 @@
     loadMemory();
     loadTrafficValues();
     loadSkills();
+    loadAlgorithms();
     loadRules();
     loadAiEngines();
   });
@@ -211,8 +223,48 @@
     <p>{label('ui.context.intro')}</p>
   </div>
 
+  {#if algorithms}
+    <section id="algorithms" class="card algorithms" aria-labelledby="algorithms-heading">
+      <h3 id="algorithms-heading">{label('ui.context.algorithms.title')}</h3>
+      <p class="intro">{label('ui.context.algorithms.intro')}</p>
+      <table aria-labelledby="algorithms-heading">
+        <thead>
+          <tr>
+            <th scope="col">{label('ui.context.algorithms.column.algorithm')}</th>
+            <th scope="col">{label('ui.context.algorithms.column.what')}</th>
+            <th scope="col">{label('ui.context.algorithms.column.version')}</th>
+            <th scope="col">{label('ui.context.algorithms.column.on')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each algorithms.algorithms as row (algorithmKey(row))}
+            <tr class="algorithm" class:disabled={row.state === 'OFF'}>
+              <td class="rule-name"><code>{row.algorithm}</code></td>
+              <td>{algorithmDescription(label, row.algorithm)}</td>
+              <td class="version">{algorithmVersion(row)}</td>
+              <td class="level">
+                <input type="checkbox" checked={row.state !== 'OFF'} disabled
+                  aria-label={label(`ui.context.algorithms.aria.${row.state}`, `${row.algorithm} ${algorithmVersion(row)}`)} />
+                <span class="state {algorithmState(row)}">{label(`ui.context.algorithms.state.${row.state}`)}</span>
+              </td>
+            </tr>
+          {:else}
+            <tr><td colspan="4" class="empty">{label('ui.context.algorithms.none')}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+      {#if algorithms.ignored.length > 0}
+        <ul id="algorithm-warnings" class="warnings" role="status">
+          {#each algorithms.ignored as ignored (ignored.name)}
+            <li class="warning">{label(`ui.context.algorithms.ignored.${ignored.reason}`, ignored.name)}</li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {/if}
+
   {#if rules}
-    <section id="audit-rules" class="card algorithms" aria-labelledby="rules-heading">
+    <section id="audit-rules" class="card rules" aria-labelledby="rules-heading">
       <div class="rules-header">
         <h3 id="rules-heading">{label('ui.context.rules.title')}</h3>
         <span class="ruleset">{label('ui.context.rules.ruleset', rules.ruleset)}</span>
@@ -546,8 +598,44 @@
   .zone-header p {
     margin: 0.2em 0 0;
   }
-  .algorithms {
+  .algorithms, .rules {
     margin-bottom: 1em;
+  }
+  .empty {
+    color: var(--muted);
+  }
+  .state {
+    margin-left: 0.4em;
+    font-weight: 600;
+  }
+  .state.on {
+    color: var(--accepted);
+  }
+  .state.always {
+    color: var(--muted);
+  }
+  .warnings {
+    list-style: none;
+    margin: 0.75em 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4em;
+  }
+  .warning {
+    font-size: 0.9em;
+    color: var(--ai);
+    border-left: 0.2em solid var(--ai);
+    padding-left: 0.6em;
+  }
+  .state.off {
+    color: var(--muted);
+  }
+  tr.algorithm.disabled td:not(.level) {
+    color: var(--muted);
+  }
+  td.level input {
+    accent-color: var(--primary);
+    vertical-align: middle;
   }
   .rules-header {
     display: flex;

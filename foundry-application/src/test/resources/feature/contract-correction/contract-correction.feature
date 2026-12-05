@@ -62,6 +62,20 @@ Feature: Corriger son contrat par un patch minimal
     Then la forge reçoit, sur la branche main de payments/order-api, le seul fichier « openapi.yaml » corrigé, sur la branche de la prévisualisation
     And la forge n'écrit que si main contient encore « openapi.yaml » tel que Foundry l'a lu
 
+  @delivery @journal
+  Scenario: S10_La pull request de la correction est tracée au journal avec son auteur et son adresse
+    Given Order API 1.3 dans « openapi.yaml » du dépôt payments/order-api de payments-team, avec son extension x-microcks-operation, ses quatre $ref vers common.yaml, la référence mal orthographiée et la création de commande sans réponse 4xx
+    And l'audit des contrats de payments-team
+    When Inès ouvre la pull request de la correction de « git:openapi.yaml »
+    Then le journal de payments-team garde l'ouverture de la pull request https://github.com/payments/order-api/pull/1 par Inès pour « openapi.yaml »
+
+  @primary-source @journal
+  Scenario: S11_Une pull request refusée ne laisse aucune trace au journal
+    Given Order API 1.3 importée dans Microcks, avec la référence mal orthographiée
+    And l'audit des contrats de payments-team
+    When Inès ouvre la pull request de la correction de « microcks:Order API-1.3.yaml »
+    Then le journal de payments-team ne garde aucune ouverture de pull request
+
   @primary-source
   Scenario: S7_Un contrat lu dans Microcks se prévisualise mais n'est jamais écrit
     Given Order API 1.3 importée dans Microcks, avec la référence mal orthographiée

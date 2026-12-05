@@ -23,6 +23,7 @@ Feature: Donner une suite graduée à un écart
     And la prévisualisation de la PR d'Order API 1.3 ajoute « "SHIPPED" » à l'enum de « 201 · status » de « POST /orders »
     And seule l'opération documentée « POST /orders » est modifiée : aucune opération n'est ajoutée
     And la PR peut être ouverte sur payments/order-api, branche main
+    And la PR ouverte est tracée au journal des changements de contrat de payments-team, par Inès
 
   @AC-02 @happy-path
   Scenario: S2_En mode « ajouter les nouvelles », l'opération observée non documentée est ajoutée à la proposition

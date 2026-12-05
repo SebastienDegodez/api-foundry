@@ -6,6 +6,9 @@ import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.design.api.RetrieveContractDeparturesHandler;
 import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
 import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequestHandler;
+import io.github.qa.foundry.application.proposal.command.ContractChangeTrace;
+import io.github.qa.foundry.application.proposal.port.DecisionClock;
+import io.github.qa.foundry.application.proposal.port.ContractChangeJournal;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.query.PreviewContractUpdateHandler;
@@ -43,8 +46,8 @@ public class ContractUpdateWiring {
    @Singleton
    OpenContractUpdatePullRequestHandler openContractUpdatePullRequest(UpdateContractToTrafficHandler update,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
-         PullRequestForge forge, DeliveryChecks checks) {
+         PullRequestForge forge, DeliveryChecks checks, ContractChangeJournal journal, DecisionClock clock) {
       return new OpenContractUpdatePullRequestHandler(update, classify, access, languages,
-            new MessagesContractUpdateWording(), forge, checks);
+            new MessagesContractUpdateWording(), forge, checks, new ContractChangeTrace(journal, clock));
    }
 }

@@ -494,6 +494,40 @@ class FileSystemTeamFolderTest {
       assertThrows(MemoryFileNotReadable.class, () -> folder().memoryText(PAYMENTS, new DictionaryName("claims.yaml")));
    }
 
+   @Test
+   void readsTheAlgorithmsSwitchedOffInFlowStyleAndInBlockStyle() throws IOException {
+      write(PAYMENTS, "config.yaml", "seed: 1\ndisabledAlgorithms: [boundary.values, \"state.transitions\"]\n");
+      write(CLAIMS, "config.yaml",
+            "disabledAlgorithms:\n  - equivalence.partitions # none\n  - 'path.naming'\nseed: 1\n");
+
+      assertEquals(List.of("boundary.values", "state.transitions"), names(PAYMENTS));
+      assertEquals(List.of("equivalence.partitions", "path.naming"), names(CLAIMS));
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"seed: 1\n", "disabledAlgorithms: boundary.values\n", "disabledAlgorithms:\n",
+         "disabledAlgorithms: [1, {a: b}, boundary.values]\n", "disabledAlgorithms: [unclosed\n", "{{{ not yaml"})
+   void switchesOnlyTheTextualNamesOfAListOff(String configuration) throws IOException {
+      write(PAYMENTS, "config.yaml", configuration);
+
+      assertEquals(configuration.contains("[1,") ? List.of("boundary.values") : List.of(), names(PAYMENTS));
+   }
+
+   @Test
+   void switchesNothingOffWithoutConfigurationOrWithOneThatIsNotUtf8Text() throws IOException {
+      assertEquals(List.of(), names(PAYMENTS));
+      Path file = directory.resolve(CLAIMS.value()).resolve(".foundry").resolve("config.yaml");
+      Files.createDirectories(file.getParent());
+      Files.write(file, new byte[]{'d', 'i', 's', 'a', 'b', 'l', 'e', 'd', 'A', 'l', 'g', 'o', 'r', 'i', 't', 'h', 'm',
+            's', ':', ' ', '[', 'a', (byte) 0xff, (byte) 0xfe, ']', '\n'});
+
+      assertEquals(List.of(), names(CLAIMS));
+   }
+
+   private List<String> names(TeamSpaceId teamSpace) {
+      return folder().disabledAlgorithms(teamSpace).names().stream().map(name -> name.value()).toList();
+   }
+
    private FileSystemTeamFolder folder() {
       return new FileSystemTeamFolder(directory);
    }

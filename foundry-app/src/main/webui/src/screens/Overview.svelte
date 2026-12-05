@@ -11,6 +11,7 @@
   import { COVERAGE } from '../lib/contractCoverage.js';
   import { coveragePath } from '../lib/coverage.js';
   import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries, pullRequests } from '../lib/overview.js';
+  import { forgeName } from '../lib/context.js';
   import { clockTime } from '../lib/review.js';
   import ContractCoverage from './divergences/ContractCoverage.svelte';
   import Coverage from './overview/Coverage.svelte';
@@ -24,7 +25,8 @@
   let pending = $derived(open?.pendingItems ?? 0);
   let share = $derived(builtBy(open));
   let delivered = $derived(deliveries(journal));
-  let opened = $derived(pullRequests(journal));
+  let changes = $state([]);
+  let opened = $derived(pullRequests(journal, changes));
   let latest = $derived(latestEntries(journal));
   // Zone 9: what the team's rule accepted on its own (E4.3), and whether it is on.
   let teamRule = $state(false);
@@ -60,6 +62,7 @@
         teamRule = body.automaticAcceptance === true;
         mergeRule = body.automaticMerge === true;
       }).catch(() => { journal = []; }),
+      api.ask('/api/contract-changes').then(body => { changes = body.changes; }).catch(() => { changes = []; }),
       api.ask('/api/microcks/apis').then(apis => { contracts = apis.length; }).catch(() => { contracts = null; }),
       api.ask(COVERAGE).then(body => { traffic = body; }).catch(() => { traffic = null; })
     ]);
@@ -137,9 +140,11 @@
         {#if opened.length}
           <ul id="delivered-pull-requests" class="rows">
             {#each opened as pullRequest (pullRequest.address)}
-              <li><span><span class="muted">{label('ui.overview.deliveries.pullRequest')}</span>
-                <a class="mono" href={pullRequest.address} target="_blank" rel="noopener">#{pullRequest.number}</a></span>
-                <span class="done">{label('ui.overview.deliveries.opened')}</span></li>
+              <li><span><span class="muted">{forgeName(pullRequest.forge)}</span>
+                <a class="mono" href={pullRequest.address} target="_blank" rel="noopener">#{pullRequest.number}</a>
+                <span class="muted">{label(`ui.overview.deliveries.kind.${pullRequest.kind}`)}{#if pullRequest.file}{' '}<code>{pullRequest.file}</code>{/if}</span></span>
+                <span class="done">{pullRequest.merged ? `✓ ${label('ui.overview.deliveries.merged')}`
+                  : label('ui.overview.deliveries.opened')}</span></li>
             {/each}
           </ul>
         {/if}

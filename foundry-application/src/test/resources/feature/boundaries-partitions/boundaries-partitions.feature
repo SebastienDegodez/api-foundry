@@ -33,6 +33,22 @@ Feature: Valeurs limites et partitions d'équivalence étiquetées
     Then aucun exemple de borne n'est produit pour « quantity »
     And le rapport indique « quantity » comme non couvert par « boundary.values v1 »
 
+  @AC-05 @edge-case
+  Scenario: S5_Une technique que l'équipe a désactivée ne produit aucun exemple
+    Given une opération qui déclare les réponses 200 et 400 et un champ « price » déclaré entre 0.01 et 999.99
+    And l'équipe a désactivé « boundary.values » dans sa configuration
+    When Claire génère avec la technique « valeurs limites »
+    Then aucun exemple de borne n'est produit pour « price »
+    And la technique désactivée ne produit aucun exemple
+
+  @AC-06 @edge-case
+  Scenario: S6_Désactiver une technique laisse les autres produire leurs exemples
+    Given une opération qui déclare les réponses 200 et 400 et un champ « size » limité à S, M et L
+    And l'équipe a désactivé « boundary.values » dans sa configuration
+    When Claire génère avec la technique « partitions d'équivalence »
+    Then un seul exemple valide représente la classe, avec « M »
+    And chacun cite « equivalence.partitions v1 »
+
   @AC-04 @error-case
   Scenario: S4_Foundry refuse de démarrer avec deux algorithmes identiques
     Given deux algorithmes déclarant « equivalence.partitions v1 », depuis « com.acme.foundry.Partitions » et « io.github.qa.foundry.domain.design.EquivalencePartitionsV1 »

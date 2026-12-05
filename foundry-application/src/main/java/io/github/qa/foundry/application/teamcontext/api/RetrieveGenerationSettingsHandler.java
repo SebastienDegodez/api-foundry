@@ -11,8 +11,8 @@ import java.util.Optional;
  * Handles {@link RetrieveGenerationSettings} from the team space's own folder:
  * its seed, refused with SeedMissing when it has none, its examples mode and
  * its language, the PR language until the space has one of its own, its
- * dictionaries and its promoted memory files, read again on every call (E1.1,
- * E4.2).
+ * dictionaries, its promoted memory files and the algorithms it switched off,
+ * read again on every call (E1.1, E4.2, E1.12).
  */
 public final class RetrieveGenerationSettingsHandler {
    private final TeamFolder teamFolder;
@@ -38,7 +38,7 @@ public final class RetrieveGenerationSettingsHandler {
       TeamConfiguration configuration = teamFolder.configuration(query.teamSpaceId());
       return new GenerationSettings(seed, configuration.examples(), configuration.pullRequestLanguage().code(),
             values(teamFolder.readDictionaries(query.teamSpaceId())),
-            values(teamFolder.readMemory(query.teamSpaceId())));
+            values(teamFolder.readMemory(query.teamSpaceId())), teamFolder.disabledAlgorithms(query.teamSpaceId()));
    }
 
    private static List<DictionaryValues> values(List<TeamDictionary> files) {

@@ -22,15 +22,44 @@ export function deliveries(entries) {
     && seen.add(entry.delivery.archiveName)).map(entry => entry.delivery);
 }
 
-// Zone 8: each pull request a person opened, once, the most recent first, as
-// the journal keeps it (E1.5, E1.13): one entry per item it delivers, its
-// address as reason, and its number as the forge ends its address. Only an
-// https address is linked.
-export function pullRequests(entries) {
+// Zone 8: each pull request Foundry delivered, once, the most recent first:
+// the pull requests a person opened for a proposal, as the decision journal
+// keeps them (E1.5, E1.13), one entry per item it delivers, its address as
+// reason, and those opened to correct or update a contract, as the contract
+// changes journal keeps them (E1.13), each with the file it changes. A number
+// is the end of the address. A proposal's pull request is merged once the
+// journal holds the team rule's merge of that address (E4.3), whose reason
+// starts with the address. Only an https address is linked.
+export function forgeOf(address) {
+  try {
+    const host = new URL(address).hostname;
+    if (host.includes('github')) {
+      return 'github';
+    }
+    return host.endsWith('dev.azure.com') || host.endsWith('visualstudio.com') ? 'azure-devops' : host;
+  } catch (malformed) {
+    return '';
+  }
+}
+
+const linked = address => /^https:\/\//.test(address ?? '');
+
+function delivered(address, openedAt, kind, file) {
+  return { address, number: address.match(/(\d+)\/?$/)?.[1] ?? '', forge: forgeOf(address), kind, file, openedAt };
+}
+
+export function pullRequests(entries, changes = []) {
+  const merged = new Set(entries.filter(entry => entry.decision === 'automatically_merged')
+    .map(entry => (entry.reason ?? '').split(' · ')[0]));
   const seen = new Set();
-  return entries.filter(entry => entry.decision === 'pull_request_opened' && /^https:\/\//.test(entry.reason ?? '')
-    && !seen.has(entry.reason) && seen.add(entry.reason))
-    .map(entry => ({ address: entry.reason, number: entry.reason.match(/(\d+)\/?$/)?.[1] ?? '' }));
+  const proposals = entries.filter(entry => entry.decision === 'pull_request_opened' && linked(entry.reason))
+    .map(entry => delivered(entry.reason, entry.decidedAt, 'examples', ''));
+  const contracts = changes.filter(change => linked(change.address))
+    .map(change => delivered(change.address, change.openedAt, change.change, change.file));
+  return [...proposals, ...contracts]
+    .sort((first, second) => String(second.openedAt ?? '').localeCompare(String(first.openedAt ?? '')))
+    .filter(pullRequest => !seen.has(pullRequest.address) && seen.add(pullRequest.address))
+    .map(pullRequest => ({ ...pullRequest, merged: merged.has(pullRequest.address) }));
 }
 
 // Zone 9: the latest decisions of the journal, the most recent first.

@@ -115,3 +115,28 @@ export function flagMessages(preview) {
 export function editorFlags(preview, previewFrom) {
   return previewFrom === 'dictionary' ? flagMessages(preview) : [];
 }
+
+// Zone 2, « Algorithms » (E1.12): what an algorithm does, in the person's
+// language when the message file describes it; an algorithm a company added
+// without a description shows none.
+export function algorithmDescription(label, algorithm) {
+  const key = `ui.context.algorithms.what.${algorithm}`;
+  const described = label(key);
+  return described && described !== key ? described : '';
+}
+
+// Zone 2: « v1 », the version as the catalogue writes it.
+export function algorithmVersion(row) {
+  return `v${row.version}`;
+}
+
+// Zone 2: the class of a state, « on », « off », « always » (no technique runs
+// the algorithm, so no configuration switches it off).
+export function algorithmState(row) {
+  return { ON: 'on', OFF: 'off', ALWAYS_ON: 'always' }[row.state];
+}
+
+// Zone 2: a row of the catalogue, keyed by its identifier and version.
+export function algorithmKey(row) {
+  return `${row.algorithm} ${row.version}`;
+}

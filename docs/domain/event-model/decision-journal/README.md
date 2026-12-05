@@ -22,6 +22,7 @@ timeline
 
 - **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13), except by the team's explicit rule, whose acceptances are journaled with the author `team rule` ([automatic acceptance](../automatic-acceptance/README.md), E4.3).
 - **Deliveries.** The opening of a pull request by a person is journaled as well, one `PullRequestOpened` entry per item it delivers, its address as reason ([Pull request delivery](../pull-request-delivery/README.md)); the screens read it apart from the decisions of an item.
+- **Contract changes.** The pull request a person opens to correct or update one contract file belongs to no proposal, so it is not a decision: it has its own journal and its own event, `ContractChangeDelivered` ([Record a contract change](#record-a-contract-change)).
 - **When.** The time of a decision comes from the `DecisionClock` gateway, read by the handler: the domain reads no clock.
 - **What is journaled.** One entry per decision taken through `AcceptItem`, `RejectItem` or `CorrectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`, `CorrectedValueNotTraced`, `CorrectedPathNotWritable`) changes nothing and appends nothing.
 - **One journal whatever the entry point.** A decision taken from the Review screen or from `foundry review` of the CLI is the same entry: same item, decision, reason and reviewer (E5.4).
@@ -43,6 +44,20 @@ Trigger: a person reviewing a proposal accepts, rejects or corrects one of its i
 
 Observed: `DecisionHistory.Entries[]` with its `Reviewer`, `Item`, `Decision`, `Reason` and `DecidedAt`.
 
+## Record a contract change
+
+Trigger: a person opens the pull request of a contract correction ([Contract correction](../contract-correction/README.md)) or of a contract update ([Divergence follow-up](../divergence-follow-up/README.md)), once the forge opened it.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `OpenContractCorrectionPullRequest`, `OpenContractUpdatePullRequest` | as in their features |
+| State change | Domain Event | `ContractChangeDelivered` | `Change: ContractChange, one of Correction \| Update`, `File: DocumentPath`, `Address: PullRequestAddress`, `Reviewer: Reviewer`, `DeliveredAt: date and time` |
+| Outcome | Read Model | `ContractChangeHistory` | `Deliveries: list of ContractChangeDelivered`, most recent first by `DeliveredAt` (Query `ListContractChanges`) |
+
+The entry is appended to the team space's contract changes journal (`ContractChangeJournal`, `contract-changes.jsonl`), beside its decisions and never mixed with them: the decision log of the overview shows decisions only, and the deliveries of zone 8 read both journals. A refused opening (`ContractNotInRepository`, `ForgeRepositoryNotFound`, `ContractCorrectionOutdated`, `ContractCorrectionEmpty`, `DeliveryBlocked`) journals nothing; an entry the journal could not keep is logged and the opening stands. A team space reads only its own journal (§11 Isolation).
+
+Observed: `ContractChangeHistory.Deliveries` (`Change`, `File`, `Address`, `Reviewer`, `DeliveredAt`).
+
 ## Read the journal
 
 Trigger: a member of a team space opens its journal, for the whole team space or filtered on one proposal.
@@ -63,3 +78,4 @@ Observed: `DecisionHistory.Entries` (count, `Reviewer`, `Decision`, `Reason`, `D
 | --- | --- |
 | Record a decision | #59 AC-01 (E1.13, §11 Audit); corrections and the same entry from the Review screen and the CLI by #61 AC-02, AC-03 (E5.1, E5.4) |
 | Read the journal | #59 AC-01, AC-02, AC-03 (E1.13, §11 Audit) |
+| Record a contract change | #199 AC-03 (E1.13, §19 Vue d'ensemble zone 8) |

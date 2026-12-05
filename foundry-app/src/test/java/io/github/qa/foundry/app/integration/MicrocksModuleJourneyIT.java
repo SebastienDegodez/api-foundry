@@ -83,6 +83,14 @@ class MicrocksModuleJourneyIT {
          MicrocksPage.reviewOneExample(foundry);
          assertThat(foundry.locator("#decision-log")).containsText("claire accepted nominal");
          String pending = foundry.locator("#pending-count").textContent();
+         for (int reads = 0; reads < 20; reads++) {
+            page.waitForTimeout(300);
+            String again = foundry.locator("#pending-count").textContent();
+            if (again.equals(pending)) {
+               break;
+            }
+            pending = again;
+         }
          assertNotEquals("0", pending, "the examples left to review");
          assertTrue(
                List.copyOf(afterSignIn).stream()

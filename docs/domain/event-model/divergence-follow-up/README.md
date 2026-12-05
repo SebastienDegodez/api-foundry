@@ -12,6 +12,7 @@ timeline
     OpenContractUpdatePullRequest : opens the pull request of the updated contract
   section Event
     DivergenceDecided : journaled in the team space's divergence decisions
+    ContractChangeDelivered : the pull request of the update, journaled in the team space's contract changes
   section Query
     ListDivergenceFollowUps : the follow-up of each divergence, by the team's settings and decisions
     ProposeMicrocksTest : the Microcks test to run for an operation judged suspect
@@ -94,7 +95,7 @@ Rules (E2.6, E2.10):
 - An ignored divergence raises no alert and no pull request. Otherwise its API's mode decides: `alert-pr-on-demand` — an alert, the pull request on demand, once a person judged the contract outdated; `alert-and-pr` — an alert, the pull request proposed with it; `pr-only` — no alert, the pull request proposed.
 - `AwaitsDecision`: the treatment requires a decision and no person judged the divergence yet.
 - `Alerts`: the divergences with an alert. Each new divergence the traffic shows gets its alert when it is first listed: they are computed when read, as the divergences are.
-- Foundry never fails a pipeline: a follow-up is an alert, a pull request proposed, or nothing; no outcome blocks, no exit code changes, no event leaves Foundry. Foundry never opens a pull request by itself: a person opens it from its preview (principle 1).
+- Foundry never fails a pipeline: a follow-up is an alert, a pull request proposed, or nothing; no outcome blocks, no exit code changes, no event leaves Foundry. The pull request a person opens to update a contract is journaled in the team space's contract changes, as `update` ([Contract changes](../decision-journal/README.md#record-a-contract-change)). Foundry never opens a pull request by itself: a person opens it from its preview (principle 1).
 
 Observed: `DivergenceFollowUps.Alerts`, `.FollowUps[].Alert`, `.PullRequest`, `.Treatment`, `.AwaitsDecision`; no write sent to the forge.
 
@@ -169,6 +170,7 @@ Context: Proposal and decision. Trigger: « Create PR on git » (Divergence deta
 | Trigger | Command | `OpenContractUpdatePullRequest` | `TeamSpaceId`, `Api: ApiIdentity`, `Previewed: digest`, `Author: Reviewer` |
 | Then | Query | `UpdateContractToTraffic` | to Contract governance |
 | Then | Gateway | `DeliveryChecks`, `PullRequestForge` | as for a contract correction |
+| State change | Domain Event | `ContractChangeDelivered` | as for a contract correction, with the change `update` |
 | Outcome | Read Model | `ContractCorrectionPreview`, `OpenedPullRequest` (unchanged) | |
 
 Rules: those of [contract correction](../contract-correction/README.md#preview-the-correction), the update in place of the audit: the same diff, compatibility, checks, digest, branch `foundry/<file stem>-<eight hexadecimal digits>`, primary source only, base holding the contract as read. The title names the file updated to its traffic; the body explains each change, the departures left and why, the compatibility, then who asked. Refusals: `ContractNotInRepository`, `ContractCorrectionOutdated`, `ContractCorrectionEmpty`, `DeliveryBlocked`, `ForgeRepositoryNotFound`, `TeamFolderOutdated`, and those of the forge.

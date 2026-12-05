@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.teamcontext.port;
 
+import io.github.qa.foundry.domain.shared.DisabledAlgorithms;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.TeamConfiguration;
@@ -26,5 +27,15 @@ public interface TeamFolder {
     */
    default List<TeamDictionary> readMemory(TeamSpaceId teamSpaceId) {
       return List.of();
+   }
+
+   /**
+    * The algorithms the team space's {@code config.yaml} switches off, under its
+    * key {@code disabledAlgorithms}, a YAML list written in flow or block style
+    * (E1.12). Nothing switched off for a folder that holds none, or whose file
+    * cannot be read.
+    */
+   default DisabledAlgorithms disabledAlgorithms(TeamSpaceId teamSpaceId) {
+      return DisabledAlgorithms.none();
    }
 }

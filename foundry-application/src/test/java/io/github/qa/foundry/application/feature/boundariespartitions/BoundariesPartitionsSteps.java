@@ -69,11 +69,17 @@ public class BoundariesPartitionsSteps {
    private List<DeclaredAlgorithm> declared;
    private AlgorithmCatalog startedCatalog;
    private DuplicateAlgorithm startRefusal;
+   private List<String> switchedOff = List.of();
 
    // S1_Claire obtient chaque borne du prix et la valeur juste à l'extérieur
    @Given("^une opération qui déclare les réponses (\\d+) et (\\d+) et un champ « ([^»]+) » déclaré entre ([\\d.]+) et ([\\d.]+)$")
    public void aFieldBetween(String success, String error, String fieldName, String minimum, String maximum) {
       prepare(success, error, fieldName, ShopContractMother.numberBetween(minimum, maximum));
+   }
+
+   @Given("^l'équipe a désactivé « ([^»]+) » dans sa configuration$")
+   public void theTeamSwitchedOff(String algorithm) {
+      switchedOff = List.of(algorithm);
    }
 
    @When("^Claire génère avec la technique « ([^»]+) »$")
@@ -150,6 +156,12 @@ public class BoundariesPartitionsSteps {
    public void noBoundaryExample(String fieldName) {
       assertNotNull(written, "le fichier d'exemples est écrit");
       assertEquals(List.of(), fieldExamples(fieldName));
+   }
+
+   @Then("la technique désactivée ne produit aucun exemple")
+   public void noExampleAtAll() {
+      assertNotNull(written, "le fichier d'exemples est écrit");
+      assertTrue(written.isEmpty(), "la technique désactivée ne tourne pas");
    }
 
    @Then("^le rapport indique « ([^»]+) » comme non couvert par « ([^»]+) »$")
@@ -241,9 +253,10 @@ public class BoundariesPartitionsSteps {
     * The team space of these scenarios has a seed (story #32): no outcome of story
     * #12 depends on its value.
     */
-   private static InMemoryTeamFolder seededTeamFolder() {
+   private InMemoryTeamFolder seededTeamFolder() {
       InMemoryTeamFolder folder = new InMemoryTeamFolder();
       folder.configure(TEAM_SPACE, "4211");
+      folder.switchOff(TEAM_SPACE, switchedOff.toArray(String[]::new));
       return folder;
    }
 }

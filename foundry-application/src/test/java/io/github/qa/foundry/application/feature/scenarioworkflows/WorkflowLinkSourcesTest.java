@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.scenarioworkflows;
 
+import io.github.qa.foundry.application.feature.teamspace.InMemoryTeamFolder;
+import io.github.qa.foundry.application.teamcontext.api.RetrieveDisabledAlgorithmsHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.application.design.api.ApiChangeRights;
@@ -49,7 +51,8 @@ class WorkflowLinkSourcesTest {
          new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerHandler(sources)), contractReader),
          features, new RetrieveGherkinMappingsHandler(mappings), new PreparedWorkflowContracts(orderApi::contract),
          new FlatWorkflowDocuments(), new RetrieveTeamLinksHandler(links),
-         new ListObservedExchangesHandler(traffic, traffic, traffic));
+         new ListObservedExchangesHandler(traffic, traffic, traffic),
+         new RetrieveDisabledAlgorithmsHandler(new InMemoryTeamFolder()));
 
    @BeforeEach
    void claireReadsTheCreatedOrder() {
