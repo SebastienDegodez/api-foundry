@@ -42,7 +42,7 @@ class ApiOwnerUnknownJourneyIT {
    void anApiOfUnknownOwnerIsReadOnlyWithWhyInBothLanguagesAndColours() {
       try (BrowserContext ines = ReviewScreen.browser(context.browser())) {
          Page page = ines.newPage();
-         page.navigate(index.toString());
+         page.navigate(index + "#generate");
          page.getByLabel("Language").selectOption("en");
          page.getByLabel("Colours").selectOption("paper");
          Locator apis = page.locator("#microcks-api option");

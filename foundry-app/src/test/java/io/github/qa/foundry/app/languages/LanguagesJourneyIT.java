@@ -37,7 +37,7 @@ class LanguagesJourneyIT {
    @Test
    void S2_claireReadsThePageInFrenchAndKarimInEnglish() {
       Page claire = context.newPage();
-      claire.navigate(index.toString());
+      claire.navigate(index + "#generate");
       claire.getByLabel("Language").selectOption("fr");
       assertThat(claire.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Générer les exemples")))
             .isVisible();
@@ -53,7 +53,7 @@ class LanguagesJourneyIT {
 
       try (BrowserContext karimsBrowser = context.browser().newContext()) {
          Page karim = karimsBrowser.newPage();
-         karim.navigate(index.toString());
+         karim.navigate(index + "#generate");
          assertThat(karim.locator("html")).hasAttribute("lang", "en");
          assertThat(karim.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")))
                .isVisible();

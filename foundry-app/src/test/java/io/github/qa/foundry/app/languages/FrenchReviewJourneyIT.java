@@ -44,7 +44,7 @@ class FrenchReviewJourneyIT {
    }
 
    private void readsTheReviewInFrench(Page page) {
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       page.getByLabel("Language").selectOption("fr");
       assertThat(page.locator("#team-space"))
             .hasText("Espace d'équipe : payments-team · graine 4211 · exemples complets");

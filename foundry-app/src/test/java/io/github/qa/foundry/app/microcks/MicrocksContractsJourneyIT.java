@@ -44,12 +44,26 @@ class MicrocksContractsJourneyIT {
    @Test
    void karimPicksAnApiImportedInMicrocksAndGeneratesFromIt() {
       Page page = context.newPage();
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       page.getByLabel("API imported in Microcks")
             .selectOption(new SelectOption().setLabel("Order API 1.3 · common API"));
 
       assertThat(page.locator("#overview")).hasText("Order API 1.3: 6 operations");
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();
       assertThat(ReviewScreen.row(page, "POST /orders/{id}/cancel", "nominal")).hasCount(1);
+   }
+
+   // §19 « Foundry autonome », zone 1: from the Overview, the search of the top
+   // bar finds an API of Microcks and opens Generate with it chosen
+   @Test
+   void karimFindsAnApiFromTheSearchAndGeneratesFromIt() {
+      Page page = context.newPage();
+      page.navigate(index.toString());
+      page.getByRole(AriaRole.COMBOBOX, new Page.GetByRoleOptions().setName("Search")).fill("order 1.3");
+      page.getByRole(AriaRole.OPTION, new Page.GetByRoleOptions().setName("Order API 1.3")).click();
+
+      assertThat(page.locator("#overview")).hasText("Order API 1.3: 6 operations");
+      assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate").setExact(true)))
+            .hasAttribute("aria-current", "page");
    }
 }

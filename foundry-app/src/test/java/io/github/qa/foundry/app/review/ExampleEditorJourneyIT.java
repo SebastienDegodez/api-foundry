@@ -130,7 +130,7 @@ class ExampleEditorJourneyIT {
     * The Review screen of a fresh proposal, « Price at minimum » in the editor.
     */
    private Locator editing(Page page, String language) {
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       page.locator("#language").selectOption(language);
       page.locator("#contract").setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
       page.locator("input[name=technique][value=boundary-values]").check();

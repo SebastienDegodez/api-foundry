@@ -45,7 +45,7 @@ class AiGapFillingJourneyIT {
    void AC02_theExampleTheAiCompletedIsFlaggedForReview() {
       try (BrowserContext karims = ReviewScreen.browser(context.browser())) {
          Page page = karims.newPage();
-         page.navigate(index.toString());
+         page.navigate(index + "#generate");
          page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
                .setInputFiles(ReferenceDatasets.path(PASTRY));
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();

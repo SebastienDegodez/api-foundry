@@ -56,7 +56,7 @@ class ReviewParityJourneyIT {
    void AC03_theCliTakesExactlyTheDecisionsOfTheReviewScreen() {
       try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
          Page page = claires.newPage();
-         page.navigate(index.toString());
+         page.navigate(index + "#generate");
          page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
                .setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
          page.getByLabel("Boundary values").check();

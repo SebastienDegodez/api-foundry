@@ -52,7 +52,7 @@ class NominalZipJourneyIT {
    @Test
    void S5_loadGenerateApproveDownloadPassesInABrowser() throws IOException {
       Page page = context.newPage();
-      Response response = page.navigate(index.toString());
+      Response response = page.navigate(index + "#generate");
       assertEquals(200, response.status(), "the web page is served at " + index);
       assertThat(page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))).isVisible();
 

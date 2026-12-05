@@ -47,7 +47,7 @@ class ReviewScreenJourneyIT {
    void AC01_claireAcceptsAPendingExampleInOneClick() {
       try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
          Page page = claires.newPage();
-         page.navigate(index.toString());
+         page.navigate(index + "#generate");
          page.getByLabel("Language").selectOption("fr");
          page.getByLabel("Contrat", new Page.GetByLabelOptions().setExact(true))
                .setInputFiles(ReferenceDatasets.path(CONTRACT));
@@ -75,7 +75,7 @@ class ReviewScreenJourneyIT {
    void AC02_claireCorrectsOneExampleThenAcceptsItAndRejectsAnotherWithItsReason() {
       try (BrowserContext claires = ReviewScreen.browser(context.browser())) {
          Page page = claires.newPage();
-         page.navigate(index.toString());
+         page.navigate(index + "#generate");
          page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
                .setInputFiles(ReferenceDatasets.path(CONTRACT));
          page.getByLabel("Boundary values").check();
