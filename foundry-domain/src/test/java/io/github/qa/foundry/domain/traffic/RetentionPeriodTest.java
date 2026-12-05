@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.traffic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -16,6 +17,14 @@ import org.junit.jupiter.api.Test;
 class RetentionPeriodTest {
    private static final Instant NOW = Instant.parse("2026-12-04T09:00:00Z");
    private static final RetentionPeriod WEEK = RetentionPeriod.defaultPeriod();
+
+   @Test
+   void aTeamSpaceKeepsItsTrafficFromOneToThirtyDays() {
+      assertEquals(List.of(1L, 30L), List.of(RetentionPeriod.ofDays(1).days(), RetentionPeriod.ofDays(30).days()));
+      assertEquals("Received traffic is kept from 1 to 30 days, not 31",
+            assertThrows(RetentionPeriodInvalid.class, () -> RetentionPeriod.ofDays(31)).getMessage());
+      assertThrows(RetentionPeriodInvalid.class, () -> RetentionPeriod.ofDays(0));
+   }
 
    @Test
    void theWindowIsTheRetentionWhenTheTrafficIsCompleteSinceLonger() {
