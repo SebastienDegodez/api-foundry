@@ -1,0 +1,132 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The Administration screen of the AI providers, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one
+// example, served whatever the request: the instance enables OpenAI only (Copilot CLI is « Not configured »), and the
+// usage holds two providers, two calls and one journal that could not be read. The screen is read only: the tests check
+// what it writes, that no secret reaches the page, and how it opens (navigation, the Context link, « #admin »).
+
+test.describe('standalone Administration', () => {
+  test.use({ timezoneId: 'UTC', locale: 'en-US' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });
+
+  test('opens from its entry of the navigation, under « Administration »', async ({ page }) => {
+    await page.goto('/');
+    await expect(nav(page).getByRole('heading', { name: 'Administration' })).toBeVisible();
+    await nav(page).getByRole('button', { name: 'AI providers' }).click();
+    await expect(page.locator('#admin-heading')).toHaveText('AI providers');
+    await expect(nav(page).getByRole('button', { name: 'AI providers' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#waiting-title')).toHaveCount(0);
+    await expect(page.locator('.crumbs')).toHaveText('Administration / Foundry · back to space payments-team');
+  });
+
+  test('opens from the Administration link of the AI engines of the Context, and its link goes back to the Context', async ({ page }) => {
+    await page.goto('/#context');
+    await expect(page.locator('#context-heading')).toBeVisible();
+    await page.locator('#ai-optional').getByRole('link', { name: 'Administration' }).click();
+    await expect(page.locator('#admin-heading')).toBeVisible();
+    await expect(page.locator('#context-heading')).toHaveCount(0);
+    expect(new URL(page.url()).hash).toBe('#context');
+    await page.locator('.crumbs a').click();
+    await expect(page.locator('#context-heading')).toBeVisible();
+    await expect(page.locator('#administration')).toHaveCount(0);
+  });
+
+  test('opens « #admin » alone, without the navigation', async ({ page }) => {
+    await page.goto('/#admin');
+    await page.reload();
+    await expect(page.locator('#admin-heading')).toHaveText('AI providers');
+    await expect(nav(page)).toHaveCount(0);
+    await expect(page.locator('.crumbs a')).toHaveText('back to space payments-team');
+    await expect(page.locator('#waiting-title')).toHaveCount(0);
+  });
+
+  test('lists the provider enabled with its model, endpoint, spaces and where its key comes from, and the one not configured', async ({ page }) => {
+    await page.goto('/#admin');
+    const rows = page.locator('#ai-providers tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).not.toHaveClass(/configured/);
+    await expect(rows.nth(0).locator('td').first()).toHaveText('GitHub Copilot CLI');
+    await expect(rows.nth(0).locator('.secret')).toContainText('FOUNDRY_AI_COPILOT_CLI_COMMAND');
+    await expect(rows.nth(0).locator('.status')).toHaveText('Not configured');
+    await expect(rows.nth(0).locator('td').last()).toHaveText('—');
+    await expect(rows.nth(1)).toHaveClass(/configured/);
+    await expect(rows.nth(1).locator('td').first()).toContainText('OpenAI-compatible endpoint');
+    await expect(rows.nth(1).locator('code.model')).toHaveText('acme-payments-tuned');
+    await expect(rows.nth(1).locator('code.endpoint')).toHaveText('https://llm.acme-payments.test/v1');
+    await expect(rows.nth(1).locator('.secret')).toHaveText('Key from file /var/run/secrets/openai/key');
+    await expect(rows.nth(1).locator('.status.enabled')).toHaveText('✓ Enabled');
+    await expect(rows.nth(1).locator('td').last()).toHaveText('payments-team, acme-payments');
+    await expect(page.locator('#ai-providers + .hint')).toContainText('keys come from Secrets, never from this page');
+  });
+
+  test('writes the three data rules, disabled: two applied, one not available yet', async ({ page }) => {
+    await page.goto('/#admin');
+    const rules = page.locator('.rules input[type="checkbox"]');
+    await expect(rules).toHaveCount(3);
+    await expect(rules.nth(0)).toBeChecked();
+    await expect(rules.nth(1)).toBeChecked();
+    await expect(rules.nth(2)).not.toBeChecked();
+    for (const rule of await rules.all()) {
+      await expect(rule).toBeDisabled();
+    }
+    await expect(page.locator('.rules .hint')).toContainText('the last rule is not available yet');
+  });
+
+  test('counts the calls of the last thirty days per provider and says which journal could not be read', async ({ page }) => {
+    await page.goto('/#admin');
+    await expect(page.locator('#ai-usage thead th').last()).toHaveText('Calls · 30 days');
+    await expect(page.locator('#ai-usage tbody tr')).toHaveCount(2);
+    await expect(page.locator('#ai-usage tbody tr').nth(0)).toHaveText('GitHub Copilot CLI41');
+    await expect(page.locator('#ai-usage tbody tr').nth(1)).toHaveText('OpenAI-compatible endpoint7');
+    await expect(page.locator('.hint.unreadable')).toHaveCount(1);
+    await expect(page.locator('.hint.unreadable')).toHaveAttribute('role', 'status');
+    await expect(page.locator('.hint.unreadable')).toContainText('legacy-space');
+    await expect(page.locator('#ai-usage ~ .hint').last()).toHaveText('Copilot CLI calls consume premium requests.');
+  });
+
+  test('lists the latest calls with their space, time, provider, model, skill, score and input', async ({ page }) => {
+    await page.goto('/#admin');
+    const calls = page.locator('#ai-calls tbody tr');
+    await expect(calls).toHaveCount(2);
+    await expect(calls.nth(0).locator('td').nth(0)).toHaveText('payments-team');
+    await expect(calls.nth(0).locator('.when')).toHaveText('12/4/26, 9:15 AM');
+    await expect(calls.nth(0).locator('td').nth(2)).toContainText('GitHub Copilot CLI');
+    await expect(calls.nth(0).locator('code.model')).toHaveText('gpt-4.1');
+    await expect(calls.nth(0).locator('td').nth(3)).toHaveText('example-values');
+    await expect(calls.nth(0).locator('.count')).toHaveText('0.92');
+    await expect(calls.nth(0).locator('pre.input')).toHaveText('POST /payments\namount: integer, currency: string');
+    await expect(calls.nth(1).locator('td').nth(0)).toHaveText('acme-payments');
+    await expect(calls.nth(1).locator('pre.input')).toHaveText('GET /payments/{id}');
+  });
+
+  test('shows where the key comes from and nothing that looks like a key or a token', async ({ page }) => {
+    await page.goto('/#admin');
+    await expect(page.locator('#ai-calls')).toBeVisible();
+    const text = await page.locator('#administration').innerText();
+    expect(text).not.toMatch(/sk-|bearer|password/i);
+    expect(text).toContain('/var/run/secrets/openai/key');
+  });
+
+  test('captures the screen in both themes', async ({ browser }) => {
+    for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+        deviceScaleFactor: 2,
+        timezoneId: 'UTC',
+        locale: 'en-US',
+        colorScheme: theme
+      });
+      const page = await context.newPage();
+      await page.goto('/#admin');
+      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('#ai-calls tbody tr')).toHaveCount(2);
+      await expect(page.locator('#ai-providers tbody tr')).toHaveCount(2);
+      await page.screenshot({ path: `e2e-captures/admin-${theme}.png`, fullPage: true });
+      await context.close();
+    }
+  });
+});

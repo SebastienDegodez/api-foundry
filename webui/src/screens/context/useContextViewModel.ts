@@ -57,7 +57,7 @@ export type ContextViewModelInput = {
   api: FoundryApi;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
-  // The link to the Administration, once that screen is ported: without it the link only changes the address.
+  // The link to the Administration screen: it never changes the address, and does nothing without this callback.
   onAdministration?: (() => void) | undefined;
 };
 
