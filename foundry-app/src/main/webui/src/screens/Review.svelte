@@ -10,6 +10,10 @@
   // refused; zone 4 follows the values typed (E5.5). In zone 6, « Open PR »
   // leads to the preview, where the pull request opens (E1.5); without an
   // accepted example or a repository it is disabled and says why.
+  // In zone 1, « Regenerate AI » sends the generation of this proposal again,
+  // asking the AI about every gap instead of taking again what it already wrote
+  // (E1.7, 2nd sentence); shown only when an example holds a value of the AI and
+  // nothing of the proposal is decided nor approved yet.
   import { citation, techniqueLabel } from '../lib/labels.js';
   import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
@@ -18,7 +22,18 @@
   import { forgeName } from '../lib/context.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
-    onApprove, onPreview, targets = null, targetsRefused = '', merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
+    onApprove, onPreview, targets = null, targetsRefused = '', merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {},
+    onRegenerateAi = null } = $props();
+  let regenerating = $state(false);
+
+  async function regenerateAi() {
+    regenerating = true;
+    try {
+      await onRegenerateAi();
+    } finally {
+      regenerating = false;
+    }
+  }
 
   let technique = $state(null);
   let selectedKey = $state(null);
@@ -166,6 +181,12 @@
       · <span id="auto-accept" class="auto-accept {autoAccept}">{autoAcceptText}</span>
       · <span id="auto-merge" class="auto-merge {autoMerge}">{label(autoMerge === 'on' ? 'ui.review.autoMergeOn'
         : 'ui.review.autoMergeOff')}</span></span>
+    {#if onRegenerateAi}
+      <button id="review-regenerate-ai" type="button" class="regenerate-ai" disabled={regenerating}
+        title={label('ui.generate.regenerateAi.hint')} onclick={regenerateAi}>
+        {label('ui.generate.regenerateAi')}
+      </button>
+    {/if}
   </header>
 
   {#if mergeLine}
@@ -460,6 +481,13 @@
     font-size: 0.8em;
     padding: 0.15em 0.4em;
     margin-left: -0.6em;
+  }
+  .regenerate-ai {
+    margin-left: auto;
+    color: var(--ai);
+    border-color: var(--ai);
+    border-style: dashed;
+    font-weight: 600;
   }
   .zone-header h2 {
     font-size: 1.3em;
