@@ -38,23 +38,24 @@ public class AlgorithmCatalogueSteps {
 
    @Given("l'espace « {}» sans algorithme désactivé")
    public void aTeamSpaceThatSwitchedNothingOff(String teamSpace) {
-      configurations.write(new TeamSpaceId(teamSpace), "seed: 4211\n");
+      configurations.write(new TeamSpaceId(teamSpace.strip()), "seed: 4211\n");
    }
 
    @Given("l'espace « {}» dont .foundry\\/config.yaml désactive « {}»")
    public void aTeamSpaceThatSwitchedOff(String teamSpace, String algorithm) {
-      configurations.write(new TeamSpaceId(teamSpace), "seed: 4211\ndisabledAlgorithms: [" + algorithm + "]\n");
+      configurations.write(new TeamSpaceId(teamSpace.strip()),
+            "seed: 4211\ndisabledAlgorithms: [" + algorithm.strip() + "]\n");
    }
 
    @Given("l'espace « {}» dont .foundry\\/config.yaml n'est pas un texte UTF-8")
    public void aTeamSpaceWhoseConfigurationIsNotText(String teamSpace) {
-      configurations.makeUnreadable(new TeamSpaceId(teamSpace));
+      configurations.makeUnreadable(new TeamSpaceId(teamSpace.strip()));
    }
 
    @When("Karim ouvre Contexte dans « {}»")
    public void karimOpensContext(String teamSpace) {
       listed = new ListAlgorithmsHandler(catalog, new RetrieveDisabledAlgorithmsHandler(configurations))
-            .handle(new ListAlgorithms(new TeamSpaceId(teamSpace)));
+            .handle(new ListAlgorithms(new TeamSpaceId(teamSpace.strip())));
    }
 
    @Then("la zone des algorithmes liste :")

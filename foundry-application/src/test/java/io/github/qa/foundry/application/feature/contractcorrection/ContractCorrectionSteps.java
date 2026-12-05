@@ -356,7 +356,7 @@ public class ContractCorrectionSteps {
       List<ProposalItemDecided> kept = journal.decisions(PAYMENTS_TEAM);
       assertEquals(1, kept.size());
       ProposalItemDecided entry = kept.getFirst();
-      assertEquals(List.of("PULL_REQUEST_OPENED", address, "ines", "contract correction", file),
+      assertEquals(List.of("PULL_REQUEST_OPENED", address, "ines", "contract correction", file.strip()),
             List.of(entry.ruling().verdict().decision().name(), entry.ruling().verdict().reason().text(),
                   entry.ruling().stamp().reviewer().name(), entry.item().key().operation().value(),
                   entry.item().key().itemName().value()));
