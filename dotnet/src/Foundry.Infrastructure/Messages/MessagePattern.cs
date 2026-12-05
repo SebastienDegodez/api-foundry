@@ -1,0 +1,104 @@
+using System.Globalization;
+using System.Text;
+
+namespace Foundry.Infrastructure.Messages;
+
+/// <summary>
+/// The <c>java.text.MessageFormat</c> subset of the message files: <c>{n}</c>, <c>{n,choice,limit#text|limit&lt;text}</c>
+/// and quotes (<c>''</c> is one quote, a text between quotes is literal).
+/// </summary>
+internal static class MessagePattern
+{
+    public static string Format(string pattern, object[] arguments)
+    {
+        var result = new StringBuilder();
+        var index = 0;
+        while (index < pattern.Length)
+        {
+            index = Next(pattern, index, arguments, result);
+        }
+        return result.ToString();
+    }
+
+    private static int Next(string pattern, int index, object[] arguments, StringBuilder result)
+    {
+        var character = pattern[index];
+        return character switch
+        {
+            '\'' => Quoted(pattern, index, result),
+            '{' => Argument(pattern, index, arguments, result),
+            _ => Literal(character, index, result),
+        };
+    }
+
+    private static int Literal(char character, int index, StringBuilder result)
+    {
+        result.Append(character);
+        return index + 1;
+    }
+
+    private static int Quoted(string pattern, int index, StringBuilder result)
+    {
+        var isEscapedQuote = index + 1 < pattern.Length && pattern[index + 1] == '\'';
+        var close = isEscapedQuote ? index + 1 : pattern.IndexOf('\'', index + 1);
+        var end = close < 0 ? pattern.Length : close;
+        result.Append(isEscapedQuote ? "'" : pattern[(index + 1)..end]);
+        return end + 1;
+    }
+
+    private static int Argument(string pattern, int index, object[] arguments, StringBuilder result)
+    {
+        var close = Closing(pattern, index);
+        var parts = Split(pattern[(index + 1)..close], ',', 3);
+        var value = arguments[int.Parse(parts[0], CultureInfo.InvariantCulture)];
+        result.Append(parts.Count > 2 && parts[1].Trim() == "choice" ? Choice(parts[2], value, arguments) : Convert.ToString(value, CultureInfo.InvariantCulture));
+        return close + 1;
+    }
+
+    private static int Closing(string pattern, int open)
+    {
+        var depth = 0;
+        var index = open;
+        do
+        {
+            depth += pattern[index] == '{' ? 1 : pattern[index] == '}' ? -1 : 0;
+            index++;
+        }
+        while (depth > 0 && index < pattern.Length);
+        return index - 1;
+    }
+
+    private static List<string> Split(string text, char separator, int maximum)
+    {
+        List<string> parts = [];
+        var start = 0;
+        var depth = 0;
+        for (var index = 0; index < text.Length && parts.Count < maximum - 1; index++)
+        {
+            depth += text[index] == '{' ? 1 : text[index] == '}' ? -1 : 0;
+            if (text[index] == separator && depth == 0)
+            {
+                parts.Add(text[start..index]);
+                start = index + 1;
+            }
+        }
+        parts.Add(text[start..]);
+        return parts;
+    }
+
+    private static string Choice(string style, object value, object[] arguments)
+    {
+        var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+        var chosen = "";
+        foreach (var choice in SplitChoices(style))
+        {
+            var mark = choice.IndexOfAny(['#', '<']);
+            var limit = double.Parse(choice[..mark], CultureInfo.InvariantCulture);
+            var holds = choice[mark] == '#' ? number >= limit : number > limit;
+            chosen = holds ? choice[(mark + 1)..] : chosen;
+        }
+        return Format(chosen, arguments);
+    }
+
+    private static List<string> SplitChoices(string style) => Split(style, '|', int.MaxValue);
+}
