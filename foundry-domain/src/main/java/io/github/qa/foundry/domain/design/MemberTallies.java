@@ -20,10 +20,14 @@ import java.util.SequencedMap;
  */
 final class MemberTallies {
    static final int MAP_NAMES = 20;
+   /**
+    * The fewest objects in which names seen once tell a map: in fewer, a large
+    * object seen once or twice keeps its names as properties.
+    */
+   static final int MAP_OBJECTS = 3;
    private static final String PROPERTIES = "properties";
    private static final String REQUIRED = "required";
    private static final String ADDITIONAL = "additionalProperties";
-   private static final String ANY = "*";
 
    private final SequencedMap<String, SchemaTally> properties = new LinkedHashMap<>();
    private final List<SchemaTally> valued = new ArrayList<>();
@@ -70,7 +74,7 @@ final class MemberTallies {
     */
    void fields(SchemaPath at, int objects, List<InferredField> into) {
       named(objects).forEach((name, tally) -> tally.listed(at.property(name), objects, into));
-      unnamed(objects).ifPresent(tally -> tally.listed(at.property(ANY), tally.present(), into));
+      unnamed(objects).ifPresent(tally -> tally.listed(at.entries(), tally.present(), into));
    }
 
    /** How many members it did not name, those under it included. */
@@ -85,7 +89,7 @@ final class MemberTallies {
     */
    private SequencedMap<String, SchemaTally> named(int objects) {
       SequencedMap<String, SchemaTally> named = new LinkedHashMap<>(properties);
-      if (map()) {
+      if (map(objects)) {
          named.values().removeIf(tally -> !frequent(tally, objects));
       }
       return named;
@@ -96,7 +100,7 @@ final class MemberTallies {
     */
    private Optional<SchemaTally> unnamed(int objects) {
       List<SchemaTally> merged = new ArrayList<>(valued);
-      if (map()) {
+      if (map(objects)) {
          properties.values().stream().filter(tally -> !frequent(tally, objects)).forEach(merged::add);
       }
       if (merged.isEmpty()) {
@@ -112,14 +116,14 @@ final class MemberTallies {
    }
 
    /**
-    * At least {@value #MAP_NAMES} names, most of them seen in one object only or
-    * reading as values.
+    * At least {@value #MAP_NAMES} names, most of them reading as values, or seen
+    * in one object only among at least {@value #MAP_OBJECTS} objects.
     */
-   private boolean map() {
+   private boolean map(int objects) {
       int values = valued.stream().mapToInt(SchemaTally::present).sum();
       int names = properties.size() + values;
       long once = properties.values().stream().filter(tally -> tally.present() == 1).count();
-      return names >= MAP_NAMES && (once * 2 > properties.size() || values * 2 > names);
+      return names >= MAP_NAMES && (objects >= MAP_OBJECTS && once * 2 > properties.size() || values * 2 > names);
    }
 
    /** The one tally of the members named by values, made when the first comes. */

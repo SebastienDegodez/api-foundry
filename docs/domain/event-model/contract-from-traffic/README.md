@@ -80,7 +80,7 @@ Context: Proposal and decision. Trigger: the person picks an unmatched flow and 
 Rules:
 
 - The checks of E1.10 run as before any delivery: the document is read by swagger-parser as the contract of the delivery (`openapi-valid`), and its whole text is read for secrets (`no-secret`: a key or token fails, a credential is flagged), since Foundry wrote all of it (a contract a person wrote, such as one a correction changes, is never read whole); no APIExamples file leaves with it, so the checks that read only those files have nothing to read and are shown not applicable.
-- The preview is kept for its download (`PreviewedTrafficContracts`), by team space and digest, 15 minutes, the 10 latest of a team space and 64 Mi characters for all: kept in memory, never written to disk nor elsewhere. Refusals: those of `ConsolidateTrafficContract`.
+- The preview is kept for its download (`PreviewedTrafficContracts`), by team space and digest, 15 minutes, the 10 latest of a team space and 16 Mi characters for all: kept in memory, never written to disk nor elsewhere. Refusals: those of `ConsolidateTrafficContract`.
 
 ## Download the contract of a flow
 

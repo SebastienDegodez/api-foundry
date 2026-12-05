@@ -48,12 +48,14 @@ public class TrafficContractWiring {
 
    /**
     * The previews kept for their download: 15 minutes, the 10 latest of a team
-    * space, 64 Mi characters of documents for all of them.
+    * space, 16 Mi characters of documents for all of them: 16 to 32 MiB of the 384
+    * MiB heap (one or two bytes a character), beside the 32 Mi characters of
+    * received traffic.
     */
    @Produces
    @Singleton
    PreviewedTrafficContracts previewedTrafficContracts() {
-      return new InMemoryPreviewedTrafficContracts(Clock.systemUTC(), Duration.ofMinutes(15), 10, 64L * 1024 * 1024);
+      return new InMemoryPreviewedTrafficContracts(Clock.systemUTC(), Duration.ofMinutes(15), 10, 16L * 1024 * 1024);
    }
 
    @Produces

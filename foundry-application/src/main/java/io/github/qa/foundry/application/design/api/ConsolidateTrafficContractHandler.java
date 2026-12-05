@@ -93,7 +93,7 @@ public final class ConsolidateTrafficContractHandler {
    }
 
    private static InferredFieldView view(InferredField field) {
-      return new InferredFieldView(field.at().place(), field.at().path(), field.observation().presence().required(),
+      return new InferredFieldView(field.at().place(), field.at().path(), field.required(),
             field.observation().presence().present(), field.observation().presence().of(),
             field.observation().shares().shares().stream()
                   .map(share -> new TypeCountView(share.kind().type(), share.count())).toList(),

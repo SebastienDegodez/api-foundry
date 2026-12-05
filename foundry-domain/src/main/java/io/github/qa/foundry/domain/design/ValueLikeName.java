@@ -36,13 +36,17 @@ final class ValueLikeName {
    private static final double TOKEN_ENTROPY = 4.0;
    private static final int TOKEN_DIGITS = 3;
    private static final String HEXADECIMAL = "0123456789abcdef";
+   private static final int BASE36_LENGTH = 16;
+   private static final int BASE36_DIGITS = 4;
+   private static final int BASE36_LONGEST_WORD = 5;
+   private static final double BASE36_ENTROPY = 3.5;
 
    private ValueLikeName() {
    }
 
    static boolean reads(String name) {
       return email(name) || uuid(name) || date(name) || number(name) || secret(name) || aws(name) || hexadecimal(name)
-            || token(name);
+            || token(name) || base36(name);
    }
 
    private static boolean email(String name) {
@@ -114,6 +118,30 @@ final class ValueLikeName {
    private static boolean token(String name) {
       return name.length() >= TOKEN_LENGTH && name.chars().filter(ValueLikeName::digit).count() >= TOKEN_DIGITS
             && entropy(name) >= TOKEN_ENTROPY && changes(name) * 2 >= name.length();
+   }
+
+   /**
+    * At least {@value #BASE36_LENGTH} lower case letters and digits, at least
+    * {@value #BASE36_DIGITS} of them digits, no run of more than
+    * {@value #BASE36_LONGEST_WORD} letters, spread as a random key's: a lower case
+    * key ({@code a8f3k2l9q0w7e5r1}) changes class too seldom to read as a token,
+    * while a name of words ({@code sha256withrsaencryption}) runs longer words.
+    */
+   private static boolean base36(String name) {
+      return name.length() >= BASE36_LENGTH
+            && name.chars().allMatch(character -> digit(character) || character >= 'a' && character <= 'z')
+            && name.chars().filter(ValueLikeName::digit).count() >= BASE36_DIGITS
+            && longestWord(name) <= BASE36_LONGEST_WORD && entropy(name) >= BASE36_ENTROPY;
+   }
+
+   private static int longestWord(String name) {
+      int longest = 0;
+      int run = 0;
+      for (char character : name.toCharArray()) {
+         run = digit(character) ? 0 : run + 1;
+         longest = Math.max(longest, run);
+      }
+      return longest;
    }
 
    /** How many times two characters in a row are of different classes. */
