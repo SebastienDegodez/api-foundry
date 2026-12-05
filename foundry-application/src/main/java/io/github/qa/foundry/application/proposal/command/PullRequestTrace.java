@@ -45,9 +45,9 @@ public final class PullRequestTrace {
    }
 
    /**
-    * Journals the opening for every item of the proposal that leaves, in the name
-    * of the person who opened it, the pull request's address as reason; an entry
-    * the journal could not keep is logged, the opening stands.
+    * Journals the opening for every item of the frozen snapshot, in the name of
+    * the person who opened it, the pull request's address as reason; an entry the
+    * journal could not keep is logged, the opening stands.
     */
    void trace(Proposal proposal, OpenPullRequest command, OpenedPullRequest opened) {
       Ruling ruling = new Ruling(Verdict.pullRequestOpened(new DecisionReason(opened.address().toString())),

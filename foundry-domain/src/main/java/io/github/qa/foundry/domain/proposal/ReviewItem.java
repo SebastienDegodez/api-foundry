@@ -110,10 +110,6 @@ public final class ReviewItem {
       return decision == Decision.AUTOMATICALLY_ACCEPTED;
    }
 
-   boolean leaves() {
-      return decision.leaves();
-   }
-
    boolean isRejected() {
       return decision == Decision.REJECTED;
    }

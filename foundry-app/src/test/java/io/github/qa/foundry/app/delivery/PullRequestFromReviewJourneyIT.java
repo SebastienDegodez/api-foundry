@@ -77,9 +77,8 @@ class PullRequestFromReviewJourneyIT {
          assertThat(page.locator("#pull-request-target")).hasValue("github:payments/order-api");
          assertThat(page.locator("#pull-request-base")).hasValue("main");
          page.locator("#preview-title").fill("foundry: examples for Order API 1.3");
+         // edited, not saved: opening sends the text the screen shows (AC-02)
          page.locator("#preview-body").fill("Exemples relus par Lina.");
-         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save the description")).click();
-         assertThat(page.locator("#refusal")).isEmpty();
          screenshot(page, "pr-from-ui-preview-en-paper");
          themed(page, "deep-ink");
          screenshot(page, "pr-from-ui-preview-en-deep-ink");

@@ -70,3 +70,10 @@ describe('the pull requests delivered (zone 8)', () => {
         { address: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7', number: '7' }]);
   });
 });
+
+describe('the links of the pull requests delivered (zone 8)', () => {
+  it('never links an address that is not https', () => {
+    expect(pullRequests([{ decision: 'pull_request_opened', reason: 'javascript:alert(1)//1' },
+      { decision: 'pull_request_opened', reason: 'http://forge.example/pull/3' }])).toEqual([]);
+  });
+});

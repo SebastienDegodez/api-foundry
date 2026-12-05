@@ -11,17 +11,19 @@
   import { onMount } from 'svelte';
   import { proposalPath } from '../lib/foundry.js';
   import { techniqueLabel } from '../lib/labels.js';
-  import { checkLines, failedCheckNames, fileStatus, noAi, operationCount } from '../lib/preview.js';
+  import { checkLines, descriptionEdited, failedCheckNames, fileStatus, noAi, operationCount } from '../lib/preview.js';
   import { chosenRepository, forgeName, repositoryOption } from '../lib/context.js';
   import { pullRequestUnavailable } from '../lib/review.js';
 
-  let { api, label, labels, proposalId, approved, download, counts, targets = null, onBack, onApprove, onOpened = () => {},
+  let { api, label, labels, proposalId, approved, download, counts, targets = null, targetsRefused = '', onBack, onApprove, onOpened = () => {},
     onRefusal, onClear } = $props();
 
   let preview = $state(null);
   let selectedFile = $state(0);
   let title = $state('');
   let body = $state('');
+  // The title and body Foundry holds, to tell an edit not saved yet.
+  let saved = $state({ title: '', body: '' });
   let target = $state('');
   let base = $state('main');
   let opened = $state(null);
@@ -32,12 +34,13 @@
   let chosen = $derived(target ? chosenRepository(target) : null);
   let failed = $derived(preview ? failedCheckNames(preview.checks.checks) : []);
   let unavailable = $derived(targets ? pullRequestUnavailable(counts, targets) : null);
-  let closed = $derived(Boolean(unavailable) || failed.length > 0 || !chosen || opening || Boolean(opened));
+  let closed = $derived(Boolean(targetsRefused) || Boolean(unavailable) || failed.length > 0 || !chosen || opening || Boolean(opened));
   let algorithms = $derived([...new Set((preview?.changes ?? []).map(change => change.algorithm).filter(Boolean))]);
 
   function describe(description) {
     title = description.title;
     body = description.body;
+    saved = { title: description.title, body: description.body };
   }
 
   async function load() {
@@ -63,13 +66,17 @@
     opening = true;
     refused = '';
     try {
+      if (descriptionEdited(saved, { title, body })) {
+        describe(await api.put(proposalPath(proposalId, 'pull-request-description'), { title, body }));
+      }
       opened = await api.post(proposalPath(proposalId, 'pull-request'),
         { forge: chosen.forge, repository: chosen.name, base });
       onClear();
       onOpened();
     } catch (error) {
+      // Shown next to the button only, not again by the shell.
       refused = error.message;
-      onRefusal(error.message);
+      onClear();
     } finally {
       opening = false;
     }
@@ -115,7 +122,9 @@
       <a href={opened.address} target="_blank" rel="noopener">{opened.address}</a></p>
   {/if}
   {#if refused}<p id="pull-request-refused" class="refused" role="alert">{refused}</p>{/if}
-  {#if unavailable}
+  {#if targetsRefused}
+    <p id="pull-request-unavailable-preview" class="refused" role="alert">{targetsRefused}</p>
+  {:else if unavailable}
     <p id="pull-request-unavailable-preview" class="hint">{label(unavailable)}</p>
   {:else if failed.length}
     <p id="pull-request-blocked" class="blocked">{label('ui.preview.blocked', failed.join(' · '))}</p>

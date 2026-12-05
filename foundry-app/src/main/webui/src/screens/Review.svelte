@@ -18,7 +18,7 @@
   import { forgeName } from '../lib/context.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
-    onApprove, onPreview, targets = null, merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
+    onApprove, onPreview, targets = null, targetsRefused = '', merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
 
   let technique = $state(null);
   let selectedKey = $state(null);
@@ -419,11 +419,15 @@
       {:else}
         <button id="approve" type="button" onclick={onApprove}>{label('ui.approve')}</button>
       {/if}
-      <button id="pull-request-open" type="button" class="primary" disabled={!targets || Boolean(unavailable)}
+      <button id="pull-request-open" type="button" class="primary" disabled={!targets || Boolean(targetsRefused) || Boolean(unavailable)}
         aria-describedby={unavailable ? 'pull-request-unavailable' : undefined}
         onclick={onPreview}>{label('ui.review.pullRequest.open', forge)}</button>
     </div>
-    {#if unavailable}<p id="pull-request-unavailable" class="unavailable">{label(unavailable)}</p>{/if}
+    {#if targetsRefused}
+      <p id="pull-request-unavailable" class="unavailable" role="alert">{targetsRefused}</p>
+    {:else if unavailable}
+      <p id="pull-request-unavailable" class="unavailable">{label(unavailable)}</p>
+    {/if}
   </footer>
 </section>
 

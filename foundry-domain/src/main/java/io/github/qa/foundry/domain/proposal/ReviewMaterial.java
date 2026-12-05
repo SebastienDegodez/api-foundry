@@ -73,8 +73,8 @@ final class ReviewMaterial {
       return items.keys();
    }
 
-   List<ReviewItemKey> leaving() {
-      return items.leaving();
+   List<ReviewItemKey> delivered() {
+      return items.delivered();
    }
 
    List<ReviewItemKey> rejected() {

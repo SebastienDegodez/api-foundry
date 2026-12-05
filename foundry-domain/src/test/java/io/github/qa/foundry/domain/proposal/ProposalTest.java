@@ -774,7 +774,7 @@ class ProposalTest {
    }
 
    @Test
-   void journalsThePullRequestOpenedForEveryItemThatLeavesWithoutChangingThem() {
+   void journalsThePullRequestOpenedForEveryItemOfTheFrozenSnapshotWithoutChangingThem() {
       ReviewItemKey withdrawn = key("GET /withdrawn");
       Proposal proposal = submit(valued(withdrawn, List.of("contract"), List.of()), pending(READ_PASTRY),
             pending(LIST_PASTRIES));
@@ -791,7 +791,10 @@ class ProposalTest {
 
       List<ProposalItemDecided> entries = proposal.journalPullRequest(opened, journaled::add);
 
-      assertEquals(List.of(new ProposalItemDecided(new DecidedItem(PROPOSAL, LIST_PASTRIES), opened)), entries);
+      // the withdrawn item's example stays in the snapshot frozen at approval
+      // (P-I2): the pull request delivers it, the rejected one never
+      assertEquals(List.of(new ProposalItemDecided(new DecidedItem(PROPOSAL, withdrawn), opened),
+            new ProposalItemDecided(new DecidedItem(PROPOSAL, LIST_PASTRIES), opened)), entries);
       assertEquals(entries, journaled);
       assertEquals(VerdictKind.PULL_REQUEST_OPENED, opened.verdict().decision());
       assertEquals(Decision.ACCEPTED, VerdictKind.PULL_REQUEST_OPENED.itemDecision());

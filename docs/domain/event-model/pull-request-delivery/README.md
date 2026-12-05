@@ -11,7 +11,7 @@ timeline
     OpenPullRequest : approves when not approved yet, then opens the pull request
   section Event
     ProposalApproved : when this approval froze the snapshot
-    ProposalItemDecided : PullRequestOpened, one per item that leaves, journaled
+    ProposalItemDecided : PullRequestOpened, one per item of the frozen snapshot, journaled
   section Read Model
     OpenedPullRequest : the pull request address and its branch
 ```
@@ -26,7 +26,7 @@ Trigger: a person opening the pull request from the preview before delivery, rea
 | Trigger | Command | `OpenPullRequest` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Base: RepositoryBranch (Repository: RepositoryName (Forge, Name), Branch: BranchName)`, `OpenedBy: Reviewer` |
 | State change | Domain Event | `ProposalApproved` | `ProposalId`, `TeamSpaceId`; only when the proposal was not approved yet |
 | Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
-| Then | Domain Event | `ProposalItemDecided` | one per item that leaves (neither rejected nor withdrawn): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `DecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
+| Then | Domain Event | `ProposalItemDecided` | one per item whose example the frozen snapshot holds (not rejected; a withdrawn one included, P-I2): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `DecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName` |
 
 Rules:

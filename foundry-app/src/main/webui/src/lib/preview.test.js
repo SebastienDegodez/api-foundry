@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkLines, failedCheckNames, fileStatus, noAi, operationCount } from './preview.js';
+import { checkLines, descriptionEdited, failedCheckNames, fileStatus, noAi, operationCount } from './preview.js';
 
 describe('the checks before delivery', () => {
   it('keep what fails a check apart from what only flags it', () => {
@@ -38,5 +38,18 @@ describe('the opening of the pull request (zone 1)', () => {
       { name: 'Operation keys match the contract', outcome: 'failed' },
       { name: 'AI-generated files flagged for review', outcome: 'flagged' }]))
       .toEqual(['Operation keys match the contract']);
+  });
+});
+
+describe('the reviewed text sent with the pull request (zone 4)', () => {
+  const saved = { title: 'foundry: examples', body: 'Reviewed.' };
+
+  it('tells an edit not saved yet', () => {
+    expect(descriptionEdited(saved, { title: 'foundry: examples', body: 'Reviewed by Lina.' })).toBe(true);
+    expect(descriptionEdited(saved, { title: 'foundry: new title', body: 'Reviewed.' })).toBe(true);
+  });
+
+  it('sends nothing more when the screen shows what was saved', () => {
+    expect(descriptionEdited(saved, { title: 'foundry: examples', body: 'Reviewed.' })).toBe(false);
   });
 });

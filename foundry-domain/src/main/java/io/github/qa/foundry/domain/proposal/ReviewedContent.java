@@ -116,8 +116,8 @@ final class ReviewedContent {
       return material.keys();
    }
 
-   List<ReviewItemKey> leaving() {
-      return material.leaving();
+   List<ReviewItemKey> delivered() {
+      return material.delivered();
    }
 
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {

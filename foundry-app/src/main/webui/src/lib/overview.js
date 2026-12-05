@@ -24,10 +24,11 @@ export function deliveries(entries) {
 
 // Zone 8: each pull request a person opened, once, the most recent first, as
 // the journal keeps it (E1.5, E1.13): one entry per item it delivers, its
-// address as reason, and its number as the forge ends its address.
+// address as reason, and its number as the forge ends its address. Only an
+// https address is linked.
 export function pullRequests(entries) {
   const seen = new Set();
-  return entries.filter(entry => entry.decision === 'pull_request_opened' && entry.reason
+  return entries.filter(entry => entry.decision === 'pull_request_opened' && /^https:\/\//.test(entry.reason ?? '')
     && !seen.has(entry.reason) && seen.add(entry.reason))
     .map(entry => ({ address: entry.reason, number: entry.reason.match(/(\d+)\/?$/)?.[1] ?? '' }));
 }
