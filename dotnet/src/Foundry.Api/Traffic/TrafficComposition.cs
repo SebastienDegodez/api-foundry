@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.TeamContext;
 using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -12,21 +13,21 @@ namespace Foundry.Api.Traffic;
 /// the OTLP readers of protobuf and JSON, the bounded queue between reception and keeping
 /// (<c>foundry.traffic.queue-spans</c>) and the exchange log, both kept in the replica's memory, the system clock; the
 /// receiver started with the host, which keeps every export it queued and, every ten minutes, forgets the expired
-/// traffic. The teams' <c>.foundry/config.yaml</c> (Java's <c>FileSystemTeamFolder</c>) comes with the team context: until
-/// then every team space has the standard settings, the path Java takes for a team that sets none, with a warning at
-/// startup when a team-spaces directory is configured.
+/// traffic. Each team's traffic settings (body aliases, retention, reception switched off) are read from its
+/// <c>.foundry/config.yaml</c> under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else
+/// <c>team-spaces</c>, Java's default) by <see cref="FileSystemTeamFolder"/>, as Java's <c>TrafficWiring</c> does.
 /// </summary>
 internal static class TrafficComposition
 {
     private const string QueueSpans = "foundry.traffic.queue-spans";
+    private const string TeamSpacesDirectory = "foundry.team-spaces.directory";
 
     public static IServiceCollection AddFoundryTraffic(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokens>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
-        services.TryAddSingleton<ITeamTrafficSettings>(provider => new StandardTeamTrafficSettings(
-            FoundrySettings.Text(configuration, StandardTeamTrafficSettings.TeamSpacesDirectory),
-            provider.GetRequiredService<ILogger<StandardTeamTrafficSettings>>()));
+        services.TryAddSingleton<ITeamTrafficSettings>(_ => new FileSystemTeamFolder(
+            FoundrySettings.Text(configuration, TeamSpacesDirectory) ?? "team-spaces"));
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(
             FoundrySettings.Int(configuration, "foundry.traffic.receptions-per-team-space", 1000),
             FoundrySettings.Long(configuration, "foundry.traffic.characters-per-team-space", 8_388_608),

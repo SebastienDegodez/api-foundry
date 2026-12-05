@@ -56,6 +56,9 @@
           Link="Simulations/traffic/tokens.properties" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-app/src/test/resources/reference/pastry-session/pastry-session.otlp.json"
           Link="Simulations/reference/pastry-session.otlp.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The Java test team folders (%test.foundry.team-spaces.directory), read by FileSystemTeamFolder in the receiver tests. -->
+    <None Include="../../../foundry-app/src/test/resources/team-spaces/**/*"
+          Link="Simulations/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
