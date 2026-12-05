@@ -35,6 +35,20 @@ class ProposalRetentionTest {
             proposals.forgotten);
    }
 
+   @Test
+   void aTeamSpaceWhoseRetentionCannotBeReadDoesNotKeepTheOthersFromForgetting() {
+      Forgetting proposals = new Forgetting(List.of(CLAIMS, PAYMENTS));
+
+      new ForgetExpiredProposalsHandler((teamSpace, now) -> {
+         if (teamSpace.equals(CLAIMS)) {
+            throw new IllegalStateException("unreadable .foundry/config.yaml");
+         }
+         return now.minus(Duration.ofDays(7));
+      }, proposals, () -> NOW).handle(new ForgetExpiredProposals());
+
+      assertEquals(List.of(PAYMENTS + " " + NOW.minus(Duration.ofDays(7))), proposals.forgotten);
+   }
+
    /** The team spaces holding proposals, and what was forgotten in each. */
    private static final class Forgetting implements KeptProposals {
       private final List<TeamSpaceId> teamSpaces;

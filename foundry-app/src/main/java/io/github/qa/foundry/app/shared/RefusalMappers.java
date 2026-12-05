@@ -41,6 +41,7 @@ import io.github.qa.foundry.domain.design.TechniqueNotSupported;
 import io.github.qa.foundry.domain.proposal.ApprovalRefused;
 import io.github.qa.foundry.domain.proposal.ArchiveUnavailable;
 import io.github.qa.foundry.domain.proposal.ProposalAlreadyApproved;
+import io.github.qa.foundry.domain.proposal.ProposalChangedMeanwhile;
 import io.github.qa.foundry.domain.proposal.AutomaticAcceptanceNotFound;
 import io.github.qa.foundry.domain.proposal.ProposalNotFound;
 import io.github.qa.foundry.domain.proposal.ReviewItemNotFound;
@@ -202,6 +203,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> proposalAlreadyApproved(ProposalAlreadyApproved refusal, HttpHeaders headers) {
       return answer(409, Messages.refusal(headers, "ProposalAlreadyApproved"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> proposalChangedMeanwhile(ProposalChangedMeanwhile refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "ProposalChangedMeanwhile"));
    }
 
    @ServerExceptionMapper

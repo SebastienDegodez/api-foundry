@@ -1,13 +1,14 @@
 package io.github.qa.foundry.infrastructure.persistence.proposal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.proposal.CheckResult;
 import io.github.qa.foundry.domain.proposal.CoverageGap;
 import io.github.qa.foundry.domain.proposal.CoverageReport;
 import io.github.qa.foundry.domain.proposal.Decision;
+import io.github.qa.foundry.domain.proposal.DecisionReason;
 import io.github.qa.foundry.domain.proposal.DecisionStamp;
 import io.github.qa.foundry.domain.proposal.DeliveryCheck;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
@@ -18,6 +19,7 @@ import io.github.qa.foundry.domain.proposal.ItemNote;
 import io.github.qa.foundry.domain.proposal.ItemValues;
 import io.github.qa.foundry.domain.proposal.Notice;
 import io.github.qa.foundry.domain.proposal.Proposal;
+import io.github.qa.foundry.domain.proposal.ProposalChangedMeanwhile;
 import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.proposal.ProposalRecording;
@@ -122,13 +124,56 @@ class FileProposalStoreTest {
    }
 
    @Test
-   void aReplicaServesTheSameObjectWhileItsFileIsUnchanged() {
+   void aDecisionSavedOnAProposalChangedMeanwhileByAnotherReplicaIsRefused() {
+      FileProposalStore first = store(MONDAY);
+      FileProposalStore second = store(MONDAY);
+      first.save(submitted("proposal-1"));
+      Proposal onFirst = first.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow();
+      Proposal onSecond = second.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow();
+      onFirst.decide(READ_PAYMENT, BY_KARIM);
+      onFirst.decide(CREATE_PAYMENT, BY_KARIM);
+      onFirst.approve(KEEP_FILES, written -> new PullRequestText("generated", "body"), ALL_PASSED);
+      first.save(onFirst);
+
+      onSecond.decide(READ_PAYMENT, new Ruling(Verdict.rejected(new DecisionReason("late")), BY_KARIM.stamp()));
+
+      assertThrows(ProposalChangedMeanwhile.class, () -> second.save(onSecond));
+      assertTrue(first.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow().delivery().isPresent(),
+            "the approval stays");
+   }
+
+   @Test
+   void twoRequestsOfOneReplicaCannotLoseEachOthersDecision() {
       FileProposalStore store = store(MONDAY);
       store.save(submitted("proposal-1"));
-
       Proposal once = store.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow();
+      Proposal twice = store.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow();
+      once.decide(READ_PAYMENT, BY_KARIM);
+      store.save(once);
+      twice.decide(CREATE_PAYMENT, BY_KARIM);
 
-      assertSame(once, store.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow());
+      assertThrows(ProposalChangedMeanwhile.class, () -> store.save(twice));
+      assertEquals(1, store.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow().pendingCount());
+   }
+
+   @Test
+   void aProposalLoadedThenForgottenIsNotWrittenAgain() {
+      FileProposalStore store = store(MONDAY);
+      store.save(submitted("proposal-1"));
+      Proposal loaded = store.find(new ProposalId("proposal-1"), PAYMENTS).orElseThrow();
+      store.forgetSubmittedBefore(PAYMENTS, MONDAY.plusSeconds(1));
+      loaded.decide(READ_PAYMENT, BY_KARIM);
+
+      assertThrows(ProposalChangedMeanwhile.class, () -> store.save(loaded));
+      assertEquals(List.of(), store.allIn(PAYMENTS));
+   }
+
+   @Test
+   void aDirectoryThatNamesNoTeamSpaceIsSkipped() throws IOException {
+      store(MONDAY).save(submitted("proposal-1"));
+      Files.createDirectories(directory.resolve("Not a team space!").resolve("proposals"));
+
+      assertEquals(List.of(PAYMENTS), store(MONDAY).teamSpaces());
    }
 
    @Test

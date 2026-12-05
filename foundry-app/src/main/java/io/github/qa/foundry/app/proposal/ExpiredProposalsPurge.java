@@ -31,7 +31,7 @@ public class ExpiredProposalsPurge {
    private Optional<ScheduledExecutorService> timer = Optional.empty();
 
    public ExpiredProposalsPurge(ForgetExpiredProposalsHandler forgetExpiredProposals,
-         @ConfigProperty(name = "foundry.proposals.purge-interval", defaultValue = "PT10M") Duration interval) {
+         @ConfigProperty(name = "foundry.proposals.purge-interval") Duration interval) {
       this.forgetExpiredProposals = forgetExpiredProposals;
       this.interval = interval;
    }

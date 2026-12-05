@@ -7,7 +7,7 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Events | PRD |
 | --- | --- | --- | --- |
-| [Proposal review](proposal-review/README.md) | `SubmitProposal` (from Test design), `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue` (Query), `ApproveProposal`, `RetrieveProposal` (Query), `DownloadExamplesArchive` (Query), `ForgetExpiredProposals` | `ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved` | E1.5, E1.10, E1.13, E5.1, E5.4, E5.5 |
+| [Proposal review](proposal-review/README.md) | `SubmitProposal` (from Test design), `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue` (Query), `ApproveProposal`, `RetrieveProposal` (Query), `DownloadExamplesArchive` (Query), `ForgetExpiredProposals` | `ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved` | E1.5, E1.10, E1.13, E5.1, E5.4, E5.5, §11 Scalability, H3 |
 | [Decision journal](decision-journal/README.md) | `AcceptItem`, `RejectItem`, `CorrectItem` (journaled), `ListDecisions` (Query) | `ProposalItemDecided` | E1.13, §11 Audit |
 | [Pull request description](pull-request-description/README.md) | `PreparePullRequestDescription` (Query), `EditPullRequestDescription` | `PullRequestDescriptionEdited` | E1.10, E1.20, E1.21, §11 Langues |
 | [Delivery preview and checks](delivery-preview/README.md) | `PreviewDelivery` (Query), `CheckDelivery` (Query, open host service); `ApproveProposal` refused with `DeliveryBlocked` | none | E1.10 |
