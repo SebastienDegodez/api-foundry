@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Mutation testing of the .NET core with Stryker.NET (Microsoft Testing Platform runner, preview), run at the end of
+# each migration epic. Mutates Foundry.Domain AND Foundry.Application against Foundry.UnitTest and gives ONE combined
+# score, failing under 90 % (the threshold of the Java gate). It also reports the share of killed mutants that a
+# Gherkin scenario kills: behaviour is meant to be proven by the scenarios first.
+# Usage: scripts/migration/mutation-dotnet.sh [threshold]
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+threshold="${1:-90}"
+export PATH="$PATH:$HOME/.dotnet/tools"
+command -v dotnet-stryker >/dev/null || dotnet tool install --global dotnet-stryker
+cd "$root/dotnet/tests/Foundry.UnitTest"
+reports=()
+for project in Foundry.Domain.csproj Foundry.Application.csproj; do
+  out="StrykerOutput/${project%.csproj}"
+  rm -rf "$out"
+  dotnet-stryker --test-runner mtp --project "$project" --output "$out" --reporter cleartext --reporter json --reporter html
+  report="$(find "$out" -name mutation-report.json | head -1)"
+  [ -n "$report" ] && reports+=("$report")
+done
+python3 "$root/scripts/migration/mutation_summary.py" --threshold "$threshold" "${reports[@]}"
