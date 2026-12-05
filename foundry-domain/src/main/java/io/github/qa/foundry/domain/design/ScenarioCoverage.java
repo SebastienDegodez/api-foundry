@@ -1,8 +1,10 @@
 package io.github.qa.foundry.domain.design;
 
+import io.github.qa.foundry.domain.shared.OperationKey;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * What the links of a team's scenarios cover (E1.3): the linked scenarios, and
@@ -28,6 +30,23 @@ public record ScenarioCoverage(List<ScenarioLink> links, UnlinkedReferences unli
    /** The scenarios nothing links to an operation of the contract. */
    public List<ScenarioReference> uncoveredScenarios() {
       return unlinked.uncoveredScenarios();
+   }
+
+   /**
+    * Every scenario read, once each as the linker met it: the linked ones in link
+    * order, then the uncovered ones. Two scenarios of the same name are two.
+    */
+   public List<ScenarioReference> scenarios() {
+      return Stream.concat(links.stream().map(link -> link.scenario().reference()), uncoveredScenarios().stream())
+            .toList();
+   }
+
+   /**
+    * The operations of the contract the scenarios link to, once each in link
+    * order.
+    */
+   public List<OperationKey> linkedOperations() {
+      return links.stream().map(ScenarioLink::operation).distinct().toList();
    }
 
    /**

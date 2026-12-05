@@ -33,7 +33,7 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
 | Glowing orange | `#FF8A5C` | Links and primary actions on dark (7.6:1 on marine) |
 | White | `#FFFFFF` | Surfaces on light; ink of the mark on dark |
 
-Status colours (accepted, rejected, AI, REST) keep their meaning in both themes and are not brand colours.
+Status colours (accepted, rejected, AI) and protocol colours (REST, GraphQL, events, gRPC, A2A, Microcks v2's `--proto-*` inside Microcks) keep their meaning in both themes and are not brand colours.
 
 ### Tokens, standalone only
 

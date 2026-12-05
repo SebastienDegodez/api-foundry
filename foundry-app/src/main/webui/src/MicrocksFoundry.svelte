@@ -397,6 +397,10 @@
     --rejected: var(--foundry-rejected, #b42318);
     --ai: var(--foundry-ai, #9a6700);
     --rest: var(--foundry-rest, #4d7c0f);
+    --graphql: var(--foundry-graphql, #b5007a);
+    --event: var(--foundry-event, #a34b00);
+    --grpc: var(--foundry-grpc, #176e6e);
+    --a2a: var(--foundry-a2a, #3f4bc0);
     --banner: var(--foundry-banner, #dce9f8);
     --banner-line: var(--foundry-banner-line, #a9c7ea);
     --on-chip: var(--foundry-on-chip, #ffffff);
