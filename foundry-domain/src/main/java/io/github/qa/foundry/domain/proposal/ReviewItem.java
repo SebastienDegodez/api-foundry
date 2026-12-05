@@ -125,4 +125,15 @@ public final class ReviewItem {
    void describeTo(ProposalDescription description) {
       proposed.describeTo(description, decision);
    }
+
+   void recordTo(ProposalRecording recording) {
+      proposed.recordTo(recording, decision);
+   }
+
+   /** The item as a store kept it, with its decision. */
+   static ReviewItem recalled(ReviewItemKey key, ProposedChange change, Decision decision) {
+      ReviewItem item = new ReviewItem(new ProposedItem(key, change));
+      item.decision = decision;
+      return item;
+   }
 }

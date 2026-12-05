@@ -144,7 +144,7 @@ import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.draws.DigestDrawSource;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
-import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
+import io.github.qa.foundry.infrastructure.persistence.proposal.FileProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
@@ -313,10 +313,16 @@ public class FoundryApp {
       return new ZipArchiveWriter();
    }
 
+   /**
+    * The proposals of every team space, one file each beside the decision journal
+    * in the directory set by {@code foundry.decisions.directory}, which replicas
+    * share (EP-008-S06, PRD §11 Scalability); also the {@code KeptProposals} the
+    * retention purges.
+    */
    @Produces
    @Singleton
-   ProposalRepository proposalRepository() {
-      return new InMemoryProposalStore();
+   FileProposalStore proposalRepository(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileProposalStore(directory, Clock.systemUTC());
    }
 
    @Produces

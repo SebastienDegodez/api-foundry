@@ -86,4 +86,9 @@ final class ReviewMaterial {
       items.describeTo(description);
       reports.describeNoticesTo(description);
    }
+
+   void recordTo(ProposalRecording recording) {
+      items.recordTo(recording);
+      reports.recordTo(recording);
+   }
 }

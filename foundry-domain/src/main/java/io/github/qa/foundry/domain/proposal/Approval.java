@@ -95,4 +95,20 @@ final class Approval {
       }
       draft.edited().ifPresent(description::pullRequestText);
    }
+
+   void recordTo(ProposalRecording recording) {
+      recording.delivery(draft.proposed());
+      draft.edited().ifPresent(recording::edited);
+      Optional.ofNullable(snapshot).map(ApprovedSnapshot::content).ifPresent(recording::approved);
+   }
+
+   /**
+    * The approval as a store kept it: its draft, and its snapshot once approved.
+    */
+   static Approval recalled(DeliveryDraft draft, Optional<ApprovedSnapshot> snapshot) {
+      Approval approval = new Approval(draft.proposed());
+      approval.draft = draft;
+      approval.snapshot = snapshot.orElse(null);
+      return approval;
+   }
 }

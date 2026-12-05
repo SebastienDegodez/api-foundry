@@ -35,4 +35,8 @@ record ProposedItem(ReviewItemKey key, ProposedChange change) {
       description.item(key, change.provenance(), decision);
       description.change(key, change.severity());
    }
+
+   void recordTo(ProposalRecording recording, Decision decision) {
+      recording.item(key, change.provenance(), change.severity(), decision);
+   }
 }

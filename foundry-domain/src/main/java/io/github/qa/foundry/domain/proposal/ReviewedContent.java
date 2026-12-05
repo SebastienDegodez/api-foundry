@@ -152,4 +152,9 @@ final class ReviewedContent {
       approval.describeTo(description);
       material.describeTo(description);
    }
+
+   void recordTo(ProposalRecording recording) {
+      approval.recordTo(recording);
+      material.recordTo(recording);
+   }
 }

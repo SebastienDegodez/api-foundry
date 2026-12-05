@@ -245,4 +245,17 @@ public final class Proposal {
       description.identifiedBy(identity.id());
       reviewed.describeTo(description);
    }
+
+   /**
+    * Tells everything this proposal holds, for a store to rebuild it with a
+    * {@link ProposalRecall} (EP-008-S06).
+    */
+   public synchronized void recordTo(ProposalRecording recording) {
+      recording.identity(identity.id(), identity.teamSpaceId());
+      reviewed.recordTo(recording);
+   }
+
+   static Proposal recalled(ProposalIdentity identity, ReviewedContent reviewed) {
+      return new Proposal(identity, reviewed);
+   }
 }
