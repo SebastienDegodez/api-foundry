@@ -6,7 +6,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="${1:-$root/dotnet/artifacts/aot}"
-entry_points=(src/Foundry.Host/Foundry.Host.csproj src/Foundry.Cli/Foundry.Cli.csproj)
+entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj)
 
 cd "$root/dotnet"
 for project in "${entry_points[@]}"; do

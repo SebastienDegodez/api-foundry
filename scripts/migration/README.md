@@ -4,4 +4,4 @@ Small reusable tools for the Java/Svelte to .NET/React migration. Each one has a
 
 | Script | What it does |
 | --- | --- |
-| `aot-check.sh` | Publishes `Foundry.Host` and `Foundry.Cli` with Native AOT; fails on any trimming or AOT warning. |
+| `aot-check.sh` | Publishes `Foundry.Api` and `Foundry.Cli` with Native AOT; fails on any trimming or AOT warning. |

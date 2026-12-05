@@ -1,4 +1,4 @@
-using Foundry.Host;
+using Foundry.Api;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 // Same port as the Java host, which the Helm chart probes; ASPNETCORE_URLS or --urls still win.

@@ -9,7 +9,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Foundry.Host/Foundry.Host.csproj" />
+    <ProjectReference Include="../../src/Foundry.Api/Foundry.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

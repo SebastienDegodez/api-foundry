@@ -3,10 +3,9 @@
     <PublishAot>true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
     <ProjectReference Include="../Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Foundry.Host.Tests" />
+    <InternalsVisibleTo Include="Foundry.Api.Tests" />
   </ItemGroup>
 </Project>

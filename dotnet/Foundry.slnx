@@ -3,11 +3,11 @@
     <Project Path="src/Foundry.Application/Foundry.Application.csproj" />
     <Project Path="src/Foundry.Cli/Foundry.Cli.csproj" />
     <Project Path="src/Foundry.Domain/Foundry.Domain.csproj" />
-    <Project Path="src/Foundry.Host/Foundry.Host.csproj" />
+    <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
     <Project Path="src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Foundry.Cli.Tests/Foundry.Cli.Tests.csproj" />
-    <Project Path="tests/Foundry.Host.Tests/Foundry.Host.Tests.csproj" />
+    <Project Path="tests/Foundry.Api.Tests/Foundry.Api.Tests.csproj" />
   </Folder>
 </Solution>

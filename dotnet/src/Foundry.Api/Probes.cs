@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace Foundry.Host;
+namespace Foundry.Api;
 
 /// <summary>
 /// Liveness and readiness probes, on the same paths and with the same answer shape as the Java host,
