@@ -17,6 +17,7 @@
   import { foundry, proposalPath } from './lib/foundry.js';
   import { labelOf } from './lib/labels.js';
   import { tally } from './lib/review.js';
+  import { offeredRegeneration } from './lib/aiRegeneration.js';
   import { bearerToken } from './lib/session.js';
   import { saveWithSession } from './lib/download.js';
   import { adoptTheme } from './lib/theme.js';
@@ -163,10 +164,24 @@
     return attempt(async () => show(await api.ask(proposalPath(proposal.proposalId))));
   }
 
-  function generated(created) {
+  // How to send again the generation that created the proposal shown, asking
+  // the AI again (E1.7); a proposal shown otherwise offers none.
+  let regeneration = $state(null);
+
+  function generated(created, regenerates = null) {
     return attempt(async () => {
+      regeneration = regenerates;
       await show(created);
       screen = 'review';
+    });
+  }
+
+  function regenerateAi() {
+    const known = regeneration;
+    return attempt(async () => {
+      const created = await known.regenerate();
+      regeneration = { ...known, proposalId: created.proposalId };
+      await show(created);
     });
   }
 
@@ -341,6 +356,7 @@
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
         onDecide={decide} onValidate={validate} {merge} {withdrawal} onCancelAcceptance={cancelAcceptance}
         onOpenWithdrawal={openWithdrawal} onApprove={approve} {targets} {targetsRefused}
+        onRegenerateAi={offeredRegeneration(regeneration, proposal) ? regenerateAi : null}
         onPreview={() => (screen = 'preview')} />
     {/if}
     {#if proposal && screen === 'preview'}
