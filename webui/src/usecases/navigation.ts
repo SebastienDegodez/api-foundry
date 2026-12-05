@@ -117,7 +117,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front has ported so far; the others come with their own issues. The Svelte front lists all.
-export const AVAILABLE_SCREENS = [HOME, 'generate', 'review', 'sources', 'context', 'settings'];
+export const AVAILABLE_SCREENS = [HOME, 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is ported; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).

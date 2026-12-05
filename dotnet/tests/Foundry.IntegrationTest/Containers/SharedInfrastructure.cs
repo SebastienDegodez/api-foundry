@@ -12,7 +12,7 @@ namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
 /// The containers every integration test of the run shares, started once and removed at the end of the run
-/// (the assembly fixture of xUnit v3): one Microcks, one Keycloak. Same images as the Java tests.
+/// (the assembly fixture of xUnit v3): one Microcks, one Keycloak, and on first use the Microcks that Keycloak protects. Same images as the Java tests.
 /// Deliberately shared by the whole run, unlike clean-architecture-testing's one container per test class: about
 /// twenty containers crashed the cloud machine (see dotnet/README.md).
 /// </summary>
@@ -40,6 +40,10 @@ public sealed class SharedInfrastructure : IAsyncLifetime
         .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
         .Build();
 
+    private readonly SemaphoreSlim protectedStart = new(1, 1);
+
+    private MicrocksContainer? protectedMicrocks;
+
     private KeycloakContainer? keycloak;
 
     private INetwork? network;
@@ -47,6 +51,37 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     public MicrocksContainer Microcks => microcks;
 
     public KeycloakContainer Keycloak => keycloak ?? throw new InvalidOperationException("Keycloak is not started");
+
+    /// <summary>
+    /// The Microcks protected by realm <c>microcks</c> of Keycloak (Keycloak enabled, same JVM image), started once per run on
+    /// first use, as Java's <c>SharedKeycloak.protectedMicrocks()</c> does: it refuses any read without a bearer token.
+    /// </summary>
+    public async Task<MicrocksContainer> ProtectedMicrocksAsync(CancellationToken cancellation = default)
+    {
+        await protectedStart.WaitAsync(cancellation);
+        try
+        {
+            if (protectedMicrocks is null)
+            {
+                var url = $"http://{KeycloakAlias}:{KeycloakPort}";
+                var started = new MicrocksBuilder(MicrocksImage)
+                    .WithNetwork(network ?? throw new InvalidOperationException("The network is not created"))
+                    .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
+                    .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
+                    .WithEnvironment("KEYCLOAK_ENABLED", "true")
+                    .WithEnvironment("KEYCLOAK_URL", url)
+                    .WithEnvironment("KEYCLOAK_PUBLIC_URL", url)
+                    .Build();
+                await started.StartAsync(cancellation);
+                protectedMicrocks = started;
+            }
+            return protectedMicrocks;
+        }
+        finally
+        {
+            protectedStart.Release();
+        }
+    }
 
     /// <summary>The path of a simulation artefact the Java tests import (linked from foundry-app/src/test/resources).</summary>
     public static string Simulation(string relativePath) => Path.Combine(Simulations, relativePath);
@@ -81,6 +116,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     {
         List<Exception> failures = [];
         await Dispose(microcks.DisposeAsync, failures);
+        await Dispose(protectedMicrocks is null ? static () => ValueTask.CompletedTask : protectedMicrocks.DisposeAsync, failures);
         await Dispose(keycloak is null ? static () => ValueTask.CompletedTask : keycloak.DisposeAsync, failures);
         await Dispose(network is null ? static () => ValueTask.CompletedTask : network.DisposeAsync, failures);
         if (failures.Count > 0)

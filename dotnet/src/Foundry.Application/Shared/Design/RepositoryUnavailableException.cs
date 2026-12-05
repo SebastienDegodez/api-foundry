@@ -9,16 +9,10 @@ public sealed class RepositoryUnavailableException : Exception
     public const string Reason = "RepositoryUnavailable";
 
     public RepositoryUnavailableException(Forge forge)
-        : base(Reason)
-    {
-        Forge = forge;
-    }
+        : base(Reason) => Forge = forge;
 
     public RepositoryUnavailableException(Forge forge, Exception cause)
-        : base(Reason, cause)
-    {
-        Forge = forge;
-    }
+        : base(Reason, cause) => Forge = forge;
 
     public Forge Forge { get; }
 }

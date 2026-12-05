@@ -97,6 +97,22 @@ class GenerateFromSmallSources(unittest.TestCase):
         self.assertIn('[StepDefinition(@"another thing")]', self.code)
 
 
+class StackedAnnotations(unittest.TestCase):
+    def test_a_method_with_two_step_annotations_is_one_binding_with_two_attributes(self):
+        source = '''
+            public class StackedSteps {
+               @Given("{word} a audité")
+               @When("{word} audite")
+               public void audit(String team) { }
+            }
+        '''
+        name, steps = steps2reqnroll.parse_steps(source)
+        code = steps2reqnroll.render(name, steps, "Demo")
+
+        self.assertEqual(2, len(steps))
+        self.assertEqual(1, code.count("public void Audit("))
+        self.assertIn('[Given(@"^(\\S+) a audité$")]\n    [When(@"^(\\S+) audite$")]\n    public void Audit(string team)', code)
+
 class CucumberExpressions(unittest.TestCase):
     def test_parameters_and_escapes_become_an_anchored_regular_expression(self):
         self.assertEqual(r"^Inès ouvre « (.*)»$", steps2reqnroll.reqnroll_expression("Inès ouvre « {}»"))

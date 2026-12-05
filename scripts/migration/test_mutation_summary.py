@@ -31,12 +31,19 @@ class MutationSummaryTest(unittest.TestCase):
     def test_fails_under_the_threshold_and_on_an_empty_run(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "r.json"
-            path.write_text(json.dumps(report([{"status": "Survived"}], [])))
+            unit = [("1", "UseCaseTest.Works")]
+            path.write_text(json.dumps(report([{"status": "Survived"}], unit)))
             self.assertEqual(1, mutation_summary.main(["--threshold", "90", str(path)]))
-            path.write_text(json.dumps(report([{"status": "Ignored"}], [])))
+            path.write_text(json.dumps(report([{"status": "Ignored"}], unit)))
             self.assertEqual(1, mutation_summary.main([str(path)]))
-            path.write_text(json.dumps(report([{"status": "Killed", "killedBy": []}], [])))
+            path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"]}], unit)))
             self.assertEqual(0, mutation_summary.main([str(path)]))
+
+    def test_refuses_a_run_where_stryker_mapped_no_test(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "r.json"
+            path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"]}], [])))
+            self.assertEqual(1, mutation_summary.main([str(path)]))
 
 
 if __name__ == "__main__":

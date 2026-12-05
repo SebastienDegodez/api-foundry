@@ -1,7 +1,7 @@
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>How a team space receives what Foundry generates: pull requests, or a ZIP archive (E1.1).</summary>
-public sealed class DeliveryChannel
+public sealed record DeliveryChannel
 {
     private DeliveryChannel(string identifier, bool gitHubApp)
     {
@@ -9,9 +9,9 @@ public sealed class DeliveryChannel
         RequiresGitHubApp = gitHubApp;
     }
 
-    public static DeliveryChannel PullRequests { get; } = new("pull-requests", true);
+    public static DeliveryChannel PullRequests => new("pull-requests", true);
 
-    public static DeliveryChannel Zip { get; } = new("zip", false);
+    public static DeliveryChannel Zip => new("zip", false);
 
     public string Identifier { get; }
 

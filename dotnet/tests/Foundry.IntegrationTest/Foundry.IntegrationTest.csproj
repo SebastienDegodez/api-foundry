@@ -38,6 +38,8 @@
           Link="Simulations/github/api.github.com.2022-11-28.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-app/src/test/resources/github/github-examples.yaml"
           Link="Simulations/github/github-examples.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/reference/shop-api-1.0-ownership/shop-api-1.0.yaml"
+          Link="Simulations/reference/shop-api-1.0.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-app/src/test/resources/reference/order-api-1.3/order-api-1.3.yaml"
           Link="Simulations/reference/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

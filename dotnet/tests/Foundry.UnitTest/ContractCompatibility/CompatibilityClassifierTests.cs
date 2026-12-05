@@ -248,7 +248,7 @@ public sealed class CompatibilityClassifierTests
         var report = CompatibilityClassifier.Classify(
             Contract(), Contract(Fact(place, FacetKind.Property), new ShapeFact(place, new Facet(FacetKind.Alternative, "Paypal"))));
 
-        Assert.Single(report.Changes.Values);
+        Assert.Equal(FacetKind.Property, Assert.Single(report.Changes.Values).Change.Fact.Facet.Kind);
         Assert.Equal(Compatibility.Compatible, report.Compatibility);
     }
 
