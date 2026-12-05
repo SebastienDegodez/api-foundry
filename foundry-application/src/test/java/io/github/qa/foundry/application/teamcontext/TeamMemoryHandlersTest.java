@@ -17,7 +17,10 @@ import io.github.qa.foundry.application.teamcontext.query.TeamMemoryOverview;
 import io.github.qa.foundry.application.teamcontext.query.TeamMemoryOverview.PromotedFile;
 import io.github.qa.foundry.application.teamcontext.query.TeamMemoryOverview.ProposedValue;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.application.teamcontext.port.MemoryJournal;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
+import io.github.qa.foundry.application.teamcontext.port.TeamMemoryFull;
+import io.github.qa.foundry.domain.teamcontext.TeamMemory;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotReadable;
 import io.github.qa.foundry.domain.teamcontext.LearnedValue;
@@ -129,6 +132,31 @@ class TeamMemoryHandlersTest {
       assertEquals("customer.id", below.field());
       assertEquals("CUS-00000", below.value());
       assertEquals(5, journal.memory(PAYMENTS).entries().size());
+   }
+
+   // A memory whose discards reached their bound refuses the discard, naming the
+   // team space, and the value stays proposed
+   @Test
+   void aDiscardAMemoryCanNoLongerKeepIsRefusedNamingTheTeamSpace() {
+      correct(PAYMENTS, "\"CUS-00000\"", 3);
+      MemoryJournal full = new MemoryJournal() {
+         @Override
+         public void record(TeamSpaceId teamSpaceId, MemoryEntry entry, String author) {
+            throw new TeamMemoryFull(teamSpaceId);
+         }
+
+         @Override
+         public TeamMemory memory(TeamSpaceId teamSpaceId) {
+            return journal.memory(teamSpaceId);
+         }
+      };
+
+      TeamMemoryFull refused = assertThrows(TeamMemoryFull.class, () -> new DiscardLearnedValueHandler(full, folder)
+            .handle(new DiscardLearnedValue(PAYMENTS, "customer.id", "CUS-00000", "karim")));
+
+      assertEquals(PAYMENTS, refused.teamSpaceId());
+      assertEquals(List.of("CUS-00000"),
+            retrieve.handle(new RetrieveTeamMemory(PAYMENTS)).proposed().stream().map(ProposedValue::value).toList());
    }
 
    @Test
