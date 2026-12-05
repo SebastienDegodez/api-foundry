@@ -142,8 +142,7 @@
             {#each opened as pullRequest (pullRequest.address)}
               <li><span><span class="muted">{forgeName(pullRequest.forge)}</span>
                 <a class="mono" href={pullRequest.address} target="_blank" rel="noopener">#{pullRequest.number}</a>
-                <span class="muted">{label(`ui.overview.deliveries.kind.${pullRequest.kind}`)}{#if pullRequest.file}
-                  <code>{pullRequest.file}</code>{/if}</span></span>
+                <span class="muted">{label(`ui.overview.deliveries.kind.${pullRequest.kind}`)}{#if pullRequest.file}{' '}<code>{pullRequest.file}</code>{/if}</span></span>
                 <span class="done">{pullRequest.merged ? `✓ ${label('ui.overview.deliveries.merged')}`
                   : label('ui.overview.deliveries.opened')}</span></li>
             {/each}
