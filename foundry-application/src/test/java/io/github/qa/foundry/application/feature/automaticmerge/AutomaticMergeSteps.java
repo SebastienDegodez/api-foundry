@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.automaticmerge;
 
+import io.github.qa.foundry.application.proposal.command.PullRequestTrace;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -271,8 +272,10 @@ public class AutomaticMergeSteps {
       if (proposals.find(PROPOSAL, team).isEmpty()) {
          submit();
       }
-      new OpenPullRequestHandler(proposals, proposals::save, gate, forge, access, owners, mergeAutomatically::schedule)
-            .handle(new OpenPullRequest(PROPOSAL, team, RepositoryBranch.of(Forge.GITHUB, repository, "main")));
+      new OpenPullRequestHandler(proposals, proposals::save, gate, forge, access, owners, mergeAutomatically::schedule,
+            new PullRequestTrace(journal, clock))
+            .handle(new OpenPullRequest(PROPOSAL, team, RepositoryBranch.of(Forge.GITHUB, repository, "main"),
+                  new Reviewer("Karim")));
    }
 
    @Then("^Karim ne peut pas ouvrir la PR sur « ([^»]+) », qu'aucun administrateur n'a liée à son équipe$")

@@ -247,8 +247,8 @@ public class GitHubRepositoriesSteps {
    @When("^Karim (?:ouvre|tente d'ouvrir) la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")
    public void karimOpensThePullRequest(String base, String repository) {
       try {
-         opened = openPullRequest
-               .handle(new OpenPullRequest(PROPOSAL, PAYMENTS, RepositoryBranch.of(Forge.GITHUB, repository, base)));
+         opened = openPullRequest.handle(new OpenPullRequest(PROPOSAL, PAYMENTS,
+               RepositoryBranch.of(Forge.GITHUB, repository, base), new Reviewer("Karim")));
       } catch (DeliveryBlocked | ForgePermissionMissing | ForgeRepositoryNotFound
             | RepositoryOwnedByAnotherTeam refused) {
          refusal = refused;

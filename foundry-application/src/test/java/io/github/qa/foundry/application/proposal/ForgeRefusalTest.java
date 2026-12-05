@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
@@ -67,7 +68,7 @@ class ForgeRefusalTest {
             new IdentifyRepositoryOwnerHandler(RepositoryOwners::none));
 
       PullRequestRefused refusal = assertThrows(PullRequestRefused.class,
-            () -> open.handle(new OpenPullRequest(PROPOSAL, PAYMENTS, main)));
+            () -> open.handle(new OpenPullRequest(PROPOSAL, PAYMENTS, main, new Reviewer("Karim"))));
 
       assertEquals(Forge.AZURE_DEVOPS, refusal.forge());
       assertEquals("foundry/order-api-1.3-7f3a9c2e", refusal.branch().value());
