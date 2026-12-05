@@ -6,17 +6,20 @@ describe('the first launch', () => {
     expect(contractsQuery('', '**/openapi.yaml')).toBeNull();
     expect(contractsQuery('payments/order-api', '  ')).toBeNull();
     expect(contractsQuery(' payments/order-api ', '**/openapi.{yaml,json}')).toBe(
-      '/api/team-space/setup/contracts?repository=payments%2Forder-api&files=**%2Fopenapi.%7Byaml%2Cjson%7D');
+      '/api/team-space/setup/contracts?forge=github&repository=payments%2Forder-api&files=**%2Fopenapi.%7Byaml%2Cjson%7D');
+    expect(contractsQuery('contoso/Payments/order-api', '**/openapi.yaml', 'azure-devops')).toBe(
+      '/api/team-space/setup/contracts?forge=azure-devops&repository=contoso%2FPayments%2Forder-api&files=**%2Fopenapi.yaml');
   });
 
   it('sends Microcks only when it was connected', () => {
     const chosen = { repository: 'payments/order-api ', contractFiles: ' **/openapi.yaml', delivery: 'zip',
       microcksUrl: ' https://microcks.preprod.local', serviceAccount: 'foundry-reader ' };
-    expect(setupChoices({ ...chosen, microcks: 'connected' })).toEqual({ repository: 'payments/order-api',
+    expect(setupChoices({ ...chosen, microcks: 'connected' })).toEqual({ forge: 'github', repository: 'payments/order-api',
       contractFiles: '**/openapi.yaml', delivery: 'zip',
       microcks: { url: 'https://microcks.preprod.local', serviceAccount: 'foundry-reader' } });
     expect(setupChoices({ ...chosen, microcks: 'skipped' }).microcks).toBeNull();
     expect(setupChoices({ ...chosen, microcks: 'undecided' }).microcks).toBeNull();
+    expect(setupChoices({ ...chosen, forge: 'azure-devops' }).forge).toBe('azure-devops');
   });
 
   it('points the Collector at the OTLP/HTTP port of the host', () => {

@@ -48,7 +48,7 @@
       </p>
       <p id="connection-repository">
         {#if links.repository}
-          <span class="ok" aria-hidden="true">✓</span> {label('ui.connections.repository', links.repository)}
+          <span class="ok" aria-hidden="true">✓</span> {label('ui.connections.repository', label(`ui.setup.forge.${links.forge}`), links.repository)}
         {:else}
           {label('ui.connections.repository.none')}
         {/if}

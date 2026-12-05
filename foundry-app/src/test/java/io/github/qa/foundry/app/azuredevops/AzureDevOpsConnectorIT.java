@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
+import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.application.proposal.port.ForgeMergeOutcome;
 import io.github.qa.foundry.application.proposal.port.ForgeMergeResult;
@@ -122,6 +123,32 @@ class AzureDevOpsConnectorIT {
                   .getClass());
 
       assertEquals(before, AzureDevOpsSimulation.settledCalls(), "Azure DevOps is not asked");
+   }
+
+   // The files of a declared repository, as GitHub's tree gives them (E5.6)
+   @Test
+   void listsTheFilesOfTheBranchWithoutItsFolders() {
+      RepositoryFiles files = access(AzureDevOpsSimulation.READ_TOKEN, "pat").files().filesOn(MAIN).orElseThrow();
+
+      assertEquals(List.of(".foundry/config.yaml", "openapi.yaml", "claims/openapi.json", "README.md"), files.paths());
+      assertFalse(files.truncated());
+   }
+
+   @Test
+   void listsNoFileOfABranchThatDoesNotExistNorOfAnotherForge() {
+      AzureDevOpsAccess access = access(AzureDevOpsSimulation.WRITE_TOKEN, "pat");
+
+      assertTrue(access.files().filesOn(RepositoryBranch.of(Forge.AZURE_DEVOPS, ORDER_API, "gone")).isEmpty());
+      long before = AzureDevOpsSimulation.settledCalls();
+      assertTrue(access.files().filesOn(RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main")).isEmpty());
+      assertEquals(before, AzureDevOpsSimulation.settledCalls(), "Azure DevOps is not asked");
+   }
+
+   @Test
+   void aListingTheSimulationDoesNotExpectIsUnavailable() {
+      assertThrows(RepositoryUnavailable.class, () -> access(AzureDevOpsSimulation.WRITE_TOKEN, "pat").files()
+            .filesOn(RepositoryBranch.of(Forge.AZURE_DEVOPS, ORDER_API, "develop")));
+      assertThrows(RepositoryUnavailable.class, () -> AzureDevOpsAccess.none().files().filesOn(MAIN));
    }
 
    @Test

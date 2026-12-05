@@ -81,6 +81,7 @@ class SetUpTeamSpaceTest {
       assertEquals("https://microcks.preprod.local", overview.microcksUrl());
       assertFalse(overview.withoutMicrocks());
       assertTrue(overview.gitHubAppRequired());
+      assertEquals("github", overview.forge());
       assertEquals("none", overview.ai());
    }
 

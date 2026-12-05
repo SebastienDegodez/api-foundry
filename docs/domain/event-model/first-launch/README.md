@@ -1,6 +1,6 @@
 # First launch
 
-Stand-alone, a team space starts with a first launch (E5.6): its member names the repository and the files that hold its contracts, chooses how examples leave Foundry (pull requests on GitHub or a ZIP), connects Microcks or skips it, and leaves the AI on « none ». Foundry records these choices in the team space's own `.foundry/` folder; until then, nothing else is asked of the space. The person reaches it signed in with OIDC (PRD H12), and the team space is the one of their `groups` claim ([context-map.md](../../../architecture/context-map.md#team-spaces-and-identity)).
+Stand-alone, a team space starts with a first launch (E5.6): its member names the forge (GitHub or Azure DevOps), the repository and the files that hold its contracts, chooses how examples leave Foundry (pull requests on that forge or a ZIP), connects Microcks or skips it, and leaves the AI on « none ». Foundry records these choices in the team space's own `.foundry/` folder; until then, nothing else is asked of the space. The person reaches it signed in with OIDC (PRD H12), and the team space is the one of their `groups` claim ([context-map.md](../../../architecture/context-map.md#team-spaces-and-identity)).
 
 Contexts: [Team context](../teamcontext.md), [Test design](../design.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md), [design.md](../../../architecture/design.md). PRD: E5.6 (FR-506), §11 Isolation (NFR-001), §10, §14 (H12, flow → contract mapping).
 
@@ -26,9 +26,9 @@ Context: Team context. Trigger: a member opening the web page stand-alone; the p
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveTeamSetup` | `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `SetupOverview` | `TeamSpace: text`, `FirstLaunch: yes/no`, `Repository: text?`, `ContractFiles: text?`, `Delivery: one of pull-requests \| zip ?`, `MicrocksUrl: text?`, `WithoutMicrocks: yes/no`, `GitHubAppRequired: yes/no`, `Ai: one of none` |
+| Outcome | Read Model | `SetupOverview` | `TeamSpace: text`, `FirstLaunch: yes/no`, `Forge: one of github \| azure-devops ?`, `Repository: text?`, `ContractFiles: text?`, `Delivery: one of pull-requests \| zip ?`, `MicrocksUrl: text?`, `WithoutMicrocks: yes/no`, `GitHubAppRequired: yes/no`, `Ai: one of none` |
 
-`FirstLaunch` is yes only for a team space whose `.foundry/` folder holds no `config.yaml` yet. A team space configured by hand in its repository (a `config.yaml` without the choices of a first launch) is not at its first launch and is never asked them. `WithoutMicrocks` is yes when the first launch skipped Microcks; the page then shows the banner « Working without Microcks ». `GitHubAppRequired` is yes only for the delivery `pull-requests`.
+`FirstLaunch` is yes only for a team space whose `.foundry/` folder holds no `config.yaml` yet. A team space configured by hand in its repository (a `config.yaml` without the choices of a first launch) is not at its first launch and is never asked them. `WithoutMicrocks` is yes when the first launch skipped Microcks; the page then shows the banner « Working without Microcks ». `GitHubAppRequired` is yes only for the delivery `pull-requests` to a GitHub repository: on Azure DevOps, Foundry opens pull requests with the token an administrator configured (E1.5).
 
 Observed: `SetupOverview.FirstLaunch`, `SetupOverview.WithoutMicrocks`, `SetupOverview.GitHubAppRequired`, `SetupOverview.Ai`.
 
@@ -41,7 +41,7 @@ Context: Test design. Trigger: the member filling the step « Contracts » of th
 | Trigger | Query | `FindRepositoryContracts` | `TeamSpaceId: TeamSpaceId`, `Branch: RepositoryBranch`, `ContractFiles: ContractFilePattern` |
 | Outcome | Read Model | `FoundContracts` | `Count: count`, `Paths: list of text`, `Truncated: yes/no` |
 
-The files are those of the branch (`main`) whose path the pattern matches; `**/` also matches the root folder. The repository is read only when an administrator bound it to the team space (the instance setting `foundry.github.team-bindings`, an owner `payments/*` or a repository `payments/order-api`, §11 Isolation). Deny by default: the first launch itself unlocks nothing. A repository outside the binding is refused with `RepositoryNotReached` (404) exactly like one the forge does not know, with no path listed, so the answer never tells whether another team's repository exists. `Truncated` is yes when GitHub listed only part of the tree, or when Foundry stopped at its bound of entries read: the count may then be short.
+The files are those of the branch (`main`) whose path the pattern matches; `**/` also matches the root folder. They are listed on GitHub (its tree) or on Azure DevOps (its items, folders left out), the forge being GitHub unless the member chose Azure DevOps. The repository is read only when an administrator bound it to the team space (the instance setting `foundry.github.team-bindings`, an owner `payments/*` or a repository `payments/order-api`; `foundry.azure-devops.team-bindings` on Azure DevOps, §11 Isolation). Deny by default: the first launch itself unlocks nothing. A repository outside the binding is refused with `RepositoryNotReached` (404) exactly like one the forge does not know, with no path listed, so the answer never tells whether another team's repository exists. `Truncated` is yes when GitHub listed only part of the tree, or when Foundry stopped at its bound of entries read (on Azure DevOps, only that bound): the count may then be short.
 
 Refusals: `RepositoryNotReached` (404); `ContractFilePatternInvalid` (400), also for a pattern longer than 200 characters, with more than 8 wildcards, or standing for more than 16 globs once its groups `{a,b}` are expanded. A path longer than 1,024 characters is never counted.
 
@@ -79,3 +79,4 @@ Observed: `SetupOverview.FirstLaunch` (no), `SetupOverview.WithoutMicrocks`, `Se
 | Read the first launch | #64 AC-01, AC-02, AC-03 |
 | Find the contracts of a repository | #64 AC-01 (example 1, « 3 contracts found ») |
 | Set up the team space | #64 AC-01, AC-02, AC-03 |
+| Find the contracts of a repository, Set up the team space (Azure DevOps) | E5.6, E1.1, E1.5; decision of 2026-12-03 « Azure DevOps treated like GitHub » (no issue): a declared Azure DevOps repository is counted, audited and listed like a GitHub one |

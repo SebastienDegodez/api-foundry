@@ -74,6 +74,7 @@ export function connections({ setup, microcks, traffic }) {
   return {
     microcks: microcksState(setup, microcks),
     repository: setup?.repository ?? null,
+    forge: setup?.forge ?? 'github',
     traffic: trafficState(traffic)
   };
 }

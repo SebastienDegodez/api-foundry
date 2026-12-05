@@ -12,7 +12,7 @@ paths:
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/items:
     get:
       operationId: getItem
-      summary: Items - Get, with its content
+      summary: Items - Get, with its content; Items - List, every file of a branch, with scopePath and recursionLevel
       parameters:
       - name: organization
         in: path
@@ -31,12 +31,19 @@ paths:
           type: string
       - name: path
         in: query
-        required: true
+        schema:
+          type: string
+      - name: scopePath
+        in: query
+        schema:
+          type: string
+      - name: recursionLevel
+        in: query
         schema:
           type: string
       responses:
         '200':
-          description: The file, its content as text
+          description: The file, its content as text; or the items of the branch
           content:
             application/json:
               schema:

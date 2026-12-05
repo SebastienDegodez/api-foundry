@@ -3,23 +3,26 @@
 // only shape the request and the text.
 
 export const CONTRACT_FILES = '**/openapi.{yaml,json}';
+export const FORGES = ['github', 'azure-devops'];
 export const CAPABILITIES = ['sources', 'mapping', 'delivery', 'divergences', 'mocks', 'workflows'];
 
-// The query that counts the contract files of a repository, or null while one
-// of the two fields is empty.
-export function contractsQuery(repository, files) {
+// The query that counts the contract files of a repository on its forge
+// (GitHub unless told otherwise), or null while one of the two fields is empty.
+export function contractsQuery(repository, files, forge = 'github') {
   const named = repository.trim();
   const pattern = files.trim();
   if (!named || !pattern) {
     return null;
   }
-  return `/api/team-space/setup/contracts?repository=${encodeURIComponent(named)}&files=${encodeURIComponent(pattern)}`;
+  return `/api/team-space/setup/contracts?forge=${encodeURIComponent(forge)}&repository=${encodeURIComponent(named)}&files=${encodeURIComponent(pattern)}`;
 }
 
 // The choices « Finish setup » records: Microcks only when it was connected,
 // skipped otherwise (not decided counts as skipped).
-export function setupChoices({ repository, contractFiles, delivery, microcks, microcksUrl, serviceAccount }) {
+export function setupChoices({ forge = 'github', repository, contractFiles, delivery, microcks, microcksUrl,
+  serviceAccount }) {
   return {
+    forge,
     repository: repository.trim(),
     contractFiles: contractFiles.trim(),
     delivery,
