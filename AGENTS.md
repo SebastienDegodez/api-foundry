@@ -18,6 +18,8 @@ foundry-app/             ← Quarkus composition root + ArchitectureTest
   src/main/docker/       ← container images (native, JVM)
   src/main/helm/foundry/ ← Helm chart of Foundry
 foundry-cli/             ← CLI composition root: foundry generate, for pipelines
+webui/                   ← React web component and standalone shell (migration from Svelte)
+scripts/migration/       ← reusable migration scripts (svelte2react, i18n-sync…)
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
 docs/domain/event-model/ ← one folder per feature, plus one index per bounded context
