@@ -3,14 +3,15 @@
     <Project Path="spikes/AotDependencies/AotDependencies.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
+    <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
     <Project Path="src/Foundry.Application/Foundry.Application.csproj" />
     <Project Path="src/Foundry.Cli/Foundry.Cli.csproj" />
     <Project Path="src/Foundry.Domain/Foundry.Domain.csproj" />
-    <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
     <Project Path="src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Foundry.Cli.Tests/Foundry.Cli.Tests.csproj" />
-    <Project Path="tests/Foundry.Api.Tests/Foundry.Api.Tests.csproj" />
+    <Project Path="tests/Foundry.IntegrationTest/Foundry.IntegrationTest.csproj" />
+    <Project Path="tests/Foundry.UnitTest/Foundry.UnitTest.csproj" />
   </Folder>
 </Solution>

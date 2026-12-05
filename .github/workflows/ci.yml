@@ -44,6 +44,8 @@ jobs:
         run: dotnet build dotnet/Foundry.slnx --configuration Release
       - name: Test
         run: dotnet test --solution dotnet/Foundry.slnx --configuration Release --no-build
+      - name: Test the migration scripts
+        run: python3 -m unittest discover -s scripts/migration
       - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency spike
         run: bash scripts/migration/aot-check.sh
 

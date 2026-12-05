@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Foundry.Api.Tests;
+namespace Foundry.IntegrationTest.Api;
 
 public sealed class ProbesTest(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {

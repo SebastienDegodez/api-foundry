@@ -1,4 +1,4 @@
-namespace Foundry.Cli.Tests;
+namespace Foundry.IntegrationTest.Cli;
 
 public sealed class VersionTest
 {
@@ -10,7 +10,7 @@ public sealed class VersionTest
         Console.SetOut(output);
         try
         {
-            var code = Program.Main(["--version"]);
+            var code = global::Foundry.Cli.Program.Main(["--version"]);
 
             Assert.Equal(0, code);
             Assert.False(string.IsNullOrWhiteSpace(output.ToString()));
@@ -29,7 +29,7 @@ public sealed class VersionTest
         Console.SetError(error);
         try
         {
-            var code = Program.Main(["unknown"]);
+            var code = global::Foundry.Cli.Program.Main(["unknown"]);
 
             Assert.Equal(2, code);
             Assert.StartsWith("Usage: foundry", error.ToString(), StringComparison.Ordinal);

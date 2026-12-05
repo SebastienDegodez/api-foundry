@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The fast suite (clean-architecture-testing): Gherkin scenarios and their bindings on the use cases, plus the tests of
+    the Roslyn analyzers the domain is compiled with. No container, no application host.
+  -->
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <!-- Test code is never published: the AOT analyzers the production props switch on do not apply. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <OutputType>Exe</OutputType>
+    <!-- Reqnroll resolves its feature language by culture name: invariant globalization refuses it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Feature files are linked from the Java tree: generate their code-behind in obj, never beside them. -->
+    <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Reqnroll.xunit.v3" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
+    <!-- The testing package floors Roslyn at 1.0.1 and Pkcs at a vulnerable 9.0.6: pin newer ones. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
+    <ProjectReference Include="../../src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
+  </ItemGroup>
+  <!-- The Gherkin stays where the Java tests read it, until the Java is removed: linked, never copied. -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
+                          Link="TeamSpace/team-space.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest, under another extension so that Reqnroll never
+         generates a second test class from the copy. -->
+    <None Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
+          Link="TeamSpace/team-space.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
