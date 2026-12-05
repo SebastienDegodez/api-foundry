@@ -77,6 +77,7 @@ import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
 import io.github.qa.foundry.application.proposal.command.MergeAutomaticallyHandler;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
+import io.github.qa.foundry.application.proposal.command.PullRequestTrace;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
@@ -437,9 +438,9 @@ public class FoundryApp {
    @Singleton
    OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
          PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
-         MergeAutomaticallyHandler mergeAutomatically) {
+         MergeAutomaticallyHandler mergeAutomatically, DecisionJournal journal, DecisionClock clock) {
       return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners,
-            mergeAutomatically::schedule);
+            mergeAutomatically::schedule, new PullRequestTrace(journal, clock));
    }
 
    @Produces

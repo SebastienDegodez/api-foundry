@@ -44,21 +44,22 @@ public final class OpenPullRequestHandler {
    private final RepositoryAccess access;
    private final IdentifyRepositoryOwnerHandler owners;
    private final Consumer<ScheduleAutomaticMerge> automaticMerge;
+   private final PullRequestTrace trace;
 
    public OpenPullRequestHandler(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
          PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners) {
       this(proposals, unitOfWork, gate, forge, access, owners, opened -> {
-      });
+      }, PullRequestTrace.untraced());
    }
 
    /**
-    * A handler that hands each pull request it opened to the team's rule of
-    * automatic merge (E4.3); whatever that rule cannot do is logged, the opening
-    * stands.
+    * A handler that traces each pull request it opened in the team space's journal
+    * (E1.13) and hands it to the team's rule of automatic merge (E4.3); whatever
+    * the journal or that rule cannot do is logged, the opening stands.
     */
    public OpenPullRequestHandler(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
          PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
-         Consumer<ScheduleAutomaticMerge> automaticMerge) {
+         Consumer<ScheduleAutomaticMerge> automaticMerge, PullRequestTrace trace) {
       this.proposals = proposals;
       this.unitOfWork = unitOfWork;
       this.gate = gate;
@@ -66,6 +67,7 @@ public final class OpenPullRequestHandler {
       this.access = access;
       this.owners = owners;
       this.automaticMerge = automaticMerge;
+      this.trace = trace;
    }
 
    public OpenedPullRequest handle(OpenPullRequest command) {
