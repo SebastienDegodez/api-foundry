@@ -18,8 +18,8 @@ public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unrea
     * common), whether the caller's team may propose its candidates (its own or a
     * common API: another team's, or one whose owner is unknown, are shown, never
     * proposed: no owner team and not common), how many candidates on how many
-    * operations, how many incomplete, and how many calls were left out because
-    * the contract already had the most classes it keeps (E2.16).
+    * operations, how many incomplete, and how many calls were left out because the
+    * contract already had the most classes it keeps (E2.16).
     */
    public record ApiCandidates(String apiName, String apiVersion, String source, List<String> owners, boolean common,
          boolean changeable, long candidates, long operations, long incomplete, long leftOut) {
