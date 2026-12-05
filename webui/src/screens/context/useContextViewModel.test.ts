@@ -227,6 +227,16 @@ describe('useContextViewModel', () => {
       expect(other.result.current.zones?.dictionaries.editor?.text).toBe('EUR\nUSD\nGBP');
     });
 
+    it('drops a preview still loading when the text is typed', async () => {
+      const first = deferred<TeamFolderChange>();
+      const hook = setup({ previewTeamFolderChange: vi.fn(() => first.promise) });
+      await editing(hook);
+      act(() => hook.result.current.zones?.dictionaries.editor?.preview());
+      act(() => hook.result.current.zones?.dictionaries.editor?.setText('PENDING\nSHIPPED'));
+      await act(async () => first.resolve(aTeamFolderChange()));
+      expect(hook.result.current.change).toBeNull();
+    });
+
     it('shows the preview asked for last when two answer out of order, and drops a refusal that comes late', async () => {
       const first = deferred<TeamFolderChange>();
       const second = deferred<TeamFolderChange>();
@@ -353,6 +363,16 @@ describe('useContextViewModel', () => {
   });
 
   describe('the confidence threshold', () => {
+    it('drops a preview still loading when the slider moves', async () => {
+      const first = deferred<TeamFolderChange>();
+      const hook = setup({ previewTeamFolderChange: vi.fn(() => first.promise) });
+      await ready(hook);
+      act(() => hook.result.current.zones?.ai.threshold.preview());
+      act(() => hook.result.current.zones?.ai.threshold.setValue('0.95'));
+      await act(async () => first.resolve(aTeamFolderChange({ path: '.foundry/config.yaml' })));
+      expect(hook.result.current.change).toBeNull();
+    });
+
     it('previews the threshold with two decimals, and drops the preview when the slider moves', async () => {
       const previewTeamFolderChange = vi.fn(async () => aTeamFolderChange({ path: '.foundry/config.yaml' }));
       const hook = setup({ previewTeamFolderChange });
@@ -458,7 +478,7 @@ describe('useContextViewModel', () => {
     });
   });
 
-  it('follows the link to the Administration when the screen is ported, and only changes the address otherwise', async () => {
+  it('follows the link to the Administration when the screen is ported, and does nothing otherwise, never changing the address', async () => {
     const hook = setup();
     await ready(hook);
     const event = { preventDefault: vi.fn() };
@@ -471,7 +491,7 @@ describe('useContextViewModel', () => {
     await ready(bare);
     const kept = { preventDefault: vi.fn() };
     bare.result.current.zones?.ai.administration.open(kept);
-    expect(kept.preventDefault).not.toHaveBeenCalled();
+    expect(kept.preventDefault).toHaveBeenCalledTimes(1);
   });
 
   it('ignores every answer that comes after the screen was left, and starts again without what it read for a new API', async () => {

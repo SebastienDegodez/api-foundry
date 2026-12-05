@@ -204,6 +204,8 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
   // The previewed change has one too: leaving it (another edit, a cancel, a new preview) drops what was asked for it.
   const changing = useRef(0);
   const busy = useRef(false);
+  // What is being previewed, from the moment it is asked until it is left: its answer may not have come yet.
+  const previewing = useRef<Made | null>(null);
   // What the screen shows now, read when the person acts.
   const now = useRef({ editing, text, threshold, change, previewFrom, target, base, opened, folder });
   now.current = { editing, text, threshold, change, previewFrom, target, base, opened, folder };
@@ -218,6 +220,7 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
   const forget = () => {
     changing.current++;
     busy.current = false;
+    previewing.current = null;
     setOpening(false);
     setChange(null);
     setPreview(null);
@@ -228,7 +231,7 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
 
   // What was previewed no longer matches what the person typed.
   const stale = (made: Made) => {
-    if (now.current.previewFrom === made) {
+    if (now.current.previewFrom === made || previewing.current === made) {
       forget();
     }
   };
@@ -298,6 +301,7 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
 
   async function previewChange(where: Made, edit: TeamFolderEdit) {
     forget();
+    previewing.current = where;
     const mine = scope.current;
     const turn = changing.current;
     try {
@@ -519,10 +523,9 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         administration: {
           href: '#admin',
           open: event => {
-            if (notify.current.onAdministration) {
-              event.preventDefault();
-              notify.current.onAdministration();
-            }
+            // Never the address: inside Microcks, a hash is handed to its own router.
+            event.preventDefault();
+            notify.current.onAdministration?.();
           }
         },
         engines: aiEngines && {

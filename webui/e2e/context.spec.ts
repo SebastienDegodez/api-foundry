@@ -24,6 +24,7 @@ test.describe('standalone Context', () => {
     await expect(nav(page).getByRole('button', { name: 'Context' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#dictionaries tbody tr')).toHaveCount(2);
     await page.goto('/#context');
+    await page.reload();
     await expect(page.locator('#context-heading')).toHaveText('Context');
     await expect(page.locator('#waiting-title')).toHaveCount(0);
   });
