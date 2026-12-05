@@ -14,6 +14,13 @@
   --rejected: var(--foundry-rejected, #b42318);
   --banner: var(--foundry-banner, #dce9f8);
   --banner-line: var(--foundry-banner-line, #a9c7ea);
+  --ai: var(--foundry-ai, #9a6700);
+  --rest: var(--foundry-rest, #4d7c0f);
+  --graphql: var(--foundry-graphql, #b5007a);
+  --event: var(--foundry-event, #a34b00);
+  --grpc: var(--foundry-grpc, #176e6e);
+  --a2a: var(--foundry-a2a, #3f4bc0);
+  --on-chip: var(--foundry-on-chip, #ffffff);
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   display: block;
   color: var(--ink);
@@ -139,3 +146,194 @@ td.empty { padding: 1.25em 0; }
 .operations .flag { color: var(--rejected); font-weight: 600; white-space: nowrap; }
 .operations .flag::before { content: '✕ '; }
 .operations .covered { color: var(--accepted); white-space: nowrap; }
+
+/* Standalone (PRD §19 « Foundry autonome »): the top bar across the page, the navigation on its left, the screen on its
+   right. Inside a host page, the navigation is a row of tabs above the screen. */
+.standalone {
+  max-width: none; margin: 0; padding: 0; min-height: 100vh;
+  display: grid; grid-template-columns: 15.5em minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: 'top top' 'nav main';
+}
+.standalone .top-bar {
+  grid-area: top; box-sizing: border-box; min-height: 3.75em; padding: 0.6em 1.5em; flex-wrap: nowrap;
+  border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.standalone .brand { margin: 0 0.5em 0 0; font-size: 1.4em; white-space: nowrap; }
+.standalone .sidebar { grid-area: nav; border-right: 1px solid var(--line); background: var(--surface); }
+.standalone main { grid-area: main; min-width: 0; padding: 1em 1.5em 2em; }
+@media (max-width: 760px) {
+  .foundry { padding: 1em; }
+  .standalone {
+    padding: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto;
+    grid-template-areas: 'top' 'nav' 'main'; min-height: 0;
+  }
+  .standalone .top-bar { flex-wrap: wrap; padding: 0.6em 1em; }
+  .standalone .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
+  .standalone main { padding-left: 1em; padding-right: 1em; }
+}
+
+/* The navigation (zone 2) */
+.navigation .tab {
+  font: inherit; color: var(--ink); background: none; border: none; cursor: pointer; text-align: left;
+}
+.navigation .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.navigation:not(.grouped) .entries {
+  display: flex; flex-wrap: wrap; gap: 0.25em; border-bottom: 1px solid var(--line); margin: 1em 0 1.25em;
+}
+.navigation:not(.grouped) .tab { border-bottom: 3px solid transparent; padding: 0.6em 1em; }
+.navigation:not(.grouped) .tab[aria-current='page'] { font-weight: 600; border-bottom-color: var(--primary); }
+.navigation.grouped {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 1.5em; height: 100%;
+  box-sizing: border-box; padding: 1em 0.75em;
+}
+.navigation.grouped .entries { display: grid; gap: 0.1em; }
+.navigation .group { display: grid; gap: 0.1em; margin-top: 1em; }
+.navigation .eyebrow {
+  margin: 0 0 0.35em; padding: 0 0.75em; font-size: 0.72em; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.navigation.grouped .tab {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; padding: 0.5em 0.75em;
+  border-radius: 6px;
+}
+.navigation.grouped .tab:hover { background: var(--soft); }
+.navigation.grouped .tab[aria-current='page'] { font-weight: 600; background: var(--selected); }
+@media (max-width: 760px) {
+  .navigation.grouped { padding: 0.5em 0.75em; gap: 0; }
+  .navigation.grouped .entries { display: flex; gap: 0.25em; overflow-x: auto; scrollbar-width: thin; }
+  .navigation .group { display: contents; }
+  .navigation .group .eyebrow { display: none; }
+  .navigation.grouped .tab { flex: none; white-space: nowrap; }
+}
+
+/* The Generate screen (PRD §19, Générer): the rules are scoped to .generate, the Overview's class names (.card, .zone,
+   .status, .dot, .overview...) mean something else there. */
+.generate h2, .generate h3, .generate h4 { margin: 0; }
+.generate .intro h2 { font-size: 1.4em; }
+.generate .intro p { margin: 0.25em 0 1em; color: var(--muted); }
+.generate .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(18em, 1fr)); gap: 1em; }
+.generate .kind {
+  display: block; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 1em 1.25em;
+}
+.generate .kind.selected { background: var(--selected); border: 2px solid var(--primary); }
+.generate .kind .line { display: block; margin: 0.2em 0 0.2em 1.6em; font-size: 0.85em; }
+.generate .kind .chip { margin-left: 2em; }
+.generate .kind input { accent-color: var(--primary); margin: 0; }
+.generate .kind .kind-name { font-weight: 600; font-size: 1em; margin-bottom: 0.3em; display: flex; gap: 0.6em; align-items: center; }
+.generate .actions { display: flex; gap: 0.5em; align-items: center; }
+.generate .secondary, .generate .primary {
+  font: inherit; font-weight: 600; border-radius: 4px; padding: 0.45em 1em; cursor: pointer;
+}
+.generate .secondary { color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+.generate .primary { color: var(--primary-ink); background: var(--primary); border: 1px solid var(--primary); }
+.generate .secondary:disabled, .generate .primary:disabled { opacity: 0.45; cursor: default; }
+.generate a.primary { text-decoration: none; }
+.generate .card {
+  display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1em 1.25em;
+}
+.generate .card h4 { font-size: 1.1em; margin-bottom: 0.75em; }
+.generate .card > label { display: block; font-size: 0.85em; font-weight: 600; margin: 0.75em 0 0.25em; }
+.generate .preview { margin-top: 1em; }
+.generate .operation { border-top: 1px solid var(--line); padding: 0.75em 0; }
+.generate .operation-name { margin: 0 0 0.5em; display: flex; gap: 0.6em; align-items: baseline; flex-wrap: wrap; }
+.generate .method { font-weight: 700; font-family: var(--mono); }
+.generate .path { font-family: var(--mono); }
+.generate .calls { color: var(--muted); font-size: 0.85em; }
+.generate table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+.generate th {
+  text-align: left; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 0.3em 0.5em;
+}
+.generate td { border-bottom: 1px solid var(--line); padding: 0.3em 0.5em; overflow-wrap: anywhere; }
+.generate .conflict { color: var(--ai); font-weight: 600; }
+.generate .checks, .generate .unread, .generate #traffic-contract-to-confirm { display: block; list-style: none; margin: 0; padding: 0; }
+.generate .checks li { display: flex; gap: 0.6em; flex-wrap: wrap; padding: 0.2em 0; }
+.generate .checks .failed strong { color: var(--ai); }
+.generate .unread { margin: 0.25em 0 0; padding-left: 1.2em; color: var(--muted); font-size: 0.85em; list-style: disc; }
+.generate .finding { flex-basis: 100%; font-size: 0.85em; color: var(--muted); }
+.generate #traffic-contract-document { max-height: 24em; }
+.generate .dot, .generate .ring {
+  display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; border: 2px solid var(--primary);
+  box-shadow: inset 0 0 0 2px var(--surface); background: var(--primary); flex: none;
+}
+.generate .ring { background: var(--surface); border-color: var(--line); }
+.generate .chip {
+  display: inline-block; margin-top: 0.5em; padding: 0 0.6em; border: 1px solid var(--muted); border-radius: 999px;
+  font-size: 0.75em; background: var(--surface);
+}
+.generate .settings-heading { display: flex; justify-content: space-between; align-items: center; margin: 1.75em 0 0.75em; }
+.generate .settings-heading h3 { font-size: 1.15em; }
+.generate .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em; }
+@media (max-width: 720px) { .generate .steps { grid-template-columns: minmax(0, 1fr); } }
+.generate .zone { margin-top: 1em; }
+.generate .zone h3 { font-size: 1.1em; margin-bottom: 0.75em; }
+.generate .table-scroll { overflow-x: auto; }
+.generate .zone-table th { font-size: 0.7em; padding: 0.6em 0.5em; }
+.generate .zone-table td { padding: 0.65em 0.5em; vertical-align: top; overflow-wrap: normal; }
+.generate .zone-table tbody tr:last-child td { border-bottom: none; }
+.generate .protocols { margin-top: 1.25em; }
+.generate .protocols h3 { font-size: 1.15em; }
+.generate .rule { margin: 0.25em 0 0; font-size: 0.9em; }
+.generate .footnote { margin: 0.4em 0 0; font-size: 0.75em; color: var(--muted); }
+.generate .protocol-cell { white-space: nowrap; }
+.generate .protocol {
+  display: inline-block; padding: 0.1em 0.4em; border-radius: 3px; font-family: var(--mono); font-size: 0.85em;
+  font-weight: 700; color: var(--on-chip); background: var(--rest);
+}
+.generate .protocol.graphql { background: var(--graphql); }
+.generate .protocol.event { background: var(--event); }
+.generate .protocol.grpc { background: var(--grpc); }
+.generate .protocol.a2a { background: var(--a2a); }
+.generate .api {
+  font-family: var(--mono); font-size: 0.85em; background: var(--soft); border: none; border-radius: 3px;
+  padding: 0.1em 0.4em; margin-left: 0.3em; white-space: normal;
+}
+.generate .yes { color: var(--accepted); font-weight: 600; }
+.generate .aside { color: var(--muted); }
+.generate .detail { display: block; font-size: 0.9em; color: var(--muted); }
+.generate .phase { display: inline-block; padding: 0 0.6em; border: 1px solid var(--muted); border-radius: 999px; font-size: 0.85em; }
+.generate .phase.later { border-style: dashed; }
+.generate .zone-hint { margin: 0.4em 0 0; font-size: 0.85em; color: var(--muted); }
+.generate .scenario-files { display: grid; list-style: none; margin: 0; padding: 0; gap: 0.75em; }
+.generate .feature code { font-family: var(--mono); font-size: 0.9em; }
+.generate .feature-summary, .generate .feature-refusal { margin: 0.2em 0 0 1.5em; font-size: 0.8em; color: var(--muted); }
+.generate .feature.refused .feature-path { text-decoration: line-through; color: var(--muted); }
+.generate .feature-refusal { margin-left: 0; color: var(--rejected); }
+.generate .card > .drop {
+  position: relative; display: flex; justify-content: center; align-items: center; min-height: 3.5em; margin: 1em 0 0;
+  border: 1px dashed var(--muted); border-radius: 8px; color: var(--ink); font-size: 0.9em; font-weight: 400; cursor: pointer;
+}
+.generate .card > .drop.disabled { color: var(--muted); cursor: default; }
+.generate .drop input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
+.generate input[type='file'], .generate select { font: inherit; width: 100%; box-sizing: border-box; }
+.generate select { padding: 0.35em; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.generate fieldset { border: none; padding: 0; margin: 0; display: grid; gap: 0.5em; }
+.generate legend {
+  font-size: 0.75em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  margin-bottom: 0.4em; padding: 0;
+}
+.generate .check { display: flex; gap: 0.5em; align-items: center; }
+.generate .check input { accent-color: var(--primary); width: 1em; height: 1em; }
+.generate .caption {
+  font-size: 0.75em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+  margin: 1em 0 0.25em;
+}
+.generate .sources { margin: 0; font-size: 0.9em; }
+.generate .seed {
+  margin: 0; padding: 0.4em 0.6em; border: 1px solid var(--line); border-radius: 6px; background: var(--soft);
+  font-family: var(--mono);
+}
+.generate .status { display: block; color: var(--ai); font-size: 0.85em; font-weight: 400; margin: 0.25em 0 0; }
+.generate .overview { display: block; font-weight: 600; margin: 0.5em 0 0; }
+.generate .status:empty, .generate .overview:empty { display: none; }
+.generate .option { display: flex; gap: 0.6em; align-items: center; margin: 0.4em 0 0; }
+.generate .option.later { color: var(--muted); }
+.generate .hint { margin: 0 0 0 1.4em; font-size: 0.8em; color: var(--muted); }
+.generate .command {
+  font-family: var(--mono); font-size: 0.8em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px;
+  padding: 0.75em; overflow-x: auto; margin: 0;
+}
+.generate .ownership { margin: 0.4em 0; padding: 0.4em 0.6em; border-radius: 4px; font-size: 0.9em; }
+.generate .ownership.common { color: var(--ai); border: 1px dashed var(--ai); }
+.generate .ownership.other { color: var(--muted); border: 1px solid var(--line); background: var(--soft); }
