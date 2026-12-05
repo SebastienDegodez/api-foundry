@@ -6,23 +6,25 @@
   import { onDestroy, onMount } from 'svelte';
   import { moved, searchResults } from '../../lib/navigation.js';
 
-  let { api, label, page, onScreen, onApi } = $props();
+  let { api, label, page, disabled = {}, onScreen, onApi } = $props();
 
   let query = $state('');
   let apis = $state([]);
   let asked = false;
   let chosen = $state(-1);
   let field = $state(null);
-  let results = $derived(searchResults(label, query, apis));
-  let open = $derived(query.trim() !== '');
-  const keys = /Mac|iPhone|iPad/.test(navigator.platform ?? '') ? '⌘K' : 'Ctrl K';
+  let focused = $state(false);
+  let results = $derived(searchResults(label, query, apis, disabled));
+  let open = $derived(focused && query.trim() !== '');
+  const platform = navigator.userAgentData?.platform ?? navigator.userAgent ?? '';
+  const keys = /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl K';
 
   function ask() {
     if (asked) {
       return;
     }
     asked = true;
-    api.ask('/api/microcks/apis').then(answer => { apis = answer; }).catch(() => { apis = []; });
+    api.ask('/api/microcks/apis').then(answer => { apis = answer; }).catch(() => { apis = []; asked = false; });
   }
 
   function opened(result) {
@@ -62,10 +64,10 @@
 <div class="search" role="search">
   <label class="hidden" for="search">{label('ui.search.label')}</label>
   <input id="search" bind:this={field} bind:value={query} type="search" autocomplete="off"
-    placeholder={label('ui.search.placeholder')} role="combobox" aria-expanded={open} aria-controls="search-results"
+    placeholder={label('ui.search.placeholder')} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="search-results"
     aria-activedescendant={chosen >= 0 ? `search-result-${chosen}` : undefined}
-    onfocus={ask} oninput={() => { ask(); chosen = -1; }} onkeydown={key}>
-  {#if !open}<kbd aria-hidden="true">{keys}</kbd>{/if}
+    onfocus={() => { focused = true; ask(); }} onblur={() => { focused = false; }} oninput={() => { ask(); chosen = -1; }} onkeydown={key}>
+  {#if query.trim() === ''}<kbd aria-hidden="true">{keys}</kbd>{/if}
   {#if open}
     <ul id="search-results" class="results" role="listbox" aria-label={label('ui.search.label')}>
       {#each results as result, index (result.key)}

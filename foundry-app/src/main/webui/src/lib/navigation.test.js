@@ -43,6 +43,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
     expect(searchResults(label, 'api', apis).map(result => result.text)).toEqual(['Order API 1.3', 'Claims API 0.9']);
     expect(searchResults(label, '  ', apis)).toEqual([]);
     expect(searchResults(label, 'payments', apis)).toEqual([]);
+    expect(searchResults(label, 'audit', [], { audit: true })).toEqual([]);
     expect(searchResults(label, 'audit')).toEqual([{ kind: 'screen', key: 'screen audit', screen: 'audit',
       text: 'Audit' }]);
   });
@@ -76,7 +77,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
   it('says traffic is received once a contract counted a call', () => {
     expect(connections({ traffic: { apis: [{ calls: 0 }, { calls: 4 }] } }).traffic).toBe('receiving');
     expect(connections({ traffic: { apis: [{ calls: 0 }] } }).traffic).toBe('silent');
-    expect(connections({ traffic: null }).traffic).toBe('silent');
+    expect(connections({ traffic: null }).traffic).toBe('unavailable');
     expect(connections({}).traffic).toBe('unknown');
   });
 });

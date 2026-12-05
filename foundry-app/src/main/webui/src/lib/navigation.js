@@ -41,14 +41,15 @@ function folded(text) {
 }
 
 // Zone 1: the screens, then the APIs of Microcks, whose name holds every word
-// typed, in any order; none for an empty search.
-export function searchResults(label, query, apis = []) {
+// typed, in any order; none for an empty search. A screen that cannot open
+// yet (Review without a proposal) is not offered.
+export function searchResults(label, query, apis = [], disabled = {}) {
   const words = folded(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) {
     return [];
   }
   const matches = text => words.every(word => folded(text).includes(word));
-  const screens = SCREENS.map(screen => ({ kind: 'screen', key: `screen ${screen}`, screen,
+  const screens = SCREENS.filter(screen => !disabled[screen]).map(screen => ({ kind: 'screen', key: `screen ${screen}`, screen,
     text: screenLabel(label, screen) })).filter(result => matches(result.text));
   const found = apis.map(api => ({ kind: 'api', key: `api ${api.name} ${api.version}`, api,
     text: `${api.name} ${api.version}` })).filter(result => matches(result.text));
@@ -67,7 +68,8 @@ export function moved(index, step, count) {
 // Zone 2, Connections: what the page read of Microcks, of the repository and
 // of the traffic. Microcks is « none » when the first launch skipped it,
 // « unavailable » when it does not answer, « unknown » before it was asked;
-// the traffic « receiving » once a contract counted a call.
+// the traffic « receiving » once a contract counted a call, « unavailable »
+// when the coverage does not answer.
 export function connections({ setup, microcks, traffic }) {
   return {
     microcks: microcksState(setup, microcks),
@@ -89,6 +91,9 @@ function microcksState(setup, microcks) {
 function trafficState(traffic) {
   if (traffic === undefined) {
     return 'unknown';
+  }
+  if (traffic === null) {
+    return 'unavailable';
   }
   return (traffic?.apis ?? []).some(api => api.calls > 0) ? 'receiving' : 'silent';
 }

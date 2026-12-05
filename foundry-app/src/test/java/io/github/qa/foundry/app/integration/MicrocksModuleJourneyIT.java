@@ -92,7 +92,7 @@ class MicrocksModuleJourneyIT {
          page.locator(".nav-pf-vertical .list-group-item").first().waitFor();
          foundry = microcks.openFoundry(foundry());
          assertThat(foundry.locator("#pending-count")).hasText(pending);
-         assertThat(foundry.locator(".tabs .count")).hasText(pending);
+         assertThat(foundry.locator("nav .tab .count")).hasText(pending);
          assertThat(foundry.getByRole(AriaRole.REGION, new Locator.GetByRoleOptions().setName("Coverage by technique")))
                .containsText("of the team space are waiting for a decision");
 

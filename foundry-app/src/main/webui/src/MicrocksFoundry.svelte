@@ -223,6 +223,9 @@
     setup = recorded;
     screen = HOME;
     await attempt(async () => (settings = await api.ask('/api/team-space')));
+    if (standalone) {
+      readConnections();
+    }
   }
 
   // An API found by the search opens Generate with it chosen.
@@ -273,8 +276,8 @@
     <h1 class="brand">{standalone ? 'Microcks Foundry' : 'Foundry'}</h1>
     <span class="space-label">{label('ui.overview.space')}</span>
     <span id="space" class="space">{settings?.teamSpace ?? '—'}</span>
-    {#if standalone && screen !== 'onboarding'}
-      <Search {api} {label} page={host.ownerDocument} onScreen={chosen => (screen = chosen)} onApi={generateFrom} />
+    {#if standalone && screen !== 'onboarding' && !administration}
+      <Search {api} {label} page={host.ownerDocument} disabled={{ review: !proposal }} onScreen={chosen => (screen = chosen)} onApi={generateFrom} />
     {/if}
   </header>
   <p id="team-space" class="team-space" role="status">
@@ -282,7 +285,7 @@
       label(`ui.examplesMode.${settings.examples}`))}{/if}
   </p>
 
-  {#if screen !== 'onboarding'}
+  {#if screen !== 'onboarding' && !administration}
     <div class="sidebar">
     <Navigation {label} {screen} {counts} {links} grouped={standalone} disabled={{ review: !proposal }}
       onScreen={chosen => (screen = chosen)} onConnect={() => (screen = 'onboarding')} />
