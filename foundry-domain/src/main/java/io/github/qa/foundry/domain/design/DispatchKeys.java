@@ -23,12 +23,13 @@ final class DispatchKeys {
 
    /**
     * The first candidate the field's operation has not taken yet, now taken: the
-    * resolved value, then the other values of the sources, then a number counted
-    * from the field's minimum (else 1), or a text numbered after the resolved
-    * value ({@code Millefeuille-2}) or after the parameter itself
-    * ({@code name-1}), origin {@code dispatch key}. Only a candidate the schema
-    * accepts is taken besides the resolved one; with none left, the parameter
-    * keeps its resolved value.
+    * resolved value, then the other values of the sources, then the next value the
+    * contract enumerates (origin {@code contract}), else a number counted from the
+    * field's minimum (else 1), or a text numbered after the resolved value
+    * ({@code Millefeuille-2}) or after the parameter itself ({@code name-1}),
+    * origin {@code dispatch key}. Only a candidate the schema accepts is taken
+    * besides the resolved one; with none left, the parameter keeps its resolved
+    * value.
     */
    Optional<ResolvedValue> claim(ValueField field, Optional<ResolvedValue> resolved,
          Stream<ResolvedValue> alternatives) {
@@ -66,6 +67,10 @@ final class DispatchKeys {
 
    private static Stream<ResolvedValue> numbered(ValueField field, Optional<ResolvedValue> resolved) {
       SchemaSpec schema = field.schema();
+      if (schema.enumeration().enumerates()) {
+         return schema.enumeration().first(NUMBERED_CANDIDATES).stream()
+               .map(value -> new ResolvedValue(value, ValueOrigin.contract()));
+      }
       if (schema.isNumeric()) {
          BigDecimal first = schema.range().minimum().map(NumericBound::value)
                .map(least -> least.setScale(0, RoundingMode.CEILING)).orElse(BigDecimal.ONE);

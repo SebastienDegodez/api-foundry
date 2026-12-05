@@ -32,8 +32,9 @@ public final class LocationLinks {
    public static final int MOST_CALLS = 1000;
    static final int LONGEST_LOCATION = 2048;
    static final int LONGEST_BODY = 64 * 1024;
-   private static final Pattern RELATIVE = Pattern.compile("(/[^?#]*)(?:[?#].*)?");
-   private static final Pattern ABSOLUTE = Pattern.compile("[A-Za-z][A-Za-z0-9+.\\-]*://[^/?#]*(/[^?#]*)?(?:[?#].*)?");
+   private static final Pattern RELATIVE = Pattern.compile("(/(?:[^/?#][^?#]*+)?)(?:[?#].*)?");
+   private static final Pattern ABSOLUTE = Pattern.compile(
+         "(?:[A-Za-z][A-Za-z0-9+.\\-]*:)?//(?:\\[[0-9A-Fa-f:.]++\\]|[^/?#\\[\\]]*+)(?::[0-9]*+)?(/[^?#]*)?(?:[?#].*)?");
    private static final Pattern MEMBER = Pattern.compile("[A-Za-z0-9_\\-]{1,64}");
    private static final Pattern WHOLE_NUMBER = Pattern.compile("-?[0-9]{1,18}");
    private static final String READ = "GET";
@@ -54,7 +55,9 @@ public final class LocationLinks {
 
    /**
     * The path a {@code Location} names: itself when it is a path, the path of an
-    * absolute URL ({@code /} when it has none), without query nor fragment.
+    * absolute URL or of a network-path reference ({@code //host/orders/A}), its
+    * host a name or a bracketed IPv6 address ({@code [::1]}), {@code /} when it
+    * has none; without query nor fragment.
     */
    static Optional<String> path(String location) {
       String written = location.strip();

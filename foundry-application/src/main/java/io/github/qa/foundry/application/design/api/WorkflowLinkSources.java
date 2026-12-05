@@ -73,21 +73,30 @@ final class WorkflowLinkSources {
 
    /**
     * Whether a {@code Location} names a resource of the host the exchange reached:
-    * a path ({@code /orders/ORD-1}, never {@code //other/…}), or an absolute URL
-    * whose host is that one, known; another API's resource never links two
-    * operations of this contract.
+    * a path ({@code /orders/ORD-1}), or a network-path reference
+    * ({@code //api.shop.test/orders/ORD-1}) or an absolute URL whose host is that
+    * one, known, an IPv6 host in brackets included; another API's resource never
+    * links two operations of this contract.
     */
    static boolean onItsHost(String location, Optional<String> host) {
       String written = location.strip();
-      if (written.startsWith("/")) {
-         return !written.startsWith("//");
+      if (written.startsWith("/") && !written.startsWith("//")) {
+         return true;
       }
       try {
          String named = new URI(written).getHost();
-         return named != null && host.map(reached -> reached.split(":", 2)[0])
-               .filter(reached -> reached.equalsIgnoreCase(named)).isPresent();
+         return named != null && host.flatMap(WorkflowLinkSources::hostOf).filter(named::equalsIgnoreCase).isPresent();
       } catch (URISyntaxException unreadable) {
          return false;
+      }
+   }
+
+   /** The host of the host and port an exchange reached, as a URI writes it. */
+   private static Optional<String> hostOf(String reached) {
+      try {
+         return Optional.ofNullable(new URI("//" + reached).getHost());
+      } catch (URISyntaxException unreadable) {
+         return Optional.empty();
       }
    }
 

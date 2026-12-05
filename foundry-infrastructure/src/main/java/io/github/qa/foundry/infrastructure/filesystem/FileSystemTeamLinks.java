@@ -6,13 +6,11 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamLinkFiles;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.channels.Channels;
 import java.nio.file.LinkOption;
-import java.nio.file.StandardOpenOption;
-import java.util.Set;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.SequencedMap;
@@ -24,15 +22,17 @@ import java.util.stream.StreamSupport;
  * {@code <directory>/<team space>/.foundry/dictionaries/links.yaml} (E3.4): a
  * list {@code links}, each entry an {@code operation}, a {@code target} and a
  * map {@code parameters} of runtime expressions. Anti-Corruption Layer: no YAML
- * or file-system type leaves it. A file larger than {@value #LARGEST} bytes, a
- * symbolic link, one in a folder whose real path leaves the team space's (§11
- * Isolation), or one that cannot be read reads as no link, logged; a value that
- * is not a text reads as empty, so that its entry is skipped alone. Never fails
- * the composition it serves.
+ * or file-system type leaves it. A file larger than {@value #LARGEST} bytes,
+ * one that is not a regular file (a symbolic link, a named pipe, a folder), one
+ * in a folder whose real path leaves the team space's (§11 Isolation), or one
+ * that cannot be read reads as no link, logged; a value that is not a text
+ * reads as empty, so that its entry is skipped alone. Never fails the
+ * composition it serves.
  */
 public final class FileSystemTeamLinks implements TeamLinkFiles {
    private static final String LINKS_FILE = ".foundry/dictionaries/links.yaml";
    private static final long LARGEST = 1_048_576;
+   private static final Duration LONGEST_WAIT = Duration.ofSeconds(2);
    private static final Logger LOG = Logger.getLogger(FileSystemTeamLinks.class.getName());
 
    private final ObjectMapper yaml = new ObjectMapper(new YAMLFactory());
@@ -59,22 +59,20 @@ public final class FileSystemTeamLinks implements TeamLinkFiles {
    }
 
    /**
-    * The bytes of the file, opened once without following a symbolic link, in a
-    * folder whose real path stays in the team space's; at most {@value #LARGEST}
-    * bytes, read through a stream that stops one byte past.
+    * The bytes of the file: a regular file, not a symbolic link nor a named pipe,
+    * in a folder whose real path stays in the team space's, opened once without
+    * following a link; at most {@value #LARGEST} bytes, read within two seconds
+    * ({@link PatientReading}), its reader never left blocked.
     */
    private byte[] read(TeamSpaceId teamSpaceId, Path file) throws IOException {
+      BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+      if (!attributes.isRegularFile() || attributes.size() > LARGEST) {
+         throw new IllegalStateException("not a links file within bounds");
+      }
       if (!file.getParent().toRealPath().startsWith(directory.resolve(teamSpaceId.value()).toRealPath())) {
          throw new IllegalStateException("not a links file of the team space");
       }
-      try (InputStream input = Channels
-            .newInputStream(Files.newByteChannel(file, Set.of(StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)))) {
-         byte[] bytes = input.readNBytes((int) LARGEST + 1);
-         if (bytes.length > LARGEST) {
-            throw new IllegalStateException("links file too large");
-         }
-         return bytes;
-      }
+      return PatientReading.bytes(file, LARGEST, LONGEST_WAIT);
    }
 
    private static DeclaredLink link(JsonNode entry) {

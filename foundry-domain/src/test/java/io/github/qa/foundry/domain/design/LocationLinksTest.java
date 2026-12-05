@@ -103,7 +103,9 @@ class LocationLinksTest {
    @CsvSource(delimiter = '|', nullValues = "none", value = {"/orders/A|/orders/A",
          "  /orders/A?page=2#top  |/orders/A", "/orders/A#top|/orders/A",
          "https://api.example.com/orders/A?x=1|/orders/A", "https://api.example.com|/", "https://api.example.com?x=1|/",
-         "HTTP://h:8080/a|/a", "orders/A|none", "mailto:claire@example.com|none", "1http://h/a|none", "|none"})
+         "HTTP://h:8080/a|/a", "http://[::1]:8080/orders/A|/orders/A", "https://[2001:db8::7]/orders/A|/orders/A",
+         "//api.example.com/orders/A|/orders/A", "//[::1]/orders/A?x=1|/orders/A", "http://[::1|none", "orders/A|none",
+         "mailto:claire@example.com|none", "1http://h/a|none", "|none"})
    void theLocationNamesThePathOfAPathOrOfAnAbsoluteUrl(String location, String path) {
       assertEquals(Optional.ofNullable(path), LocationLinks.path(location == null ? "" : location));
    }

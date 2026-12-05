@@ -83,6 +83,21 @@ class ExampleCoherenceTest {
    }
 
    @Test
+   void anEnumeratedPathParameterTakesTheNextValueTheContractEnumeratesThenSharesItsKey() {
+      SchemaSpec kinds = new SchemaSpec(
+            new DeclaredValues(Optional.empty(),
+                  new EnumeratedValues(List.of(new ExampleValue("\"A\""), new ExampleValue("\"B\"")))),
+            new SchemaStructure(new SchemaType("string", null), SchemaMembers.none()));
+      ContractOperation change = operation(CHANGE, new RequestSpec(name(kinds), Optional.of(PASTRY)));
+      ExampleDesigner designer = new ExampleDesigner(List.of(new NominalExampleDesigner(),
+            new ConstraintExampleDesigner(ExampleLabel.of(Technique.BOUNDARY_VALUES), new BoundaryValuesV1())));
+
+      List<String> names = pathNames(designer.design(contract(change), resolution(List.of())));
+
+      assertEquals(List.of("\"A\" contract", "\"B\" contract", "\"A\" contract"), names);
+   }
+
+   @Test
    void eachOperationKeepsItsOwnPathParameters() {
       ContractOperation read = operation(READ, new RequestSpec(name(MILLEFEUILLE), Optional.empty()));
       ContractOperation change = operation(CHANGE, new RequestSpec(name(MILLEFEUILLE), Optional.empty()));
