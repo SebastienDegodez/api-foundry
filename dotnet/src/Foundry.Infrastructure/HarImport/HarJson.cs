@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Foundry.Application.Traffic;
+using Foundry.Infrastructure.Shared.Json;
 
 namespace Foundry.Infrastructure.HarImport;
 
@@ -82,7 +83,10 @@ internal ref struct HarJson
     public string Text()
     {
         unreadString = false;
-        return JacksonUtf8.Value(reader.ValueSpan, MostValueCharacters);
+        return JacksonUtf8.Value(
+            reader.ValueSpan,
+            MostValueCharacters,
+            static () => new RecordingTooLargeException(RecordingBound.ValueCharacters, MostValueCharacters));
     }
 
     /// <summary>The current scalar as text, that default for <c>null</c> (Jackson's <c>getValueAsString(default)</c>).</summary>

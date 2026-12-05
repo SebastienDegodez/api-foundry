@@ -28,18 +28,28 @@ internal static class JacksonUtf8
     /// <summary>A property name: at most that many bytes once unescaped, beyond, no JSON Jackson reads (its <c>maxNameLength</c>).</summary>
     public static string Name(ReadOnlySpan<byte> raw, int mostBytes)
     {
-        var name = Decode(raw, Mode.Name, int.MaxValue, Unbounded, out var bytes);
-        return bytes > mostBytes ? throw new JsonException("Name length exceeds the maximum allowed") : name;
+        return Decode(raw, Mode.Name, int.MaxValue, Unbounded, out _, mostBytes);
     }
 
     /// <summary>A string value the reader skips: only its UTF-8 start and continuation bytes are checked.</summary>
     public static void Skip(ReadOnlySpan<byte> raw) => Decode(raw, Mode.Skip, int.MaxValue, Unbounded, out _);
 
+    private const int InitialCapacity = 256;
+
+    private static void Within(long bytes, long mostBytes)
+    {
+        if (bytes > mostBytes)
+        {
+            throw new JsonException("Name length exceeds the maximum allowed");
+        }
+    }
+
     private static Exception Unbounded() => new InvalidOperationException("No bound");
 
-    private static string Decode(ReadOnlySpan<byte> raw, Mode mode, int mostCharacters, Func<Exception> beyond, out long bytes)
+    private static string Decode(ReadOnlySpan<byte> raw, Mode mode, int mostCharacters, Func<Exception> beyond, out long bytes, long mostBytes = long.MaxValue)
     {
-        var text = new StringBuilder(mode == Mode.Skip ? 0 : raw.Length);
+        // Not sized to the whole raw string: a string past its bound is refused as soon as it is, before it is all decoded.
+        var text = new StringBuilder(mode == Mode.Skip ? 0 : Math.Min(raw.Length, InitialCapacity));
         bytes = 0;
         var index = 0;
         while (index < raw.Length)
@@ -49,6 +59,7 @@ internal static class JacksonUtf8
             {
                 var escaped = Escaped(raw, ref index);
                 bytes += escaped < 0x80 ? 1 : escaped < 0x800 ? 2 : 3;
+                Within(bytes, mostBytes);
                 Append(text, mode, escaped, mostCharacters, beyond);
                 continue;
             }
@@ -89,6 +100,7 @@ internal static class JacksonUtf8
             }
 
             bytes += index - start;
+            Within(bytes, mostBytes);
         }
 
         return mode == Mode.Skip ? "" : text.ToString();
