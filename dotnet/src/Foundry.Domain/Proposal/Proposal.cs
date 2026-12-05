@@ -118,7 +118,7 @@ public sealed class Proposal
         Proposal? withdrawal = reviewed.WithdrawalOf(key, filter) is { } delivery
             ? Submit(withdrawalId, identity.TeamSpaceId, delivery, [], [],
                 [new ProposalNote("AutomaticAcceptanceWithdrawn",
-                    [key.Operation.Value, key.ItemName.Value, identity.Id.Value])])
+                    new[] { key.Operation.Value, key.ItemName.Value, identity.Id.Value }.ToValueList())])
             : null;
         DecisionReason reason = new(withdrawal is null ? "" : withdrawalId.Value);
         ProposalItemDecided decided = Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key),
