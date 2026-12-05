@@ -1,5 +1,9 @@
 package io.github.qa.foundry.app.azuredevops;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.net.URL;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -37,6 +41,9 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @QuarkusTestResource(value = AzureDevOpsSimulation.class, restrictToAnnotatedClass = true)
 class AzureDevOpsRepositoriesApiIT {
+   @TestHTTPResource("/")
+   URL index;
+
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
    private static final String FORGE = "azure-devops";
    private static final String ORDER_API = "contoso/Payments/order-api";
@@ -225,4 +232,32 @@ class AzureDevOpsRepositoriesApiIT {
             List.of(), Optional.of(new SubmittedFile("openapi.yaml", "openapi: 3.0.3\n"))));
       return proposalId;
    }
+
+   // E5.4: the CLI opens the same pull request, and a delivery the checks
+   // block ends with 2, so the pipeline stops on it
+   @Test
+   @TestSecurity(user = "karim", roles = "payments-team")
+   void theCliOpensThePullRequestAndEndsWithTwoWhenACheckBlocksIt() {
+      JsonPath review = generate().then().statusCode(201).extract().jsonPath();
+      String proposalId = review.getString("proposalId");
+      List<Map<String, String>> items = review.getList("items");
+      items.forEach(item -> accept(proposalId, item.get("operation"), item.get("itemName")));
+      given().accept(ContentType.JSON).contentType(ContentType.JSON).body(Map.of("title", TITLE, "body", BODY)).when()
+            .put("/api/proposals/{id}/pull-request-description", proposalId).then().statusCode(200);
+      String invalid = submit(PAYMENTS, "comment: relu par Karim\napiVersion: mocks.microcks.io/v1alpha1\n"
+            + "kind: APIExamples\nmetadata:\n  name: Order API\n  version: '1.3'\noperations: {}\n");
+      accept(invalid, "GET /orders", "nominal");
+
+      FoundryCliRun opened = FoundryCliRun.of(index, "pr", "--proposal", proposalId, "--forge", FORGE, "--repository",
+            ORDER_API);
+      FoundryCliRun blocked = FoundryCliRun.of(index, "pr", "--proposal", invalid, "--forge", FORGE, "--repository",
+            ORDER_API, "--lang", "fr");
+
+      assertEquals(0, opened.exitCode(), opened.errors());
+      assertEquals("Pull request opened: https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/42 (branch "
+            + "foundry/order-api-1.3-" + proposalId.substring(0, 8) + ")\n", opened.output());
+      assertEquals(2, blocked.exitCode(), blocked.errors());
+      assertTrue(blocked.errors().contains("APIExamples valides"), blocked.errors());
+   }
+
 }

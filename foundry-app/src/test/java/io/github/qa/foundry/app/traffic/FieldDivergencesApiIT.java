@@ -1,5 +1,9 @@
 package io.github.qa.foundry.app.traffic;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.net.URL;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -33,6 +37,9 @@ import org.junit.jupiter.api.TestInstance;
 @TestSecurity(user = "ines", roles = "divergence-team")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FieldDivergencesApiIT {
+   @TestHTTPResource("/")
+   URL index;
+
    private static final String CREATE = "apis.find { it.apiName == 'Order API' }.operations.find { it.operation == "
          + "'POST /orders' }";
 
@@ -94,4 +101,28 @@ class FieldDivergencesApiIT {
       given().get("/api/traffic/divergences").then().statusCode(200).body("apis", empty()).body("algorithm",
             equalTo("diff.classifier v1"));
    }
+
+   // E5.4: the CLI lists the same divergences and ends with 2, so a pipeline
+   // stops on them; another API, or a team space without traffic, ends with 0
+   @Test
+   void theCliListsTheDivergencesOfAnApiAndEndsWithTwo() {
+      FoundryCliRun found = FoundryCliRun.of(index, "divergences", "--api", "Order API:1.3");
+      FoundryCliRun inFrench = FoundryCliRun.of(index, "divergences", "--lang", "fr");
+      FoundryCliRun other = FoundryCliRun.of(index, "divergences", "--api", "Claims API:0.9");
+
+      assertEquals(2, found.exitCode(), found.errors());
+      assertTrue(found.output().startsWith("Order API 1.3 (microcks: "), found.output());
+      assertTrue(found.output().contains("  POST /orders: 40 calls, breaking\n"), found.output());
+      assertTrue(
+            found.output().contains("    request body customer.email  required-field-absent  breaking error  37/40\n"),
+            found.output());
+      assertTrue(found.output().contains("    201 body status  value-outside-enum  breaking error  12/40\n"),
+            found.output());
+      assertTrue(found.output().endsWith("3 divergences: the contracts and their traffic differ.\n"), found.output());
+      assertEquals(2, inFrench.exitCode(), inFrench.errors());
+      assertTrue(inFrench.output().contains("3 écarts : les contrats et leur trafic diffèrent."), inFrench.output());
+      assertEquals(0, other.exitCode(), other.errors());
+      assertEquals("No divergence between the contracts and their traffic.\n", other.output());
+   }
+
 }

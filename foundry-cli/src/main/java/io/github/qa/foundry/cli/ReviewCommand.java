@@ -31,7 +31,7 @@ import picocli.CommandLine.Spec;
  * show it. It translates options into requests and holds no business rule.
  */
 @Command(name = "review", mixinStandardHelpOptions = true, resourceBundle = "i18n.cli-messages")
-final class ReviewCommand implements Runnable {
+final class ReviewCommand implements Runnable, Spoken {
    @Spec
    CommandSpec spec;
 
@@ -52,7 +52,8 @@ final class ReviewCommand implements Runnable {
    }
 
    /** The person's language: {@code --language}, else {@code LANG}. */
-   Messages messages() {
+   @Override
+   public Messages messages() {
       return messages;
    }
 
@@ -163,15 +164,7 @@ final class ReviewCommand implements Runnable {
 
    private FoundryInstance instance(ReviewOptions options) {
       messages = new Messages(environment.language(options.language));
-      String address = environment.value(options.foundryUrl, "FOUNDRY_URL")
-            .orElseThrow(() -> new UsageRefused("usage.foundry-url"));
-      Optional<String> token = environment.value(null, "FOUNDRY_TOKEN").filter(text -> !text.isBlank());
-      try {
-         return FoundryInstance.at(HttpAddress.of("--foundry-url", address), token,
-               environment.value(options.teamSpace, "FOUNDRY_TEAM_SPACE"), messages.language().tag());
-      } catch (IllegalArgumentException insecure) {
-         throw new UsageRefused("usage.foundry-url-insecure", address);
-      }
+      return FoundryConnection.of(environment, options.foundryUrl, options.teamSpace, messages);
    }
 
    private static List<JsonNode> items(JsonNode proposal) {

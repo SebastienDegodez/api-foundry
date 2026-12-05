@@ -1,5 +1,9 @@
 package io.github.qa.foundry.app.traffic;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.net.URL;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -36,6 +40,9 @@ import org.junit.jupiter.api.Test;
 @QuarkusTestResource(value = HarImportSources.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "claire", roles = "payments-team")
 class HarImportApiIT {
+   @TestHTTPResource("/")
+   URL index;
+
    private static final String HAR = "/api/traffic/har";
 
    // AC-01 — Import d'un HAR; AC-02 — Hôtes hors périmètre ignorés
@@ -211,4 +218,23 @@ class HarImportApiIT {
       }
       return compressed.toByteArray();
    }
+
+   // E5.4: the CLI imports the same file through the same resource, and a file
+   // Foundry refuses ends with 1 and its reason
+   @Test
+   void theCliImportsAHarAsTheSourcesScreenDoesAndEndsWithOneOnARefusal() {
+      int before = exchanges();
+
+      FoundryCliRun imported = FoundryCliRun.of(index, "traffic", "--har",
+            ReferenceDatasets.path(HarImportSources.SESSION).toString());
+      FoundryCliRun refused = FoundryCliRun.of(index, "traffic", "--har",
+            ReferenceDatasets.path(HarImportSources.SESSION_WITH_TOKEN).toString(), "--lang", "fr");
+
+      assertEquals(0, imported.exitCode(), imported.errors());
+      assertEquals("HAR imported: 18 exchanges kept, 6 ignored (other hosts), 0 incomplete\n", imported.output());
+      assertEquals(before + 18, exchanges());
+      assertEquals(1, refused.exitCode(), refused.errors());
+      assertTrue(refused.errors().contains("authorization") && !refused.errors().contains("eyJ"), refused.errors());
+   }
+
 }
