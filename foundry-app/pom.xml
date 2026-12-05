@@ -15,7 +15,7 @@
   <name>Foundry Quarkus Application</name>
 
   <properties>
-    <networknt.version>3.0.6</networknt.version>
+    <networknt.version>3.0.9</networknt.version>
     <quarkus-playwright.version>4.0.0</quarkus-playwright.version>
     <microcks-testcontainers.version>0.5.1</microcks-testcontainers.version>
     <frontend-maven-plugin.version>1.15.4</frontend-maven-plugin.version>

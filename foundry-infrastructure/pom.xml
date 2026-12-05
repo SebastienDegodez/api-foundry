@@ -16,7 +16,7 @@
 
   <properties>
     <swagger-parser.version>2.1.49</swagger-parser.version>
-    <networknt.version>3.0.6</networknt.version>
+    <networknt.version>3.0.9</networknt.version>
     <!-- protoc that generates the OTLP messages: the protobuf-java version of the Quarkus platform. -->
     <protobuf.version>4.35.1</protobuf.version>
   </properties>
