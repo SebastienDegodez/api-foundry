@@ -63,6 +63,7 @@ class SpaceSettingsJourneyIT {
          assertThat(microcks.getByLabel("Microcks URL")).hasValue(MicrocksHolder.microcks().getHttpEndpoint());
          assertThat(microcks.getByLabel("Service account")).hasValue("foundry-reader");
          assertThat(microcks.locator("#microcks-status")).hasText("Reachable");
+         assertThat(zone(page, "Divergence handling").getByRole(AriaRole.RADIO)).hasCount(3);
          screenshot(page, "space-settings-light-en");
 
          page.locator("#theme").selectOption("deep-ink");

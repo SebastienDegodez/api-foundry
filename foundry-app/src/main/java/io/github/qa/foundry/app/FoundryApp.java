@@ -26,6 +26,7 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresh
 import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresholdHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveSpaceSettingsHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.AiEngine;
@@ -848,6 +849,16 @@ public class FoundryApp {
    @Singleton
    ReviseTeamFolder reviseTeamFolder(TeamFolderFiles files, TeamFolder teamFolder, MemoryJournal memory) {
       return new ReviseTeamFolder(files, teamFolder, memory);
+   }
+
+   /**
+    * The pull request language and the retention of a team space, read from its
+    * own config.yaml for the Settings screen (PRD §19, §10).
+    */
+   @Produces
+   @Singleton
+   RetrieveSpaceSettingsHandler retrieveSpaceSettings(TeamFolderFiles files) {
+      return new RetrieveSpaceSettingsHandler(files);
    }
 
    @Produces

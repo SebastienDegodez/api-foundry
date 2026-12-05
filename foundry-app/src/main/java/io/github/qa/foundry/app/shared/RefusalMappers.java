@@ -55,6 +55,9 @@ import io.github.qa.foundry.domain.teamcontext.MemoryFileNotReadable;
 import io.github.qa.foundry.domain.design.ObservedValueNotFound;
 import io.github.qa.foundry.domain.proposal.TeamFolderUnchanged;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
+import io.github.qa.foundry.domain.teamcontext.RetentionDays;
+import io.github.qa.foundry.domain.teamcontext.RetentionDaysInvalid;
+import io.github.qa.foundry.domain.teamcontext.SettingNotEditable;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import io.github.qa.foundry.domain.shared.ContractFilePatternInvalid;
 import io.github.qa.foundry.domain.shared.RepositoryNotReached;
@@ -303,6 +306,20 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> confidenceThresholdInvalid(ConfidenceThresholdInvalid refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "ConfidenceThresholdInvalid", refusal.text()));
+   }
+
+   /** A retention out of its bounds (§11 Données), naming the bound it breaks. */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> retentionDaysInvalid(RetentionDaysInvalid refusal, HttpHeaders headers) {
+      return answer(422,
+            new Refusal("RetentionDaysInvalid",
+                  Messages.text(Messages.of(headers), "RetentionDaysInvalid." + refusal.bound().name(), refusal.text(),
+                        RetentionDays.minimum(), RetentionDays.maximum())));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> settingNotEditable(SettingNotEditable refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "SettingNotEditable", refusal.setting()));
    }
 
    @ServerExceptionMapper

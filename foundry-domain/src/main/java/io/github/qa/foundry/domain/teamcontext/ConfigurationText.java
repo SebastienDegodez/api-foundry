@@ -11,10 +11,15 @@ import java.util.regex.Pattern;
  * {@code autoAccept: true}, and automatic merge, {@code autoMerge: true}, and
  * revises the threshold by replacing only the value on that line, or by adding
  * that line at its end when the key is absent: every other line stays byte for
- * byte (E5.3).
+ * byte (E5.3). It also reads and revises, line by line, the pull request
+ * language ({@code prLanguage}) and the retention of the traffic
+ * ({@code retentionDays} of the block {@code traffic}) of the Settings screen
+ * (PRD §19, §11 Languages and Données).
  */
 public record ConfigurationText(String value) {
    private static final String KEY = "confidenceThreshold: ";
+   private static final ConfigurationSetting LANGUAGE = ConfigurationSetting.topLevel("prLanguage");
+   private static final ConfigurationSetting RETENTION = ConfigurationSetting.under("traffic", "retentionDays");
    private static final Pattern AUTOMATIC_ACCEPTANCE = Pattern.compile("^autoAccept:(.*)$", Pattern.MULTILINE);
    private static final Pattern AUTOMATIC_MERGE = Pattern.compile("^autoMerge:(.*)$", Pattern.MULTILINE);
    private static final Pattern ALLOWED = Pattern.compile("[ \\t]+true[ \\t]*(?:#.*)?");
@@ -85,5 +90,25 @@ public record ConfigurationText(String value) {
    /** The line ending the configuration writes: {@code \r\n} when it has one. */
    private String ending() {
       return value.contains("\r\n") ? "\r\n" : "\n";
+   }
+
+   /** Its pull request language as written; none when it names none. */
+   public Optional<String> language() {
+      return LANGUAGE.readIn(value);
+   }
+
+   /** Its retention of the traffic as written; none when it names none. */
+   public Optional<String> retention() {
+      return RETENTION.readIn(value);
+   }
+
+   /** The same configuration with this pull request language. */
+   public ConfigurationText withLanguage(PrLanguage language) {
+      return new ConfigurationText(LANGUAGE.writtenIn(value, language.code()));
+   }
+
+   /** The same configuration with this retention of the traffic. */
+   public ConfigurationText withRetention(RetentionDays retention) {
+      return new ConfigurationText(RETENTION.writtenIn(value, retention.text()));
    }
 }
