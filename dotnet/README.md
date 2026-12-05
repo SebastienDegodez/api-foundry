@@ -12,3 +12,57 @@ It keeps the same layers as the Java code: `Foundry.Domain` (no package), `Found
 
 Production projects are `IsAotCompatible` and every warning is an error, so a dependency that is not
 trim or AOT safe fails the build.
+
+## Tests (EP-009-S03)
+
+Two test projects, as Skraft V2 `clean-architecture-testing` prescribes (exactly two per bounded context, never one per layer):
+
+| Project | What it proves | How |
+| --- | --- | --- |
+| `Foundry.UnitTest` | Use cases through Gherkin; the Roslyn analyzers | Reqnroll (`Reqnroll.xunit.v3`, Microsoft Testing Platform), one folder per feature (`TeamSpace/`: bindings, in-memory fake, linked `.feature`). The `.feature` files are **linked** from `foundry-application/src/test/resources/feature/` (never copied), so Java and .NET read the same text. `Analyzers/` holds the analyzer tests (`Microsoft.CodeAnalysis.CSharp.Analyzer.Testing`, compiled against the **net10.0** reference assemblies). Analyzer tests stay in this project because the skill forbids a third test project; they need no container and no host. Step classes start from `scripts/migration/steps2reqnroll.py`. |
+| `Foundry.IntegrationTest` | Entry points, real infrastructure, architecture | `Api/` (in-process host, `WebApplicationFactory`), `Cli/`, `Containers/` (Testcontainers.NET) and `Architecture/` (NetArchTest, a CI gate). No Gherkin here. Needs a Docker daemon. |
+
+`reqnroll.json` sets `missingOrPendingStepsOutcome` to `Error`: a step without binding, or left pending, fails its scenario.
+The two `team-space` scenarios not delivered yet (S2, S3) are the only exceptions, excluded **explicitly and visibly**: `TeamSpace/PendingScenarios.cs` lists their exact names (`pending-scenarios`), a `BeforeScenario` hook reports exactly those as *skipped* with the reason, and `PendingScenariosTest` refuses a name no scenario carries. A scenario leaves the list when its story delivers it. (This narrows the skill's "never exclude a scenario": the list is by exact name, S1 can never be on it, and nothing else can pass undefined.)
+
+### Containers: one per run, not one per class
+
+`SharedInfrastructure` (an xUnit v3 assembly fixture) starts ONE Microcks (`microcks/microcks-uber:1.16.0`, as `SharedMicrocks.java`) and ONE Keycloak (`keycloak/keycloak:26.2.5`, network alias `keycloak` on a shared network so the `microcks` realm's front-end URL `http://keycloak:8080` resolves; it imports `microcks-realm.json` and `foundry-realm.json` as `SharedKeycloak.java` does) per run, and removes both even if one fails to. This deliberately deviates from the skill's one container per test class: the cloud machine crashed with about 20 containers. The Java simulation artefacts are linked from `foundry-app/src/test/resources/`.
+
+### Architecture rules (NetArchTest)
+
+`Foundry.IntegrationTest/Architecture` ports `foundry-app/.../ArchitectureTest.java` and the allow-list of the skill. Assemblies load through the marker interfaces (`IDomainMarker`, `IApplicationMarker`, `IInfrastructureMarker`, `IApiMarker`, `ICliMarker`), never by name. Each rule has a counter-example test (`CounterExampleTests`, fixture types that break it) proving it can fail.
+
+| Rule | Java counterpart |
+| --- | --- |
+| Project references: Domain none; Application Domain; Infrastructure Application; Api and Cli Infrastructure only (a Roslyn analyzer reference is no dependency) | layer dependencies |
+| Domain depends only on itself and `System`, minus `System.IO`, `System.Net`, `System.Data`; no other layer, no `Microsoft.*` | `domainDoesNotDependOnOuterLayersOrQuarkus` |
+| Application depends only on itself, Domain and `System` (same minus); no adapter, entry point, `Microsoft.AspNetCore`, `Microsoft.Extensions`, `System.Net.Http`, `System.IO` | `applicationDoesNotDependOnAdaptersOrFrameworks` |
+| Infrastructure uses neither Api nor Cli | `infrastructureDoesNotDependOnEntryPoints` |
+| Application features use no other feature but `Shared` | (skill) |
+| The core uses no `System.Random` nor `RandomNumberGenerator`: randomness goes through a domain interface | `theCoreDrawsOnlyThroughTheDrawSourcePort` |
+| The core formats no user-facing text: no `System.Resources`, no `CompositeFormat`, no call to `string.Format` (Cecil scan of the method bodies) | `coreFormatsNoUserFacingText` |
+| No abbreviation (the Java list) in a Domain type, field, property or method name | `domainNamesUseNoAbbreviation` |
+| Domain classes are sealed | (skill) |
+
+Java rules judged N/A in .NET:
+
+| Java rule | Why N/A |
+| --- | --- |
+| `serviceLoaderIsUsedOnlyInInfrastructurePlugin` | `ServiceLoader` has no .NET counterpart; plugins would be DI registrations, composed only in `Foundry.Api`/`Foundry.Cli` through Infrastructure. |
+| `entryPointsTakeTheirDependenciesThroughTheirConstructor` | There is no `@Inject` field: minimal API endpoints and use cases receive services as parameters or primary-constructor arguments; the compiler offers nothing else for AOT. |
+| `domainClassesHoldAtMostTwoInstanceFields` | Already a compile error on the Domain through analyzer FA001 (below), with its own tests, so no second guard. |
+
+### Foundry.Analyzers
+
+Roslyn analyzers (netstandard2.0, targeting the compiler of the SDK) referenced as an analyzer by `Foundry.Domain` only; a
+violation is a build error there.
+
+| Id | Rule |
+| --- | --- |
+| FA001 | At most 2 instance fields per class, record or struct (auto-property backing fields, positional record components and field-like events count; static and constant members do not). |
+| FA002 | No `else`. |
+| FA003 | One level of indentation per method: a control statement (`if`, loops, `switch`, `try`, `using`, `lock`) holds no other one. A lambda is part of the body that holds it, so a control statement in a lambda inside a loop or an `if` is nested; a local function is a body of its own. |
+
+Run the heavy parts from the repository root, one at a time on a shared machine:
+`flock /home/user/wt/heavy.lock dotnet test --project dotnet/tests/Foundry.IntegrationTest -c Release`.

@@ -1,0 +1,107 @@
+using System.Xml.Linq;
+
+namespace Foundry.IntegrationTest.Architecture;
+
+/// <summary>
+/// The architecture rules of Foundry (NetArchTest), a CI gate. They port the Java <c>ArchitectureTest</c>; the rules
+/// that mean nothing in .NET are listed in <c>dotnet/README.md</c>. <see cref="CounterExampleTests"/> runs each of them
+/// on fixture types that break it.
+/// </summary>
+public sealed class ArchitectureTests
+{
+    // ----- Project references: the reference graph is the rule -----
+
+    [Theory]
+    [InlineData("Foundry.Domain")]
+    [InlineData("Foundry.Application", "Foundry.Domain")]
+    [InlineData("Foundry.Infrastructure", "Foundry.Application")]
+    [InlineData("Foundry.Api", "Foundry.Infrastructure")]
+    [InlineData("Foundry.Cli", "Foundry.Infrastructure")]
+    public void Project_references_only_its_inner_neighbour(string project, params string[] allowed)
+    {
+        var mismatch = Rules.ReferenceMismatch(XDocument.Load(ProjectFile(project)), allowed);
+
+        Assert.True(mismatch.Length == 0, Rules.Violations(project + " references only " + string.Join(", ", allowed), mismatch));
+    }
+
+    // ----- Domain and Application: allow-list, then the reasons -----
+
+    [Fact]
+    public void Domain_depends_only_on_itself_and_the_language_core() =>
+        Assert.Empty(Rules.DependsOnlyOn(Layer.Domain));
+
+    [Fact]
+    public void Application_depends_only_on_the_domain_and_the_language_core() =>
+        Assert.Empty(Rules.DependsOnlyOn(Layer.Application, Layer.Domain.Namespace));
+
+    [Fact]
+    public void Domain_uses_no_other_layer_no_framework_and_no_technical_namespace() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Domain,
+            [Layer.Application.Namespace, .. Layer.OuterNamespaces, "Microsoft", .. Rules.Technical]));
+
+    [Fact]
+    public void Application_uses_no_adapter_no_entry_point_no_framework_and_no_technical_namespace() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Application,
+            [.. Layer.OuterNamespaces, "Microsoft.AspNetCore", "Microsoft.Extensions", "Microsoft.EntityFrameworkCore", .. Rules.Technical]));
+
+    [Fact]
+    public void Infrastructure_uses_no_entry_point() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Infrastructure, Layer.Api.Namespace, Layer.Cli.Namespace));
+
+    [Fact]
+    public void Application_features_use_no_other_feature_but_shared() =>
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application."));
+
+    // ----- The core draws and formats nothing itself -----
+
+    [Fact]
+    public void The_core_draws_only_through_a_domain_interface()
+    {
+        Assert.Empty(Rules.DependsOnNone(Layer.Domain, Rules.Draws));
+        Assert.Empty(Rules.DependsOnNone(Layer.Application, Rules.Draws));
+    }
+
+    [Fact]
+    public void The_core_formats_no_user_facing_text()
+    {
+        Assert.Empty(Rules.DependsOnNone(Layer.Domain, Rules.TextFormatting));
+        Assert.Empty(Rules.DependsOnNone(Layer.Application, Rules.TextFormatting));
+        Assert.Empty(Rules.CallsNoStringFormat(Layer.Domain));
+        Assert.Empty(Rules.CallsNoStringFormat(Layer.Application));
+    }
+
+    // ----- Domain style -----
+
+    [Fact]
+    public void Domain_classes_are_sealed() => Assert.Empty(Rules.ClassesAreSealed(Layer.Domain));
+
+    [Fact]
+    public void Domain_names_use_no_abbreviation() => Assert.Empty(Rules.UsesNoAbbreviation(Layer.Domain));
+
+    // ----- The rules prove something only if the layers hold types -----
+
+    [Theory]
+    [MemberData(nameof(Layers))]
+    public void The_layers_are_not_empty(string name, Layer layer) =>
+        Assert.True(layer.Types().GetTypes().Any(), name + " holds no type: its rules would prove nothing");
+
+    public static TheoryData<string, Layer> Layers => new()
+    {
+        { "Domain", Layer.Domain },
+        { "Application", Layer.Application },
+        { "Infrastructure", Layer.Infrastructure },
+        { "Api", Layer.Api },
+        { "Cli", Layer.Cli },
+    };
+
+    private static string ProjectFile(string project)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !directory.EnumerateFiles("*.slnx").Any())
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine(directory!.FullName, "src", project, $"{project}.csproj");
+    }
+}

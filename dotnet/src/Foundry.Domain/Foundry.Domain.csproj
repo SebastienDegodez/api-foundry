@@ -6,4 +6,9 @@
     </ItemGroup>
     <Error Condition="'@(_DomainPackage)' != ''" Text="Foundry.Domain must reference no package; found: @(_DomainPackage)" />
   </Target>
+  <!-- Object Calisthenics rules, checked by the compiler on the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="../Foundry.Analyzers/Foundry.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
 </Project>
