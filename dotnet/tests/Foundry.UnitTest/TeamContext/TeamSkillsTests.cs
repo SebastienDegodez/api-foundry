@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
@@ -213,7 +212,7 @@ public sealed class TeamSkillsTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
-    public void AnyLineOfTheLongestInstructionsIsReadInLinearTime(int shape)
+    public async Task AnyLineOfTheLongestInstructionsIsReadInLinearTime(int shape)
     {
         string[] lines =
         [
@@ -222,12 +221,12 @@ public sealed class TeamSkillsTests
             "|" + string.Concat(Enumerable.Repeat("x ", 2999)) + "|", new string('"', 5990) + "token: x",
         ];
         var line = lines[shape - 1];
-        var started = Stopwatch.StartNew();
-
-        var holds = Content(line).HoldsSecret();
+        // Like Java's assertTimeoutPreemptively: a runaway match fails the test instead of hanging the suite.
+        // WaitAsync throws a TimeoutException past one second.
+        var holds = await Task.Run(() => Content(line).HoldsSecret(), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
         Assert.False(holds, line[..20]);
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(1), $"read in {started.Elapsed}");
     }
 
     [Fact]
