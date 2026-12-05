@@ -17,7 +17,8 @@ public sealed class ListTeamContractsUseCase(
     IRepositoryContractFiles files,
     IRepositoryContracts repositories)
 {
-    private const string Main = "main";
+    /// <summary>The branch the contracts are read on.</summary>
+    public const string Main = "main";
 
     public TeamContracts List(TeamSpaceId teamSpaceId)
     {
