@@ -431,7 +431,7 @@ _none_
 - [ ] `path-patterns` (path-patterns.feature)
 - [ ] `traffic-deduplication` (traffic-deduplication.feature)
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
-- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic)
+- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
 - [ ] `traffic-workflows` (traffic-workflows.feature)
 - [ ] `unstable-and-masked-fields` (unstable-and-masked-fields.feature)
 
