@@ -30,6 +30,12 @@ export function techniqueLabel(labels: Labels, technique: string): string {
   return labels[`ui.technique.${technique}`] ?? technique;
 }
 
+// The technique a person reads, then its versioned algorithm when it has one.
+export function citation(labels: Labels, entry: { technique: string; algorithm?: string | null }): string {
+  const technique = techniqueLabel(labels, entry.technique);
+  return entry.algorithm ? `${technique}, ${entry.algorithm}` : technique;
+}
+
 // What went wrong, as the page shows it: a refusal of Foundry keeps its reason and parameters to be written again in
 // another language; any other error shows its message.
 export function refusalOf(error: unknown): Refusal {

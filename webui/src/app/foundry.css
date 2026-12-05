@@ -337,3 +337,131 @@ td.empty { padding: 1.25em 0; }
 .generate .ownership { margin: 0.4em 0; padding: 0.4em 0.6em; border-radius: 4px; font-size: 0.9em; }
 .generate .ownership.common { color: var(--ai); border: 1px dashed var(--ai); }
 .generate .ownership.other { color: var(--muted); border: 1px solid var(--line); background: var(--soft); }
+.navigation .tab:disabled { color: var(--muted); cursor: default; opacity: 0.55; }
+.navigation .tab .count { margin-left: 0.3em; font-size: 0.8em; color: var(--muted); font-weight: 400; }
+
+/* The Review screen (PRD §19, Revue des exemples): the rules are scoped to .review, the Overview's class names (.card,
+   .side, .panel, .columns, .hint...) mean something else there. */
+.review h2, .review h3, .review h4 { margin: 0; }
+.review code { font-family: var(--mono); font-size: 0.85em; }
+.review .zone-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; margin-bottom: 0.75em; }
+.review .protocol { background: var(--rest); color: var(--on-chip); font-family: var(--mono); font-size: 0.75em; font-weight: 600; padding: 0.15em 0.4em; }
+.review .api { background: var(--soft); font-family: var(--mono); font-size: 0.8em; padding: 0.15em 0.4em; margin-left: -0.6em; }
+.review .regenerate-ai { margin-left: auto; color: var(--ai); border-color: var(--ai); border-style: dashed; font-weight: 600; }
+.review .zone-header h2 { font-size: 1.3em; }
+.review .seed, .review .proposal-id { color: var(--muted); font-size: 0.8em; }
+.review .filters { display: flex; flex-wrap: wrap; gap: 0.5em; margin-bottom: 1em; }
+.review .filter { font: inherit; font-size: 0.85em; background: var(--surface); border: 1px solid var(--muted); border-radius: 999px; padding: 0.3em 0.8em; cursor: pointer; }
+.review .filter[aria-pressed='true'] { background: var(--selected); border-color: var(--primary); font-weight: 600; }
+.review .filter-count { margin-left: 0.15em; }
+.review .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16em, 1fr); gap: 1em; align-items: start; }
+.review .main, .review .side { display: grid; gap: 1em; }
+.review .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1em 1.25em; }
+.review ul { list-style: none; margin: 0; padding: 0; }
+.review .row { display: grid; grid-template-columns: 1.3fr 1.2fr 0.9fr 0.9fr 0.45fr 1.15fr; gap: 0.75em; }
+.review .row.heading { font-size: 0.72em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0 0.75em 0.6em; border-bottom: 1px solid var(--line); margin-bottom: 0.6em; }
+.review #items { display: grid; gap: 0.6em; }
+.review .item { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0.75em; font-size: 0.9em; }
+.review .item.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.review .item.accepted, .review .item.automatically_accepted { background: var(--surface); }
+.review .item.rejected { background: var(--surface); border-style: dashed; }
+.review .item.rejected .example, .review .item.rejected .technique-cell { color: var(--muted); text-decoration: line-through; }
+.review .example { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15em; }
+.review .number { font-size: 0.75em; color: var(--muted); }
+.review .operation { overflow-wrap: anywhere; }
+.review .item-name { font: inherit; text-align: left; background: none; border: none; padding: 0; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.review .item-name:hover, .review .item-name[aria-pressed='true'] { text-decoration: underline; }
+.review .technique-cell { display: flex; flex-direction: column; gap: 0.15em; }
+.review .algorithm { color: var(--muted); overflow-wrap: anywhere; }
+.review .origins { display: flex; flex-wrap: wrap; gap: 0.3em; align-content: flex-start; }
+.review .origin { font-family: var(--mono); font-size: 0.75em; border: 1px solid var(--muted); border-radius: 999px; padding: 0 0.45em; background: var(--surface); }
+.review .origin.origin-ai { border: 1px dashed var(--ai); color: var(--ai); }
+.review .item.ai { border: 1px dashed var(--ai); }
+.review .item.ai.selected { box-shadow: 0 0 0 1px var(--ai); }
+.review .ai-generated { font-size: 0.8em; font-weight: 600; color: var(--ai); }
+.review .ai-generated::before { content: '✧ '; }
+.review .origin.origin-reviewer { border-color: var(--primary); color: var(--primary); }
+.review .trace code { color: var(--primary); overflow-wrap: anywhere; }
+.review .example .outside { display: block; font-size: 0.8em; color: var(--ai); }
+.review .trace .calls { font-family: var(--mono); color: var(--primary); }
+.review .score { font-family: var(--mono); display: flex; flex-direction: column; gap: 0.15em; }
+.review .score.below .score-value, .review .confidence.below h4 { color: var(--ai); }
+.review .below-threshold { font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 0.75em; font-weight: 600; color: var(--ai); }
+.review .confidence h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em; }
+.review .shares { border-collapse: collapse; font-size: 0.88em; width: 100%; }
+.review .shares th, .review .shares td { text-align: left; padding: 0.2em 0.4em 0.2em 0; font-weight: normal; }
+.review .shares .contribution { font-family: var(--mono); text-align: right; }
+.review .auto-accept.on { color: var(--accepted); }
+.review .auto-accept.paused { color: var(--ai); }
+.review .auto-merge.on { color: var(--accepted); }
+.review .automatic-merge { margin: 0; padding: 0.5em 0.75em; border: 1px solid var(--line); border-left: 3px solid var(--ai); border-radius: 6px; background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; }
+.review .automatic-merge.merged { border-left-color: var(--accepted); }
+.review .automatic-merge.stopped { border-left-color: var(--rejected); }
+.review .withdrawal { margin: 0; padding: 0.5em 0.75em; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); display: flex; flex-wrap: wrap; gap: 0.5em; align-items: center; }
+.review .cancel-acceptance { margin-top: 0.35em; }
+.review .threshold-invalid { margin: 0 0 0.75em; padding: 0.5em 0.75em; border: 1px dashed var(--ai); border-radius: 6px; color: var(--ai); font-size: 0.9em; }
+.review .origin.origin-masked { border: 1px dashed var(--ai); color: var(--ai); }
+.review .origin.origin-ai-skill { border: 1px dashed var(--ai); color: var(--ai); }
+.review .confidence .weights { font-size: 0.8em; color: var(--muted); margin: 0.4em 0 0; }
+.review .decision { display: flex; flex-direction: column; gap: 0.3em; }
+.review .actions { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; }
+.review button, .review .button { font: inherit; font-size: 0.85em; color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: 4px; padding: 0.3em 0.7em; cursor: pointer; text-decoration: none; }
+.review .primary { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); font-weight: 600; }
+.review .danger { color: var(--on-chip); background: var(--rejected); border-color: var(--rejected); font-weight: 600; }
+.review button:disabled { opacity: 0.45; cursor: default; }
+.review .verdict { margin: 0; font-weight: 600; }
+.review .verdict.accepted, .review .verdict.automatically_accepted { color: var(--accepted); }
+.review .verdict.accepted::before, .review .verdict.automatically_accepted::before { content: '✓ '; }
+.review .verdict.rejected { color: var(--rejected); }
+.review .verdict.rejected::before { content: '✕ '; }
+.review .verdict.withdrawn { color: var(--muted); }
+.review .verdict.withdrawn::before { content: '↩ '; }
+.review .reason { margin: 0; font-size: 0.85em; color: var(--muted); }
+.review .corrected { align-self: flex-start; font-size: 0.75em; color: var(--primary); border: 1px solid var(--primary); border-radius: 999px; padding: 0 0.45em; }
+.review .panel { grid-column: 1 / -1; display: grid; gap: 0.5em; border-top: 1px solid var(--line); padding-top: 0.6em; }
+.review .field { display: grid; grid-template-columns: minmax(10em, 1fr) 2fr; gap: 0.5em; align-items: center; font-size: 0.85em; }
+.review .field label { overflow-wrap: anywhere; }
+.review .field.refused input, .review .field.refused input:focus, .review .field.refused input:focus-visible { border-color: var(--rejected); box-shadow: 0 0 0 1px var(--rejected); outline-color: var(--rejected); }
+.review .conformance { grid-column: 2; margin: 0; font-size: 0.95em; }
+.review .conformance.conforms { color: var(--accepted); }
+.review .conformance.refused { color: var(--rejected); font-weight: 600; }
+.review .conformance.checking { color: var(--muted); }
+.review .field input { font-family: var(--mono); font-size: 0.85em; padding: 0.3em 0.5em; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--soft); }
+.review .hint { color: var(--muted); margin: 0; }
+.review .notes .note { color: var(--ai); }
+.review .card h3 { font-size: 1em; margin-bottom: 0.6em; }
+.review .card h4 { font-size: 1em; margin: 1em 0 0.5em; }
+.review #notices li, .review #uncovered li { font-size: 0.9em; padding: 0.15em 0; }
+.review .example-summary, .review .example-full { font-family: var(--mono); font-size: 0.8em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0.75em; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review .example-summary .call, .review .example-summary .answer { font-weight: 600; }
+.review details summary { cursor: pointer; font-size: 0.85em; color: var(--primary); margin-top: 0.6em; }
+.review details summary h3 { display: inline; color: var(--ink); }
+.review details.uncovered summary { margin-top: 0; }
+.review .class-subtitle { font-size: 0.8em; color: var(--muted); overflow-wrap: anywhere; }
+.review .why .short, .review .why .values { list-style: disc; padding-left: 1.2em; font-size: 0.88em; display: grid; gap: 0.25em; overflow-wrap: anywhere; }
+.review .why .short { margin-bottom: 0.25em; }
+.review .why .short .note, .review .why .values .note { color: var(--ai); }
+.review .sources { padding-left: 1.2em; font-size: 0.88em; display: grid; gap: 0.25em; }
+.review .delivery { margin-top: 1em; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75em; }
+.review .delivery p { margin: 0; color: var(--muted); }
+.review .delivery strong { color: var(--ink); }
+.review .delivery button, .review .delivery .button { padding: 0.55em 1.1em; font-size: 0.95em; }
+.review .delivery button:disabled { opacity: 0.55; cursor: not-allowed; }
+.review .delivery .unavailable { flex-basis: 100%; text-align: right; font-size: 0.85em; }
+.review .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 960px) {
+  .review .columns { grid-template-columns: 1fr; }
+  .review .row { grid-template-columns: 1fr 1fr; }
+  .review .row.heading { display: none; }
+}
+/* What the Overview's global rules would otherwise change in the Review (each is scoped in the Svelte front). */
+.review ul { display: block; }
+.review #items { display: grid; }
+.review .why .short, .review .why .values, .review .sources { display: grid; }
+.review .card { display: block; }
+.review .panel { padding: 0.6em 0 0; }
+.review .hint { font-size: inherit; }
+.review .shares th { font-size: inherit; letter-spacing: normal; text-transform: none; color: inherit; border-bottom: none; }
+.review .shares td { border: none; }
+.review th { text-transform: none; }
+.review .delivery { display: flex; }

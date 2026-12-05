@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
-import type { TeamSettings } from '../ports/FoundryApi';
+import type { OpenProposals, TeamSettings } from '../ports/FoundryApi';
 import { GenerateScreen } from '../screens/generate/GenerateScreen';
 import { NavigationScreen } from '../screens/navigation/NavigationScreen';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
+import { ReviewScreen } from '../screens/review/ReviewScreen';
 import type { Regeneration } from '../usecases/aiRegeneration';
 import { refusalOf, refusalText, type Refusal } from '../usecases/labels';
 import { HOME, openingScreen } from '../usecases/navigation';
@@ -18,7 +21,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview or Generate for now) and what Generate created.
+// screen shown (the Overview, Generate or the Review) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -28,18 +31,62 @@ export const App = ({ base, host, language, session }: AppProps) => {
   );
   const speech = useMessages(api, language);
   const standalone = host !== 'microcks';
-  const [screen, setScreen] = useState(() => openingScreen(window.location.hash, standalone));
+  // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
+  // opens that proposal on the Review, with that item selected.
+  const linked = useMemo(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined, []);
+  const [screen, setScreen] = useState(() => (linked ? 'review' : openingScreen(window.location.hash, standalone)));
+  const [focusItem, setFocusItem] = useState<string | null>(() => {
+    try {
+      return linked ? decodeURIComponent(window.location.hash.slice(1)) || null : null;
+    } catch {
+      return null;
+    }
+  });
   const [settings, setSettings] = useState<TeamSettings | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  // A review link « ?proposal=<id> » opens that proposal: its coverage fills zone 7 of the Overview. A proposal
-  // Generate created opens the same way, until the Review screen is ported.
-  const [proposalId, setProposalId] = useState<string | undefined>(
-    () => new URLSearchParams(window.location.search).get('proposal') ?? undefined
-  );
+  // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
+  const [proposalId, setProposalId] = useState<string | undefined>(linked);
   // How to send again the generation that created the proposal shown, asking the AI again (E1.7), for the Review.
-  const [, setRegeneration] = useState<Regeneration | null>(null);
+  const [regeneration, setRegeneration] = useState<Regeneration | null>(null);
+  // What waits for a decision in the team space, the figure beside the Review; the proposal's own until it is known.
+  const [open, setOpen] = useState<OpenProposals | null>(null);
+  const [pending, setPending] = useState<number | null>(null);
+  // Only the latest question about what waits in the team space counts: a slow older answer is dropped.
+  const asking = useRef(0);
+  const refreshOpen = useCallback(() => {
+    const mine = ++asking.current;
+    api.openProposals().then(
+      read => mine === asking.current && setOpen(read),
+      () => mine === asking.current && setOpen(null)
+    );
+  }, [api]);
+  const summarize = useCallback((own: number) => {
+    setPending(own);
+    refreshOpen();
+  }, [refreshOpen]);
+  useEffect(() => {
+    refreshOpen();
+    return () => {
+      asking.current++;
+    };
+  }, [refreshOpen]);
   // A refusal belongs to the calls it answered: a new API or proposal starts without it.
   useEffect(() => setRefusal(null), [api, proposalId]);
+  // Why a proposal could not be read: it stays visible on the screen the person came back to, until another proposal is
+  // opened.
+  const [unreadable, setUnreadable] = useState<Refusal | null>(null);
+  useEffect(() => setUnreadable(null), [api]);
+  // Inside a host page, a download link fetches its file with the host's session instead of leaving the page (E5.6).
+  const download = (event: ReactMouseEvent<HTMLElement>) => {
+    const link = (event.target as Element).closest?.('a[data-download]') as HTMLAnchorElement | null;
+    if (!link || (host !== 'microcks' && !session)) {
+      return;
+    }
+    event.preventDefault();
+    bearerToken(session, host)
+      .then(token => saveWithSession(link.href, token))
+      .catch((error: unknown) => setRefusal(refusalOf(error)));
+  };
   useEffect(() => {
     let current = true;
     api.teamSpace().then(
@@ -52,12 +99,19 @@ export const App = ({ base, host, language, session }: AppProps) => {
   }, [api]);
 
   return (
-    <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language}>
+    <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language} onClick={download}>
       <header className="top-bar">
         <h1 className="brand">API Foundry</h1>
       </header>
       <div className="sidebar">
-        <NavigationScreen labels={speech.labels} screen={screen} grouped={standalone} onScreen={setScreen} />
+        <NavigationScreen
+          labels={speech.labels}
+          screen={screen}
+          grouped={standalone}
+          onScreen={setScreen}
+          disabled={{ review: !proposalId }}
+          counts={proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}}
+        />
       </div>
       <main>
         <div hidden={screen !== 'generate'}>
@@ -67,12 +121,41 @@ export const App = ({ base, host, language, session }: AppProps) => {
             settings={settings}
             onGenerated={(proposal, regeneration) => {
               setRegeneration(regeneration);
+              setUnreadable(null);
               setProposalId(proposal.proposalId);
-              setScreen(HOME);
+              setScreen('review');
             }}
             onRefusal={setRefusal}
           />
         </div>
+        {screen === 'review' && proposalId ? (
+          <ReviewScreen
+            api={api}
+            labels={speech.labels}
+            language={speech.language}
+            settings={settings}
+            proposalId={proposalId}
+            focusItem={focusItem}
+            regeneration={regeneration}
+            onRegenerated={again => {
+              setRegeneration(again);
+              setFocusItem(null);
+              setProposalId(again.proposalId);
+            }}
+            onOpened={opened => {
+              setRegeneration(null);
+              setFocusItem(null);
+              setProposalId(opened);
+            }}
+            onUnavailable={why => {
+              setUnreadable(why);
+              setProposalId(undefined);
+              setScreen(HOME);
+            }}
+            onChanged={summarize}
+            onRefusal={setRefusal}
+          />
+        ) : null}
         {screen === HOME ? (
           <OverviewScreen
             api={api}
@@ -82,7 +165,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? speech.refusal)}</p>
+        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>
       </main>
     </div>
   );

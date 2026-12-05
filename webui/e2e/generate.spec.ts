@@ -85,8 +85,9 @@ test.describe('standalone Generate', () => {
     expect(body).toContain('Acme Payments API');
     expect(body).toMatch(/name="regenerateAi"\r\n\r\ntrue/);
     expect(body).toMatch(/name="technique"\r\n\r\nnominal/);
-    // The proposal created opens on the Overview, until the Review screen is ported: its coverage fills zone 7.
-    await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
+    // The proposal created opens on the Review; its coverage fills zone 7 of the Overview.
+    await expect(page.locator('#review-heading')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^Overview/ }).click();
     await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
   });
 
@@ -101,7 +102,7 @@ test.describe('standalone Generate', () => {
     const body = (await request).postData() ?? '';
     expect(body).not.toContain('regenerateAi');
     expect(body).toMatch(/name="technique"\r\n\r\nboundary-values/);
-    await expect(page.locator('#coverage-summary')).toBeVisible();
+    await expect(page.locator('#review-heading')).toBeVisible();
   });
 
   test('reads another team’s API but never generates from it, and says whose it is', async ({ page }) => {
@@ -142,7 +143,7 @@ test.describe('standalone Generate', () => {
     // Chromium does not give Playwright the body of a request that uploads files (postData is empty): the form of
     // this request is checked by the adapter's unit tests, here only that the generation was sent and its answer shown.
     await request;
-    await expect(page.locator('#coverage-summary')).toBeVisible();
+    await expect(page.locator('#review-heading')).toBeVisible();
   });
 
   test('previews the contract consolidated from the traffic of a flow, and offers its file as previewed', async ({ page }) => {
