@@ -73,6 +73,10 @@ final class ReviewMaterial {
       return items.keys();
    }
 
+   List<ReviewItemKey> delivered() {
+      return items.delivered();
+   }
+
    List<ReviewItemKey> rejected() {
       return items.rejected();
    }

@@ -88,6 +88,15 @@ final class ReviewItems {
       return !items.isEmpty() && items.stream().allMatch(ReviewItem::isAutomaticallyAccepted);
    }
 
+   /**
+    * The keys of the items whose example the snapshot frozen at approval holds:
+    * every item not rejected, a withdrawn one included (P-I2), in submission
+    * order.
+    */
+   List<ReviewItemKey> delivered() {
+      return items.stream().filter(item -> !item.isRejected()).map(ReviewItem::key).toList();
+   }
+
    /** The keys of every item, in submission order. */
    List<ReviewItemKey> keys() {
       return items.stream().map(ReviewItem::key).toList();

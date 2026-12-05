@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.domain.proposal.Reviewer;
 import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
@@ -74,7 +75,7 @@ class RepositoryIsolationTest {
             new IdentifyRepositoryOwnerHandler(RepositoryOwners::none));
 
       ForgeRepositoryNotFound refusal = assertThrows(ForgeRepositoryNotFound.class,
-            () -> open.handle(new OpenPullRequest(PROPOSAL, CLAIMS, payments)));
+            () -> open.handle(new OpenPullRequest(PROPOSAL, CLAIMS, payments, new Reviewer("Claire"))));
 
       assertEquals(payments, refusal.base());
       assertEquals(List.of(), sent, "nothing committed nor sent");

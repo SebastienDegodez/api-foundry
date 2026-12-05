@@ -1,0 +1,8 @@
+seed: 4211
+prLanguage: en
+# Repositories this team space may read contracts from and open pull requests into (E1.1, E1.5):
+# an administrator bound payments/* to it and payments/claims-api, more narrowly, to payments-team.
+repositories:
+  github:
+    - payments/order-api
+    - payments/claims-api

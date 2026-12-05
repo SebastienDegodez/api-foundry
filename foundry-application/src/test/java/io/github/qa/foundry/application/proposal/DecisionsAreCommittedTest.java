@@ -99,7 +99,7 @@ class DecisionsAreCommittedTest {
                      List.of(new RepositoryName(Forge.GITHUB, "payments/api-pastry")))),
                new IdentifyRepositoryOwnerHandler(RepositoryOwners::none))
                .handle(new OpenPullRequest(PROPOSAL, TEAM_SPACE,
-                     RepositoryBranch.of(Forge.GITHUB, "payments/api-pastry", "main")));
+                     RepositoryBranch.of(Forge.GITHUB, "payments/api-pastry", "main"), new Reviewer("Karim")));
       };
       UseCaseDecision edit = (proposals, unitOfWork,
             proposal) -> new EditPullRequestDescriptionHandler(proposals, unitOfWork)

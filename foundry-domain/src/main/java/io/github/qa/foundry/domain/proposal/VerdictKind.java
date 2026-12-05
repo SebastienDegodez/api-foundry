@@ -7,12 +7,14 @@ package io.github.qa.foundry.domain.proposal;
  * accepts an item automatically, and a person cancels that acceptance, which
  * sends the item back to pending (E4.3). The team's rule of automatic merge
  * merges the pull request of an item, or stops trying: neither changes its
- * decision (E4.3, E1.13).
+ * decision (E4.3, E1.13). A person opens the pull request delivering an item,
+ * which changes no decision either (E1.5, E1.13).
  */
 public enum VerdictKind {
    ACCEPTED(Decision.ACCEPTED), REJECTED(Decision.REJECTED), CORRECTED(Decision.PENDING), AUTOMATICALLY_ACCEPTED(
          Decision.AUTOMATICALLY_ACCEPTED), ACCEPTANCE_CANCELLED(Decision.PENDING), AUTOMATICALLY_MERGED(
-               Decision.AUTOMATICALLY_ACCEPTED), AUTOMATIC_MERGE_STOPPED(Decision.AUTOMATICALLY_ACCEPTED);
+               Decision.AUTOMATICALLY_ACCEPTED), AUTOMATIC_MERGE_STOPPED(
+                     Decision.AUTOMATICALLY_ACCEPTED), PULL_REQUEST_OPENED(Decision.ACCEPTED);
 
    private final Decision itemDecision;
 
