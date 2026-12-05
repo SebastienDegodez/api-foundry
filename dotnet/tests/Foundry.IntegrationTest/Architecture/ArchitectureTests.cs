@@ -90,7 +90,10 @@ public sealed class ArchitectureTests
 
     [Fact]
     public void Application_interfaces_that_adapters_use_to_reach_the_outside_end_with_Gateway() =>
-        Assert.Empty(Rules.OutsidePortsWithoutGatewaySuffix(Layer.Infrastructure, Layer.Application.Namespace));
+        Assert.Empty((string[])[
+            .. Rules.OutsidePortsWithoutGatewaySuffix(Layer.Infrastructure, Layer.Application.Namespace),
+            .. Rules.OutsidePortsWithoutGatewaySuffix(Layer.Api, Layer.Application.Namespace),
+            .. Rules.OutsidePortsWithoutGatewaySuffix(Layer.Cli, Layer.Application.Namespace)]);
 
     // ----- The rules prove something only if the layers hold types -----
 

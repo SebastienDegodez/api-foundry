@@ -5,7 +5,7 @@ namespace Foundry.Domain.Contract;
 /// team sets another (E1.18).
 /// </summary>
 /// <remarks>
-/// Kept in Domain on purpose: the audit of a contract runs each rule; a rule is a policy the audit receives, and Application cannot be referenced from here, and Domain cannot reference Application, so a port declared there could not be named
+/// Kept in Domain on purpose: the audit of a contract runs each rule; a rule is a policy the audit receives, and Domain cannot reference Application, so a port declared there could not be named
 /// by an aggregate method.
 /// </remarks>
 public interface IAuditRule

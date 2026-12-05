@@ -82,10 +82,10 @@ internal static class Rules
     }
 
     /// <summary>
-    /// Outside systems an adapter reaches: HTTP, the file system, gRPC, YAML files. An application interface that such an
+    /// Outside systems an adapter reaches: HTTP, the file system, gRPC. An application interface that such an
     /// adapter implements is a gateway to the outside.
     /// </summary>
-    public static readonly string[] Outside = ["System.Net.Http", "System.IO", "Grpc"];
+    public static readonly string[] Outside = ["System.Net.Http", "System.IO.File", "System.IO.Directory", "System.IO.FileStream", "Grpc"];
 
     /// <summary>
     /// The application interfaces implemented by an adapter of <paramref name="adapters"/> that reaches the outside
