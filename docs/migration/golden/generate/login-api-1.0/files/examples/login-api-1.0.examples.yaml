@@ -1,0 +1,17 @@
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Login API
+  version: "1.0"
+operations:
+  POST /sessions:
+    nominal:
+      request:
+        body:
+          login: karim
+          password: Tr0ub4dor-3
+      response:
+        status: "201"
+        mediaType: application/json
+        body:
+          sessionId: S-1042
