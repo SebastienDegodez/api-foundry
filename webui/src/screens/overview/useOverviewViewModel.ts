@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { FoundryRefusal, type FoundryApi, type ProposalCoverage } from '../../ports/FoundryApi';
+import type { FoundryApi, ProposalCoverage } from '../../ports/FoundryApi';
 import { findingText, impactText, omittedLines, shownRows } from '../../usecases/contractCoverage';
 import { share as fillOf, techniqueRows, transitionRow } from '../../usecases/coverage';
-import { labelOf, techniqueLabel, type Labels, type Refusal } from '../../usecases/labels';
+import { labelOf, refusalOf, techniqueLabel, type Labels, type Refusal } from '../../usecases/labels';
 import {
   automaticallyAccepted,
   automaticallyMerged,
@@ -110,11 +110,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
         },
         (error: unknown) => {
           if (current) {
-            refusal.current?.(
-              error instanceof FoundryRefusal
-                ? { message: error.message, reason: error.reason, parameters: error.parameters }
-                : { message: error instanceof Error ? error.message : String(error) }
-            );
+            refusal.current?.(refusalOf(error));
           }
         }
       );

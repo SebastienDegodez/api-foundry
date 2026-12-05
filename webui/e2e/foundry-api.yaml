@@ -1417,19 +1417,451 @@ paths:
                   value:
                     - name: Acme Payments API
                       version: 1.0.0
-                      teamSpaces: [payments-team]
-                      own: true
-                      labels: {domain: payments}
+                      owners: [payments-team]
+                      common: false
+                      mine: true
+                      changeable: true
+                      labels: [domain=payments]
                     - name: Acme Refunds API
                       version: 1.2.0
-                      teamSpaces: [payments-team]
-                      own: true
-                      labels: {domain: payments}
+                      owners: []
+                      common: true
+                      mine: false
+                      changeable: true
+                      labels: [domain=payments]
                     - name: Acme Ledger API
                       version: 2.0.1
-                      teamSpaces: []
-                      own: false
-                      labels: {}
+                      owners: [ledger-team]
+                      common: false
+                      mine: false
+                      changeable: false
+                      labels: []
+  /api/microcks/apis/{name}/{version}:
+    get:
+      operationId: inspectImportedContract
+      summary: The overview of the contract of an API Microcks imported (E1.1). One example per API, dispatched on its name and version.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: Acme Payments API}
+            refunds: {value: Acme Refunds API}
+            ledger: {value: Acme Ledger API}
+        - name: version
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments: {value: 1.0.0}
+            refunds: {value: 1.2.0}
+            ledger: {value: 2.0.1}
+      responses:
+        '200':
+          description: The contract read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractView'
+              examples:
+                payments:
+                  value:
+                    apiName: Acme Payments API
+                    apiVersion: 1.0.0
+                    operations: ['GET /payments', 'POST /payments', 'GET /payments/{paymentId}', 'DELETE /payments/{paymentId}']
+                refunds:
+                  value:
+                    apiName: Acme Refunds API
+                    apiVersion: 1.2.0
+                    operations: ['GET /refunds']
+                ledger:
+                  value:
+                    apiName: Acme Ledger API
+                    apiVersion: 2.0.1
+                    operations: ['GET /ledger/entries', 'POST /ledger/entries']
+  /api/team-space:
+    get:
+      operationId: teamSpace
+      summary: The caller's team space and its settings.
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamSettings'
+              examples:
+                payments:
+                  value:
+                    teamSpace: payments-team
+                    seed: acme-seed-2026
+                    prLanguage: en
+                    examples: files
+  /api/contracts:
+    post:
+      operationId: loadContract
+      summary: Loads an uploaded contract and shows what it holds (the Svelte front sends it as multipart form data).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [contract]
+              properties:
+                contract: {type: string, format: binary}
+      responses:
+        '200':
+          description: The contract read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractView'
+              examples:
+                payments:
+                  value:
+                    apiName: Acme Payments API
+                    apiVersion: 1.0.0
+                    operations: ['GET /payments', 'POST /payments', 'GET /payments/{paymentId}', 'DELETE /payments/{paymentId}']
+  /api/proposals:
+    post:
+      operationId: generateFromFile
+      summary: Generates the examples of an uploaded contract (E1.1); regenerateAi=true asks the AI again about every gap (E1.7).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [contract]
+              properties:
+                contract: {type: string, format: binary}
+                technique:
+                  type: array
+                  items: {type: string}
+                regenerateAi: {type: boolean}
+      responses:
+        '201':
+          description: The proposal created, under review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalView'
+              examples:
+                payments:
+                  value:
+                      proposalId: prop-0042
+                      apiName: Acme Payments API
+                      apiVersion: 1.0.0
+                      files:
+                        - {path: examples/acme-payments-api.examples.yaml, content: 'apiVersion: apiexamples.microcks.io/v1alpha1'}
+                      items:
+                        - operation: POST /payments
+                          itemName: 201 created
+                          technique: nominal
+                          algorithm: schema.example v1
+                          decision: pending
+                          values:
+                            - {path: request.body.amount, value: '1250', origin: contract, originText: from the contract, kind: contract}
+                          notes: []
+                          scenario: null
+                          observedCalls: null
+                          confidence:
+                            score: '0.90'
+                            belowThreshold: false
+                            shares:
+                              - {kind: generator, values: 1, weight: '0.90', contribution: '0.90'}
+                      uncovered: []
+                      pendingCount: 1
+                      approved: false
+                      notices: []
+                      notes: []
+                      threshold: '0.80'
+                      thresholdInvalid: false
+                      weights: confidence.origins v1
+                      automaticAcceptance: false
+  /api/proposals/microcks:
+    post:
+      operationId: generateFromMicrocks
+      summary: Generates the examples of an API Microcks imported, when the caller's team owns it or it is common (API ownership rule).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [name, version]
+              properties:
+                name: {type: string}
+                version: {type: string}
+                technique:
+                  type: array
+                  items: {type: string}
+                regenerateAi: {type: boolean}
+      responses:
+        '201':
+          description: The proposal created, under review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalView'
+              examples:
+                payments:
+                  value:
+                      proposalId: prop-0042
+                      apiName: Acme Payments API
+                      apiVersion: 1.0.0
+                      files:
+                        - {path: examples/acme-payments-api.examples.yaml, content: 'apiVersion: apiexamples.microcks.io/v1alpha1'}
+                      items:
+                        - operation: POST /payments
+                          itemName: 201 created
+                          technique: nominal
+                          algorithm: schema.example v1
+                          decision: pending
+                          values:
+                            - {path: request.body.amount, value: '1250', origin: contract, originText: from the contract, kind: contract}
+                          notes: []
+                          scenario: null
+                          observedCalls: null
+                          confidence:
+                            score: '0.90'
+                            belowThreshold: false
+                            shares:
+                              - {kind: generator, values: 1, weight: '0.90', contribution: '0.90'}
+                      uncovered: []
+                      pendingCount: 1
+                      approved: false
+                      notices: []
+                      notes: []
+                      threshold: '0.80'
+                      thresholdInvalid: false
+                      weights: confidence.origins v1
+                      automaticAcceptance: false
+  /api/proposals/scenarios/check:
+    post:
+      operationId: checkScenarioFile
+      summary: One feature file read against the chosen contract before it is sent (E1.3). Stores nothing.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [feature]
+              properties:
+                contract: {type: string, format: binary}
+                name: {type: string}
+                version: {type: string}
+                feature: {type: string, format: binary}
+                featurePath: {type: string}
+      responses:
+        '200':
+          description: What the file holds against the contract
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioFileView'
+              examples:
+                payments:
+                  value:
+                    path: features/payments.feature
+                    scenarios: 3
+                    linkedOperations: 2
+  /api/proposals/scenarios:
+    post:
+      operationId: generateFromScenarios
+      summary: Generates the examples the uploaded feature files produce, with the coverage of the scenarios (E1.3).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                name: {type: string}
+                version: {type: string}
+                features:
+                  type: array
+                  items: {type: string, format: binary}
+                featurePaths:
+                  type: array
+                  items: {type: string}
+      responses:
+        '201':
+          description: The proposal created and the coverage of the scenarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioProposalView'
+              examples:
+                payments:
+                  value:
+                    proposal:
+                        proposalId: prop-0042
+                        apiName: Acme Payments API
+                        apiVersion: 1.0.0
+                        files:
+                          - {path: examples/acme-payments-api.examples.yaml, content: 'apiVersion: apiexamples.microcks.io/v1alpha1'}
+                        items:
+                          - operation: POST /payments
+                            itemName: 201 created
+                            technique: nominal
+                            algorithm: schema.example v1
+                            decision: pending
+                            values:
+                              - {path: request.body.amount, value: '1250', origin: contract, originText: from the contract, kind: contract}
+                            notes: []
+                            scenario: null
+                            observedCalls: null
+                            confidence:
+                              score: '0.90'
+                              belowThreshold: false
+                              shares:
+                                - {kind: generator, values: 1, weight: '0.90', contribution: '0.90'}
+                        uncovered: []
+                        pendingCount: 1
+                        approved: false
+                        notices: []
+                        notes: []
+                        threshold: '0.80'
+                        thresholdInvalid: false
+                        weights: confidence.origins v1
+                        automaticAcceptance: false
+                    coverage:
+                      links:
+                        - {scenario: 'features/payments.feature#Create a payment', operation: 'POST /payments', origin: tag}
+                      orphanReferences: []
+                      uncoveredScenarios: ['features/payments.feature#Cancel a payment']
+  /api/traffic/bindings:
+    get:
+      operationId: trafficBindings
+      summary: The flows of the traffic, bound to their API or not (E2.4).
+      responses:
+        '200':
+          description: The bindings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrafficFlowBindings'
+              examples:
+                bindings:
+                  value:
+                    apis:
+                      - apiName: Acme Payments API
+                        apiVersion: 1.0.0
+                        correspondences:
+                          - {rule: service-name, name: acme-payments}
+                        flows:
+                          - {service: acme-payments, rule: service-name, exchanges: 412}
+                        unlisted: 0
+                    unmatched:
+                      - {service: acme-ledger-svc, host: ledger.acme.test, exchanges: 57, unknownApi: null}
+                    unlisted: 0
+                    unreached: []
+  /api/traffic/contracts:
+    get:
+      operationId: previewTrafficContract
+      summary: The OpenAPI consolidated from the traffic of a flow without contract, with the checks of E1.10 (E2.4).
+      parameters:
+        - name: flow
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            ledger: {value: acme-ledger-svc}
+      responses:
+        '200':
+          description: The consolidation, its file name, the digest of its document and the checks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrafficContractPreview'
+              examples:
+                ledger:
+                  value:
+                    file: acme-ledger-svc-openapi.yaml
+                    digest: 9f2c1d7a
+                    contract:
+                      flow: acme-ledger-svc
+                      algorithms: ['schema.inference v1', 'path.patterns v1']
+                      operations:
+                        - method: POST
+                          path: /ledger/entries
+                          calls: 43
+                          fields:
+                            - place: request
+                              path: accountId
+                              required: true
+                              present: 40
+                              of: 40
+                              types: [{type: string, count: 40}]
+                              conflict: false
+                            - place: request
+                              path: amount
+                              required: true
+                              present: 40
+                              of: 40
+                              types: [{type: integer, count: 38}, {type: string, count: 2}]
+                              conflict: true
+                            - place: response 201
+                              path: entryId
+                              required: true
+                              present: 40
+                              of: 40
+                              types: [{type: string, count: 40}]
+                              conflict: false
+                      toConfirm:
+                        - {method: GET, pattern: '/ledger/entries/{entryId}', calls: 14}
+                      leftOut: 0
+                      unread:
+                        - {kind: name, count: 2}
+                      document: |-
+                        openapi: 3.0.3
+                        info:
+                          title: acme-ledger-svc
+                          version: 0.0.0
+                        paths:
+                          /ledger/entries:
+                            post:
+                              responses:
+                                '201':
+                                  description: created
+                    checks:
+                      deliverable: true
+                      checks:
+                        - {check: openapi-valid, outcome: passed, findings: []}
+                        - check: operation-keys
+                          outcome: passed
+                          findings: []
+  /api/traffic/contracts/file:
+    get:
+      operationId: trafficContractFile
+      summary: The consolidated file, downloaded as previewed (its digest).
+      parameters:
+        - name: flow
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            ledger: {value: acme-ledger-svc}
+        - name: previewed
+          in: query
+          required: true
+          schema: {type: string}
+          examples:
+            ledger: {value: 9f2c1d7a}
+      responses:
+        '200':
+          description: The OpenAPI document
+          content:
+            application/yaml:
+              schema: {type: string}
+              examples:
+                ledger:
+                  value: "openapi: 3.0.3\n"
   /api/proposals/open:
     get:
       operationId: openProposals
@@ -1594,16 +2026,282 @@ components:
           items: {$ref: '#/components/schemas/ContractChange'}
     ImportedApi:
       type: object
+      required: [name, version, owners, common, mine, changeable, labels]
       properties:
         name: {type: string}
         version: {type: string}
-        teamSpaces:
+        owners:
           type: array
           items: {type: string}
-        own: {type: boolean}
+        common: {type: boolean}
+        mine: {type: boolean}
+        changeable: {type: boolean}
         labels:
+          type: array
+          items: {type: string}
+    ContractView:
+      type: object
+      required: [apiName, apiVersion, operations]
+      properties:
+        apiName: {type: string}
+        apiVersion: {type: string}
+        operations:
+          type: array
+          items: {type: string}
+    TeamSettings:
+      type: object
+      required: [teamSpace, prLanguage, examples]
+      properties:
+        teamSpace: {type: string}
+        seed: {type: [string, 'null']}
+        prLanguage: {type: string}
+        examples: {type: string}
+    ScenarioFileView:
+      type: object
+      required: [path, scenarios, linkedOperations]
+      properties:
+        path: {type: string}
+        scenarios: {type: integer}
+        linkedOperations: {type: integer}
+    ProposalView:
+      type: object
+      required: [proposalId, apiName, apiVersion, files, items, uncovered, pendingCount, approved, notices, notes, threshold, thresholdInvalid, weights, automaticAcceptance]
+      properties:
+        proposalId: {type: string}
+        apiName: {type: string}
+        apiVersion: {type: string}
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              path: {type: string}
+              content: {type: string}
+        items:
+          type: array
+          items:
+            type: object
+            required: [operation, itemName, technique, algorithm, decision, values, notes, confidence]
+            properties:
+              operation: {type: string}
+              itemName: {type: string}
+              technique: {type: string}
+              algorithm: {type: [string, 'null']}
+              decision: {type: string}
+              values:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    path: {type: string}
+                    value: {type: string}
+                    origin: {type: string}
+                    originText: {type: string}
+                    kind: {type: string}
+              notes:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    path: {type: string}
+                    reason: {type: string}
+              scenario:
+                type: [object, 'null']
+                properties:
+                  reference: {type: string}
+                  link: {type: string}
+              observedCalls: {type: [integer, 'null']}
+              confidence:
+                type: object
+                properties:
+                  score: {type: [string, 'null']}
+                  belowThreshold: {type: boolean}
+                  shares:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind: {type: string}
+                        values: {type: integer}
+                        weight: {type: string}
+                        contribution: {type: string}
+        uncovered:
+          type: array
+          items:
+            type: object
+            properties:
+              operation: {type: string}
+              field: {type: string}
+              technique: {type: string}
+              algorithm: {type: [string, 'null']}
+              reason: {type: string}
+              message: {type: string}
+        pendingCount: {type: integer}
+        approved: {type: boolean}
+        notices:
+          type: array
+          items:
+            type: object
+            properties:
+              operation: {type: string}
+              reason: {type: string}
+              message: {type: string}
+        notes:
+          type: array
+          items:
+            type: object
+            properties:
+              reason: {type: string}
+              parameters:
+                type: array
+                items: {type: string}
+        threshold: {type: string}
+        thresholdInvalid: {type: boolean}
+        weights: {type: string}
+        automaticAcceptance: {type: boolean}
+    ScenarioProposalView:
+      type: object
+      required: [proposal, coverage]
+      properties:
+        proposal:
+          $ref: '#/components/schemas/ProposalView'
+        coverage:
           type: object
-          additionalProperties: {type: string}
+          required: [links, orphanReferences, uncoveredScenarios]
+          properties:
+            links:
+              type: array
+              items:
+                type: object
+                properties:
+                  scenario: {type: string}
+                  operation: {type: string}
+                  origin: {type: string}
+            orphanReferences:
+              type: array
+              items: {type: string}
+            uncoveredScenarios:
+              type: array
+              items: {type: string}
+    TrafficFlowBindings:
+      type: object
+      required: [apis, unmatched, unlisted, unreached]
+      properties:
+        apis:
+          type: array
+          items:
+            type: object
+            required: [apiName, apiVersion, correspondences, flows, unlisted]
+            properties:
+              apiName: {type: string}
+              apiVersion: {type: string}
+              correspondences:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    rule: {type: string}
+                    name: {type: string}
+              flows:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    service: {type: string}
+                    rule: {type: string}
+                    exchanges: {type: integer}
+              unlisted: {type: integer}
+        unmatched:
+          type: array
+          items:
+            type: object
+            required: [service, exchanges]
+            properties:
+              service: {type: string}
+              host: {type: [string, 'null']}
+              exchanges: {type: integer}
+              unknownApi: {type: [string, 'null']}
+        unlisted: {type: integer}
+        unreached:
+          type: array
+          items: {type: string}
+    TrafficContractPreview:
+      type: object
+      required: [contract, file, digest, checks]
+      properties:
+        file: {type: string}
+        digest: {type: string}
+        contract:
+          type: object
+          required: [flow, algorithms, operations, toConfirm, leftOut, unread, document]
+          properties:
+            flow: {type: string}
+            algorithms:
+              type: array
+              items: {type: string}
+            operations:
+              type: array
+              items:
+                type: object
+                properties:
+                  method: {type: string}
+                  path: {type: string}
+                  calls: {type: integer}
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        place: {type: string}
+                        path: {type: string}
+                        required: {type: boolean}
+                        present: {type: integer}
+                        of: {type: integer}
+                        types:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              type: {type: string}
+                              count: {type: integer}
+                        conflict: {type: boolean}
+            toConfirm:
+              type: array
+              items:
+                type: object
+                properties:
+                  method: {type: string}
+                  pattern: {type: string}
+                  calls: {type: integer}
+            leftOut: {type: integer}
+            unread:
+              type: array
+              items:
+                type: object
+                properties:
+                  kind: {type: string}
+                  count: {type: integer}
+            document: {type: string}
+        checks:
+          type: object
+          required: [deliverable, checks]
+          properties:
+            deliverable: {type: boolean}
+            checks:
+              type: array
+              items:
+                type: object
+                properties:
+                  check: {type: string}
+                  outcome: {type: string}
+                  findings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        reason: {type: string}
+                        path: {type: [string, 'null']}
+                        detail: {type: [string, 'null']}
     OpenProposalsSummary:
       type: object
       required: [openProposals, pendingItems, values, aiValues]

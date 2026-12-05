@@ -10,3 +10,5 @@ One line per lesson, newest last.
 | `webui/` | jsdom has no constructable stylesheets: the element falls back to a `<style>` tag in its shadow root. |
 | `scripts/migration/` | Node 22 reads `node --test <directory>` as a module: pass the quoted glob `"scripts/migration/*.test.mjs"`. |
 | `scripts/migration/` | `svelte2react` keeps each Svelte statement it cannot translate as a `TODO port` comment; top-level `const f = () =>` helpers are not extracted yet. |
+| `webui/e2e` | `node e2e/messages-example.mjs` rewrites the labels of `foundry-api.yaml` even with `--help`. Microcks answers a query or path parameter only if it carries an example (else 400); a multipart body that uploads files is empty in Playwright's `postData()`, so check forms in adapter unit tests. |
+| `scripts/migration/` | `svelte2react --lib` copies API paths and `FormData` builders into use cases: move them to the HTTP adapter by hand (and their test cases to the adapter test); the screen skeleton's ViewModel is only worth its state list. |

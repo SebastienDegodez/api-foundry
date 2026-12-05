@@ -126,7 +126,11 @@ export type OverviewData = {
 
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
-export async function loadOverview(api: FoundryApi): Promise<OverviewData> {
+export type OverviewApi = Pick<FoundryApi, 'decisions' | 'contractChanges' | 'openProposals' | 'trafficCoverage'> & {
+  microcksApis(): Promise<unknown[]>;
+};
+
+export async function loadOverview(api: OverviewApi): Promise<OverviewData> {
   const [decisions, changes, apis, open, traffic] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),

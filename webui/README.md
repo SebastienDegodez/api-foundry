@@ -12,14 +12,14 @@ src/
   element/   custom element: shadow root, React root, attributes lang/theme/base/host, `session` property
   shell/     standalone page: language and light/dark pickers, OIDC login (Authorization Code + PKCE, by hand)
   app/       App.tsx (composition root), labels loading, element styles
-  screens/   overview/: OverviewView, useOverviewViewModel, OverviewScreen
+  screens/   overview/, generate/, navigation/: View, use…ViewModel, Screen each
   usecases/  overview.ts, labels.ts (plain TS, no React, no fetch)
   ports/     FoundryApi.ts (what the UI asks of Foundry)
   adapters/  httpFoundryApi.ts, session.ts (bearer token, Microcks' window.keycloak)
   theme/     foundry-theme.css (Paper and Deep Ink tokens, copied from the Svelte front)
 ```
 
-Only the Overview exists so far, with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
+Two screens exist so far, with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Overview until the Review screen is ported. The Overview exists with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
 zone 7 (coverage by operation and technique of the proposal named by `?proposal=<id>`, `GET /api/proposals/{id}/coverage`).
 
 ## Commands
@@ -49,7 +49,7 @@ Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set o
 `npm run build && npm run e2e` (Docker required, Chromium from `~/Library/Caches/ms-playwright`; otherwise
 `npx playwright install chromium`).
 
-- `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview reads, with fictitious
+- `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview and Generate read, with fictitious
   examples. Its `/api/messages` example is generated from `foundry-app`'s `messages.properties` (English):
   `node e2e/messages-example.mjs`.
 - `e2e/global-setup.ts` starts one Microcks uber container (`quay.io/microcks/microcks-uber:1.16.0-native`) that
@@ -64,6 +64,7 @@ Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set o
   `code` and `state` leave the address; a refused sign-in (`?error=access_denied`) sets `data-login-error` and does not
   redirect again. Rewriting the page with `page.route` does not work: Chromium refuses a fulfilled page's calls to
   Keycloak on localhost (local network access).
+- `e2e/generate.spec.ts`: the Generate screen (navigation, ownership filter, « Regenerate AI », uploads, scenarios, contract from traffic) and the captures `e2e-captures/generate-light.png` and `generate-dark.png`. The mock dispatches `GET /api/microcks/apis/{name}/{version}` per API (URI_PARTS); every other endpoint has one example, served whatever the request.
 - `e2e/microcks.spec.ts`: `<microcks-foundry host="microcks">` inside the Microcks v2 web UI (a SvelteKit app), captured
   to `e2e-captures/microcks-integrated.png` (light) and `microcks-integrated-dark.png`. It skips unless
   `MICROCKS_V2_UI` is set to the folder of that app (`web-ui/app` of a Microcks checkout, only read and run) and the

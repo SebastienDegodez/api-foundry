@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FoundryRefusal, type FoundryApi } from '../ports/FoundryApi';
-import type { Labels, Refusal } from '../usecases/labels';
+import type { FoundryApi } from '../ports/FoundryApi';
+import { refusalOf, type Labels, type Refusal } from '../usecases/labels';
 
 export type Speech = { labels: Labels; language: string };
 
@@ -33,11 +33,4 @@ export function useMessages(api: FoundryApi, wanted: string): Speech & { refusal
   }, [api, wanted]);
 
   return { ...speech, refusal };
-}
-
-function refusalOf(error: unknown): Refusal {
-  if (error instanceof FoundryRefusal) {
-    return { message: error.message, reason: error.reason, parameters: error.parameters };
-  }
-  return { message: error instanceof Error ? error.message : String(error) };
 }

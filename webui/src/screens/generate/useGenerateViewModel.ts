@@ -1,0 +1,460 @@
+// The ViewModel of the Generate screen (PRD §19, Générer): what each kind of result needs (zone 2) and the protocols
+// (zone 3, E1.11); a contract picked from a file or among the APIs imported in Microcks (zone 4), Gherkin scenarios
+// each read against that contract before they are sent (zone 5, E1.3), the techniques (zone 6), the same run as a
+// pipeline command (zone 7) and the generation of the proposal: from the scenarios when some are sent.
+// Every API of Microcks is listed, each with its owner (API ownership rule): the filter shows the team's own first;
+// another team's API is read only. « Contract from traffic » (zone 1, E2.4) consolidates an OpenAPI from the traffic
+// of a flow without contract: previewed with its checks, then downloaded as previewed. An API the search of the top
+// bar found (picked) is chosen as soon as Microcks listed it, among all its APIs.
+// « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
+// already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  ContractOverview,
+  ContractSource,
+  FoundryApi,
+  ImportedApi,
+  Proposal,
+  TeamSettings,
+  TrafficContractPreview
+} from '../../ports/FoundryApi';
+import { regeneration, type Regeneration } from '../../usecases/aiRegeneration';
+import { contractSummary } from '../../usecases/contractSummary';
+import { needRows, protocolRows } from '../../usecases/generationNeeds';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../usecases/labels';
+import { ALL, MINE, filtered, filters, ownership } from '../../usecases/ownership';
+import {
+  accepted,
+  attach,
+  describeFile,
+  refused,
+  sent,
+  type ScenarioEntry
+} from '../../usecases/scenarioFiles';
+import {
+  checkRows,
+  downloadable,
+  operationRows,
+  toConfirmRows,
+  unmatchedFlows,
+  unreadRows
+} from '../../usecases/trafficContract';
+
+const TECHNIQUES = [
+  { code: 'nominal', checked: true },
+  { code: 'declared-error', checked: true },
+  { code: 'boundary-values', checked: false },
+  { code: 'equivalence-partitions', checked: false },
+  { code: 'state-transitions', checked: false }
+];
+
+export type GenerateViewModelInput = {
+  api: FoundryApi;
+  labels: Labels;
+  settings: TeamSettings | null;
+  // The API the search of the top bar found: chosen as soon as Microcks listed it.
+  picked?: { name: string; version: string } | null | undefined;
+  onGenerated: (proposal: Proposal, regeneration: Regeneration | null) => void;
+  onRefusal: (refusal: Refusal | null) => void;
+};
+
+export type OperationRow = ReturnType<typeof operationRows>[number];
+
+export type TrafficPreviewView = {
+  title: string;
+  algorithms: string;
+  operations: OperationRow[];
+  toConfirm: ReturnType<typeof toConfirmRows>;
+  leftOut: string | null;
+  unread: ReturnType<typeof unreadRows>;
+  checks: ReturnType<typeof checkRows>;
+  document: string;
+};
+
+export type ScenarioRow = { path: string; state: string; chosen: boolean; summary: string };
+
+// Everything the view shows, ready to write: the view holds no logic.
+export type GenerateViewModel = {
+  label: (key: string, ...parameters: unknown[]) => string;
+  kind: string;
+  chooseKind: (kind: string) => void;
+  needs: ReturnType<typeof needRows>;
+  protocols: ReturnType<typeof protocolRows>;
+  traffic: {
+    flow: string;
+    flows: string[];
+    noFlow: boolean;
+    previewDisabled: boolean;
+    preview: TrafficPreviewView | null;
+    download: string | null;
+    selectFlow: (flow: string) => void;
+    previewContract: () => void;
+  };
+  actions: {
+    regenerateDisabled: boolean;
+    regenerateTitle: string;
+    generateDisabled: boolean;
+    generateTitle: string;
+    generate: () => void;
+    regenerate: () => void;
+  };
+  contract: {
+    filter: string;
+    filters: { value: string; text: string }[];
+    chooseFilter: (filter: string) => void;
+    apis: { value: string; text: string }[];
+    chosenIndex: string;
+    chooseApi: (index: string) => void;
+    noneShown: boolean;
+    // The note under the list: « common » for a common API, « other » for another team's or an unknown owner's.
+    ownership: { tone: 'common' | 'other'; title: string } | null;
+    microcksStatus: string;
+    overview: string;
+    fileInputKey: number;
+    loadFile: (file: File | null) => void;
+  };
+  scenarios: {
+    rows: ScenarioRow[];
+    ready: boolean;
+    hint: 'chooseContract' | 'techniques' | null;
+    inputKey: number;
+    attach: (files: File[]) => void;
+    toggle: (path: string) => void;
+  };
+  techniques: {
+    items: { code: string; label: string; checked: boolean }[];
+    toggle: (code: string) => void;
+    seed: string;
+  };
+  pipelineCommand: string;
+};
+
+export function useGenerateViewModel({ api, labels, settings, picked, onGenerated, onRefusal }: GenerateViewModelInput): GenerateViewModel {
+  const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
+  const notify = useRef({ onGenerated, onRefusal });
+  notify.current = { onGenerated, onRefusal };
+  const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
+
+  const [contractFile, setContractFile] = useState<File | null>(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
+  const [microcksApis, setMicrocksApis] = useState<ImportedApi[]>([]);
+  const [microcksRefusal, setMicrocksRefusal] = useState<Refusal | null>(null);
+  const [chosenApi, setChosenApi] = useState<ImportedApi | null>(null);
+  const [chosenIndex, setChosenIndex] = useState('');
+  const [filter, setFilter] = useState(MINE);
+  const [described, setDescribed] = useState<ContractOverview | null>(null);
+  const [ready, setReady] = useState(false);
+  const [techniques, setTechniques] = useState(TECHNIQUES);
+  const [kind, setKind] = useState('contract-examples');
+  const [flows, setFlows] = useState<string[]>([]);
+  const [flowsRead, setFlowsRead] = useState(false);
+  const [flow, setFlow] = useState('');
+  const [trafficPreview, setTrafficPreview] = useState<TrafficContractPreview | null>(null);
+  const [scenarioFiles, setScenarioFiles] = useState<ScenarioEntry[]>([]);
+  const [featuresInputKey, setFeaturesInputKey] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const generatingNow = useRef(false);
+  const scenarioNow = useRef<ScenarioEntry[]>([]);
+  const checks = useRef(0);
+  // Each choice of contract bumps it: the answer of an earlier one is dropped.
+  const inspection = useRef(0);
+  const previewing = useRef(0);
+  const flowsAsked = useRef(false);
+
+  const putFiles = (next: ScenarioEntry[]) => {
+    scenarioNow.current = next;
+    setScenarioFiles(next);
+  };
+
+  const shownApis = useMemo(() => filtered(microcksApis, filter), [microcksApis, filter]);
+  const chosenOwnership = chosenApi ? ownership(label, chosenApi) : null;
+  const changeable = !chosenApi || chosenApi.changeable;
+  const scenariosSent = sent(scenarioFiles);
+  const checking = scenarioFiles.some(entry => entry.state === 'checking');
+  const contractSource = (api: ImportedApi | null, file: File | null): ContractSource | null =>
+    api ? { kind: 'imported', name: api.name, version: api.version } : file ? { kind: 'file', file } : null;
+  const source = contractSource(chosenApi, contractFile);
+  const techniqueCodes = techniques.filter(technique => technique.checked).map(technique => technique.code);
+
+  // Each check carries its own number: only the answer of the latest check of a file replaces it, never one sent for
+  // an earlier contract.
+  async function checkScenarioFile(entry: ScenarioEntry, against: ContractSource) {
+    let checked: ScenarioEntry;
+    try {
+      checked = {
+        ...accepted(entry, await api.checkScenarioFile(against, { file: entry.file, path: entry.path }))
+      };
+    } catch (error) {
+      checked = { ...refused(entry, refusalOf(error)) };
+    }
+    putFiles(scenarioNow.current.map(current => (current.check === entry.check ? checked : current)));
+  }
+
+  function startChecks(entries: ScenarioEntry[], against: ContractSource | null) {
+    const numbered = entries.map(entry => (entry.state === 'checking' ? { ...entry, check: ++checks.current } : entry));
+    putFiles(numbered);
+    if (against) {
+      numbered.filter(entry => entry.state === 'checking').forEach(entry => void checkScenarioFile(entry, against));
+    }
+  }
+
+  function describe(contract: ContractOverview, against: ContractSource) {
+    setDescribed(contract);
+    setReady(true);
+    notify.current.onRefusal(null);
+    startChecks(
+      scenarioNow.current.map(entry => (entry.reason === 'TooManyScenarioFiles' ? entry : { ...entry, state: 'checking' as const })),
+      against
+    );
+  }
+
+  function failed(error: unknown) {
+    setDescribed(null);
+    refuse(error);
+  }
+
+  function loadFile(file: File | null) {
+    const mine = ++inspection.current;
+    setReady(false);
+    setChosenApi(null);
+    setChosenIndex('');
+    setContractFile(file);
+    if (!file) {
+      setDescribed(null);
+      return;
+    }
+    api.inspectContractFile(file).then(
+      contract => mine === inspection.current && describe(contract, { kind: 'file', file }),
+      (error: unknown) => mine === inspection.current && failed(error)
+    );
+  }
+
+  function chooseApiAmong(index: string, among: ImportedApi[]) {
+    const mine = ++inspection.current;
+    setReady(false);
+    setChosenIndex(index);
+    const chosen = among[Number(index)] ?? null;
+    if (index === '' || !chosen) {
+      setChosenApi(null);
+      setDescribed(null);
+      return;
+    }
+    setChosenApi(chosen);
+    setFileInputKey(key => key + 1);
+    setContractFile(null);
+    api.inspectImportedContract(chosen.name, chosen.version).then(
+      contract => mine === inspection.current && describe(contract, { kind: 'imported', name: chosen.name, version: chosen.version }),
+      (error: unknown) => mine === inspection.current && failed(error)
+    );
+  }
+
+  function chooseFilter(next: string) {
+    setFilter(next);
+    chooseApiAmong('', filtered(microcksApis, next));
+  }
+
+  function attachScenarioFiles(files: File[]) {
+    setFeaturesInputKey(key => key + 1);
+    startChecks(attach(scenarioNow.current, files), source);
+  }
+
+  function toggleScenario(path: string) {
+    putFiles(scenarioNow.current.map(entry => (entry.path === path ? { ...entry, chosen: !entry.chosen } : entry)));
+  }
+
+  // Both buttons wait for the answer: a double click never sends two generations, nor pays the AI twice.
+  async function generate(regenerateAi: boolean) {
+    if (generatingNow.current || !source) {
+      return;
+    }
+    generatingNow.current = true;
+    setGenerating(true);
+    try {
+      if (scenariosSent.length > 0) {
+        const created = await api.generateFromScenarios(
+          source,
+          scenariosSent.map(entry => ({ file: entry.file, path: entry.path }))
+        );
+        notify.current.onGenerated(created.proposal, null);
+        return;
+      }
+      const send = (again: boolean) => api.generate(source, techniqueCodes, again);
+      const created = await send(regenerateAi);
+      notify.current.onGenerated(created, regeneration(created.proposalId, send));
+    } catch (error) {
+      refuse(error);
+    } finally {
+      generatingNow.current = false;
+      setGenerating(false);
+    }
+  }
+
+  // Each kind is a card holding a radio named by the title of the card.
+  async function chooseKind(chosen: string) {
+    if (kind === chosen && (chosen !== 'traffic-contract' || flowsRead)) {
+      return;
+    }
+    setKind(chosen);
+    // The radio and its card both call: bindings are asked once while the answer is awaited.
+    if (chosen !== 'traffic-contract' || flowsRead || flowsAsked.current) {
+      return;
+    }
+    flowsAsked.current = true;
+    try {
+      setFlows(unmatchedFlows(await api.trafficBindings()));
+      setFlowsRead(true);
+    } catch (error) {
+      flowsAsked.current = false;
+      refuse(error);
+    }
+  }
+
+  async function previewTrafficContract() {
+    const mine = ++previewing.current;
+    setTrafficPreview(null);
+    try {
+      const previewed = await api.previewTrafficContract(flow);
+      if (mine !== previewing.current) {
+        return;
+      }
+      setTrafficPreview(previewed);
+      notify.current.onRefusal(null);
+    } catch (error) {
+      if (mine === previewing.current) {
+        refuse(error);
+      }
+    }
+  }
+
+  const labelsRead = Object.keys(labels).length > 0;
+  // Its own status line, never the refusal line: a Microcks that does not answer leaves the file usable and hides no
+  // other message.
+  useEffect(() => {
+    if (!labelsRead) {
+      return;
+    }
+    let current = true;
+    api.microcksApis().then(
+      listed => {
+        if (current) {
+          setMicrocksApis(listed);
+          setMicrocksRefusal(null);
+        }
+      },
+      (error: unknown) => {
+        if (current) {
+          setMicrocksRefusal(refusalOf(error));
+        }
+      }
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, labelsRead]);
+
+  const handled = useRef<object | null>(null);
+  useEffect(() => {
+    if (!picked || picked === handled.current || microcksApis.length === 0) {
+      return;
+    }
+    handled.current = picked;
+    const among = filtered(microcksApis, ALL);
+    const index = among.findIndex(found => found.name === picked.name && found.version === picked.version);
+    if (index >= 0) {
+      setKind('contract-examples');
+      setFilter(ALL);
+      chooseApiAmong(String(index), among);
+    }
+  }, [picked, microcksApis]);
+
+  const preview = trafficPreview;
+  const needs = useMemo(() => needRows(label), [label]);
+  const protocols = useMemo(() => protocolRows(label), [label]);
+  const ownershipTitle = chosenOwnership?.title ?? '';
+
+  return {
+    label,
+    kind,
+    chooseKind: next => void chooseKind(next),
+    needs,
+    protocols,
+    traffic: {
+      flow,
+      flows,
+      noFlow: flowsRead && flows.length === 0,
+      previewDisabled: !flow,
+      preview: preview
+        ? {
+            title: label('ui.trafficContract.file', preview.file),
+            algorithms: label('ui.trafficContract.algorithms', preview.contract.algorithms.join(', ')),
+            operations: operationRows(label, preview.contract),
+            toConfirm: toConfirmRows(label, preview.contract),
+            leftOut: preview.contract.leftOut > 0 ? label('ui.trafficContract.leftOut', preview.contract.leftOut) : null,
+            unread: unreadRows(label, preview.contract),
+            checks: checkRows(label, preview.checks),
+            document: preview.contract.document
+          }
+        : null,
+      download: preview && downloadable(preview) ? api.trafficContractFile(preview.contract.flow, preview.digest) : null,
+      selectFlow: next => {
+        previewing.current++;
+        setFlow(next);
+        setTrafficPreview(null);
+      },
+      previewContract: () => void previewTrafficContract()
+    },
+    actions: {
+      regenerateDisabled: !ready || !changeable || checking || generating || scenariosSent.length > 0,
+      regenerateTitle: changeable ? label('ui.generate.regenerateAi.hint') : ownershipTitle,
+      generateDisabled: !ready || !changeable || checking || generating,
+      generateTitle: changeable ? '' : ownershipTitle,
+      generate: () => void generate(false),
+      regenerate: () => void generate(true)
+    },
+    contract: {
+      filter,
+      filters: filters(label, microcksApis),
+      chooseFilter,
+      apis: shownApis.map((imported, index) => {
+        const owned = ownership(label, imported);
+        return { value: String(index), text: `${imported.name} ${imported.version}${owned.chip ? ` · ${owned.chip}` : ''}` };
+      }),
+      chosenIndex,
+      chooseApi: index => chooseApiAmong(index, shownApis),
+      noneShown: microcksApis.length > 0 && shownApis.length === 0,
+      ownership:
+        chosenOwnership && chosenOwnership.kind !== 'own'
+          ? { tone: chosenOwnership.kind === 'common' ? 'common' : 'other', title: chosenOwnership.title }
+          : null,
+      microcksStatus: microcksRefusal === null ? '' : refusalText(labels, microcksRefusal) || label('ui.microcks.unavailable'),
+      overview: contractSummary(label, described),
+      fileInputKey,
+      loadFile
+    },
+    scenarios: {
+      rows: scenarioFiles.map(entry => ({
+        path: entry.path, state: entry.state, chosen: entry.chosen, summary: describeFile(label, entry)
+      })),
+      ready,
+      hint: !ready ? 'chooseContract' : scenariosSent.length > 0 ? 'techniques' : null,
+      inputKey: featuresInputKey,
+      attach: attachScenarioFiles,
+      toggle: toggleScenario
+    },
+    techniques: {
+      items: techniques.map(technique => ({
+        code: technique.code, label: label(`ui.technique.${technique.code}`), checked: technique.checked
+      })),
+      toggle: code =>
+        setTechniques(current => current.map(technique => (technique.code === code ? { ...technique, checked: !technique.checked } : technique))),
+      seed: settings?.seed ?? '—'
+    },
+    pipelineCommand: [
+      'foundry generate',
+      `  --contract ${chosenApi ? `microcks:"${chosenApi.name}:${chosenApi.version}"` : (contractFile?.name ?? '<file>')}`,
+      ...techniqueCodes.map(code => `  --technique ${code}`),
+      '  --out zip'
+    ].join(' \\\n')
+  };
+}
+
