@@ -8,6 +8,7 @@ const noop = () => {};
 const viewModel = (overrides: Partial<CompatibilityDifferencesViewModel> = {}): CompatibilityDifferencesViewModel => ({
   label: key => `[${key}]`,
   api: 'Payments API 1.0.0',
+  crumb: '[ui.tab.audit]',
   back: noop,
   audit: noop,
   chips: { source: 'Read from git', path: 'contracts/payments.yaml', compared: 'Compared by diff.classifier v1', version: 'version 1 → 2' },
@@ -34,6 +35,11 @@ describe('CompatibilityDifferencesView', () => {
       'Read from git · contracts/payments.yaml', 'Compared by diff.classifier v1', 'version 1 → 2']);
     expect([...container.querySelectorAll('table.fields tbody td')].map(cell => [cell.className, cell.textContent])).toEqual([
       ['field', 'request · email'], ['contract', 'optional'], ['proposed', 'required'], ['impact breaking', '✕ Breaking']]);
+  });
+
+  it('names the screen the correction came from in its crumb', () => {
+    const { container } = render(<CompatibilityDifferencesView viewModel={viewModel({ crumb: 'Traffic' })} />);
+    expect(container.querySelector('nav.crumbs')?.textContent).toBe('Traffic / [ui.preview.proposed] / Payments API 1.0.0');
   });
 
   it('says nothing changed when no operation has a change', () => {

@@ -1,6 +1,6 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { saveWithSession } from '../adapters/download';
+import { saveText, saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import type { AuditOverview, OpenProposals, TeamSettings } from '../ports/FoundryApi';
@@ -201,7 +201,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        {screen === 'audit' ? <AuditScreen api={api} labels={speech.labels} onAudited={audited} onRefusal={setRefusal} /> : null}
+        {screen === 'audit' ? <AuditScreen api={api} saveFile={saveText} labels={speech.labels} onAudited={audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}

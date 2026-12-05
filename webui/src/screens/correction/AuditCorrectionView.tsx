@@ -81,7 +81,7 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
           <ul id="correction-reasons">
             {vm.reasons.map(why => (
               <li key={why.key} className={why.left ? 'left' : undefined}>
-                <span className="message">{why.message}</span> <span className="where">{why.where}</span>
+                <span className="message">{why.message}</span> <span className="where">{why.where}</span>{' '}
                 <span className="outcome">{why.outcome}</span>
               </li>
             ))}
@@ -97,7 +97,7 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
             <ul id="compatibility-changes">
               {compatibility.changes.map(change => (
                 <li key={change.key} className={change.verdict}>
-                  <span className="message">{change.message}</span> <span className="where">{change.where}</span>
+                  <span className="message">{change.message}</span> <span className="where">{change.where}</span>{' '}
                   <span className="change-verdict">{change.outcome}</span>
                 </li>
               ))}

@@ -28,7 +28,7 @@ describe('AuditScreen', () => {
         changes: [{ operation: 'POST /payments', part: 'request', location: ['body', 'email'], kind: 'required', value: '', sign: 'added', verdict: 'breaking' }] }
     });
     const api = fakeFoundryApi({ openContractCorrection, contractCorrection: async () => correction });
-    const { container } = render(<AuditScreen api={api} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
+    const { container } = render(<AuditScreen api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
     await waitFor(() => expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText('Preview diff and open PR'));
     expect(container.querySelector('#audit')).toBeNull();
@@ -50,7 +50,7 @@ describe('AuditScreen', () => {
 
   it('keeps the audit as it was read when the correction is previewed and Back is pressed', async () => {
     const api = fakeFoundryApi({ auditOverview: async () => anAuditOverview({ ruleset: 'team v9' }) });
-    const { container } = render(<AuditScreen api={api} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
+    const { container } = render(<AuditScreen api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
     await waitFor(() => expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText('Preview diff and open PR'));
     fireEvent.click(screen.getAllByText('Back')[0]!);

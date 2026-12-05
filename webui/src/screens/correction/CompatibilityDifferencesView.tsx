@@ -9,7 +9,7 @@ export const CompatibilityDifferencesView = ({ viewModel: vm }: CompatibilityDif
   return (
     <section id="differences" className="differences" aria-labelledby="differences-heading">
       <nav className="crumbs" aria-label={label('ui.preview.crumbs')}>
-        <button type="button" className="link" onClick={vm.audit}>{label('ui.tab.audit')}</button> /{' '}
+        <button type="button" className="link" onClick={vm.audit}>{vm.crumb}</button> /{' '}
         <button type="button" className="link" onClick={vm.back}>{label('ui.preview.proposed')}</button> / {vm.api}
       </nav>
       <div className="zone-header">

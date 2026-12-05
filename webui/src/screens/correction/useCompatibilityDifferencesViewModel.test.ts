@@ -27,13 +27,14 @@ describe('useCompatibilityDifferencesViewModel', () => {
     const onBack = vi.fn();
     const onAudit = vi.fn();
     const preview = aCorrection({ compatibility: { algorithm: 'diff.classifier v1', compatibility, currentVersion: '1.0.0', suggestedVersion: '2.0.0', changes } });
-    const hook = renderHook(() => useCompatibilityDifferencesViewModel({ labels, preview, onBack, onAudit }));
+    const hook = renderHook(() => useCompatibilityDifferencesViewModel({ labels, crumb: 'Audit', preview, onBack, onAudit }));
     return { vm: hook.result.current, onBack, onAudit };
   };
 
   it('writes one block per operation with its worst verdict and one row per classified change', () => {
     const { vm } = setup([email, paid]);
     expect(vm.api).toBe('Payments API 1.0.0');
+    expect(vm.crumb).toBe('Audit');
     expect(vm.chips).toEqual({ source: 'Read from git', path: 'contracts/payments.yaml', compared: 'Compared by diff.classifier v1', version: 'version 1.0.0 → 2.0.0' });
     expect(vm.blocks).toEqual([
       { operation: 'POST /payments', verdict: 'breaking', text: '✕ Breaking', rows: [

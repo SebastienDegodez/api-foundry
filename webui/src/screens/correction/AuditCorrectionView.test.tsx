@@ -110,6 +110,12 @@ describe('AuditCorrectionView', () => {
       .toEqual([true, true, true, true]);
   });
 
+  it('separates what a line says from where and from its verdict with a space', () => {
+    const { container } = render(<AuditCorrectionView viewModel={viewModel()} />);
+    expect(container.querySelector('#correction-reasons li')?.textContent).toBe('Unresolved #/a · POST /payments · line 24 ✓ now #/b');
+    expect(container.querySelector('#compatibility-changes li')?.textContent).toBe('PAID removed · GET /payments ✕ Breaking');
+  });
+
   it('leaves out the pull request, the checks and the repository of a contract read in Microcks, and its changes when there are none', () => {
     const { container } = render(<AuditCorrectionView viewModel={viewModel({
       deliverable: false, pullRequest: null, notDeliverable: 'Microcks only', alert: null,

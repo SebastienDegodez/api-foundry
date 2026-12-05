@@ -9,6 +9,8 @@ import { labelOf, type Labels } from '../../usecases/labels';
 
 export type CompatibilityDifferencesViewModelInput = {
   labels: Labels;
+  // The screen the correction came from, named in the crumb.
+  crumb: string;
   preview: Pick<CorrectionPreview, 'apiName' | 'apiVersion' | 'source' | 'path' | 'compatibility'>;
   // Back to the preview of the correction, and out to the screen that opened it.
   onBack: () => void;
@@ -18,6 +20,7 @@ export type CompatibilityDifferencesViewModelInput = {
 export type CompatibilityDifferencesViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   api: string;
+  crumb: string;
   back: () => void;
   audit: () => void;
   chips: { source: string; path: string; compared: string; version: string };
@@ -32,12 +35,13 @@ export type CompatibilityDifferencesViewModel = {
 };
 
 export function useCompatibilityDifferencesViewModel({
-  labels, preview, onBack, onAudit
+  labels, crumb, preview, onBack, onAudit
 }: CompatibilityDifferencesViewModelInput): CompatibilityDifferencesViewModel {
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const { compatibility } = preview;
   return {
     label,
+    crumb,
     api: `${preview.apiName} ${preview.apiVersion}`,
     back: onBack,
     audit: onAudit,
