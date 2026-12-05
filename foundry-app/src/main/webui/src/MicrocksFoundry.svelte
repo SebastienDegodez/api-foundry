@@ -50,6 +50,7 @@
   let proposal = $state(null);
   let open = $state(null);
   let decisions = $state([]);
+  let merge = $state(null);
   let refusal = $state('');
   let focusItem = $state(null);
   let setup = $state(null);
@@ -120,6 +121,7 @@
     summarize();
     const journal = await api.ask(`/api/decisions?proposal=${encodeURIComponent(shownProposal.proposalId)}`);
     decisions = journal.entries;
+    merge = await api.ask(proposalPath(shownProposal.proposalId, 'automatic-merge')).catch(() => null);
   }
 
   function generated(created) {
@@ -292,7 +294,7 @@
     {#if proposal && screen === 'review'}
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
-        onDecide={decide} onValidate={validate} {withdrawal} onCancelAcceptance={cancelAcceptance}
+        onDecide={decide} onValidate={validate} {merge} {withdrawal} onCancelAcceptance={cancelAcceptance}
         onOpenWithdrawal={openWithdrawal} onApprove={approve} onPreview={() => (screen = 'preview')} />
     {/if}
     {#if proposal && screen === 'preview'}

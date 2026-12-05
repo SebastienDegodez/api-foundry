@@ -63,6 +63,11 @@ final class AzureDevOpsApi {
             .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build());
    }
 
+   AzureDevOpsAnswer patch(String path, JsonNode body) {
+      return send(request(path).header("Content-Type", "application/json")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString(body.toString())).build());
+   }
+
    private HttpRequest.Builder request(String path) {
       String separator = path.contains("?") ? "&" : "?";
       return HttpRequest.newBuilder(URI.create(base + path + separator + VERSION)).timeout(timeout)

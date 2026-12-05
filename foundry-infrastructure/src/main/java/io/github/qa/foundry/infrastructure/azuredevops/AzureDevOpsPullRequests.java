@@ -1,6 +1,8 @@
 package io.github.qa.foundry.infrastructure.azuredevops;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.qa.foundry.domain.proposal.MergeCommit;
+import io.github.qa.foundry.domain.proposal.PullRequestPin;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.github.qa.foundry.application.proposal.port.ForgePermissionMissing;
@@ -160,13 +162,22 @@ final class AzureDevOpsPullRequests implements PullRequestForge {
             if (PULL_REQUEST_REFUSALS.stream().anyMatch(opened::refusedWith)) {
                throw new PullRequestRefused(Forge.AZURE_DEVOPS, delivery.branch());
             }
-            return new OpenedPullRequest(
-                  URI.create(target.web() + "/pullrequest/" + refusedWrite(opened).path("pullRequestId").asText()),
-                  delivery.branch());
+            String number = refusedWrite(opened).path("pullRequestId").asText();
+            return new OpenedPullRequest(URI.create(target.web() + "/pullrequest/" + number), delivery.branch(),
+                  pin(number, commit));
          } catch (RuntimeException notOpened) {
             deleteBranch(commit);
             throw notOpened;
          }
+      }
+
+      /**
+       * The id Azure DevOps gave the pull request and the commit Foundry pushed, when
+       * Azure DevOps named both (E4.3).
+       */
+      private static Optional<PullRequestPin> pin(String number, String commit) {
+         return Optional.of(number).filter(given -> !given.isBlank()).filter(given -> !commit.isBlank())
+               .map(given -> new PullRequestPin(given, new MergeCommit(commit)));
       }
 
       /**

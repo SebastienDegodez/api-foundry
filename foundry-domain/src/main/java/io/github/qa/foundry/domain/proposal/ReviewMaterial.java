@@ -1,6 +1,7 @@
 package io.github.qa.foundry.domain.proposal;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -55,6 +56,21 @@ final class ReviewMaterial {
 
    List<ReviewItemKey> withdrawn() {
       return items.withdrawn();
+   }
+
+   /**
+    * An item the team's rule did not accept, or none at all, then a note of the
+    * producer on the proposal as a whole keep it from an automatic merge (E4.3).
+    */
+   Optional<MergeStopCause> automaticMergeHold() {
+      if (!items.allAutomaticallyAccepted()) {
+         return Optional.of(MergeStopCause.NOT_ACCEPTED_BY_RULE);
+      }
+      return reports.automaticMergeHold();
+   }
+
+   List<ReviewItemKey> keys() {
+      return items.keys();
    }
 
    List<ReviewItemKey> rejected() {

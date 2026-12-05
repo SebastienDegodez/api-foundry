@@ -106,6 +106,10 @@ public final class ReviewItem {
       return decision == Decision.WITHDRAWN;
    }
 
+   boolean isAutomaticallyAccepted() {
+      return decision == Decision.AUTOMATICALLY_ACCEPTED;
+   }
+
    boolean isRejected() {
       return decision == Decision.REJECTED;
    }

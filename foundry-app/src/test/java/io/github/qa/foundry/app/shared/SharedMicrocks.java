@@ -47,6 +47,14 @@ public final class SharedMicrocks {
     * above its default limit.
     */
    private static final String UPLOAD_LIMIT = "50MB";
+   /**
+    * Microcks' scheduled re-import of its active importers, off: every even hour
+    * it fetches each importer's URL again, and a fetch that fails (the tests have
+    * no network) empties the job's {@code serviceRefs}, so the APIs the tests gave
+    * an owner through their importer turned common at 00:00, 02:00... UTC.
+    * {@code -} is Spring's disabled cron.
+    */
+   private static final String NO_SCHEDULED_IMPORT = "-";
 
    private final String endpoint;
    private final String containerId;
@@ -68,13 +76,14 @@ public final class SharedMicrocks {
    /** A Microcks on the JVM image, its heap capped. */
    public static MicrocksContainer jvm() {
       return new MicrocksContainer(JVM_IMAGE).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS).withLogConsumer(AOT_LINES)
+            .withEnv("SERVICES_UPDATE_INTERVAL", NO_SCHEDULED_IMPORT)
             .withEnv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UPLOAD_LIMIT)
             .withEnv("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UPLOAD_LIMIT);
    }
 
    /** A Microcks on the native image, its memory capped. */
    public static MicrocksContainer nativeImage() {
-      return new MicrocksContainer(NATIVE_IMAGE)
+      return new MicrocksContainer(NATIVE_IMAGE).withEnv("SERVICES_UPDATE_INTERVAL", NO_SCHEDULED_IMPORT)
             .withCreateContainerCmdModifier(command -> command.getHostConfig().withMemory(NATIVE_MEMORY));
    }
 

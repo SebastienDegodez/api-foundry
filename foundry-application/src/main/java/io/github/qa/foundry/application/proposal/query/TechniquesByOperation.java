@@ -13,14 +13,15 @@ import java.util.Set;
 
 /**
  * Listens to the items a proposal tells about and keeps, per operation, the
- * techniques of those that would leave: every item but a rejected one (E1.13).
+ * techniques of those that would leave: every item but a rejected or a
+ * withdrawn one (E1.13, E4.3).
  */
 final class TechniquesByOperation implements ProposalDescription {
    private final Map<OperationKey, Set<TechniqueCode>> techniques = new HashMap<>();
 
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      if (decision != Decision.REJECTED) {
+      if (decision.leaves()) {
          techniques.computeIfAbsent(key.operation(), operation -> new LinkedHashSet<>())
                .add(new TechniqueCode(provenance.technique()));
       }

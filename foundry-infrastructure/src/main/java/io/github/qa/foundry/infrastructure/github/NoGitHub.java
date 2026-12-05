@@ -6,7 +6,11 @@ import io.github.qa.foundry.application.design.port.RepositoryFiles;
 import io.github.qa.foundry.application.design.port.RepositoryUnavailable;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
+import io.github.qa.foundry.application.proposal.port.ForgeMergeResult;
+import io.github.qa.foundry.application.proposal.port.ForgePullRequestStatus;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
@@ -19,7 +23,7 @@ import java.util.Optional;
  * can be read nor written; the other contract sources and the ZIP do not depend
  * on it.
  */
-final class NoGitHub implements RepositoryContracts, RepositoryContractFiles, PullRequestForge {
+final class NoGitHub implements RepositoryContracts, RepositoryContractFiles, PullRequestForge, PullRequestMerges {
    @Override
    public Optional<ContractDocument> contractAt(ContractLocation location) {
       throw new RepositoryUnavailable(Forge.GITHUB);
@@ -32,6 +36,16 @@ final class NoGitHub implements RepositoryContracts, RepositoryContractFiles, Pu
 
    @Override
    public OpenedPullRequest open(PullRequestDelivery delivery) {
+      throw new ForgeUnavailable(Forge.GITHUB);
+   }
+
+   @Override
+   public ForgePullRequestStatus statusOf(PullRequestLocation pullRequest) {
+      throw new ForgeUnavailable(Forge.GITHUB);
+   }
+
+   @Override
+   public ForgeMergeResult merge(PullRequestLocation pullRequest) {
       throw new ForgeUnavailable(Forge.GITHUB);
    }
 }

@@ -101,6 +101,21 @@ final class ReviewedContent {
       material.cancelAutomaticAcceptance(key);
    }
 
+   /**
+    * What keeps the proposal from an automatic merge: not approved yet, or what
+    * its material holds (E4.3).
+    */
+   Optional<MergeStopCause> automaticMergeHold() {
+      if (!approval.isApproved()) {
+         return Optional.of(MergeStopCause.NOT_APPROVED);
+      }
+      return material.automaticMergeHold();
+   }
+
+   List<ReviewItemKey> keys() {
+      return material.keys();
+   }
+
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {
       int pending = material.pendingCount();
       if (pending > 0) {
