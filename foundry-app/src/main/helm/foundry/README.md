@@ -47,6 +47,15 @@ The OTLP receiver holds at most 16 MiB of exports in flight (`foundry.otlp.http.
 Only the probes (`/q/health/*`) answer without a token: an anonymous browser is sent to the provider's sign-in, an
 API call needs a bearer token.
 
+## Automatic merge: never on a bypass list
+
+A team space that writes `autoMerge: true` beside `autoAccept: true` lets Foundry merge, without a person, the pull request Foundry opened onto a repository bound to that team alone (E4.3). Foundry asks the merge as any member would, and relies on the forge's protections to refuse what they forbid. So:
+
+- the GitHub App must **not** be on the bypass list of any ruleset or branch protection of the bound repositories (no « Allow specified actors to bypass required pull requests », no ruleset bypass actor), and must not be granted `administration` rights;
+- the Azure DevOps identity must **not** hold « Bypass policies when completing pull requests » nor « Bypass policies when pushing » on those repositories.
+
+Otherwise a merge Foundry asks could pass a required review or a required check. Foundry merges only at the commit it pushed, gives a merge up after `FOUNDRY_AUTOMATIC_MERGE_MAX_AGE` (`P7D` by default), and retries every `FOUNDRY_AUTOMATIC_MERGE_INTERVAL` (`PT2M` by default, `0` turns the retries off). On GitHub it deletes the merged branch afterwards, as Azure DevOps does when it completes the pull request.
+
 ## The default OIDC audience
 
 Foundry accepts a bearer token only when its `aud` claim names `oidc.audience`, `microcks-foundry` by default. Keep it equal to `oidc.clientId`: Foundry's own web page signs in with the authorization-code flow, and its ID token is checked against the same audience, so another value breaks that sign-in.

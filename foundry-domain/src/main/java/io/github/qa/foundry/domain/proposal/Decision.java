@@ -8,5 +8,13 @@ package io.github.qa.foundry.domain.proposal;
  * {@link VerdictKind}.
  */
 public enum Decision {
-   PENDING, ACCEPTED, AUTOMATICALLY_ACCEPTED, REJECTED, WITHDRAWN
+   PENDING, ACCEPTED, AUTOMATICALLY_ACCEPTED, REJECTED, WITHDRAWN;
+
+   /**
+    * Whether the example of an item so decided counts as one that leaves: every
+    * item but a rejected or a withdrawn one (E1.13, E4.3).
+    */
+   public boolean leaves() {
+      return this != REJECTED && this != WITHDRAWN;
+   }
 }

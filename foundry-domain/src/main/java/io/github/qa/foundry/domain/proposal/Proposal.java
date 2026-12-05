@@ -117,6 +117,31 @@ public final class Proposal {
    }
 
    /**
+    * What keeps the pull request of this proposal from an automatic merge (E4.3,
+    * E1.13): nothing once it is approved, holds items, every one accepted by the
+    * team's rule (none decided by a person, none withdrawn), and its producer
+    * noted nothing on it as a whole.
+    */
+   public synchronized Optional<MergeStopCause> automaticMergeHold() {
+      return reviewed.automaticMergeHold();
+   }
+
+   /**
+    * Journals, for every item, the automatic merge of the pull request delivering
+    * it, or its giving up, in the name of the team's rule (E4.3, PRD §11 Audit);
+    * changes no item.
+    *
+    * @return the entries, as the journal keeps them
+    */
+   public synchronized List<ProposalItemDecided> journalAutomaticMerge(Verdict verdict, Instant decidedAt,
+         Consumer<ProposalItemDecided> journal) {
+      Ruling ruling = new Ruling(verdict, new DecisionStamp(Reviewer.TEAM_RULE, decidedAt));
+      return reviewed.keys().stream()
+            .map(key -> journaled(new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling), journal))
+            .toList();
+   }
+
+   /**
     * A person cancels the automatic acceptance of one item (E4.3): before approval
     * the item awaits a person again; after it, the approved snapshot stays frozen
     * (P-I2), the item is withdrawn, once, and a withdrawal proposal of that

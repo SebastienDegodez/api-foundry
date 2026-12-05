@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automaticallyAccepted, builtBy, deliveries, latestEntries } from './overview.js';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries } from './overview.js';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -44,5 +44,17 @@ describe('the decision log (zone 9)', () => {
     expect(automaticallyAccepted([{ decision: 'automatically_accepted' }, { decision: 'accepted' },
       { decision: 'acceptance_cancelled' }, { decision: 'automatically_accepted' }])).toBe(2);
     expect(automaticallyAccepted([])).toBe(0);
+  });
+
+  it('zone 9 counts each pull request the team rule merged once, whatever its items', () => {
+    expect(automaticallyMerged([{ decision: 'automatically_merged', proposalId: 'a' },
+      { decision: 'automatically_merged', proposalId: 'a' }, { decision: 'automatically_merged', proposalId: 'b' },
+      { decision: 'automatic_merge_stopped', proposalId: 'c' }])).toBe(2);
+    expect(automaticallyMerged([])).toBe(0);
+  });
+
+  it('zone 9 names the team rule as the author of its acceptances, merges and stops', () => {
+    expect(['automatically_accepted', 'automatically_merged', 'automatic_merge_stopped', 'accepted']
+      .map(decision => byTeamRule({ decision }))).toEqual([true, true, true, false]);
   });
 });

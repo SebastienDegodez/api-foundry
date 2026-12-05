@@ -51,6 +51,11 @@ final class GitHubApi {
             .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build());
    }
 
+   GitHubAnswer put(String path, String bearer, JsonNode body) {
+      return send(request(path, bearer).header("Content-Type", "application/json")
+            .PUT(HttpRequest.BodyPublishers.ofString(body.toString())).build());
+   }
+
    GitHubAnswer delete(String path, String bearer) {
       return send(request(path, bearer).DELETE().build());
    }

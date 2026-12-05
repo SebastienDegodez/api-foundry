@@ -15,7 +15,7 @@ import java.util.Optional;
 /**
  * The decision journal of the caller's team space (E1.13, PRD §11 Audit),
  * filtered on one proposal with {@code ?proposal=<id>}, and whether the team
- * space allows automatic acceptance (E4.3).
+ * space allows automatic acceptance and automatic merge (E4.3).
  */
 @Path("/api/decisions")
 @Produces(MediaType.APPLICATION_JSON)
@@ -35,6 +35,6 @@ public class DecisionResource {
       return DecisionHistoryView.of(
             listDecisions.handle(new ListDecisions(caller.teamSpaceId(),
                   Optional.ofNullable(proposal).filter(id -> !id.isBlank()).map(ProposalId::new))),
-            rules.of(caller.teamSpaceId()).allowed());
+            rules.of(caller.teamSpaceId()));
    }
 }

@@ -2,6 +2,7 @@ package io.github.qa.foundry.infrastructure.azuredevops;
 
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
+import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
 import java.net.URI;
 import java.time.Duration;
 
@@ -15,16 +16,18 @@ import java.time.Duration;
 public final class AzureDevOpsAccess {
    private final RepositoryContracts contracts;
    private final PullRequestForge pullRequests;
+   private final PullRequestMerges merges;
 
-   private AzureDevOpsAccess(RepositoryContracts contracts, PullRequestForge pullRequests) {
+   private AzureDevOpsAccess(RepositoryContracts contracts, PullRequestForge pullRequests, PullRequestMerges merges) {
       this.contracts = contracts;
       this.pullRequests = pullRequests;
+      this.merges = merges;
    }
 
    /** No Azure DevOps token: every read and every pull request is unavailable. */
    public static AzureDevOpsAccess none() {
       NoAzureDevOps none = new NoAzureDevOps();
-      return new AzureDevOpsAccess(none, none);
+      return new AzureDevOpsAccess(none, none, none);
    }
 
    /**
@@ -33,7 +36,8 @@ public final class AzureDevOpsAccess {
     */
    public static AzureDevOpsAccess of(URI url, Duration timeout, AzureDevOpsToken token) {
       AzureDevOpsApi api = new AzureDevOpsApi(url, timeout, token);
-      return new AzureDevOpsAccess(new AzureDevOpsContracts(api), new AzureDevOpsPullRequests(api));
+      return new AzureDevOpsAccess(new AzureDevOpsContracts(api), new AzureDevOpsPullRequests(api),
+            new AzureDevOpsPullRequestMerges(api));
    }
 
    public RepositoryContracts contracts() {
@@ -42,5 +46,12 @@ public final class AzureDevOpsAccess {
 
    public PullRequestForge pullRequests() {
       return pullRequests;
+   }
+
+   /**
+    * The gateway that reads and completes a pull request Foundry opened (E4.3).
+    */
+   public PullRequestMerges merges() {
+      return merges;
    }
 }

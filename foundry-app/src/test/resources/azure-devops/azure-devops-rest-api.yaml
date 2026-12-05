@@ -348,6 +348,131 @@ paths:
             text/html:
               schema:
                 type: string
+  /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}:
+    get:
+      operationId: getPullRequest
+      summary: Pull Requests - Get Pull Request By Id, in its repository
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pullRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The pull request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '404':
+          description: A pull request this simulation does not know
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token that may not read pull requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+    patch:
+      operationId: updatePullRequest
+      summary: Pull Requests - Update, to complete it
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pullRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Object'
+      responses:
+        '200':
+          description: The completion taken, completed or still active while Azure DevOps completes it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '409':
+          description: The source branch moved since the commit given
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A completion the policies refuse, or this simulation does not take
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/policy/evaluations:
+    get:
+      operationId: listPolicyEvaluations
+      summary: Evaluations - List, of a pull request
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: artifactId
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The evaluations of the policies of the pull request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: An artifact this simulation does not know
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
 components:
   schemas:
     Object:

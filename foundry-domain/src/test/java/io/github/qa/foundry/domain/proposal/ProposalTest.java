@@ -705,6 +705,75 @@ class ProposalTest {
    }
 
    @Test
+   void onlyAnApprovedProposalWhoseEveryItemTheRuleAcceptedQualifiesForAnAutomaticMerge() {
+      Proposal proposal = submit(valued(key("GET /a"), List.of("contract"), List.of()),
+            valued(key("GET /b"), List.of("contract"), List.of()));
+      proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+
+      assertEquals(Optional.of(MergeStopCause.NOT_APPROVED), proposal.automaticMergeHold());
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      assertEquals(Optional.empty(), proposal.automaticMergeHold());
+      proposal.cancelAutomaticAcceptance(key("GET /b"), CLAIRE_AT_10_42, new ProposalId("w1"), KEEP_FILES, NO_JOURNAL);
+      assertEquals(Optional.of(MergeStopCause.NOT_ACCEPTED_BY_RULE), proposal.automaticMergeHold());
+   }
+
+   @Test
+   void anItemAPersonDecidedOrAProposalWithoutItemNeverQualifiesForAnAutomaticMerge() {
+      Proposal byClaire = submit(valued(key("GET /a"), List.of("contract"), List.of()),
+            valued(key("GET /b"), List.of("contract"), List.of()));
+      byClaire.decide(key("GET /a"), BY_CLAIRE);
+      byClaire.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+      byClaire.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      Proposal empty = submit();
+      empty.approve(KEEP_FILES, WRITER, ALL_PASSED);
+
+      assertEquals(Optional.of(MergeStopCause.NOT_ACCEPTED_BY_RULE), byClaire.automaticMergeHold());
+      assertEquals(Optional.of(MergeStopCause.NOT_ACCEPTED_BY_RULE), empty.automaticMergeHold());
+   }
+
+   @Test
+   void aNoteOfTheProducerOnTheWholeProposalKeepsItFromAnAutomaticMergeButANoticeDoesNot() {
+      ReviewItem item = valued(READ_PASTRY, List.of("contract"), List.of());
+      Proposal noted = Proposal.submit(PROPOSAL, TEAM_SPACE, CONTENT, List.of(item), List.of(),
+            List.of(new ProposalNote("Something", List.of())));
+      Proposal noticed = Proposal.submit(PROPOSAL, TEAM_SPACE, CONTENT,
+            List.of(valued(READ_PASTRY, List.of("contract"), List.of())),
+            List.of(new Notice(new OperationKey("GET /pastry"), "NoDeclaredErrorResponse")));
+      List.of(noted, noticed).forEach(proposal -> {
+         proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+               DELIVERABLE);
+         proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      });
+
+      assertEquals(Optional.of(MergeStopCause.PRODUCER_REPORTS), noted.automaticMergeHold());
+      assertEquals(Optional.empty(), noticed.automaticMergeHold());
+   }
+
+   @Test
+   void journalsTheAutomaticMergeOfEveryItemInTheNameOfTheRuleWithoutChangingThem() {
+      Proposal proposal = submit(valued(key("GET /a"), List.of("contract"), List.of()),
+            valued(key("GET /b"), List.of("contract"), List.of()));
+      proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+      List<ProposalItemDecided> journaled = new ArrayList<>();
+      Verdict merged = Verdict.automaticallyMerged(new DecisionReason("https://github.com/o/r/pull/42 · 9f8e"));
+
+      List<ProposalItemDecided> entries = proposal.journalAutomaticMerge(merged, Instant.parse("2026-12-04T11:05:00Z"),
+            journaled::add);
+
+      Ruling byTheRule = new Ruling(merged,
+            new DecisionStamp(Reviewer.TEAM_RULE, Instant.parse("2026-12-04T11:05:00Z")));
+      assertEquals(List.of(new ProposalItemDecided(new DecidedItem(PROPOSAL, key("GET /a")), byTheRule),
+            new ProposalItemDecided(new DecidedItem(PROPOSAL, key("GET /b")), byTheRule)), entries);
+      assertEquals(entries, journaled);
+      assertEquals(Decision.AUTOMATICALLY_ACCEPTED, VerdictKind.AUTOMATICALLY_MERGED.itemDecision());
+      assertEquals(Decision.AUTOMATICALLY_ACCEPTED, VerdictKind.AUTOMATIC_MERGE_STOPPED.itemDecision());
+      assertEquals(0, proposal.pendingCount());
+   }
+
+   @Test
    void aRuleHoldsAThresholdBetweenZeroAndOne() {
       assertThrows(IllegalArgumentException.class, () -> new AcceptanceRule(new BigDecimal("-0.01")));
       assertThrows(IllegalArgumentException.class, () -> new AcceptanceRule(new BigDecimal("1.01")));

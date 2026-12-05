@@ -34,6 +34,22 @@ public record Verdict(VerdictKind decision, DecisionReason reason) {
       return new Verdict(VerdictKind.ACCEPTANCE_CANCELLED, reason);
    }
 
+   /**
+    * The merge, by the team's explicit rule, of the pull request delivering the
+    * item, the journal keeping the pull request and the merge commit (E4.3).
+    */
+   public static Verdict automaticallyMerged(DecisionReason reason) {
+      return new Verdict(VerdictKind.AUTOMATICALLY_MERGED, reason);
+   }
+
+   /**
+    * The team's rule gives the merge of the pull request delivering the item up,
+    * the journal keeping why (E4.3, PRD §11 Audit).
+    */
+   public static Verdict automaticMergeStopped(DecisionReason reason) {
+      return new Verdict(VerdictKind.AUTOMATIC_MERGE_STOPPED, reason);
+   }
+
    /** A rejection, for that reason. */
    public static Verdict rejected(DecisionReason reason) {
       return new Verdict(VerdictKind.REJECTED, reason);

@@ -2,6 +2,7 @@ package io.github.qa.foundry.cli;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.qa.foundry.infrastructure.foundry.FoundryInstance;
+import io.github.qa.foundry.infrastructure.foundry.FoundryRefused;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -68,6 +69,7 @@ final class ReviewCommand implements Runnable {
          output.println(line(index + 1, items.get(index)));
       }
       output.println(summary(items));
+      automaticMerge(instance(options), options.proposal).ifPresent(output::println);
       return ExitCode.VALID;
    }
 
@@ -203,8 +205,27 @@ final class ReviewCommand implements Runnable {
    }
 
    private String summary(List<JsonNode> items) {
-      return messages.text("review.summary", count(items, "accepted") + count(items, "automatically_accepted"),
-            count(items, "rejected"), count(items, "pending"));
+      String summary = messages.text("review.summary",
+            count(items, "accepted") + count(items, "automatically_accepted"), count(items, "rejected"),
+            count(items, "pending"));
+      long withdrawn = count(items, "withdrawn");
+      return withdrawn == 0 ? summary : summary + messages.text("review.summary.withdrawn", withdrawn);
+   }
+
+   /**
+    * Where the automatic merge of the proposal's pull request stands (E4.3), once
+    * Foundry took it; nothing before, nor from a Foundry that does not tell it.
+    */
+   private Optional<String> automaticMerge(FoundryInstance instance, String proposalId) {
+      try {
+         JsonNode merge = instance.automaticMerge(proposalId);
+         String state = merge.path("state").asText("none");
+         return Optional.of(state).filter(taken -> !"none".equals(taken))
+               .map(taken -> messages.text("review.merge." + taken, merge.path("address").asText(""),
+                     merge.path("detail").asText(""), merge.path("cause").asText("")));
+      } catch (FoundryRefused older) {
+         return Optional.empty();
+      }
    }
 
    private static long count(List<JsonNode> items, String decision) {

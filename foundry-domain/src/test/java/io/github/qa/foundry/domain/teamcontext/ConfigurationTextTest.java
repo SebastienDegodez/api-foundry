@@ -31,7 +31,8 @@ class ConfigurationTextTest {
    @ParameterizedTest
    @CsvSource(delimiter = '|', value = {"'confidenceThreshold: 0.90\nautoAccept: true\n' | true",
          "'seed: 1\r\nconfidenceThreshold: 0.90\r\nautoAccept: true\r\n' | true",
-         "'confidenceThreshold: 0.90\nautoAccept:true # team rule\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept:\ttrue # team rule\n' | true",
+         "'confidenceThreshold: 0.90\nautoAccept:true\n' | false",
          "'confidenceThreshold: 0.90\nautoAccept: true' | true",
          "'---\nconfidenceThreshold: 0.90\nautoAccept: true\n' | true",
          "'# team\n---\nconfidenceThreshold: 0.90\nautoAccept: true\n' | true", "'autoAccept: true\n' | false",
@@ -48,6 +49,22 @@ class ConfigurationTextTest {
    void allowsAutomaticAcceptanceOnlyByTheLastTopLevelAutoAcceptTrueOfASingleDocumentWithAnExplicitThreshold(
          String configuration, boolean allowed) {
       assertEquals(allowed, new ConfigurationText(configuration).allowsAutomaticAcceptance());
+   }
+
+   @ParameterizedTest
+   @CsvSource(delimiter = '|', value = {"'confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\n' | true",
+         "'confidenceThreshold: 0.90\nautoMerge: true # merge too\nautoAccept: true\n' | true",
+         "'confidenceThreshold: 0.90\nautoMerge: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: false\nautoMerge: true\n' | false",
+         "'autoAccept: true\nautoMerge: true\n' | false", "'confidenceThreshold: 0.90\nautoAccept: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nautoMerge:true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: yes\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nreview:\n  autoMerge: true\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\nautoMerge: false\n' | false",
+         "'confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\n---\nseed: 1\n' | false"})
+   void allowsAutomaticMergeOnlyByTheLastTopLevelAutoMergeTrueWhileAutomaticAcceptanceIsAllowed(String configuration,
+         boolean allowed) {
+      assertEquals(allowed, new ConfigurationText(configuration).allowsAutomaticMerge());
    }
 
    @ParameterizedTest

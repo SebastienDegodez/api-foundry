@@ -49,6 +49,14 @@ public record ApiOwner(List<TeamSpaceId> teams, OwnerKnowledge knowledge) {
    }
 
    /**
+    * Whether this team, and no other, owns the API: what an automatic merge into
+    * its repository asks (E4.3), deny by default.
+    */
+   public boolean isSolely(TeamSpaceId teamSpaceId) {
+      return teams.equals(List.of(teamSpaceId));
+   }
+
+   /**
     * Whether this team may change the API and see its audit: its own, or common;
     * never when the owner is unknown.
     */
