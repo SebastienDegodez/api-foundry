@@ -26,7 +26,7 @@ Trigger: Contract governance asks Test design for the contracts it may audit. A 
 | --- | --- | --- | --- |
 | Trigger | Query | `ListTeamContracts` (`application.design.api`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `RetrieveDeclaredContractFiles` (`application.teamcontext.api`) | `TeamSpaceId` → optional `DeclaredContractFiles`: `Repository: RepositoryName`, `Files: ContractFilePattern` (the first launch's choice) |
-| Outcome | Read Model | `TeamContracts` | `Contracts: list of TeamContract` (`Source: microcks or git`, `Artifact: text`, `Content: text`), `Unreached: list of text` (the sources that did not answer: `microcks`, `git`) |
+| Outcome | Read Model | `TeamContracts` | `Contracts: list of TeamContract` (`Source: microcks or git`, `Artifact: text`, `Content: text`), `Unreached: list of text` (the sources that did not answer: `microcks`, `git`), `Repository: optional RepositoryName` (the repository its git contracts were read from; none when none was read or git did not answer) |
 
 Rules:
 
@@ -51,7 +51,7 @@ Rules:
 - Each contract is outlined by the `ContractOutlines` gateway, then audited by the ruleset `foundry v1`: `audit.references v1` (validity, error), `audit.error-responses v1` (error responses, error), `audit.examples v1` (examples, warning), `audit.naming v1` (naming, warning) ([contract.md](../../../architecture/contract.md) § Rules and ruleset).
 - A finding is a `RuleCitation` (rule, version, family, level) and an `Observation` (arguments, locations). Findings come in ruleset order, then in contract order.
 - The same contract and the same ruleset give the same findings (deterministic, E1.9).
-- Each source that answered replaces all its audits: a contract no longer there, or a repository the administrator no longer binds to the team space, leaves no audit to list or download. A source in `Unreached` keeps its last audits. Audits are kept per team space (§11 Isolation), in the replica's memory.
+- Each source that answered replaces all its audits: a contract no longer there, or a repository the administrator no longer binds to the team space, leaves no audit to list or download. A source in `Unreached` keeps its last audits. The audits of git keep the repository they were read from, replaced or kept with them, and are shown only while it is still the team's declared repository and its owner admits the team (§11 Isolation). Audits are kept per team space (§11 Isolation), in the replica's memory.
 - A contract that is not an OpenAPI 3.x document in YAML or JSON, writes a key twice in one mapping, or holds aliases that loop or expand beyond its text, is left out of the audit (`ContractNotReadable`, with its reason); so is a contract whose audit fails for any other reason. Each one is logged as a warning with its key and listed in `Unreadable`, which zone 2 shows. A key written twice under `example` or `examples` is an example's value, not the contract's structure, and is not refused. The other contracts are audited.
 
 ## List the audited contracts

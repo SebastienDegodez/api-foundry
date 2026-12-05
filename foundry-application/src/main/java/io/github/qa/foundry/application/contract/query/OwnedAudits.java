@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.contract.query;
 
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.design.api.OwnedApi;
@@ -69,9 +70,10 @@ public final class OwnedAudits {
     * space's contract.
     */
    public ContractAudited one(TeamSpaceId teamSpaceId, String contract) {
-      ContractAudited audited = audits.of(teamSpaceId).stream().filter(kept -> kept.key().equals(contract)).findFirst()
+      AuditsKept kept = audits.kept(teamSpaceId);
+      ContractAudited audited = kept.audits().stream().filter(audit -> audit.key().equals(contract)).findFirst()
             .orElseThrow(() -> new ContractAuditNotFound(contract));
-      if (audited.source() == SourceKind.GIT && !repositoryAdmits(teamSpaceId)) {
+      if (audited.source() == SourceKind.GIT && !repositoryAdmits(teamSpaceId, kept)) {
          throw new ContractAuditNotFound(contract);
       }
       if (audited.source() == SourceKind.MICROCKS && !ownerOf(audited).admits(teamSpaceId)) {
@@ -101,8 +103,9 @@ public final class OwnedAudits {
     * made, while Microcks does not answer.
     */
    private List<ContractAudited> shown(TeamSpaceId teamSpaceId, Optional<Map<ApiIdentity, ApiOwner>> owners) {
-      boolean repository = repositoryAdmits(teamSpaceId);
-      List<ContractAudited> kept = audits.of(teamSpaceId).stream()
+      AuditsKept snapshot = audits.kept(teamSpaceId);
+      boolean repository = repositoryAdmits(teamSpaceId, snapshot);
+      List<ContractAudited> kept = snapshot.audits().stream()
             .filter(audited -> audited.source() != SourceKind.GIT || repository).toList();
       return owners.map(known -> kept.stream().filter(audited -> shown(audited, teamSpaceId, known)).toList())
             .orElse(kept);
@@ -117,8 +120,8 @@ public final class OwnedAudits {
     * declared repository and its owner admits the team now; no repository read or
     * declared, no audit of it shown.
     */
-   private boolean repositoryAdmits(TeamSpaceId teamSpaceId) {
-      return audits.readFrom(teamSpaceId)
+   private boolean repositoryAdmits(TeamSpaceId teamSpaceId, AuditsKept kept) {
+      return kept.readFrom()
             .filter(read -> declared.handle(new RetrieveDeclaredContractFiles(teamSpaceId))
                   .map(DeclaredContractFiles::repository).filter(read::equals).isPresent())
             .map(read -> ownership.ofRepository(read).admits(teamSpaceId)).orElse(false);

@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.persistence.contract;
 
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.SourceKind;
 import io.github.qa.foundry.domain.shared.RepositoryName;
@@ -24,11 +25,7 @@ final class KeptAudits {
       }
    }
 
-   synchronized List<ContractAudited> audits() {
-      return List.copyOf(byKey.values());
-   }
-
-   synchronized Optional<RepositoryName> readFrom() {
-      return repository;
+   synchronized AuditsKept kept() {
+      return new AuditsKept(List.copyOf(byKey.values()), repository);
    }
 }

@@ -5,6 +5,7 @@ import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.port.InstanceBindings;
 import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.contract.port.AuditClock;
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.contract.port.ContractOutlines;
@@ -250,13 +251,9 @@ public final class CorrectionSources
    }
 
    @Override
-   public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
-      return List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values());
-   }
-
-   @Override
-   public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
-      return Optional.ofNullable(repositoriesRead.get(teamSpaceId));
+   public AuditsKept kept(TeamSpaceId teamSpaceId) {
+      return new AuditsKept(List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values()),
+            Optional.ofNullable(repositoriesRead.get(teamSpaceId)));
    }
 
    @Override

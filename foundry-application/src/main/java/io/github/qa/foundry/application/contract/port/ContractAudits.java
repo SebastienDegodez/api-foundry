@@ -25,13 +25,8 @@ public interface ContractAudits {
          List<ContractAudited> audited);
 
    /**
-    * The last audit of each contract of this team space, in the order they ran.
+    * The last audit of each contract of this team space, in the order they ran,
+    * and the repository its git audits were read from, as one snapshot.
     */
-   List<ContractAudited> of(TeamSpaceId teamSpaceId);
-
-   /**
-    * The repository the git audits of this team space were read from; none before
-    * a repository was read.
-    */
-   Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId);
+   AuditsKept kept(TeamSpaceId teamSpaceId);
 }

@@ -17,6 +17,7 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContract
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.contract.query.AuditContract;
 import io.github.qa.foundry.application.contract.query.AuditContractHandler;
@@ -113,13 +114,8 @@ class AuditContractTest {
          }
 
          @Override
-         public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
-            return List.copyOf(recorded);
-         }
-
-         @Override
-         public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
-            return Optional.empty();
+         public AuditsKept kept(TeamSpaceId teamSpaceId) {
+            return new AuditsKept(recorded, Optional.empty());
          }
       };
       MicrocksContracts microcks = new MicrocksContracts() {
@@ -194,13 +190,8 @@ class AuditContractTest {
          }
 
          @Override
-         public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
-            return List.of(new ContractAudited(audit, Instant.EPOCH));
-         }
-
-         @Override
-         public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
-            return Optional.ofNullable(repository);
+         public AuditsKept kept(TeamSpaceId teamSpaceId) {
+            return new AuditsKept(List.of(new ContractAudited(audit, Instant.EPOCH)), Optional.ofNullable(repository));
          }
       };
    }

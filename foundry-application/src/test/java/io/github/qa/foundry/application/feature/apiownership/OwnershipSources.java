@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.apiownership;
 
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.application.design.port.ImportedApi;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
@@ -126,13 +127,9 @@ final class OwnershipSources
    }
 
    @Override
-   public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
-      return List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values());
-   }
-
-   @Override
-   public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
-      return Optional.ofNullable(repositoriesRead.get(teamSpaceId));
+   public AuditsKept kept(TeamSpaceId teamSpaceId) {
+      return new AuditsKept(List.copyOf(audits.getOrDefault(teamSpaceId, Map.of()).values()),
+            Optional.ofNullable(repositoriesRead.get(teamSpaceId)));
    }
 
    /** The repository an API's importer reads, as a step names it. */

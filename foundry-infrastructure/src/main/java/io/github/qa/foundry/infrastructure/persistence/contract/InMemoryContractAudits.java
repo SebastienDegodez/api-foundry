@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.persistence.contract;
 
+import io.github.qa.foundry.application.contract.port.AuditsKept;
 import io.github.qa.foundry.application.contract.port.ContractAudits;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.SourceKind;
@@ -25,12 +26,8 @@ public final class InMemoryContractAudits implements ContractAudits {
    }
 
    @Override
-   public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
-      return Optional.ofNullable(audits.get(teamSpaceId)).map(KeptAudits::audits).orElse(List.of());
-   }
-
-   @Override
-   public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
-      return Optional.ofNullable(audits.get(teamSpaceId)).flatMap(KeptAudits::readFrom);
+   public AuditsKept kept(TeamSpaceId teamSpaceId) {
+      return Optional.ofNullable(audits.get(teamSpaceId)).map(KeptAudits::kept)
+            .orElseGet(() -> new AuditsKept(List.of(), Optional.empty()));
    }
 }
