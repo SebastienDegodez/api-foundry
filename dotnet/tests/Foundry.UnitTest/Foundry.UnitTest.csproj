@@ -48,6 +48,13 @@
                           Link="ContractAudits/contract-audit.feature" />
   </ItemGroup>
   <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
+                          Link="TrafficReception/traffic-reception.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/traffic-reception/reception-without-hindrance.feature"
+                          Link="TrafficReception/reception-without-hindrance.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (S4, S5, S8, S9 reach Test design and Proposal and decision). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
+          Link="TrafficReception/traffic-reception.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-ownership.feature"
                           Link="ApiOwnerships/api-ownership.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"

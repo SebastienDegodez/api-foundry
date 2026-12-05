@@ -42,6 +42,16 @@ internal static class PendingScenarios
         "S7_Une version non numérotée n'a pas de suggestion",
         "S9_Un contrat trop grand pour être comparé est signalé non classé, sans bloquer la prévisualisation",
         "S8_La pull request reprend la compatibilité que la prévisualisation montre",
+
+        // traffic-reception.feature: these four open the traffic candidates of an API through Test design
+        // (ListTrafficCandidates, ProposeTrafficExamples, ListTeamContracts, the contract reader) and Proposal and
+        // decision (SubmitProposal, RetrieveProposal), with Team context's owner of a repository and the generation
+        // settings. The reception itself (EP-012-S01) is ported and its other scenarios run; these wait for the
+        // stories that port Test design's traffic candidates and the proposal.
+        "S4_Les échanges reçus deviennent des candidats rattachés à leur opération sans trafic brut dans le fichier proposé",
+        "S5_Une API d'une autre équipe a ses candidats montrés avec son équipe, jamais proposés ; une API commune se propose",
+        "S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement",
+        "S9_Ouvrir les candidats d'une API que le trafic n'a pas atteinte est refusé",
     ];
 
     [BeforeScenario(Order = int.MinValue)]
