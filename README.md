@@ -121,6 +121,38 @@ flowchart LR
   style F fill:#FFE8DF,stroke:#FF5722,color:#0A192F
 ```
 
+Et, plus technique, d'où viennent les données et où elles repartent :
+
+```mermaid
+flowchart LR
+  subgraph IN[Sources]
+    MK[Microcks<br/>API importées,<br/>en lecture seule]
+    GIT[Dépôts GitHub<br/>et Azure DevOps<br/>contrats, .feature]
+    OT[OpenTelemetry Collector<br/>OTLP gRPC 4317,<br/>HTTP 4318]
+    HAR[Fichiers HAR<br/>en-têtes sensibles masqués]
+    CTX[Dossier .foundry/<br/>dictionnaires, règles,<br/>skills, mémoire]
+    IDP[Fournisseur OIDC<br/>équipes via groups]
+  end
+  subgraph F[API Foundry]
+    ALG[Algorithmes versionnés<br/>et revue humaine]
+  end
+  AI[IA optionnelle<br/>Copilot CLI ou endpoint<br/>compatible OpenAI] -.-> ALG
+  MK --> ALG
+  GIT --> ALG
+  OT --> ALG
+  HAR --> ALG
+  CTX --> ALG
+  IDP --> ALG
+  ALG -->|pull request| PR[GitHub, Azure DevOps<br/>exemples, contrats,<br/>corrections, dictionnaires]
+  ALG --> ZIP[Archive ZIP]
+  ALG --> SARIF[Rapport SARIF]
+  ALG --> ARZ[Workflows Arazzo]
+  ALG --> CLI[CLI foundry<br/>codes de retour<br/>pour la CI]
+  PR --> MK2[(Microcks importe<br/>depuis le dépôt :<br/>mocks et tests)]
+  style F fill:#FFE8DF,stroke:#FF5722,color:#0A192F
+  style IN fill:#F4F6F9,stroke:#D9DEE6,color:#0A192F
+```
+
 - **Le développeur** lance ses tests contre un Microcks local qui sert les mêmes exemples que ceux de la pipeline.
 - **La CI et la qualification** testent l'implémentation contre le même contrat : un écart se voit une fois, au même endroit.
 - **Les agents de code** devinent moins : ils lisent des exemples réels, valeurs limites et erreurs comprises.
