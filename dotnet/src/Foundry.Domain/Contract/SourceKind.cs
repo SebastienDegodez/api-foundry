@@ -1,18 +1,15 @@
 namespace Foundry.Domain.Contract;
 
 /// <summary>Where an audited contract was read from: Microcks, a git repository, or a file of the person's machine (E1.1).</summary>
-public sealed class SourceKind
+public sealed record SourceKind
 {
-    private SourceKind(string identifier)
-    {
-        Identifier = identifier;
-    }
+    private SourceKind(string identifier) => Identifier = identifier;
 
-    public static SourceKind Microcks { get; } = new("microcks");
+    public static SourceKind Microcks => new("microcks");
 
-    public static SourceKind Git { get; } = new("git");
+    public static SourceKind Git => new("git");
 
-    public static SourceKind File { get; } = new("file");
+    public static SourceKind File => new("file");
 
     public string Identifier { get; }
 

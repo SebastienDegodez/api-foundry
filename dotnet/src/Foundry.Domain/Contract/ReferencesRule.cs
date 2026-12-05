@@ -3,9 +3,7 @@ namespace Foundry.Domain.Contract;
 /// <summary>A local $ref whose pointer the contract does not declare (E1.9).</summary>
 public sealed class ReferencesRule : IAuditRule
 {
-    private static readonly RuleDescriptor Identified = new(new RuleIdentity("audit.references", 1), RuleFamily.Validity);
-
-    public RuleDescriptor Descriptor => Identified;
+    public RuleDescriptor Descriptor => new(new RuleIdentity("audit.references", 1), RuleFamily.Validity);
 
     public RuleLevel Level => RuleLevel.Error;
 

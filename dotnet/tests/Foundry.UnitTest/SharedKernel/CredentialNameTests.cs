@@ -21,6 +21,8 @@ public sealed class CredentialNameTests
     [InlineData("newpwd")]
     [InlineData("ADMINPWD")]
     [InlineData("pins")]
+    [InlineData("p.in")]
+    [InlineData("user.o.tp")]
     public void NamesACredentialWhateverItsSeparators(string name) => Assert.True(new CredentialName(name).IsCredential(), name);
 
     [Theory]
