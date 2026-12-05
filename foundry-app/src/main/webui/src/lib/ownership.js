@@ -40,9 +40,14 @@ export function filtered(apis, filter) {
 }
 
 // What a list writes beside an API: nothing for the team's own, a warning chip
-// for a common one, « belongs to X » (actions disabled) for another team's.
+// for a common one, « belongs to X » (actions disabled) for another team's,
+// « owner unknown » (actions disabled) when its importer lost its link to it.
 export function ownership(label, api) {
   const name = `${api.apiName ?? api.name} ${api.apiVersion ?? api.version}`;
+  if (api.ownerUnknown) {
+    return { kind: 'unknown', chip: label('ui.ownership.unknownChip'),
+      title: label('ui.ownership.unknownWarning', name) };
+  }
   if (api.common) {
     return { kind: 'common', chip: label('ui.ownership.commonChip'), title: label('ui.ownership.commonWarning', name) };
   }

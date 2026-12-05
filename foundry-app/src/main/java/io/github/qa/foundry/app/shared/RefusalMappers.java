@@ -27,6 +27,7 @@ import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
 import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
+import io.github.qa.foundry.domain.shared.ApiOwnerUnknown;
 import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.stream.Collectors;
@@ -110,6 +111,15 @@ public class RefusalMappers {
    public RestResponse<Refusal> apiOwnedByAnotherTeam(ApiOwnedByAnotherTeam refusal, HttpHeaders headers) {
       return answer(403, Messages.refusal(headers, "ApiOwnedByAnotherTeam", refusal.api().displayName(),
             refusal.owner().teams().stream().map(TeamSpaceId::value).collect(Collectors.joining(", "))));
+   }
+
+   /**
+    * A change to an API whose owner Foundry cannot tell (API ownership rule, fail
+    * closed): named with its API; reading it stays open.
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> apiOwnerUnknown(ApiOwnerUnknown refusal, HttpHeaders headers) {
+      return answer(403, Messages.refusal(headers, "ApiOwnerUnknown", refusal.api().displayName()));
    }
 
    @ServerExceptionMapper

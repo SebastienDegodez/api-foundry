@@ -58,14 +58,16 @@ public class MicrocksContractResource {
    /**
     * An API imported in Microcks as JSON: its name and version, the team spaces it
     * belongs to (none: common), whether it is the caller's team's own, whether the
-    * caller's team may change it, and its Microcks labels.
+    * caller's team may change it, its Microcks labels, and whether its owner is
+    * unknown (an importer lost its link to it: no team changes it).
     */
    public record ImportedApiView(String name, String version, List<String> owners, boolean common, boolean mine,
-         boolean changeable, List<String> labels) {
+         boolean changeable, List<String> labels, boolean ownerUnknown) {
       static ImportedApiView of(OwnedApi owned, TeamSpaceId caller) {
          return new ImportedApiView(owned.api().name().value(), owned.api().version().value(),
                owned.owner().teams().stream().map(TeamSpaceId::value).toList(), owned.owner().isCommon(),
-               owned.owner().teams().contains(caller), owned.owner().admits(caller), owned.labels());
+               owned.owner().teams().contains(caller), owned.owner().admits(caller), owned.labels(),
+               owned.owner().isUnknown());
       }
    }
 }

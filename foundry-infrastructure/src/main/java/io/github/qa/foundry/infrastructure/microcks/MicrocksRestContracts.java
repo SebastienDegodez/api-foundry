@@ -32,10 +32,12 @@ import java.util.stream.StreamSupport;
  * OpenAPI 3.x contracts only (E1.11). The repository of an API is the one the
  * importer job of its main artifact reads ({@code GET /api/jobs}: its
  * {@code repositoryUrl} and {@code serviceRefs}; a job of a secondary artifact,
- * such as an APIExamples file, never decides it); its labels are the service's
- * {@code metadata.labels}, as {@code key=value} (API ownership rule). The
- * service of an API gives the test Foundry proposes (E2.10): its identifier and
- * the path of Microcks' test launcher for it,
+ * such as an APIExamples file, never decides it); a main-artifact importer
+ * whose last import failed no longer names its APIs, so its repository is kept
+ * as unlinked for the APIs it may import, which never become common that way;
+ * its labels are the service's {@code metadata.labels}, as {@code key=value}
+ * (API ownership rule). The service of an API gives the test Foundry proposes
+ * (E2.10): its identifier and the path of Microcks' test launcher for it,
  * {@code /tests/create?service=<id>}, Foundry never launching it (principles 5
  * and 7).
  */
@@ -65,10 +67,14 @@ public final class MicrocksRestContracts implements MicrocksContracts, MicrocksS
    @Override
    public List<ImportedApi> importedApis() {
       List<JsonNode> services = restServices();
-      Map<ApiIdentity, List<RepositoryName>> imported = importerRepositories();
+      List<JsonNode> jobs = all(number -> "/api/jobs?page=" + number + "&size=" + PAGE_SIZE).stream()
+            .filter(job -> job.path("mainArtifact").asBoolean(true)).toList();
+      Map<ApiIdentity, List<RepositoryName>> imported = importerRepositories(jobs);
+      Map<ApiIdentity, List<RepositoryName>> unlinked = unlinkedRepositories(jobs, services);
       return services.stream().map(service -> {
          ApiIdentity api = identity(service);
-         return new ImportedApi(api, imported.getOrDefault(api, List.of()), labels(service));
+         return new ImportedApi(api, imported.getOrDefault(api, List.of()), labels(service),
+               unlinked.getOrDefault(api, List.of()));
       }).toList();
    }
 
@@ -108,16 +114,62 @@ public final class MicrocksRestContracts implements MicrocksContracts, MicrocksS
     * importer never makes its API common. An importer of a secondary artifact
     * never decides an owner.
     */
-   private Map<ApiIdentity, List<RepositoryName>> importerRepositories() {
+   private Map<ApiIdentity, List<RepositoryName>> importerRepositories(List<JsonNode> jobs) {
       Map<ApiIdentity, List<RepositoryName>> active = new LinkedHashMap<>();
       Map<ApiIdentity, List<RepositoryName>> inactive = new LinkedHashMap<>();
-      all(number -> "/api/jobs?page=" + number + "&size=" + PAGE_SIZE).stream()
-            .filter(job -> job.path("mainArtifact").asBoolean(true))
-            .forEach(job -> named(job).ifPresent(repository -> elements(job.path("serviceRefs"))
-                  .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
-                        .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
+      jobs.forEach(job -> named(job).ifPresent(repository -> elements(job.path("serviceRefs"))
+            .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
+                  .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
       inactive.forEach(active::putIfAbsent);
       return active;
+   }
+
+   /**
+    * The repositories of main-artifact importers that lost their link to the APIs
+    * they import, by the APIs they may import (fail closed, API ownership rule).
+    * Before each import, Microcks forgets the services a job imported and only
+    * names them again once the import succeeds: a failed import (the repository or
+    * its token unreachable) leaves the job with its repository URL, an import
+    * error and no {@code serviceRefs}. Such a job may import the services whose
+    * {@code sourceArtifact} is the artifact name Microcks gives its URL (what
+    * follows its last {@code /}); when no service has that name (renamed, or since
+    * uploaded under another name), it may import any of them.
+    */
+   private Map<ApiIdentity, List<RepositoryName>> unlinkedRepositories(List<JsonNode> jobs, List<JsonNode> services) {
+      Map<ApiIdentity, List<RepositoryName>> unlinked = new LinkedHashMap<>();
+      jobs.stream().filter(job -> elements(job.path("serviceRefs")).isEmpty())
+            .forEach(job -> named(job).ifPresent(repository -> {
+               warnUnlinked(job);
+               mayImport(job, services).forEach(
+                     service -> unlinked.computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository));
+            }));
+      return unlinked;
+   }
+
+   private static List<JsonNode> mayImport(JsonNode job, List<JsonNode> services) {
+      String url = job.path("repositoryUrl").asText();
+      String artifact = url.substring(url.lastIndexOf('/') + 1);
+      List<JsonNode> named = services.stream()
+            .filter(service -> service.path("sourceArtifact").asText().equals(artifact)).toList();
+      if (named.isEmpty()) {
+         return services;
+      }
+      return named;
+   }
+
+   /**
+    * A warning once per importer that lost its link (its name, never its URL nor
+    * Microcks' error, which may quote it): the APIs it may import have no known
+    * owner until it imports again.
+    */
+   private void warnUnlinked(JsonNode job) {
+      String importer = LoggedText.printable(job.path("name").asText());
+      if (warned.add("unlinked\n" + job.path("id").asText(importer))) {
+         LOG.log(System.Logger.Level.WARNING,
+               "The Microcks importer " + importer
+                     + " names no API: its last import failed or it never imported. The APIs it may import have no"
+                     + " known owner until it imports again (API ownership rule).");
+      }
    }
 
    /**
