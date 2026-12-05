@@ -41,6 +41,29 @@ public sealed class CommandLineTests
         { "language twice", ["audit", "--contract", "x", "--lang=fr", "--lang=en"], "option '--language' (fr|en) should be specified only once" },
         { "unknown option and an argument", ["audit", "--contract", "x", "--colour", "extra"], "Unknown options: '--colour', 'extra'" },
         { "options after the separator", ["audit", "--contract", "x", "--", "--sarif", "x"], "Unknown options: '--sarif', 'x'" },
+        { "equals value is a short flag", ["audit", "--contract", "x", "--sarif=-V"], "Expected parameter for option '--sarif' but found '-V'" },
+        { "equals value is an option", ["audit", "--contract", "x", "--sarif=--lang"], "Expected parameter for option '--sarif' but found '--lang'" },
+        { "language equals value is an option", ["audit", "--contract", "x", "--lang=--sarif"], "Expected parameter for option '--language' but found '--sarif'" },
+        { "contract equals value is an option", ["audit", "--contract=--sarif"], "Expected parameter for option '--contract' but found '--sarif'" },
+        { "contract equals value is a flag", ["audit", "--contract=-h"], "Expected parameter for option '--contract' but found '-h'" },
+        { "address equals value is an option", ["audit", "--contract=x", "--microcks-url=--lang"], "Expected parameter for option '--microcks-url' but found '--lang'" },
+        { "equals value is the separator", ["audit", "--contract=x", "--sarif=--"], "Expected parameter for option '--sarif' but found '--'" },
+        { "option value is a cluster", ["audit", "--contract", "-hV"], "Expected parameter for option '--contract' but found '-hV'" },
+        { "option value starts a cluster", ["audit", "--contract", "-hx"], "Expected parameter for option '--contract' but found '-hx'" },
+        { "equals value is a cluster", ["audit", "--contract=x", "--sarif=-hV"], "Expected parameter for option '--sarif' but found '-hV'" },
+        { "help twice in a cluster", ["audit", "-hVh"], "option '--help' should be specified only once" },
+        { "help twice in a cluster of two", ["audit", "--contract", "x", "-hh"], "option '--help' should be specified only once" },
+        { "help twice, cluster then flag", ["audit", "-hhV"], "option '--help' should be specified only once" },
+        { "version twice, cluster then flag", ["audit", "--contract", "x", "-hV", "-V"], "option '--version' should be specified only once" },
+        { "help twice, false then flag", ["audit", "--contract", "x", "--help=false", "-h"], "option '--help' should be specified only once" },
+        { "help twice, flag then value", ["--help", "--help=true"], "option '--help' should be specified only once" },
+        { "help is not a boolean", ["audit", "--help=x"], "Invalid value for option '--help': 'x' is not a boolean" },
+        { "help by its short name is not a boolean", ["audit", "-h=x"], "Invalid value for option '--help': 'x' is not a boolean" },
+        { "help yes is not a boolean", ["audit", "--help=yes"], "Invalid value for option '--help': 'yes' is not a boolean" },
+        { "invalid before twice", ["audit", "--help=true", "--help=x"], "Invalid value for option '--help': 'x' is not a boolean" },
+        { "version is not a boolean", ["audit", "--version=1"], "Invalid value for option '--version': '1' is not a boolean" },
+        { "root version is not a boolean", ["--version=x"], "Invalid value for option '--version': 'x' is not a boolean" },
+        { "root version short is not a boolean", ["-V=x", "audit"], "Invalid value for option '--version': 'x' is not a boolean" },
         { "one argument nothing takes", ["audit", "--contract", Order, "extra"], "Unmatched argument at index 3: 'extra'" },
         { "arguments nothing takes", ["audit", "--contract", Order, "a", "b"], "Unmatched arguments from index 3: 'a', 'b'" },
         { "argument after the separator", ["audit", "--contract", Order, "--", "extra"], "Unmatched argument at index 4: 'extra'" },
@@ -92,6 +115,75 @@ public sealed class CommandLineTests
 
         Assert.True(run.ExitCode == 64, run.Described);
         Assert.Equal(option + " needs an absolute http or https address, not: " + address + "\n", run.Errors);
+    }
+
+    [Theory]
+    [InlineData("--contract=--x", "--x")]
+    [InlineData("--contract=a=b", "a=b")]
+    public void An_equals_value_that_is_no_option_is_taken_as_it_is(string argument, string path)
+    {
+        var run = CliRun.Of("audit", argument);
+
+        Assert.Equal((1, "file not readable or not writable: " + path + "\n"), (run.ExitCode, run.Errors));
+    }
+
+    [Theory]
+    [InlineData("-hx")]
+    [InlineData("-hxV")]
+    [InlineData("-hz")]
+    [InlineData("-hV")]
+    [InlineData("--help=true")]
+    [InlineData("--help=TRUE")]
+    [InlineData("--help=false")]
+    [InlineData("--help=")]
+    [InlineData("-h=true")]
+    public void A_cluster_or_a_flag_with_its_value_asks_for_the_help_and_what_follows_the_flags_is_ignored(string flags)
+    {
+        var run = CliRun.Of("audit", flags);
+
+        Assert.Equal(0, run.ExitCode);
+        Assert.StartsWith("Usage: foundry audit [-hV] --contract=<source>", run.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("-Vx")]
+    [InlineData("-V=true")]
+    [InlineData("--version=")]
+    public void A_cluster_that_asks_only_for_the_version_prints_nothing_for_audit(string flags)
+    {
+        var run = CliRun.Of("audit", flags);
+
+        Assert.Equal((0, string.Empty), (run.ExitCode, run.Output));
+    }
+
+    [Fact]
+    public void A_cluster_of_the_root_asks_for_the_root_help()
+    {
+        var run = CliRun.Of("-hx");
+
+        Assert.Equal(0, run.ExitCode);
+        Assert.StartsWith("Usage: foundry [-hV] [COMMAND]\n", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_cluster_that_does_not_start_with_a_flag_is_an_argument_nothing_takes()
+    {
+        var run = CliRun.Of("audit", "-xh");
+
+        Assert.Equal(64, run.ExitCode);
+        Assert.StartsWith("Missing required option: '--contract=<source>'\n", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("foo", "Unmatched argument at index 0: 'foo'")]
+    [InlineData("[diagram]", "Unmatched argument at index 0: '[diagram]'")]
+    [InlineData("--colour", "Unknown option: '--colour'")]
+    public void What_nothing_takes_before_the_command_is_told_with_the_usage_of_the_root(string before, string message)
+    {
+        var run = CliRun.Of(before, "audit", "--contract", "x");
+
+        Assert.Equal(64, run.ExitCode);
+        Assert.StartsWith(message + "\nUsage: foundry [-hV] [COMMAND]\n", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]

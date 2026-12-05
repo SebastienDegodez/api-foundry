@@ -15,6 +15,8 @@ internal sealed class ArgumentScan
     private readonly Dictionary<string, string> values = [];
     private readonly HashSet<string> flags = [];
     private readonly List<(int Index, string Token)> unmatched = [];
+    private int auditIndex = int.MaxValue;
+    private bool rootUsage;
 
     private ArgumentScan(CommandModel model, string[] tokens)
     {
@@ -26,6 +28,9 @@ internal sealed class ArgumentScan
     public string? Refusal { get; private set; }
 
     public bool Audit { get; private set; }
+
+    /// <summary>Whether the usage that goes with the refusal is the audit command's: not when what nothing takes was written before the command.</summary>
+    public bool AuditUsage => Audit && !rootUsage;
 
     public bool RootHelp => flags.Contains("root --help");
 
@@ -51,7 +56,12 @@ internal sealed class ArgumentScan
         {
             return "Missing required option: '--contract=<source>'";
         }
-        return unmatched.Count == 0 ? null : Unmatched();
+        if (unmatched.Count == 0)
+        {
+            return null;
+        }
+        rootUsage = unmatched[0].Index < auditIndex;
+        return Unmatched();
     }
 
     public static ArgumentScan Of(CommandModel model, string[] tokens)
@@ -80,6 +90,7 @@ internal sealed class ArgumentScan
             if (!Audit && token == "audit")
             {
                 Audit = true;
+                auditIndex = index;
                 continue;
             }
             index = Audit ? AuditToken(index) : RootToken(index);
@@ -88,11 +99,48 @@ internal sealed class ArgumentScan
 
     private int RootToken(int index)
     {
-        Refusal = IsFlag(tokens[index]) ? Flag("root", tokens[index]) : Unmatch(index);
+        Refusal = IsFlagToken(tokens[index]) ? Flags("root", tokens[index]) : Unmatch(index);
         return index;
     }
 
-    private static bool IsFlag(string token) => token is "-h" or "--help" or "-V" or "--version";
+    private static bool IsFlagName(string token) => token is "-h" or "--help" or "-V" or "--version";
+
+    /// <summary>A flag, with or without a value (<c>--help=true</c>), or a cluster of short flags (<c>-hV</c>, <c>-hx</c>).</summary>
+    private static bool IsFlagToken(string token)
+    {
+        var equals = token.IndexOf('=', StringComparison.Ordinal);
+        var written = equals < 0 ? token : token[..equals];
+        return IsFlagName(written) || (equals < 0 && written is ['-', 'h' or 'V', ..]);
+    }
+
+    /// <summary>
+    /// The flags a token holds: each leading <c>h</c> or <c>V</c> of a short cluster (the rest is left unmatched, which a help
+    /// or a version request ignores), or the flag with its boolean value.
+    /// </summary>
+    private string? Flags(string command, string token)
+    {
+        var equals = token.IndexOf('=', StringComparison.Ordinal);
+        if (equals >= 0)
+        {
+            var name = token[..equals] is "-h" or "--help" ? "--help" : "--version";
+            var value = token[(equals + 1)..];
+            return value.Length > 0 && !value.Equals("true", StringComparison.OrdinalIgnoreCase) && !value.Equals("false", StringComparison.OrdinalIgnoreCase)
+                ? "Invalid value for option '" + name + "': '" + value + "' is not a boolean"
+                : Flag(command, name);
+        }
+        if (token.StartsWith("--", StringComparison.Ordinal))
+        {
+            return Flag(command, token);
+        }
+        foreach (var letter in token[1..].TakeWhile(letter => letter is 'h' or 'V'))
+        {
+            if (Flag(command, "-" + letter) is { } refusal)
+            {
+                return refusal;
+            }
+        }
+        return null;
+    }
 
     private string? Unmatch(int index)
     {
@@ -110,9 +158,9 @@ internal sealed class ArgumentScan
     private int AuditToken(int index)
     {
         var token = tokens[index];
-        if (IsFlag(token))
+        if (IsFlagToken(token))
         {
-            Refusal = Flag("audit", token);
+            Refusal = Flags("audit", token);
             return index;
         }
         var equals = token.IndexOf('=', StringComparison.Ordinal);
@@ -131,7 +179,13 @@ internal sealed class ArgumentScan
         }
         if (equals >= 0)
         {
-            values[valued.Option.Name] = token[(equals + 1)..];
+            var given = token[(equals + 1)..];
+            if (given == "--" || IsAuditOption(given))
+            {
+                Refusal = "Expected parameter for option " + label + " but found '" + given + "'";
+                return index;
+            }
+            values[valued.Option.Name] = given;
             return index;
         }
         if (index + 1 >= tokens.Length)
@@ -150,7 +204,7 @@ internal sealed class ArgumentScan
     }
 
     private bool IsAuditOption(string token) =>
-        IsFlag(token)
+        (IsFlagToken(token) && !token.Contains('=', StringComparison.Ordinal))
         || model.Valued.Any(candidate => candidate.Option.Name == token || candidate.Option.Aliases.Contains(token));
 
     private string Unmatched()

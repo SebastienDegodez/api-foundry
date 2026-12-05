@@ -23,7 +23,7 @@ internal static class FoundryCli
     {
         var environment = new CliEnvironment(variables);
         var model = new CommandModel();
-        var tokens = Expanded(arguments);
+        var tokens = arguments;
         // System.CommandLine routes the command; the options are read as picocli reads them (ArgumentScan).
         var routed = model.Root.Parse(tokens, new ParserConfiguration { ResponseFileTokenReplacer = null });
         var scan = ArgumentScan.Of(model, tokens);
@@ -35,7 +35,7 @@ internal static class FoundryCli
         var refusal = scan.Refusal ?? scan.Incomplete();
         if (refusal is not null)
         {
-            errors.Write(refusal + "\n" + UsageHelp.Of(Help(audit, environment)));
+            errors.Write(refusal + "\n" + UsageHelp.Of(Help(audit && scan.AuditUsage, environment)));
             return ExitCode.Usage;
         }
         if (rootHelp || auditHelp)
@@ -75,14 +75,6 @@ internal static class FoundryCli
         {
             return new Refusals(command.Messages(language), errors).ExitCodeOf(refusal);
         }
-    }
-
-    /// <summary>A cluster of short flags (<c>-hV</c>) is its flags.</summary>
-    private static string[] Expanded(string[] arguments)
-    {
-        var separator = Array.IndexOf(arguments, "--");
-        return [.. arguments.SelectMany((argument, index) =>
-            (separator < 0 || index < separator) && argument is ['-', 'h' or 'V', 'h' or 'V'] ? new[] { "-" + argument[1], "-" + argument[2] } : [argument])];
     }
 
     /// <summary>The usage help, in the language of <c>LANG</c>, as the Java command line reads its message files for the system's.</summary>
