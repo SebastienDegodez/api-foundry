@@ -1,9 +1,8 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Foundry.IntegrationTest.Api;
 
-public sealed class ProbesTest(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ProbesTest(FoundryHost factory) : IClassFixture<FoundryHost>
 {
     [Theory]
     [InlineData("/q/health")]

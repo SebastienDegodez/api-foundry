@@ -84,7 +84,7 @@ public sealed class ReceptionWithoutHindranceSteps
     public void TheCollectorExportsJsonAnnouncedAsProtobuf()
     {
         var json = traffic.Payload(TraceEncoding.Json, EclairReads(1));
-        lastExport = () => Ingest().Ingest(Tokens[PaymentsTeam], TraceEncoding.Protobuf, json);
+        lastExport = () => Ingest().Ingest(Tokens[PaymentsTeam], TraceEncoding.Protobuf, () => json);
     }
 
     [When(@"le Collector de payments-team exporte une lecture d'Eclair en protobuf")]
@@ -175,7 +175,7 @@ public sealed class ReceptionWithoutHindranceSteps
         var payload = traffic.Payload(encoding, spans);
         lastTeam = team;
         lastSpans = spans;
-        lastExport = () => Ingest().Ingest(Tokens[team], encoding, payload);
+        lastExport = () => Ingest().Ingest(Tokens[team], encoding, () => payload);
         return lastExport;
     }
 
