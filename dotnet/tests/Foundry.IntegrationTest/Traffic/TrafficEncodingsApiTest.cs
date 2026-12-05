@@ -74,6 +74,22 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         Assert.Equal(0, ReceivedTraffic.Exchanges(host, "paused-team"));
     }
 
+    // AC-03, §11 Innocuité: a switched-off team space's export is refused before its payload is inflated, as Java's lazy
+    // payload stream is never read: a gzip bomb, which would answer 413 once inflated, answers 503 with the delay
+    [Fact]
+    public async Task AC03_a_gzip_bomb_sent_to_a_team_space_that_switched_its_reception_off_is_refused_unread_with_the_delay()
+    {
+        var bomb = Gzip(Export([new ServerCall("GET", "/pastry/Baba", 200, new string('a', 9 * 1024 * 1024))], 0));
+
+        var http = await PostAsync(host, "/v1/traces", bomb, "Content-Type", Protobuf, "Content-Encoding", "gzip", "x-foundry-token", PausedToken);
+        Assert.Equal((503, "3600"), ((int)http.StatusCode, RetryAfter(http)));
+        var grpc = await GrpcAsync(PausedToken, GrpcExports.Framed(true, bomb.Length, bomb), "grpc-encoding", "gzip");
+        Assert.Equal(GrpcExports.Unavailable, grpc.GrpcStatus);
+        // RetryInfo { retry_delay: Duration { seconds: 3600 } }
+        Assert.True(GrpcExports.Contains(grpc.Details!, [0x0A, 0x03, 0x08, 0x90, 0x1C]), Convert.ToHexString(grpc.Details!));
+        Assert.Equal(413, (int)(await PostAsync(host, "/v1/traces", bomb, "Content-Type", Protobuf, "Content-Encoding", "gzip", "x-foundry-token", PaymentsToken)).StatusCode);
+    }
+
     // Untrusted gRPC input: each refused with its status, never INTERNAL nor UNKNOWN
     [Fact]
     public async Task Untrusted_grpc_calls_are_refused_with_their_status()

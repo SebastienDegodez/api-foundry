@@ -13,7 +13,8 @@ namespace Foundry.Api.Traffic;
 /// (<c>foundry.traffic.queue-spans</c>) and the exchange log, both kept in the replica's memory, the system clock; the
 /// receiver started with the host, which keeps every export it queued and, every ten minutes, forgets the expired
 /// traffic. The teams' <c>.foundry/config.yaml</c> (Java's <c>FileSystemTeamFolder</c>) comes with the team context: until
-/// then every team space has the standard settings, the path Java takes for a team that sets none.
+/// then every team space has the standard settings, the path Java takes for a team that sets none, with a warning at
+/// startup when a team-spaces directory is configured.
 /// </summary>
 internal static class TrafficComposition
 {
@@ -23,7 +24,9 @@ internal static class TrafficComposition
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokens>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
-        services.TryAddSingleton<ITeamTrafficSettings, StandardTeamTrafficSettings>();
+        services.TryAddSingleton<ITeamTrafficSettings>(provider => new StandardTeamTrafficSettings(
+            FoundrySettings.Text(configuration, StandardTeamTrafficSettings.TeamSpacesDirectory),
+            provider.GetRequiredService<ILogger<StandardTeamTrafficSettings>>()));
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(
             FoundrySettings.Int(configuration, "foundry.traffic.receptions-per-team-space", 1000),
             FoundrySettings.Long(configuration, "foundry.traffic.characters-per-team-space", 8_388_608),

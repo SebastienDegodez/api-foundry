@@ -19,7 +19,6 @@ internal static class OtlpRequest
     private const string Gzip = "gzip";
     private const string Identity = "identity";
     private const long LeastInflation = 1L << 20;
-    private const int InflationChunk = 81_920;
 
     private static readonly Dictionary<string, TraceEncoding> MediaTypes = new(StringComparer.Ordinal)
     {
@@ -27,9 +26,13 @@ internal static class OtlpRequest
         ["application/json"] = TraceEncoding.Json,
     };
 
-    /// <summary>Why the request is refused before its body is read, if it is.</summary>
-    public static OtlpAnswer? Refusal(HttpRequest request, OtlpLimits limits, ITrafficTokens tokens)
+    /// <summary>
+    /// Why the request is refused before its body is read, if it is; otherwise the team space its token designates, read
+    /// once (the token hashed once).
+    /// </summary>
+    public static OtlpAnswer? Refusal(HttpRequest request, OtlpLimits limits, ITrafficTokens tokens, out TeamSpaceId? teamSpace)
     {
+        teamSpace = null;
         if (!IsTracesExport(request))
         {
             return OtlpAnswer.NotFound();
@@ -50,7 +53,8 @@ internal static class OtlpRequest
             return OtlpAnswer.TooLarge();
         }
 
-        return TeamSpace(request, tokens) is null ? OtlpAnswer.Unauthorized() : null;
+        teamSpace = TeamSpace(request, tokens);
+        return teamSpace is null ? OtlpAnswer.Unauthorized() : null;
     }
 
     /// <summary>The bytes the request holds once read and inflated, reserved before it is read.</summary>
@@ -103,32 +107,42 @@ internal static class OtlpRequest
     }
 
     /// <summary>
-    /// The bytes the reader parses: the body, inflated when gzip, failing with <see cref="PayloadTooLargeException"/> past
-    /// the inflation limit.
+    /// The bytes the reader parses, read only when the use case asks for them, once the token and the team space's
+    /// reception are checked: the body, inflated when gzip, failing with <see cref="PayloadTooLargeException"/> past the
+    /// inflation limit. As Java's <c>new GZIPInputStream(raw)</c>, the gzip header is read at once, a body that does not
+    /// start with one failing with <see cref="InvalidDataException"/> or <see cref="EndOfStreamException"/>; the rest
+    /// is inflated when asked, into one buffer of the inflation limit, sliced without a copy.
     /// </summary>
-    public static ReadOnlyMemory<byte> Payload(byte[] body, bool gzip, long inflationLimit)
+    public static Func<ReadOnlyMemory<byte>> Payload(byte[] body, bool gzip, long inflationLimit)
     {
         if (!gzip)
         {
-            return body;
+            return () => body;
         }
 
+        GzipHeader.Check(body);
+        return () => Inflated(body, inflationLimit);
+    }
+
+    private static ReadOnlyMemory<byte> Inflated(byte[] body, long inflationLimit)
+    {
         using var inflating = new GZipStream(new MemoryStream(body, writable: false), CompressionMode.Decompress);
-        using var inflated = new MemoryStream();
-        var chunk = new byte[InflationChunk];
-        var read = inflating.Read(chunk);
+        var inflated = GC.AllocateUninitializedArray<byte>((int)inflationLimit);
+        var length = 0;
+        var read = inflated.Length == 0 ? 0 : inflating.Read(inflated);
         while (read > 0)
         {
-            if (inflated.Length + read > inflationLimit)
-            {
-                throw new PayloadTooLargeException();
-            }
-
-            inflated.Write(chunk, 0, read);
-            read = inflating.Read(chunk);
+            length += read;
+            read = length == inflated.Length ? 0 : inflating.Read(inflated, length, inflated.Length - length);
         }
 
-        return inflated.ToArray();
+        Span<byte> beyond = stackalloc byte[1];
+        if (inflating.Read(beyond) > 0)
+        {
+            throw new PayloadTooLargeException();
+        }
+
+        return inflated.AsMemory(0, length);
     }
 
     /// <summary>The team space the request's token designates; none for a token not issued.</summary>

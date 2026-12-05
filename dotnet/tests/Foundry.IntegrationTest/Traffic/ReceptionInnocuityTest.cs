@@ -1,8 +1,14 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Trace;
@@ -22,11 +28,16 @@ public sealed class ReceptionInnocuityTest(OtlpHost host)
 {
     private const int Requests = 300;
 
-    /// <summary>What a shared CI runner may add to the 95th percentile, export or not.</summary>
-    private static readonly TimeSpan Tolerance = TimeSpan.FromMilliseconds(50);
+    /// <summary>
+    /// What a shared CI runner may add to the 95th percentile, export or not: a loose guard only. That a switched-off team
+    /// space's export is refused unread is proven without a clock by
+    /// <see cref="TrafficEncodingsApiTest.AC03_a_gzip_bomb_sent_to_a_team_space_that_switched_its_reception_off_is_refused_unread_with_the_delay"/>.
+    /// </summary>
+    private static readonly TimeSpan Tolerance = TimeSpan.FromMilliseconds(250);
 
     // AC-03 — Collecte coupée sans effet (FR-205, NFR-003)
     [Fact]
+    [Trait("Category", "Timing")]
     public async Task AC03_the_response_times_of_the_observed_application_stay_the_same_with_foundry_receiving_or_switched_off()
     {
         var without = await Percentile95Async(new ActivitySource("pastry-untraced"));
@@ -46,6 +57,7 @@ public sealed class ReceptionInnocuityTest(OtlpHost host)
     // AC-03 — Collecte coupée sans effet: Foundry itself answers the switched-off team space's Collector at once, never
     // holding its exports
     [Fact]
+    [Trait("Category", "Timing")]
     public async Task AC03_foundry_answers_the_exports_of_a_switched_off_team_space_quickly()
     {
         var session = Session();
@@ -130,67 +142,50 @@ public sealed class ReceptionInnocuityTest(OtlpHost host)
     /// </summary>
     private static async Task<TimeSpan> Percentile95Async(ActivitySource tracer)
     {
-        var port = FreePort();
-        using var application = new HttpListener();
-        application.Prefixes.Add($"http://{Loopback}:{port}/pastry/Eclair/");
-        application.Start();
-        using var stop = new CancellationTokenSource();
-        var serving = Task.Run(() => ServeAsync(application, tracer), stop.Token);
-        try
+        await using var application = await ApplicationAsync(tracer);
+        var port = application.Services.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>()
+            .Addresses.Select(address => new Uri(address).Port).Single();
+        using var client = new HttpClient();
+        var eclair = new Uri($"http://{Loopback}:{port}/pastry/Eclair/");
+        // Warm-up, not measured: the first reads pay for the JIT and the first connection.
+        for (var index = 0; index < 10; index++)
         {
-            using var client = new HttpClient();
-            List<TimeSpan> elapsed = [];
-            for (var index = 0; index < Requests; index++)
-            {
-                var start = Stopwatch.GetTimestamp();
-                using var answer = await client.GetAsync(new Uri($"http://{Loopback}:{port}/pastry/Eclair/"), TestContext.Current.CancellationToken);
-                await answer.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
-                elapsed.Add(Stopwatch.GetElapsedTime(start));
-                Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
-            }
+            using var warming = await client.GetAsync(eclair, TestContext.Current.CancellationToken);
+        }
 
-            elapsed.Sort();
-            return elapsed[Requests * 95 / 100];
-        }
-        finally
+        List<TimeSpan> elapsed = [];
+        for (var index = 0; index < Requests; index++)
         {
-            application.Stop();
-            await stop.CancelAsync();
-            await serving.ContinueWith(_ => { }, TaskScheduler.Default);
+            var start = Stopwatch.GetTimestamp();
+            using var answer = await client.GetAsync(eclair, TestContext.Current.CancellationToken);
+            await answer.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
+            elapsed.Add(Stopwatch.GetElapsedTime(start));
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         }
+
+        elapsed.Sort();
+        return elapsed[Requests * 95 / 100];
     }
 
-    private static async Task ServeAsync(HttpListener application, ActivitySource tracer)
+    /// <summary>The observed application, on a port the system gives (port 0, no race for a free one).</summary>
+    private static async Task<WebApplication> ApplicationAsync(ActivitySource tracer)
     {
-        while (application.IsListening)
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
+        var application = builder.Build();
+        var body = Encoding.UTF8.GetBytes("""{"name":"Eclair","price":3.2}""");
+        application.Run(async exchange =>
         {
-            HttpListenerContext exchange;
-            try
-            {
-                exchange = await application.GetContextAsync();
-            }
-            catch (Exception stopped) when (stopped is HttpListenerException or ObjectDisposedException or InvalidOperationException)
-            {
-                return;
-            }
-
             using var span = tracer.StartActivity("GET /pastry/{name}", ActivityKind.Server);
             span?.SetTag("http.request.method", "GET");
             span?.SetTag("url.path", "/pastry/Eclair-innocuity");
             span?.SetTag("http.response.status_code", 200L);
-            var body = Encoding.UTF8.GetBytes("""{"name":"Eclair","price":3.2}""");
             span?.SetTag("http.response.body.content", Encoding.UTF8.GetString(body));
             exchange.Response.StatusCode = 200;
-            exchange.Response.ContentLength64 = body.Length;
-            await exchange.Response.OutputStream.WriteAsync(body);
-            exchange.Response.Close();
-        }
-    }
-
-    private static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
+            exchange.Response.ContentLength = body.Length;
+            await exchange.Response.Body.WriteAsync(body);
+        });
+        await application.StartAsync(TestContext.Current.CancellationToken);
+        return application;
     }
 }

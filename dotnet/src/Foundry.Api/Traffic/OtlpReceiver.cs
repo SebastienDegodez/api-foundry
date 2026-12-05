@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
@@ -36,6 +37,7 @@ internal sealed partial class OtlpReceiver(
     ILoggerFactory loggers) : IHostedService, IAsyncDisposable
 {
     private static readonly TimeSpan ForgetEvery = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan DrainAtMost = TimeSpan.FromSeconds(5);
     private const int MostHeaderBytes = 16_384;
 
     private readonly ILogger logger = loggers.CreateLogger<OtlpReceiver>();
@@ -45,6 +47,8 @@ internal sealed partial class OtlpReceiver(
     private ListenOptions? grpcEndpoint;
     private WebApplication? server;
     private ITimer? housekeeping;
+    private readonly ConcurrentDictionary<long, Task> keeping = new();
+    private long kept;
 
     /// <summary>The port the HTTP receiver listens on, the one it was given unless it was 0.</summary>
     public int Port => BoundPort(httpEndpoint);
@@ -61,7 +65,7 @@ internal sealed partial class OtlpReceiver(
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-        builder.Services.AddSingleton(loggers);
+        builder.Services.AddSingleton<ILoggerFactory>(new OtlpLoggers(loggers));
         builder.Services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel =>
         {
@@ -89,6 +93,24 @@ internal sealed partial class OtlpReceiver(
         if (server is not null)
         {
             await server.StopAsync(cancellationToken);
+        }
+
+        await DrainAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Waits, a few seconds at most, for the exports already answered to be kept, so that a stop does not lose what the
+    /// receiver accepted; what is still queued after that is lost, as Java's in-memory queue loses it.
+    /// </summary>
+    private async Task DrainAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.WhenAll(keeping.Values).WaitAsync(DrainAtMost, cancellationToken);
+        }
+        catch (Exception notDrained) when (notDrained is TimeoutException or OperationCanceledException)
+        {
+            LogNotDrained(logger, keeping.Count);
         }
     }
 
@@ -143,15 +165,10 @@ internal sealed partial class OtlpReceiver(
     private async Task ReceiveAsync(HttpContext context)
     {
         var request = context.Request;
-        if (OtlpRequest.Refusal(request, limits, tokens) is { } refused)
+        var refused = OtlpRequest.Refusal(request, limits, tokens, out var admitted);
+        if (refused is not null || admitted is not { } teamSpace)
         {
-            await refused.SendAsync(context, unread: true);
-            return;
-        }
-
-        if (OtlpRequest.TeamSpace(request, tokens) is not { } teamSpace)
-        {
-            await OtlpAnswer.Unauthorized().SendAsync(context, unread: true);
+            await (refused ?? OtlpAnswer.Unauthorized()).SendAsync(context, unread: true);
             return;
         }
 
@@ -190,15 +207,10 @@ internal sealed partial class OtlpReceiver(
             return;
         }
 
-        if (OtlpGrpc.Refusal(request, tokens) is { } refused)
+        var refused = OtlpGrpc.Refusal(request, tokens, out var admitted);
+        if (refused is not null || admitted is not { } teamSpace)
         {
-            await refused.SendGrpcAsync(context);
-            return;
-        }
-
-        if (OtlpRequest.TeamSpace(request, tokens) is not { } teamSpace)
-        {
-            await OtlpAnswer.Unauthorized().SendGrpcAsync(context);
+            await (refused ?? OtlpAnswer.Unauthorized()).SendGrpcAsync(context);
             return;
         }
 
@@ -264,7 +276,15 @@ internal sealed partial class OtlpReceiver(
     /// Keeps the oldest queued export, then frees this export's reservation: one keeping per export queued, so that every
     /// reservation is freed once, failed or not.
     /// </summary>
-    private void Keep(Export export) => _ = Task.Run(() =>
+    private void Keep(Export export)
+    {
+        var id = Interlocked.Increment(ref kept);
+        var keepingOne = Task.Run(() => KeepOne(export));
+        keeping[id] = keepingOne;
+        _ = keepingOne.ContinueWith(_ => keeping.TryRemove(id, out var _), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    private void KeepOne(Export export)
     {
         try
         {
@@ -278,7 +298,7 @@ internal sealed partial class OtlpReceiver(
         }
 
         slots.Release(export.TeamSpace, export.Reservation);
-    });
+    }
 
     private void Forget()
     {
@@ -323,6 +343,9 @@ internal sealed partial class OtlpReceiver(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "A queued OTLP export was not kept")]
     private static partial void LogNotKept(ILogger logger, Exception failure);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{Exports} answered OTLP exports not kept before the receiver stopped")]
+    private static partial void LogNotDrained(ILogger logger, int exports);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Expired traffic not forgotten")]
     private static partial void LogNotForgotten(ILogger logger, Exception failure);

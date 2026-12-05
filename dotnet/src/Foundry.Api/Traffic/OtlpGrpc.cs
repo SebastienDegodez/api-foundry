@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Foundry.Application.Traffic;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Traffic;
 
@@ -27,8 +28,9 @@ internal static class OtlpGrpc
     public static bool Http2(HttpRequest request) => HttpProtocol.IsHttp2(request.Protocol);
 
     /// <summary>Why the call is refused before its message is read, if it is.</summary>
-    public static OtlpAnswer? Refusal(HttpRequest request, ITrafficTokens tokens)
+    public static OtlpAnswer? Refusal(HttpRequest request, ITrafficTokens tokens, out TeamSpaceId? teamSpace)
     {
+        teamSpace = null;
         if (!string.Equals(Export, request.Path.Value, StringComparison.Ordinal) || !HttpMethods.IsPost(request.Method))
         {
             return OtlpAnswer.NotFound();
@@ -39,7 +41,8 @@ internal static class OtlpGrpc
             return OtlpAnswer.Unsupported();
         }
 
-        return OtlpRequest.TeamSpace(request, tokens) is null ? OtlpAnswer.Unauthorized() : null;
+        teamSpace = OtlpRequest.TeamSpace(request, tokens);
+        return teamSpace is null ? OtlpAnswer.Unauthorized() : null;
     }
 
     /// <summary>Why the call is refused once its prefix is read, if it is.</summary>
