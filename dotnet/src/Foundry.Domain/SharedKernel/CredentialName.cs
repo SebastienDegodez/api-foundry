@@ -16,14 +16,13 @@ public sealed partial record CredentialName(string Field)
     private const string Plural = "s";
     private const string GluedPwd = "pwd";
 
-    private static readonly IReadOnlyList<string> Credentials =
+    private static string[] Credentials =>
     [
         "password", "passwd", "secret", "token", "apikey", "authorization", "cookie", "credential", "privatekey",
         "passphrase", "accesskey",
     ];
 
-    private static readonly HashSet<string> ShortCredentials =
-        new HashSet<string>(["pin", "pwd", "otp", "cvv", "cvc", "ssn"], StringComparer.Ordinal);
+    private static string[] ShortCredentials => ["pin", "pwd", "otp", "cvv", "cvc", "ssn"];
 
     /// <summary>Whether this field name names a credential.</summary>
     public bool IsCredential()

@@ -391,3 +391,69 @@ describe('the resources of the Settings screen', () => {
     expect(opened.json).toEqual({ language: 'fr', retentionDays: '14', forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
   });
 });
+
+describe('the resources of the Audit screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; body: string | undefined }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, body: init?.body });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording });
+    await call(api);
+    return sent[0]!;
+  };
+  const key = 'microcks:Order API-1.3.yaml';
+
+  it('reads the audits with a GET and runs them again with a POST without body', async () => {
+    expect(await asked(api => api.auditOverview())).toEqual({ url: 'http://foundry/api/audits', method: undefined, body: undefined });
+    expect(await asked(api => api.runAudit())).toEqual({ url: 'http://foundry/api/audits', method: 'POST', body: undefined });
+  });
+
+  it('asks the findings and the correction of one contract by its key, and tells where its SARIF report is', async () => {
+    expect((await asked(api => api.contractAudit(key))).url).toBe('http://foundry/api/audits/findings?contract=microcks%3AOrder%20API-1.3.yaml');
+    expect((await asked(api => api.contractCorrection('git:contracts/order-api.yaml'))).url)
+      .toBe('http://foundry/api/audits/correction?contract=git%3Acontracts%2Forder-api.yaml');
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en' });
+    expect(api.sarifUrl('git:contracts/order-api.yaml')).toBe('http://foundry/api/audits/sarif?contract=git%3Acontracts%2Forder-api.yaml');
+  });
+
+  it('opens the pull request of the patch the preview showed with a POST naming its contract and digest', async () => {
+    expect(await asked(api => api.openContractCorrection('git:openapi.yaml', '3bf0')))
+      .toEqual({ url: 'http://foundry/api/audits/correction/pull-request?contract=git%3Aopenapi.yaml&digest=3bf0', method: 'POST', body: undefined });
+  });
+});
+
+describe('the resources of the Traffic screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; json: unknown }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, json: init?.body ? JSON.parse(init.body) : undefined });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording }));
+    return sent[0]!;
+  };
+  const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'customer.email', rule: 'required-field-absent' };
+
+  it('reads the field-level divergences with a GET', async () => {
+    expect(await asked(api => api.fieldDivergences())).toEqual({ url: 'http://foundry/api/traffic/divergences', method: undefined, json: undefined });
+  });
+
+  it('sends the choice about one divergence as a POST naming the divergence as Foundry listed it', async () => {
+    expect(await asked(api => api.decideDivergence(divergence, 'implementation-suspect')))
+      .toEqual({ url: 'http://foundry/api/traffic/divergences/decisions', method: 'POST', json: { ...divergence, choice: 'implementation-suspect' } });
+  });
+
+  it('asks the Microcks test of an operation and the update of a contract by the API and version, encoded', async () => {
+    expect((await asked(api => api.divergenceTestProposal('Order API', '1.3', 'GET /orders/{id}'))).url)
+      .toBe('http://foundry/api/traffic/divergences/test-proposal?api=Order%20API&version=1.3&operation=GET%20%2Forders%2F%7Bid%7D');
+    expect((await asked(api => api.divergenceContractUpdate('Order API', '1.3'))).url)
+      .toBe('http://foundry/api/traffic/divergences/contract-update?api=Order%20API&version=1.3');
+  });
+
+  it('opens the pull request of the update the preview showed with a POST naming its API, version and digest', async () => {
+    expect(await asked(api => api.openDivergenceContractUpdate({ apiName: 'Order API', apiVersion: '1.3', digest: 'a/b' })))
+      .toEqual({ url: 'http://foundry/api/traffic/divergences/contract-update/pull-request?api=Order%20API&version=1.3&digest=a%2Fb', method: 'POST', json: undefined });
+  });
+});

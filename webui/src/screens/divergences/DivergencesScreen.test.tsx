@@ -1,0 +1,137 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { aCorrection, aDivergenceFollowUps, aDivergenceList, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { DivergencesScreen } from './DivergencesScreen';
+
+const labels = {
+  'ui.tab.divergences': 'Contract vs traffic',
+  'ui.divergences.title': 'Contract vs traffic',
+  'ui.divergences.fields': 'Field-level divergences',
+  'ui.divergences.filter.all': 'All',
+  'ui.divergences.filter.breaking': 'Breaking',
+  'ui.divergences.filter.non-breaking': 'Non-breaking',
+  'ui.divergences.review': 'Review',
+  'ui.divergences.reviewOf': 'Review {0} of {1}',
+  'ui.divergences.none': 'No divergence',
+  'ui.divergences.unmatched.none': 'Every flow is claimed',
+  'ui.divergences.secondary.none': 'No secondary source',
+  'ui.divergence.back': 'Back to the divergences',
+  'ui.divergence.finding.required-field-absent': '{0} absent in {1} of {2} calls',
+  'ui.divergence.finding.header-not-declared': 'header {0} not declared',
+  'ui.divergence.observed.required-field-absent': 'absent in {0} of {1} calls',
+  'ui.divergence.observed.header-not-declared': 'present in {0} of {1} calls',
+  'ui.divergence.impact.breaking': '✕ Breaking',
+  'ui.divergence.impact.non-breaking': '! Non-breaking',
+  'ui.followUp.heading': 'Who is right?',
+  'ui.followUp.createPr': 'Create the pull request',
+  'ui.followUp.proposeTest': 'Propose the test',
+  'ui.followUp.crumb': 'Contract vs traffic',
+  'ui.followUp.contractOutdated': 'The contract is outdated',
+  'ui.followUp.implementationSuspect': 'The implementation looks wrong',
+  'ui.followUp.test.heading': 'Microcks test of {0}',
+  'ui.followUp.test.link': 'Open the test',
+  'ui.correction.heading': 'Review the changes',
+  'ui.correction.open': 'Open PR on {0}',
+  'ui.correction.opened': 'Pull request opened:',
+  'ui.back': 'Back',
+  'ui.preview.crumbs': 'Breadcrumb'
+};
+
+afterEach(cleanup);
+
+function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
+  const api = fakeFoundryApi({ fieldDivergences: async () => aDivergenceList(), divergenceFollowUps: async () => aDivergenceFollowUps(), ...overrides });
+  const onRefusal = vi.fn();
+  const view = render(<DivergencesScreen api={api} labels={labels} saveFile={() => {}} onRefusal={onRefusal} />);
+  return { ...view, api, onRefusal };
+}
+
+describe('DivergencesScreen', () => {
+  it('writes the zones of the Svelte screen with their ids and classes', async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
+    expect(container.querySelector('section#divergences.divergences')?.getAttribute('aria-label')).toBe('Contract vs traffic');
+    expect(container.querySelector('header.zone.heading h2')?.textContent).toBe('Contract vs traffic');
+    expect(container.querySelector('#field-divergences h3')?.textContent).toBe('Field-level divergences');
+    expect(container.querySelector('#divergence-filters')?.getAttribute('role')).toBe('group');
+    expect([...container.querySelectorAll('#divergence-filters .filter')].map(button => button.textContent)).toEqual(['All 3', 'Breaking 1', 'Non-breaking 2']);
+    expect(container.querySelector('#divergence-filters .filter[aria-pressed="true"]')?.textContent).toBe('All 3');
+    const first = container.querySelector('#divergence-list tbody tr')!;
+    expect(first.className).toBe('divergence breaking');
+    expect(first.querySelector('td.api')?.textContent).toBe('Payments API 1.0.0');
+    expect(first.querySelector('code.operation')?.textContent).toBe('POST /payments');
+    expect(first.querySelector('.unread')?.textContent).toBe('ui.divergence.unread');
+    expect(first.querySelector('td.finding')?.textContent).toBe('customer.email absent in 37 of 40 calls');
+    expect(first.querySelector('td.impact.breaking')?.textContent).toBe('✕ Breaking');
+    expect(first.querySelector('td.level.error')).not.toBeNull();
+    expect(first.querySelector('td.follow-up')?.textContent).toBe('ui.followUp.state.alert');
+    expect(container.querySelector('#contract-coverage h3')?.textContent).toBe('ui.coverage.traffic.title');
+    expect(container.querySelector('#secondary-sources')).not.toBeNull();
+    expect(container.querySelector('#unmatched-traffic')).not.toBeNull();
+    await waitFor(() => expect(container.querySelector('#secondary-sources .muted')?.textContent).toBe('No secondary source'));
+    await waitFor(() => expect(container.querySelector('#unmatched-traffic p.muted:last-child')?.textContent).toBe('Every flow is claimed'));
+  });
+
+  it('keeps one filter pressed and shows its divergences only', async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: /^Breaking/ }));
+    expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(1);
+    expect(container.querySelector('#divergence-filters .filter[aria-pressed="true"]')?.textContent).toBe('Breaking 1');
+  });
+
+  it('opens the detail of an operation with the focus on its title, and goes back to the list', async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
+    fireEvent.click(container.querySelector('button[aria-label="Review POST /payments of Payments API 1.0.0"]')!);
+    expect(container.querySelector('#divergence-list')).toBeNull();
+    const detail = container.querySelector('section#divergence-detail.zone.card')!;
+    expect(document.activeElement).toBe(detail.querySelector('h3#divergence-detail-title'));
+    expect(detail.querySelector('h3 .api')?.textContent).toBe('Payments API 1.0.0');
+    expect(detail.querySelector('h3 code.operation')?.textContent).toBe('POST /payments');
+    expect(detail.querySelector('.detail-heading .impact.breaking')?.textContent).toBe('✕ Breaking');
+    expect(detail.querySelectorAll('table#field-differences tbody tr')).toHaveLength(2);
+    expect(detail.querySelector('table#field-differences tbody tr td .field')?.textContent).toBe('request · customer.email');
+    expect(detail.querySelectorAll('#declared-contract dt')).toHaveLength(2);
+    expect(detail.querySelector('#observed-traffic li[data-field="customer.email"] code.trace')?.getAttribute('title')).toBe('4bf92f3577b34da6a3ce929d0e0e4736');
+    expect(detail.querySelector('#observed-traffic li[data-field="x-request-id"] .muted')?.textContent).toBe('ui.divergence.evidence.none');
+    expect(detail.querySelector('#who-is-right h3')?.textContent).toBe('Who is right?');
+    fireEvent.click(screen.getByText('← Back to the divergences'));
+    expect(container.querySelector('#divergence-detail')).toBeNull();
+    expect(container.querySelector('#divergence-list')).not.toBeNull();
+  });
+
+  it('previews the update of the contract in place of the zones, opens its pull request and comes back to the operation', async () => {
+    const openDivergenceContractUpdate = vi.fn(async () => ({ address: 'https://github.com/acme/payments/pull/31', branch: 'foundry/update' }));
+    const divergenceContractUpdate = vi.fn(async () => aCorrection({ apiName: 'Payments API', apiVersion: '1.0.0', digest: 'ab12' }));
+    const { container } = setup({ openDivergenceContractUpdate, divergenceContractUpdate });
+    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
+    fireEvent.click(container.querySelector('button[aria-label="Review POST /payments of Payments API 1.0.0"]')!);
+    fireEvent.click(screen.getByText('Create the pull request'));
+    await waitFor(() => expect(container.querySelector('#correction')).not.toBeNull());
+    expect(divergenceContractUpdate).toHaveBeenCalledWith('Payments API', '1.0.0');
+    // The header stays, the zones are replaced, and Back says where it goes.
+    expect(container.querySelector('#divergences header.heading')).not.toBeNull();
+    expect(container.querySelector('#divergence-detail')).toBeNull();
+    expect(container.querySelector('#correction .crumbs .link')?.textContent).toBe('Contract vs traffic');
+    fireEvent.click(screen.getByText('Open PR on GitHub'));
+    await waitFor(() => expect(container.querySelector('.opened a')?.getAttribute('href')).toBe('https://github.com/acme/payments/pull/31'));
+    expect(openDivergenceContractUpdate).toHaveBeenCalledWith(expect.objectContaining({ apiName: 'Payments API', apiVersion: '1.0.0', digest: 'ab12' }));
+    fireEvent.click(within(container.querySelector('#correction .actions') as HTMLElement).getByText('Back'));
+    expect(container.querySelector('#correction')).toBeNull();
+    expect(container.querySelector('#divergence-detail h3 code.operation')?.textContent).toBe('POST /payments');
+  });
+
+  it('proposes the Microcks test of an operation when the implementation looks wrong, and changes nothing', async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
+    fireEvent.click(container.querySelector('button[aria-label="Review GET /payments/{id} of Payments API 1.0.0"]')!);
+    fireEvent.click(screen.getByLabelText('The implementation looks wrong', { exact: false }));
+    fireEvent.click(screen.getByText('Propose the test'));
+    await waitFor(() => expect(container.querySelector('#microcks-test')).not.toBeNull());
+    expect(container.querySelector('#microcks-test h4')?.textContent).toBe('Microcks test of GET /payments/{id}');
+    const link = container.querySelector('#microcks-test a')!;
+    expect([link.getAttribute('href'), link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['https://microcks.acme.test/#/tests', '_blank', 'noopener noreferrer']);
+    expect(container.querySelector('#correction')).toBeNull();
+  });
+});

@@ -3,9 +3,7 @@ namespace Foundry.Domain.Contract;
 /// <summary>An operation that declares no client error response (E1.9).</summary>
 public sealed class ErrorResponsesRule : IAuditRule
 {
-    private static readonly RuleDescriptor Identified = new(new RuleIdentity("audit.error-responses", 1), RuleFamily.ErrorResponses);
-
-    public RuleDescriptor Descriptor => Identified;
+    public RuleDescriptor Descriptor => new(new RuleIdentity("audit.error-responses", 1), RuleFamily.ErrorResponses);
 
     public RuleLevel Level => RuleLevel.Error;
 

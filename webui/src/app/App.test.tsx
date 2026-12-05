@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aPreview, aProposal, anItem } from '../testing/fakeFoundryApi';
+import { aContractAudit, aCorrection, aDivergenceFollowUps, aDivergenceList, aPreview, aProposal, anAuditOverview, anItem } from '../testing/fakeFoundryApi';
 import { App } from './App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,11 +17,17 @@ const labels = {
   'ui.tab.settings': 'Settings', 'ui.settings.heading': 'Settings', 'ui.settings.intro': 'Settings of {0}', 'ui.settings.retention.hint': 'Between {0} and {1} days',
   'ui.tab.sources': 'Sources', 'ui.sources.title': 'Sources of traffic', 'ui.sources.openCandidatesOf': 'Open the candidates of {0}',
   'ui.sources.candidates.many': '{0} candidates on {1} operations', 'ui.sources.candidates.one': '{0} candidates on {1} operation',
+  'ui.tab.audit': 'Audit', 'ui.nav.check': 'Check', 'ui.audit.title': 'Audit contracts', 'ui.audit.column.api': 'API',
+  'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
   'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string; headers?: Record<string, string> | undefined }[] = [];
 let decided = false;
+let audits: () => { status: number; body: unknown } = () => ({ status: 200, body: anAuditOverview() });
+// Holds the answer of the first GET /api/audits until the test releases it.
+let auditsGate: Promise<void> | null = null;
+let divergences: () => { status: number; body: unknown } = () => ({ status: 200, body: aDivergenceList() });
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
@@ -49,8 +55,12 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/team-folder')) return teamFolder();
   if (url.endsWith('/api/team-folder/settings')) return { status: 200, body: { language: 'fr', languageValid: true, retentionDays: '30', retentionValid: true, retentionMinimum: 1, retentionMaximum: 90 } };
   if (url.endsWith('/api/microcks/connection')) return { status: 200, body: { configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true } };
-  if (url.endsWith('/api/traffic/divergences/follow-ups')) return { status: 200, body: { mode: 'pr-only', update: 'on-demand', rules: [], apis: [], followUps: [], alerts: 0 } };
+  if (url.endsWith('/api/traffic/divergences/follow-ups')) return { status: 200, body: aDivergenceFollowUps() };
+  if (url.endsWith('/api/traffic/divergences')) return divergences();
   if (url.endsWith('/api/algorithms')) return { status: 200, body: { algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'ON' }], ignored: [] } };
+  if (url.endsWith('/api/audits')) return method === 'POST' ? { status: 200, body: anAuditOverview({ contracts: [anAuditOverview().contracts[1]!] }) } : audits();
+  if (method === 'GET' && url.includes('/api/audits/findings')) return { status: 200, body: aContractAudit() };
+  if (method === 'GET' && url.includes('/api/audits/correction')) return { status: 200, body: aCorrection() };
   if (url.endsWith('/api/audits/rules')) return { status: 200, body: { ruleset: 'acme v2', rules: [] } };
   if (url.endsWith('/api/ai-engines')) return { status: 200, body: { engines: [], chosen: null } };
   if (url.endsWith('/api/team-memory')) return { status: 200, body: { proposed: [], promoted: [], threshold: 3 } };
@@ -71,12 +81,20 @@ function answer(url: string, method: string): { status: number; body: unknown } 
 beforeEach(() => {
   asked = [];
   decided = false;
+  audits = () => ({ status: 200, body: anAuditOverview() });
+  auditsGate = null;
+  divergences = () => ({ status: 200, body: aDivergenceList() });
   teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
   generation = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
     asked.push({ url, method: init?.method ?? 'GET', headers: init?.headers });
     const { status, body } = answer(url, init?.method ?? 'GET');
+    if (auditsGate && url.endsWith('/api/audits') && !init?.method) {
+      const held = auditsGate;
+      auditsGate = null;
+      await held;
+    }
     return { ok: status < 400, status, statusText: 'Refused', json: async () => body, blob: async () => new Blob(['zip']), headers: new Map() };
   });
 });
@@ -190,6 +208,114 @@ describe('App', () => {
     fireEvent.click(tab('Settings'));
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
     expect(container.querySelector('#settings-title')).not.toBeNull();
+  });
+
+  it('opens the Audit from the navigation, with the findings of the audit beside its entry, and leaves them when another screen opens', async () => {
+    const { container } = await mount();
+    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('3'));
+    expect(tab('Audit').getAttribute('aria-current')).toBeNull();
+    fireEvent.click(tab('Audit'));
+    expect(tab('Audit').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#audit h2')?.textContent).toBe('Audit contracts');
+    await waitFor(() => expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(2));
+    await waitFor(() => expect(container.querySelector('#findings')).not.toBeNull());
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(tab('Overview'));
+    expect(container.querySelector('#audit')).toBeNull();
+  });
+
+  it('opens the Contract vs traffic from the navigation, with its divergences counted beside its entry, and leaves them when another screen opens', async () => {
+    const { container } = await mount();
+    await waitFor(() => expect(tab('Contract vs traffic').querySelector('.count')?.textContent).toBe('3'));
+    fireEvent.click(tab('Contract vs traffic'));
+    expect(tab('Contract vs traffic').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#divergences h2')?.textContent).toBe('Contract vs traffic divergences');
+    await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(tab('Overview'));
+    expect(container.querySelector('#divergences')).toBeNull();
+  });
+
+  it('shows no figure beside the Contract vs traffic entry without divergence, nor when they cannot be read, and reads none inside a host page', async () => {
+    divergences = () => ({ status: 200, body: aDivergenceList({ apis: [] }) });
+    await mount();
+    expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
+    cleanup();
+    divergences = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: [] } });
+    await mount();
+    expect(tab('Contract vs traffic').querySelector('.count')).toBeNull();
+    cleanup();
+    asked = [];
+    await mount('microcks');
+    expect(asked.some(call => call.url.endsWith('/api/traffic/divergences'))).toBe(false);
+  });
+
+  it('opens on the Contract vs traffic when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
+    window.history.replaceState(null, '', '/#divergences');
+    const standalone = await mount();
+    expect(standalone.container.querySelector('#divergences')).not.toBeNull();
+    cleanup();
+    const hosted = await mount('microcks');
+    expect(hosted.container.querySelector('#divergences')).toBeNull();
+    expect(tab('Contract vs traffic')).not.toBeNull();
+  });
+
+  it('shows no figure beside the Audit entry before any audit, nor when the audits cannot be read', async () => {
+    audits = () => ({ status: 200, body: anAuditOverview({ ruleset: '', contracts: [] }) });
+    await mount();
+    expect(tab('Audit').querySelector('.count')).toBeNull();
+    cleanup();
+    audits = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: [] } });
+    await mount();
+    expect(tab('Audit').querySelector('.count')).toBeNull();
+  });
+
+  it('opens on the Audit when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
+    window.history.replaceState(null, '', '/#audit');
+    const standalone = await mount();
+    expect(standalone.container.querySelector('#audit')).not.toBeNull();
+    expect(tab('Audit').getAttribute('aria-current')).toBe('page');
+    cleanup();
+    const hosted = await mount('microcks');
+    expect(hosted.container.querySelector('#audit')).toBeNull();
+    expect(tab('Audit')).not.toBeNull();
+  });
+
+  it('updates the figure beside the Audit entry when the audit is run again', async () => {
+    const { container } = await mount();
+    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('3'));
+    fireEvent.click(tab('Audit'));
+    await waitFor(() => expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'ui.audit.run' }));
+    await waitFor(() => expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(1));
+    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('0'));
+    expect(asked.some(call => call.method === 'POST' && call.url.endsWith('/api/audits'))).toBe(true);
+  });
+
+  it('drops the first reading of the audits when the Audit screen read them since', async () => {
+    let release!: () => void;
+    auditsGate = new Promise<void>(resolve => { release = resolve; });
+    let reads = 0;
+    audits = () => {
+      reads += 1;
+      return { status: 200, body: anAuditOverview({ contracts: [{ ...anAuditOverview().contracts[0]!, errors: reads === 1 ? 9 : 1, warnings: 0 }] }) };
+    };
+    const { container } = await mount();
+    fireEvent.click(tab('Audit'));
+    await waitFor(() => expect(tab('Audit').querySelector('.count')?.textContent).toBe('1'));
+    await act(async () => { release(); await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(reads).toBe(2);
+    expect(container.querySelectorAll('#audited-contracts tbody tr')).toHaveLength(1);
+    expect(tab('Audit').querySelector('.count')?.textContent).toBe('1');
+  });
+
+  it('shows a refusal of the Audit in the shell, in the language of the labels', async () => {
+    audits = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    const { container } = await mount();
+    fireEvent.click(tab('Audit'));
+    await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
+    expect(container.querySelector('#audit h2')).not.toBeNull();
+    expect(container.querySelector('#audit')?.getAttribute('aria-busy')).toBeNull();
   });
 
   it('opens the Sources from the navigation, and the candidates of an API on the Review of the proposal they give', async () => {

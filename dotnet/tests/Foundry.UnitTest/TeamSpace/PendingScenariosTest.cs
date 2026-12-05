@@ -2,12 +2,7 @@ namespace Foundry.UnitTest.TeamSpace;
 
 public sealed class PendingScenariosTest
 {
-    private static readonly string[] Features =
-    [
-        Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature.copy"),
-        Path.Combine(AppContext.BaseDirectory, "ContractCompatibility", "contract-compatibility.feature.copy"),
-        Path.Combine(AppContext.BaseDirectory, "TrafficReception", "traffic-reception.feature.copy"),
-    ];
+    private static readonly string[] Features = [.. Directory.GetFiles(AppContext.BaseDirectory, "*.feature.copy", SearchOption.AllDirectories)];
 
     [Fact]
     public void Every_pending_scenario_is_a_scenario_of_the_feature()
@@ -24,8 +19,19 @@ public sealed class PendingScenariosTest
     [Fact]
     public void The_walking_skeleton_is_never_pending()
     {
-        var skeleton = File.ReadAllLines(Features[0]).Select(line => line.Trim()).First(line => line.StartsWith("Scenario: S1_", StringComparison.Ordinal))["Scenario:".Length..].Trim();
+        // contract-compatibility.feature is the exception: its whole story (audit, correction, preview, pull request)
+        // is not ported yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
+        var lines = Features.Where(feature => !feature.Contains("contract-compatibility", StringComparison.Ordinal))
+            .SelectMany(File.ReadAllLines)
+            .Select(line => line.Trim())
+            .ToList();
+        var skeletons = lines
+            .Zip(lines.Skip(1))
+            .Where(pair => pair.First.Contains("@walking-skeleton", StringComparison.Ordinal) && pair.Second.StartsWith("Scenario:", StringComparison.Ordinal))
+            .Select(pair => pair.Second["Scenario:".Length..].Trim())
+            .ToList();
 
-        Assert.DoesNotContain(skeleton, PendingScenarios.Names);
+        Assert.NotEmpty(skeletons);
+        Assert.Empty(PendingScenarios.Names.Intersect(skeletons));
     }
 }

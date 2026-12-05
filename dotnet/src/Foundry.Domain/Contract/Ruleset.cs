@@ -6,7 +6,7 @@ namespace Foundry.Domain.Contract;
 /// </summary>
 public sealed class Ruleset
 {
-    private static readonly RuleIdentity FoundryIdentity = new("foundry", 1);
+    private static RuleIdentity FoundryIdentity => new("foundry", 1);
 
     private readonly RuleIdentity identity;
     private readonly SettledRules rules;

@@ -88,11 +88,31 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
+    public void OnlyThePointersOfTheSameKindShortEnoughAndCloseInLengthAreWeighed()
+    {
+        const string Kind = "#/components/schemas/";
+        var longest = Kind + new string('a', 256 - Kind.Length);
+
+        Assert.Equal(longest, Closest(longest[..^1] + "b", longest));
+        Assert.Null(Closest(longest + "b", longest));
+        Assert.Null(Closest(longest, longest + "a"));
+        Assert.Equal(Kind + "Addre", Closest(Kind + "Address", Kind + "Addre"));
+        Assert.Null(Closest(Kind + "Address", Kind + "Add"));
+        Assert.Equal(Kind + "Abcdef", Closest(Kind + "Abcdxy", Kind + "Abcdef"));
+        Assert.Null(Closest(Kind + "Abcxyz", Kind + "Abcdef"));
+        Assert.Null(Closest(Kind + "Order", "#/components/parameters/Id"));
+        Assert.Null(Closest(Kind + "Ab", Kind));
+        Assert.Null(Closest(Kind + "Ab", Kind + "A/b"));
+    }
+
+    [Fact]
     public void ARecordedDistanceIsTheEditDistance()
     {
         Assert.Equal(1, new SpellingDistance("Adress", "Address").Letters());
         Assert.Equal(3, new SpellingDistance("kitten", "sitting").Letters());
     }
+
+    private static string? Closest(string target, params string[] declared) => new ContractReferences([], declared).ClosestDeclared(target);
 
     private sealed class TwiceTheFirstObservation(IAuditRule rule) : IAuditRule
     {

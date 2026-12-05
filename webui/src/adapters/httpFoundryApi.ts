@@ -2,16 +2,22 @@ import {
   FoundryRefusal,
   type AiEngines,
   type Algorithms,
+  type AuditOverview,
   type AuditRules,
   type AutomaticMerge,
   type Cancellation,
   type ContractChange,
+  type ContractAudit,
   type ContractSources,
   type Conformance,
   type ContractOverview,
   type ContractSource,
+  type CorrectionPreview,
   type DeliveryPreview,
   type DivergenceFollowUps,
+  type FieldDivergenceList,
+  type FollowUp,
+  type MicrocksTestProposal,
   type DictionaryProposals,
   type Decisions,
   type FoundryApi,
@@ -166,6 +172,13 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     teamFolder: () => ask<TeamFolder>('/api/team-folder'),
     algorithms: () => ask<Algorithms>('/api/algorithms'),
     auditRules: () => ask<AuditRules>('/api/audits/rules'),
+    auditOverview: () => ask<AuditOverview>('/api/audits'),
+    runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
+    contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
+    sarifUrl: key => `${base}/api/audits/sarif?${contract(key)}`,
+    contractCorrection: key => ask<CorrectionPreview>(`/api/audits/correction?${contract(key)}`),
+    openContractCorrection: (key, digest) =>
+      ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
     discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
@@ -176,6 +189,29 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     spaceSettings: () => ask<SpaceSettings>('/api/team-folder/settings'),
     microcksConnection: () => ask<MicrocksConnection>('/api/microcks/connection'),
     divergenceFollowUps: () => ask<DivergenceFollowUps>('/api/traffic/divergences/follow-ups'),
+    fieldDivergences: () => ask<FieldDivergenceList>('/api/traffic/divergences'),
+    decideDivergence: (divergence, choice) =>
+      ask<FollowUp>('/api/traffic/divergences/decisions', {
+        json: {
+          apiName: divergence.apiName,
+          apiVersion: divergence.apiVersion,
+          operation: divergence.operation,
+          part: divergence.part,
+          location: divergence.location,
+          field: divergence.field,
+          rule: divergence.rule,
+          choice
+        }
+      }),
+    divergenceTestProposal: (apiName, apiVersion, operation) =>
+      ask<MicrocksTestProposal>(`/api/traffic/divergences/test-proposal?${apiQuery(apiName, apiVersion)}&operation=${encodeURIComponent(operation)}`),
+    divergenceContractUpdate: (apiName, apiVersion) =>
+      ask<CorrectionPreview>(`/api/traffic/divergences/contract-update?${apiQuery(apiName, apiVersion)}`),
+    openDivergenceContractUpdate: preview =>
+      ask<OpenedPullRequest>(
+        `/api/traffic/divergences/contract-update/pull-request?${apiQuery(preview.apiName, preview.apiVersion)}&digest=${encodeURIComponent(preview.digest)}`,
+        'post'
+      ),
     previewSpaceSettings: (change: SettingsChange) => ask<TeamFolderChange>('/api/team-folder/settings/preview', { json: change }),
     openSpaceSettings: (change: SettingsChange, target: PullRequestTarget) =>
       ask<OpenedPullRequest>('/api/team-folder/settings/pull-request', {
@@ -207,6 +243,12 @@ function teamFolderChange(edit: TeamFolderEdit): { path: string; body: Record<st
       return { path: '/api/team-folder/dictionary-value', body: { field: edit.field, value: edit.value } };
   }
 }
+
+// The audited contract a query names, by its key (« microcks:Order API-1.3.yaml »).
+const contract = (key: string) => `contract=${encodeURIComponent(key)}`;
+
+// The API a divergence query names.
+const apiQuery = (apiName: string, apiVersion: string) => `api=${encodeURIComponent(apiName)}&version=${encodeURIComponent(apiVersion)}`;
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
 

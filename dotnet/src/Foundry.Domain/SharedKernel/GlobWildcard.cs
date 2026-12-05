@@ -16,11 +16,11 @@ internal sealed class GlobWildcard : IGlobToken
         this.crossesFolders = crossesFolders;
     }
 
-    public static GlobWildcard OneCharacter { get; } = new(false, false);
+    public static GlobWildcard OneCharacter => new(false, false);
 
-    public static GlobWildcard InFolder { get; } = new(true, false);
+    public static GlobWildcard InFolder => new(true, false);
 
-    public static GlobWildcard AcrossFolders { get; } = new(true, true);
+    public static GlobWildcard AcrossFolders => new(true, true);
 
     public bool Repeats { get; }
 

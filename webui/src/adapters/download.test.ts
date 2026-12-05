@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fileName, saveWithSession } from './download';
+import { fileName, saveText, saveWithSession } from './download';
 
 describe('a download inside a host page (E5.6)', () => {
   it('fetches the file with the bearer token and saves it under Foundry\'s name', async () => {
@@ -36,5 +36,14 @@ describe('a download inside a host page (E5.6)', () => {
   it('names the file after the link when Foundry gives no name', () => {
     expect(fileName('attachment; filename=order.zip', '/a/b')).toBe('order.zip');
     expect(fileName(null, 'https://foundry.test/api/proposals/p/archive')).toBe('archive');
+  });
+
+  it('saves a text the page holds under the name given', async () => {
+    const clicked: { href: string; download: string }[] = [];
+    const page = { createElement: () => ({ href: '', download: '', click() { clicked.push({ href: this.href, download: this.download }); } }) };
+    saveText('openapi: 3.0.3', 'order-api.yaml', 'application/yaml', page);
+    expect(clicked).toHaveLength(1);
+    expect(clicked[0]?.download).toBe('order-api.yaml');
+    expect(clicked[0]?.href).toMatch(/^blob:/);
   });
 });

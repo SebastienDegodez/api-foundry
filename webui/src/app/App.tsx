@@ -1,10 +1,12 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { saveWithSession } from '../adapters/download';
+import { saveText, saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
-import type { OpenProposals, TeamSettings } from '../ports/FoundryApi';
+import type { AuditOverview, FieldDivergenceList, OpenProposals, TeamSettings } from '../ports/FoundryApi';
+import { AuditScreen } from '../screens/audit/AuditScreen';
 import { ContextScreen } from '../screens/context/ContextScreen';
+import { DivergencesScreen } from '../screens/divergences/DivergencesScreen';
 import { GenerateScreen } from '../screens/generate/GenerateScreen';
 import { NavigationScreen } from '../screens/navigation/NavigationScreen';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
@@ -13,6 +15,8 @@ import { ReviewScreen } from '../screens/review/ReviewScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { SourcesScreen } from '../screens/sources/SourcesScreen';
 import type { Regeneration } from '../usecases/aiRegeneration';
+import { auditCount } from '../usecases/audit';
+import { divergenceRows } from '../usecases/divergences';
 import { refusalOf, refusalText, type Refusal } from '../usecases/labels';
 import { HOME, openingScreen } from '../usecases/navigation';
 import { useMessages } from './useMessages';
@@ -26,7 +30,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview, Generate, the Review or its Preview, the Sources, the Context, the Settings) and the proposal under review, which Generate creates.
+// screen shown (the Overview, Generate, the Review or its Preview, the Contract vs traffic, the Audit, the Sources, the Context, the Settings) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -67,6 +71,40 @@ export const App = ({ base, host, language, session }: AppProps) => {
       () => mine === asking.current && setOpen(null)
     );
   }, [api]);
+  // The audits of the team space, the figure beside the Audit entry: read once, then as the Audit screen reads them; only
+  // the latest reading counts, so a slow first answer never overwrites what the screen showed since.
+  const [audits, setAudits] = useState<AuditOverview | null>(null);
+  const auditing = useRef(0);
+  const audited = useCallback((read: AuditOverview) => {
+    auditing.current++;
+    setAudits(read);
+  }, []);
+  useEffect(() => {
+    const mine = ++auditing.current;
+    api.auditOverview().then(
+      read => mine === auditing.current && setAudits(read),
+      () => mine === auditing.current && setAudits(null)
+    );
+    return () => {
+      auditing.current++;
+    };
+  }, [api]);
+  // The divergences of the contracts, the figure beside the Contract vs traffic entry standalone (the navigation grouped): read
+  // once; only the latest reading counts, and none is read inside a host page, which shows a row of tabs without figures.
+  const [divergences, setDivergences] = useState<FieldDivergenceList | null>(null);
+  useEffect(() => {
+    if (!standalone) {
+      return;
+    }
+    let current = true;
+    api.fieldDivergences().then(
+      read => current && setDivergences(read),
+      () => current && setDivergences(null)
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, standalone]);
   const summarize = useCallback((own: number) => {
     setPending(own);
     refreshOpen();
@@ -117,7 +155,11 @@ export const App = ({ base, host, language, session }: AppProps) => {
           grouped={standalone}
           onScreen={setScreen}
           disabled={{ review: !proposalId }}
-          counts={proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}}
+          counts={{
+            ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
+            ...(audits?.contracts.length ? { audit: auditCount(audits) } : {}),
+            ...(divergenceRows(divergences).length ? { divergences: divergenceRows(divergences).length } : {})
+          }}
         />
       </div>
       <main>
@@ -178,6 +220,10 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
+        {screen === 'divergences' ? (
+          <DivergencesScreen api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
+        ) : null}
+        {screen === 'audit' ? <AuditScreen api={api} saveFile={saveText} labels={speech.labels} onAudited={audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}
