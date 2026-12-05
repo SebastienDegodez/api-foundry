@@ -8,6 +8,7 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * The AI outputs of the acceptance tests, in memory (internal gateway,
@@ -23,8 +24,9 @@ final class InMemoryAiOutputs implements AiOutputs {
    }
 
    @Override
-   public void write(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api, WrittenAiOutputs written) {
-      outputs.put(key(teamSpaceId, provider, api), written);
+   public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+         UnaryOperator<WrittenAiOutputs> change) {
+      outputs.put(key(teamSpaceId, provider, api), change.apply(written(teamSpaceId, provider, api)));
    }
 
    private static List<String> key(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {

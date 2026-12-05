@@ -25,7 +25,6 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
-import io.github.qa.foundry.application.teamcontext.port.TeamSkillFiles;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.proposal.ProposalId;
@@ -33,6 +32,13 @@ import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.SkillContent;
+import io.github.qa.foundry.domain.teamcontext.SkillHeading;
+import io.github.qa.foundry.domain.teamcontext.SkillPlace;
+import io.github.qa.foundry.domain.teamcontext.SkillReading;
+import io.github.qa.foundry.domain.teamcontext.SkillScope;
+import io.github.qa.foundry.domain.teamcontext.SkillSource;
+import io.github.qa.foundry.domain.teamcontext.SkillVersion;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,10 +60,11 @@ public class AiOutputReuseSteps {
    private final GenerateExamplesHandler generateExamples = new GenerateExamplesHandler(
          new RetrieveGenerationSettingsHandler(teamFolder), contractReader, (api, examples) -> "",
          new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()), new SeededDrawSource(),
-         new RetrieveAiChoiceHandler(aiChoices), engine, journal, new RetrieveTeamSkillsHandler(TeamSkillFiles.none()),
-         new InMemoryAiOutputs());
+         new RetrieveAiChoiceHandler(aiChoices), engine, journal,
+         new RetrieveTeamSkillsHandler(teamSpace -> this.skills), new InMemoryAiOutputs());
    private final RetrieveProposalHandler retrieveProposal = new RetrieveProposalHandler(proposals);
 
+   private List<SkillReading> skills = List.of();
    private TeamSpaceId teamSpace;
    private RestContract contract;
    private ProposalReview review;
@@ -91,6 +98,15 @@ public class AiOutputReuseSteps {
       engine.proposes("motif", motive);
    }
 
+   @Given("^l'équipe de Lina versionne le skill « ([^»]+) » au commit « ([0-9a-f]{40}) »$")
+   public void linasTeamVersionsTheSkill(String name, String commit) {
+      skills = List.of(new SkillReading(
+            new SkillSource(new SkillPlace(SkillScope.TEAM, ".foundry/skills/" + name + "/SKILL.md"),
+                  SkillVersion.atCommit(commit)),
+            Optional.of(new SkillContent(new SkillHeading(Optional.of(name), Optional.of("Ton des sinistres")),
+                  "motif : un phénomène météo"))));
+   }
+
    @Given("Lina a généré les exemples de la Claims API 0.9")
    public void linaGenerated() {
       generate(AiRegeneration.NOT_REQUESTED);
@@ -120,6 +136,11 @@ public class AiOutputReuseSteps {
    public void theAiWasCalledOnce() {
       assertEquals(1, engine.questions().size(), "questions : " + engine.questions());
       assertEquals(1, journal.calls(teamSpace).size());
+   }
+
+   @Then("l'IA a été appelée deux fois")
+   public void theAiWasCalledTwice() {
+      assertEquals(2, engine.questions().size(), "questions : " + engine.questions());
    }
 
    @Then("^le journal de ([a-z-]+) trace le dernier appel comme une régénération demandée$")

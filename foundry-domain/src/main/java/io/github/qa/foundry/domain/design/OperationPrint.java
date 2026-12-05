@@ -13,9 +13,11 @@ import java.util.stream.Collectors;
 /**
  * What the AI is asked about one operation (E1.7): the operation, and the
  * SHA-256 of its gaps as they are asked, each one's path, name and schema
- * ({@link SchemaSpec#description()}), in the order the design meets them. The
- * same contract gives the same print; a change of the operation that changes
- * what the AI would be asked about it changes its print.
+ * ({@link SchemaSpec#description()}), in the order the design meets them, and
+ * what it is asked with ({@link AskedWith}: the model and the skills sent). The
+ * same contract, model and skills give the same print; a change of the
+ * operation that changes what the AI would be asked about it, another model or
+ * a changed skill changes its print.
  */
 public record OperationPrint(OperationKey operation, String digest) {
    private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
@@ -28,13 +30,14 @@ public record OperationPrint(OperationKey operation, String digest) {
    }
 
    /**
-    * The print of this operation, from the gaps of the design that are its own.
+    * The print of this operation, from the gaps of the design that are its own and
+    * what the AI is asked with.
     */
-   static OperationPrint of(OperationKey operation, List<ValueField> gaps) {
+   static OperationPrint of(OperationKey operation, List<ValueField> gaps, AskedWith askedWith) {
       String asked = gaps.stream().filter(gap -> gap.operation().equals(operation))
             .map(gap -> gap.path().text() + '\u0000' + gap.name() + '\u0000' + gap.schema().description())
             .collect(Collectors.joining("\n"));
-      return new OperationPrint(operation, sha256(operation.value() + '\n' + asked));
+      return new OperationPrint(operation, sha256(askedWith.text() + '\u0001' + operation.value() + '\n' + asked));
    }
 
    private static String sha256(String text) {

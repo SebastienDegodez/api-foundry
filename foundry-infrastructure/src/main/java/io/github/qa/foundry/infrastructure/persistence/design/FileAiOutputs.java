@@ -31,20 +31,22 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Comparator;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
  * The AI outputs of each team space, kept on disk so that they survive a
  * restart and every replica sharing the directory takes them again (E1.7, PRD
  * §11 Scalability): one JSON document per provider and API in
- * {@code <directory>/<team space>/ai-outputs/<SHA-256 of provider and API>.json},
- * written beside the former one and moved in place atomically under an
- * exclusive lock of {@code <team space>/ai-outputs.lock}: a reader sees the
- * former or the next document whole, and a crash while writing keeps the
- * former. A document it cannot read, or one written for another provider or
- * API, counts as no output, with a warning: the AI is asked again and the next
- * output replaces it. A team space reads only its own documents (§11
- * Isolation).
+ * {@code <directory>/<team space>/ai-outputs/<SHA-256 of provider and API>.json}.
+ * A change reads the current document and writes the next one in a temporary
+ * file of its own beside it, then moves it in place atomically, all under an
+ * exclusive lock of {@code <team space>/ai-outputs.lock}: two replicas never
+ * lose each other's outputs, a reader sees the former or the next document
+ * whole, and a crash while writing keeps the former. A document it cannot read,
+ * or one written for another provider or API, counts as no output, with a
+ * warning: the AI is asked again and the next output replaces it. A team space
+ * reads only its own documents (§11 Isolation).
  */
 public final class FileAiOutputs implements AiOutputs {
    private static final System.Logger LOG = System.getLogger(FileAiOutputs.class.getName());
@@ -60,7 +62,40 @@ public final class FileAiOutputs implements AiOutputs {
 
    @Override
    public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {
+      return read(file(teamSpaceId, provider, api), provider, api);
+   }
+
+   @Override
+   public synchronized void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+         UnaryOperator<WrittenAiOutputs> change) {
       Path file = file(teamSpaceId, provider, api);
+      try {
+         Files.createDirectories(file.getParent());
+         try (FileChannel guard = FileChannel.open(directory.resolve(teamSpaceId.value()).resolve(LOCK),
+               StandardOpenOption.CREATE, StandardOpenOption.WRITE); FileLock lock = guard.lock()) {
+            byte[] content = JSON
+                  .writeValueAsBytes(Document.of(provider, api, change.apply(read(file, provider, api))));
+            Path written = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
+            try {
+               try (FileChannel channel = FileChannel.open(written, StandardOpenOption.WRITE,
+                     StandardOpenOption.TRUNCATE_EXISTING)) {
+                  ByteBuffer document = ByteBuffer.wrap(content);
+                  while (document.hasRemaining()) {
+                     channel.write(document);
+                  }
+                  channel.force(true);
+               }
+               Files.move(written, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+               Files.deleteIfExists(written);
+            }
+         }
+      } catch (IOException e) {
+         throw new UncheckedIOException("Cannot write the AI outputs " + file, e);
+      }
+   }
+
+   private static WrittenAiOutputs read(Path file, AiProvider provider, ApiName api) {
       try {
          Document document = JSON.readValue(new String(Files.readAllBytes(file), StandardCharsets.UTF_8),
                Document.class);
@@ -78,32 +113,6 @@ public final class FileAiOutputs implements AiOutputs {
          return WrittenAiOutputs.none();
       } catch (IOException e) {
          throw new UncheckedIOException("Cannot read the AI outputs " + file, e);
-      }
-   }
-
-   @Override
-   public synchronized void write(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api, WrittenAiOutputs outputs) {
-      Path file = file(teamSpaceId, provider, api);
-      Path written = file.resolveSibling(file.getFileName() + ".tmp");
-      try {
-         Files.createDirectories(file.getParent());
-         byte[] content = JSON.writeValueAsBytes(Document.of(provider, api, outputs));
-         try (FileChannel guard = FileChannel.open(directory.resolve(teamSpaceId.value()).resolve(LOCK),
-               StandardOpenOption.CREATE, StandardOpenOption.WRITE); FileLock lock = guard.lock()) {
-            try (FileChannel channel = FileChannel.open(written, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
-                  StandardOpenOption.TRUNCATE_EXISTING)) {
-               ByteBuffer document = ByteBuffer.wrap(content);
-               while (document.hasRemaining()) {
-                  channel.write(document);
-               }
-               channel.force(true);
-            }
-            Files.move(written, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-         } finally {
-            Files.deleteIfExists(written);
-         }
-      } catch (IOException e) {
-         throw new UncheckedIOException("Cannot write the AI outputs " + file, e);
       }
    }
 

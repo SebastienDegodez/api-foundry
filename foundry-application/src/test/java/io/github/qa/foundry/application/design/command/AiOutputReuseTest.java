@@ -20,7 +20,6 @@ import io.github.qa.foundry.application.proposal.query.RetrieveProposalHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGenerationSettingsHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
-import io.github.qa.foundry.application.teamcontext.port.TeamSkillFiles;
 import io.github.qa.foundry.domain.design.AlgorithmCatalog;
 import io.github.qa.foundry.domain.design.ContractOperation;
 import io.github.qa.foundry.domain.design.ContractOperations;
@@ -40,6 +39,11 @@ import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ApiName;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import io.github.qa.foundry.domain.teamcontext.SkillPlace;
+import io.github.qa.foundry.domain.teamcontext.SkillReading;
+import io.github.qa.foundry.domain.teamcontext.SkillScope;
+import io.github.qa.foundry.domain.teamcontext.SkillSource;
+import io.github.qa.foundry.domain.teamcontext.SkillVersion;
 import java.io.UncheckedIOException;
 import java.io.IOException;
 import java.time.Instant;
@@ -47,6 +51,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
@@ -85,6 +90,7 @@ class AiOutputReuseTest {
       }
    };
    private final Logger logger = Logger.getLogger(AiGapFilling.class.getName());
+   private List<SkillReading> skills = List.of();
 
    @BeforeEach
    void allowTheAi() {
@@ -115,6 +121,21 @@ class AiOutputReuseTest {
 
       assertEquals(List.of(), engine.questions());
       assertEquals(0, store.reads);
+      assertEquals(1, new RetrieveProposalHandler(proposals)
+            .handle(new RetrieveProposal(new ProposalId(PROPOSAL), CLAIMS)).items().size());
+   }
+
+   @Test
+   void anUnreadableSkillIsLoggedWithItsFileAndTheAiIsStillAsked() {
+      skills = List.of(
+            SkillReading.unreadable(new SkillSource(new SkillPlace(SkillScope.TEAM, ".foundry/skills/broken/SKILL.md"),
+                  SkillVersion.atCommit("a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4"))));
+
+      generate(ClaimsAiContracts.claims(Optional.empty()), new Store(false, false), new Journal(true));
+
+      assertEquals(1, engine.questions().size());
+      assertTrue(warnings.stream().anyMatch(warning -> warning.contains("left out of the generation")
+            && warning.contains(".foundry/skills/broken/SKILL.md")), warnings.toString());
    }
 
    @Test
@@ -151,7 +172,7 @@ class AiOutputReuseTest {
       new GenerateExamplesHandler(new RetrieveGenerationSettingsHandler(teamFolder), contractReader,
             (api, examples) -> "", new SubmitProposalHandler(proposals::save), AlgorithmCatalog.of(List.of()),
             new SeededDrawSource(), new RetrieveAiChoiceHandler(aiChoices), engine, journal,
-            new RetrieveTeamSkillsHandler(TeamSkillFiles.none()), store)
+            new RetrieveTeamSkillsHandler(teamSpace -> skills), store)
             .handle(new GenerateExamples(PROPOSAL, CLAIMS, ClaimsAiContracts.document(contract)));
    }
 
@@ -187,7 +208,8 @@ class AiOutputReuseTest {
       }
 
       @Override
-      public void write(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api, WrittenAiOutputs outputs) {
+      public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+            UnaryOperator<WrittenAiOutputs> change) {
          writes++;
          if (unwritable) {
             throw new UncheckedIOException(new IOException("ai-outputs cannot be written"));

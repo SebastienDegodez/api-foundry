@@ -73,9 +73,10 @@ Context: Test design. Trigger: a member generates again, through any `GenerateEx
 
 Rules:
 
-- **Written once.** The answers of a call its journal kept are written for the team space, its provider and the API (`AiOutputs`), per operation: each gap's answer by path, and the `OperationPrint` of what the operation was asked, the SHA-256 of each gap's path, name and schema in the order the design meets them. An engine that answered nothing, or a call the journal could not keep, writes nothing.
-- **Taken again.** An operation whose gaps are asked as they were written takes its written answers again, without calling the engine: the same contract, dictionaries and seed give the same files (E1.7, 1st sentence). A written answer is untrusted as any other: the field's schema must accept it. A gap the AI left unanswered stays unanswered until the operation changes or a person asks for the AI again.
+- **Written once.** The answers of a call its journal kept are written for the team space, its provider and the API (`AiOutputs`), per operation: each gap's answer the field's schema accepts, by path, and the `OperationPrint` of what the operation was asked, the SHA-256 of each gap's path, name and schema in the order the design meets them and of what the AI is asked with (`AskedWith`: the provider's model and the skills sent, `<name>@<commit>`). An engine that answered nothing, or a call the journal could not keep, writes nothing. A change reads the outputs written meanwhile and adds to them, under a lock every replica shares.
+- **Taken again.** An operation whose gaps are asked as they were written, with the same model and skills, takes its written answers again, without calling the engine: the same contract, dictionaries and seed give the same files (E1.7, 1st sentence). A written answer is untrusted as any other: the field's schema must accept it. A gap the AI left unanswered, or whose answer the schema refused, stays unanswered until the operation changes or a person asks for the AI again.
 - **Only what changed is asked.** An operation never answered, or whose print differs (a gap added or removed, a schema changed), is asked again, all of its gaps and only them: the other operations keep their written answers. The call is journaled with the reason `unwritten-gaps`, its input naming only the gaps asked, its score counting only them. When every operation is written, no call is made and nothing is journaled.
+- **A new skill or model asks again.** A skill a pull request changed (its commit), a skill added or removed, or another model changes every print: every operation is asked again, so that the next generation applies the skill's new version (E4.1).
 - **Kept per provider and API.** Another provider, or another API, takes nothing of these outputs. Outputs that cannot be read count as none (the AI is asked again, with a warning); a failure to keep them is logged and leaves the generation as it is.
 
 Observed: `ProposalReview.Items[].Values` (`amount` = 120.00, `motif` = "Grêle", `Origin` = `ai copilot-cli gpt-4.1`, as written by the first generation); the `AiEngine` gateway called once over two generations; for a changed `motif`, the engine asked only about `POST /claims/estimates request.body.motif (motif)`.
@@ -92,7 +93,7 @@ Context: Test design. Trigger: a member asks for the AI again (`AiRegeneration` 
 
 Rules:
 
-- **Every gap asked again.** The engine is asked about every gap, as in a first generation; its accepted answers replace the written ones and are written in turn. An engine that answers nothing, or a call the journal cannot keep, brings no AI value: the written answers are not used for that generation, and stay written.
+- **Every gap asked again.** The engine is asked about every gap, as in a first generation; its answers the schema accepts replace the written ones and are written in turn. An engine that answers nothing, or a call the journal cannot keep, brings no AI value: the written answers are not used for that generation, and stay written.
 - **Traced.** The journal keeps the call with the reason `requested-regeneration` (§11 Audit), beside its provider, model, skills, input and score.
 - **Flagged.** The values replaced are AI values as any other: their origin names the provider and model, their examples go to the flagged `*.ai-examples.yaml`, and a person reviews them (E1.5, E4.4).
 
@@ -118,5 +119,5 @@ Observed: `AiEngines.Engines` (`copilot-cli`, model `gpt-4.1`), `AiEngines.Chose
 | Tell a generation the AI its team space chose | #58 AC-01, AC-03 (E4.5) |
 | Fill a gap with the AI the team space allows | #58 AC-01 (value from the AI, origin with provider and model), AC-02 (separate flagged file), AC-03 (no AI call, complete generation) (E4.4, E4.5, §9) |
 | Show which AI the team space uses | #58 (Context screen, zone 6) (E4.5) |
-| Take the AI outputs already written | #200 AC-01 (reused without calling the engine), AC-03 (only the changed operation asked) (E1.7) |
+| Take the AI outputs already written | #200 AC-01 (reused without calling the engine, asked again when a skill changed), AC-03 (only the changed operation asked) (E1.7, E4.1) |
 | Ask the AI again on request | #200 AC-02 (engine called again, the journal traces it) (E1.7) |

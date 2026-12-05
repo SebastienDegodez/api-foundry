@@ -36,7 +36,9 @@ class AiCallReasonTest {
       AiProvider copilot = new AiProvider("copilot-cli");
       ApiName api = new ApiName("Claims API");
 
-      none.write(claims, copilot, api, WrittenAiOutputs.none());
+      none.update(claims, copilot, api, current -> {
+         throw new AssertionError("nothing is kept, nothing is changed");
+      });
 
       assertEquals(List.of(), none.written(claims, copilot, api).operations());
    }

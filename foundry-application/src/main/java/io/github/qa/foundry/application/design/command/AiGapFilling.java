@@ -15,6 +15,7 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkills;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
 import io.github.qa.foundry.domain.design.AiScore;
+import io.github.qa.foundry.domain.design.AskedWith;
 import io.github.qa.foundry.domain.design.ExampleDesign;
 import io.github.qa.foundry.domain.design.ExampleDesigner;
 import io.github.qa.foundry.domain.design.GapAnswer;
@@ -30,6 +31,7 @@ import io.github.qa.foundry.domain.teamcontext.TeamSkill;
 import io.github.qa.foundry.domain.teamcontext.TeamSkills;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -47,10 +49,10 @@ import java.util.stream.IntStream;
  * its trace, and the generation still completes without AI.
  *
  * <p>
- * Once the engine is asked, and only then, the skills and agents of the company
- * and of the team space are read ({@link RetrieveTeamSkills}, E4.1) and sent
- * with the gaps; a malformed one is left out, logged with its file and reason.
- * An answer naming one of the skills sent gives its value the origin
+ * Once a design has a gap, the skills and agents of the company and of the team
+ * space are read ({@link RetrieveTeamSkills}, E4.1) and sent with the gaps; a
+ * malformed one is left out, logged with its file and reason. An answer naming
+ * one of the skills sent gives its value the origin
  * {@code ai <provider> <model> skill <name>@<commit>}; a name it was not sent
  * is ignored. The journal names the skills sent ({@link AiCallSkills}).
  *
@@ -58,16 +60,22 @@ import java.util.stream.IntStream;
  * An AI output is written once and regenerated only on request (E1.7): the
  * answers of a journaled call are kept per team space, provider and API
  * ({@link AiOutputs}), by operation with the print of what it was asked. The
- * next generation takes them again for every operation asked the same, without
- * calling the engine; only the operations never answered, or whose gaps changed
- * since, are asked, and the journal keeps that call with its reason. A person
- * who asks for the AI again ({@link AiRegeneration#REQUESTED}) gets every gap
- * asked, its answers replacing the written ones, the call journaled as a
- * requested regeneration. Outputs that cannot be read count as none; a failure
- * to keep them is logged and leaves the generation as it is.
+ * next generation takes them again for every operation asked the same, with the
+ * same model and skills ({@link AskedWith}), without calling the engine; only
+ * the operations never answered, or whose gaps changed since, are asked, and
+ * the journal keeps that call with its reason. A person who asks for the AI
+ * again ({@link AiRegeneration#REQUESTED}) gets every gap asked, its answers
+ * replacing the written ones, the call journaled as a requested regeneration.
+ * Outputs that cannot be read count as none; a failure to keep them is logged
+ * and leaves the generation as it is.
  */
 final class AiGapFilling {
    private static final System.Logger LOG = System.getLogger(AiGapFilling.class.getName());
+   /**
+    * What no written output was asked with: the score counts the answers just
+    * given.
+    */
+   private static final AskedWith NOTHING = new AskedWith("", List.of());
    private static final Pattern UNPRINTABLE = Pattern.compile("[\\p{Cntrl}\\u0080-\\u009F\\u2028\\u2029]");
 
    private final RetrieveAiChoiceHandler retrieveChoice;
@@ -101,17 +109,20 @@ final class AiGapFilling {
          return first;
       }
       ApiName api = contract.api().name();
+      TeamSkills skills = skillsOf(asking.teamSpaceId());
+      AskedWith askedWith = new AskedWith(asking.enabled().model(),
+            skills.skills().stream().map(TeamSkill::citation).toList());
       WrittenAiOutputs written = writtenOf(asking, api);
       List<ValueField> asked = asking.regeneration() == AiRegeneration.REQUESTED
             ? gaps.fields()
-            : written.unwritten(gaps.fields());
+            : written.unwritten(gaps.fields(), askedWith);
       List<Optional<GapAnswer>> given = List.of();
       if (!asked.isEmpty()) {
-         Optional<List<Optional<GapAnswer>>> answered = asked(asking, gaps, asked);
-         answered.ifPresent(answers -> write(asking, api, written.with(asked, answers)));
+         Optional<List<Optional<GapAnswer>>> answered = asked(asking, skills, gaps, asked);
+         answered.ifPresent(answers -> write(asking, api, current -> current.with(asked, askedWith, answers)));
          given = answered.orElseGet(List::of);
       }
-      List<Optional<GapAnswer>> answers = written.answers(gaps.fields(), asked, given);
+      List<Optional<GapAnswer>> answers = written.answers(gaps.fields(), askedWith, asked, given);
       return designer.design(contract, resolution.with(gaps.filled(answers)));
    }
 
@@ -119,15 +130,16 @@ final class AiGapFilling {
     * The engine's answers about the gaps asked, in their order, once its call is
     * journaled; none when it answered nothing or its call could not be journaled.
     */
-   private Optional<List<Optional<GapAnswer>>> asked(Asking asking, ValueGaps gaps, List<ValueField> asked) {
+   private Optional<List<Optional<GapAnswer>>> asked(Asking asking, TeamSkills skills, ValueGaps gaps,
+         List<ValueField> asked) {
       EnabledEngine enabled = asking.enabled();
-      TeamSkills skills = skillsOf(asking.teamSpaceId());
       List<AskedField> fields = asked.stream().map(AiGapFilling::asked).toList();
       Optional<AiAnswer> answer = engine.fill(
             new AiQuestion(enabled.provider(), fields, skills.skills().stream().map(AiGapFilling::asked).toList()));
       Optional<List<Optional<GapAnswer>>> given = answer.map(reply -> answers(enabled, reply, skills));
       AiScore score = given
-            .map(answers -> gaps.scoreOf(gaps.filled(WrittenAiOutputs.none().answers(gaps.fields(), asked, answers))))
+            .map(answers -> gaps
+                  .scoreOf(gaps.filled(WrittenAiOutputs.none().answers(gaps.fields(), NOTHING, asked, answers))))
             .map(scored -> new AiScore(scored.accepted(), asked.size())).orElseGet(() -> new AiScore(0, asked.size()));
       boolean kept = journal.record(asking.teamSpaceId(),
             new AiCalled(enabled.provider(), answer.map(AiAnswer::model).orElse(enabled.model()),
@@ -151,9 +163,9 @@ final class AiGapFilling {
       }
    }
 
-   private void write(Asking asking, ApiName api, WrittenAiOutputs next) {
+   private void write(Asking asking, ApiName api, UnaryOperator<WrittenAiOutputs> change) {
       try {
-         outputs.write(asking.teamSpaceId(), asking.enabled().provider(), api, next);
+         outputs.update(asking.teamSpaceId(), asking.enabled().provider(), api, change);
       } catch (RuntimeException failed) {
          LOG.log(System.Logger.Level.WARNING,
                "The AI outputs of {0} cannot be kept, the next generation asks the AI again: {1}",

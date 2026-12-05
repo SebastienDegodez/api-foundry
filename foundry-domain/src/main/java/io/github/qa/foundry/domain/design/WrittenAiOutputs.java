@@ -14,7 +14,8 @@ import java.util.stream.IntStream;
  * once and regenerated only on request ». An operation whose gaps are asked as
  * they were ({@link OperationPrint}) takes its written answers again, without
  * asking the AI; only the operations never answered, or changed since, are
- * asked ({@link #unwritten}). A written answer is untrusted as any other: the
+ * asked ({@link #unwritten}), and every one when the model or the skills sent
+ * changed ({@link AskedWith}). A written answer is untrusted as any other: the
  * design keeps it only when the field's schema accepts it
  * ({@link ValueGaps#filled(List)}).
  */
@@ -39,44 +40,51 @@ public final class WrittenAiOutputs {
 
    /**
     * The gaps the AI is to be asked about: every gap of each operation not written
-    * with the print the design gives it now, in their order.
+    * with the print the design and what the AI is asked with give it now, in their
+    * order.
     */
-   public List<ValueField> unwritten(List<ValueField> gaps) {
-      return gaps.stream().filter(gap -> written(gap.operation(), gaps).isEmpty()).toList();
+   public List<ValueField> unwritten(List<ValueField> gaps, AskedWith askedWith) {
+      return gaps.stream().filter(gap -> written(gap.operation(), gaps, askedWith).isEmpty()).toList();
    }
 
    /**
     * One answer per gap, in their order: the answer just given for a gap asked
     * (the answers given follow the gaps asked), the written answer for any other.
     */
-   public List<Optional<GapAnswer>> answers(List<ValueField> gaps, List<ValueField> asked,
+   public List<Optional<GapAnswer>> answers(List<ValueField> gaps, AskedWith askedWith, List<ValueField> asked,
          List<Optional<GapAnswer>> given) {
       Map<FieldAddress, Optional<GapAnswer>> fresh = fresh(asked, given);
       return gaps.stream()
             .map(gap -> fresh.containsKey(gap.address())
                   ? fresh.get(gap.address())
-                  : written(gap.operation(), gaps).flatMap(operation -> operation.answerOf(gap)))
+                  : written(gap.operation(), gaps, askedWith).flatMap(operation -> operation.answerOf(gap)))
             .toList();
    }
 
    /**
     * These outputs, where each operation asked is written again with the answers
-    * just given, and its print: the next design asking the same takes them again.
+    * just given that its gaps' schemas accept ({@link ProposedValue}), and its
+    * print: the next design asking the same with the same model and skills takes
+    * them again. A refused answer is not written: its gap stays unanswered until
+    * the operation changes or a person asks for the AI again.
     */
-   public WrittenAiOutputs with(List<ValueField> asked, List<Optional<GapAnswer>> given) {
+   public WrittenAiOutputs with(List<ValueField> asked, AskedWith askedWith, List<Optional<GapAnswer>> given) {
       Map<FieldAddress, Optional<GapAnswer>> fresh = fresh(asked, given);
       Map<OperationKey, AnsweredOperation> next = new LinkedHashMap<>(operations);
       asked.stream().map(ValueField::operation).distinct()
-            .forEach(operation -> next.put(operation, new AnsweredOperation(OperationPrint.of(operation, asked),
-                  asked.stream().filter(gap -> gap.operation().equals(operation))
-                        .flatMap(gap -> fresh.get(gap.address()).stream().map(answer -> Map.entry(gap.path(), answer)))
-                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)))));
+            .forEach(operation -> next.put(operation,
+                  new AnsweredOperation(OperationPrint.of(operation, asked, askedWith),
+                        asked.stream().filter(gap -> gap.operation().equals(operation))
+                              .flatMap(gap -> fresh.get(gap.address()).stream()
+                                    .filter(answer -> new ProposedValue(answer.json()).fits(gap))
+                                    .map(answer -> Map.entry(gap.path(), answer)))
+                              .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)))));
       return new WrittenAiOutputs(List.copyOf(next.values()));
    }
 
-   private Optional<AnsweredOperation> written(OperationKey operation, List<ValueField> gaps) {
+   private Optional<AnsweredOperation> written(OperationKey operation, List<ValueField> gaps, AskedWith askedWith) {
       return Optional.ofNullable(operations.get(operation))
-            .filter(written -> written.print().equals(OperationPrint.of(operation, gaps)));
+            .filter(written -> written.print().equals(OperationPrint.of(operation, gaps, askedWith)));
    }
 
    private static Map<FieldAddress, Optional<GapAnswer>> fresh(List<ValueField> asked,

@@ -46,7 +46,7 @@ class FileAiOutputsTest {
 
    @Test
    void anotherReplicaReadsTheOutputsWritten() {
-      new FileAiOutputs(directory).write(CLAIMS, COPILOT, CLAIMS_API, OUTPUTS);
+      new FileAiOutputs(directory).update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
 
       WrittenAiOutputs read = new FileAiOutputs(directory).written(CLAIMS, COPILOT, CLAIMS_API);
 
@@ -56,9 +56,22 @@ class FileAiOutputsTest {
    }
 
    @Test
+   void aChangeStartsFromWhatAnotherReplicaWroteMeanwhile() {
+      new FileAiOutputs(directory).update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
+      List<WrittenAiOutputs> seen = new java.util.ArrayList<>();
+
+      new FileAiOutputs(directory).update(CLAIMS, COPILOT, CLAIMS_API, current -> {
+         seen.add(current);
+         return current;
+      });
+
+      assertEquals(List.of(DECLARE), seen.get(0).operations().stream().map(AnsweredOperation::print).toList());
+   }
+
+   @Test
    void eachTeamSpaceProviderAndApiKeepsItsOwnOutputs() {
       FileAiOutputs outputs = new FileAiOutputs(directory);
-      outputs.write(CLAIMS, COPILOT, CLAIMS_API, OUTPUTS);
+      outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
 
       assertEquals(List.of(), outputs.written(PAYMENTS, COPILOT, CLAIMS_API).operations());
       assertEquals(List.of(), outputs.written(CLAIMS, OPENAI, CLAIMS_API).operations());
@@ -68,9 +81,9 @@ class FileAiOutputsTest {
    @Test
    void theNextOutputsReplaceTheFormerAndLeaveNoTemporaryFile() throws IOException {
       FileAiOutputs outputs = new FileAiOutputs(directory);
-      outputs.write(CLAIMS, COPILOT, CLAIMS_API, OUTPUTS);
+      outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
 
-      outputs.write(CLAIMS, COPILOT, CLAIMS_API, WrittenAiOutputs.none());
+      outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> WrittenAiOutputs.none());
 
       assertEquals(List.of(), outputs.written(CLAIMS, COPILOT, CLAIMS_API).operations());
       try (Stream<Path> files = Files.list(directory.resolve("claims-team").resolve("ai-outputs"))) {
@@ -81,7 +94,7 @@ class FileAiOutputsTest {
    @Test
    void anUnreadableDocumentCountsAsNoOutput() throws IOException {
       FileAiOutputs outputs = new FileAiOutputs(directory);
-      outputs.write(CLAIMS, COPILOT, CLAIMS_API, OUTPUTS);
+      outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
       Path written;
       try (Stream<Path> files = Files.list(directory.resolve("claims-team").resolve("ai-outputs"))) {
          written = files.findFirst().orElseThrow();
@@ -100,7 +113,7 @@ class FileAiOutputsTest {
    @Test
    void aDocumentWrittenForAnotherProviderOrApiCountsAsNoOutput() throws IOException {
       FileAiOutputs outputs = new FileAiOutputs(directory);
-      outputs.write(CLAIMS, COPILOT, CLAIMS_API, OUTPUTS);
+      outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
       Path written;
       try (Stream<Path> files = Files.list(directory.resolve("claims-team").resolve("ai-outputs"))) {
          written = files.findFirst().orElseThrow();

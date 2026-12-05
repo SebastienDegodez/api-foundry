@@ -4,6 +4,7 @@ import io.github.qa.foundry.domain.design.WrittenAiOutputs;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.ApiName;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
+import java.util.function.UnaryOperator;
 
 /**
  * The AI outputs a team space has written, per provider and API (E1.7, 2nd
@@ -14,8 +15,12 @@ public interface AiOutputs {
    /** The outputs written for this API by this provider; none when none is. */
    WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api);
 
-   /** Keeps these outputs in place of the former ones of this API and provider. */
-   void write(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api, WrittenAiOutputs outputs);
+   /**
+    * Keeps the outputs this change makes of the current ones of this API and
+    * provider, read again at once so that two generations never lose each other's
+    * outputs.
+    */
+   void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api, UnaryOperator<WrittenAiOutputs> change);
 
    /**
     * Outputs never kept: every generation asks the AI, as an instance without
@@ -29,7 +34,8 @@ public interface AiOutputs {
          }
 
          @Override
-         public void write(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api, WrittenAiOutputs outputs) {
+         public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+               UnaryOperator<WrittenAiOutputs> change) {
             // Nothing is kept.
          }
       };
