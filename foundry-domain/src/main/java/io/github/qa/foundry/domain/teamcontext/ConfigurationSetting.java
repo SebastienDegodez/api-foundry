@@ -8,15 +8,18 @@ import java.util.regex.Pattern;
  * A scalar setting of a team's {@code .foundry/config.yaml} (PRD §10): a
  * top-level key ({@code prLanguage}) or a key of one top-level block written as
  * a block ({@code traffic:} then its indented lines, {@code retentionDays}). It
- * reads the value as written, quotes left out, and writes a new value line by
- * line (E5.3): replaced in place; added as the first line of its block, at the
- * indentation of the block's lines; added at the end of the file, with its
- * block when there is none. Every other line stays byte for byte. A block
- * written inline cannot be changed line by line: {@link SettingNotEditable}.
+ * writes a new value line by line (E5.3): replaced in place; added as the first
+ * line of its block, at the indentation of the block's lines; added at the end
+ * of the file, with its block when there is none. Every other line stays byte
+ * for byte. A block written inline, or a value line holding more than the value
+ * and a comment, cannot be changed line by line: {@link SettingNotEditable}.
+ * What the file then reads is checked by the YAML reader of the runtime, not
+ * here.
  */
 public record ConfigurationSetting(String block, String key) {
    private static final String TOP_LEVEL = "";
    private static final String VALUE = "(\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|[^\\s#]*)";
+   private static final String COMMENT = "(?:[ \\t]+#[^\\r\\n]*)?\\r?$";
    private static final String INDENTATION = "  ";
 
    /** A key at the top level of the file. */
@@ -29,18 +32,12 @@ public record ConfigurationSetting(String block, String key) {
       return new ConfigurationSetting(block, key);
    }
 
-   /** The value as written in that text; none when the key is absent. */
-   public Optional<String> readIn(String text) {
-      return section(text).flatMap(section -> section.line(key)).map(line -> line.group(2))
-            .map(value -> value.replaceAll("^[\"']|[\"']$", ""));
-   }
-
    /** That text with this value written for the setting. */
    public String writtenIn(String text, String value) {
       if (!isTopLevel() && header("[ \\t]*[^\\s#]").matcher(text).find()) {
-         throw new SettingNotEditable(block + "." + key);
+         throw new SettingNotEditable(name());
       }
-      return section(text).map(section -> section.written(key, value)).orElseGet(() -> appended(text, value));
+      return section(text).map(section -> section.written(key, value, name())).orElseGet(() -> appended(text, value));
    }
 
    private Optional<ConfigurationSection> section(String text) {
@@ -61,6 +58,11 @@ public record ConfigurationSetting(String block, String key) {
       String ended = text.isEmpty() || text.endsWith("\n") ? text : text + ending;
       String line = key + ": " + value + ending;
       return ended + (isTopLevel() ? line : block + ":" + ending + INDENTATION + line);
+   }
+
+   /** {@code prLanguage}, {@code traffic.retentionDays}. */
+   private String name() {
+      return isTopLevel() ? key : block + "." + key;
    }
 
    private boolean isTopLevel() {
@@ -89,16 +91,30 @@ public record ConfigurationSetting(String block, String key) {
          return text.contains("\r\n") ? "\r\n" : "\n";
       }
 
-      Optional<Matcher> line(String key) {
-         Matcher line = Pattern
-               .compile("^(" + Pattern.quote(indentation() + key) + ":[ \\t]*)" + VALUE, Pattern.MULTILINE)
-               .matcher(text).region(span.start(), span.end());
-         return Optional.of(line).filter(Matcher::find);
+      /**
+       * The line of the key, its value alone or followed by a comment; a line holding
+       * anything else (an anchor, a tag, a second word) is
+       * {@link SettingNotEditable}: it would not be revised line by line.
+       */
+      Optional<Matcher> line(String key, String setting) {
+         Optional<Matcher> plain = found(key, VALUE + COMMENT);
+         if (plain.isEmpty() && found(key, "").isPresent()) {
+            throw new SettingNotEditable(setting);
+         }
+         return plain;
       }
 
-      String written(String key, String value) {
-         return line(key).map(found -> text.substring(0, found.start(2)) + value + text.substring(found.end(2)))
+      String written(String key, String value, String setting) {
+         return line(key, setting)
+               .map(found -> text.substring(0, found.start(2)) + value + text.substring(found.end(2)))
                .orElseGet(() -> inserted(key, value));
+      }
+
+      private Optional<Matcher> found(String key, String rest) {
+         Matcher line = Pattern
+               .compile("^(" + Pattern.quote(indentation() + key) + ":[ \\t]*)" + rest, Pattern.MULTILINE).matcher(text)
+               .region(span.start(), span.end());
+         return Optional.of(line).filter(Matcher::find);
       }
 
       /** The key added as the first line of a block; at the end of the file. */

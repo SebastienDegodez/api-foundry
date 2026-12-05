@@ -14,7 +14,7 @@
   import { FOLLOW_UPS, MODES } from '../lib/followUp.js';
   import { chosenRepository, diffKind, diffLine, forgeName, repositoryOption } from '../lib/context.js';
   import { LANGUAGES, MICROCKS_CONNECTION, SPACE_SETTINGS, TEAM_FOLDER, changedSettings, microcksStatus,
-    outputs } from '../lib/settings.js';
+    outputs, refusedField } from '../lib/settings.js';
 
   let { api, label, teamSpace = '', onRefusal } = $props();
 
@@ -44,7 +44,7 @@
     }).catch(error => onRefusal(error.message));
     api.ask(SPACE_SETTINGS).then(answer => {
       read = answer;
-      language = answer.languageValid ? answer.language : LANGUAGES[0];
+      language = answer.languageValid ? answer.language : '';
       retention = answer.retentionDays;
     }).catch(error => onRefusal(error.message));
     api.ask(MICROCKS_CONNECTION).then(answer => { microcks = answer; }).catch(() => { microcks = null; });
@@ -75,7 +75,7 @@
       preview = await api.post(`${SPACE_SETTINGS}/preview`, changed);
       change = changed;
     } catch (error) {
-      refuse('retentionDays' in changed ? 'retention' : 'language', error);
+      refuse(refusedField(error.reason, changed), error);
     }
   }
 
@@ -187,7 +187,8 @@
       <h3 id="space-language-title">{label('ui.settings.language')}</h3>
       <p class="intro">{label('ui.settings.language.intro')}</p>
       <label class="field" for="space-language-choice">{label('ui.settings.language.field')}</label>
-      <select id="space-language-choice" class="narrow" bind:value={language} disabled={!read}>
+      <select id="space-language-choice" class="narrow" bind:value={language} disabled={!read} onchange={forget}>
+        {#if read && !read.languageValid}<option value="">—</option>{/if}
         {#each LANGUAGES as code (code)}<option value={code}>{label(`ui.settings.language.${code}`)}</option>{/each}
       </select>
       {#if read && !read.languageValid}
@@ -202,7 +203,7 @@
       <span class="chip">{label('ui.settings.retention.default')}</span>
       <label class="field" for="retention-days">{label('ui.settings.retention.field')}</label>
       <span class="days narrow">
-        <input id="retention-days" type="text" inputmode="numeric" bind:value={retention} disabled={!read}
+        <input id="retention-days" type="text" inputmode="numeric" bind:value={retention} disabled={!read} oninput={forget}
           aria-describedby="retention-unit retention-hint" />
         <span id="retention-unit">{label('ui.settings.retention.days')}</span>
       </span>

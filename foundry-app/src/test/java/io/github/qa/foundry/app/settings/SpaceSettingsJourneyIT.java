@@ -63,7 +63,7 @@ class SpaceSettingsJourneyIT {
          assertThat(microcks.getByLabel("Microcks URL")).hasValue(MicrocksHolder.microcks().getHttpEndpoint());
          assertThat(microcks.getByLabel("Service account")).hasValue("foundry-reader");
          assertThat(microcks.locator("#microcks-status")).hasText("Reachable");
-         assertThat(zone(page, "Divergence handling").getByRole(AriaRole.RADIO)).hasCount(3);
+         zoneTwoLoaded(page);
          screenshot(page, "space-settings-light-en");
 
          page.locator("#theme").selectOption("deep-ink");
@@ -83,6 +83,7 @@ class SpaceSettingsJourneyIT {
    void AC02_claireChangesTheRetentionAndOpensThePullRequestOfTheTeamConfiguration() {
       try (BrowserContext claires = browser()) {
          Page page = settingsScreen(claires);
+         zoneTwoLoaded(page);
          zone(page, "Retention").getByLabel("Keep received traffic for").fill("14");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
 
@@ -106,6 +107,7 @@ class SpaceSettingsJourneyIT {
    void AC03_aRetentionOutOfBoundsIsRefusedNamingTheBound() {
       try (BrowserContext claires = browser()) {
          Page page = settingsScreen(claires);
+         zoneTwoLoaded(page);
          zone(page, "Retention").getByLabel("Keep received traffic for").fill("45");
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save")).click();
 
@@ -141,6 +143,12 @@ class SpaceSettingsJourneyIT {
       assertThat(page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("Settings").setLevel(2)))
             .isVisible();
       return page;
+   }
+
+   // Zone 2 reads the divergence handling of the space; the screenshots wait for
+   // it.
+   private static void zoneTwoLoaded(Page page) {
+      assertThat(zone(page, "Divergence handling").getByRole(AriaRole.RADIO)).hasCount(3);
    }
 
    private static Locator zone(Page page, String name) {

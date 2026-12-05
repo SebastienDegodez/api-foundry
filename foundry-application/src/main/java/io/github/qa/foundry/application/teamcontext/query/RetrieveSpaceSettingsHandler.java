@@ -1,19 +1,21 @@
 package io.github.qa.foundry.application.teamcontext.query;
 
+import io.github.qa.foundry.application.teamcontext.port.ConfiguredSettings;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
-import io.github.qa.foundry.domain.teamcontext.ConfigurationText;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
 import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.RetentionDays;
 import io.github.qa.foundry.domain.teamcontext.RetentionDaysInvalid;
-import java.util.function.Consumer;
+import java.util.Optional;
 
 /**
  * Handles {@link RetrieveSpaceSettings}: reads the team space's own
- * {@code config.yaml} only (§11 Isolation) and writes nothing. A language or a
- * retention that is not one is given as written, marked not valid, so that it
- * can be fixed; absent, the defaults: {@code en} and 7 days (§11 Languages, §11
- * Données).
+ * {@code config.yaml} only (§11 Isolation), as Foundry reads it at run time,
+ * and writes nothing. Absent, the defaults: {@code en} and 7 days (§11
+ * Languages, §11 Données). A language that is not one, or a retention that is
+ * not a whole number of days from 1 to 30 (a quoted one included: the reception
+ * keeps 7 days then), is given as written, marked not valid, so that it can be
+ * fixed.
  */
 public final class RetrieveSpaceSettingsHandler {
    private final TeamFolderFiles files;
@@ -23,18 +25,28 @@ public final class RetrieveSpaceSettingsHandler {
    }
 
    public SpaceSettings handle(RetrieveSpaceSettings query) {
-      ConfigurationText configuration = new ConfigurationText(files.configurationText(query.teamSpaceId()).orElse(""));
-      String language = configuration.language().orElseGet(() -> PrLanguage.configured(null).code());
-      String retention = configuration.retention().orElseGet(() -> RetentionDays.standard().text());
-      return new SpaceSettings(language, valid(language, PrLanguage::new), retention,
-            valid(retention, RetentionDays::written), RetentionDays.minimum(), RetentionDays.maximum());
+      ConfiguredSettings configured = files.configurationText(query.teamSpaceId()).map(files::readConfiguration)
+            .orElseGet(ConfiguredSettings::unread);
+      String language = configured.language().orElseGet(() -> PrLanguage.configured(null).code());
+      String retention = configured.retentionWritten().orElseGet(() -> RetentionDays.standard().text());
+      boolean retentionValid = configured.retentionWritten().isEmpty()
+            || configured.retentionDays().filter(RetrieveSpaceSettingsHandler::withinBounds).isPresent();
+      return new SpaceSettings(language, supported(language), retention, retentionValid, RetentionDays.minimum(),
+            RetentionDays.maximum());
    }
 
-   private static boolean valid(String written, Consumer<String> check) {
+   static boolean supported(String language) {
       try {
-         check.accept(written);
-         return true;
-      } catch (PrLanguageNotSupported | RetentionDaysInvalid invalid) {
+         return Optional.of(new PrLanguage(language)).isPresent();
+      } catch (PrLanguageNotSupported unsupported) {
+         return false;
+      }
+   }
+
+   static boolean withinBounds(long days) {
+      try {
+         return new RetentionDays(days).days() == days;
+      } catch (RetentionDaysInvalid outOfBounds) {
          return false;
       }
    }

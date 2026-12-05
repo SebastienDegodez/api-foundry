@@ -3,50 +3,21 @@ package io.github.qa.foundry.domain.teamcontext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The pull request language and the retention of {@code .foundry/config.yaml}
- * (PRD §19 Settings, §10), read as written and revised without touching any
- * other line (E5.3).
+ * (PRD §19 Settings, §10), revised without touching any other line (E5.3); a
+ * line it would not revise as written is refused.
  */
 class SpaceSettingsTextTest {
    private static final RetentionDays FOURTEEN = RetentionDays.written("14");
    private static final PrLanguage ENGLISH = new PrLanguage("en");
-
-   @ParameterizedTest
-   @MethodSource("retentions")
-   void readsTheRetentionOfTheTrafficBlock(String configuration, Optional<String> retention) {
-      assertEquals(retention, new ConfigurationText(configuration).retention());
-   }
-
-   static Stream<Arguments> retentions() {
-      return Stream.of(Arguments.of("traffic:\n  retentionDays: 30\n", Optional.of("30")),
-            Arguments.of("seed: 1\ntraffic: # kept\n  enabled: true\n  retentionDays: \"9\" # team\nai: none\n",
-                  Optional.of("9")),
-            Arguments.of("traffic:\r\n    retentionDays: '12'\r\n", Optional.of("12")),
-            Arguments.of("traffic:\n  bodyAliases:\n    retentionDays: 3\n  enabled: true\n", Optional.empty()),
-            Arguments.of("retentionDays: 5\ntraffic:\n  enabled: true\n", Optional.empty()),
-            Arguments.of("traffic:\n  enabled: true\nother:\n  retentionDays: 4\n", Optional.empty()),
-            Arguments.of("seed: 1\n", Optional.empty()), Arguments.of("", Optional.empty()));
-   }
-
-   @ParameterizedTest
-   @MethodSource("languages")
-   void readsTheTopLevelLanguage(String configuration, Optional<String> language) {
-      assertEquals(language, new ConfigurationText(configuration).language());
-   }
-
-   static Stream<Arguments> languages() {
-      return Stream.of(Arguments.of("seed: 1\nprLanguage: fr\n", Optional.of("fr")),
-            Arguments.of("prLanguage: 'en' # team\n", Optional.of("en")),
-            Arguments.of("pr:\n  prLanguage: fr\n", Optional.empty()), Arguments.of("", Optional.empty()));
-   }
 
    @ParameterizedTest
    @MethodSource("revisedRetentions")
@@ -90,5 +61,26 @@ class SpaceSettingsTextTest {
       SettingNotEditable refused = assertThrows(SettingNotEditable.class, () -> inline.withRetention(FOURTEEN));
 
       assertEquals("traffic.retentionDays", refused.setting());
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"traffic:\n  retentionDays: 30 days\n", "traffic:\n  retentionDays: !!int 30\n",
+         "traffic:\n  retentionDays: &days 30\n", "traffic:\n  retentionDays: '30' extra\n"})
+   void aRetentionLineHoldingMoreThanItsValueAndACommentIsNotEditable(String configuration) {
+      ConfigurationText text = new ConfigurationText(configuration);
+
+      SettingNotEditable refused = assertThrows(SettingNotEditable.class, () -> text.withRetention(FOURTEEN));
+
+      assertEquals("traffic.retentionDays", refused.setting());
+   }
+
+   @ParameterizedTest
+   @ValueSource(strings = {"prLanguage: &l fr\n", "prLanguage: !!str fr\n", "prLanguage: fr fr\n"})
+   void aLanguageLineHoldingMoreThanItsValueAndACommentIsNotEditable(String configuration) {
+      ConfigurationText text = new ConfigurationText(configuration);
+
+      SettingNotEditable refused = assertThrows(SettingNotEditable.class, () -> text.withLanguage(ENGLISH));
+
+      assertEquals("prLanguage", refused.setting());
    }
 }

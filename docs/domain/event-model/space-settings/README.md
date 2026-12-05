@@ -31,8 +31,9 @@ Context: Team context. Trigger: a member opens the Settings screen.
 
 Rules:
 
-- `Language` is the top-level key `prLanguage` of `.foundry/config.yaml`, `en` when absent (§11 Languages); a value other than `fr` or `en` is given as written with `LanguageValid` no, so that it can be fixed.
-- `RetentionDays` is the key `retentionDays` of the block `traffic`, `7` when absent (§11 Données, H3); a value that is not a whole number of days from `RetentionMinimum` (1) to `RetentionMaximum` (30) is given as written with `RetentionValid` no.
+- Both are read from `.foundry/config.yaml` by the YAML reader the runtime uses (gateway `TeamFolderFiles`, `ConfiguredSettings`), so the screen shows what the reception and the pull requests apply: an inline block (`traffic: {retentionDays: 14}`) reads 14, a tag (`!!int 30`) reads 30, an alias reads as Jackson gives it.
+- `Language` is the top-level key `prLanguage`, `en` when absent (§11 Languages); a value other than `fr` or `en` is given as written with `LanguageValid` no, so that it can be fixed.
+- `RetentionDays` is the key `retentionDays` of the block `traffic`, `7` when absent (§11 Données, H3); a value that is not a whole number of days from `RetentionMinimum` (1) to `RetentionMaximum` (30) is given as written with `RetentionValid` no; so is a quoted one (`"9"`) or one followed by a word (`30 days`), which the reception reads as text and replaces with 7 days.
 - The bound is the screen's: the traffic reception still reads any whole number of days from 1 written by hand ([traffic reception](../traffic-reception/README.md)), so a retention marked not valid here is the one to fix in the folder.
 - The outputs (zone 3) are read from what governs them, not from this read model: the repositories the space allows and an administrator bound to it ([Team folder editing](../team-folder-editing/README.md#show-the-editable-team-folder), `Repositories`), one GitHub or Azure DevOps pull request per allowed repository of that forge, and the ZIP, always offered (E1.5). Nothing there is changed from the screen.
 
@@ -54,6 +55,8 @@ Rules:
 - Only the settings given change; one left out keeps its line, or its absence.
 - A language is `fr` or `en`, else `PrLanguageNotSupported`. It is written on the top-level line `prLanguage:`, replaced in place, or added at the end of the file when the key is absent.
 - A retention is a whole number of days from 1 to 30, else `RetentionDaysInvalid`, naming the bound it breaks: `at least 1 day`, `at most 30 days`, or both for what is not a whole number. It is written on the line `retentionDays:` of the block `traffic`, replaced in place; added as the first line of that block, at the indentation of its other lines, when the block lacks it; added with its block at the end of the file when there is no block `traffic`. A block written inline (`traffic: {…}`) cannot be changed line by line: `SettingNotEditable` (the key), and the team changes it in its folder.
+- A value line holding more than the value and a comment (an anchor `&l fr`, a tag `!!int 30`, a second word `30 days`) cannot be changed line by line either: `SettingNotEditable`. A quoted value is replaced by the plain one.
+- The revised text is read back by the YAML reader of the runtime (as a revised dictionary is, [team folder editing](../team-folder-editing/README.md#revise-a-file-of-the-team-folder)): unless it is one YAML document whose `prLanguage` and `traffic.retentionDays` read as intended (the given ones, the others as they were), it is `ConfigurationNotEditable` and nothing is prepared.
 - Every other line stays byte for byte, line endings included. A team space without a `config.yaml` of its own is refused with `ConfigurationNotFound`, as for the confidence threshold.
 
 Observed: `TeamFolderRevision.Revised` (`retentionDays: 14` in place of `retentionDays: 30`); the refusals and the bound they name.
@@ -75,7 +78,7 @@ Rules:
 - One « Save » is one pull request holding every changed setting.
 - Nothing is written in the team folder; the pull request is the record of the change.
 
-Refusals: those of `ReviseTeamFolder` (settings), plus those of the team folder edit. None prepares a pull request.
+Refusals: those of `ReviseTeamFolder` (settings: `PrLanguageNotSupported`, `RetentionDaysInvalid`, `SettingNotEditable`, `ConfigurationNotEditable`, `ConfigurationNotFound`), plus those of the team folder edit. None prepares a pull request.
 
 Observed: `TeamFolderChangePreview.Diff` (`- retentionDays: 30`, `+ retentionDays: 14`), `.Title`; on the forge the one file `.foundry/config.yaml`; on a refused value, no call to the forge.
 
@@ -86,12 +89,12 @@ Context: entry point (the Foundry instance). Trigger: a member opens the Setting
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveMicrocksConnection` | none |
-| Outcome | Read Model | `MicrocksConnection` | `Configured: yes or no`, `Url: text?`, `ServiceAccount: text?`, `Reachable: yes or no` |
+| Outcome | Read Model | `MicrocksConnection` | `Configured: yes or no`, `Url: text?`, `ServiceAccount: text?`, `Reachable: yes, no or unknown` |
 
 Rules:
 
 - The Microcks is the instance's (`foundry.microcks.url`), the one every space reads, with its read-only service account (`foundry.microcks.client-id`, none when Microcks is read anonymously). A team folder never redirects it: a space cannot point Foundry at another address (§11 Isolation).
-- `Reachable` is the answer of the same check as the wellness probe (NFR-003), within `foundry.microcks.timeout`; unreachable is a state shown in zone 6, never a refusal.
+- `Reachable` is the answer of the same check as the wellness probe (NFR-003), within `foundry.microcks.timeout`; unreachable is a state shown in zone 6, never a refusal; an address Foundry cannot ask (not a URL) is unknown, never a server error.
 - Nothing about Microcks is changed from the screen: Foundry reads contracts and APIMetadata, it never triggers Microcks.
 
 Observed: `MicrocksConnection.Reachable` yes, then no while Microcks is paused, `SpaceSettings` still answered.

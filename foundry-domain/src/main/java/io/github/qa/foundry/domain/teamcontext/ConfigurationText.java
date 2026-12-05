@@ -11,10 +11,10 @@ import java.util.regex.Pattern;
  * {@code autoAccept: true}, and automatic merge, {@code autoMerge: true}, and
  * revises the threshold by replacing only the value on that line, or by adding
  * that line at its end when the key is absent: every other line stays byte for
- * byte (E5.3). It also reads and revises, line by line, the pull request
- * language ({@code prLanguage}) and the retention of the traffic
- * ({@code retentionDays} of the block {@code traffic}) of the Settings screen
- * (PRD §19, §11 Languages and Données).
+ * byte (E5.3). It also revises, line by line, the pull request language
+ * ({@code prLanguage}) and the retention of the traffic ({@code retentionDays}
+ * of the block {@code traffic}) of the Settings screen (PRD §19, §11 Languages
+ * and Données).
  */
 public record ConfigurationText(String value) {
    private static final String KEY = "confidenceThreshold: ";
@@ -90,16 +90,6 @@ public record ConfigurationText(String value) {
    /** The line ending the configuration writes: {@code \r\n} when it has one. */
    private String ending() {
       return value.contains("\r\n") ? "\r\n" : "\n";
-   }
-
-   /** Its pull request language as written; none when it names none. */
-   public Optional<String> language() {
-      return LANGUAGE.readIn(value);
-   }
-
-   /** Its retention of the traffic as written; none when it names none. */
-   public Optional<String> retention() {
-      return RETENTION.readIn(value);
    }
 
    /** The same configuration with this pull request language. */

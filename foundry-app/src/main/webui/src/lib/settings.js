@@ -11,9 +11,11 @@ export const LANGUAGES = ['fr', 'en'];
 
 // The settings the person changed, as Foundry takes them: each left out when it
 // is the one read, so that its line of config.yaml stays as it is.
+// A language left blank (the one on disk is not a language of Foundry and the
+// person chose none) is not sent either.
 export function changedSettings(read, language, retention) {
   const changed = {};
-  if (language !== read.language) {
+  if (language && language !== read.language) {
     changed.language = language;
   }
   if (String(retention).trim() !== read.retentionDays) {
@@ -36,7 +38,8 @@ export function outputs(repositories) {
 }
 
 // Zone 6, « Microcks »: what its status chip says; « checking » while Foundry
-// has not answered, « unknown » when the question itself failed.
+// has not answered, « unknown » when the question itself failed or Foundry
+// cannot ask the address it is configured with.
 export function microcksStatus(connection) {
   if (connection === undefined) {
     return 'checking';
@@ -47,5 +50,19 @@ export function microcksStatus(connection) {
   if (!connection.configured) {
     return 'none';
   }
+  if (connection.reachable === null || connection.reachable === undefined) {
+    return 'unknown';
+  }
   return connection.reachable ? 'reachable' : 'unreachable';
+}
+
+// Where a refusal of « Save » is shown: under the field that caused it.
+export function refusedField(reason, changed) {
+  if (reason === 'PrLanguageNotSupported') {
+    return 'language';
+  }
+  if (reason === 'RetentionDaysInvalid') {
+    return 'retention';
+  }
+  return 'retentionDays' in changed ? 'retention' : 'language';
 }

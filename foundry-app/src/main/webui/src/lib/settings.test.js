@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedSettings, microcksStatus, outputs } from './settings.js';
+import { changedSettings, microcksStatus, outputs, refusedField } from './settings.js';
 
 describe('the settings the person changed', () => {
   const read = { language: 'fr', retentionDays: '30' };
@@ -13,6 +13,10 @@ describe('the settings the person changed', () => {
     expect(changedSettings(read, 'en', '30')).toEqual({ language: 'en' });
     expect(changedSettings(read, 'fr', 14)).toEqual({ retentionDays: '14' });
     expect(changedSettings(read, 'en', '45 ')).toEqual({ language: 'en', retentionDays: '45' });
+  });
+
+  it('never sends a language left blank when the one on disk is not a language of Foundry', () => {
+    expect(changedSettings({ language: 'de', retentionDays: '7' }, '', '14')).toEqual({ retentionDays: '14' });
   });
 });
 
@@ -35,10 +39,20 @@ describe('zone 6, the status of Microcks', () => {
     expect(microcksStatus({ configured: true, reachable: true })).toBe('reachable');
     expect(microcksStatus({ configured: true, reachable: false })).toBe('unreachable');
     expect(microcksStatus({ configured: false, reachable: false })).toBe('none');
+    expect(microcksStatus({ configured: true, reachable: null })).toBe('unknown');
   });
 
   it('is checking until Foundry answers, unknown when the question failed', () => {
     expect(microcksStatus(undefined)).toBe('checking');
     expect(microcksStatus(null)).toBe('unknown');
+  });
+});
+
+describe('where a refusal of Save is shown', () => {
+  it('under the field that caused it', () => {
+    expect(refusedField('PrLanguageNotSupported', { language: 'de', retentionDays: '14' })).toBe('language');
+    expect(refusedField('RetentionDaysInvalid', { language: 'en', retentionDays: '45' })).toBe('retention');
+    expect(refusedField('ConfigurationNotEditable', { retentionDays: '14' })).toBe('retention');
+    expect(refusedField('ConfigurationNotEditable', { language: 'en' })).toBe('language');
   });
 });

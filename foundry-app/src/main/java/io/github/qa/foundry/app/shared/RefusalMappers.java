@@ -64,6 +64,7 @@ import io.github.qa.foundry.domain.teamcontext.PrLanguageNotSupported;
 import io.github.qa.foundry.domain.teamcontext.RetentionDays;
 import io.github.qa.foundry.domain.teamcontext.RetentionDaysInvalid;
 import io.github.qa.foundry.domain.teamcontext.SettingNotEditable;
+import io.github.qa.foundry.domain.teamcontext.ConfigurationNotEditable;
 import io.github.qa.foundry.domain.teamcontext.SeedMissing;
 import io.github.qa.foundry.domain.shared.ContractFilePatternInvalid;
 import io.github.qa.foundry.domain.shared.RepositoryNotReached;
@@ -326,6 +327,11 @@ public class RefusalMappers {
             new Refusal("RetentionDaysInvalid",
                   Messages.text(Messages.of(headers), "RetentionDaysInvalid." + refusal.bound().name(), refusal.text(),
                         RetentionDays.minimum(), RetentionDays.maximum())));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> configurationNotEditable(ConfigurationNotEditable refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ConfigurationNotEditable"));
    }
 
    @ServerExceptionMapper

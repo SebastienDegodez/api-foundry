@@ -22,6 +22,8 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotFound;
 import io.github.qa.foundry.domain.teamcontext.DictionaryText;
 import io.github.qa.foundry.domain.teamcontext.PrLanguage;
+import io.github.qa.foundry.domain.teamcontext.ConfigurationNotEditable;
+import io.github.qa.foundry.application.teamcontext.port.ConfiguredSettings;
 import io.github.qa.foundry.domain.teamcontext.RetentionDays;
 
 /**
@@ -132,15 +134,27 @@ public final class ReviseTeamFolder {
     * its pull request language ({@code PrLanguageNotSupported} unless {@code fr}
     * or {@code en}) and the retention of its traffic ({@code RetentionDaysInvalid}
     * outside 1 to 30 days), only their lines changed; a setting left out keeps its
-    * line.
+    * line. The revised text is read back as Foundry reads it at run time: unless
+    * it is one YAML document whose language and retention are the ones intended
+    * (the given ones, the others as they were), it is
+    * {@code ConfigurationNotEditable} and nothing is prepared.
     */
    public TeamFolderRevision spaceSettings(TeamSpaceId teamSpaceId, Optional<String> language,
          Optional<String> retentionDays) {
       ConfigurationText current = new ConfigurationText(
             files.configurationText(teamSpaceId).orElseThrow(ConfigurationNotFound::new));
-      ConfigurationText languaged = language.map(PrLanguage::new).map(current::withLanguage).orElse(current);
-      ConfigurationText revised = retentionDays.map(RetentionDays::written).map(languaged::withRetention)
-            .orElse(languaged);
+      Optional<PrLanguage> newLanguage = language.map(PrLanguage::new);
+      Optional<RetentionDays> newRetention = retentionDays.map(RetentionDays::written);
+      ConfigurationText languaged = newLanguage.map(current::withLanguage).orElse(current);
+      ConfigurationText revised = newRetention.map(languaged::withRetention).orElse(languaged);
+      ConfiguredSettings before = files.readConfiguration(current.value());
+      ConfiguredSettings after = files.readConfiguration(revised.value());
+      boolean intended = after.singleDocument()
+            && after.language().equals(newLanguage.map(PrLanguage::code).or(before::language))
+            && after.retentionWritten().equals(newRetention.map(RetentionDays::text).or(before::retentionWritten));
+      if (!intended) {
+         throw new ConfigurationNotEditable();
+      }
       return new TeamFolderRevision(CONFIGURATION, current.value(), revised.value());
    }
 
