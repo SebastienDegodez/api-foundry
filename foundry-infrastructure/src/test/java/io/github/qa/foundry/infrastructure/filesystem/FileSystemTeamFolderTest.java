@@ -372,6 +372,15 @@ class FileSystemTeamFolderTest {
    }
 
    @Test
+   void aRetentionOverThirtyDaysWrittenByHandReadsAsSevenDaysAndThirtyIsKept() throws IOException {
+      write(PAYMENTS, "config.yaml", "traffic:\n  retentionDays: 45\n");
+      write(CLAIMS, "config.yaml", "traffic:\n  retentionDays: 30\n");
+
+      assertEquals(7, folder().settingsOf(PAYMENTS).retention().days());
+      assertEquals(30, folder().settingsOf(CLAIMS).retention().days());
+   }
+
+   @Test
    void enabledFalseSwitchesTheReceptionOffAndAnythingElseLeavesItOn() throws IOException {
       write(PAYMENTS, "config.yaml", "traffic:\n  enabled: false\n");
       write(CLAIMS, "config.yaml", "traffic:\n  enabled: \"false\"\n");
