@@ -31,9 +31,10 @@ import java.util.function.Consumer;
  * is asked) and committed; then the forge opens the pull request of the
  * approved snapshot onto the base branch, from the proposal's own branch. A
  * refusal of the forge leaves the approval as it is. The pull request opened is
- * then handed to the team's rule of automatic merge (E4.3), pinned by its
- * number and the commit Foundry pushed; one the forge did not pin is left to a
- * person.
+ * journaled for every item it delivers, in the name of the person who opened it
+ * (E1.13; nothing on a refusal), then handed to the team's rule of automatic
+ * merge (E4.3), pinned by its number and the commit Foundry pushed; one the
+ * forge did not pin is left to a person.
  */
 public final class OpenPullRequestHandler {
    private static final System.Logger LOG = System.getLogger(OpenPullRequestHandler.class.getName());
@@ -44,21 +45,22 @@ public final class OpenPullRequestHandler {
    private final RepositoryAccess access;
    private final IdentifyRepositoryOwnerHandler owners;
    private final Consumer<ScheduleAutomaticMerge> automaticMerge;
+   private final PullRequestTrace trace;
 
    public OpenPullRequestHandler(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
          PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners) {
       this(proposals, unitOfWork, gate, forge, access, owners, opened -> {
-      });
+      }, PullRequestTrace.untraced());
    }
 
    /**
-    * A handler that hands each pull request it opened to the team's rule of
-    * automatic merge (E4.3); whatever that rule cannot do is logged, the opening
-    * stands.
+    * A handler that traces each pull request it opened in the team space's journal
+    * (E1.13) and hands it to the team's rule of automatic merge (E4.3); whatever
+    * the journal or that rule cannot do is logged, the opening stands.
     */
    public OpenPullRequestHandler(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
          PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
-         Consumer<ScheduleAutomaticMerge> automaticMerge) {
+         Consumer<ScheduleAutomaticMerge> automaticMerge, PullRequestTrace trace) {
       this.proposals = proposals;
       this.unitOfWork = unitOfWork;
       this.gate = gate;
@@ -66,6 +68,7 @@ public final class OpenPullRequestHandler {
       this.access = access;
       this.owners = owners;
       this.automaticMerge = automaticMerge;
+      this.trace = trace;
    }
 
    public OpenedPullRequest handle(OpenPullRequest command) {
@@ -81,6 +84,7 @@ public final class OpenPullRequestHandler {
       unitOfWork.commit(proposal);
       PullRequestDelivery delivery = PullRequestDelivery.of(command.base(), command.proposalId(), snapshot);
       OpenedPullRequest opened = forge.open(delivery);
+      trace.trace(proposal, command, opened);
       opened.pin().map(pin -> new PullRequestLocation(delivery.branches(), opened.address(), pin))
             .ifPresent(location -> scheduleAutomaticMerge(
                   new ScheduleAutomaticMerge(command.proposalId(), command.teamSpaceId(), location)));

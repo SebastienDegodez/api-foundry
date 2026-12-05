@@ -45,6 +45,11 @@ class ReviewParityJourneyIT {
    private static final Map<String, String> COMMAND_OF_ACTION = Map.of("Accept", "accept", "Edit", "correct", "Reject",
          "reject", "Preview", "preview", "Approve", "approve", "Save the description", "describe", "Download ZIP",
          "download");
+   /**
+    * The actions a command of its own takes, not one of {@code foundry review}:
+    * the pull request opened from the preview is {@code foundry pr} (E1.5, E5.4).
+    */
+   private static final Map<String, String> OWN_COMMAND_OF_ACTION = Map.of("Open PR on GitHub", "pr");
 
    @InjectPlaywright
    BrowserContext context;
@@ -98,13 +103,25 @@ class ReviewParityJourneyIT {
       assertThat(page.locator("#preview-checks tbody tr")).hasCount(6);
       List<String> previewActions = actionsOf(page).toList();
       String help = help();
-      Stream.concat(actions.stream(), previewActions.stream()).distinct().forEach(action -> {
-         assertTrue(COMMAND_OF_ACTION.containsKey(action),
-               "the screen offers « " + action + " », which no command takes");
-         assertTrue(help.contains(COMMAND_OF_ACTION.get(action)),
-               "foundry review has no command " + COMMAND_OF_ACTION.get(action) + " for « " + action + " »: " + help);
-      });
+      Stream.concat(actions.stream(), previewActions.stream()).distinct()
+            .filter(action -> !OWN_COMMAND_OF_ACTION.containsKey(action)).forEach(action -> {
+               assertTrue(COMMAND_OF_ACTION.containsKey(action),
+                     "the screen offers « " + action + " », which no command takes");
+               assertTrue(help.contains(COMMAND_OF_ACTION.get(action)), "foundry review has no command "
+                     + COMMAND_OF_ACTION.get(action) + " for « " + action + " »: " + help);
+            });
+      Stream.concat(actions.stream(), previewActions.stream()).distinct().filter(OWN_COMMAND_OF_ACTION::containsKey)
+            .forEach(action -> assertEquals(0, helpOf(OWN_COMMAND_OF_ACTION.get(action)), "the screen offers « "
+                  + action + " », which no command foundry " + OWN_COMMAND_OF_ACTION.get(action) + " takes"));
       assertFalse(actions.isEmpty());
+   }
+
+   /**
+    * The exit code of {@code foundry <command> --help}: 0 when the command exists.
+    */
+   private static int helpOf(String command) {
+      return new FoundryCli().run(new String[]{command, "--help"}, new PrintStream(new ByteArrayOutputStream()),
+            new PrintStream(new ByteArrayOutputStream()), Map.of());
    }
 
    /**

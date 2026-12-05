@@ -114,7 +114,8 @@ class MicrocksModuleJourneyIT {
                            && request.url().contains("/login-actions/authenticate")),
                "Microcks' reload and the download ask Claire for no credentials");
          foundry.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Overview").setExact(true)).click();
-         assertThat(foundry.locator("#deliveries-title + ul")).containsText("api-pastry-2.0-examples.zip");
+         assertThat(foundry.locator("#deliveries-title ~ ul:not(#delivered-pull-requests)"))
+               .containsText("api-pastry-2.0-examples.zip");
          microcks.screenshot("foundry-module-paper");
       }
    }

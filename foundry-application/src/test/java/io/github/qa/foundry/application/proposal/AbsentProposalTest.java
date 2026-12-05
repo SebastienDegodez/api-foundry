@@ -149,7 +149,8 @@ class AbsentProposalTest {
                   }, AdminBindings.declaredAndBound(teamSpace -> {
                      throw new AssertionError("no repository access is asked for an absent proposal");
                   }), new IdentifyRepositoryOwnerHandler(RepositoryOwners::none)).handle(new OpenPullRequest(ABSENT,
-                        TEAM_SPACE, RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"))))),
+                        TEAM_SPACE, RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"),
+                        new Reviewer("Karim"))))),
             Arguments.of("PreviewDelivery",
                   attempt(() -> new PreviewDeliveryHandler(NO_PROPOSAL, NOTHING_LEAVES)
                         .handle(new PreviewDelivery(ABSENT, TEAM_SPACE)))),

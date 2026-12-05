@@ -28,3 +28,16 @@ export function noAi(checks) {
   const ai = checks.find(check => check.check === 'ai-file-flagged');
   return Boolean(ai) && ai.findings.length === 0;
 }
+
+// The checks of zone 5 that fail, by their names: while one fails, the pull
+// request is not opened (E1.10, P-I5).
+export function failedCheckNames(checks) {
+  return checks.filter(check => check.outcome === 'failed').map(check => check.name);
+}
+
+// Whether the title or body on screen differ from the ones Foundry holds: the
+// pull request is opened with the text the person sees, so an edit not saved
+// yet is saved first (E1.10, E1.5).
+export function descriptionEdited(saved, edited) {
+  return saved.title !== edited.title || saved.body !== edited.body;
+}

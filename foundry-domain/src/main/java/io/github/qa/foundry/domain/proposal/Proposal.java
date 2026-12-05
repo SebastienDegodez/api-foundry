@@ -142,6 +142,21 @@ public final class Proposal {
    }
 
    /**
+    * Journals, for every item whose example the frozen snapshot holds (not
+    * rejected, a withdrawn one included: P-I2), the opening by a person of the
+    * pull request delivering it, with that ruling (E1.5, E1.13, PRD §11 Audit);
+    * changes no item.
+    *
+    * @return the entries, as the journal keeps them
+    */
+   public synchronized List<ProposalItemDecided> journalPullRequest(Ruling ruling,
+         Consumer<ProposalItemDecided> journal) {
+      return reviewed.delivered().stream()
+            .map(key -> journaled(new ProposalItemDecided(new DecidedItem(identity.id(), key), ruling), journal))
+            .toList();
+   }
+
+   /**
     * A person cancels the automatic acceptance of one item (E4.3): before approval
     * the item awaits a person again; after it, the approved snapshot stays frozen
     * (P-I2), the item is withdrawn, once, and a withdrawal proposal of that

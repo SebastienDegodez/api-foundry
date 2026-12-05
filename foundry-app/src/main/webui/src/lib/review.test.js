@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
+import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review.js';
 
 const item = (operation, itemName, technique, decision = 'pending', kinds = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -168,5 +168,28 @@ describe('the team rule of automatic acceptance (zone 1)', () => {
     expect(automaticMergeLine({ state: 'stopped', cause: 'forge-refused', detail: 'Review required' }))
       .toEqual({ state: 'stopped', key: 'ui.review.autoMerge.stopped',
         parameters: ['ui.review.autoMerge.cause.forge-refused', 'Review required'] });
+  });
+});
+
+describe('the delivery bar (zone 6)', () => {
+  const target = [{ forge: 'github', name: 'payments/order-api' }];
+
+  it('offers the pull request once an example is accepted and a repository is named', () => {
+    expect(pullRequestUnavailable({ accepted: 1 }, target)).toBeNull();
+  });
+
+  it('offers only the ZIP without an accepted example', () => {
+    expect(pullRequestUnavailable({ accepted: 0 }, target)).toBe('ui.review.pullRequest.noAccepted');
+  });
+
+  it('says so when the team space names no repository', () => {
+    expect(pullRequestUnavailable({ accepted: 2 }, [])).toBe('ui.review.pullRequest.noRepository');
+  });
+
+  it('keeps the opening of a pull request apart from the decisions of an item', () => {
+    const latest = latestDecisions([
+      { operation: 'POST /orders', itemName: 'nominal', decision: 'pull_request_opened' },
+      { operation: 'POST /orders', itemName: 'nominal', decision: 'accepted' }]);
+    expect(latest.get('POST /orders nominal').decision).toBe('accepted');
   });
 });
