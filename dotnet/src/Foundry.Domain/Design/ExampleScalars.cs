@@ -29,5 +29,5 @@ public sealed record ExampleScalars
         first.Count == second.Count && first.All(entry => second.TryGetValue(entry.Key, out var value) && value == entry.Value);
 
     private static int EntriesHash(OrderedDictionary<string, string> entries) =>
-        entries.Sum(entry => HashCode.Combine(entry.Key, entry.Value));
+        entries.Aggregate(0, (sum, entry) => unchecked(sum + HashCode.Combine(entry.Key, entry.Value)));
 }
