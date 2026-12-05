@@ -1,4 +1,4 @@
-import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal } from '../ports/FoundryApi';
+import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -28,6 +28,26 @@ export function aPreview(overrides: Partial<DeliveryPreview> = {}): DeliveryPrev
     changes: [{ operation: 'POST /payments', itemName: '201 created', reason: 'nominal', algorithm: 'schema.example v1', severity: 'COMPATIBLE' }],
     checks: { deliverable: true, checks: [{ check: 'operation-keys', name: 'Operation keys match the contract', outcome: 'passed', findings: [] }] },
     approved: false, ...overrides
+  };
+}
+
+// The pull request a change of the team folder would open: one line added to a dictionary.
+export function aTeamFolderChange(overrides: Partial<TeamFolderChange> = {}): TeamFolderChange {
+  return {
+    path: '.foundry/dictionaries/order-status.csv', branch: 'foundry/dictionary-order-status', addedLines: 1, removedLines: 0,
+    diff: [{ kind: 'UNCHANGED', text: 'PENDING' }, { kind: 'ADDED', text: 'SHIPPED' }],
+    title: 'foundry: update dictionary order-status.csv', body: 'Adds SHIPPED.', flags: [], ...overrides
+  };
+}
+
+// The traffic listener of Acme Payments: receiving, the three OTLP protocols, a masked token.
+export function aListener(overrides: Partial<TrafficListener> = {}): TrafficListener {
+  return {
+    receiving: true, switchedOff: false, lastReceivedAt: '2026-04-02T09:30:00Z', exchanges: 12, ignoredSpans: 30, incomplete: 1,
+    maskedToken: 'fnd_••••3f9a', requestBodyAttributes: ['http.request.body.content'], responseBodyAttributes: ['http.response.body.content'],
+    retentionDays: 7, endpoint: 'https://foundry.acme.test:4318',
+    protocols: [{ name: 'grpc', address: ':4317', received: true }, { name: 'http-protobuf', address: ':4318 /v1/traces', received: true }],
+    ...overrides
   };
 }
 
@@ -67,6 +87,14 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }
     }),
     trafficContractFile: (flow, digest) => `http://foundry/api/traffic/contracts/file?flow=${flow}&previewed=${digest}`,
+    contractSources: async () => ({ apis: [], unreached: [] }),
+    trafficListener: async () => aListener(),
+    trafficCandidates: async () => ({ apis: [], unreached: [] }),
+    openTrafficCandidates: async () => aProposal(),
+    importHar: async () => ({ exchanges: 0, ignored: 0, incomplete: 0 }),
+    pathPatterns: async () => ({ algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] }),
+    confirmPathPattern: async () => ({ algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] }),
+    correctPathPattern: async () => ({ algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] }),
     deliveryPreview: async proposalId => aPreview({ proposalId }),
     pullRequestDescription: async () => ({ language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false }),
     editPullRequestDescription: async (_proposalId, text) => ({ language: 'en', ...text, edited: true }),
@@ -75,6 +103,23 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true,
       repositories: [{ forge: 'github', name: 'acme/payments' }]
     }),
+    algorithms: async () => ({ algorithms: [], ignored: [] }),
+    auditRules: async () => ({ ruleset: 'foundry-default v1', rules: [] }),
+    aiEngines: async () => ({ engines: [], chosen: null }),
+    teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),
+    discardLearnedValue: async () => ({ proposed: [], promoted: [], threshold: 3 }),
+    dictionaryProposals: async () => ({ proposed: [], threshold: 5 }),
+    discardObservedValue: async () => ({ proposed: [], threshold: 5 }),
+    teamSkills: async () => ({ skills: [], refused: [] }),
+    spaceSettings: async () => ({
+      language: 'en', languageValid: true, retentionDays: '7', retentionValid: true, retentionMinimum: 1, retentionMaximum: 30
+    }),
+    microcksConnection: async () => ({ configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true }),
+    divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps: [], alerts: 0 }),
+    previewSpaceSettings: async () => aTeamFolderChange({ path: '.foundry/config.yaml', branch: 'foundry/settings' }),
+    openSpaceSettings: async () => ({ address: 'https://github.com/acme/payments/pull/11', branch: 'foundry/settings' }),
+    previewTeamFolderChange: async () => aTeamFolderChange(),
+    openTeamFolderChange: async () => ({ address: 'https://github.com/acme/payments/pull/9', branch: 'foundry/context' }),
     ...overrides
   };
 }

@@ -245,10 +245,184 @@ export type TeamFolder = {
   repositories: Repository[];
 };
 
+// GET /api/algorithms (E1.12): the catalogue with the state the team gives each algorithm, and the names of
+// disabledAlgorithms that switch nothing off.
+export type AlgorithmRow = { algorithm: string; version: number; state: 'ON' | 'OFF' | 'ALWAYS_ON' };
+export type IgnoredSwitch = { name: string; reason: 'UNKNOWN' | 'ALWAYS_ON' };
+export type Algorithms = { algorithms: AlgorithmRow[]; ignored: IgnoredSwitch[] };
+
+// GET /api/audits/rules (E1.18): the team's ruleset, each rule with its setting (error, warning, disabled) and, for a
+// security rule, its OWASP category (empty for the others).
+export type AuditRule = { rule: string; version: number; family: string; setting: string; category: string };
+export type AuditRules = { ruleset: string; rules: AuditRule[] };
+
+// GET /api/ai-engines (E4.5): the engines the instance enables and the provider the space uses, if any.
+export type AiEngines = { engines: { provider: string; model: string }[]; chosen: string | null };
+
+// GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
+export type LearnedValue = { field: string; value: string; confirmations: number };
+export type TeamMemory = {
+  proposed: LearnedValue[];
+  promoted: { file: string; field: string; values: number }[];
+  threshold: number;
+};
+
+// GET /api/dictionary-proposals and POST /api/dictionary-proposals/discard (E4.7): values seen in traffic that a
+// dictionary lacks.
+export type ObservedValue = { field: string; value: string; observations: number; dictionary: string };
+export type DictionaryProposals = { proposed: ObservedValue[]; threshold: number };
+
+// GET /api/skills (E4.1): the skills and agents of the company and of the team, and the files refused with the code of
+// their reason.
+export type TeamSkill = {
+  name: string;
+  from: string;
+  kind: string;
+  file: string;
+  description: string;
+  commit: string | null;
+};
+export type RefusedSkill = { from: string; file: string; reason: string };
+export type TeamSkills = { skills: TeamSkill[]; refused: RefusedSkill[] };
+
+// A change of the team folder (E5.3), as the person asks it: a dictionary rewritten, the confidence threshold, a learned
+// value promoted into the memory (E4.2) or a value seen in traffic promoted into its dictionary (E4.7).
+export type TeamFolderEdit =
+  | { kind: 'dictionary'; name: string; text: string }
+  | { kind: 'threshold'; threshold: string }
+  | { kind: 'memory'; field: string; value: string }
+  | { kind: 'observed'; field: string; value: string };
+
+// POST /api/team-folder/.../preview (E5.3, E1.10): the pull request the change would open, its diff and the flags of
+// its no-secret check, in the language of the request.
+export type TeamFolderChange = {
+  path: string;
+  branch: string;
+  addedLines: number;
+  removedLines: number;
+  diff: { kind: 'ADDED' | 'REMOVED' | 'UNCHANGED'; text: string }[];
+  title: string;
+  body: string;
+  flags: { reason: string; path: string; detail: string; message: string }[];
+};
+
+// GET /api/team-folder/settings (E5.3, §11 Languages, §11 Données): the pull request language and the retention in days
+// of the team space, each given as written in config.yaml and marked not valid when it is not one, with the bounds of the
+// retention.
+export type SpaceSettings = {
+  language: string;
+  languageValid: boolean;
+  retentionDays: string;
+  retentionValid: boolean;
+  retentionMinimum: number;
+  retentionMaximum: number;
+};
+
+// The settings a person changed, each left out when unchanged (POST /api/team-folder/settings/preview and /pull-request).
+export type SettingsChange = { language?: string; retentionDays?: string };
+
+// GET /api/microcks/connection (NFR-003): the Microcks of the instance, its read-only service account and whether it
+// answers (null: Foundry cannot ask).
+export type MicrocksConnection = { configured: boolean; url: string | null; serviceAccount: string; reachable: boolean | null };
+
+// GET /api/traffic/divergences/follow-ups (E2.6, E2.10, E2.13): how the team follows its divergences up: its mode, how a
+// contract update is proposed, the treatment of each rule, the APIs whose mode it overrides and the follow-up of each
+// divergence.
+export type DivergenceReference = {
+  apiName: string;
+  apiVersion: string;
+  operation: string;
+  part: string;
+  location: string;
+  field: string;
+  rule: string;
+};
+export type FollowUp = {
+  divergence: DivergenceReference;
+  treatment: string;
+  alert: boolean;
+  pullRequest: string;
+  awaitsDecision: boolean;
+  choice: string;
+  decider?: string | null;
+  decidedAt?: string | null;
+};
+export type DivergenceFollowUps = {
+  mode: string;
+  update: string;
+  rules: { rule: string; treatment: string }[];
+  apis: { apiName: string; apiVersion: string; mode: string }[];
+  followUps: FollowUp[];
+  alerts: number;
+};
+
 // POST /api/proposals/{id}/pull-request (E1.5): the repository and base branch the pull request is opened onto, and
 // the pull request opened.
 export type PullRequestTarget = { forge: string; repository: string; base: string };
 export type OpenedPullRequest = { address: string; branch: string };
+
+// GET /api/contracts/sources (E2.4): the primary and secondary source of each contract of the team space, the secondary
+// compared with its primary, and the contract sources that did not answer.
+export type ArtifactSource = { source: string; artifact: string; key: string };
+export type ApiSources = {
+  apiName: string;
+  apiVersion: string;
+  primary: ArtifactSource;
+  secondary: ArtifactSource | null;
+  comparison: string;
+  operations: number;
+};
+export type ContractSources = { apis: ApiSources[]; unreached: string[] };
+
+// GET /api/traffic (E2.1, E2.3, E2.7): the traffic listener of the team space, its reception report, the protocols it
+// receives, its team token masked, the body attributes it reads, and the endpoint a Collector exports to.
+export type TrafficProtocol = { name: string; address: string; received: boolean };
+export type TrafficListener = {
+  receiving: boolean;
+  switchedOff: boolean;
+  lastReceivedAt: string | null;
+  exchanges: number;
+  ignoredSpans: number;
+  incomplete: number;
+  maskedToken: string | null;
+  requestBodyAttributes: string[];
+  responseBodyAttributes: string[];
+  retentionDays: number;
+  endpoint: string;
+  protocols: TrafficProtocol[];
+};
+
+// GET /api/traffic/candidates (E2.3, E2.16): the APIs that received traffic, the candidate examples each gave, and
+// whether the caller's team may open them (API ownership rule).
+export type CandidateApi = {
+  apiName: string;
+  apiVersion: string;
+  source: string;
+  owners: string[];
+  common: boolean;
+  changeable: boolean;
+  candidates: number;
+  operations: number;
+  incomplete: number;
+  leftOut: number;
+};
+export type TrafficCandidates = { apis: CandidateApi[]; unreached: string[] };
+
+// POST /api/traffic/har (E2.17): what one HAR import added.
+export type HarReport = { exchanges: number; ignored: number; incomplete: number };
+
+// GET /api/traffic/path-patterns (E2.8, E2.12) and the decisions on it: the patterns of the traffic with the origin of
+// each parameter name, and the journal of the decisions, most recent first.
+export type PathParameter = { name: string; origin: string; detail: string | null };
+export type PathPattern = { pattern: string; status: string; calls: number; observed: string[]; parameters: PathParameter[] };
+export type PathDecision = { decision: string; pattern: string; corrected: string | null; decider: string; decidedAt: string };
+export type PathPatterns = {
+  algorithm: string;
+  patterns: PathPattern[];
+  hidden: number;
+  unreached: string[];
+  decisions: PathDecision[];
+};
 
 export interface FoundryApi {
   url(path: string): string;
@@ -279,6 +453,17 @@ export interface FoundryApi {
   // Where the examples archive of an approved proposal is downloaded.
   archiveUrl(proposalId: string): string;
   trafficBindings(): Promise<TrafficBindings>;
+  contractSources(): Promise<ContractSources>;
+  trafficListener(): Promise<TrafficListener>;
+  trafficCandidates(): Promise<TrafficCandidates>;
+  // Opens the candidate examples of an API as a proposal to review.
+  openTrafficCandidates(apiName: string, apiVersion: string): Promise<ReviewedProposal>;
+  // Posts a HAR file as it is, its bytes unread by the page (E2.17).
+  importHar(file: Blob): Promise<HarReport>;
+  pathPatterns(): Promise<PathPatterns>;
+  // A person confirms or corrects a pattern as listed; both answer the patterns as they now read.
+  confirmPathPattern(pattern: string): Promise<PathPatterns>;
+  correctPathPattern(pattern: string, corrected: string): Promise<PathPatterns>;
   previewTrafficContract(flow: string): Promise<TrafficContractPreview>;
   // Where the consolidated file is downloaded, as previewed (its digest).
   trafficContractFile(flow: string, digest: string): string;
@@ -289,6 +474,26 @@ export interface FoundryApi {
   // Approves the proposal when nobody did, then opens the pull request with the reviewed text.
   openPullRequest(proposalId: string, target: PullRequestTarget): Promise<OpenedPullRequest>;
   teamFolder(): Promise<TeamFolder>;
+  algorithms(): Promise<Algorithms>;
+  auditRules(): Promise<AuditRules>;
+  aiEngines(): Promise<AiEngines>;
+  teamMemory(): Promise<TeamMemory>;
+  // Discards a learned value for good; answers the memory as it now reads.
+  discardLearnedValue(field: string, value: string): Promise<TeamMemory>;
+  dictionaryProposals(): Promise<DictionaryProposals>;
+  discardObservedValue(field: string, value: string): Promise<DictionaryProposals>;
+  teamSkills(): Promise<TeamSkills>;
+  spaceSettings(): Promise<SpaceSettings>;
+  // Asked on its own: an unreachable Microcks is a state, never a refusal.
+  microcksConnection(): Promise<MicrocksConnection>;
+  divergenceFollowUps(): Promise<DivergenceFollowUps>;
+  // The pull request on .foundry/config.yaml the changed settings would open; nothing is written.
+  previewSpaceSettings(change: SettingsChange): Promise<TeamFolderChange>;
+  openSpaceSettings(change: SettingsChange, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  // The pull request a change of the team folder would open; nothing is written.
+  previewTeamFolderChange(edit: TeamFolderEdit): Promise<TeamFolderChange>;
+  // Opens that pull request onto the repository and base branch given.
+  openTeamFolderChange(edit: TeamFolderEdit, target: PullRequestTarget): Promise<OpenedPullRequest>;
 }
 
 // A refusal of Foundry: the message it wrote, its reason and the parameters of the reason, to write the message again

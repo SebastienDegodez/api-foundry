@@ -1,19 +1,28 @@
 import {
   FoundryRefusal,
+  type AiEngines,
+  type Algorithms,
+  type AuditRules,
   type AutomaticMerge,
   type Cancellation,
   type ContractChange,
+  type ContractSources,
   type Conformance,
   type ContractOverview,
   type ContractSource,
   type DeliveryPreview,
+  type DivergenceFollowUps,
+  type DictionaryProposals,
   type Decisions,
   type FoundryApi,
+  type HarReport,
   type ImportedApi,
   type ItemKey,
+  type MicrocksConnection,
   type Messages,
   type OpenedPullRequest,
   type OpenProposals,
+  type PathPatterns,
   type Proposal,
   type ProposalCoverage,
   type PullRequestDescription,
@@ -22,11 +31,19 @@ import {
   type ReviewedProposal,
   type ScenarioFileSummary,
   type ScenarioProposal,
+  type SettingsChange,
+  type SpaceSettings,
   type TeamFolder,
+  type TeamFolderChange,
+  type TeamFolderEdit,
+  type TeamMemory,
+  type TeamSkills,
   type TeamSettings,
   type TrafficBindings,
+  type TrafficCandidates,
   type TrafficContractPreview,
-  type TrafficCoverage
+  type TrafficCoverage,
+  type TrafficListener
 } from '../ports/FoundryApi';
 import { authorization } from './session';
 
@@ -41,14 +58,17 @@ export type HttpFoundryApiOptions = {
 // (bearer token, PRD H12). A refusal is thrown as a FoundryRefusal with the message Foundry wrote for it, its reason
 // and the parameters of the reason.
 export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
-  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON or a PUT of JSON.
-  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | 'post'): Promise<T> {
+  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
+  // a POST of a file as it is.
+  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post'): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
       init = { method: 'POST', headers, body };
     } else if (body === 'post') {
       init = { method: 'POST', headers };
+    } else if (body && 'file' in body) {
+      init = { method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream' }, body: body.file };
     } else if (body) {
       init = { method: body.method ?? 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body.json) };
     }
@@ -119,6 +139,16 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     approve: proposalId => ask<ReviewedProposal>(`${proposalPath(proposalId)}/approval`, 'post'),
     archiveUrl: proposalId => `${base}${proposalPath(proposalId)}/archive`,
     trafficBindings: () => ask<TrafficBindings>('/api/traffic/bindings'),
+    contractSources: () => ask<ContractSources>('/api/contracts/sources'),
+    trafficListener: () => ask<TrafficListener>('/api/traffic'),
+    trafficCandidates: () => ask<TrafficCandidates>('/api/traffic/candidates'),
+    openTrafficCandidates: (apiName, apiVersion) =>
+      ask<ReviewedProposal>('/api/traffic/candidates', { json: { apiName, apiVersion } }),
+    importHar: file => ask<HarReport>('/api/traffic/har', { file }),
+    pathPatterns: () => ask<PathPatterns>('/api/traffic/path-patterns'),
+    confirmPathPattern: pattern => ask<PathPatterns>('/api/traffic/path-patterns/confirmation', { json: { pattern } }),
+    correctPathPattern: (pattern, corrected) =>
+      ask<PathPatterns>('/api/traffic/path-patterns/correction', { json: { pattern, corrected } }),
     previewTrafficContract: flow => ask<TrafficContractPreview>(`/api/traffic/contracts?flow=${encodeURIComponent(flow)}`),
     trafficContractFile: (flow, digest) =>
       `${base}/api/traffic/contracts/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`,
@@ -133,8 +163,49 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<OpenedPullRequest>(`${proposalPath(proposalId)}/pull-request`, {
         json: { forge: target.forge, repository: target.repository, base: target.base }
       }),
-    teamFolder: () => ask<TeamFolder>('/api/team-folder')
+    teamFolder: () => ask<TeamFolder>('/api/team-folder'),
+    algorithms: () => ask<Algorithms>('/api/algorithms'),
+    auditRules: () => ask<AuditRules>('/api/audits/rules'),
+    aiEngines: () => ask<AiEngines>('/api/ai-engines'),
+    teamMemory: () => ask<TeamMemory>('/api/team-memory'),
+    discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
+    dictionaryProposals: () => ask<DictionaryProposals>('/api/dictionary-proposals'),
+    discardObservedValue: (field, value) =>
+      ask<DictionaryProposals>('/api/dictionary-proposals/discard', { json: { field, value } }),
+    teamSkills: () => ask<TeamSkills>('/api/skills'),
+    spaceSettings: () => ask<SpaceSettings>('/api/team-folder/settings'),
+    microcksConnection: () => ask<MicrocksConnection>('/api/microcks/connection'),
+    divergenceFollowUps: () => ask<DivergenceFollowUps>('/api/traffic/divergences/follow-ups'),
+    previewSpaceSettings: (change: SettingsChange) => ask<TeamFolderChange>('/api/team-folder/settings/preview', { json: change }),
+    openSpaceSettings: (change: SettingsChange, target: PullRequestTarget) =>
+      ask<OpenedPullRequest>('/api/team-folder/settings/pull-request', {
+        json: { ...change, forge: target.forge, repository: target.repository, base: target.base }
+      }),
+    previewTeamFolderChange: edit => {
+      const change = teamFolderChange(edit);
+      return ask<TeamFolderChange>(`${change.path}/preview`, { json: change.body });
+    },
+    openTeamFolderChange: (edit, target: PullRequestTarget) => {
+      const change = teamFolderChange(edit);
+      return ask<OpenedPullRequest>(`${change.path}/pull-request`, {
+        json: { ...change.body, forge: target.forge, repository: target.repository, base: target.base }
+      });
+    }
   };
+}
+
+// Where each change of the team folder is previewed and opened, and what it sends.
+function teamFolderChange(edit: TeamFolderEdit): { path: string; body: Record<string, string> } {
+  switch (edit.kind) {
+    case 'dictionary':
+      return { path: `/api/team-folder/dictionaries/${encodeURIComponent(edit.name)}`, body: { text: edit.text } };
+    case 'threshold':
+      return { path: '/api/team-folder/confidence-threshold', body: { threshold: edit.threshold } };
+    case 'memory':
+      return { path: '/api/team-folder/memory', body: { field: edit.field, value: edit.value } };
+    case 'observed':
+      return { path: '/api/team-folder/dictionary-value', body: { field: edit.field, value: edit.value } };
+  }
 }
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;

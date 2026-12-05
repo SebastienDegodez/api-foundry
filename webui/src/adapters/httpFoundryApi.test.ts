@@ -266,4 +266,128 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent).toMatchObject({ url: 'http://foundry/api/proposals/p1/pull-request', method: 'POST' });
     expect(sent.json).toEqual({ forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'main' });
   });
+
+  it('reads the zones of the Context screen from their resources, with a GET each', async () => {
+    const urls = await Promise.all([
+      asked(api => api.algorithms()), asked(api => api.auditRules()), asked(api => api.aiEngines()),
+      asked(api => api.teamMemory()), asked(api => api.dictionaryProposals()), asked(api => api.teamSkills())
+    ]);
+    expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/algorithms', 'http://foundry/api/audits/rules',
+      'http://foundry/api/ai-engines', 'http://foundry/api/team-memory', 'http://foundry/api/dictionary-proposals',
+      'http://foundry/api/skills']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {
+    const learned = await asked(api => api.discardLearnedValue('customer.id', 'CUS-20931'));
+    expect(learned).toMatchObject({ url: 'http://foundry/api/team-memory/discard', method: 'POST' });
+    expect(learned.json).toEqual({ field: 'customer.id', value: 'CUS-20931' });
+    const observed = await asked(api => api.discardObservedValue('order.status', 'SHIPPED'));
+    expect(observed).toMatchObject({ url: 'http://foundry/api/dictionary-proposals/discard', method: 'POST' });
+    expect(observed.json).toEqual({ field: 'order.status', value: 'SHIPPED' });
+  });
+
+  it.each([
+    ['a dictionary', { kind: 'dictionary', name: 'order status.csv', text: 'PENDING\nSHIPPED' } as const,
+      '/api/team-folder/dictionaries/order%20status.csv', { text: 'PENDING\nSHIPPED' }],
+    ['the confidence threshold', { kind: 'threshold', threshold: '0.90' } as const,
+      '/api/team-folder/confidence-threshold', { threshold: '0.90' }],
+    ['a learned value', { kind: 'memory', field: 'customer.id', value: 'CUS-20931' } as const,
+      '/api/team-folder/memory', { field: 'customer.id', value: 'CUS-20931' }],
+    ['a value seen in traffic', { kind: 'observed', field: 'order.status', value: 'SHIPPED' } as const,
+      '/api/team-folder/dictionary-value', { field: 'order.status', value: 'SHIPPED' }]
+  ])('previews %s as the pull request it would open, then opens it onto the repository and base branch', async (_name, edit, path, body) => {
+    const previewed = await asked(api => api.previewTeamFolderChange(edit));
+    expect(previewed).toMatchObject({ url: `http://foundry${path}/preview`, method: 'POST' });
+    expect(previewed.json).toEqual(body);
+    const opened = await asked(api => api.openTeamFolderChange(edit, { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' }));
+    expect(opened).toMatchObject({ url: `http://foundry${path}/pull-request`, method: 'POST' });
+    expect(opened.json).toEqual({ ...body, forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
+  });
+});
+
+describe('the resources of the Sources screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; body: unknown; headers: Record<string, string> }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: unknown; headers: Record<string, string> }) => {
+      sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'fr', token: async () => 'abc', fetch: recording }));
+    return sent[0]!;
+  };
+
+  it('reads the listener, the candidates, the patterns and the contract sources with a GET each', async () => {
+    const urls: string[] = [];
+    const methods: (string | undefined)[] = [];
+    const reading = (async (url: string, init?: { method?: string }) => {
+      urls.push(url);
+      methods.push(init?.method);
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: reading });
+    await api.trafficListener();
+    await api.trafficCandidates();
+    await api.pathPatterns();
+    await api.contractSources();
+    expect(urls).toEqual(['http://foundry/api/traffic', 'http://foundry/api/traffic/candidates',
+      'http://foundry/api/traffic/path-patterns', 'http://foundry/api/contracts/sources']);
+    expect(methods).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it('opens the candidates of an API with a POST of its name and version as JSON', async () => {
+    const sent = await asked(api => api.openTrafficCandidates('Acme Payments API', '1.0.0'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/traffic/candidates', method: 'POST' });
+    expect(JSON.parse(sent.body as string)).toEqual({ apiName: 'Acme Payments API', apiVersion: '1.0.0' });
+    expect(sent.headers['Content-Type']).toBe('application/json');
+  });
+
+  it('posts a HAR file as it is, as a stream of bytes with the session (E2.17)', async () => {
+    const file = new Blob(['{"log":{"entries":[]}}']);
+    const sent = await asked(api => api.importHar(file));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/traffic/har', method: 'POST', body: file });
+    expect(sent.headers).toEqual({
+      Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/octet-stream'
+    });
+  });
+
+  it('confirms and corrects the pattern as listed with a POST of JSON', async () => {
+    const confirmed = await asked(api => api.confirmPathPattern('/carts/{cartId}'));
+    expect(confirmed).toMatchObject({ url: 'http://foundry/api/traffic/path-patterns/confirmation', method: 'POST' });
+    expect(JSON.parse(confirmed.body as string)).toEqual({ pattern: '/carts/{cartId}' });
+    const corrected = await asked(api => api.correctPathPattern('/orders/{orderId}', '/orders/history'));
+    expect(corrected).toMatchObject({ url: 'http://foundry/api/traffic/path-patterns/correction', method: 'POST' });
+    expect(JSON.parse(corrected.body as string)).toEqual({ pattern: '/orders/{orderId}', corrected: '/orders/history' });
+  });
+});
+
+describe('the resources of the Settings screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; json: unknown }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, json: init?.body ? JSON.parse(init.body) : undefined });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording }));
+    return sent[0]!;
+  };
+
+  it('reads the settings of the space, the follow-up of divergences and the Microcks connection with a GET each', async () => {
+    const urls = await Promise.all([
+      asked(api => api.spaceSettings()), asked(api => api.divergenceFollowUps()), asked(api => api.microcksConnection())
+    ]);
+    expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/team-folder/settings',
+      'http://foundry/api/traffic/divergences/follow-ups', 'http://foundry/api/microcks/connection']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('previews the changed settings with a POST of only what changed, then opens the pull request onto the repository and base branch', async () => {
+    const previewed = await asked(api => api.previewSpaceSettings({ retentionDays: '14' }));
+    expect(previewed).toMatchObject({ url: 'http://foundry/api/team-folder/settings/preview', method: 'POST' });
+    expect(previewed.json).toEqual({ retentionDays: '14' });
+    const opened = await asked(api =>
+      api.openSpaceSettings({ language: 'fr', retentionDays: '14' }, { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' }));
+    expect(opened).toMatchObject({ url: 'http://foundry/api/team-folder/settings/pull-request', method: 'POST' });
+    expect(opened.json).toEqual({ language: 'fr', retentionDays: '14', forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
+  });
 });

@@ -4,11 +4,14 @@ import { saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import type { OpenProposals, TeamSettings } from '../ports/FoundryApi';
+import { ContextScreen } from '../screens/context/ContextScreen';
 import { GenerateScreen } from '../screens/generate/GenerateScreen';
 import { NavigationScreen } from '../screens/navigation/NavigationScreen';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
 import { PreviewScreen } from '../screens/preview/PreviewScreen';
 import { ReviewScreen } from '../screens/review/ReviewScreen';
+import { SettingsScreen } from '../screens/settings/SettingsScreen';
+import { SourcesScreen } from '../screens/sources/SourcesScreen';
 import type { Regeneration } from '../usecases/aiRegeneration';
 import { refusalOf, refusalText, type Refusal } from '../usecases/labels';
 import { HOME, openingScreen } from '../usecases/navigation';
@@ -23,7 +26,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview, Generate, the Review or its Preview) and the proposal under review, which Generate creates.
+// screen shown (the Overview, Generate, the Review or its Preview, the Sources, the Context, the Settings) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -174,6 +177,25 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onChanged={summarize}
             onRefusal={setRefusal}
           />
+        ) : null}
+        {screen === 'sources' ? (
+          <SourcesScreen
+            api={api}
+            labels={speech.labels}
+            onOpened={opened => {
+              // The candidates opened as a proposal: it has no generation to send again.
+              setRegeneration(null);
+              setUnreadable(null);
+              setFocusItem(null);
+              setProposalId(opened.proposalId);
+              setScreen('review');
+            }}
+            onRefusal={setRefusal}
+          />
+        ) : null}
+        {screen === 'context' ? <ContextScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
+        {screen === 'settings' ? (
+          <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}
         {screen === HOME ? (
           <OverviewScreen
