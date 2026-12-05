@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.design.port.AiCallEntry;
+import io.github.qa.foundry.application.design.port.AiCallReason;
 import io.github.qa.foundry.application.design.port.AiCalled;
 import io.github.qa.foundry.domain.design.AiScore;
 import io.github.qa.foundry.domain.shared.AiProvider;
@@ -70,6 +71,20 @@ class FileAiUsageJournalTest {
       journal().record(PAYMENTS, CALL);
 
       assertEquals(2, calls(journal(), PAYMENTS).size());
+   }
+
+   @Test
+   void keepsWhyACallWasMadeAndReadsALineWithoutReasonAsACallAboutUnwrittenGaps() throws IOException {
+      AiCalled regeneration = new AiCalled(CALL.provider(), CALL.model(), CALL.skill(), CALL.input(), CALL.score(),
+            AiCallReason.REQUESTED_REGENERATION);
+      journal().record(PAYMENTS, regeneration);
+      Files.writeString(directory.resolve("payments-team").resolve(FileAiUsageJournal.FILE),
+            "{\"at\":\"2026-12-04T09:00:00Z\",\"provider\":\"openai\",\"model\":\"gpt-4o-mini\",\"skill\":\"gap-filling\","
+                  + "\"input\":\"x\",\"accepted\":1,\"asked\":1}\n",
+            StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+
+      assertEquals(List.of(AiCallReason.REQUESTED_REGENERATION, AiCallReason.UNWRITTEN_GAPS),
+            calls(journal(), PAYMENTS).stream().map(entry -> entry.call().reason()).toList());
    }
 
    @Test

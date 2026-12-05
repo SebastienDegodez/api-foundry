@@ -29,6 +29,7 @@ import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHand
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.port.AiOutputs;
 import io.github.qa.foundry.application.design.query.ListAiEnginesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
@@ -524,9 +525,9 @@ public class FoundryApp {
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
          AlgorithmCatalog catalog, DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine,
-         AiUsageJournal aiUsageJournal, RetrieveTeamSkillsHandler retrieveSkills) {
+         AiUsageJournal aiUsageJournal, RetrieveTeamSkillsHandler retrieveSkills, AiOutputs aiOutputs) {
       return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
-            draws, retrieveAiChoice, engine, aiUsageJournal, retrieveSkills);
+            draws, retrieveAiChoice, engine, aiUsageJournal, retrieveSkills, aiOutputs);
    }
 
    /**

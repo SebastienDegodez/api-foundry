@@ -36,7 +36,7 @@ public final class ProposeRepositoryContractExamplesHandler {
       RepositoryName repository = command.location().branch().repository();
       owners.handle(new IdentifyRepositoryOwner(Optional.of(repository))).requireChangeBy(command.teamSpaceId(),
             repository);
-      proposeExamples
-            .handle(new GenerateExamples(command.proposalId(), command.teamSpaceId(), contract, command.techniques()));
+      proposeExamples.handle(new GenerateExamples(command.proposalId(), command.teamSpaceId(), contract,
+            command.techniques(), command.aiRegeneration()));
    }
 }

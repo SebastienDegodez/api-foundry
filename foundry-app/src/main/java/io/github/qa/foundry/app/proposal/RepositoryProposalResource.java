@@ -50,11 +50,12 @@ public class RepositoryProposalResource {
    @Consumes({MediaType.MULTIPART_FORM_DATA, MediaType.APPLICATION_FORM_URLENCODED})
    public RestResponse<ProposalView> generate(@RestForm("forge") @DefaultValue("github") String forge,
          @RestForm("repository") String repository, @RestForm("branch") String branch, @RestForm("path") String path,
-         @RestForm("technique") List<String> techniques) {
+         @RestForm("technique") List<String> techniques, @RestForm("regenerateAi") boolean regenerateAi) {
       String proposalId = UUID.randomUUID().toString();
       proposeExamples.handle(new ProposeRepositoryContractExamples(proposalId, caller.teamSpaceId(),
             ContractLocation.of(Forge.named(forge), repository, branch, path),
-            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList()));
+            Optional.ofNullable(techniques).orElse(List.of()).stream().map(Technique::withText).toList(),
+            AiRegenerationForm.of(regenerateAi)));
       return RestResponse.ResponseBuilder.<ProposalView>created(URI.create("/api/proposals/" + proposalId))
             .entity(ProposalView.of(
                   retrieveProposal.handle(new RetrieveProposal(new ProposalId(proposalId), caller.teamSpaceId())),
