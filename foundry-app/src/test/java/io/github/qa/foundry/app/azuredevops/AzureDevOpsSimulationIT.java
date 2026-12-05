@@ -44,6 +44,10 @@ class AzureDevOpsSimulationIT {
          // the read of a contract on main, then without its content asked
          "read | GET | /contoso/Payments/_apis/git/repositories/order-api/items?path=%2Fopenapi.yaml&versionDescriptor.versionType=branch&versionDescriptor.version=main&includeContent=true | | 200",
          "read broken | GET | /contoso/Payments/_apis/git/repositories/order-api/items?path=%2Fopenapi.yaml&versionDescriptor.versionType=branch&versionDescriptor.version=main | | 400",
+         // the files of main listed, then a listing that also asks a path
+         "list | GET | /contoso/Payments/_apis/git/repositories/order-api/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version=main | | 200",
+         "list broken | GET | /contoso/Payments/_apis/git/repositories/order-api/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version=main&path=%2F | | 400",
+         "list with content | GET | /contoso/Payments/_apis/git/repositories/order-api/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version=main&includeContent=true | | 400",
          // the repository, then one of another project
          "repository | GET | /contoso/Payments/_apis/git/repositories/order-api | | 200",
          "repository broken | GET | /contoso/Claims/_apis/git/repositories/order-api | | 404",
@@ -79,6 +83,7 @@ class AzureDevOpsSimulationIT {
 
    @ParameterizedTest(name = "{0}")
    @CsvSource(delimiter = '|', value = {"repository | GET | /contoso/Payments/_apis/git/repositories/order-api | | 400",
+         "list | GET | /contoso/Payments/_apis/git/repositories/order-api/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version=main | | 400",
          "rights | POST | /contoso/_apis/security/permissionevaluationbatch | RIGHTS 16 | 400",
          "branch created | POST | " + GIT + "/refs | REF 7f3a9c2e " + ZERO + " " + BASE + " | 400",
          "pull request | POST | " + GIT + "/pullrequests | PULL refs/heads/main | 400"})
@@ -94,6 +99,8 @@ class AzureDevOpsSimulationIT {
                + " /examples/order-api-1.3.examples.yaml | READ | 401",
          "read token creates the branch | POST | " + GIT + "/refs | REF 7f3a9c2e " + ZERO + " " + BASE
                + " | READ | 401",
+         "read token lists | GET | /contoso/Payments/_apis/git/repositories/order-api/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version=main | | READ | 200",
+         "unknown token lists | GET | /contoso/Payments/_apis/git/repositories/order-api/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version=main | | Basic Om5vdC1rbm93bg== | 401",
          "read token evaluates | POST | /contoso/_apis/security/permissionevaluationbatch | RIGHTS 16 | READ | 401",
          "code token evaluates | POST | /contoso/_apis/security/permissionevaluationbatch | RIGHTS 16 | CODE | 401",
          "code token pushes | POST | " + GIT + "/pushes | PUSH " + BASE

@@ -117,12 +117,11 @@
         <input type="radio" name="delivery" value="zip" bind:group={delivery} />
         <span>{label('ui.setup.delivery.zip')}<small>{label('ui.setup.delivery.zip.hint')}</small></span>
       </label>
-      {#if delivery === 'pull-requests' && forge !== 'github'}
-        <!-- Azure DevOps: Foundry opens pull requests with the token an administrator configured. -->
-      {:else if delivery === 'pull-requests' && setup?.gitHubAppInstallation}
+      <!-- On Azure DevOps, Foundry opens pull requests with the token an administrator configured. -->
+      {#if delivery === 'pull-requests' && forge === 'github' && setup?.gitHubAppInstallation}
         <a class="primary button" href={setup.gitHubAppInstallation} target="_blank" rel="noopener">
           {label('ui.setup.delivery.install')}</a>
-      {:else if delivery === 'pull-requests'}
+      {:else if delivery === 'pull-requests' && forge === 'github'}
         <p id="ask-administrator" class="hint">{label('ui.setup.delivery.askAdministrator')}</p>
       {/if}
     </section>

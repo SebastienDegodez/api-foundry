@@ -26,9 +26,9 @@ import java.util.stream.StreamSupport;
  * It also lists the files of a branch (E5.6), as GitHub's tree does: the Git
  * Items list
  * ({@code GET .../items?scopePath=/&recursionLevel=Full&versionDescriptor.version={branch}}),
- * folders left out, the leading {@code /} of each path removed, at most
- * {@link #MAXIMUM_ENTRIES} entries read; more entries mark the listing
- * truncated.
+ * only its files (blobs: no folder, no submodule), the leading {@code /} of
+ * each path removed, at most {@link #MAXIMUM_ENTRIES} entries read (folders
+ * included); more entries mark the listing truncated.
  */
 final class AzureDevOpsContracts implements RepositoryContracts, RepositoryContractFiles {
    static final int MAXIMUM_ENTRIES = 10_000;
@@ -79,7 +79,8 @@ final class AzureDevOpsContracts implements RepositoryContracts, RepositoryContr
       JsonNode entries = listing.succeededBody().path("value");
       return Optional.of(new RepositoryFiles(
             StreamSupport.stream(entries.spliterator(), false).limit(MAXIMUM_ENTRIES)
-                  .filter(entry -> !entry.path("isFolder").asBoolean(false)).map(entry -> entry.path("path").asText())
+                  .filter(entry -> "blob".equals(entry.path("gitObjectType").asText()))
+                  .map(entry -> entry.path("path").asText())
                   .map(path -> path.startsWith("/") ? path.substring(1) : path).toList(),
             entries.size() > MAXIMUM_ENTRIES));
    }
