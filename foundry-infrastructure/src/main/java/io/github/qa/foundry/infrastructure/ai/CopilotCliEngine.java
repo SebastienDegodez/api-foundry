@@ -22,13 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -45,14 +40,17 @@ import java.util.stream.Stream;
  * disabled, so that a prompt cannot make it act with the instance's token. It
  * runs in an empty working folder, deleted afterwards, its standard input
  * closed, its errors discarded, and with an environment holding only
- * {@link #PASSED_ENVIRONMENT}: none of the instance's other secrets. At most
- * {@code concurrentRuns} run at once; a question beyond them is answered
- * nothing. Its output is read up to {@value #LONGEST_OUTPUT} bytes and its run
- * bounded by the timeout: beyond either, the process and the processes it
- * started are killed and nothing is answered, as for an exit code other than 0,
- * a process that cannot start or an output without one JSON object. A number of
- * the answer whose scale or precision goes beyond {@value #LONGEST_NUMBER} is
- * no answer. The prompt holds the gaps only (operation, path, field name and
+ * {@link #PASSED_ENVIRONMENT}: none of the instance's other secrets, and never
+ * {@code GITHUB_TOKEN}, often a pipeline's repository token with other rights
+ * than Copilot's. At most {@code concurrentRuns} run at once; a question beyond
+ * them is answered nothing. Its output goes to a file beside its working
+ * folder, never to a pipe, so that a process it leaves behind holds neither a
+ * run nor a reader: the file is read up to {@value #LONGEST_OUTPUT} bytes and
+ * the run bounded by the timeout: beyond either, the process and the processes
+ * it started are killed and nothing is answered, as for an exit code other than
+ * 0, a process that cannot start or an output without one JSON object. A number
+ * of the answer whose scale or precision goes beyond {@value #LONGEST_NUMBER}
+ * is no answer. The prompt holds the gaps only (operation, path, field name and
  * schema), never a value, and the skills of the company and of the team as
  * instructions (E4.1): they never add an argument, a tool or a setting, the
  * argument list above being fixed; neither the prompt nor the output is logged.
@@ -69,6 +67,8 @@ public final class CopilotCliEngine implements AiEngine {
    /** Where its token comes from, as the administrator reads it. */
    static final String TOKEN = "COPILOT_GITHUB_TOKEN";
    private static final Duration WATCH = Duration.ofMillis(20);
+   private static final String WORK = "work";
+   private static final String OUTPUT = "output";
    private static final Pattern MODEL = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}");
    private static final Logger LOG = Logger.getLogger(CopilotCliEngine.class.getName());
 
@@ -76,7 +76,6 @@ public final class CopilotCliEngine implements AiEngine {
    private final Settings settings;
    private final Map<String, String> environment;
    private final Semaphore runs;
-   private final ExecutorService readers;
 
    /**
     * The engine of this executable and model, with at most
@@ -107,13 +106,7 @@ public final class CopilotCliEngine implements AiEngine {
       this.command = Optional.ofNullable(command).filter(path -> model != null && MODEL.matcher(model).matches())
             .flatMap(path -> executable(path, this.environment));
       this.settings = new Settings(Optional.ofNullable(model).orElse(""), timeout, spaces);
-      int bounded = Math.max(1, concurrentRuns);
-      this.runs = new Semaphore(bounded);
-      this.readers = Executors.newFixedThreadPool(bounded, task -> {
-         Thread reader = new Thread(task, "copilot-cli-output");
-         reader.setDaemon(true);
-         return reader;
-      });
+      this.runs = new Semaphore(Math.max(1, concurrentRuns));
    }
 
    @Override
@@ -134,14 +127,15 @@ public final class CopilotCliEngine implements AiEngine {
                "Copilot CLI already runs as many times as allowed: the gaps of this generation stay without AI value");
          return Optional.empty();
       }
-      return run(executable, question);
+      try {
+         return run(executable, question);
+      } finally {
+         runs.release();
+      }
    }
 
    private Optional<AiAnswer> run(Path executable, AiQuestion question) {
       Optional<Path> folder = emptyFolder();
-      if (folder.isEmpty()) {
-         runs.release();
-      }
       try {
          return folder.flatMap(empty -> output(executable, empty, AiPrompt.of(question)))
                .flatMap(AiAnswerText::jsonObject)
@@ -158,31 +152,28 @@ public final class CopilotCliEngine implements AiEngine {
    }
 
    private Optional<String> output(Path executable, Path folder, String prompt) {
-      Optional<Process> started = start(List.of(executable.toString(), "--prompt=" + prompt, "-s",
-            "--model=" + settings.model(), "--deny-tool=shell", "--deny-tool=write", "--disable-builtin-mcps"), folder);
-      if (started.isEmpty()) {
-         runs.release();
-      }
-      return started.flatMap(this::answer);
+      Path output = folder.resolve(OUTPUT);
+      return start(List.of(executable.toString(), "--prompt=" + prompt, "-s", "--model=" + settings.model(),
+            "--deny-tool=shell", "--deny-tool=write", "--disable-builtin-mcps"), folder.resolve(WORK), output)
+            .flatMap(process -> answer(process, output));
    }
 
    /**
-    * Its output, read by a reader of its own: the run's permit is given back once
-    * that reader ends, so that no more readers than runs are ever alive. The
-    * processes it starts are noted while it runs and killed once it ends, so that
-    * none keeps its output open after it.
+    * Its output, read from its file once it ended. The processes it starts are
+    * noted while it runs and killed once it ends; one that escapes them (started
+    * between two looks, or no longer its descendant) only writes to a file deleted
+    * with its folder.
     */
-   private Optional<String> answer(Process process) {
+   private Optional<String> answer(Process process, Path output) {
       Set<ProcessHandle> started = new HashSet<>();
       long deadline = System.nanoTime() + settings.timeout().toNanos();
-      CompletableFuture<Optional<byte[]>> read = CompletableFuture.supplyAsync(() -> bounded(process), readers);
-      read.whenComplete((bytes, failure) -> runs.release());
       try {
-         if (!ended(process, started, deadline)) {
-            return failed(process, started, "did not answer in time");
+         Ending ending = ended(process, output, started, deadline);
+         if (ending != Ending.ENDED) {
+            return failed(process, started, ending.reason);
          }
          end(started);
-         Optional<byte[]> bytes = read.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+         Optional<byte[]> bytes = bounded(output);
          if (process.exitValue() != 0 || bytes.isEmpty()) {
             return failed(process, started, "ended with exit code " + process.exitValue() + " or too long an answer");
          }
@@ -190,65 +181,72 @@ public final class CopilotCliEngine implements AiEngine {
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
          return failed(process, started, "was interrupted");
-      } catch (ExecutionException | TimeoutException unread) {
-         return failed(process, started, "gave an output that could not be read in time");
-      }
-   }
-
-   /** Whether it ended before the deadline, noting the processes it started. */
-   private static boolean ended(Process process, Set<ProcessHandle> started, long deadline)
-         throws InterruptedException {
-      while (System.nanoTime() < deadline) {
-         process.descendants().forEach(started::add);
-         if (process.waitFor(WATCH.toMillis(), TimeUnit.MILLISECONDS)) {
-            return true;
-         }
-      }
-      return false;
-   }
-
-   /** The started process; none when it cannot start, which answers nothing. */
-   private Optional<Process> start(List<String> arguments, Path folder) {
-      try {
-         ProcessBuilder builder = new ProcessBuilder(arguments).directory(folder.toFile())
-               .redirectError(ProcessBuilder.Redirect.DISCARD);
-         builder.environment().clear();
-         builder.environment().putAll(environment);
-         Process process = builder.start();
-         process.getOutputStream().close();
-         return Optional.of(process);
-      } catch (IOException notStarted) {
-         LOG.warning("Copilot CLI could not start: the gaps of this generation stay without AI value");
-         return Optional.empty();
       }
    }
 
    /**
-    * Its standard output, none beyond {@value #LONGEST_OUTPUT} bytes: the process
-    * is then killed at once.
+    * How it ended: before the deadline, or killed for its time or for too long an
+    * output, noting the processes it started.
     */
-   private static Optional<byte[]> bounded(Process process) {
-      try (InputStream output = process.getInputStream()) {
-         byte[] read = output.readNBytes(LONGEST_OUTPUT + 1);
-         if (read.length > LONGEST_OUTPUT) {
-            process.destroyForcibly();
-            return Optional.empty();
+   private static Ending ended(Process process, Path output, Set<ProcessHandle> started, long deadline)
+         throws InterruptedException {
+      while (System.nanoTime() < deadline) {
+         process.descendants().forEach(started::add);
+         if (size(output) > LONGEST_OUTPUT) {
+            return Ending.TOO_LONG;
          }
-         return Optional.of(read);
+         if (process.waitFor(WATCH.toMillis(), TimeUnit.MILLISECONDS)) {
+            return Ending.ENDED;
+         }
+      }
+      return Ending.TIMED_OUT;
+   }
+
+   private static long size(Path output) {
+      try {
+         return Files.size(output);
+      } catch (IOException unread) {
+         return 0;
+      }
+   }
+
+   /**
+    * The started process, its output going to its file; none when it cannot start
+    * or its standard input cannot be closed, which answers nothing.
+    */
+   private Optional<Process> start(List<String> arguments, Path folder, Path output) {
+      Process process;
+      try {
+         ProcessBuilder builder = new ProcessBuilder(arguments).directory(Files.createDirectory(folder).toFile())
+               .redirectOutput(output.toFile()).redirectError(ProcessBuilder.Redirect.DISCARD);
+         builder.environment().clear();
+         builder.environment().putAll(environment);
+         process = builder.start();
+      } catch (IOException notStarted) {
+         LOG.warning("Copilot CLI could not start: the gaps of this generation stay without AI value");
+         return Optional.empty();
+      }
+      try {
+         process.getOutputStream().close();
+         return Optional.of(process);
+      } catch (IOException unclosed) {
+         return failed(process, new HashSet<>(), "kept its standard input open");
+      }
+   }
+
+   /** Its output, none beyond {@value #LONGEST_OUTPUT} bytes. */
+   private static Optional<byte[]> bounded(Path output) {
+      try (InputStream read = Files.newInputStream(output)) {
+         return Optional.of(read.readNBytes(LONGEST_OUTPUT + 1)).filter(bytes -> bytes.length <= LONGEST_OUTPUT);
       } catch (IOException unreadable) {
          return Optional.empty();
       }
    }
 
-   private static Optional<String> failed(Process process, Set<ProcessHandle> started, String reason) {
+   private static <T> Optional<T> failed(Process process, Set<ProcessHandle> started, String reason) {
       process.descendants().forEach(started::add);
       process.destroyForcibly();
       end(started);
-      try {
-         process.getInputStream().close();
-      } catch (IOException unclosed) {
-         LOG.fine("The output of Copilot CLI could not be closed");
-      }
       LOG.warning(() -> "Copilot CLI " + reason + ": the gaps of this generation stay without AI value");
       return Optional.empty();
    }
@@ -300,6 +298,17 @@ public final class CopilotCliEngine implements AiEngine {
          paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
       } catch (IOException undeleted) {
          LOG.warning(() -> "The working folder of Copilot CLI could not be deleted");
+      }
+   }
+
+   /** How a run ended, and why a run that did not end in time failed. */
+   private enum Ending {
+      ENDED("ended"), TIMED_OUT("did not answer in time"), TOO_LONG("gave too long an answer");
+
+      private final String reason;
+
+      Ending(String reason) {
+         this.reason = reason;
       }
    }
 
