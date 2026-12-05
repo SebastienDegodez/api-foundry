@@ -1,12 +1,15 @@
 package io.github.qa.foundry.infrastructure.filesystem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamLinkFiles.DeclaredLink;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -86,6 +89,22 @@ class FileSystemTeamLinksTest {
             folder.readDictionaries(TEAM).stream().map(dictionary -> dictionary.name().value()).toList());
       assertEquals(List.of(new DictionaryName("cities.csv")), folder.dictionaries(TEAM));
       assertEquals(Optional.empty(), folder.dictionaryText(TEAM, new DictionaryName("links.yaml")));
+   }
+
+   @Test
+   void aNamedPipeOrAFolderReadsAsNoLinkAtOnce() throws Exception {
+      Path dictionaries = Files.createDirectories(directory.resolve("payments-team/.foundry/dictionaries"));
+      Files.createDirectories(dictionaries.resolve("links.yaml"));
+      assertEquals(List.of(), new FileSystemTeamLinks(directory).links(TEAM));
+      Files.delete(dictionaries.resolve("links.yaml"));
+      Path mkfifo = Path.of("/usr/bin/mkfifo");
+      assumeTrue(Files.isExecutable(mkfifo), "mkfifo is available");
+      org.junit.jupiter.api.Assumptions
+            .assumeTrue(new ProcessBuilder(mkfifo.toString(), dictionaries.resolve("links.yaml").toString()).start()
+                  .waitFor() == 0);
+
+      assertEquals(List.of(),
+            assertTimeoutPreemptively(Duration.ofMillis(500), () -> new FileSystemTeamLinks(directory).links(TEAM)));
    }
 
    private void write(String content) throws IOException {
