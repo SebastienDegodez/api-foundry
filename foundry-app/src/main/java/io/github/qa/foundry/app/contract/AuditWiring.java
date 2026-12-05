@@ -27,7 +27,7 @@ import io.github.qa.foundry.infrastructure.forge.ForgeRoutes;
 import io.github.qa.foundry.infrastructure.azuredevops.AzureDevOpsAccess;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractOutlines;
-import io.github.qa.foundry.infrastructure.persistence.contract.InMemoryContractAudits;
+import io.github.qa.foundry.infrastructure.persistence.contract.FileContractAudits;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.nio.file.Path;
@@ -61,10 +61,15 @@ public class AuditWiring {
       return new YamlContractOutlines();
    }
 
+   /**
+    * The last audits of every team space, beside its decision journal in the
+    * directory set by {@code foundry.decisions.directory}, which replicas share
+    * (E1.9, PRD §11 Scalability).
+    */
    @Produces
    @Singleton
-   ContractAudits contractAudits() {
-      return new InMemoryContractAudits();
+   ContractAudits contractAudits(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileContractAudits(directory);
    }
 
    @Produces

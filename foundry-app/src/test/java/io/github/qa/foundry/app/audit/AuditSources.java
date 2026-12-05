@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.audit;
 
+import io.github.qa.foundry.app.shared.DecisionDirectories;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.app.shared.MicrocksImporters;
 import io.github.qa.foundry.app.shared.SharedContainers;
@@ -31,7 +32,8 @@ public final class AuditSources implements QuarkusTestResourceLifecycleManager {
    @Override
    public Map<String, String> start() {
       return Map.of("foundry.microcks.url", microcks().getHttpEndpoint(), "foundry.github.team-bindings",
-            "audit-team=payments/*,shop-team=shop/*");
+            "audit-team=payments/*,shop-team=shop/*", "foundry.decisions.directory",
+            DecisionDirectories.fresh("audit"));
    }
 
    @Override
