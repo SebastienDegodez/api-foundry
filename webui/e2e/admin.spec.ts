@@ -105,10 +105,11 @@ test.describe('standalone Administration', () => {
 
   test('shows where the key comes from and nothing that looks like a key or a token', async ({ page }) => {
     await page.goto('/#admin');
+    // The providers and the usage are read independently: wait for both before reading the page.
     await expect(page.locator('#ai-calls')).toBeVisible();
+    await expect(page.locator('#ai-providers')).toContainText('/var/run/secrets/openai/key');
     const text = await page.locator('#administration').innerText();
     expect(text).not.toMatch(/sk-|bearer|password/i);
-    expect(text).toContain('/var/run/secrets/openai/key');
   });
 
   test('captures the screen in both themes', async ({ browser }) => {
