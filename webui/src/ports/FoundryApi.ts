@@ -216,6 +216,40 @@ export type TrafficContractPreview = {
   checks: { deliverable: boolean; checks: CheckVerdict[] };
 };
 
+// GET /api/proposals/{id}/preview (E1.10): what approving the proposal would let out of Foundry, and why.
+export type DiffLine = { kind: 'added' | 'removed' | 'unchanged'; text: string };
+export type PreviewFile = { path: string; addedLines: number; removedLines: number; diff: DiffLine[] };
+export type PreviewChange = { operation: string; itemName: string; reason: string; algorithm: string | null; severity: string };
+// A finding of a check, written in the request's language, and whether it fails its check rather than only flagging it.
+export type DeliveryFinding = { reason: string; path?: string | null; detail?: string | null; message: string; fails: boolean };
+export type DeliveryCheck = { check: string; name: string; outcome: string; findings: DeliveryFinding[] };
+export type DeliveryPreview = {
+  proposalId: string;
+  api: string;
+  files: PreviewFile[];
+  changes: PreviewChange[];
+  checks: { deliverable: boolean; checks: DeliveryCheck[] };
+  approved: boolean;
+};
+
+// GET and PUT /api/proposals/{id}/pull-request-description (E1.10): the title and Markdown body of the pull request.
+export type PullRequestText = { title: string; body: string };
+export type PullRequestDescription = PullRequestText & { language: string; edited: boolean };
+
+// GET /api/team-folder (E5.3, §11): the repositories the team space allows, where a pull request may be opened.
+export type Repository = { forge: string; name: string };
+export type TeamFolder = {
+  dictionaries: { name: string; field: string; values: number; text: string }[];
+  confidenceThreshold: string;
+  confidenceThresholdValid: boolean;
+  repositories: Repository[];
+};
+
+// POST /api/proposals/{id}/pull-request (E1.5): the repository and base branch the pull request is opened onto, and
+// the pull request opened.
+export type PullRequestTarget = { forge: string; repository: string; base: string };
+export type OpenedPullRequest = { address: string; branch: string };
+
 export interface FoundryApi {
   url(path: string): string;
   messages(): Promise<Messages>;
@@ -248,6 +282,13 @@ export interface FoundryApi {
   previewTrafficContract(flow: string): Promise<TrafficContractPreview>;
   // Where the consolidated file is downloaded, as previewed (its digest).
   trafficContractFile(flow: string, digest: string): string;
+  deliveryPreview(proposalId: string): Promise<DeliveryPreview>;
+  pullRequestDescription(proposalId: string): Promise<PullRequestDescription>;
+  // Rewrites the title and body of the pull request; answers the description as it now reads.
+  editPullRequestDescription(proposalId: string, text: PullRequestText): Promise<PullRequestDescription>;
+  // Approves the proposal when nobody did, then opens the pull request with the reviewed text.
+  openPullRequest(proposalId: string, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  teamFolder(): Promise<TeamFolder>;
 }
 
 // A refusal of Foundry: the message it wrote, its reason and the parameters of the reason, to write the message again

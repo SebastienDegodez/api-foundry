@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citation, labelOf, refusalText, techniqueLabel } from './labels';
+import { citation, labelOf, refusalText, techniqueLabel, textOf } from './labels';
 
 describe('labelOf', () => {
   it('writes the parameters in place of {0}, {1}', () => {
@@ -44,5 +44,18 @@ describe('citation', () => {
     const labels = { 'ui.technique.boundary-values': 'Boundary values' };
     expect(citation(labels, { technique: 'boundary-values', algorithm: 'boundary.values v1' })).toBe('Boundary values, boundary.values v1');
     expect(citation(labels, { technique: 'boundary-values', algorithm: null })).toBe('Boundary values');
+  });
+});
+
+describe('textOf', () => {
+  const labels = { 'ui.preview.check.operation-keys': 'Clés {0}' };
+  const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
+
+  it('writes again in the language of the person what Foundry wrote, when the page has the label', () => {
+    expect(textOf(label, labels, 'ui.preview.check.operation-keys', 'Operation keys', 'x')).toBe('Clés x');
+  });
+
+  it('keeps the text Foundry sent for a key the page does not know', () => {
+    expect(textOf(label, labels, 'ui.preview.check.other', 'Another check')).toBe('Another check');
   });
 });

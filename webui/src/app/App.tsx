@@ -7,11 +7,13 @@ import type { OpenProposals, TeamSettings } from '../ports/FoundryApi';
 import { GenerateScreen } from '../screens/generate/GenerateScreen';
 import { NavigationScreen } from '../screens/navigation/NavigationScreen';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
+import { PreviewScreen } from '../screens/preview/PreviewScreen';
 import { ReviewScreen } from '../screens/review/ReviewScreen';
 import type { Regeneration } from '../usecases/aiRegeneration';
 import { refusalOf, refusalText, type Refusal } from '../usecases/labels';
 import { HOME, openingScreen } from '../usecases/navigation';
 import { useMessages } from './useMessages';
+import { useRepositories } from './useRepositories';
 
 export type AppProps = {
   base: string;
@@ -21,7 +23,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview, Generate or the Review) and the proposal under review, which Generate creates.
+// screen shown (the Overview, Generate, the Review or its Preview) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -51,6 +53,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   // What waits for a decision in the team space, the figure beside the Review; the proposal's own until it is known.
   const [open, setOpen] = useState<OpenProposals | null>(null);
   const [pending, setPending] = useState<number | null>(null);
+  // Where a pull request may be opened, from the Review and from its Preview.
+  const team = useRepositories(api, Boolean(proposalId));
   // Only the latest question about what waits in the team space counts: a slow older answer is dropped.
   const asking = useRef(0);
   const refreshOpen = useCallback(() => {
@@ -152,6 +156,21 @@ export const App = ({ base, host, language, session }: AppProps) => {
               setProposalId(undefined);
               setScreen(HOME);
             }}
+            onChanged={summarize}
+            onRefusal={setRefusal}
+            repositories={team.repositories}
+            repositoriesRefused={team.refused}
+            onPreview={() => setScreen('preview')}
+          />
+        ) : null}
+        {screen === 'preview' && proposalId ? (
+          <PreviewScreen
+            api={api}
+            labels={speech.labels}
+            proposalId={proposalId}
+            repositories={team.repositories}
+            repositoriesRefused={team.refused}
+            onBack={() => setScreen('review')}
             onChanged={summarize}
             onRefusal={setRefusal}
           />

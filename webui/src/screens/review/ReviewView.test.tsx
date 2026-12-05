@@ -36,7 +36,8 @@ const viewModel = (overrides: Partial<ReviewViewModel> = {}): ReviewViewModel =>
     allValues: { summary: '1 value', values: [{ path: 'request.body.amount', text: 'request.body.amount = 1250 (from the contract)' }] }
   },
   sources: ['contract', 'ai'],
-  delivery: { accepted: '0 accepted', rejected: '0 rejected', pending: '1 pending', withdrawn: null, approved: false, download: '/archive', approve: noop },
+  delivery: { accepted: '0 accepted', rejected: '0 rejected', pending: '1 pending', withdrawn: null, approved: false, download: '/archive', approve: noop, openPreview: noop,
+    pullRequest: { text: 'Open PR on GitHub', disabled: false, describedBy: undefined, open: noop }, unavailable: null },
   ...overrides
 });
 
@@ -165,5 +166,35 @@ describe('ReviewView', () => {
     expect(container.querySelector('#notices li')?.textContent).toBe('A notice');
     expect(container.querySelector('#uncovered li')?.textContent).toBe('GET /refunds: no example');
     expect(container.querySelector('.threshold-invalid')?.textContent).toBe('⚠ threshold 2');
+  });
+
+  it('opens the Preview from « Open preview » and « Open PR », the second one primary and disabled when it cannot open', () => {
+    const openPreview = vi.fn();
+    const open = vi.fn();
+    const { container } = render(<ReviewView viewModel={viewModel({
+      delivery: { ...viewModel().delivery, openPreview, pullRequest: { text: 'Open PR on GitHub', disabled: false, describedBy: undefined, open } }
+    })} />);
+    fireEvent.click(container.querySelector('#preview-open') as HTMLElement);
+    expect(openPreview).toHaveBeenCalledTimes(1);
+    const button = container.querySelector('#pull-request-open') as HTMLButtonElement;
+    expect(button.className).toBe('primary');
+    expect(button.textContent).toBe('Open PR on GitHub');
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why the pull request cannot be opened, tied to its button, as an alert when a refusal says it', () => {
+    const closed = { text: 'Open PR on GitHub', disabled: true, describedBy: 'pull-request-unavailable', open: noop };
+    const { container, rerender } = render(<ReviewView viewModel={viewModel({
+      delivery: { ...viewModel().delivery, pullRequest: closed, unavailable: { className: 'unavailable', alert: false, text: 'Accept an example first' } }
+    })} />);
+    expect((container.querySelector('#pull-request-open') as HTMLButtonElement).disabled).toBe(true);
+    expect(container.querySelector('#pull-request-open')?.getAttribute('aria-describedby')).toBe('pull-request-unavailable');
+    expect(container.querySelector('#pull-request-unavailable')?.textContent).toBe('Accept an example first');
+    expect(container.querySelector('#pull-request-unavailable')?.getAttribute('role')).toBeNull();
+    rerender(<ReviewView viewModel={viewModel({
+      delivery: { ...viewModel().delivery, pullRequest: closed, unavailable: { className: 'unavailable', alert: true, text: 'Refused' } }
+    })} />);
+    expect(container.querySelector('#pull-request-unavailable')?.getAttribute('role')).toBe('alert');
   });
 });

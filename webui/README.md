@@ -12,17 +12,19 @@ src/
   element/   custom element: shadow root, React root, attributes lang/theme/base/host, `session` property
   shell/     standalone page: language and light/dark pickers, OIDC login (Authorization Code + PKCE, by hand)
   app/       App.tsx (composition root), labels loading, element styles
-  screens/   overview/, generate/, review/, navigation/: View, use…ViewModel, Screen each
-  usecases/  overview.ts, labels.ts (plain TS, no React, no fetch)
+  screens/   overview/, generate/, review/, preview/, navigation/: View, use…ViewModel, Screen each
+  usecases/  one module per Svelte lib module (overview, review, preview, labels…; plain TS, no React, no fetch)
   ports/     FoundryApi.ts (what the UI asks of Foundry)
   adapters/  httpFoundryApi.ts, session.ts (bearer token, Microcks' window.keycloak)
   theme/     foundry-theme.css (Paper and Deep Ink tokens, copied from the Svelte front)
 ```
 
-Three screens exist so far, with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Review. The Overview exists with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
+Four screens exist so far (Overview, Generate, Review, Preview), with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Review. The Overview exists with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
 zone 7 (coverage by operation and technique of the proposal named by `?proposal=<id>`, `GET /api/proposals/{id}/coverage`).
 
-The Review screen (`screens/review/`, #264) ports `Review.svelte`: the proposal's examples with technique, origins, trace and confidence, the filters by technique, accept, reject (with a reason) and correct (each keystroke checked against the contract, `POST …/items/validation`), « Regenerate AI » (`#review-regenerate-ai`, only for the proposal Generate created while nothing is decided), the automatic acceptance and merge lines, the withdrawal of an automatic acceptance and Approve / Download. A review link `?proposal=<id>#<operation item>` opens it; the Review entry of the navigation is disabled without a proposal and counts what waits for a decision. Left for the Preview screen: « Open preview » and « Open PR » of zone 6.
+The Review screen (`screens/review/`, #264) ports `Review.svelte`: the proposal's examples with technique, origins, trace and confidence, the filters by technique, accept, reject (with a reason) and correct (each keystroke checked against the contract, `POST …/items/validation`), « Regenerate AI » (`#review-regenerate-ai`, only for the proposal Generate created while nothing is decided), the automatic acceptance and merge lines, the withdrawal of an automatic acceptance and Approve / Download. A review link `?proposal=<id>#<operation item>` opens it; the Review entry of the navigation is disabled without a proposal and counts what waits for a decision. Zone 6 opens the Preview (« Open preview » `#preview-open`, « Open PR » `#pull-request-open`, enabled once an example is accepted and `GET /api/team-folder` names a repository).
+
+The Preview screen (`screens/preview/`, #268) ports `Preview.svelte`: the files that would leave with their diff, why each change was made, the pull request title and description (saved with `PUT …/pull-request-description`), the checks, Approve / Download, and « Open PR on <forge> » (`POST …/pull-request`) onto the repository and base branch picked; a late answer of another proposal is dropped and an edit not saved is saved before opening.
 
 ## Commands
 
@@ -68,6 +70,7 @@ Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set o
   Keycloak on localhost (local network access).
 - `e2e/generate.spec.ts`: the Generate screen (navigation, ownership filter, « Regenerate AI », uploads, scenarios, contract from traffic) and the captures `e2e-captures/generate-light.png` and `generate-dark.png`. The mock dispatches `GET /api/microcks/apis/{name}/{version}` per API (URI_PARTS); every other endpoint has one example, served whatever the request.
 - `e2e/review.spec.ts`: the Review screen (navigation count, filters, accept, reject, correct with its check, « Regenerate AI ») and the captures `e2e-captures/review-light.png` and `review-dark.png`. Each decision endpoint has one example, the proposal it leaves (accept: the first example accepted; reject: the second; correct: the first corrected); the JSON bodies sent are checked in the browser.
+- `e2e/preview.spec.ts`: the Preview screen (from Review zone 6, files and diff, checks, description saved, pull request opened with its PUT then POST, blocked without an accepted example, approval, back) and the captures `e2e-captures/preview-light.png` and `preview-dark.png`. The mock dispatches `GET /api/proposals/{id}` (prop-0042 nothing accepted, prop-0043 one accepted); the preview and description answer both ids from two identical examples.
 - `e2e/microcks.spec.ts`: `<microcks-foundry host="microcks">` inside the Microcks v2 web UI (a SvelteKit app), captured
   to `e2e-captures/microcks-integrated.png` (light) and `microcks-integrated-dark.png`. It skips unless
   `MICROCKS_V2_UI` is set to the folder of that app (`web-ui/app` of a Microcks checkout, only read and run) and the

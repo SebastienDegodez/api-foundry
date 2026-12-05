@@ -9,11 +9,13 @@
 // nothing of the proposal is decided nor approved yet.
 // Every answer is dropped when a later one was asked for, or when the screen moved to another proposal: a slow answer
 // never overwrites what the person sees now.
-// Left out until the Preview screen is ported: zone 6's « Open preview » and « Open PR » buttons.
+// Zone 6 opens the Preview: « Open preview » always, « Open PR » (named after the forge of the first repository the team
+// space reaches) only while an example is accepted and a repository is reached; why not is written under the bar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AutomaticMerge, DecisionEntry, FoundryApi, ItemKey, ReviewedProposal, TeamSettings } from '../../ports/FoundryApi';
+import type { AutomaticMerge, DecisionEntry, FoundryApi, ItemKey, Repository, ReviewedProposal, TeamSettings } from '../../ports/FoundryApi';
 import { offeredRegeneration, type Regeneration } from '../../usecases/aiRegeneration';
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf, type Verdict } from '../../usecases/editor';
+import { forgeName } from '../../usecases/overview';
 import { editedSummary, exampleSummaries, type ExampleSummary } from '../../usecases/examples';
 import { citation, labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../usecases/labels';
 import {
@@ -31,6 +33,7 @@ import {
   observedCallsText,
   originKinds,
   outsideContractFields,
+  pullRequestUnavailable,
   shown,
   tally,
   techniqueFilters,
@@ -62,6 +65,12 @@ export type ReviewViewModelInput = {
   // A proposal was read: how many of its examples wait for a person, which the navigation counts.
   onChanged: (pending: number) => void;
   onRefusal: (refusal: Refusal | null) => void;
+  // The repositories the team space reaches, where a pull request may be opened: null until asked, and why they could
+  // not be read.
+  repositories: Repository[] | null;
+  repositoriesRefused: Refusal | null;
+  // Opens the Preview of the proposal shown, from where the pull request is opened.
+  onPreview: () => void;
 };
 
 export type FieldRow = {
@@ -164,15 +173,19 @@ export type ReviewViewModel = {
     approved: boolean;
     download: string;
     approve: () => void;
+    openPreview: () => void;
+    pullRequest: { text: string; disabled: boolean; describedBy: string | undefined; open: () => void };
+    unavailable: { className: string; alert: boolean; text: string } | null;
   };
 };
 
 export function useReviewViewModel({
-  api, labels, language, settings, proposalId, focusItem, regeneration, onRegenerated, onOpened, onUnavailable, onChanged, onRefusal
+  api, labels, language, settings, proposalId, focusItem, regeneration, onRegenerated, onOpened, onUnavailable, onChanged, onRefusal,
+  repositories, repositoriesRefused, onPreview
 }: ReviewViewModelInput): ReviewViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const notify = useRef({ onRegenerated, onOpened, onUnavailable, onChanged, onRefusal });
-  notify.current = { onRegenerated, onOpened, onUnavailable, onChanged, onRefusal };
+  const notify = useRef({ onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview });
+  notify.current = { onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview };
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [proposal, setProposal] = useState<ReviewedProposal | null>(null);
@@ -529,6 +542,7 @@ export function useReviewViewModel({
   const autoMerge = automaticMerge(merge);
   const mergeLine = automaticMergeLine(merge);
   const confidence = selected ? confidenceOf(selected) : null;
+  const unavailable = repositories ? pullRequestUnavailable(counts, repositories) : null;
 
   return {
     label,
@@ -623,7 +637,17 @@ export function useReviewViewModel({
       withdrawn: counts.withdrawn ? label('ui.review.withdrawn', counts.withdrawn) : null,
       approved: proposal?.approved ?? false,
       download: api.archiveUrl(proposalId),
-      approve: () => void decide(() => api.approve(proposalId))
+      approve: () => void decide(() => api.approve(proposalId)),
+      openPreview: () => notify.current.onPreview(),
+      pullRequest: {
+        text: label('ui.review.pullRequest.open', forgeName(repositories?.[0]?.forge ?? 'github')),
+        disabled: !repositories || Boolean(repositoriesRefused) || Boolean(unavailable),
+        describedBy: unavailable ? 'pull-request-unavailable' : undefined,
+        open: () => notify.current.onPreview()
+      },
+      unavailable: repositoriesRefused
+        ? { className: 'unavailable', alert: true, text: refusalText(labels, repositoriesRefused) }
+        : unavailable ? { className: 'unavailable', alert: false, text: label(unavailable) } : null
     }
   };
 }
