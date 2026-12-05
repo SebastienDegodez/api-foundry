@@ -61,7 +61,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const [settings, setSettings] = useState<TeamSettings | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
-  const [proposalId, setProposalId] = useState<string | undefined>(linked);
+  // « #admin » opens nothing tied to a linked proposal, as in Svelte.
+  const [proposalId, setProposalId] = useState<string | undefined>(administration ? undefined : linked);
   // How to send again the generation that created the proposal shown, asking the AI again (E1.7), for the Review.
   const [regeneration, setRegeneration] = useState<Regeneration | null>(null);
   // What waits for a decision in the team space, the figure beside the Review; the proposal's own until it is known.
@@ -148,12 +149,13 @@ export const App = ({ base, host, language, session }: AppProps) => {
     let current = true;
     api.teamSpace().then(
       read => current && setSettings(read),
-      (error: unknown) => current && setRefusal(refusalOf(error))
+      // An administrator may belong to no team space: « #admin » leaves that refusal out, as in Svelte.
+      (error: unknown) => current && !administration && setRefusal(refusalOf(error))
     );
     return () => {
       current = false;
     };
-  }, [api]);
+  }, [api, administration]);
 
   return (
     <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language} onClick={download}>

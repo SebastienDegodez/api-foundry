@@ -35,11 +35,12 @@ let auditsGate: Promise<void> | null = null;
 let divergences: () => { status: number; body: unknown } = () => ({ status: 200, body: aDivergenceList() });
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
+let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
-  if (url.endsWith('/api/team-space')) return { status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } };
+  if (url.endsWith('/api/team-space')) return teamSpace();
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
@@ -99,6 +100,7 @@ beforeEach(() => {
   divergences = () => ({ status: 200, body: aDivergenceList() });
   teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
   administrator = () => ({ status: 200, body: { providers: [] } });
+  teamSpace = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
   generation = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
@@ -233,6 +235,18 @@ describe('App', () => {
       expect(urls.some(url => /\/api\/(audits|proposals\/open|traffic\/divergences)$/.test(url))).toBe(false);
       cleanup();
     }
+  });
+
+  it('opens « #admin » for an administrator who belongs to no team space without showing that refusal, nor reading the team folder of a linked proposal', async () => {
+    window.history.replaceState(null, '', '/?proposal=prop-9#admin');
+    teamSpace = () => ({ status: 403, body: { message: 'No team space', reason: 'NoTeamSpace', parameters: [] } });
+    asked = [];
+    const { container } = await mount();
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/team-space'))).toBe(true));
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/admin/ai-providers'))).toBe(true));
+    expect(container.querySelector('#admin-heading')).not.toBeNull();
+    expect(container.querySelector('#refusal')?.textContent ?? '').toBe('');
+    expect(asked.some(call => call.url.endsWith('/api/team-folder'))).toBe(false);
   });
 
   it('shows the refusal of a non administrator in the shell, in the language of the labels, with the usage still shown', async () => {
