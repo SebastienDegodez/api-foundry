@@ -104,9 +104,9 @@ _none_
 
 ### Domain classes (106)
 
-- [ ] `AddedLink`
-- [ ] `AddedOperation`
-- [ ] `AddedResponse`
+- [x] `AddedLink`
+- [x] `AddedOperation`
+- [x] `AddedResponse`
 - [ ] `AuditReport`
 - [ ] `AuditRule`
 - [ ] `AuditRulesInvalid`
@@ -123,9 +123,9 @@ _none_
 - [ ] `ContractAudit`
 - [ ] `ContractAudited`
 - [x] `ContractChange`
-- [ ] `ContractCorrector`
+- [x] `ContractCorrector`
 - [ ] `ContractDeparture`
-- [ ] `ContractEdit`
+- [x] `ContractEdit`
 - [ ] `ContractMark`
 - [ ] `ContractMarks`
 - [ ] `ContractOrigin`
@@ -134,32 +134,32 @@ _none_
 - [x] `ContractShape`
 - [ ] `ContractTerms`
 - [x] `ContractVersion`
-- [ ] `CorrectionOutcome`
-- [ ] `CorrectionPlan`
-- [ ] `CorrectionVerdict`
+- [x] `CorrectionOutcome`
+- [x] `CorrectionPlan`
+- [x] `CorrectionVerdict`
 - [ ] `DeclaredResponse`
 - [ ] `DeclaredResponses`
-- [ ] `DepartedField`
+- [x] `DepartedField`
 - [ ] `DepartureCause`
 - [ ] `DisabledRules`
-- [ ] `EnumExtension`
+- [x] `EnumExtension`
 - [ ] `ErrorResponsesRule`
 - [ ] `ExamplesRule`
 - [x] `Facet`
 - [x] `FacetKind`
 - [x] `FactPlace`
-- [ ] `FieldPlace`
-- [ ] `FieldTrail`
+- [x] `FieldPlace`
+- [x] `FieldTrail`
 - [ ] `Finding`
 - [ ] `FindingArguments`
-- [ ] `FindingCorrection`
+- [x] `FindingCorrection`
 - [ ] `Findings`
 - [x] `ImplicitAlternatives`
 - [ ] `Line`
-- [ ] `LinkAddition`
-- [ ] `LinkCall`
-- [ ] `LinkHeading`
-- [ ] `LinkSite`
+- [x] `LinkAddition`
+- [x] `LinkCall`
+- [x] `LinkHeading`
+- [x] `LinkSite`
 - [ ] `Location`
 - [ ] `Locations`
 - [ ] `MarkKind`
@@ -167,7 +167,7 @@ _none_
 - [ ] `NamingConflict`
 - [ ] `NamingRule`
 - [ ] `Observation`
-- [ ] `OperationAddition`
+- [x] `OperationAddition`
 - [ ] `OperationDeclaration`
 - [ ] `OperationOutline`
 - [ ] `OperationOutlines`
@@ -179,10 +179,10 @@ _none_
 - [ ] `PropertyName`
 - [ ] `PropertyNames`
 - [ ] `Reference`
-- [ ] `ReferenceReplacement`
+- [x] `ReferenceReplacement`
 - [ ] `ReferencesRule`
-- [ ] `RequiredRelease`
-- [ ] `ResponseAddition`
+- [x] `RequiredRelease`
+- [x] `ResponseAddition`
 - [ ] `ResponseBody`
 - [ ] `RuleChoices`
 - [ ] `RuleCitation`
@@ -205,7 +205,7 @@ _none_
 - [ ] `SiteKind`
 - [ ] `SourceKind`
 - [ ] `SpellingDistance`
-- [ ] `StatusDeclaration`
+- [x] `StatusDeclaration`
 - [ ] `TrafficCorrection`
 - [ ] `TrafficCorrectionPlan`
 - [ ] `TrafficCorrector`
@@ -227,19 +227,19 @@ _none_
 - [ ] `ContractAuditNotFound`
 - [ ] `ContractAudits`
 - [x] `ContractCompatibility`
-- [ ] `ContractCorrection`
-- [ ] `ContractEditor`
+- [x] `ContractCorrection`
+- [x] `ContractEditor`
 - [ ] `ContractIsSecondarySource`
 - [ ] `ContractLinksProposal`
-- [ ] `ContractNoLongerFound`
+- [x] `ContractNoLongerFound`
 - [x] `ContractNotReadable`
 - [ ] `ContractOutlines`
 - [x] `ContractShapes`
 - [ ] `ContractSourceList`
-- [ ] `CorrectContract`
-- [ ] `CorrectContractHandler`
-- [ ] `EditedContract`
-- [ ] `FindingCorrectionView`
+- [x] `CorrectContract`
+- [x] `CorrectContractHandler`
+- [x] `EditedContract`
+- [x] `FindingCorrectionView`
 - [ ] `ListAuditRules`
 - [ ] `ListAuditRulesHandler`
 - [ ] `ListContractAudits`
