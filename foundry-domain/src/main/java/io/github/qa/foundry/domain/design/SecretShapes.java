@@ -22,8 +22,8 @@ final class SecretShapes {
          Pattern.compile("\\b(?<value>AIza[0-9A-Za-z_-]{35})"),
          Pattern.compile("\\b(?<value>eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,})"),
          Pattern.compile("(?i)\\bauthorization[\"']?[ \\t]*[:=][ \\t]*[\"']?(?:(?:bearer|basic|token|digest)[ \\t]+)?(?<value>[^\\s\"',]+)"),
-         Pattern.compile("(?i)\\b(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[^\\s\"',]+)"),
-         Pattern.compile("(?i)\\bclient[_-]?secret[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"),
+         Pattern.compile("(?i)(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[^\\s\"',]+)"),
+         Pattern.compile("(?i)client[_-]?secret[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"),
          Pattern.compile("(?i)\\bx-api-key[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"));
    // @formatter:on
    private static final Pattern PLACEHOLDER = Pattern.compile(

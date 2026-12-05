@@ -58,7 +58,9 @@ class DeliveryChecksTest {
    static Stream<Arguments> credentialsInExamples() {
       return Stream.of(Arguments.of("password: aaaaaaaa", "password"),
             Arguments.of("{\"login\":\"claire\",\"password\":\"P@ssw0rd!\"}", "password"),
-            Arguments.of("\"password\": \"S3cr3t!Pa55\"", "password"),
+            Arguments.of("\"password\": \"S3cr3t!Pa55\"", "password"), Arguments.of("user_pwd: hunter2", "password"),
+            Arguments.of("newPassword: hunter2", "password"), Arguments.of("db.password=hunter2", "password"),
+            Arguments.of("OAUTH_CLIENT_SECRET: " + "9f86d081884c7d659a2feaa0c55ad015", "client-secret"),
             Arguments.of("Authorization: Bearer abc123", "authorization"),
             Arguments.of("headers:\n  Authorization: Basic Y2xhaXJlOnMzY3IzdA==", "authorization"),
             Arguments.of("client_secret: " + "9f86d081884c7d659a2feaa0c55ad015", "client-secret"),
