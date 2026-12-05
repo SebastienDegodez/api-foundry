@@ -63,6 +63,7 @@ import org.junit.jupiter.api.Test;
  */
 class AuditContractTest {
    private static final TeamSpaceId PAYMENTS_TEAM = new TeamSpaceId("payments-team");
+   private static final RepositoryName PAYMENT_REPOSITORY = new RepositoryName(Forge.GITHUB, "payments/payment-api");
    private static final TeamSetups NO_SETUPS = new TeamSetups() {
       @Override
       public io.github.qa.foundry.domain.teamcontext.SetupState state(TeamSpaceId teamSpaceId) {
@@ -106,13 +107,19 @@ class AuditContractTest {
       List<ContractAudited> recorded = new ArrayList<>(List.of(new ContractAudited(audit, Instant.EPOCH)));
       ContractAudits audits = new ContractAudits() {
          @Override
-         public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
+         public void replace(TeamSpaceId teamSpaceId, SourceKind source, Optional<RepositoryName> readFrom,
+               List<ContractAudited> audited) {
             recorded.addAll(audited);
          }
 
          @Override
          public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
             return List.copyOf(recorded);
+         }
+
+         @Override
+         public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
+            return Optional.empty();
          }
       };
       MicrocksContracts microcks = new MicrocksContracts() {
@@ -141,11 +148,48 @@ class AuditContractTest {
    // only while the administrator's binding of that repository admits it
    @Test
    void aGitAuditOfARepositoryNowBoundToAnotherTeamIsNoLongerShown() {
+      ContractAudits audits = gitAuditReadFrom(PAYMENT_REPOSITORY);
+      OwnedAudits own = owned(audits, binding(PAYMENTS_TEAM, "payments/*"));
+      OwnedAudits moved = owned(audits, binding(PAYMENTS_TEAM, "payments/*"),
+            binding(new TeamSpaceId("orders-team"), "payments/payment-api"));
+
+      assertEquals(List.of("git:payment-api.yaml"), own.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts()
+            .stream().map(summary -> summary.key()).toList());
+      assertEquals("git:payment-api.yaml", own.one(PAYMENTS_TEAM, "git:payment-api.yaml").key());
+      assertEquals(List.of(), moved.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts());
+      assertThrows(ContractAuditNotFound.class, () -> moved.one(PAYMENTS_TEAM, "git:payment-api.yaml"));
+   }
+
+   // §11 Isolation: a saved git audit is checked against the repository it was
+   // read from, never against the one the team declares now; a team that
+   // declared another repository, not read yet, sees none of the former's
+   // audits, whoever owns it
+   @Test
+   void aGitAuditReadFromAnotherRepositoryThanTheDeclaredOneIsNotShown() {
+      RepositoryName former = new RepositoryName(Forge.GITHUB, "orders/order-api");
+      OwnedAudits ownsBoth = owned(gitAuditReadFrom(former), binding(PAYMENTS_TEAM, "payments/*"),
+            binding(PAYMENTS_TEAM, "orders/*"));
+      OwnedAudits ownsOnlyTheDeclared = owned(gitAuditReadFrom(former), binding(PAYMENTS_TEAM, "payments/*"),
+            binding(new TeamSpaceId("orders-team"), "orders/*"));
+      OwnedAudits neverRead = owned(gitAuditReadFrom(null), binding(PAYMENTS_TEAM, "payments/*"));
+
+      for (OwnedAudits owned : List.of(ownsBoth, ownsOnlyTheDeclared, neverRead)) {
+         assertEquals(List.of(), owned.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts());
+         assertThrows(ContractAuditNotFound.class, () -> owned.one(PAYMENTS_TEAM, "git:payment-api.yaml"));
+      }
+   }
+
+   /**
+    * One audit of {@code git:payment-api.yaml}, read from that repository (none:
+    * no repository read).
+    */
+   private static ContractAudits gitAuditReadFrom(RepositoryName repository) {
       ContractAudit audit = new AuditContractHandler(content -> PAYMENT_API, Ruleset.foundry())
             .handle(new AuditContract(new ContractOrigin(SourceKind.GIT, "payment-api.yaml"), "payment"));
-      ContractAudits audits = new ContractAudits() {
+      return new ContractAudits() {
          @Override
-         public void replace(TeamSpaceId teamSpaceId, SourceKind source, List<ContractAudited> audited) {
+         public void replace(TeamSpaceId teamSpaceId, SourceKind source, Optional<RepositoryName> readFrom,
+               List<ContractAudited> audited) {
             throw new UnsupportedOperationException();
          }
 
@@ -153,7 +197,19 @@ class AuditContractTest {
          public List<ContractAudited> of(TeamSpaceId teamSpaceId) {
             return List.of(new ContractAudited(audit, Instant.EPOCH));
          }
+
+         @Override
+         public Optional<RepositoryName> readFrom(TeamSpaceId teamSpaceId) {
+            return Optional.ofNullable(repository);
+         }
       };
+   }
+
+   /**
+    * The audits as the team sees them, no API in Microcks, its declared repository
+    * {@code payments/payment-api}, the administrator binding repositories so.
+    */
+   private static OwnedAudits owned(ContractAudits audits, TeamBinding... bindings) {
       MicrocksContracts noMicrocks = new MicrocksContracts() {
          @Override
          public List<ImportedApi> importedApis() {
@@ -165,7 +221,6 @@ class AuditContractTest {
             return Optional.empty();
          }
       };
-      RepositoryName repository = new RepositoryName(Forge.GITHUB, "payments/payment-api");
       TeamSetups declared = new TeamSetups() {
          @Override
          public SetupState state(TeamSpaceId teamSpaceId) {
@@ -174,8 +229,9 @@ class AuditContractTest {
 
          @Override
          public Optional<TeamSetup> setup(TeamSpaceId teamSpaceId) {
-            return Optional.of(new TeamSetup(new ContractSource(repository, new ContractFilePattern("**/*.yaml")),
-                  new DeliveryPlan(DeliveryChannel.ZIP, Optional.empty())));
+            return Optional
+                  .of(new TeamSetup(new ContractSource(PAYMENT_REPOSITORY, new ContractFilePattern("**/*.yaml")),
+                        new DeliveryPlan(DeliveryChannel.ZIP, Optional.empty())));
          }
 
          @Override
@@ -183,23 +239,11 @@ class AuditContractTest {
             throw new UnsupportedOperationException();
          }
       };
-      OwnedAudits own = new OwnedAudits(audits,
+      return new OwnedAudits(audits,
             new ApiOwnership(noMicrocks,
-                  new IdentifyRepositoryOwnerHandler(
-                        () -> new RepositoryOwners(List.of(binding(PAYMENTS_TEAM, "payments/*"))))),
+                  new IdentifyRepositoryOwnerHandler(() -> new RepositoryOwners(List.of(bindings)))),
             new RetrieveDeclaredContractFilesHandler(declared),
             new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT));
-      OwnedAudits moved = new OwnedAudits(audits, new ApiOwnership(noMicrocks,
-            new IdentifyRepositoryOwnerHandler(() -> new RepositoryOwners(List.of(binding(PAYMENTS_TEAM, "payments/*"),
-                  binding(new TeamSpaceId("orders-team"), "payments/payment-api"))))),
-            new RetrieveDeclaredContractFilesHandler(declared),
-            new RetrievePrimarySourceHandler(teamSpace -> PrimarySource.GIT));
-
-      assertEquals(List.of("git:payment-api.yaml"), own.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts()
-            .stream().map(summary -> summary.key()).toList());
-      assertEquals(audit, own.one(PAYMENTS_TEAM, "git:payment-api.yaml").audit());
-      assertEquals(List.of(), moved.overview(PAYMENTS_TEAM, List.of(), List.of()).contracts());
-      assertThrows(ContractAuditNotFound.class, () -> moved.one(PAYMENTS_TEAM, "git:payment-api.yaml"));
    }
 
    private static TeamBinding binding(TeamSpaceId team, String pattern) {

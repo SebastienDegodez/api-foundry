@@ -5,6 +5,7 @@ import io.github.qa.foundry.application.design.api.ApiOwnership;
 import io.github.qa.foundry.application.design.api.OwnedApi;
 import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
+import io.github.qa.foundry.application.teamcontext.api.DeclaredContractFiles;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFiles;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveDeclaredContractFilesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrievePrimarySource;
@@ -29,11 +30,14 @@ import java.util.stream.Collectors;
  * an API Microcks no longer holds. While Microcks does not answer, the list
  * keeps the team's last audits as they were made (by then they were the
  * team's), without telling which are common; their findings fail closed
- * ({@code MicrocksUnavailable}). An audit of a contract read in the team's
- * declared repository is shown only while that repository's owner admits the
- * team: a repository an administrator has since bound to another team hides it,
- * and its findings answer {@link ContractAuditNotFound}. The part of each
- * source follows the primary source the team designates (E2.4).
+ * ({@code MicrocksUnavailable}). An audit of a contract read in a repository is
+ * checked against the repository it was read from: shown only while that
+ * repository is still the team's declared one and its owner admits the team. A
+ * repository an administrator has since bound to another team, or a team that
+ * has since declared another repository (whose contracts could not be read
+ * yet), hides it, and its findings answer {@link ContractAuditNotFound}: an
+ * audit of one repository is never shown, nor corrected, as another's. The part
+ * of each source follows the primary source the team designates (E2.4).
  */
 public final class OwnedAudits {
    private final ContractAudits audits;
@@ -91,9 +95,10 @@ public final class OwnedAudits {
    }
 
    /**
-    * The audits the team sees now: those of its declared repository while its
-    * owner admits the team, those of an API Microcks holds while its owner admits
-    * the team; all of them, as they were made, while Microcks does not answer.
+    * The audits the team sees now: those of the repository they were read from
+    * while it is still declared and its owner admits the team, those of an API
+    * Microcks holds while its owner admits the team; all of them, as they were
+    * made, while Microcks does not answer.
     */
    private List<ContractAudited> shown(TeamSpaceId teamSpaceId, Optional<Map<ApiIdentity, ApiOwner>> owners) {
       boolean repository = repositoryAdmits(teamSpaceId);
@@ -108,12 +113,15 @@ public final class OwnedAudits {
    }
 
    /**
-    * Whether the owner of the team's declared repository admits it now; no
-    * declared repository, no audit of it shown.
+    * Whether the repository the git audits were read from is still the team's
+    * declared repository and its owner admits the team now; no repository read or
+    * declared, no audit of it shown.
     */
    private boolean repositoryAdmits(TeamSpaceId teamSpaceId) {
-      return declared.handle(new RetrieveDeclaredContractFiles(teamSpaceId))
-            .map(files -> ownership.ofRepository(files.repository()).admits(teamSpaceId)).orElse(false);
+      return audits.readFrom(teamSpaceId)
+            .filter(read -> declared.handle(new RetrieveDeclaredContractFiles(teamSpaceId))
+                  .map(DeclaredContractFiles::repository).filter(read::equals).isPresent())
+            .map(read -> ownership.ofRepository(read).admits(teamSpaceId)).orElse(false);
    }
 
    private ApiOwner ownerOf(ContractAudited audited) {

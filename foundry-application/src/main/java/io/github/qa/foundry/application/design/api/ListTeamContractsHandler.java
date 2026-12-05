@@ -16,6 +16,7 @@ import io.github.qa.foundry.domain.design.ContractPath;
 import io.github.qa.foundry.domain.shared.ApiOwner;
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
+import io.github.qa.foundry.domain.shared.RepositoryName;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,12 +62,15 @@ public final class ListTeamContractsHandler {
       } catch (MicrocksUnavailable unavailable) {
          unreached.add(TeamContract.MICROCKS);
       }
+      Optional<RepositoryName> read = Optional.empty();
       try {
-         contracts.addAll(inRepository(query.teamSpaceId()));
+         Optional<DeclaredContractFiles> declared = readable(query.teamSpaceId());
+         contracts.addAll(declared.stream().flatMap(this::contractFiles).toList());
+         read = declared.map(DeclaredContractFiles::repository);
       } catch (RepositoryUnavailable unavailable) {
          unreached.add(TeamContract.GIT);
       }
-      return new TeamContracts(contracts, unreached);
+      return new TeamContracts(contracts, unreached, read);
    }
 
    private List<TeamContract> inMicrocks() {
@@ -82,10 +86,10 @@ public final class ListTeamContractsHandler {
       }
    }
 
-   private List<TeamContract> inRepository(TeamSpaceId teamSpaceId) {
+   /** The team's declared repository, when the team space may read it. */
+   private Optional<DeclaredContractFiles> readable(TeamSpaceId teamSpaceId) {
       return declaredFiles.handle(new RetrieveDeclaredContractFiles(teamSpaceId))
-            .filter(declared -> declaration.mayRead(teamSpaceId, declared.repository())).stream()
-            .flatMap(this::contractFiles).toList();
+            .filter(declared -> declaration.mayRead(teamSpaceId, declared.repository()));
    }
 
    private Stream<TeamContract> contractFiles(DeclaredContractFiles declared) {
