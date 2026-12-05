@@ -91,6 +91,17 @@ class ImporterRepositoriesTest {
       assertEquals(Optional.empty(), GITHUB_COM.of(url));
    }
 
+   // github.com and a GitHub Enterprise Server may both hold payments/order-api:
+   // while Foundry reads the Enterprise Server, a github.com file is common
+   @ParameterizedTest
+   @CsvSource({"https://github.com/payments/order-api/raw/main/openapi.yaml",
+         "https://raw.githubusercontent.com/payments/order-api/main/openapi.yaml"})
+   void aGitHubComFileNamesNoRepositoryWhileFoundryReadsAnEnterpriseServer(String url) {
+      assertEquals(Optional.empty(), ENTERPRISE.of(url));
+      assertEquals(Optional.of(new RepositoryName(Forge.GITHUB, "payments/order-api")), GITHUB_COM.of(url));
+      assertTrue(ENTERPRISE.unnamedReason(url).contains("GitHub Enterprise Server"), ENTERPRISE.unnamedReason(url));
+   }
+
    // An Azure DevOps file is never a GitHub repository with similar segments,
    // and a GitHub file never an Azure DevOps one
    @ParameterizedTest
@@ -134,9 +145,9 @@ class ImporterRepositoriesTest {
    @ParameterizedTest
    @CsvSource({
          "https://dev.azure.com/a-org/p/_git/r/./../../../../contoso/Payments/_git/order-api?path=/openapi.yaml, AZURE_DEVOPS, contoso/Payments/order-api",
-         "https://raw.githubusercontent.com/a-team/r/../../payments/order-api/main/openapi.yaml, GITHUB, payments/order-api",
+         "https://github.example/raw/a-team/r/../../payments/order-api/main/openapi.yaml, GITHUB, payments/order-api",
          "https://dev.azure.com/contoso/Payments/./_git/other/../order-api?path=/openapi.yaml, AZURE_DEVOPS, contoso/Payments/order-api",
-         "https://github.com/payments/./order-api/raw/main/openapi.yaml, GITHUB, payments/order-api",
+         "https://github.example/payments/./order-api/raw/main/openapi.yaml, GITHUB, payments/order-api",
          "https://github.example/api/v3/repos/x/../payments/order-api/contents/openapi.yaml, GITHUB, payments/order-api"})
    void aResolvedPathNamesTheRepositoryTheForgeFetches(String url, Forge forge, String repository) {
       assertEquals(Optional.of(new RepositoryName(forge, repository)), ENTERPRISE.of(url));

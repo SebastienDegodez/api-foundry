@@ -31,8 +31,9 @@ import org.junit.jupiter.api.Test;
 /**
  * The rules of the Gherkin coverage the acceptance scenario does not pin down
  * (E1.3, E1.13, E5.2): a scenario whose only example is rejected is read but no
- * longer traced, two rows of one scenario count once, a note of another reason
- * counts no scenario; a proposal whose producer gave no contract tells none.
+ * longer traced, two rows of one scenario count once, a linked scenario that
+ * gives no example is read, a note of another reason counts no scenario; a
+ * proposal whose producer gave no contract tells none.
  */
 class ScenarioTracesTest {
    private static final ProposalId PROPOSAL = new ProposalId("proposal-scenario-traces");
@@ -43,12 +44,14 @@ class ScenarioTracesTest {
 
    @Test
    void aRejectedScenarioIsReadButNoLongerTracedAndTwoRowsOfOneScenarioCountOnce() {
-      new SubmitProposalHandler(proposals::save).handle(new SubmitProposal(PROPOSAL.value(), PAYMENTS, "Pastry Orders",
-            "1.0", "pastry-orders-1.0", List.of(),
-            List.of(scenarioItem("commander-1", "commander"), scenarioItem("commander-2", "commander"),
-                  scenarioItem("annuler", "annuler"), new ReviewItemDraft(ORDER, "nominal", "nominal")),
-            List.of(), List.of(), List.of(new ProposalNoteDraft("UncoveredScenario", List.of("orders.feature#suivre")),
-                  new ProposalNoteDraft("UnusedDictionary", List.of("vat-numbers.yaml", "vatNumber")))));
+      new SubmitProposalHandler(proposals::save).handle(
+            new SubmitProposal(PROPOSAL.value(), PAYMENTS, "Pastry Orders", "1.0", "pastry-orders-1.0", List.of(),
+                  List.of(scenarioItem("commander-1", "commander"), scenarioItem("commander-2", "commander"),
+                        scenarioItem("annuler", "annuler"), new ReviewItemDraft(ORDER, "nominal", "nominal")),
+                  List.of(), List.of(),
+                  List.of(new ProposalNoteDraft("UncoveredScenario", List.of("orders.feature#suivre")),
+                        new ProposalNoteDraft("ScenarioWithoutExample", List.of("orders.feature#rembourser")),
+                        new ProposalNoteDraft("UnusedDictionary", List.of("vat-numbers.yaml", "vatNumber")))));
       new RejectItemHandler(proposals, proposals::save, new InMemoryDecisionJournal(), new FixedDecisionClock())
             .handle(new RejectItem(PROPOSAL, PAYMENTS, new ReviewItemKey(ORDER, new ItemName("annuler")),
                   new Reviewer("Claire"), new DecisionReason("doublon")));
@@ -56,7 +59,7 @@ class ScenarioTracesTest {
       ScenarioTraceReport report = new ReportScenarioTracesHandler(proposals)
             .handle(new ReportScenarioTraces(PROPOSAL, PAYMENTS));
 
-      assertEquals(new ScenarioTraceReport(1, 3), report);
+      assertEquals(new ScenarioTraceReport(1, 4), report);
       assertEquals(Optional.empty(),
             new RetrieveSourceContractHandler(proposals).handle(new RetrieveSourceContract(PROPOSAL, PAYMENTS)));
    }

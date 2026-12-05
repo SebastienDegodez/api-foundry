@@ -1,6 +1,8 @@
 package io.github.qa.foundry.domain.design;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What the links of a team's scenarios cover (E1.3): the linked scenarios, and
@@ -26,5 +28,17 @@ public record ScenarioCoverage(List<ScenarioLink> links, UnlinkedReferences unli
    /** The scenarios nothing links to an operation of the contract. */
    public List<ScenarioReference> uncoveredScenarios() {
       return unlinked.uncoveredScenarios();
+   }
+
+   /**
+    * The linked scenarios no example cites, once each in link order: an operation
+    * the contract lacks, or one without success response, gives none (E1.3). The
+    * Gherkin coverage counts them unlinked from any example (E5.2).
+    */
+   public List<ScenarioReference> withoutExample(ExampleSet examples) {
+      Set<ScenarioReference> cited = examples.stream().flatMap(example -> example.scenario().stream())
+            .map(ScenarioTrace::reference).collect(Collectors.toSet());
+      return links.stream().map(link -> link.scenario().reference()).distinct()
+            .filter(reference -> !cited.contains(reference)).toList();
    }
 }
