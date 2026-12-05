@@ -28,7 +28,7 @@ internal static class OtlpGrpc
     public static bool Http2(HttpRequest request) => HttpProtocol.IsHttp2(request.Protocol);
 
     /// <summary>Why the call is refused before its message is read, if it is.</summary>
-    public static OtlpAnswer? Refusal(HttpRequest request, ITrafficTokens tokens, out TeamSpaceId? teamSpace)
+    public static OtlpAnswer? Refusal(HttpRequest request, ITrafficTokensGateway tokens, out TeamSpaceId? teamSpace)
     {
         teamSpace = null;
         if (!string.Equals(Export, request.Path.Value, StringComparison.Ordinal) || !HttpMethods.IsPost(request.Method))

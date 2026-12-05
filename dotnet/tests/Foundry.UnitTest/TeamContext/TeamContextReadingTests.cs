@@ -90,7 +90,7 @@ public sealed class TeamContextReadingTests
     [Fact]
     public void AnInstanceThatReadsNoSkillFileLoadsNoSkill()
     {
-        var skills = new RetrieveTeamSkillsUseCase(ITeamSkillFiles.None()).Retrieve(Payments);
+        var skills = new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()).Retrieve(Payments);
 
         Assert.Empty(skills.Skills);
         Assert.Empty(skills.Refusals);
@@ -100,7 +100,7 @@ public sealed class TeamContextReadingTests
         TeamConfiguration configuration,
         TeamDictionary[] dictionaries,
         TeamDictionary[] memory,
-        DisabledAlgorithms disabled) : ITeamFolder
+        DisabledAlgorithms disabled) : ITeamFolderGateway
     {
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => configuration;
 
@@ -114,7 +114,7 @@ public sealed class TeamContextReadingTests
     }
 
     /// <summary>A folder that implements only what Java's <c>TeamFolder</c> requires: memory and switched off algorithms are the defaults.</summary>
-    private sealed class BareFolder(TeamConfiguration configuration) : ITeamFolder
+    private sealed class BareFolder(TeamConfiguration configuration) : ITeamFolderGateway
     {
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => configuration;
 
@@ -123,12 +123,12 @@ public sealed class TeamContextReadingTests
         public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [];
     }
 
-    private sealed class Choices(AiProvider? provider) : ITeamAiChoices
+    private sealed class Choices(AiProvider? provider) : ITeamAiChoicesGateway
     {
         public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => provider;
     }
 
-    private sealed class Files(SkillReading[] readings) : ITeamSkillFiles
+    private sealed class Files(SkillReading[] readings) : ITeamSkillFilesGateway
     {
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => readings;
     }

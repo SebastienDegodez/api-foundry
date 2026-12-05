@@ -13,13 +13,13 @@ namespace Foundry.Infrastructure.TeamContext;
 /// not UTF-8 text, is refused with <see cref="IOException"/> (Java's <c>UncheckedIOException</c>).
 /// </summary>
 /// <remarks>
-/// Port of Java's <c>FileSystemTeamFolder</c>, for now its traffic part (<see cref="ITeamTrafficSettings"/>, EP-012). The
+/// Port of Java's <c>FileSystemTeamFolder</c>, for now its traffic part (<see cref="ITeamTrafficSettingsGateway"/>, EP-012). The
 /// other ports Java implements here (<c>TeamFolder</c>: configuration, dictionaries, memory, disabled algorithms;
 /// <c>TeamRepositories</c>, <c>TeamFolderFiles</c>, <c>TeamContractSources</c>, <c>TeamDivergenceSettings</c>,
 /// <c>TeamAiChoices</c>) come with the team context (M4), on the same helpers: <see cref="OwnConfiguration"/>,
 /// <see cref="Read"/> and <see cref="JacksonYaml"/>.
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamTrafficSettings
+public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
 {
     private const string FoundryFolderName = ".foundry";
     private const string ConfigurationFile = "config.yaml";

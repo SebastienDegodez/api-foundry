@@ -29,7 +29,7 @@ namespace Foundry.Infrastructure.HarImport;
 /// </summary>
 /// <param name="entryLimit">At most that many entries.</param>
 /// <param name="bodyLimit">Each body at most that many characters.</param>
-public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingReader
+public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingReaderGateway
 {
     internal const int MostNesting = HarJson.MostNesting;
     internal const int MostValueCharacters = HarJson.MostValueCharacters;

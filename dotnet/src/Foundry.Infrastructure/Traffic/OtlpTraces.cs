@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// (gRPC and HTTP/protobuf), JSON by <see cref="OtlpJsonTraces"/> (HTTP/JSON); both give the same spans of the same
 /// export, under the same bounds.
 /// </summary>
-public sealed class OtlpTraces : ITraceReader
+public sealed class OtlpTraces : ITraceReaderGateway
 {
     public IReadOnlyList<Span> Spans(TraceEncoding encoding, ReadOnlyMemory<byte> payload) => encoding switch
     {
