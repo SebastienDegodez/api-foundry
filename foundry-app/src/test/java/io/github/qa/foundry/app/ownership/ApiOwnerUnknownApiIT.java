@@ -30,7 +30,6 @@ class ApiOwnerUnknownApiIT {
    @Test
    void anApiWhoseImporterFailedIsListedWithAnUnknownOwnerNeverCommon() {
       given().header(TEAM_SPACE, "shipping-team").get("/api/microcks/apis").then().statusCode(200)
-            .body("find { it.name == 'Claims API' }.ownerUnknown", equalTo(true))
             .body("find { it.name == 'Claims API' }.common", equalTo(false))
             .body("find { it.name == 'Claims API' }.changeable", equalTo(false))
             .body("find { it.name == 'Claims API' }.owners", empty());

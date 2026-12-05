@@ -56,7 +56,7 @@ Rules:
 - A contract read in the team's bound repository belongs to the team that repository is bound to (the same rule): `TeamContract.Owner`.
 - Labels are the service's Microcks `metadata.labels`; they never decide an owner. The label `foundry-service-name` binds a flow to its API ([Flow binding](../flow-binding/README.md), E2.4), within the APIs the team owns or shares.
 
-Observed: per API, its owner teams, `common`, `mine`, `changeable` for the caller's team, its labels, `ownerUnknown` (`GET /api/microcks/apis`).
+Observed: per API, its owner teams, `common`, `mine`, `changeable` for the caller's team, its labels (`GET /api/microcks/apis`); an API of unknown owner has no owner team and is not common.
 
 ## Propose the examples of an API
 

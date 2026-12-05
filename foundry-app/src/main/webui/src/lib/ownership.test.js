@@ -63,7 +63,7 @@ describe('the ownership of one API', () => {
 
 describe('an API whose owner is unknown', () => {
   const orphan = { name: 'Orphan API', version: '1.0', owners: [], common: false, mine: false, changeable: false,
-    labels: [], ownerUnknown: true };
+    labels: [] };
 
   it('says its owner is unknown and keeps it out of my APIs and the common ones', () => {
     expect(ownership(label, orphan)).toEqual({ kind: 'unknown', chip: 'owner unknown',
