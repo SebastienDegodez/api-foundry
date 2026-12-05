@@ -96,6 +96,7 @@ export type ContextViewModel = {
         text: string;
         setText: (text: string) => void;
         preview: Action;
+        disabled: boolean;
         cancel: Action;
         refused: string | null;
         flags: string[];
@@ -140,6 +141,7 @@ export type ContextViewModel = {
         output: string;
         invalid: string | null;
         preview: Action;
+        disabled: boolean;
         refused: string | null;
       };
     };
@@ -231,6 +233,9 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
 
   // What was previewed no longer matches what the person typed.
   const stale = (made: Made) => {
+    if (busy.current) {
+      return;
+    }
     if (now.current.previewFrom === made || previewing.current === made) {
       forget();
     }
@@ -300,6 +305,9 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
   }, [api]);
 
   async function previewChange(where: Made, edit: TeamFolderEdit) {
+    if (busy.current) {
+      return;
+    }
     forget();
     previewing.current = where;
     const mine = scope.current;
@@ -326,12 +334,18 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
   const chosen = chosenOption ? chosenRepository(chosenOption) : null;
 
   function edit(name: string, dictionaryText: string) {
+    if (busy.current) {
+      return;
+    }
     setEditing(name);
     setText(dictionaryText);
     forget();
   }
 
   function cancel() {
+    if (busy.current) {
+      return;
+    }
     setEditing(null);
     forget();
   }
@@ -353,23 +367,23 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
       return;
     }
     const mine = scope.current;
-    const turn = changing.current;
     busy.current = true;
     setOpening(true);
     setRefused(null);
     try {
       const answer = await api.openTeamFolderChange(edit, { forge: chosen.forge, repository: chosen.name, base: now.current.base });
-      if (mine !== scope.current || turn !== changing.current) {
+      // Once sent, the answer is never dropped (the pull request exists): only the end of the screen drops it.
+      if (mine !== scope.current) {
         return;
       }
       setOpened(answer);
       notify.current.onRefusal(null);
     } catch (error) {
-      if (mine === scope.current && turn === changing.current) {
+      if (mine === scope.current) {
         refuse('open', error);
       }
     } finally {
-      if (mine === scope.current && turn === changing.current) {
+      if (mine === scope.current) {
         busy.current = false;
         setOpening(false);
       }
@@ -388,6 +402,9 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
 
   // A discard answers the list as it now reads: the latest question about that list is the one shown.
   async function discard<T>(zone: 'memory' | 'traffic', ask: () => Promise<T>, apply: (answer: T) => void, value: { field: string; value: string }) {
+    if (busy.current) {
+      return;
+    }
     forget();
     setMemoryNote(null);
     const mine = scope.current;
@@ -455,10 +472,14 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
                 heading: label('ui.context.content', editing),
                 text,
                 setText: typed => {
+                  if (busy.current) {
+                    return;
+                  }
                   setText(typed);
                   stale('dictionary');
                 },
                 preview: previewDictionary,
+                disabled: opening,
                 cancel,
                 refused: shownRefusal('dictionary'),
                 flags: editorFlags(preview, previewFrom)
@@ -541,12 +562,16 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         threshold: {
           value: threshold,
           setValue: moved => {
+            if (busy.current) {
+              return;
+            }
             setThreshold(moved);
             stale('threshold');
           },
           output: thresholdText(threshold),
           invalid: folder.confidenceThresholdValid ? null : label('ui.context.thresholdInvalid', folder.confidenceThreshold),
           preview: previewThreshold,
+          disabled: opening,
           refused: shownRefusal('threshold')
         }
       }

@@ -123,8 +123,6 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
 
   // The screen of one API: a new API, or the end of the screen, closes it.
   const scope = useRef(0);
-  // Each zone has its own counter: only the latest question about it shows its answer.
-  const asking = useRef({ handling: 0, folder: 0, settings: 0, microcks: 0 });
   // The previewed change has one too: leaving it (an input moved, a new Save) drops what was asked for it.
   const changing = useRef(0);
   const busy = useRef(false);
@@ -150,11 +148,10 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
     setUnchanged(false);
   };
 
-  // One read of a zone: dropped when a later one was asked, or the screen ended, before it answered.
-  const ask = <T,>(zone: keyof typeof asking.current, question: () => Promise<T>, apply: (answer: T) => void, failed: (error: unknown) => void) => {
+  // One read: dropped when the screen ended (or moved to another API) before it answered.
+  const ask = <T,>(question: () => Promise<T>, apply: (answer: T) => void, failed: (error: unknown) => void) => {
     const mine = scope.current;
-    const turn = ++asking.current[zone];
-    const current = () => mine === scope.current && turn === asking.current[zone];
+    const current = () => mine === scope.current;
     question().then(
       answer => {
         if (current()) {
@@ -171,7 +168,6 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
 
   useEffect(() => {
     const mine = ++scope.current;
-    asking.current = { handling: 0, folder: 0, settings: 0, microcks: 0 };
     changing.current++;
     busy.current = false;
     setHandling(null);
@@ -189,17 +185,17 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
     setTarget('');
     setBase('main');
     const shell = (error: unknown) => notify.current.onRefusal(refusalOf(error));
-    ask('handling', () => api.divergenceFollowUps(), setHandling, shell);
-    ask('folder', () => api.teamFolder(), team => {
+    ask(() => api.divergenceFollowUps(), setHandling, shell);
+    ask(() => api.teamFolder(), team => {
       setFolder(team);
       setTarget(team.repositories[0] ? repositoryOption(team.repositories[0]) : '');
     }, shell);
-    ask('settings', () => api.spaceSettings(), settings => {
+    ask(() => api.spaceSettings(), settings => {
       setRead(settings);
       setLanguage(settings.languageValid ? settings.language : '');
       setRetention(settings.retentionDays);
     }, shell);
-    ask('microcks', () => api.microcksConnection(), setMicrocks, () => setMicrocks(null));
+    ask(() => api.microcksConnection(), setMicrocks, () => setMicrocks(null));
     return () => {
       if (scope.current === mine) {
         scope.current++;
@@ -208,6 +204,9 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
   }, [api]);
 
   async function save() {
+    if (busy.current) {
+      return;
+    }
     forget();
     const { read: settings, language: chosenLanguage, retention: typed } = now.current;
     if (!settings) {
@@ -246,23 +245,23 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
       return;
     }
     const mine = scope.current;
-    const turn = changing.current;
     busy.current = true;
     setOpening(true);
     setRefused(null);
     try {
       const answer = await api.openSpaceSettings(edit, { forge: chosen.forge, repository: chosen.name, base: now.current.base });
-      if (mine !== scope.current || turn !== changing.current) {
+      // Once sent, the answer is never dropped (the pull request exists): only the end of the screen drops it.
+      if (mine !== scope.current) {
         return;
       }
       setOpened(answer);
       notify.current.onRefusal(null);
     } catch (error) {
-      if (mine === scope.current && turn === changing.current) {
+      if (mine === scope.current) {
         refuse('open', error);
       }
     } finally {
-      if (mine === scope.current && turn === changing.current) {
+      if (mine === scope.current) {
         busy.current = false;
         setOpening(false);
       }
@@ -277,7 +276,7 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
   return {
     label,
     intro: label('ui.settings.intro', teamSpace || '—'),
-    save: { run: () => void save(), disabled: !read, unchanged: unchanged ? label('ui.settings.unchanged') : null },
+    save: { run: () => void save(), disabled: !read || opening, unchanged: unchanged ? label('ui.settings.unchanged') : null },
     divergences: handling && {
       modes: MODES.map(mode => ({
         mode,
@@ -314,10 +313,13 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
     language: {
       value: language,
       setValue: chosenLanguage => {
+        if (busy.current) {
+          return;
+        }
         setLanguage(chosenLanguage);
         forget();
       },
-      disabled: !read,
+      disabled: !read || opening,
       blankOption: Boolean(languageInvalid),
       options: LANGUAGES.map(code => ({ value: code, text: label(`ui.settings.language.${code}`) })),
       invalid: read && languageInvalid ? label('ui.settings.language.invalid', read.language) : null,
@@ -326,10 +328,13 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
     retention: {
       value: retention,
       setValue: typed => {
+        if (busy.current) {
+          return;
+        }
         setRetention(typed);
         forget();
       },
-      disabled: !read,
+      disabled: !read || opening,
       invalid:
         read && !read.retentionValid
           ? label('ui.settings.retention.invalid', read.retentionDays, read.retentionMinimum, read.retentionMaximum)

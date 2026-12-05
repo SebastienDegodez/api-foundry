@@ -300,18 +300,20 @@ describe('useSettingsViewModel', () => {
       expect(hook.result.current.change?.pullRequest.refused).toBeNull();
     });
 
-    it('drops the answer, and the refusal, of a pull request opened for a preview that is gone', async () => {
+    it('shows the address of a pull request opened while the person tried to edit: Save, language and retention are disabled meanwhile', async () => {
       const answer = deferred<OpenedPullRequest>();
       const hook = setup({ openSpaceSettings: () => answer.promise });
       await previewed(hook);
       act(() => hook.result.current.change?.pullRequest.target?.open());
+      expect(hook.result.current.save.disabled).toBe(true);
+      expect(hook.result.current.language.disabled).toBe(true);
+      expect(hook.result.current.retention.disabled).toBe(true);
+      const typed = hook.result.current.retention.value;
       act(() => hook.result.current.retention.setValue('15'));
+      expect(hook.result.current.retention.value).toBe(typed);
       await act(async () => answer.resolve(opened()));
-      expect(hook.result.current.change).toBeNull();
-      act(() => hook.result.current.save.run());
-      await waitFor(() => expect(hook.result.current.change).not.toBeNull());
-      expect(hook.result.current.change?.pullRequest.opened).toBeNull();
-      expect(hook.result.current.change?.pullRequest.target?.disabled).toBe(false);
+      expect(hook.result.current.change?.pullRequest.opened).not.toBeNull();
+      expect(hook.result.current.save.disabled).toBe(false);
     });
 
     it('offers no opening, and says so, when the team space allows no repository', async () => {
@@ -349,7 +351,7 @@ describe('useSettingsViewModel', () => {
     expect(again.result.current.change).toBeNull();
   });
 
-  it('drops a read answered after a newer one for the same zone', async () => {
+  it('drops a read answered after the screen moved to another API', async () => {
     const first = deferred<SpaceSettings>();
     const second = deferred<SpaceSettings>();
     const answers = [first, second];

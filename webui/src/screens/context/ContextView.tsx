@@ -109,12 +109,12 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
             {zones.dictionaries.editor ? (
               <div className="editor">
                 <label htmlFor="dictionary-text">{zones.dictionaries.editor.heading}</label>
-                <textarea id="dictionary-text" rows={10} spellCheck={false} value={zones.dictionaries.editor.text}
+                <textarea id="dictionary-text" rows={10} spellCheck={false} value={zones.dictionaries.editor.text} disabled={zones.dictionaries.editor.disabled}
                   onChange={event => zones.dictionaries.editor?.setText(event.target.value)} />
                 <p className="hint">{label('ui.context.contentHint')}</p>
                 <div className="buttons">
-                  <button type="button" className="primary" onClick={zones.dictionaries.editor.preview}>{label('ui.context.previewPullRequest')}</button>
-                  <button type="button" onClick={zones.dictionaries.editor.cancel}>{label('ui.context.cancel')}</button>
+                  <button type="button" className="primary" disabled={zones.dictionaries.editor.disabled} onClick={zones.dictionaries.editor.preview}>{label('ui.context.previewPullRequest')}</button>
+                  <button type="button" disabled={zones.dictionaries.editor.disabled} onClick={zones.dictionaries.editor.cancel}>{label('ui.context.cancel')}</button>
                 </div>
                 {zones.dictionaries.editor.refused ? <p className="refused" role="alert">{zones.dictionaries.editor.refused}</p> : null}
                 {zones.dictionaries.editor.flags.length ? (
@@ -290,13 +290,13 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
               <h4 id="threshold-heading">{label('ui.context.threshold')}</h4>
               <div className="slider">
                 <label className="hidden" htmlFor="threshold">{label('ui.context.threshold')}</label>
-                <input id="threshold" type="range" min="0" max="1" step="0.01" value={zones.ai.threshold.value}
+                <input id="threshold" type="range" min="0" max="1" step="0.01" value={zones.ai.threshold.value} disabled={zones.ai.threshold.disabled}
                   onChange={event => zones.ai.threshold.setValue(event.target.value)} />
                 <output htmlFor="threshold">{zones.ai.threshold.output}</output>
               </div>
               {zones.ai.threshold.invalid ? <p className="refused" role="alert">{zones.ai.threshold.invalid}</p> : null}
               <p className="hint">{label('ui.context.thresholdHint')}</p>
-              <button type="button" className="primary" onClick={zones.ai.threshold.preview}>{label('ui.context.previewPullRequest')}</button>
+              <button type="button" className="primary" disabled={zones.ai.threshold.disabled} onClick={zones.ai.threshold.preview}>{label('ui.context.previewPullRequest')}</button>
               {zones.ai.threshold.refused ? <p className="refused" role="alert">{zones.ai.threshold.refused}</p> : null}
             </section>
           </section>
