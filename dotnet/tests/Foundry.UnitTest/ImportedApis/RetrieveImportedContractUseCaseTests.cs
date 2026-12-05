@@ -34,14 +34,14 @@ public sealed class RetrieveImportedContractUseCaseTests
         Assert.Throws<MicrocksUnavailableException>(() => new RetrieveImportedContractUseCase(new Unavailable()).Retrieve(Order));
     }
 
-    private sealed class Microcks(ApiIdentity held, ContractDocument? document) : IMicrocksContracts
+    private sealed class Microcks(ApiIdentity held, ContractDocument? document) : IMicrocksContractsGateway
     {
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => api == held ? document : null;
     }
 
-    private sealed class Unavailable : IMicrocksContracts
+    private sealed class Unavailable : IMicrocksContractsGateway
     {
         public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
 

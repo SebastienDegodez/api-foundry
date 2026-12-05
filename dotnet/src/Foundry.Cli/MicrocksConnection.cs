@@ -36,7 +36,7 @@ internal sealed class MicrocksConnection
             environment);
     }
 
-    public IMicrocksContracts Contracts() =>
+    public IMicrocksContractsGateway Contracts() =>
         address is null ? new NoMicrocks() : new MicrocksRestContracts(address, Timeout, Reader());
 
     private static Uri Address(string option, string value) =>
