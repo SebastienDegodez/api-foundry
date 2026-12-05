@@ -1,4 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The skill names the folder of what two features use `Shared`, and the architecture rule reads that name: VB keyword or not. -->
+    <NoWarn>$(NoWarn);CA1716</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Foundry.UnitTest" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Foundry.Domain/Foundry.Domain.csproj" />
   </ItemGroup>

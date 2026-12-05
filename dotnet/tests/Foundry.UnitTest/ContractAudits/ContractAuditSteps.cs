@@ -1,0 +1,379 @@
+// Bindings of contract-audit.feature, from scripts/migration/steps2reqnroll.py on ContractAuditSteps.java: the scenarios
+// enter through the use cases of Contract audits, wired to the shared listing of the team's contracts and to the team
+// context's queries as a composition root wires them; every gateway is the in-memory InMemorySources.
+using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Reqnroll;
+
+namespace Foundry.UnitTest.ContractAudits;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class ContractAuditSteps
+{
+    private const string OrderFile = "contracts/order-api.yaml";
+
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private static readonly TeamSpaceId ClaimsTeam = new("claims-team");
+    private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
+
+    private static readonly Dictionary<string, RuleFamily> Families = new()
+    {
+        ["validité"] = RuleFamily.Validity,
+        ["réponses d'erreur"] = RuleFamily.ErrorResponses,
+        ["exemples"] = RuleFamily.Examples,
+        ["nommage"] = RuleFamily.Naming,
+    };
+
+    private static readonly Dictionary<string, string> Settings = new()
+    {
+        ["erreur"] = "error",
+        ["avertissement"] = "warning",
+        ["désactivée"] = "disabled",
+    };
+
+    private static readonly Dictionary<string, RuleLevel> Levels = new()
+    {
+        ["erreur"] = RuleLevel.Error,
+        ["avertissement"] = RuleLevel.Warning,
+    };
+
+    private readonly InMemorySources sources = new();
+    private readonly AuditContractsUseCase auditContracts;
+    private readonly ListContractAuditsUseCase listContractAudits;
+    private readonly ListAuditRulesUseCase listAuditRules;
+    private readonly RetrieveContractAuditUseCase retrieveContractAudit;
+    private readonly Dictionary<TeamSpaceId, AuditOverviewViewModel> runs = [];
+    private Exception? refusal;
+    private AuditOverviewViewModel? lastRun;
+    private Findings? firstFindings;
+    private ContractAudited? exported;
+    private IReadOnlyList<RepositoryName>? repositoriesReadBeforeClaims;
+
+    public ContractAuditSteps()
+    {
+        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
+        var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources));
+        var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
+        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
+        auditContracts = new AuditContractsUseCase(teamContracts, sources, rulesets, new StoppedClock(), sources, owned, sources);
+        listContractAudits = new ListContractAuditsUseCase(owned);
+        listAuditRules = new ListAuditRulesUseCase(rulesets);
+        retrieveContractAudit = new RetrieveContractAuditUseCase(owned);
+    }
+
+    [Given(@"Order API 1.3 importée dans Microcks, dont POST \/orders référence « #\/components\/schemas\/Adress », un schéma inexistant")]
+    public void OrderApiWithAnUnresolvedReference()
+    {
+        ImportOrderApi();
+    }
+
+    [Given(@"Order API 1.3 importée dans Microcks, avec une erreur manquante, un exemple absent et un nommage incohérent")]
+    public void OrderApiWithOneDefectPerFamily()
+    {
+        ImportOrderApi();
+    }
+
+    [Given(@"Payment API 2.1, sans défaut, importée dans Microcks")]
+    public void PaymentApiWithoutDefect()
+    {
+        sources.ImportApi(ApiIdentity.Of("Payment API", "2.1"), "Payment API-2.1.yaml", AuditedContracts.PaymentApi, AuditedContracts.PaymentApiOutline());
+    }
+
+    [Given(@"Order API 1.3 dans le fichier « contracts\/order-api.yaml » du dépôt payments\/order-api de payments-team")]
+    public void OrderApiInTheTeamRepository()
+    {
+        sources.SetUp(PaymentsTeam, SetupNaming(OrderRepository));
+        sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
+        sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", OrderFile), AuditedContracts.OrderApi, AuditedContracts.OrderApiOutline());
+    }
+
+    [Given(@"claims-team, dont la première configuration nomme aussi le dépôt payments\/order-api, qui ne lui est pas lié")]
+    public void ClaimsTeamNamesARepositoryItIsNotBoundTo()
+    {
+        sources.SetUp(ClaimsTeam, SetupNaming(OrderRepository));
+        sources.Bind(ClaimsTeam, new RepositoryScope(Forge.GitHub, "claims/*"));
+    }
+
+    [Given(@"un contrat importé dans Microcks dont la lecture échoue")]
+    public void AContractWhoseReadingFails()
+    {
+        sources.ImportBroken(ApiIdentity.Of("Broken API", "1.0"), "Broken API-1.0.yaml");
+    }
+
+    [When(@"l'administrateur ne lie plus le dépôt payments\/order-api à payments-team")]
+    public void TheAdministratorUnbindsTheRepository()
+    {
+        sources.Unbind(PaymentsTeam);
+    }
+
+    [Given(@"Microcks qui ne répond plus")]
+    [When(@"Microcks qui ne répond plus")]
+    public void MicrocksStopped()
+    {
+        sources.StopMicrocks();
+    }
+
+    [When(@"Inès lance l'audit des contrats de payments-team")]
+    [Given(@"Inès lance l'audit des contrats de payments-team")]
+    public void InesAuditsHerTeamContracts()
+    {
+        lastRun = auditContracts.Audit(PaymentsTeam);
+        runs[PaymentsTeam] = lastRun;
+        firstFindings = OrderApiInMicrocks()?.Audit.Report.Findings;
+    }
+
+    [When(@"Inès relance l'audit des contrats de payments-team")]
+    public void InesAuditsAgain()
+    {
+        lastRun = auditContracts.Audit(PaymentsTeam);
+    }
+
+    [When(@"Karim lance l'audit des contrats de claims-team")]
+    public void KarimAuditsHisTeamContracts()
+    {
+        repositoriesReadBeforeClaims = sources.RepositoriesRead();
+        lastRun = auditContracts.Audit(ClaimsTeam);
+        runs[ClaimsTeam] = lastRun;
+    }
+
+    [When(@"Inès exporte le rapport d'audit de « {}»")]
+    public void InesExportsTheReportOf(string contract)
+    {
+        exported = retrieveContractAudit.Retrieve(PaymentsTeam, contract.Trim());
+    }
+
+    [Then(@"une erreur de la règle « audit.references v1 » de la famille validité nomme « #\/components\/schemas\/Adress » à l'opération « POST \/orders »")]
+    public void AnErrorNamesTheReferenceAndTheOperation()
+    {
+        var finding = FindingsOf("microcks:Order API-1.3.yaml").Values[0];
+        Assert.Equal("audit.references v1", finding.Citation.Rule.Identity.Text());
+        Assert.Equal(RuleFamily.Validity, finding.Citation.Rule.Family);
+        Assert.Equal(RuleLevel.Error, finding.Level);
+        Assert.Equal(["#/components/schemas/Adress"], finding.Observation.Arguments.Values);
+        Assert.Equal(["POST /orders"], Sites(finding));
+    }
+
+    [Then(@"l'audit d'Order API 1.3 donne ces constats, dans cet ordre :")]
+    public void TheAuditGivesTheseFindings(Reqnroll.DataTable table)
+    {
+        var expected = table.Rows
+            .Select(row => new List<string> { Families[row["famille"]].Identifier, row["règle"], Levels[row["niveau"]].Identifier, row["nomme"], row["où"] })
+            .ToList();
+        var actual = FindingsOf("microcks:Order API-1.3.yaml").Values
+            .Select(finding => new List<string>
+            {
+                finding.Citation.Rule.Family.Identifier,
+                finding.Citation.Rule.Identity.Text(),
+                finding.Level.Identifier,
+                string.Join(", ", finding.Observation.Arguments.Values),
+                string.Join(", ", Sites(finding)),
+            })
+            .ToList();
+        Assert.Equal(expected, actual);
+    }
+
+    [Then(@"la liste des contrats audités montre {word} API {word} de {word} avec {int} erreur(s) et {int} avertissement(s)")]
+    public void TheListShows(string api, string version, string source, int errors, int warnings)
+    {
+        var listed = listContractAudits.List(PaymentsTeam);
+        var summary = listed.Contracts.First(contract => contract.ApiName == api + " API" && contract.ApiVersion == version && string.Equals(contract.Source, source, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal((errors, warnings, InMemorySources.Now), (summary.Errors, summary.Warnings, summary.AuditedAt));
+    }
+
+    [Then(@"la liste des contrats audités donne à chaque source sa part :")]
+    public void EachSourcePlaysItsPart(Reqnroll.DataTable table)
+    {
+        var roles = listContractAudits.List(PaymentsTeam).Contracts.ToDictionary(summary => summary.Key, summary => summary.Role);
+        Assert.Equal(table.Rows.ToDictionary(row => row["contrat"], row => row["part"]), roles);
+    }
+
+    [Then(@"le rapport contient {int} constats, chacun dans l'artefact « contracts\/order-api.yaml » à ces lignes :")]
+    public void TheReportKeepsEachLocation(int count, Reqnroll.DataTable table)
+    {
+        var findings = exported!.Audit.Report.Findings;
+        Assert.Equal(count, findings.Values.Count);
+        Assert.Equal(OrderFile, exported.Audit.Contract.Origin.Artifact);
+        var expected = table.Rows.ToDictionary(row => row["règle"], row => row["lignes"]);
+        var actual = findings.Values.ToDictionary(
+            finding => finding.Citation.Rule.Identity.Text(),
+            finding => string.Join(", ", finding.Observation.Locations.Values.Select(location => location.Line.Number)));
+        Assert.Equal(expected, actual);
+    }
+
+    [Then(@"le rapport de Payment API 2.1 ne contient aucun constat")]
+    public void TheReportOfACleanContractIsEmpty()
+    {
+        Assert.Empty(FindingsOf("microcks:Payment API-2.1.yaml").Values);
+    }
+
+    [Then(@"claims-team n'a aucun contrat audité et son audit n'a jamais lu le dépôt payments\/order-api")]
+    public void ClaimsTeamAuditedNothingAndNeverReadTheRepository()
+    {
+        Assert.Empty(lastRun!.Contracts);
+        Assert.Equal(repositoriesReadBeforeClaims, sources.RepositoriesRead());
+    }
+
+    [Then(@"l'audit de « git:contracts\/order-api.yaml » est introuvable pour claims-team")]
+    public void TheAuditOfAnotherTeamIsNotFound()
+    {
+        var refusal = Assert.Throws<ContractAuditNotFoundException>(() => retrieveContractAudit.Retrieve(ClaimsTeam, "git:" + OrderFile));
+        Assert.Equal("git:" + OrderFile, refusal.Contract);
+    }
+
+    [Then(@"l'audit de « {}» est introuvable pour payments-team")]
+    public void TheAuditIsNotFoundForPaymentsTeam(string contract)
+    {
+        Assert.Throws<ContractAuditNotFoundException>(() => retrieveContractAudit.Retrieve(PaymentsTeam, contract.Trim()));
+    }
+
+    [Then(@"la liste des contrats audités de payments-team compte {int} contrat(s)")]
+    public void TheListCounts(int count)
+    {
+        Assert.Equal(count, listContractAudits.List(PaymentsTeam).Contracts.Count);
+    }
+
+    [Then(@"l'audit signale Microcks injoignable")]
+    public void TheAuditReportsMicrocksUnreached()
+    {
+        Assert.Equal(["microcks"], lastRun!.Unreached);
+    }
+
+    [Then(@"l'audit d'Order API 1.3 donne les mêmes constats qu'au premier passage")]
+    public void TheSameContractGivesTheSameFindings()
+    {
+        Assert.Equal(4, firstFindings!.Values.Count);
+        Assert.Equal(firstFindings, FindingsOf("microcks:Order API-1.3.yaml"));
+    }
+
+    [Then(@"l'audit signale « {}» écarté de l'audit")]
+    public void TheAuditListsTheContractLeftOut(string contract)
+    {
+        Assert.Equal([contract.Trim()], lastRun!.Unreadable);
+        Assert.Contains(sources.Left, left => left.StartsWith(contract.Trim() + ": ", StringComparison.Ordinal));
+    }
+
+    [Given(@"le même contrat dans le fichier « contracts\/order-api.yaml » du dépôt claims\/order-api de claims-team")]
+    public void TheSameContractInTheClaimsRepository()
+    {
+        var claims = new RepositoryName(Forge.GitHub, "claims/order-api");
+        sources.SetUp(ClaimsTeam, SetupNaming(claims));
+        sources.Bind(ClaimsTeam, new RepositoryScope(Forge.GitHub, "claims/*"));
+        sources.Commit(ContractLocation.Of(Forge.GitHub, claims.Value, "main", OrderFile), AuditedContracts.OrderApi, AuditedContracts.OrderApiOutline());
+    }
+
+    [Given(@"^([a-z-]+) règle « ([a-z.-]+) » en (erreur|avertissement|désactivée) dans .foundry/rules/audit.yaml, version (\d+)$")]
+    [When(@"^([a-z-]+) règle « ([a-z.-]+) » en (erreur|avertissement|désactivée) dans .foundry/rules/audit.yaml, version (\d+)$")]
+    public void TheTeamSetsARule(string teamSpace, string rule, string level, int version)
+    {
+        sources.SetRule(new TeamSpaceId(teamSpace), rule, Settings[level], version);
+    }
+
+    [Given(@"^([a-z-]+) active le jeu « ([a-z]+) » dans .foundry/rules/audit.yaml, version (\d+)$")]
+    public void TheTeamEnablesASet(string teamSpace, string set, int version)
+    {
+        sources.EnableSet(new TeamSpaceId(teamSpace), set, version);
+    }
+
+    [Given(@"Claims API 0.9 importée dans Microcks, dont l'opération GET \/claims\/\{claimId} ne déclare aucun schéma de sécurité")]
+    public void ClaimsApiWithAnUnsecuredOperation()
+    {
+        sources.ImportApi(ApiIdentity.Of("Claims API", "0.9"), "Claims API-0.9.yaml", AuditedContracts.ClaimsApi, AuditedContracts.ClaimsApiOutline());
+    }
+
+    [When(@"Inès tente l'audit des contrats de payments-team")]
+    public void InesTriesToAudit()
+    {
+        refusal = Assert.ThrowsAny<Exception>(() => auditContracts.Audit(PaymentsTeam));
+    }
+
+    [Then(@"^([a-z-]+) voit la règle « ([a-z.-]+ v\d+) » en (erreur|avertissement), avec le jeu de règles « ([a-z0-9 -]+) »$")]
+    public void TheTeamSeesTheRuleAtItsLevel(string teamSpace, string rule, string level, string ruleset)
+    {
+        var team = new TeamSpaceId(teamSpace);
+        Assert.Equal(ruleset, runs[team].Ruleset);
+        var levelsSeen = retrieveContractAudit.Retrieve(team, "git:" + OrderFile).Audit.Report.Findings.Values
+            .Where(finding => finding.Citation.Rule.Identity.Text() == rule)
+            .Select(finding => finding.Level.Identifier)
+            .Distinct()
+            .ToList();
+        Assert.Equal([Levels[level].Identifier], levelsSeen);
+    }
+
+    [Then(@"une erreur de la règle « security.authentication v1 » cite « API2:2023 » à l'opération « GET \/claims\/\{claimId} »")]
+    public void ASecurityFindingCitesItsCategory()
+    {
+        var authentication = FindingsOf("microcks:Claims API-0.9.yaml").Values
+            .Where(finding => finding.Citation.Rule.Identity.Text() == "security.authentication v1")
+            .ToList();
+        var finding = Assert.Single(authentication);
+        Assert.Equal(RuleFamily.Security, finding.Citation.Rule.Family);
+        Assert.Equal(RuleLevel.Error, finding.Level);
+        Assert.Equal("API2:2023", finding.Observation.Arguments.Values[0]);
+        Assert.Equal(["GET /claims/{claimId}"], Sites(finding));
+    }
+
+    [Then(@"le jeu de règles de payments-team couvre les 10 catégories de l'OWASP API Top 10, de API1:2023 à API10:2023")]
+    public void TheSecuritySetCoversTheTenCategories()
+    {
+        var security = listAuditRules.List(PaymentsTeam).Rules.Where(rule => rule.Family == "security").Select(rule => rule.Category);
+        Assert.Equal(Enumerable.Range(1, 10).Select(number => "API" + number + ":2023"), security);
+    }
+
+    [Then(@"l'audit d'Order API 1.3 ne donne aucun constat de la règle « {}»")]
+    public void NoFindingOfTheDisabledRule(string rule)
+    {
+        Assert.DoesNotContain(FindingsOf("microcks:Order API-1.3.yaml").Values, finding => finding.Citation.Rule.Identity.Id == rule.Trim());
+    }
+
+    [Then(@"l'audit indique {int} règle(s) désactivée(s)")]
+    public void TheAuditCountsTheDisabledRules(int count)
+    {
+        Assert.Equal(count, lastRun!.DisabledRules.Count);
+        Assert.Equal(count, listContractAudits.List(PaymentsTeam).DisabledRules.Count);
+    }
+
+    [Then(@"la liste des contrats audités de payments-team nomme le jeu de règles « {}» avec {int} règle(s) désactivée(s)")]
+    public void TheListNamesTheRulesetOfItsAudits(string ruleset, int disabled)
+    {
+        var listed = listContractAudits.List(PaymentsTeam);
+        Assert.Equal(ruleset.Trim(), listed.Ruleset);
+        Assert.Equal(disabled, listed.DisabledRules.Count);
+        Assert.Equal([ruleset.Trim()], listed.Contracts.Select(summary => summary.Ruleset).Distinct());
+    }
+
+    [Then(@"l'audit est refusé en nommant « {}»")]
+    public void TheAuditIsRefusedNaming(string entry)
+    {
+        var invalid = Assert.IsType<AuditRulesInvalidException>(refusal);
+        Assert.Equal(entry.Trim(), invalid.Entry);
+    }
+
+    private void ImportOrderApi() =>
+        sources.ImportApi(ApiIdentity.Of("Order API", "1.3"), "Order API-1.3.yaml", AuditedContracts.OrderApi, AuditedContracts.OrderApiOutline());
+
+    private ContractAudited? OrderApiInMicrocks() =>
+        listContractAudits.List(PaymentsTeam).Contracts.Any(contract => contract.Key == "microcks:Order API-1.3.yaml")
+            ? retrieveContractAudit.Retrieve(PaymentsTeam, "microcks:Order API-1.3.yaml")
+            : null;
+
+    private Findings FindingsOf(string contract) => retrieveContractAudit.Retrieve(PaymentsTeam, contract).Audit.Report.Findings;
+
+    private static List<string> Sites(Finding finding) => [.. finding.Observation.Locations.Values.Select(location => location.Site.Name)];
+
+    private static TeamSetup SetupNaming(RepositoryName repository) =>
+        new(new ContractSource(repository, new ContractFilePattern("contracts/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
+
+    /// <summary>Every team holds its repository as the primary source.</summary>
+    private sealed class GitIsPrimary : ITeamContractSources
+    {
+        public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
+    }
+}

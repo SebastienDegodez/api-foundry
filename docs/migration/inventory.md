@@ -79,7 +79,7 @@ _none_
 
 - [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature)
 - [ ] `boundaries-partitions` (boundaries-partitions.feature)
-- [ ] `contract-audit` (contract-audit.feature)
+- [x] `contract-audit` (contract-audit.feature)
 - [ ] `contract-compatibility` (contract-compatibility.feature)
 - [ ] `contract-correction` (contract-correction.feature)
 - [ ] `declared-errors` (declared-errors.feature)
