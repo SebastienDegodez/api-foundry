@@ -78,6 +78,7 @@ public final class MeasureContractCoverageHandler {
       Set<ApiIdentity> measured = new HashSet<>();
       List<TeamRestContracts.ReadContract> admitted = observed.read().contracts().stream()
             .filter(contract -> contract.owner().admits(teamSpaceId))
+            .filter(contract -> query.only().map(contract.contract().api()::equals).orElse(true))
             .filter(contract -> measured.add(contract.contract().api())).toList();
       List<ApiCoverage> apis = admitted.stream().limit(ContractCoverage.MOST_APIS)
             .map(contract -> coverage(contract, observed, paths)).toList();

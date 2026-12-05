@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The team's dictionaries, in name order, as {@code path.naming v1} reads them
+ * The team's dictionaries, in name order, as {@code path.naming v2} reads them
  * (E2.8).
  */
 public final class NamingDictionaries {

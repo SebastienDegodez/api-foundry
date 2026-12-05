@@ -1,6 +1,6 @@
 <script>
   // Zone 2 of the Sources screen (PRD §19, Sources): the path patterns of the
-  // space's traffic, their parameters named by path.naming v1 after the
+  // space's traffic, their parameters named by path.naming v2 after the
   // contract, the team's dictionary or the segment before (E2.8), each
   // confirmed or corrected once by a person, and the journal of these
   // decisions (E2.12). Every pattern, name and status comes from the HTTP

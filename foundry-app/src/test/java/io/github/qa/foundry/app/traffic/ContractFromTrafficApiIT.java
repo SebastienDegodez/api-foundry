@@ -78,7 +78,7 @@ class ContractFromTrafficApiIT {
 
       JsonPath preview = given().queryParam("flow", FLOW).get("/api/traffic/contracts").then().statusCode(200)
             .body("file", equalTo("orders-svc.openapi.yaml"))
-            .body("contract.algorithms", contains("schema.inference v1", "path.naming v1"))
+            .body("contract.algorithms", contains("schema.inference v1", "path.naming v2"))
             .body("contract.operations.collect { it.method + ' ' + it.path + ' ' + it.calls }",
                   contains("POST /orders 43", "GET /orders/{orderId} 2", "GET /orders/history 1"))
             .body("contract.toConfirm", equalTo(List.of()))

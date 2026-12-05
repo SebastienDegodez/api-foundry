@@ -66,7 +66,8 @@ public final class RetrieveContractDeparturesHandler {
    }
 
    private Additions additions(RetrieveContractDepartures query, ApiDivergences read) {
-      List<UndocumentedOperationView> undocumented = coverage.handle(new MeasureContractCoverage(query.teamSpaceId()))
+      List<UndocumentedOperationView> undocumented = coverage
+            .handle(MeasureContractCoverage.of(query.teamSpaceId(), ApiIdentity.of(read.apiName(), read.apiVersion())))
             .apis().stream().filter(api -> api.apiName().equals(read.apiName())
                   && api.apiVersion().equals(read.apiVersion()) && api.source().equals(read.source()))
             .flatMap(api -> api.undocumented().stream()).toList();

@@ -16,12 +16,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * {@code path.naming v1} and the decisions of a person (E2.8, E2.12, PRD §8):
+ * {@code path.naming v2} and the decisions of a person (E2.8, E2.12, PRD §8):
  * the technical cases the acceptance criteria do not decide one by one (which
  * segment is variable, the singular, the ranks, the shape a correction keeps),
  * swept here.
  */
-class PathNamingV1Test {
+class PathNamingV2Test {
    private static final MediaType JSON = new MediaType("application/json");
    private static final NamingDictionaries NO_DICTIONARY = new NamingDictionaries(List.of());
 
@@ -49,6 +49,16 @@ class PathNamingV1Test {
       assertEquals(4, groups.getFirst().calls());
    }
 
+   @ParameterizedTest(name = "{0}")
+   @ValueSource(strings = {"/users/1 /orders/2 /carts/3", "/v1/users/42 /v1/orders/7 /v1/carts/9",
+         "/api/users/search /api/orders/search /api/carts/search", "/users /orders /carts"})
+   void aWordIsAValueOnlyRightAfterACollectionNeverACollectionOfItsOwn(String paths) {
+      List<PathPatternGroup> groups = groups(naming(), List.of(), paths.split(" "));
+
+      assertEquals(3, groups.size(),
+            "apart: " + groups.stream().map(group -> group.decided().pattern().text()).toList());
+   }
+
    @Test
    void twoDistinctWordsAtOnePlaceStayFixedSegments() {
       List<PathPatternGroup> groups = groups(naming(), List.of(), "/api/orders/list", "/api/carts/list");
@@ -69,7 +79,7 @@ class PathNamingV1Test {
 
    @Test
    void aContractTemplateThatFitsNamesThePathExactTemplatesFirst() {
-      PathNamingV1 naming = naming(contract("Order API", "GET /orders/{orderId}", "GET /orders/v2",
+      PathNamingV2 naming = naming(contract("Order API", "GET /orders/{orderId}", "GET /orders/v2",
             "DELETE /orders/{id}/lines/{line}", "GET /orders/{orderId}/lines/{lineId}", "GET /orders/{a"));
 
       List<PathPatternGroup> groups = groups(naming, List.of(), "/orders/C-1042", "/orders/v2", "/orders/7/lines/8",
@@ -89,7 +99,7 @@ class PathNamingV1Test {
       NamingDictionaries dictionaries = new NamingDictionaries(List.of(dictionary("generic.csv", "param", "C-2077"),
             dictionary("bad.csv", "customer id", "C-2077"), dictionary("customers.csv", "customerId", "C 2077"),
             dictionary("clients.csv", "clientKey", "C 2077")));
-      PathNamingV1 naming = new PathNamingV1(ContractPathTemplates.of(List.of()), dictionaries);
+      PathNamingV2 naming = new PathNamingV2(ContractPathTemplates.of(List.of()), dictionaries);
 
       PathPattern pattern = single(naming, "/clients/C-1042", "/clients/C%202077").decided().pattern();
 
@@ -136,7 +146,7 @@ class PathNamingV1Test {
       List<PathPatternGroup> groups = groups(naming(), decisions, "/carts/7f3a", "/carts/2024", "/carts/9b2c");
 
       assertEquals(List.of("/carts/{trolleyId} CORRECTED 2", "/carts/2024 CORRECTED 1"),
-            groups.stream().map(PathNamingV1Test::described).toList());
+            groups.stream().map(PathNamingV2Test::described).toList());
    }
 
    @Test
@@ -145,7 +155,7 @@ class PathNamingV1Test {
             new PathConfirmation(pattern("/orders/{orderId}")));
 
       assertEquals(List.of("/carts/{cartId} CONFIRMED 1", "/items/{itemId} PROPOSED 1"),
-            groups(naming(), decisions, "/carts/7f3a", "/items/3").stream().map(PathNamingV1Test::described).toList());
+            groups(naming(), decisions, "/carts/7f3a", "/items/3").stream().map(PathNamingV2Test::described).toList());
    }
 
    @Test
@@ -182,7 +192,7 @@ class PathNamingV1Test {
 
       assertEquals("karim", decided.stamp().decider().name());
       assertThrows(IllegalArgumentException.class, () -> new Decider(" "));
-      assertEquals("path.naming v1", PathNamingV1.REFERENCE.text());
+      assertEquals("path.naming v2", PathNamingV2.REFERENCE.text());
    }
 
    private static String described(PathPatternGroup group) {
@@ -217,15 +227,15 @@ class PathNamingV1Test {
       return PathPattern.parse(text, NamingOrigin.person());
    }
 
-   private static PathNamingV1 naming(RestContract... contracts) {
-      return new PathNamingV1(ContractPathTemplates.of(List.of(contracts)), NO_DICTIONARY);
+   private static PathNamingV2 naming(RestContract... contracts) {
+      return new PathNamingV2(ContractPathTemplates.of(List.of(contracts)), NO_DICTIONARY);
    }
 
-   private static PathPatternGroup single(PathNamingV1 naming, String... paths) {
+   private static PathPatternGroup single(PathNamingV2 naming, String... paths) {
       return single(naming, List.of(), paths);
    }
 
-   private static PathPatternGroup single(PathNamingV1 naming, List<PathDecision> decisions, String... paths) {
+   private static PathPatternGroup single(PathNamingV2 naming, List<PathDecision> decisions, String... paths) {
       List<PathPatternGroup> groups = groups(naming, decisions, paths);
       assertEquals(1, groups.size(), groups.toString());
       assertTrue(groups.getFirst().decided().pattern().namedSegments().stream()
@@ -233,7 +243,7 @@ class PathNamingV1Test {
       return groups.getFirst();
    }
 
-   private static List<PathPatternGroup> groups(PathNamingV1 naming, List<PathDecision> decisions, String... paths) {
+   private static List<PathPatternGroup> groups(PathNamingV2 naming, List<PathDecision> decisions, String... paths) {
       return new ObservedPaths(Arrays.stream(paths).map(ObservedPath::new).toList()).grouped(naming,
             new PathDecisions(decisions));
    }

@@ -8,7 +8,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * {@code path.naming v1} (E2.8, PRD §8): the pattern of each observed path, its
+ * {@code path.naming v2} (E2.8, PRD §8): the pattern of each observed path, its
  * variable part named after the contract, else the team's dictionary, else the
  * word before it, never generically. A path a contract template fits takes that
  * template; the other paths of one shape (their variable segments, those
@@ -16,13 +16,13 @@ import java.util.stream.Collectors;
  * otherwise alike whose word at one place, never the last, takes at least three
  * distinct words ({@link NamePlaces}). Pure and deterministic.
  */
-public final class PathNamingV1 {
-   public static final AlgorithmRef REFERENCE = new AlgorithmRef("path.naming", 1);
+public final class PathNamingV2 {
+   public static final AlgorithmRef REFERENCE = new AlgorithmRef("path.naming", 2);
 
    private final ContractPathTemplates templates;
    private final NamingDictionaries dictionaries;
 
-   public PathNamingV1(ContractPathTemplates templates, NamingDictionaries dictionaries) {
+   public PathNamingV2(ContractPathTemplates templates, NamingDictionaries dictionaries) {
       this.templates = templates;
       this.dictionaries = dictionaries;
    }

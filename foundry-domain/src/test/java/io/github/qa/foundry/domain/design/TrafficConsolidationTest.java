@@ -32,7 +32,7 @@ class TrafficConsolidationTest {
       DocumentMapping document = consolidation.consolidate(List.of()).document();
 
       assertEquals(List.of("openapi: 3.1.0", "info > title: orders-svc", "info > version: 0.1.0",
-            "info > description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v1).",
+            "info > description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v2).",
             "paths: {}"), FlatDocument.lines(document));
    }
 

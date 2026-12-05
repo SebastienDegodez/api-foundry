@@ -12,7 +12,11 @@ import java.util.SequencedMap;
  * the calls that carried it; at most {@value #ROWS}, the uses of the others
  * counted. A name that carries a credential, or that {@link ObservedName} does
  * not list (not plain, longer than 64 characters, shaped like a secret or
- * reading as a value), is never kept: it is counted withheld (§11 Données).
+ * reading as a value), is never kept: it is counted withheld (§11 Données). A
+ * name in brackets, as a deep object or an array writes it
+ * ({@code filter[status]}, {@code ids[]}), is declared when the operation
+ * declares it as written or the name before its brackets; otherwise it is
+ * listed once by that name ({@code filter}, {@code ids}).
  */
 final class ParameterTally {
    static final int ROWS = 100;
@@ -26,7 +30,8 @@ final class ParameterTally {
 
    void add(OperationKey operation, ParameterSpecs declared, QueryNames names, CoverageOmissions omissions) {
       omissions.add(CoverageOmission.QUERY_NAME, names.unread());
-      names.names().stream().filter(name -> declared.schema(name).isEmpty())
+      names.names().stream().filter(name -> declared.schema(name).isEmpty()).map(QueryNames::parameter)
+            .filter(name -> declared.schema(name).isEmpty()).distinct()
             .forEach(name -> count(new ParameterKey(operation, name), omissions));
    }
 

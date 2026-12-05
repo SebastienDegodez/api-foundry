@@ -74,7 +74,7 @@ public final class TrafficConsolidation {
       info.put("title", Documents.text(title));
       info.put("version", Documents.text("0.1.0"));
       info.put("description", Documents.text("Consolidated by Foundry from observed traffic ("
-            + SchemaInferenceV1.REFERENCE.text() + ", " + PathNamingV1.REFERENCE.text() + ")."));
+            + SchemaInferenceV1.REFERENCE.text() + ", " + PathNamingV2.REFERENCE.text() + ")."));
       return new DocumentMapping(info);
    }
 }

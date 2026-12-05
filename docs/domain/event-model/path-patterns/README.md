@@ -1,6 +1,6 @@
 # Path patterns
 
-Foundry recognises the variable part of each path observed in a team space's traffic and gives it a telling name, taken from the contract or the team's dictionary, else from the segment before it, never a generic `{param1}` (E2.8, `path.naming v1`, PRD §8). A person confirms each proposed pattern, or corrects it once: the correction applies to every call that follows, in the patterns and in the candidate examples traffic gives (E2.12).
+Foundry recognises the variable part of each path observed in a team space's traffic and gives it a telling name, taken from the contract or the team's dictionary, else from the segment before it, never a generic `{param1}` (E2.8, `path.naming v2`, PRD §8). A person confirms each proposed pattern, or corrects it once: the correction applies to every call that follows, in the patterns and in the candidate examples traffic gives (E2.12).
 
 Contexts: [Test design](../design.md) (the algorithm, the patterns, the decisions), [Traffic observation](../traffic.md) (the exchanges, unchanged), [Team context](../teamcontext.md) (the dictionaries). Tactical design: [design.md](../../../architecture/design.md) § Path patterns. PRD: E2.8, E2.12, E1.12, §8 (`path.naming`), §11 Isolation, §19 (Sources, zone 2).
 
@@ -8,7 +8,7 @@ Contexts: [Test design](../design.md) (the algorithm, the patterns, the decision
 timeline
   title Path patterns
   section Query
-    ListPathPatterns : the observed paths grouped by named pattern, path.naming v1
+    ListPathPatterns : the observed paths grouped by named pattern, path.naming v2
   section Command
     ConfirmPathPattern : a person confirms a proposed pattern
     CorrectPathPattern : a person corrects it, a parameter renamed or a path kept fixed
@@ -27,9 +27,9 @@ Trigger: the person opens the Sources screen (zone 2, « Path patterns »).
 | Trigger | Query | `ListPathPatterns` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` (Test design), `RetrieveTeamDictionaries` (Team context) | the paths observed within the retention, in arrival order; the contracts of the team space; its dictionaries |
 | Reads | Port | `PathDecisionJournal` | the team space's decisions, in the order they were taken |
-| Outcome | Read Model | `PathPatternList` | `Algorithm: path.naming v1`, `Patterns: list of ObservedPathPattern` (`Pattern: text`, `Status: Proposed \| Confirmed \| Corrected`, `Parameters: list of (Name, Origin: contract \| dictionary \| previous segment \| person, Detail: text)`, `Calls: count`, `Observed: list of text`, at most 3), `Decisions: list of PathDecisionEntry`, most recent first, `Unreached: list of source` (the contract sources that did not answer), `Hidden: count` (the patterns past the first 500, not listed) |
+| Outcome | Read Model | `PathPatternList` | `Algorithm: path.naming v2`, `Patterns: list of ObservedPathPattern` (`Pattern: text`, `Status: Proposed \| Confirmed \| Corrected`, `Parameters: list of (Name, Origin: contract \| dictionary \| previous segment \| person, Detail: text)`, `Calls: count`, `Observed: list of text`, at most 3), `Decisions: list of PathDecisionEntry`, most recent first, `Unreached: list of source` (the contract sources that did not answer), `Hidden: count` (the patterns past the first 500, not listed) |
 
-Rules of `path.naming v1` (E2.8), for each observed path, its query left out:
+Rules of `path.naming v2` (E2.8), for each observed path, its query left out:
 
 - **Contract first.** When a path template of one of the team space's contracts fits the path (as many segments, each literal segment equal, each `{name}` one non-empty segment), the template is the pattern, its names taken from the contract, origin « contract <API> <version> »; an exact template wins over one with parameters, then the one with the fewest parameters, then the first contract read. Its literal segments stay fixed, whatever they hold.
 - **Otherwise, segment by segment.** A segment holding a digit is variable (`C-1042`, `7f3a`, `42`), unless it is a version (`v1`, `v2.1`); any other segment is fixed (`orders`, `history`), unless paths otherwise alike take at least three distinct words at its place, never the last: `/users/alice/profile`, `/users/bob/profile` and `/users/carol/profile` share `/users/{userId}/profile`, so that a name never becomes a fixed segment of a pattern. Two distinct words, or words at the last place (`/orders/history`, `/orders/export`), stay fixed.

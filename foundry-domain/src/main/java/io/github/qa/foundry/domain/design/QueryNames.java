@@ -12,9 +12,7 @@ import java.util.regex.Pattern;
  * pair ({@link QueryPairs}, the one reading of a query) (§11 Données): at most
  * {@value #READ} per call, each name past them counted unread; a name is
  * percent-decoded leniently, but a raw name longer than {@value #LONGEST_RAW}
- * characters is kept as written. A name in brackets, as a deep object or an
- * array writes it ({@code filter[status]}, {@code ids[]}), is the name of its
- * parameter ({@code filter}, {@code ids}). Values are never decoded nor kept.
+ * characters is kept as written. Values are never decoded nor kept.
  */
 record QueryNames(List<String> names, int unread) {
    static final int READ = 64;
@@ -34,10 +32,14 @@ record QueryNames(List<String> names, int unread) {
    }
 
    private static String name(String raw) {
-      return raw.length() > LONGEST_RAW ? raw : parameter(PercentDecoding.query(raw));
+      return raw.length() > LONGEST_RAW ? raw : PercentDecoding.query(raw);
    }
 
-   private static String parameter(String name) {
+   /**
+    * The name of the parameter a query name gives a value to: itself, or the name
+    * before its brackets ({@code filter[status]} → {@code filter}).
+    */
+   static String parameter(String name) {
       Matcher bracketed = BRACKETED.matcher(name);
       return bracketed.matches() ? bracketed.group(1) : name;
    }

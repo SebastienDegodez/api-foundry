@@ -75,9 +75,12 @@ record FieldVariation(ObservedField field, ObservedSeries series) {
       return resolution.flatMap(chain -> chain.resolve(field.valueField(candidate.operation())));
    }
 
-   /** Its name, the last segment of its path. */
-   String name() {
-      return field.field().path().last();
+   /**
+    * Where it sits in a body, the same in the request and in the response
+    * ({@code customer.email}): the key of the value drawn once for it.
+    */
+   FieldPath place() {
+      return field.field().path();
    }
 
    ValuePath path() {

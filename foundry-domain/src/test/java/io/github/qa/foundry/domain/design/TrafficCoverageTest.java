@@ -123,6 +123,23 @@ class TrafficCoverageTest {
    }
 
    @Test
+   void aNameInBracketsTheOperationDeclaresAsWrittenIsDeclared() {
+      SequencedMap<String, SchemaSpec> declared = new LinkedHashMap<>();
+      declared.put("filter[status]", TEXT);
+      RestContract contract = new RestContract(ApiIdentity.of("Order API", "1.3"),
+            new ContractPaths(
+                  new ContractOperations(List.of(new ContractOperation(new OperationKey("GET /orders"),
+                        new OperationSpec(new RequestSpec(new ParameterSpecs(declared), Optional.empty()),
+                              new ResponseSpecs(List.of(new ResponseSpec("200", Optional.empty()))))))),
+                  new UnresolvedReferences(List.of())));
+
+      CoverageReport report = measure(contract, path -> proposed("/"),
+            Stream.of(unbound("GET", "/orders", "filter[status]=PAID"), unbound("GET", "/orders", "filter[kind]=a")));
+
+      assertEquals(List.of("GET /orders filter 1/2"), parameters(report));
+   }
+
+   @Test
    void aCredentialATooLongNameFreeTextOrANameThatReadsAsAValueIsWithheld() {
       CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"),
             Stream.of(unbound("GET", "/orders", "API_KEY=1&" + "n".repeat(65) + "=1&" + "n".repeat(64)

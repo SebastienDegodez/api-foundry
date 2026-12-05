@@ -86,10 +86,10 @@ final class FieldVariations {
     * request's.
     */
    Example unmasked(Example candidate, Optional<ValueResolution> resolution) {
-      Map<String, Optional<ResolvedValue>> drawn = new HashMap<>();
+      Map<FieldPath, Optional<ResolvedValue>> drawn = new HashMap<>();
       return variations.stream().filter(FieldVariation::isMasked).reduce(candidate,
             (example, variation) -> variation.unmasked(example,
-                  drawn.computeIfAbsent(variation.name(), name -> variation.resolved(example, resolution))),
+                  drawn.computeIfAbsent(variation.place(), place -> variation.resolved(example, resolution))),
             (kept, unused) -> kept);
    }
 
