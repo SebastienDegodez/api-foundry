@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Contract;
 
 /// <summary>A name a contract writes (a property, a parameter), as it spells it, and where (E1.9).</summary>
@@ -10,7 +12,7 @@ public sealed partial record PropertyName
 
     public PropertyName(string spelling, Location location)
     {
-        Spelling = string.IsNullOrWhiteSpace(spelling) ? throw new ArgumentException(NotBlank, nameof(spelling)) : spelling;
+        Spelling = PlainText.IsBlank(spelling) ? throw new ArgumentException(NotBlank, nameof(spelling)) : spelling;
         Location = location;
     }
 
