@@ -2,14 +2,17 @@ import {
   FoundryRefusal,
   type AiEngines,
   type Algorithms,
+  type AuditOverview,
   type AuditRules,
   type AutomaticMerge,
   type Cancellation,
   type ContractChange,
+  type ContractAudit,
   type ContractSources,
   type Conformance,
   type ContractOverview,
   type ContractSource,
+  type CorrectionPreview,
   type DeliveryPreview,
   type DivergenceFollowUps,
   type DictionaryProposals,
@@ -166,6 +169,13 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     teamFolder: () => ask<TeamFolder>('/api/team-folder'),
     algorithms: () => ask<Algorithms>('/api/algorithms'),
     auditRules: () => ask<AuditRules>('/api/audits/rules'),
+    auditOverview: () => ask<AuditOverview>('/api/audits'),
+    runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
+    contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
+    sarifUrl: key => `${base}/api/audits/sarif?${contract(key)}`,
+    contractCorrection: key => ask<CorrectionPreview>(`/api/audits/correction?${contract(key)}`),
+    openContractCorrection: (key, digest) =>
+      ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
     discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
@@ -207,6 +217,9 @@ function teamFolderChange(edit: TeamFolderEdit): { path: string; body: Record<st
       return { path: '/api/team-folder/dictionary-value', body: { field: edit.field, value: edit.value } };
   }
 }
+
+// The audited contract a query names, by its key (« microcks:Order API-1.3.yaml »).
+const contract = (key: string) => `contract=${encodeURIComponent(key)}`;
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
 

@@ -256,6 +256,105 @@ export type Algorithms = { algorithms: AlgorithmRow[]; ignored: IgnoredSwitch[] 
 export type AuditRule = { rule: string; version: number; family: string; setting: string; category: string };
 export type AuditRules = { ruleset: string; rules: AuditRule[] };
 
+// GET /api/audits and POST /api/audits (E1.9, E1.18, E1.19): the ruleset the latest audit ran, the rules it disabled, each
+// audited contract with its counts, the contract sources that did not answer and the contracts it could not audit. The
+// role of a source among those of its API (E2.4) is primary, secondary, no-microcks-copy, or empty for a file.
+export type AuditSummary = {
+  key: string;
+  apiName: string;
+  apiVersion: string;
+  source: string;
+  artifact: string;
+  ruleset: string;
+  errors: number;
+  warnings: number;
+  auditedAt: string;
+  common: boolean;
+  role: string;
+};
+export type AuditOverview = {
+  ruleset: string;
+  disabledRules: string[];
+  contracts: AuditSummary[];
+  unreached: string[];
+  unreadable: string[];
+};
+
+// GET /api/audits/findings?contract= (E1.9): the audit of one contract, each finding with the rule it cites, its level,
+// its arguments and its places.
+export type AuditPlace = { site: string; kind: string; line: number };
+export type AuditFinding = {
+  rule: string;
+  version: number;
+  citation: string;
+  family: string;
+  level: string;
+  arguments: string[];
+  places: AuditPlace[];
+};
+export type ContractAudit = {
+  key: string;
+  apiName: string;
+  apiVersion: string;
+  source: string;
+  artifact: string;
+  auditedAt: string;
+  findings: AuditFinding[];
+};
+
+// GET /api/audits/correction?contract= (E1.9, E1.15, E1.14): the corrected version of an audited contract as the pull
+// request it would open: its diff, what became of each finding, the compatibility with the current contract and the
+// checks of E1.10.
+export type CorrectionLine = { kind: 'ADDED' | 'REMOVED' | 'UNCHANGED'; text: string };
+export type FindingCorrection = {
+  rule: string;
+  citation: string;
+  arguments: string[];
+  site: string;
+  line: number;
+  places: number;
+  outcome: string;
+  correction: string;
+};
+export type CompatibilityChange = {
+  operation: string;
+  part: string;
+  location: string[];
+  kind: string;
+  value: string;
+  sign: string;
+  verdict: string;
+};
+export type ContractCompatibility = {
+  algorithm: string;
+  compatibility: string;
+  currentVersion: string;
+  suggestedVersion: string;
+  changes: CompatibilityChange[];
+};
+export type CorrectionPreview = {
+  contract: string;
+  apiName: string;
+  apiVersion: string;
+  source: string;
+  path: string;
+  // The repository and base branch the pull request opens onto, empty names for a contract read in Microcks.
+  target: { forge: string; repository: string; base: string };
+  deliverable: boolean;
+  branch: string;
+  addedLines: number;
+  removedLines: number;
+  diff: CorrectionLine[];
+  corrections: FindingCorrection[];
+  corrected: number;
+  title: string;
+  body: string;
+  revised: string;
+  digest: string;
+  compatibility: ContractCompatibility;
+  checks: { deliverable: boolean; checks: CheckVerdict[] };
+};
+
 // GET /api/ai-engines (E4.5): the engines the instance enables and the provider the space uses, if any.
 export type AiEngines = { engines: { provider: string; model: string }[]; chosen: string | null };
 
@@ -476,6 +575,16 @@ export interface FoundryApi {
   teamFolder(): Promise<TeamFolder>;
   algorithms(): Promise<Algorithms>;
   auditRules(): Promise<AuditRules>;
+  // The audits of the team space: read, or run again on every contract Foundry finds (E1.9).
+  auditOverview(): Promise<AuditOverview>;
+  runAudit(): Promise<AuditOverview>;
+  contractAudit(key: string): Promise<ContractAudit>;
+  // Where the SARIF report of an audited contract is downloaded.
+  sarifUrl(key: string): string;
+  // The corrected contract as a pull request to preview, then that pull request opened onto the primary source of the
+  // contract, holding the patch the preview showed (its digest).
+  contractCorrection(key: string): Promise<CorrectionPreview>;
+  openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
   aiEngines(): Promise<AiEngines>;
   teamMemory(): Promise<TeamMemory>;
   // Discards a learned value for good; answers the memory as it now reads.

@@ -1,4 +1,4 @@
-import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
+import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -47,6 +47,48 @@ export function aListener(overrides: Partial<TrafficListener> = {}): TrafficList
     maskedToken: 'fnd_••••3f9a', requestBodyAttributes: ['http.request.body.content'], responseBodyAttributes: ['http.response.body.content'],
     retentionDays: 7, endpoint: 'https://foundry.acme.test:4318',
     protocols: [{ name: 'grpc', address: ':4317', received: true }, { name: 'http-protobuf', address: ':4318 /v1/traces', received: true }],
+    ...overrides
+  };
+}
+
+// The audits of Acme Payments: two contracts, the first read in Microcks (primary) with one error and two warnings.
+export function anAuditOverview(overrides: Partial<AuditOverview> = {}): AuditOverview {
+  return {
+    ruleset: 'acme-payments v2', disabledRules: [],
+    contracts: [
+      { key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
+        ruleset: 'acme-payments v2', errors: 1, warnings: 2, auditedAt: '2026-04-02T09:30:00Z', common: false, role: 'primary' },
+      { key: 'git:contracts/refunds.yaml', apiName: 'Refunds API', apiVersion: '2.0.0', source: 'git', artifact: 'contracts/refunds.yaml',
+        ruleset: 'acme-payments v2', errors: 0, warnings: 0, auditedAt: '2026-04-02T09:30:00Z', common: false, role: 'primary' }],
+    unreached: [], unreadable: [], ...overrides
+  };
+}
+
+// The audit of the first contract: an unresolved reference (error) on one operation.
+export function aContractAudit(overrides: Partial<ContractAudit> = {}): ContractAudit {
+  return {
+    key: 'microcks:Payments API-1.0.0.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml',
+    auditedAt: '2026-04-02T09:30:00Z',
+    findings: [{ rule: 'audit.references', version: 1, citation: 'audit.references v1', family: 'quality', level: 'error',
+      arguments: ['#/components/schemas/Paymant'], places: [{ site: 'POST /payments', kind: 'operation', line: 24 }] }],
+    ...overrides
+  };
+}
+
+// The correction of that contract: one reference fixed, deliverable on its primary source, every check passed.
+export function aCorrection(overrides: Partial<CorrectionPreview> = {}): CorrectionPreview {
+  return {
+    contract: 'git:contracts/payments.yaml', apiName: 'Payments API', apiVersion: '1.0.0', source: 'git', path: 'contracts/payments.yaml',
+    target: { forge: 'github', repository: 'acme/payments', base: 'main' }, deliverable: true, branch: 'foundry/fix-payments-api',
+    addedLines: 1, removedLines: 1,
+    diff: [{ kind: 'UNCHANGED', text: 'paths:' }, { kind: 'REMOVED', text: "    $ref: '#/components/schemas/Paymant'" },
+      { kind: 'ADDED', text: "    $ref: '#/components/schemas/Payment'" }],
+    corrections: [{ rule: 'audit.references', citation: 'audit.references v1', arguments: ['#/components/schemas/Paymant'], site: 'POST /payments',
+      line: 24, places: 1, outcome: 'corrected', correction: '#/components/schemas/Payment' }],
+    corrected: 1, title: 'foundry: fix the findings of Payments API 1.0.0', body: 'Fixes one finding.', revised: 'paths:\n',
+    digest: '3bf0',
+    compatibility: { algorithm: 'diff.classifier v1', compatibility: 'compatible', currentVersion: '1.0.0', suggestedVersion: '1.0.1', changes: [] },
+    checks: { deliverable: true, checks: [{ check: 'openapi-valid', outcome: 'passed', findings: [] }] },
     ...overrides
   };
 }
@@ -105,6 +147,12 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     }),
     algorithms: async () => ({ algorithms: [], ignored: [] }),
     auditRules: async () => ({ ruleset: 'foundry-default v1', rules: [] }),
+    auditOverview: async () => anAuditOverview(),
+    runAudit: async () => anAuditOverview(),
+    contractAudit: async key => aContractAudit({ key }),
+    sarifUrl: key => `http://foundry/api/audits/sarif?contract=${encodeURIComponent(key)}`,
+    contractCorrection: async key => aCorrection({ contract: key }),
+    openContractCorrection: async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix-order-api' }),
     aiEngines: async () => ({ engines: [], chosen: null }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),
     discardLearnedValue: async () => ({ proposed: [], promoted: [], threshold: 3 }),
