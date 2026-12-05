@@ -7,7 +7,8 @@
 
 <p align="center">
   <strong>Les jeux de données de vos API, prêts pour Microcks.<br>
-  Et tout ce qu'il faut savoir de vos API, pour les développeurs et leurs agents IA.</strong>
+  Et tout ce qu'il faut savoir de vos API, pour les développeurs et leurs agents IA.</strong><br>
+  <sub>Anciennement Microcks Foundry : le dépôt et les paquets Java gardent ce nom.</sub>
 </p>
 
 <p align="center">
@@ -17,14 +18,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/demo.gif" alt="Démo d'API Foundry : des exemples générés depuis un contrat, relus puis approuvés ; l'audit d'un contrat ; un workflow Arazzo construit depuis Gherkin" width="880">
+  <img src="docs/readme/demo.gif" alt="Démo d'API Foundry : des exemples générés depuis un contrat, relus puis approuvés ; l'aperçu avant livraison ; l'audit d'un contrat et sa correction en pull request" width="720">
 </p>
 
 Écrire à la main les exemples d'une API pour Microcks, c'est long, rarement exhaustif, et ils vieillissent dès que le
 contrat ou l'implémentation change. **API Foundry les fabrique pour vous** à partir de ce que vous avez déjà : vos
 contrats OpenAPI, vos scénarios Gherkin et, si vous le voulez, le trafic observé hors production. Chaque proposition
-dit d'où vient chaque valeur ; **vous relisez, vous décidez**, et rien ne part sans votre accord, en pull request ou en
-ZIP. Microcks importe le résultat, simule vos API et teste vos implémentations.
+dit d'où vient chaque valeur ; **vous relisez, vous décidez**, et rien ne part sans votre accord (sauf si l'équipe
+active elle-même l'acceptation automatique au-dessus d'un seuil), en pull request ou en ZIP. Microcks importe les
+exemples et les contrats, simule vos API et teste vos implémentations.
 
 ## Ce qu'API Foundry produit pour Microcks
 
@@ -33,10 +35,10 @@ ZIP. Microcks importe le résultat, simule vos API et teste vos implémentations
 | **Exemples** (`APIExamples`) | Un contrat, des scénarios Gherkin, le trafic | Techniques de test nommées : valeurs limites, partitions d'équivalence, transitions d'état, erreurs déclarées |
 | **Contrats** OpenAPI | Le trafic d'un service sans contrat | Un contrat consolidé, paramètres nommés, conflits de type signalés et jamais tranchés |
 | **Corrections** de contrat | L'audit d'un contrat | Un patch minimal, avec alerte de changement cassant et version suggérée |
-| **Workflows** Arazzo | Scénarios Gherkin ou appels corrélés | Étapes, liens entre opérations et critères de succès, prêts à importer |
+| **Workflows** Arazzo | Scénarios Gherkin ou appels corrélés | Étapes, liens entre opérations et critères de succès, validés et téléchargeables (Microcks ne les importe pas encore) |
 | **Dictionnaires** d'équipe | Valeurs observées dans le trafic | Proposés à la revue, livrés en pull request |
 
-Même contrat, même dictionnaire, même graine : mêmes fichiers. Les algorithmes sont versionnés (`boundary.values v1`,
+Même contrat, même dictionnaire, même graine (seed) : mêmes fichiers. Les algorithmes sont versionnés (`boundary.values v1`,
 `traffic.dedup v1`…) et chaque exemple cite celui qui l'a produit.
 
 <img src="docs/readme/examples.png" alt="Revue des exemples générés : technique de chaque exemple, origine de chaque valeur, aperçu et explication « Pourquoi cet exemple »" width="880">
@@ -50,13 +52,14 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
   l'OWASP API Top 10, réglables par équipe ; rapport SARIF pour vos outils de revue de code.
 - **L'écart entre le contrat et la réalité** : opérations jamais appelées, appels non documentés, champs qui divergent,
   chaque écart classé cassant ou non avec ses preuves.
-- **Qui est responsable de quelle API** : l'équipe liée au dépôt du contrat ; les autres la lisent, seule elle la modifie.
-- **Le contexte de l'équipe** : dictionnaires, règles, skills et mémoire, versionnés dans le dépôt, que les agents
-  IA lisent comme les humains.
-- **Une CLI** pour chaque action de l'écran (`foundry generate`, `audit`, `divergences`, `workflows`, `review`, `pr`…),
+- **Qui est responsable de quelle API** : l'équipe liée au dépôt du contrat. Les autres équipes la consultent, seule la
+  propriétaire la modifie ; une API commune, sans équipe propriétaire, reste modifiable par toutes.
+- **Le contexte de l'équipe** : dictionnaires, règles, skills (consignes pour l'IA) et mémoire (valeurs apprises en
+  revue), versionnés dans le dépôt, que les agents IA lisent comme les humains.
+- **Une CLI** pour les actions principales (`foundry generate`, `audit`, `divergences`, `workflows`, `review`, `pr`…),
   avec des codes de retour faits pour les pipelines et les agents.
 
-À terme, ces informations forment un portail de vos API, sous la même marque.
+Prochaine étape : un portail de vos API, sous la même marque.
 
 <table>
   <tr>
@@ -70,6 +73,8 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
 </table>
 
 ## Comment ça marche
+
+<img src="docs/readme/overview.png" alt="Vue d'ensemble d'une équipe : propositions en attente, contrats, écarts entre contrat et trafic, journal des décisions" width="880">
 
 ```mermaid
 flowchart LR
@@ -97,13 +102,14 @@ flowchart LR
 
 ## Principes
 
-- **Vous décidez.** API Foundry propose ; chaque décision est tracée avec son auteur, et toute sortie passe par un diff relu.
+- **Vous décidez.** API Foundry propose ; chaque décision est tracée avec son auteur, et chaque livraison montre son
+  diff avant de partir. L'acceptation automatique n'existe que si l'équipe l'active.
 - **Déterministe d'abord.** Toute la chaîne fonctionne sans IA. L'IA, si l'équipe l'active, ne comble que ce qu'aucun
   algorithme ne sait faire, et ses valeurs sont signalées.
 - **Aucun secret ne sort.** Un HAR avec un en-tête sensible non masqué est refusé ; le contrôle « absence de secret »
   bloque la livraison ; le trafic brut n'est jamais commité.
 - **À côté de Microcks, jamais à sa place.** API Foundry ne sert aucun mock et ne teste aucune implémentation.
-- **Hors production.** Seuls les environnements amont sont branchés.
+- **Hors production.** API Foundry est conçu pour les environnements de recette et de pré-production.
 
 ## Démarrer
 
@@ -122,10 +128,10 @@ récepteur OTLP sont facultatifs. Variables et exemple de dossier d'équipe : [C
 | Pour | Voir |
 | --- | --- |
 | Déployer sur Kubernetes | [le chart Helm](foundry-app/src/main/helm/foundry/README.md) |
-| Ouvrir API Foundry dans Microcks | [Foundry inside Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) : la session, le thème et la langue viennent de Microcks |
-| Utiliser la CLI dans un pipeline | `java -jar foundry-cli/target/foundry-cli.jar --help` ; `0` artefacts valides, `2` un contrôle échoue, `64` erreur d'usage |
+| Ouvrir API Foundry dans Microcks | [Foundry dans Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) (session, thème et langue de Microcks) |
+| Utiliser la CLI dans un pipeline | `java -jar foundry-cli/target/foundry-cli.jar --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
 | Comprendre l'architecture | [ARCHITECTURE.md](ARCHITECTURE.md), [carte des contextes](docs/architecture/context-map.md), [modèle d'événements](docs/domain/event-model/README.md) |
-| Connaître le besoin | le [PRD](docs/PRD.md), ses [maquettes](docs/ui/) et les [epics](https://github.com/SebastienDegodez/microcks-foundry/issues?q=is%3Aissue+label%3Aepic) |
+| Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/microcks-foundry/issues?q=is%3Aissue+label%3Aepic) |
 | Respecter l'identité visuelle | [DESIGN.md](DESIGN.md) |
 
 ## Contribuer et licence
