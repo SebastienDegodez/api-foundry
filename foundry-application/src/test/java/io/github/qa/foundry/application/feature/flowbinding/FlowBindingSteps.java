@@ -199,6 +199,27 @@ public class FlowBindingSteps {
       sources.shape(content, shape(List.of(CREATE_ORDER)));
    }
 
+   @Given("^une seconde copie « openapi-copy\\.yaml » de la même version dans le dépôt$")
+   public void aSecondRepositoryCopyOfTheSameVersion() {
+      String content = CorrectedContracts.withBothDefects() + "# second copy\n";
+      sources.setUp(PAYMENTS_TEAM,
+            new TeamSetup(new ContractSource(ORDER_REPOSITORY, new ContractFilePattern("{openapi,openapi-copy}.yaml")),
+                  new DeliveryPlan(DeliveryChannel.named("zip"), Optional.empty())));
+      sources.commit(ContractLocation.of(Forge.GITHUB, ORDER_REPOSITORY.value(), "main", "openapi-copy.yaml"), content,
+            CorrectedContracts.outline(0, CorrectedContracts.ADRESS, false));
+      sources.revise(content, CorrectedContracts.corrected());
+      sources.shape(content, shape(List.of(CREATE_ORDER, READ_ORDER)));
+      contractReader.prepare("openapi-copy.yaml",
+            ContractMother.restContract("Order API 1.3", List.of(new OperationKey("GET /orders/{id}"))));
+   }
+
+   @Then("^(.+) (\\d+\\.\\d+) a pour source primaire « ([^»]+) » et pour sources secondaires « ([^»]+) » et « ([^»]+) »$")
+   public void theApiHasTwoSecondaries(String name, String version, String primary, String first, String second) {
+      assertEquals(List.of(List.of(primary.strip(), first.strip()), List.of(primary.strip(), second.strip())),
+            listed.apis().stream().filter(api -> api.apiName().equals(name.strip()) && api.apiVersion().equals(version))
+                  .map(api -> List.of(api.primary().key(), api.secondary().map(SourceView::key).orElse(""))).toList());
+   }
+
    @Given("^le fichier \\.foundry/mappings\\.yaml de payments-team qui rattache chacun des services « svc-1 » à « svc-(\\d+) » à (.+) (\\d+\\.\\d+)$")
    public void manyMappingLines(int last, String name, String version) {
       IntStream.rangeClosed(1, last).forEach(index -> aMappingLine("svc-" + index, name, version));
@@ -211,6 +232,17 @@ public class FlowBindingSteps {
       sources.commit(LOCATION, content, new ContractOutline(ApiIdentity.of(name.strip(), version), outline.body()));
       sources.revise(content, CorrectedContracts.corrected());
       sources.shape(content, shape(List.of(CREATE_ORDER, READ_ORDER)));
+   }
+
+   @Given("^Microcks qui ne répond plus aux lectures des flux$")
+   public void microcksStopsAnswering() {
+      sources.stopMicrocks();
+   }
+
+   @Then("^le trafic non rattaché de payments-team ne dit d'aucune ligne qu'elle nomme une API inconnue$")
+   public void noUnmatchedFlowNamesAnUnknownApi() {
+      assertEquals(List.of(),
+            bindings().unmatched().stream().map(UnmatchedFlowView::unknownApi).flatMap(Optional::stream).toList());
    }
 
    @Given("^la configuration de payments-team qui désigne Microcks source primaire$")

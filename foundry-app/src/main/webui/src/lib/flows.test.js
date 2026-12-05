@@ -77,6 +77,15 @@ describe('the binding of each flow and the sources of each contract', () => {
     expect(contractRows(null, null)).toEqual([]);
   });
 
+  it('lists a correspondence two copies of a contract give once', () => {
+    const twice = { rule: 'service-name', name: 'order-api' };
+    const bindings = { apis: [{ apiName: 'Order API', apiVersion: '1.3',
+      correspondences: [twice, { ...twice }, { rule: 'microcks-label', name: 'order-api' }], flows: [] }] };
+
+    expect(contractRows({ apis: [order] }, bindings)[0].correspondences)
+      .toEqual([twice, { rule: 'microcks-label', name: 'order-api' }]);
+  });
+
   it('lists the secondary sources only', () => {
     expect(secondarySources({ apis: [order, payment] })).toEqual([order]);
     expect(secondarySources(null)).toEqual([]);

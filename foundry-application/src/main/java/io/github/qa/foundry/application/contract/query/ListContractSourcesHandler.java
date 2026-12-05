@@ -68,19 +68,22 @@ public final class ListContractSourcesHandler {
 
    /**
     * The rows of one API name and version: the first copy in the designated source
-    * primary, compared with the first copy of the other source, when both hold
-    * that version; every other copy a row of its own, never dropped.
+    * primary, compared with each copy of the other source, every one of them
+    * secondary as the audit holds it (two copies of the repository with Microcks
+    * primary are both secondary, never one shown correctable that the audit
+    * refuses), when both sources hold that version; every other copy a row of its
+    * own, never dropped.
     */
    private List<ContractSourcesView> rows(List<Copy> copies, String designated) {
       Optional<Copy> primaryCopy = copies.stream().filter(copy -> copy.contract().source().equals(designated))
             .findFirst();
-      Optional<Copy> secondary = primaryCopy.flatMap(
-            chosen -> copies.stream().filter(copy -> !copy.contract().source().equals(designated)).findFirst());
-      Optional<ContractSourcesView> pair = secondary.map(other -> compared(primaryCopy.orElseThrow(), other));
+      List<Copy> secondaries = primaryCopy.stream()
+            .flatMap(chosen -> copies.stream().filter(copy -> !copy.contract().source().equals(designated))).toList();
+      Stream<ContractSourcesView> pairs = secondaries.stream().map(other -> compared(primaryCopy.orElseThrow(), other));
       Stream<ContractSourcesView> alone = copies.stream()
-            .filter(copy -> pair.isEmpty() || copy != primaryCopy.orElseThrow() && copy != secondary.orElseThrow())
+            .filter(copy -> secondaries.isEmpty() || copy != primaryCopy.orElseThrow() && !secondaries.contains(copy))
             .map(ListContractSourcesHandler::unpaired);
-      return Stream.concat(pair.stream(), alone).toList();
+      return Stream.concat(pairs, alone).toList();
    }
 
    private static ContractSourcesView unpaired(Copy copy) {

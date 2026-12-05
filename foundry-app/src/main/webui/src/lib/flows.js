@@ -41,10 +41,20 @@ export function contractRows(sources, bindings) {
       secondary: api.secondary,
       comparison: api.comparison,
       operations: api.operations,
-      correspondences: bound?.correspondences ?? [],
+      correspondences: distinct(bound?.correspondences ?? []),
       flows: bound?.flows ?? [],
       unlisted: bound?.unlisted ?? 0
     };
+  });
+}
+
+// One correspondence per rule and name: two copies of a contract may give
+// the same twice, and the page keys each by both.
+function distinct(correspondences) {
+  const seen = new Set();
+  return correspondences.filter(correspondence => {
+    const key = `${correspondence.rule} ${correspondence.name}`;
+    return !seen.has(key) && seen.add(key);
   });
 }
 
