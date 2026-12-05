@@ -95,6 +95,17 @@ class ContractCorrectionJourneyIT {
          // the pull request opened is linked right under the actions, not at the bottom
          assertThat(page.locator("#correction > .opened a")).hasText("https://github.com/payments/order-api/pull/44");
          screenshot(page, "audit-correction-pull-request");
+
+         // PRD §19, Vue d'ensemble, zone 8: the correction pull request is listed
+         // with the forge and its kind
+         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Overview")).click();
+         Locator delivered = page.locator("#delivered-pull-requests li");
+         assertThat(delivered).hasCount(1);
+         assertThat(delivered.locator("a")).hasText("#44");
+         assertThat(delivered.locator("a")).hasAttribute("href", "https://github.com/payments/order-api/pull/44");
+         assertThat(delivered).containsText("GitHub");
+         assertThat(delivered).containsText("contract correction");
+         assertThat(delivered).containsText("Opened");
       }
    }
 

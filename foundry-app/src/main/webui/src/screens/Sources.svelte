@@ -6,7 +6,9 @@
   // standard Collector (4), and the import of a HAR file a browser recorded
   // (3; E2.17), its credentials masked by the person first, and the contracts
   // with their primary and secondary source and their traffic mapping (2;
-  // E2.4). Zone 5 (repositories) is not shown yet.
+  // E2.4), and the repositories of the team space with their forge and the
+  // access Foundry has to them (5): the ones its settings name and an
+  // administrator bound to it, nothing else (E5.3, §11 Isolation).
   // Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
   import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
@@ -14,6 +16,7 @@
     receptionReport, receptionStatus } from '../lib/sources.js';
 
   let { api, label, onOpened, onRefusal, onClear } = $props();
+  import { forgeName, repositoryOption } from '../lib/context.js';
   import PathPatterns from './PathPatterns.svelte';
   import SourceContracts from './SourceContracts.svelte';
 
@@ -26,10 +29,19 @@
   let harFile = $state(null);
   let harImporting = $state(false);
   let harImported = $state(null);
+  let repositories = $state(null);
 
   async function load() {
     listener = await api.ask(TRAFFIC);
     candidates = await api.ask(CANDIDATES);
+  }
+
+  async function loadRepositories() {
+    try {
+      repositories = (await api.ask('/api/team-folder')).repositories;
+    } catch (error) {
+      onRefusal(error.message);
+    }
   }
 
   async function open(candidate) {
@@ -59,7 +71,10 @@
     }
   }
 
-  onMount(() => load().catch(error => onRefusal(error.message)));
+  onMount(() => {
+    loadRepositories();
+    return load().catch(error => onRefusal(error.message));
+  });
 </script>
 
 <section id="sources" class="sources" aria-label={label('ui.tab.sources')}>
@@ -169,6 +184,33 @@
       </label>
     </section>
   </div>
+
+  <section id="repositories" class="zone card repositories" aria-labelledby="repositories-title">
+    <h3 id="repositories-title">{label('ui.sources.repositories')}</h3>
+    <p class="intro">{label('ui.sources.repositories.intro')}</p>
+    {#if repositories}
+      <table aria-labelledby="repositories-title">
+        <thead>
+          <tr>
+            <th scope="col">{label('ui.sources.repositories.provider')}</th>
+            <th scope="col">{label('ui.sources.repositories.access')}</th>
+            <th scope="col">{label('ui.sources.repositories.repository')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each repositories as repository (repositoryOption(repository))}
+            <tr class="repository">
+              <td class="provider">{forgeName(repository.forge)}</td>
+              <td class="access"><span class="granted">&#10003; {label('ui.sources.repositories.readWrite')}</span></td>
+              <td><code>{repository.name}</code></td>
+            </tr>
+          {:else}
+            <tr><td colspan="3" class="empty">{label('ui.sources.repositories.none')}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+  </section>
 </section>
 
 <style>
@@ -420,6 +462,37 @@
     border-radius: 6px;
     overflow-x: auto;
     line-height: 1.55;
+  }
+  .repositories {
+    margin-top: 1em;
+  }
+  .repositories .intro {
+    margin: 0 0 0.75em;
+    color: var(--muted);
+    font-size: 0.95em;
+  }
+  .repositories table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .repositories th {
+    text-align: left;
+    padding: 0.5em 0.75em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  .repositories td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .granted {
+    color: var(--accepted);
+    font-weight: 600;
   }
   @media (max-width: 760px) {
     .columns {

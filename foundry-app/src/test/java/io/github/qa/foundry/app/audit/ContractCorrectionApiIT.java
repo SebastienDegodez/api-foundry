@@ -6,6 +6,7 @@ import io.quarkus.test.common.http.TestHTTPResource;
 import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -95,6 +96,14 @@ class ContractCorrectionApiIT {
             .header("Location", "https://github.com/payments/order-api/pull/44")
             .body("address", equalTo("https://github.com/payments/order-api/pull/44"))
             .body("branch", equalTo(preview.getString("branch")));
+
+      // E1.13: the opening is journaled, so that the overview lists it (zone 8)
+      given().get("/api/decisions").then().statusCode(200)
+            .body("entries.findAll { it.decision == 'pull_request_opened' }.reason",
+                  hasItem("https://github.com/payments/order-api/pull/44"))
+            .body("entries.find { it.decision == 'pull_request_opened' }.operation", equalTo("contract correction"))
+            .body("entries.find { it.decision == 'pull_request_opened' }.itemName", equalTo("openapi.yaml"))
+            .body("entries.find { it.decision == 'pull_request_opened' }.reviewer", equalTo("ines"));
    }
 
    // E1.15: a line pushed to main between the preview and the pull request

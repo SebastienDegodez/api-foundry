@@ -2,6 +2,7 @@ package io.github.qa.foundry.domain.teamcontext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -79,5 +80,23 @@ class ConfigurationTextTest {
             Arguments.of("", "confidenceThreshold: 0.90\n"),
             Arguments.of("seed: 4211\r\n", "seed: 4211\r\nconfidenceThreshold: 0.90\r\n"), Arguments
                   .of("seed: 4211\r\nprLanguage: fr", "seed: 4211\r\nprLanguage: fr\r\nconfidenceThreshold: 0.90\r\n"));
+   }
+
+   @ParameterizedTest
+   @MethodSource("disabledAlgorithms")
+   void readsTheAlgorithmsTheTeamSwitchedOff(String configuration, List<String> disabled) {
+      assertEquals(disabled, new ConfigurationText(configuration).disabledAlgorithms());
+   }
+
+   static Stream<Arguments> disabledAlgorithms() {
+      return Stream.of(Arguments.of("disabledAlgorithms: [state.transitions]\n", List.of("state.transitions")),
+            Arguments.of("seed: 1\ndisabledAlgorithms: [boundary.values, \"state.transitions\", 'path.naming' ]\n",
+                  List.of("boundary.values", "state.transitions", "path.naming")),
+            Arguments.of("disabledAlgorithms:[boundary.values]", List.of("boundary.values")),
+            Arguments.of("disabledAlgorithms: []\n", List.of()),
+            Arguments.of("disabledAlgorithms: [boundary.values,,]\n", List.of("boundary.values")),
+            Arguments.of("disabledAlgorithms: [a]\ndisabledAlgorithms: [b]\n", List.of("b")),
+            Arguments.of("generation:\n  disabledAlgorithms: [boundary.values]\n", List.of()),
+            Arguments.of("disabledAlgorithms: boundary.values\n", List.of()), Arguments.of("", List.of()));
    }
 }

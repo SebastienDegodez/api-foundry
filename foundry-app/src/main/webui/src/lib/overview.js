@@ -22,15 +22,36 @@ export function deliveries(entries) {
     && seen.add(entry.delivery.archiveName)).map(entry => entry.delivery);
 }
 
-// Zone 8: each pull request a person opened, once, the most recent first, as
+// Zone 8: each pull request Foundry delivered, once, the most recent first, as
 // the journal keeps it (E1.5, E1.13): one entry per item it delivers, its
-// address as reason, and its number as the forge ends its address. Only an
-// https address is linked.
+// address as reason, and its number as the forge ends its address. It is
+// merged once the journal holds the team rule's merge of that address (E4.3),
+// whose reason starts with the address. The forge is read from the host, and
+// the kind from the operation a correction or an update of one contract file
+// is journaled under. Only an https address is linked.
+const CORRECTION = 'contract correction';
+const UPDATE = 'contract update';
+
+export function forgeOf(address) {
+  const host = new URL(address).hostname;
+  if (host.includes('github')) {
+    return 'github';
+  }
+  return host.endsWith('dev.azure.com') || host.endsWith('visualstudio.com') ? 'azure-devops' : host;
+}
+
+export function pullRequestKind(entry) {
+  return { [CORRECTION]: 'correction', [UPDATE]: 'update' }[entry.operation] ?? 'examples';
+}
+
 export function pullRequests(entries) {
+  const merged = new Set(entries.filter(entry => entry.decision === 'automatically_merged')
+    .map(entry => (entry.reason ?? '').split(' · ')[0]));
   const seen = new Set();
   return entries.filter(entry => entry.decision === 'pull_request_opened' && /^https:\/\//.test(entry.reason ?? '')
     && !seen.has(entry.reason) && seen.add(entry.reason))
-    .map(entry => ({ address: entry.reason, number: entry.reason.match(/(\d+)\/?$/)?.[1] ?? '' }));
+    .map(entry => ({ address: entry.reason, number: entry.reason.match(/(\d+)\/?$/)?.[1] ?? '',
+      forge: forgeOf(entry.reason), kind: pullRequestKind(entry), merged: merged.has(entry.reason) }));
 }
 
 // Zone 9: the latest decisions of the journal, the most recent first.

@@ -11,6 +11,7 @@
   import { COVERAGE } from '../lib/contractCoverage.js';
   import { coveragePath } from '../lib/coverage.js';
   import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries, pullRequests } from '../lib/overview.js';
+  import { forgeName } from '../lib/context.js';
   import { clockTime } from '../lib/review.js';
   import ContractCoverage from './divergences/ContractCoverage.svelte';
   import Coverage from './overview/Coverage.svelte';
@@ -137,9 +138,11 @@
         {#if opened.length}
           <ul id="delivered-pull-requests" class="rows">
             {#each opened as pullRequest (pullRequest.address)}
-              <li><span><span class="muted">{label('ui.overview.deliveries.pullRequest')}</span>
-                <a class="mono" href={pullRequest.address} target="_blank" rel="noopener">#{pullRequest.number}</a></span>
-                <span class="done">{label('ui.overview.deliveries.opened')}</span></li>
+              <li><span><span class="muted">{forgeName(pullRequest.forge)}</span>
+                <a class="mono" href={pullRequest.address} target="_blank" rel="noopener">#{pullRequest.number}</a>
+                <span class="muted">{label(`ui.overview.deliveries.kind.${pullRequest.kind}`)}</span></span>
+                <span class="done">{pullRequest.merged ? `✓ ${label('ui.overview.deliveries.merged')}`
+                  : label('ui.overview.deliveries.opened')}</span></li>
             {/each}
           </ul>
         {/if}

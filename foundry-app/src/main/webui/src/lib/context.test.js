@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
+import { aiEngineRows, algorithmDescription, algorithmKey, algorithmVersion, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context.js';
 import { labelOf } from './labels.js';
 
@@ -109,5 +109,19 @@ describe('values seen in traffic (E4.7)', () => {
   it('keys a value by its field, its value and its dictionary', () => {
     expect(trafficValueKey({ field: 'order.status', value: 'SHIPPED', dictionary: 'order-status.csv' }))
       .toBe('order.status\nSHIPPED\norder-status.csv');
+  });
+});
+
+describe('the algorithms of zone 2', () => {
+  const label = key => ({ 'ui.context.algorithms.what.boundary.values': 'Min and max' })[key] ?? key;
+
+  it('describes an algorithm the message file knows and shows nothing for another', () => {
+    expect(algorithmDescription(label, 'boundary.values')).toBe('Min and max');
+    expect(algorithmDescription(label, 'contract.numbers')).toBe('');
+  });
+
+  it('writes the version as the catalogue does and keys a row by identifier and version', () => {
+    expect(algorithmVersion({ algorithm: 'boundary.values', version: 1 })).toBe('v1');
+    expect(algorithmKey({ algorithm: 'boundary.values', version: 1 })).toBe('boundary.values 1');
   });
 });

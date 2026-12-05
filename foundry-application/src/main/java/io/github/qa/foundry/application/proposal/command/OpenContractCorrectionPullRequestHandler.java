@@ -23,8 +23,8 @@ import io.github.qa.foundry.domain.proposal.PullRequestText;
  * pull request of the one corrected file, on a base that must still hold the
  * contract as Foundry read it, and only once the checks of E1.10 find no
  * failure in the corrected contract and the pull request text
- * ({@code DeliveryBlocked}, P-I5), the checks the preview showed. Foundry
- * remembers nothing: the pull request is the record of the correction.
+ * ({@code DeliveryBlocked}, P-I5), the checks the preview showed. Once opened it
+ * is journaled in the name of its author, so that the overview lists it (E1.13).
  */
 public final class OpenContractCorrectionPullRequestHandler {
    private final CorrectContractHandler correct;
@@ -35,19 +35,23 @@ public final class OpenContractCorrectionPullRequestHandler {
    public OpenContractCorrectionPullRequestHandler(CorrectContractHandler correct,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
          ContractCorrectionWording wording, PullRequestForge forge, DeliveryChecks checks) {
+      this(correct, classify, access, languages, wording, forge, checks, PullRequestTrace.untraced());
+   }
+
+   public OpenContractCorrectionPullRequestHandler(CorrectContractHandler correct,
+         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
+         ContractCorrectionWording wording, PullRequestForge forge, DeliveryChecks checks, PullRequestTrace trace) {
       this.correct = correct;
       this.wording = wording;
       this.corrections = new ContractCorrections(classify, languages);
-      this.pullRequests = new CorrectionPullRequests(access, forge, checks);
+      this.pullRequests = new CorrectionPullRequests(access, forge, checks, trace);
    }
 
    public OpenedPullRequest handle(OpenContractCorrectionPullRequest command) {
-      return pullRequests.open(command.teamSpaceId(),
-            corrections.prepared(command.teamSpaceId(),
-                  correct.handle(new CorrectContract(command.teamSpaceId(), command.contract())),
-                  (language, correction, compatibility) -> new PullRequestText(
-                        wording.title(language, correction.path()),
-                        wording.body(language, command.author().name(), correction, compatibility))),
-            command.previewed());
+      return pullRequests.open(command.teamSpaceId(), corrections.prepared(command.teamSpaceId(),
+            correct.handle(new CorrectContract(command.teamSpaceId(), command.contract())),
+            (language, correction, compatibility) -> new PullRequestText(wording.title(language, correction.path()),
+                  wording.body(language, command.author().name(), correction, compatibility))),
+            command.previewed(), command.author(), "contract correction");
    }
 }

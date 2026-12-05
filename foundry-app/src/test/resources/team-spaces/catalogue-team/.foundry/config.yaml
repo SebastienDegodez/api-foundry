@@ -1,0 +1,11 @@
+seed: 4211
+prLanguage: en
+# The algorithms this team switched off (E1.12): the catalogue lists them as off.
+disabledAlgorithms: [boundary.values]
+# Repositories this team space names; only those an administrator bound to it are reached (E1.1, §11 Isolation).
+repositories:
+  github:
+    - payments/order-api
+    - payments/order-api-read-only
+  azure-devops:
+    - contoso/Payments/order-api

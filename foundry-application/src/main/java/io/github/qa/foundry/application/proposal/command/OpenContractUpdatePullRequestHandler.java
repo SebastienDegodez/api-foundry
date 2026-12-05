@@ -31,19 +31,23 @@ public final class OpenContractUpdatePullRequestHandler {
    public OpenContractUpdatePullRequestHandler(UpdateContractToTrafficHandler update,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
          ContractUpdateWording wording, PullRequestForge forge, DeliveryChecks checks) {
+      this(update, classify, access, languages, wording, forge, checks, PullRequestTrace.untraced());
+   }
+
+   public OpenContractUpdatePullRequestHandler(UpdateContractToTrafficHandler update,
+         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
+         ContractUpdateWording wording, PullRequestForge forge, DeliveryChecks checks, PullRequestTrace trace) {
       this.update = update;
       this.wording = wording;
       this.corrections = new ContractCorrections(classify, languages);
-      this.pullRequests = new CorrectionPullRequests(access, forge, checks);
+      this.pullRequests = new CorrectionPullRequests(access, forge, checks, trace);
    }
 
    public OpenedPullRequest handle(OpenContractUpdatePullRequest command) {
-      return pullRequests.open(command.teamSpaceId(),
-            corrections.prepared(command.teamSpaceId(),
-                  update.handle(new UpdateContractToTraffic(command.teamSpaceId(), command.api())),
-                  (language, correction, compatibility) -> new PullRequestText(
-                        wording.title(language, correction.path()),
-                        wording.body(language, command.author().name(), correction, compatibility))),
-            command.previewed());
+      return pullRequests.open(command.teamSpaceId(), corrections.prepared(command.teamSpaceId(),
+            update.handle(new UpdateContractToTraffic(command.teamSpaceId(), command.api())),
+            (language, correction, compatibility) -> new PullRequestText(wording.title(language, correction.path()),
+                  wording.body(language, command.author().name(), correction, compatibility))),
+            command.previewed(), command.author(), "contract update");
    }
 }

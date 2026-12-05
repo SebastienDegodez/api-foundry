@@ -66,8 +66,32 @@ describe('the pull requests delivered (zone 8)', () => {
       { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/42' },
       { decision: 'accepted', reason: '' },
       { decision: 'pull_request_opened', reason: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7' }]))
-      .toEqual([{ address: 'https://github.com/payments/order-api/pull/42', number: '42' },
-        { address: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7', number: '7' }]);
+      .toEqual([{ address: 'https://github.com/payments/order-api/pull/42', number: '42', forge: 'github',
+        kind: 'examples', merged: false },
+        { address: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7', number: '7',
+          forge: 'azure-devops', kind: 'examples', merged: false }]);
+  });
+
+  it('marks as merged the pull request the team rule merged, by the address its reason starts with', () => {
+    const address = 'https://github.com/payments/order-api/pull/42';
+    expect(pullRequests([
+      { decision: 'automatically_merged', reason: `${address} · 9f2c1ab` },
+      { decision: 'pull_request_opened', reason: address },
+      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/43' }])
+      .map(pullRequest => pullRequest.merged)).toEqual([true, false]);
+  });
+
+  it('tells a correction and an update of a contract from the examples of a proposal', () => {
+    expect(pullRequests([
+      { decision: 'pull_request_opened', operation: 'contract correction', reason: 'https://github.com/o/r/pull/1' },
+      { decision: 'pull_request_opened', operation: 'contract update', reason: 'https://github.com/o/r/pull/2' },
+      { decision: 'pull_request_opened', operation: 'GET /pastries', reason: 'https://github.com/o/r/pull/3' }])
+      .map(pullRequest => pullRequest.kind)).toEqual(['correction', 'update', 'examples']);
+  });
+
+  it('names a forge it does not know by its host', () => {
+    expect(pullRequests([{ decision: 'pull_request_opened', reason: 'https://git.example.org/o/r/pull/5' }])[0].forge)
+      .toBe('git.example.org');
   });
 });
 

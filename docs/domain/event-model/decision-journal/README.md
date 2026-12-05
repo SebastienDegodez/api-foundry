@@ -22,6 +22,7 @@ timeline
 
 - **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13), except by the team's explicit rule, whose acceptances are journaled with the author `team rule` ([automatic acceptance](../automatic-acceptance/README.md), E4.3).
 - **Deliveries.** The opening of a pull request by a person is journaled as well, one `PullRequestOpened` entry per item it delivers, its address as reason ([Pull request delivery](../pull-request-delivery/README.md)); the screens read it apart from the decisions of an item.
+- **Contract changes.** The pull request a person opens to correct or update one contract file belongs to no proposal: it is journaled as well, one `PullRequestOpened` entry in the name of its author, its address as reason, under the operation `contract correction` or `contract update` and the file as item name, so that the overview lists it with the other deliveries ([Contract correction](../contract-correction/README.md)). A refused opening leaves no entry.
 - **When.** The time of a decision comes from the `DecisionClock` gateway, read by the handler: the domain reads no clock.
 - **What is journaled.** One entry per decision taken through `AcceptItem`, `RejectItem` or `CorrectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`, `CorrectedValueNotTraced`, `CorrectedPathNotWritable`) changes nothing and appends nothing.
 - **One journal whatever the entry point.** A decision taken from the Review screen or from `foundry review` of the CLI is the same entry: same item, decision, reason and reviewer (E5.4).
@@ -63,3 +64,4 @@ Observed: `DecisionHistory.Entries` (count, `Reviewer`, `Decision`, `Reason`, `D
 | --- | --- |
 | Record a decision | #59 AC-01 (E1.13, §11 Audit); corrections and the same entry from the Review screen and the CLI by #61 AC-02, AC-03 (E5.1, E5.4) |
 | Read the journal | #59 AC-01, AC-02, AC-03 (E1.13, §11 Audit) |
+| Contract changes | #199 AC-03 (E1.13, §19 Vue d'ensemble zone 8) |
