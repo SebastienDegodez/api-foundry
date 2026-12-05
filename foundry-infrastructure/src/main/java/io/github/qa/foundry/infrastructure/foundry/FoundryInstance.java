@@ -4,17 +4,24 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.MissingNode;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -124,6 +131,134 @@ public final class FoundryInstance {
       HttpRequest.Builder request = request(proposal(proposalId, "/pull-request-description"))
             .header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(text));
       return json(send(request, HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /**
+    * Opens the pull request of the proposal onto this base branch of this
+    * repository, on its forge (E1.5); answers its address and its branch.
+    */
+   public JsonNode openPullRequest(String proposalId, String forge, String repository, String base) {
+      Map<String, String> target = new HashMap<>();
+      target.put("forge", forge);
+      target.put("repository", repository);
+      target.put("base", base);
+      return json(send(posted(proposal(proposalId, "/pull-request"), target), HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /** Imports a HAR file into the traffic of the team space (E2.17). */
+   public JsonNode importHar(Path har) {
+      HttpRequest.Builder request = request("/api/traffic/har").header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofByteArray(read(har)));
+      return json(send(request, HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /**
+    * The field-level divergences between the contracts of the team space and their
+    * traffic (E2.9, E2.11).
+    */
+   public JsonNode divergences() {
+      return json(send(request("/api/traffic/divergences").GET(), HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /**
+    * The Arazzo workflows the traffic of the team space gives for this contract,
+    * previewed with their checks (E3.1); the default correlation header when none
+    * is named.
+    */
+   public JsonNode trafficWorkflows(Path contract, String header) {
+      return json(send(multipart("/api/workflows/traffic", workflowParts(contract, header)),
+            HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /** The file of one previewed workflow, rebuilt from the same inputs (E3.1). */
+   public String trafficWorkflowFile(Path contract, String header, String workflow, String previewed) {
+      Map<String, Part> parts = new LinkedHashMap<>(workflowParts(contract, header));
+      parts.put("workflow", Part.text(workflow));
+      parts.put("previewed", Part.text(previewed));
+      HttpRequest.Builder request = multipart("/api/workflows/traffic/file", parts).setHeader("Accept",
+            "application/yaml, application/json");
+      return send(request, HttpResponse.BodyHandlers.ofString()).body();
+   }
+
+   /**
+    * The examples of the steps of an existing Arazzo document (E3.8), with the
+    * proposal of the new ones when one is submitted.
+    */
+   public JsonNode arazzoExamples(Path contract, Path arazzo) {
+      Map<String, Part> parts = new LinkedHashMap<>();
+      parts.put("contract", Part.file(contract, read(contract)));
+      parts.put("arazzo", Part.file(arazzo, read(arazzo)));
+      return json(send(multipart("/api/workflows/arazzo-examples", parts), HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /** The corrected version of an audited contract, previewed (E1.9, E1.15). */
+   public JsonNode correction(String contract) {
+      return json(send(request("/api/audits/correction?contract=" + encoded(contract)).GET(),
+            HttpResponse.BodyHandlers.ofString()));
+   }
+
+   /**
+    * Opens the pull request of the corrected contract, holding the patch whose
+    * preview had this digest (E1.15).
+    */
+   public JsonNode openCorrection(String contract, String digest) {
+      return json(send(
+            request("/api/audits/correction/pull-request?contract=" + encoded(contract) + "&digest=" + encoded(digest))
+                  .POST(HttpRequest.BodyPublishers.noBody()),
+            HttpResponse.BodyHandlers.ofString()));
+   }
+
+   private static Map<String, Part> workflowParts(Path contract, String header) {
+      Map<String, Part> parts = new LinkedHashMap<>();
+      parts.put("contract", Part.file(contract, read(contract)));
+      parts.put("header", Part.text(header == null ? "" : header));
+      parts.put("traceFallback", Part.text("true"));
+      return parts;
+   }
+
+   private HttpRequest.Builder multipart(String path, Map<String, Part> parts) {
+      String boundary = "foundry-" + UUID.randomUUID();
+      ByteArrayOutputStream body = new ByteArrayOutputStream();
+      parts.forEach((name, part) -> part.writeTo(body, boundary, name));
+      body.writeBytes(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+      return request(path).header("Content-Type", "multipart/form-data; boundary=" + boundary)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
+   }
+
+   private static byte[] read(Path file) {
+      try {
+         return Files.readAllBytes(file);
+      } catch (IOException unreadable) {
+         throw new UncheckedIOException(file.toString(), unreadable);
+      }
+   }
+
+   private static String encoded(String value) {
+      return URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8).replace("+", "%20");
+   }
+
+   /** One part of a multipart body: a field's text, or a file with its name. */
+   private record Part(String filename, byte[] content) {
+      static Part text(String value) {
+         return new Part(null, value.getBytes(StandardCharsets.UTF_8));
+      }
+
+      static Part file(Path file, byte[] content) {
+         return new Part(String.valueOf(file.getFileName()), content);
+      }
+
+      void writeTo(ByteArrayOutputStream body, String boundary, String name) {
+         StringBuilder head = new StringBuilder("--").append(boundary).append("\r\n")
+               .append("Content-Disposition: form-data; name=\"").append(name).append('"');
+         if (filename != null) {
+            head.append("; filename=\"").append(filename.replace("\"", "")).append("\"\r\n")
+                  .append("Content-Type: application/octet-stream");
+         }
+         head.append("\r\n\r\n");
+         body.writeBytes(head.toString().getBytes(StandardCharsets.UTF_8));
+         body.writeBytes(content);
+         body.writeBytes("\r\n".getBytes(StandardCharsets.UTF_8));
+      }
    }
 
    private String proposal(String proposalId, String suffix) {

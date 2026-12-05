@@ -38,14 +38,14 @@ import picocli.CommandLine.Option;
  * holds no business rule.
  */
 @Command(name = "audit", mixinStandardHelpOptions = true, resourceBundle = "i18n.cli-messages")
-final class AuditCommand implements Callable<Integer> {
+final class AuditCommand implements Callable<Integer>, Spoken {
    @Option(names = "--contract", required = true, paramLabel = "<source>", descriptionKey = "option.contract")
    String contract;
 
    @Option(names = "--sarif", paramLabel = "<file>", descriptionKey = "option.sarif")
    Path sarif;
 
-   @Option(names = "--language", paramLabel = "fr|en", descriptionKey = "option.language")
+   @Option(names = {"--language", "--lang"}, paramLabel = "fr|en", descriptionKey = "option.language")
    String language;
 
    @Mixin
@@ -75,7 +75,8 @@ final class AuditCommand implements Callable<Integer> {
       return audit.report().findings().errors() > 0 ? ExitCode.ERROR_FOUND : ExitCode.VALID;
    }
 
-   Messages messages() {
+   @Override
+   public Messages messages() {
       return new Messages(environment.language(language));
    }
 
