@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <!-- Reqnroll resolves its feature language by culture name: invariant globalization refuses it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Feature files are linked from the Java tree: generate their code-behind in obj, never beside them. -->
+    <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Reqnroll.xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
+  </ItemGroup>
+  <!-- The Gherkin stays where the Java tests read it, until the Java is removed: linked, never copied. -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
+                          Link="Features/team-space.feature" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

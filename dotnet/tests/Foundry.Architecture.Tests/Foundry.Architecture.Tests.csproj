@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);CA1859</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+  <!-- Every layer, to load them all in one architecture. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
+    <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Foundry.Host/Foundry.Host.csproj" />
+    <ProjectReference Include="../../src/Foundry.Cli/Foundry.Cli.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
