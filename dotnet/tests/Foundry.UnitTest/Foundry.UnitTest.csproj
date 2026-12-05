@@ -22,6 +22,12 @@
     <!-- The testing package floors Roslyn at 1.0.1 and Pkcs at a vulnerable 9.0.6: pin newer ones. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- OTLP (EP-012-S03): the messages of the vendored OpenTelemetry protos (Traffic/Protos, v1.5.0, as the Java build) build the test payloads only. -->
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="Traffic/Protos" GrpcServices="None" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />
@@ -76,6 +82,8 @@
           Link="ContractCompatibility/reference/order-api-1.3-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/order-api-1.3-correction/*.yaml"
           Link="ContractCompatibility/reference/order-api-1.3-correction/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session/pastry-session.otlp.json"
+          Link="Traffic/reference/pastry-session/pastry-session.otlp.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-app/src/test/resources/reference/shipping-api-1.3.0-compatibility/*.yaml"
           Link="ContractCompatibility/reference/shipping-api-1.3.0-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
