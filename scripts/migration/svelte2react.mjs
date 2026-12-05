@@ -4,7 +4,8 @@
 // twice belongs in a script like this one.
 //
 // Screen: node scripts/migration/svelte2react.mjs <Screen.svelte> [--out webui/src] [--dry-run] [--force]
-//   writes the skeleton of the React screen: View (no logic), ViewModel hook
+//   writes the skeleton of the React screen: View (markup converted to JSX by
+//   svelte-markup.mjs, reading `vm.<name>`), ViewModel hook
 //   (state and use cases) and their tests. Everything it cannot port is kept
 //   as a `TODO port` comment holding the original, so no behaviour is lost
 //   silently.
@@ -17,6 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { convertMarkup } from './svelte-markup.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_SRC = 'foundry-app/src/main/webui/src';
@@ -274,7 +276,7 @@ function leadingComment(script) {
 
 function parseScript(script) {
   const masked = mask(script);
-  const model = { props: [], states: [], derived: [], functions: [], effects: [], libs: [], components: [] };
+  const model = { props: [], states: [], derived: [], functions: [], effects: [], libs: [], components: [], imports: [], helpers: [] };
   const covered = [];
   const inside = index => covered.some(([from, to]) => index >= from && index < to);
   const take = (from, to) => covered.push([from, to]);
@@ -288,6 +290,8 @@ function parseScript(script) {
       model.libs.push({ module: lib[1], names: named });
     } else if (target.endsWith('.svelte')) {
       model.components.push(target);
+    } else if (names.trim()) {
+      model.imports.push(...names.replace(/[{}]/g, ' ').split(',').map(name => name.trim().split(/\s+as\s+/).pop()).filter(Boolean));
     }
   }
 
@@ -334,66 +338,6 @@ function parseScript(script) {
     });
   }
   return model;
-}
-
-// The sections of the markup, nested as they are, with the label keys each
-// one uses itself (its children excluded).
-function parseSections(markup) {
-  const attribute = String.raw`\s+[\w:-]+(?:=(?:"[^"]*"|\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}))?`;
-  const token = new RegExp(String.raw`<section((?:${attribute})*)\s*>|</section>`, 'g');
-  const roots = [];
-  const stack = [];
-  for (const match of markup.matchAll(token)) {
-    if (match[0] === '</section>') {
-      const node = stack.pop();
-      if (node) {
-        node.end = match.index;
-        node.children.forEach(child => { node.own = node.own.replace(child.text, ''); });
-      }
-      continue;
-    }
-    const node = { attributes: match[1], start: match.index + match[0].length, end: markup.length, children: [], own: '', text: '' };
-    (stack.length ? stack[stack.length - 1].children : roots).push(node);
-    stack.push(node);
-  }
-  const fill = node => {
-    node.text = markup.slice(node.start, node.end);
-    node.own = node.text;
-    node.children.forEach(fill);
-    node.children.forEach(child => { node.own = node.own.replace(child.text, ''); });
-  };
-  roots.forEach(fill);
-  return roots;
-}
-
-function jsxAttributes(raw) {
-  const result = [];
-  for (const match of raw.matchAll(/([\w:-]+)=(?:"([^"]*)"|\{((?:[^{}]|\{[^{}]*\})*)\})/g)) {
-    const [, name, literal, expression] = match;
-    const target = { class: 'className', id: 'id', 'aria-label': 'aria-label', 'aria-labelledby': 'aria-labelledby' }[name];
-    if (!target) {
-      continue;
-    }
-    if (literal !== undefined) {
-      result.push(`${target}="${literal}"`);
-    } else if (/^label\(\s*(['"])[^'"`$]*\1\s*\)$/.test(expression.trim())) {
-      result.push(`${target}={${expression.trim()}}`);
-    } else {
-      result.push(`${target}={undefined /* TODO port: ${collapsed(expression)} */}`);
-    }
-  }
-  return result;
-}
-
-function renderSection(node, indent) {
-  const attributes = jsxAttributes(node.attributes);
-  const keys = labelKeys(node.own);
-  const opening = `<section${attributes.map(attribute => ` ${attribute}`).join('')}>`;
-  const inner = [];
-  const note = `TODO port: markup of this section (blocks, loops, components)${keys.length ? `, label keys: ${keys.join(', ')}` : ''}`;
-  inner.push(`${indent}  {/* ${note} */}`);
-  node.children.forEach(child => inner.push(renderSection(child, `${indent}  `)));
-  return `${indent}${opening}\n${inner.join('\n')}\n${indent}</section>`;
 }
 
 const pascal = name => name.replace(/(^|[-_ ])(\w)/g, (all, separator, letter) => letter.toUpperCase());
@@ -452,6 +396,7 @@ export function convertScreen(source, name) {
     body.push(`  }, []); // TODO port: dependencies`);
   }
   const returned = [
+    ...model.props.filter(property => !property.rest).map(property => property.local),
     ...model.states.flatMap(state => [state.name, `set${state.name[0].toUpperCase()}${state.name.slice(1)}`]),
     ...model.derived.map(derived => derived.name),
     ...model.functions.map(fn => fn.name)
@@ -482,23 +427,37 @@ export function convertScreen(source, name) {
     ''
   ].join('\n');
 
-  const sections = parseSections(markup);
-  const jsx = sections.length
-    ? sections.map(section => renderSection(section, '    ')).join('\n')
-    : `    <div>\n      {/* TODO port: markup */}\n    </div>`;
-  const usesLabel = /\blabel\(/.test(jsx) && parameters.some(property => property.property === 'label');
+  // Names the markup reads as `vm.<name>`; those the ViewModel does not
+  // provide yet (use cases, imports, top-level helpers) are listed in the View.
+  const own = new Set([...model.states.map(state => state.name), ...model.derived.map(derived => derived.name),
+    ...model.functions.map(fn => fn.name), ...model.props.filter(property => !property.rest).map(property => property.local)]);
+  const maskedScript = mask(script);
+  const helpers = [...maskedScript.matchAll(/^(?:export\s+)?(?:const|let|var|function)\s+([\w$]+)/gm)].map(match => match[1])
+    .filter(helper => !own.has(helper) && !model.libs.some(lib => lib.names.includes(helper)));
+  const pending = [...new Set([...model.libs.flatMap(lib => lib.names), ...model.imports, ...helpers])]
+    .filter(pendingName => !own.has(pendingName));
+  const names = new Set([...own, ...pending]);
+  names.delete('label');
+  const converted = convertMarkup(markup, { names, states: new Set(model.states.map(state => state.name)) });
+  const jsx = converted.jsx;
+  const usesLabel = /\blabel\(/.test(jsx);
+  const usesViewModel = usesLabel || /\bvm\b/.test(jsx);
   const view = [
     headerText.trimEnd(),
     '',
     ...(keys.length ? ['// Label keys used by the markup:', ...keys.map(key => `//   ${key}`), ''] : []),
     ...(model.libs.length ? [`// Use cases to port first (--lib): ${model.libs.map(lib => lib.module).join(', ')}`] : []),
-    ...(model.components.length ? [`// Components to port: ${model.components.join(', ')}`, ''] : []),
-    `import type { ${name}Params, ${name}ViewModel } from './${hook}';`,
+    ...(model.components.length ? [`// Components to port: ${model.components.join(', ')}`] : []),
+    ...(converted.components.length ? [`// TODO port: import the child components: ${converted.components.join(', ')}`] : []),
+    ...(pending.length ? [`// TODO port: the markup reads these as vm.<name>, the ViewModel does not provide them yet: ${pending.join(', ')}`] : []),
+    ...(model.libs.length || model.components.length || converted.components.length || pending.length ? [''] : []),
+    ...(converted.fragment ? [`import { Fragment } from 'react';`] : []),
+    `import type { ${name}ViewModel } from './${hook}';`,
     '',
-    `export type ${name}ViewProps = ${name}Params & ${name}ViewModel;`,
+    `export type ${name}ViewProps = { viewModel: ${name}ViewModel };`,
     '',
-    `export function ${name}View(${usesLabel ? 'props' : '_props'}: ${name}ViewProps) {`,
-    ...(usesLabel ? ['  const { label } = props;'] : []),
+    `export function ${name}View(${usesViewModel ? '{ viewModel: vm }' : '_props'}: ${name}ViewProps) {`,
+    ...(usesLabel ? ['  const { label } = vm;'] : []),
     '  return (',
     jsx,
     '  );',
@@ -521,7 +480,8 @@ export function convertScreen(source, name) {
     `  it('renders the initial state of its view model', () => {`,
     sampleParams,
     `    const { result } = renderHook(() => ${hook}(params));`,
-    `    const { container } = render(<${name}View {...params} {...result.current} />);`,
+    '    // TODO port: the View reads vm.* values the ViewModel has to provide first',
+    `    const { container } = render(<${name}View viewModel={result.current} />);`,
     '    expect(container.firstChild).not.toBeNull();',
     '  });',
     '});',
