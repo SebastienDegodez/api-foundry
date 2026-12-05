@@ -8,10 +8,7 @@ namespace Foundry.Domain.SharedKernel;
 /// </summary>
 public sealed class PrimarySource
 {
-    private PrimarySource(string identifier)
-    {
-        Identifier = identifier;
-    }
+    private PrimarySource(string identifier) => Identifier = identifier;
 
     public static PrimarySource Microcks { get; } = new("microcks");
 

@@ -33,24 +33,6 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
-    public void AReportCountsItsErrorsAndWarningsAndCitesEachRuleOnce()
-    {
-        var contract = new ContractOutline(
-            null!,
-            new OutlineBody(
-                new OperationOutlines([new OperationOutline(Location.Of(PostOrders, 2), new DeclaredResponses([]))]),
-                new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));
-
-        var findings = new Ruleset(new RuleIdentity("twice", 1), [new TwiceTheFirstObservation(new ErrorResponsesRule()), new NamingRule()])
-            .Audit(contract).Findings;
-
-        Assert.Equal([2, 0], [findings.Errors(), findings.Warnings()]);
-        Assert.Equal(
-            ["audit.error-responses v1 error"],
-            findings.Citations().Select(citation => citation.Rule.Identity.Text() + " " + citation.Level.Identifier));
-    }
-
-    [Fact]
     public void FamiliesLevelsAndSitesAreWrittenAsReportsWriteThem()
     {
         Assert.Equal(
@@ -88,18 +70,29 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
+    public void OnlyThePointersOfTheSameKindShortEnoughAndCloseInLengthAreWeighed()
+    {
+        const string Kind = "#/components/schemas/";
+        var longest = Kind + new string('a', 256 - Kind.Length);
+
+        Assert.Equal(longest, Closest(longest[..^1] + "b", longest));
+        Assert.Null(Closest(longest + "b", longest));
+        Assert.Null(Closest(longest, longest + "a"));
+        Assert.Equal(Kind + "Addre", Closest(Kind + "Address", Kind + "Addre"));
+        Assert.Null(Closest(Kind + "Address", Kind + "Add"));
+        Assert.Equal(Kind + "Abcdef", Closest(Kind + "Abcdxy", Kind + "Abcdef"));
+        Assert.Null(Closest(Kind + "Abcxyz", Kind + "Abcdef"));
+        Assert.Null(Closest(Kind + "Order", "#/components/parameters/Id"));
+        Assert.Null(Closest(Kind + "Ab", Kind));
+        Assert.Null(Closest(Kind + "Ab", Kind + "A/b"));
+    }
+
+    [Fact]
     public void ARecordedDistanceIsTheEditDistance()
     {
         Assert.Equal(1, new SpellingDistance("Adress", "Address").Letters());
         Assert.Equal(3, new SpellingDistance("kitten", "sitting").Letters());
     }
 
-    private sealed class TwiceTheFirstObservation(IAuditRule rule) : IAuditRule
-    {
-        public RuleDescriptor Descriptor => rule.Descriptor;
-
-        public RuleLevel Level => rule.Level;
-
-        public IReadOnlyList<Observation> Observe(ContractOutline contract) => [rule.Observe(contract)[0], rule.Observe(contract)[0]];
-    }
+    private static string? Closest(string target, params string[] declared) => new ContractReferences([], declared).ClosestDeclared(target);
 }

@@ -77,7 +77,7 @@ _none_
 
 ### Feature folders (6)
 
-- [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature)
+- [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature) — read model ported in EP-010-S06 (listing, owner, audit, owner unknown; Microcks reader proven against a container): 10 of 17 scenarios run; the 7 that generate examples, send a file or ask for a correction wait for EP-011 (PendingScenarios)
 - [ ] `boundaries-partitions` (boundaries-partitions.feature)
 - [x] `contract-audit` (contract-audit.feature)
 - [x] `contract-compatibility` (contract-compatibility.feature)

@@ -1,24 +1,20 @@
 namespace Foundry.Domain.Contract;
 
 /// <summary>A set of audit rules a team may turn on in its <c>.foundry/rules/audit.yaml</c> (E1.18).</summary>
-public sealed class RuleGroup
+public sealed record RuleGroup
 {
     private readonly Func<IReadOnlyList<IAuditRule>> members;
 
-    private RuleGroup(string identifier, Func<IReadOnlyList<IAuditRule>> members)
-    {
-        Identifier = identifier;
-        this.members = members;
-    }
+    private RuleGroup(string identifier, Func<IReadOnlyList<IAuditRule>> members) => (Identifier, this.members) = (identifier, members);
 
     /// <summary>The set every team audits with: references, error responses, examples, naming.</summary>
-    public static RuleGroup Foundry { get; } = new("foundry", () => [new ReferencesRule(), new ErrorResponsesRule(), new ExamplesRule(), new NamingRule()]);
+    public static RuleGroup Foundry => new("foundry", () => [new ReferencesRule(), new ErrorResponsesRule(), new ExamplesRule(), new NamingRule()]);
 
     /// <summary>The set inspired by the OWASP API Security Top 10.</summary>
-    public static RuleGroup Security { get; } = new("security", () => SecurityRules.All);
+    public static RuleGroup Security => new("security", () => SecurityRules.All);
 
     /// <summary>The groups, in the order their rules are audited.</summary>
-    public static IReadOnlyList<RuleGroup> All { get; } = [Foundry, Security];
+    public static IReadOnlyList<RuleGroup> All => [Foundry, Security];
 
     public string Identifier { get; }
 

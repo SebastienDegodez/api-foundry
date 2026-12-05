@@ -3,9 +3,7 @@ namespace Foundry.Domain.Contract;
 /// <summary>Operations whose response bodies carry no example, as one finding that lists them (E1.9).</summary>
 public sealed class ExamplesRule : IAuditRule
 {
-    private static readonly RuleDescriptor Identified = new(new RuleIdentity("audit.examples", 1), RuleFamily.Examples);
-
-    public RuleDescriptor Descriptor => Identified;
+    public RuleDescriptor Descriptor => new(new RuleIdentity("audit.examples", 1), RuleFamily.Examples);
 
     public RuleLevel Level => RuleLevel.Warning;
 

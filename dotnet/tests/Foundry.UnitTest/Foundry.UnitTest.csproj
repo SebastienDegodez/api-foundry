@@ -55,6 +55,15 @@
     <!-- Also copied beside the tests for PendingScenariosTest (S4, S5, S8, S9 reach Test design and Proposal and decision). -->
     <None Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
           Link="TrafficReception/traffic-reception.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-ownership.feature"
+                          Link="ApiOwnerships/api-ownership.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"
+                          Link="ApiOwnerships/api-owner-unknown.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (see the team-space feature above). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-ownership.feature"
+          Link="ApiOwnerships/api-ownership.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"
+          Link="ApiOwnerships/api-owner-unknown.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <!-- har-import.feature: every scenario waits in PendingScenarios (its Background wires ApiHosts to Test design's

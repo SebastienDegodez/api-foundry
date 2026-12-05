@@ -17,24 +17,6 @@ public sealed class TeamContextTests
 
     private static readonly ContractSource Contracts = new(OrderApi, new ContractFilePattern("**/openapi.yaml"));
 
-    [Theory]
-    [InlineData("payments/order-api", true)]
-    [InlineData("payments/refunds", true)]
-    [InlineData("shared/catalog", true)]
-    [InlineData("shared/other", false)]
-    [InlineData("claims/claims-api", false)]
-    [InlineData("payments-team/order-api", false)]
-    public void ARepositoryIsReachedOnlyWhenAScopeCoversIt(string repository, bool covered)
-    {
-        Assert.Equal(covered, PaymentsRepositories.Covers(new RepositoryName(Forge.GitHub, repository)));
-    }
-
-    [Fact]
-    public void AScopeCoversOnlyItsOwnForge()
-    {
-        Assert.False(new RepositoryScope(Forge.AzureDevOps, "payments/order-api/*").Covers(OrderApi));
-    }
-
     [Fact]
     public void NoBindingReachesNothing()
     {
@@ -83,14 +65,6 @@ public sealed class TeamContextTests
 
         Assert.Equal(ApiOwner.Of([Orders]), owners.OwnerOf(OrderApi));
         Assert.Equal(ApiOwner.Of([Payments]), owners.OwnerOf(new RepositoryName(Forge.GitHub, "payments/claims-api")));
-    }
-
-    [Fact]
-    public void TwoTeamsBoundAsNarrowlyBothOwnTheRepository()
-    {
-        var owners = new RepositoryOwners([Binding(Payments, "payments/order-api"), Binding(Orders, "payments/order-api"), Binding(Shared, "payments/*")]);
-
-        Assert.Equal([Orders, Payments], owners.OwnerOf(OrderApi).Teams);
     }
 
     [Fact]

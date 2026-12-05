@@ -1,19 +1,15 @@
 namespace Foundry.Domain.Contract;
 
 /// <summary>What a team sets for a rule in its <c>.foundry/rules/audit.yaml</c> (E1.18): an error, a warning, or off.</summary>
-public sealed class RuleSetting
+public sealed record RuleSetting
 {
-    private RuleSetting(string identifier, RuleLevel? level)
-    {
-        Identifier = identifier;
-        Level = level;
-    }
+    private RuleSetting(string identifier, RuleLevel? level) => (Identifier, Level) = (identifier, level);
 
-    public static RuleSetting Error { get; } = new("error", RuleLevel.Error);
+    public static RuleSetting Error => new("error", RuleLevel.Error);
 
-    public static RuleSetting Warning { get; } = new("warning", RuleLevel.Warning);
+    public static RuleSetting Warning => new("warning", RuleLevel.Warning);
 
-    public static RuleSetting Disabled { get; } = new("disabled", null);
+    public static RuleSetting Disabled => new("disabled", null);
 
     public string Identifier { get; }
 

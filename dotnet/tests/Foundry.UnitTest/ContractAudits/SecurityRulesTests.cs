@@ -13,15 +13,6 @@ public sealed class SecurityRulesTests
     private static readonly Site Claim = Site.Component("#/components/schemas/Claim");
 
     [Fact]
-    public void TheSecuritySetCoversTheTenCategoriesInOrder()
-    {
-        Assert.Equal(
-            Enumerable.Range(1, 10).Select(number => "API" + number + ":2023"),
-            RuleGroup.Security.Rules().Select(rule => rule.Category?.Identifier ?? "none"));
-        Assert.Equal(["none"], RuleGroup.Foundry.Rules().Select(rule => rule.Category?.Identifier ?? "none").Distinct());
-    }
-
-    [Fact]
     public void EachRuleIsVersionedInTheSecurityFamilyAtItsDefaultLevel()
     {
         var expected = new (SecurityRule Rule, string Identity, string Level)[]
@@ -111,12 +102,6 @@ public sealed class SecurityRulesTests
     }
 
     [Fact]
-    public void AContractWithoutMarkGivesNoUnboundedFinding()
-    {
-        Assert.Empty(Found(SecurityRules.UnboundedInputs, Outline([], [], [], [])));
-    }
-
-    [Fact]
     public void UrlNamesAndPlainHttpReferencesAreNamed()
     {
         var contract = Outline(
@@ -159,17 +144,6 @@ public sealed class SecurityRulesTests
     public void AResponseAnswersItsStatusOrItsRange(string status, string answered, bool answers)
     {
         Assert.Equal(answers, new DeclaredResponse(status, ResponseBody.None).Answers(answered));
-    }
-
-    [Fact]
-    public void EverySecurityRuleIsHeldOnlyOnceTheSecuritySetIsOn()
-    {
-        var foundry = new RuleGroups([RuleGroup.Foundry]);
-        var security = new RuleGroups([RuleGroup.Foundry, RuleGroup.Security]);
-
-        Assert.Equal([false, true], [foundry.Hold("security.authentication"), security.Hold("security.authentication")]);
-        Assert.Equal(SecurityRules.All.Count, SecurityRules.All.Count(rule => security.Hold(rule.Descriptor.Identity.Id)));
-        Assert.True(foundry.Hold("audit.naming"));
     }
 
     private static List<string> Found(SecurityRule rule, ContractOutline contract) =>

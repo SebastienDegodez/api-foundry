@@ -833,3 +833,298 @@ td.empty { padding: 1.25em 0; }
 @media (max-width: 960px) {
   #settings .zones, #settings .top, #settings .target { grid-template-columns: 1fr; }
 }
+
+/* The Audit screen (PRD §19, Audit des contrats), the preview of a contract correction (Prévisualisation avant PR) and the
+   field-level differences (Détail d'un écart): the Svelte rules of Audit, AuditCorrection and CompatibilityDifferences,
+   scoped to #audit, #correction and #differences (their class names, .zone, .card, .columns, .chip, .status, .hint,
+   .empty..., mean something else on the other screens). Form controls set their own color: they do not inherit it. */
+#audit h2, #audit h3, #correction h2, #correction h3, #correction h4, #differences h2, #differences h3, #differences h4 { margin: 0; }
+#audit code, #correction code, #differences code { font-family: var(--mono); font-size: 0.9em; }
+#correction code, #differences code { font-size: 0.85em; }
+#audit .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#audit .zone { border: none; border-radius: 0; background: none; }
+#audit .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75em 1.5em; margin-bottom: 0.75em; }
+#audit .heading h2 { font-size: 1.3em; }
+#audit .heading p { margin: 0.15em 0 0; }
+#audit .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75em; }
+#audit .ruleset { font-size: 0.85em; padding: 0.3em 0.75em; border: 1px solid var(--muted); border-radius: 999px; background: var(--surface); }
+#audit .disabled-rules { font-size: 0.85em; color: var(--muted); }
+#audit button, #correction button, #differences button { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: 4px; cursor: pointer; }
+#audit button { padding: 0.55em 1.1em; }
+#correction button, #differences button { padding: 0.5em 1em; }
+#audit .primary, #correction .primary { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+#audit .primary:disabled, #correction .primary:disabled { opacity: 0.7; cursor: default; }
+#correction button:disabled { opacity: 0.55; cursor: not-allowed; }
+#audit .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1em; min-width: 0; margin-bottom: 1em; overflow-x: auto; }
+#audit table { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+#audit th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.5em 0.75em 0.75em; border-bottom: 1px solid var(--line); }
+#audit td { padding: 0.8em 0.75em; border-bottom: 1px solid var(--line); vertical-align: middle; }
+#audit tbody tr:last-child td { border-bottom: none; }
+#audit .api-cell { white-space: nowrap; }
+#audit .protocol, #differences .protocol { background: var(--rest); color: var(--on-chip); font-family: var(--mono); font-size: 0.8em; font-weight: 600; padding: 0.3em 0.45em; border-radius: 3px 0 0 3px; }
+#audit .api, #differences .api { background: var(--soft); font-family: var(--mono); font-size: 0.8em; padding: 0.3em 0.45em; border-radius: 0 3px 3px 0; }
+#audit .common { margin-left: 0.5em; font-size: 0.8em; color: var(--ai); border: 1px dashed var(--ai); border-radius: 999px; padding: 0.1em 0.6em; white-space: nowrap; }
+#audit .tally { font-weight: 600; white-space: nowrap; }
+#audit .tally.error { color: var(--rejected); }
+#audit .tally.warning { color: var(--ai); }
+#audit .tally.none { color: var(--accepted); }
+#audit .action { text-align: left; white-space: nowrap; }
+#audit .action a, #audit .sarif { color: var(--primary); font-weight: 600; }
+#audit .unreached { margin: 0 0 0.75em; padding: 0.5em 0.75em; background: var(--banner); border: 1px solid var(--banner-line); border-radius: 6px; font-size: 0.9em; }
+#audit .empty { color: var(--muted); font-size: inherit; padding: 0.8em 0.75em; }
+#audit .columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1em; align-items: start; }
+#audit .columns.alone { grid-template-columns: minmax(0, 1fr); }
+#audit .common-note { margin: 0.75em 0.75em 0; font-size: 0.85em; color: var(--muted); }
+#audit .common-note .common { margin: 0 0.4em 0 0; }
+#audit .findings-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5em 1em; margin: 0 0.75em 0.75em 0; }
+#audit .findings-header h3 { font-size: 1.25em; padding-left: 0.1em; }
+#audit .sarif { font-size: 0.9em; }
+#audit .rule .message, #audit .rule .why { display: block; }
+#audit .rule .why { margin-top: 0.2em; font-size: 0.85em; color: var(--muted); }
+#audit .where, #audit .level { white-space: nowrap; }
+#audit .fix h3 { font-size: 1.25em; margin-bottom: 0.6em; }
+#audit .fix .intro { margin: 0 0 0.9em; }
+#audit fieldset { border: none; margin: 0 0 1.1em; padding: 0; display: grid; gap: 0.9em; }
+#audit .option { display: flex; gap: 0.75em; align-items: flex-start; cursor: pointer; }
+#audit .option input { margin: 0.3em 0 0; accent-color: var(--primary); }
+#audit .option.unavailable { cursor: default; }
+#audit .choice, #audit .detail { display: block; }
+#audit .detail { margin-top: 0.2em; font-size: 0.85em; color: var(--muted); }
+#audit .hint { margin: 0.75em 0 0; font-size: 0.85em; color: var(--muted); }
+@media (max-width: 760px) {
+  #audit .columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+#correction .crumbs, #differences .crumbs { font-size: 0.85em; color: var(--muted); margin-bottom: 0.75em; }
+#correction .link, #differences .link { font: inherit; background: none; border: none; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; font-weight: 400; }
+#correction .link:disabled { color: var(--muted); }
+#correction .zone-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1em; align-items: start; }
+#differences .zone-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1em; align-items: start; margin-bottom: 1.25em; }
+#correction .zone-header h2, #differences .zone-header h2 { font-size: 1.3em; }
+#correction .zone-header p, #differences .zone-header p { margin: 0.2em 0 0; }
+#correction .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5em; align-items: flex-start; }
+#correction .chips { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 0.75em 0 0; }
+#correction .chips + .chips { margin-bottom: 1em; }
+#differences .chips { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 0.6em 0 0.9em; }
+#correction .chip, #differences .chip { font-size: 0.8em; border: 1px solid var(--muted); border-radius: 999px; padding: 0.15em 0.7em; background: var(--surface); }
+#correction .chip.decision { border-color: var(--primary); }
+#correction .banner { margin: 0 0 1em; padding: 0.5em 0.75em; background: var(--banner); border: 1px solid var(--banner-line); border-radius: 6px; font-size: 0.9em; }
+#correction .top { display: grid; grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr); gap: 1em; align-items: start; }
+#correction .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1em 1.25em; min-width: 0; }
+#differences .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1em 1.25em; overflow-x: auto; }
+#correction .card h3 { font-size: 1.15em; margin-bottom: 0.75em; }
+#correction .card h4 { font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 1em 0 0.5em; }
+#differences .card h4 { font-size: 1.15em; margin-bottom: 0.75em; }
+#correction .file { display: grid; gap: 0.3em; padding: 0.6em 0.9em; border: 1px solid var(--primary); border-radius: 4px; background: var(--selected); overflow-wrap: anywhere; }
+#correction .file-line { display: flex; gap: 0.5em; align-items: baseline; font-size: 0.85em; }
+#correction .status { display: inline; font-weight: 600; color: var(--ai); }
+#correction .status::before { content: '! '; }
+#correction .lines { font-family: var(--mono); }
+#correction .added-count { color: var(--accepted); }
+#correction .removed-count { color: var(--rejected); }
+#correction-diff { max-height: 28em; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0.5em 0; font-family: var(--mono); font-size: 0.8em; margin: 0; }
+#correction-diff div { padding: 0 0.75em; white-space: pre; }
+#correction-diff .hunk { color: var(--muted); }
+#correction-diff .added { background: var(--added); color: var(--accepted); }
+#correction-diff .removed { background: var(--removed); color: var(--rejected); }
+#correction-reasons, #compatibility-changes { display: grid; margin: 0; padding-left: 1.2em; gap: 0.4em; font-size: 0.9em; }
+#correction .where { color: var(--muted); }
+#correction .outcome { display: block; color: var(--accepted); }
+#correction .left .outcome { color: var(--ai); }
+#correction .bottom { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1em; align-items: start; margin-top: 1em; }
+#correction .bottom.alone { grid-template-columns: minmax(0, 1fr); }
+#correction .small { font-size: 0.85em; justify-self: start; }
+#correction #differences-link { margin-left: 0.5em; font-weight: 500; }
+#correction table, #differences table { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+#correction th, #differences th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.5em 0.75em 0.75em 0; border-bottom: 1px solid var(--line); }
+#correction td { padding: 0.75em 0.75em 0.75em 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+#differences td { padding: 0.8em 0.75em 0.8em 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+#differences tbody tr:last-child td { border-bottom: none; }
+#correction .checks .outcome { font-weight: 600; white-space: nowrap; color: var(--accepted); }
+#correction .checks .failed .outcome, #correction .finding { color: var(--rejected); }
+#correction .checks .not-applicable .outcome { color: var(--muted); font-weight: 400; }
+#correction .checks .flagged .outcome { color: var(--ai); }
+#correction .finding { margin: 0.2em 0 0; font-size: 0.85em; }
+#correction .hint { margin: 0.75em 0 0; font-size: 0.85em; color: var(--muted); }
+#correction .alert { margin: 0 0 1em; padding: 0.5em 0.75em; border-radius: 6px; font-size: 0.9em; border: 1px solid currentColor; }
+#correction .alert.breaking { color: var(--rejected); background: var(--removed); }
+#correction .alert.risky { color: var(--ai); background: var(--banner); }
+#correction .verdict { font-size: 0.85em; font-weight: 600; color: var(--accepted); }
+#correction .verdict.breaking { color: var(--rejected); }
+#correction .verdict.risky, #correction .verdict.unavailable { color: var(--ai); }
+#correction .verdict.unchanged { color: var(--muted); }
+#correction #compatibility-verdict { margin: 0 0 0.5em; }
+#correction .change-verdict { font-weight: 600; color: var(--accepted); }
+#correction .breaking .change-verdict { color: var(--rejected); }
+#correction .risky .change-verdict { color: var(--ai); }
+#correction label { display: block; font-size: 0.75em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0.75em 0 0.3em; }
+#correction input, #correction textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); padding: 0.5em 0.75em; border: 1px solid var(--line); border-radius: 4px; background: var(--soft); }
+#correction textarea { font-family: var(--mono); font-size: 0.85em; }
+#correction .refused { margin: 0.75em 0 0; font-weight: 600; color: var(--rejected); }
+#correction .opened { margin: 0.75em 0 0; padding: 0.6em 0.9em; font-weight: 600; color: var(--accepted); background: var(--added); border: 1px solid currentColor; border-radius: 6px; }
+#correction .opened a { color: var(--primary); }
+@media (max-width: 960px) {
+  #correction .top, #correction .bottom, #correction .zone-header { grid-template-columns: 1fr; }
+}
+
+#differences .operation { margin-bottom: 1.5em; }
+#differences .title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; font-weight: 400; }
+#differences .api-chip { display: inline-flex; font-family: var(--mono); font-size: 0.8em; }
+#differences .operation-name { font-size: 1.35em; font-weight: 500; }
+#differences .verdict-chip { font-size: 0.95em; font-weight: 600; color: var(--accepted); }
+#differences .verdict-chip.breaking, #differences .impact.breaking { color: var(--rejected); }
+#differences .verdict-chip.risky, #differences .impact.risky { color: var(--ai); }
+#differences .impact { font-weight: 600; white-space: nowrap; color: var(--accepted); }
+#differences .none { color: var(--muted); }
+@media (max-width: 640px) {
+  #differences .zone-header { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The Contract vs traffic screen (PRD §19) with its coverage of each contract by its traffic and « Who is right? »: the
+   Svelte rules of Divergences, ContractCoverage and FollowUp, scoped to the zones of #divergences (the preview of the
+   update of a contract it opens is #correction, styled above; the global .zone, .card, ul, .status, .hint and .muted
+   rules are overridden here). Form controls set their own color: they do not inherit it. */
+#divergences > .heading { border: none; border-radius: 0; background: none; margin-bottom: 1em; }
+#divergences > .heading h2 { margin: 0; font-size: 1.3em; }
+#divergences > .heading p { margin: 0.15em 0 0; }
+#divergences > .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1.25em 1.5em; margin-bottom: 1em; min-width: 0; }
+#divergences > .card h3 { margin: 0; font-size: 1.25em; }
+#divergences > .card h4 { margin: 1.25em 0 0; font-size: 1em; }
+#divergences > .card code, #divergences > .card pre { font-family: var(--mono); font-size: 0.9em; }
+#divergences > .card .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#divergences > .card .intro { margin: 0.35em 0 0.75em; color: var(--muted); font-size: 0.9em; }
+#divergences > .card .muted, #divergences > .card .empty { color: var(--muted); font-size: inherit; }
+#divergences > .card .scroll { overflow-x: auto; }
+#divergences > .card table { width: 100%; border-collapse: collapse; }
+#divergences > .card th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.6em 0.75em; border-bottom: 1px solid var(--line); }
+#divergences > .card td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+#divergences > .card .number { text-align: right; }
+#divergences > .card .actions { text-align: right; white-space: nowrap; }
+#divergences > .card td.api, #divergences > .card .secondaries .api, #divergences > .card h3 .api { font-weight: 600; }
+#divergences > .card .chip { font-family: var(--mono); font-size: 0.8em; border: 1px solid var(--line); border-radius: 999px; padding: 0.1em 0.6em; }
+#divergences > .card button { font: inherit; color: var(--ink); background: var(--surface); }
+#divergences > .card button.link { font-weight: 600; font-size: 0.85em; color: var(--primary); background: none; border: none; padding: 0.35em 0.5em; cursor: pointer; }
+#divergences > .card .coverage-table button.link { text-decoration: underline; }
+#divergences > .card button:disabled { cursor: not-allowed; opacity: 0.6; }
+#divergences > .card .back { padding-left: 0; }
+#divergences > .card .filters { display: flex; flex-wrap: wrap; gap: 0.5em; margin-bottom: 0.75em; }
+#divergences > .card .filter { font-size: 0.85em; border: 1px solid var(--line); border-radius: 999px; padding: 0.25em 0.8em; cursor: pointer; }
+#divergences > .card .filter[aria-pressed='true'] { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+#divergences > .card .count { font-family: var(--mono); }
+#divergences > .card .impact.breaking { color: var(--rejected); font-weight: 600; }
+#divergences > .card .impact.non-breaking { color: var(--ai); }
+#divergences > .card .level.error { font-weight: 600; }
+#divergences > .card .unread { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.8em; }
+#divergences > .card .service { overflow-wrap: anywhere; }
+#divergences > .card .unknown-api { display: block; margin-top: 0.25rem; color: var(--ai); font-size: 0.85em; }
+#divergences > .card .secondaries { display: grid; gap: 0.5em; }
+#divergences > .card .secondaries li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.8em; padding: 0.5em 0; border-bottom: 1px solid var(--line); }
+#divergences > .card .against { color: var(--muted); font-size: 0.9em; }
+#divergences > .card .comparison.differs { color: var(--ai); font-weight: 600; }
+#divergences > .card .comparison.in-sync { color: var(--accepted); }
+#divergences > .card .comparison.not-compared { color: var(--muted); }
+#divergences > .card .mapping label { display: block; font-size: 0.85em; font-weight: 600; margin-bottom: 0.3em; }
+#divergences > .card select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0.3em 0.5em; max-width: 100%; }
+#divergences > .card .mapping pre, #divergences > .card .addition pre { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.75em 1em; margin: 0.75em 0 0.4em; overflow-x: auto; }
+#divergences > .card .addition pre { margin-top: 0; }
+#divergences > .card .hint { margin: 0; color: var(--muted); font-size: 0.85em; }
+#divergences > .card .coverage-table .api { font-family: var(--mono); font-size: 0.85em; font-weight: 400; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.15em 0.45em; white-space: nowrap; }
+#divergences > .card .coverage-table .operation { overflow-wrap: break-word; }
+#divergences > .card .coverage-table .impact { white-space: nowrap; }
+#divergences > .card .coverage-table .impact.non-breaking { color: var(--ai); font-weight: 600; }
+#divergences > .card .coverage-table .impact.non-breaking::before { content: '! '; }
+#divergences > .card .coverage-table .impact.quiet, #divergences > .card .coverage-table .status, #divergences > .card .omitted { color: var(--muted); }
+#divergences > .card .omitted { font-size: 0.85em; margin: 0.5em 0 0; }
+#divergences > .card .coverage-table .status { display: table-cell; font-weight: 400; }
+#divergences > .card .detail-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5em 1em; margin: 0.5em 0 0.25em; }
+#divergences > .card .detail-heading h3:focus { outline: none; }
+#divergences > .card .chips { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0.25em 0 0; }
+#divergences > .card .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: 0 2em; }
+#divergences > .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4em 1em; margin: 0; }
+#divergences > .card dd { margin: 0; }
+#divergences > .card #observed-traffic ul { margin: 0; padding: 0; gap: 0; }
+#divergences > .card #observed-traffic li { display: grid; gap: 0.2em; padding: 0.5em 0; border-bottom: 1px solid var(--line); }
+#divergences > .card .traces { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: baseline; }
+#divergences > .card .trace { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4em; }
+#divergences > .card .who-is-right { border-top: 1px solid var(--line); margin-top: 1.25em; padding-top: 1em; }
+#divergences > .card .who-is-right h3 { font-size: 1.1em; }
+#divergences > .card .who-is-right h4 { margin: 0 0 0.25em; font-size: 1em; }
+#divergences > .card .who-is-right .intro, #divergences > .card .who-is-right .hint { margin: 0.15em 0 0; font-size: inherit; }
+#divergences > .card .who-is-right .divergence { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin: 0.75em 0; }
+#divergences > .card .who-is-right select { font-family: var(--mono); }
+#divergences > .card .who-is-right .state { color: var(--muted); }
+#divergences > .card .who-is-right fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5em; }
+#divergences > .card .who-is-right .choice { display: flex; gap: 0.75em; align-items: flex-start; border: 1px solid var(--line); border-radius: 6px; padding: 0.75em 1em; background: var(--surface); cursor: pointer; }
+#divergences > .card .who-is-right .choice.checked { background: var(--selected); border-color: var(--primary); }
+#divergences > .card .who-is-right .choice .hint { display: block; font-size: 0.9em; }
+#divergences > .card .who-is-right input[type='radio'] { margin-top: 0.25em; accent-color: var(--primary); }
+#divergences > .card .who-is-right .actions { display: flex; flex-wrap: wrap; gap: 0.5em; margin-top: 0.75em; text-align: left; white-space: normal; }
+#divergences > .card .who-is-right .actions button { font-weight: 600; border: 1px solid var(--muted); border-radius: 4px; padding: 0.5em 1em; cursor: pointer; }
+#divergences > .card .who-is-right .actions .primary { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+#divergences > .card .who-is-right .actions button:disabled { opacity: 0.7; cursor: default; }
+#divergences > .card .who-is-right .decided { margin: 0.75em 0 0; color: var(--muted); }
+#divergences > .card .microcks-test { margin-top: 0.75em; padding: 0.75em 1em; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
+#divergences > .card .microcks-test .chips { margin: 0.25em 0; }
+#divergences > .card .microcks-test .chip { display: inline-block; font-family: inherit; font-size: 0.9em; }
+#divergences > .card .microcks-test a { color: var(--primary); font-weight: 600; }
+
+/* The Workflows screen (Workflows.svelte styles, scoped to #workflows: the global .zone, .card, .status, ul and .chip rules of
+   this sheet apply to it as they did in the Svelte front). */
+#workflows { display: block; }
+#workflows .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1em; margin-bottom: 1em; }
+#workflows .heading h2 { font-size: 1.3em; margin: 0; }
+#workflows .heading p { margin: 0.15em 0 0; color: var(--muted); }
+#workflows .ways, #workflows .actions { display: flex; flex-wrap: wrap; gap: 0.5em; }
+#workflows .zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(22em, 1fr)); gap: 0 1em; align-items: start; }
+#workflows .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1.25em 1.5em; margin-bottom: 1em; min-width: 0; }
+#workflows .card h3 { font-size: 1.25em; margin: 0 0 0.5em; }
+#workflows .intro, #workflows .unread { margin: 0.35em 0 0.75em; color: var(--muted); font-size: 0.9em; }
+#workflows label { display: block; font-size: 0.85em; font-weight: 600; margin: 0.75em 0 0.3em; }
+#workflows button.primary, #workflows button.secondary { font: inherit; font-weight: 600; border-radius: 4px; padding: 0.55em 1em; cursor: pointer; }
+#workflows button.primary { color: var(--primary-ink); background: var(--primary); border: 1px solid var(--primary); }
+#workflows button.secondary { color: var(--ink); background: var(--surface); border: 1px solid var(--ink); }
+#workflows button:disabled { cursor: not-allowed; opacity: 0.6; }
+#workflows .scroll { overflow-x: auto; }
+#workflows table { width: 100%; border-collapse: collapse; }
+#workflows th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.6em 0.75em; border-bottom: 1px solid var(--line); }
+#workflows td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+#workflows .number { text-align: right; }
+#workflows button.document { font: inherit; color: var(--ink); background: var(--soft); border: none; border-radius: 4px; padding: 0; cursor: pointer; text-align: left; }
+#workflows .badge { font-family: var(--mono); font-size: 0.8em; color: var(--primary-ink); background: var(--ink); border-radius: 4px 0 0 4px; padding: 0.2em 0.4em; }
+#workflows .name { font-family: var(--mono); font-size: 0.85em; padding: 0 0.4em; }
+#workflows .selected { display: block; margin-top: 0.3em; color: var(--muted); font-size: 0.85em; }
+#workflows .built-from { overflow-wrap: anywhere; }
+#workflows .status.review { color: var(--ai); font-weight: 600; }
+#workflows label.caps { font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#workflows .field { display: block; box-sizing: border-box; width: 100%; font: inherit; font-family: var(--mono); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.6em 0.75em; }
+#workflows .fallback { display: flex; gap: 0.75em; align-items: flex-start; margin-top: 0.75em; }
+#workflows .fallback input { margin-top: 0.25em; accent-color: var(--primary); }
+#workflows label.plain { font-size: 1em; font-weight: 400; margin: 0; }
+#workflows .hint { margin: 0.2em 0 0; color: var(--muted); font-size: 0.85em; }
+#workflows #workflow-variants ul { margin: 0 0 1em; padding-left: 1.2em; font-family: var(--mono); font-size: 0.85em; overflow-wrap: anywhere; }
+#workflows .status.valid, #workflows .outcome.passed { color: var(--accepted); font-weight: 600; }
+#workflows .status.not-built, #workflows .status.blocked, #workflows .outcome.failed { color: var(--ai); font-weight: 600; }
+#workflows .chips { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0 0 0.75em; }
+#workflows .chip { font-size: 0.8em; border: 1px solid var(--muted); border-radius: 999px; padding: 0.15em 0.7em; }
+#workflows .chip.warning { color: var(--ai); border: 1px dashed var(--ai); }
+#workflows .steps { list-style: none; margin: 0 0 1em; padding: 0; display: grid; gap: 0.6em; }
+#workflows .step { display: grid; grid-template-columns: 2em 1fr; gap: 0.75em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0.8em 1em; }
+#workflows .step.flagged { border-color: var(--ai); }
+#workflows .position { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--surface); font-size: 0.85em; }
+#workflows .step p { margin: 0.2em 0 0; font-size: 0.9em; }
+#workflows .operation { font-family: var(--mono); }
+#workflows .output { display: block; margin-top: 0.4em; font-family: var(--mono); font-size: 0.9em; color: var(--primary); }
+#workflows .flag { color: var(--ai); font-weight: 600; }
+#workflows .chip.reuse { margin-left: 0.4em; font-size: 0.75em; }
+#workflows .chip.reused { color: var(--accepted); border-color: var(--accepted); }
+#workflows .chip.designed { color: var(--primary); border-color: var(--primary); }
+#workflows .value { font-family: var(--mono); color: var(--primary); }
+#workflows h4 { margin: 0.5em 0; }
+#workflows #contract-links { margin-top: 1em; border-top: 1px solid var(--line); padding-top: 0.5em; }
+#workflows #contract-links ul { margin: 0 0 0.75em; padding-left: 1.2em; font-family: var(--mono); font-size: 0.85em; overflow-wrap: anywhere; }
+#workflows .lines { font-family: var(--mono); font-size: 0.85em; margin-left: 0.5em; }
+#workflows .added-count, #workflows .added { color: var(--accepted); }
+#workflows .removed-count, #workflows .removed { color: var(--ai); }
+#workflows .hunk { color: var(--muted); }
+#workflows pre { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.75em 1em; overflow-x: auto; font-size: 0.85em; }
+#workflows input { color: var(--ink); }

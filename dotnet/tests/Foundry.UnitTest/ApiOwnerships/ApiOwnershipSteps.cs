@@ -1,0 +1,213 @@
+// Bindings of api-ownership.feature and api-owner-unknown.feature, from scripts/migration/steps2reqnroll.py on
+// ApiOwnershipSteps.java: the API ownership rule at the use-case level (§11 Isolation, E1.1, E1.5, E1.9). An API belongs to
+// the team space an administrator bound the repository of its Microcks importer to; every team reads every API; only a team
+// the owner admits changes it and sees its audit; an API without an owner is common. The steps of the scenarios that
+// generate examples, send a contract file or ask for a correction are not bound: those scenarios wait for EP-011 in
+// PendingScenarios.
+using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ImportedApis;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.ContractAudits;
+using Reqnroll;
+
+namespace Foundry.UnitTest.ApiOwnerships;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed partial class ApiOwnershipSteps
+{
+    private const string Common = "commune";
+
+    private readonly OwnershipSources sources = new();
+    private readonly Dictionary<string, ApiIdentity> outlined = [];
+    private readonly ListImportedApisUseCase listImportedApis;
+    private readonly ListContractAuditsUseCase listAudits;
+    private readonly AuditContractsUseCase auditContracts;
+    private readonly RetrieveContractAuditUseCase retrieveAudit;
+    private readonly Dictionary<TeamSpaceId, AuditOverviewViewModel> audited = [];
+    private IReadOnlyList<OwnedApi> listed = [];
+
+    public ApiOwnershipSteps()
+    {
+        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
+        var primary = new RetrievePrimarySourceUseCase(new GitIsPrimary());
+        var owned = new OwnedAudits(sources, ownership, declaredFiles, primary);
+        listImportedApis = new ListImportedApisUseCase(ownership);
+        listAudits = new ListContractAuditsUseCase(owned);
+        auditContracts = new AuditContractsUseCase(
+            new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
+            new OutlinesOfSteps(outlined),
+            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
+            new StoppedClock(),
+            sources,
+            owned,
+            new IgnoredLog());
+        retrieveAudit = new RetrieveContractAuditUseCase(owned);
+    }
+
+    [Given(@"l'administrateur lie les dépôts « payments\/* » à payments-team et « shipping\/* » à shipping-team")]
+    public void TheAdministratorBindsTheRepositories()
+    {
+        Bind("payments-team", "payments/*");
+        Bind("shipping-team", "shipping/*");
+    }
+
+    [Given(@"ces API importées dans Microcks :")]
+    public void TheseApisImportedInMicrocks(DataTable apis)
+    {
+        foreach (var row in apis.Rows)
+        {
+            ImportApi(Api(row["API"]), OwnershipSources.Repository(row["dépôt de l'importeur"]) is { } repository ? [repository] : [], Labels(row));
+        }
+    }
+
+    [Given(@"l'administrateur lie aussi le dépôt « {word} » à {word}")]
+    public void TheAdministratorAlsoBinds(string repository, string team) => Bind(team, repository);
+
+    [Given(@"{word} {word} {word} importée dans Microcks depuis le dépôt « {word} »")]
+    public void AnApiImportedFrom(string name, string apiName, string version, string repository) =>
+        ImportApi(ApiIdentity.Of(name + " " + apiName, version), Repositories(repository), []);
+
+    [Given(@"l'administrateur lie les dépôts Azure DevOps « {word} » à {word}")]
+    public void TheAdministratorBindsAzureDevOpsRepositories(string repositories, string team) =>
+        sources.Bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.AzureDevOps, repositories)));
+
+    [Given(@"{word} {word} {word} importée dans Microcks depuis le dépôt Azure DevOps « {word} »")]
+    public void AnApiImportedFromAzureDevOps(string name, string apiName, string version, string repository) =>
+        ImportApi(ApiIdentity.Of(name + " " + apiName, version), [new RepositoryName(Forge.AzureDevOps, repository)], []);
+
+    [When(@"{word} liste les API de Microcks")]
+    public void ATeamListsTheApis(string team) => listed = listImportedApis.List().Apis;
+
+    [Then(@"{word} voit ces API :")]
+    public void TheTeamSeesTheseApis(string team, DataTable expected)
+    {
+        var caller = new TeamSpaceId(team);
+        Assert.Equal(
+            expected.Rows.Select(row => new List<string> { row["API"], row["propriétaire"], row["modifiable"], string.Join(',', Labels(row)) }).ToList(),
+            listed.Select(owned => new List<string> { owned.Api.DisplayName(), Owner(owned), Modifiable(owned, caller), string.Join(',', owned.Labels) }).ToList());
+    }
+
+    [Given(@"{word} a audité ses contrats")]
+    [When(@"{word} audite ses contrats")]
+    public void ATeamAuditsItsContracts(string team)
+    {
+        var caller = new TeamSpaceId(team);
+        audited[caller] = auditContracts.Audit(caller);
+    }
+
+    [Then(@"l'audit de {word} liste {word} {word} {word}, et Payment API 2.1 marquée commune")]
+    public void TheAuditListsTheTeamsApiAndTheCommonOne(string team, string name, string apiName, string version) =>
+        Assert.Equal(
+            [$"{name} {apiName} {version}|False", "Payment API 2.1|True"],
+            audited[new TeamSpaceId(team)].Contracts.Select(summary => $"{summary.ApiName} {summary.ApiVersion}|{summary.Common}"));
+
+    [Then(@"payments-team ne trouve pas l'audit de Shipping API 1.0")]
+    public void PaymentsTeamDoesNotFindTheShippingAudit()
+    {
+        var shippingKey = audited[new TeamSpaceId("shipping-team")].Contracts.First(summary => summary.ApiName == "Shipping API").Key;
+        Assert.Throws<ContractAuditNotFoundException>(() => retrieveAudit.Retrieve(new TeamSpaceId("payments-team"), shippingKey));
+    }
+
+    [Given(@"un second importeur actif de Microcks importe aussi Order API 1.3 depuis le dépôt « {word} »")]
+    public void ASecondImporterAlsoImportsOrderApi(string repository)
+    {
+        var order = Api("Order API 1.3");
+        var first = sources.ImportedApis().First(imported => imported.Api == order);
+        sources.ImportApi(new ImportedApi(order, [.. first.Repositories, .. Repositories(repository)], first.Labels));
+    }
+
+    [Given(@"{word} {word} {word} importée dans Microcks par l'importeur du dépôt « {word} », dont le dernier import a échoué")]
+    public void AnApiOfAnUnlinkedImporter(string name, string apiName, string version, string repository)
+    {
+        var api = ApiIdentity.Of(name + " " + apiName, version);
+        ImportApi(api, [], []);
+        sources.ImportApi(new ImportedApi(api, [], [], Repositories(repository)));
+    }
+
+    [Given(@"{word} {word} {word} importée dans Microcks par l'importeur du dépôt « {word} », dont le dernier import a échoué, et nommée par l'importeur arrêté du dépôt « {word} »")]
+    public void AnApiOfAFailedImporterAndAStoppedOne(string name, string apiName, string version, string failed, string stopped)
+    {
+        var api = ApiIdentity.Of(name + " " + apiName, version);
+        ImportApi(api, [], []);
+        sources.ImportApi(new ImportedApi(api, [], [], [.. Repositories(failed), .. Repositories(stopped)]));
+    }
+
+    [Given(@"l'importeur du dépôt « {word} », qui peut importer Order API 1.3, a échoué son dernier import")]
+    public void AnotherImporterOfOrderApiFailed(string repository)
+    {
+        var order = sources.ImportedApis().First(imported => imported.Api == Api("Order API 1.3"));
+        sources.ImportApi(new ImportedApi(order.Api, order.Repositories, order.Labels, Repositories(repository)));
+    }
+
+    [Then(@"{word} voit ces propriétaires :")]
+    public void TheTeamSeesTheseOwners(string team, DataTable expected)
+    {
+        var caller = new TeamSpaceId(team);
+        Assert.Equal(
+            expected.Rows.Select(row => new List<string> { row["API"], row["propriétaire"], row["modifiable"] }).ToList(),
+            listed.Select(owned => new List<string> { owned.Api.DisplayName(), OwnerOrUnknown(owned), Modifiable(owned, caller) }).ToList());
+    }
+
+    private static string Modifiable(OwnedApi owned, TeamSpaceId caller) => owned.Owner.Admits(caller) ? "oui" : "non";
+
+    private static string OwnerOrUnknown(OwnedApi owned) => owned.Owner.IsUnknown() ? "inconnu" : Owner(owned);
+
+    private static string Owner(OwnedApi owned) =>
+        owned.Owner.IsCommon() ? Common : string.Join(',', owned.Owner.Teams.Select(team => team.Value));
+
+    private static IReadOnlyList<string> Labels(DataTableRow row) =>
+        row.TryGetValue("labels", out var label) && !string.IsNullOrEmpty(label) ? [label] : [];
+
+    private static RepositoryName[] Repositories(string repository) =>
+        OwnershipSources.Repository(repository) is { } named ? [named] : [];
+
+    private void Bind(string team, string repository) =>
+        sources.Bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, repository)));
+
+    private void ImportApi(ApiIdentity api, IReadOnlyList<RepositoryName> repositories, IReadOnlyList<string> labels)
+    {
+        sources.ImportApi(new ImportedApi(api, repositories, labels));
+        outlined[OwnershipSources.Content(api)] = api;
+    }
+
+    private static ApiIdentity Api(string displayed)
+    {
+        var matched = DisplayedApi().Match(displayed);
+        return ApiIdentity.Of(matched.Groups[1].Value, matched.Groups[2].Value);
+    }
+
+    [GeneratedRegex(@"^(.+) (\S+)$")]
+    private static partial Regex DisplayedApi();
+
+    private sealed class OutlinesOfSteps(Dictionary<string, ApiIdentity> outlined) : IContractOutlines
+    {
+        public ContractOutline Outline(string content) =>
+            new(outlined[content], new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));
+    }
+
+    /// <summary>Every team holds its repository as the primary source.</summary>
+    private sealed class GitIsPrimary : ITeamContractSources
+    {
+        public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
+    }
+
+    private sealed class NoAuditRuleChoices : ITeamAuditRules
+    {
+        public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
+    }
+
+    private sealed class IgnoredLog : IContractAuditLog
+    {
+        public void LeftOut(string key, string reason)
+        {
+        }
+    }
+}

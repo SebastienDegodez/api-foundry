@@ -1,20 +1,30 @@
 import {
   FoundryRefusal,
   type AiEngines,
+  type ArazzoCompletion,
   type Algorithms,
+  type AuditOverview,
   type AuditRules,
   type AutomaticMerge,
+  type BuiltFile,
   type Cancellation,
   type ContractChange,
+  type ContractAudit,
   type ContractSources,
   type Conformance,
   type ContractOverview,
   type ContractSource,
+  type CorrectionPreview,
   type DeliveryPreview,
   type DivergenceFollowUps,
+  type FeatureUpload,
+  type FieldDivergenceList,
+  type FollowUp,
+  type MicrocksTestProposal,
   type DictionaryProposals,
   type Decisions,
   type FoundryApi,
+  type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
   type ItemKey,
@@ -31,6 +41,7 @@ import {
   type ReviewedProposal,
   type ScenarioFileSummary,
   type ScenarioProposal,
+  type ScenarioWorkflowsPreview,
   type SettingsChange,
   type SpaceSettings,
   type TeamFolder,
@@ -43,8 +54,11 @@ import {
   type TrafficCandidates,
   type TrafficContractPreview,
   type TrafficCoverage,
-  type TrafficListener
+  type TrafficListener,
+  type TrafficWorkflowSources,
+  type TrafficWorkflowsPreview
 } from '../ports/FoundryApi';
+import { fileName } from './download';
 import { authorization } from './session';
 
 export type HttpFoundryApiOptions = {
@@ -75,13 +89,19 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     const response = await (fetcher ?? fetch)(`${base}${path}`, init);
     const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
-      throw new FoundryRefusal(
-        String(answer.message || response.statusText),
-        answer.reason as string | undefined,
-        (answer.parameters as unknown[] | undefined) ?? []
-      );
+      throw refusalOf(response.statusText, answer);
     }
     return answer as T;
+  }
+
+  // A POST of a form whose answer is a file (a workflow built again), under the name Foundry gives it.
+  async function askFile(path: string, form: FormData): Promise<BuiltFile> {
+    const headers: Record<string, string> = { 'Accept-Language': language(), ...authorization(await token()) };
+    const response = await (fetcher ?? fetch)(`${base}${path}`, { method: 'POST', headers, body: form });
+    if (!response.ok) {
+      throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
+    }
+    return { name: fileName(response.headers.get('Content-Disposition'), path), text: await response.text() };
   }
 
   // The item a decision is about, with what the decision adds.
@@ -117,10 +137,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ),
     generateFromScenarios: (contract, features) => {
       const form = withContract(new FormData(), contract);
-      features.forEach(feature => {
-        form.append('features', feature.file);
-        form.append('featurePaths', feature.path);
-      });
+      withFeatures(form, features);
       return ask<ScenarioProposal>('/api/proposals/scenarios', form);
     },
     proposal: proposalId => ask<ReviewedProposal>(proposalPath(proposalId)),
@@ -166,6 +183,13 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     teamFolder: () => ask<TeamFolder>('/api/team-folder'),
     algorithms: () => ask<Algorithms>('/api/algorithms'),
     auditRules: () => ask<AuditRules>('/api/audits/rules'),
+    auditOverview: () => ask<AuditOverview>('/api/audits'),
+    runAudit: () => ask<AuditOverview>('/api/audits', 'post'),
+    contractAudit: key => ask<ContractAudit>(`/api/audits/findings?${contract(key)}`),
+    sarifUrl: key => `${base}/api/audits/sarif?${contract(key)}`,
+    contractCorrection: key => ask<CorrectionPreview>(`/api/audits/correction?${contract(key)}`),
+    openContractCorrection: (key, digest) =>
+      ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
     discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
@@ -176,6 +200,29 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     spaceSettings: () => ask<SpaceSettings>('/api/team-folder/settings'),
     microcksConnection: () => ask<MicrocksConnection>('/api/microcks/connection'),
     divergenceFollowUps: () => ask<DivergenceFollowUps>('/api/traffic/divergences/follow-ups'),
+    fieldDivergences: () => ask<FieldDivergenceList>('/api/traffic/divergences'),
+    decideDivergence: (divergence, choice) =>
+      ask<FollowUp>('/api/traffic/divergences/decisions', {
+        json: {
+          apiName: divergence.apiName,
+          apiVersion: divergence.apiVersion,
+          operation: divergence.operation,
+          part: divergence.part,
+          location: divergence.location,
+          field: divergence.field,
+          rule: divergence.rule,
+          choice
+        }
+      }),
+    divergenceTestProposal: (apiName, apiVersion, operation) =>
+      ask<MicrocksTestProposal>(`/api/traffic/divergences/test-proposal?${apiQuery(apiName, apiVersion)}&operation=${encodeURIComponent(operation)}`),
+    divergenceContractUpdate: (apiName, apiVersion) =>
+      ask<CorrectionPreview>(`/api/traffic/divergences/contract-update?${apiQuery(apiName, apiVersion)}`),
+    openDivergenceContractUpdate: preview =>
+      ask<OpenedPullRequest>(
+        `/api/traffic/divergences/contract-update/pull-request?${apiQuery(preview.apiName, preview.apiVersion)}&digest=${encodeURIComponent(preview.digest)}`,
+        'post'
+      ),
     previewSpaceSettings: (change: SettingsChange) => ask<TeamFolderChange>('/api/team-folder/settings/preview', { json: change }),
     openSpaceSettings: (change: SettingsChange, target: PullRequestTarget) =>
       ask<OpenedPullRequest>('/api/team-folder/settings/pull-request', {
@@ -190,8 +237,69 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       return ask<OpenedPullRequest>(`${change.path}/pull-request`, {
         json: { ...change.body, forge: target.forge, repository: target.repository, base: target.base }
       });
-    }
+    },
+    previewScenarioWorkflows: sources => ask<ScenarioWorkflowsPreview>(SCENARIO_WORKFLOWS, gherkinForm(sources)),
+    previewTrafficWorkflows: sources => ask<TrafficWorkflowsPreview>(TRAFFIC_WORKFLOWS, trafficForm(sources)),
+    completeArazzo: (contract, arazzo) => {
+      const form = new FormData();
+      form.append('contract', contract);
+      form.append('arazzo', arazzo);
+      return ask<ArazzoCompletion>(ARAZZO_EXAMPLES, form);
+    },
+    scenarioWorkflowFile: (sources, workflowId, digest) =>
+      askFile(`${SCENARIO_WORKFLOWS}/file`, previewed(gherkinForm(sources), digest, workflowId)),
+    contractLinksFile: (sources, digest) => askFile(`${SCENARIO_WORKFLOWS}/contract`, previewed(gherkinForm(sources), digest)),
+    trafficWorkflowFile: (sources, workflowId, digest) =>
+      askFile(`${TRAFFIC_WORKFLOWS}/file`, previewed(trafficForm(sources), digest, workflowId))
   };
+}
+
+// The resources of the workflows Foundry builds.
+const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';
+const TRAFFIC_WORKFLOWS = '/api/workflows/traffic';
+const ARAZZO_EXAMPLES = '/api/workflows/arazzo-examples';
+
+// The refusal Foundry answered with: its message, its reason and the parameters of the reason.
+function refusalOf(statusText: string, answer: Record<string, unknown>): FoundryRefusal {
+  return new FoundryRefusal(
+    String(answer.message || statusText),
+    answer.reason as string | undefined,
+    (answer.parameters as unknown[] | undefined) ?? []
+  );
+}
+
+// The contract and the feature files, each with its repository path (a folder picked) or its name.
+function gherkinForm({ contract, features }: GherkinWorkflowSources): FormData {
+  const form = new FormData();
+  form.append('contract', contract);
+  withFeatures(form, features);
+  return form;
+}
+
+function withFeatures(form: FormData, features: FeatureUpload[]): void {
+  features.forEach(feature => {
+    form.append('features', feature.file);
+    form.append('featurePaths', feature.path);
+  });
+}
+
+// The contract and the correlation: the header and whether trace_id stands in when a call carries none.
+function trafficForm({ contract, correlation }: TrafficWorkflowSources): FormData {
+  const form = new FormData();
+  form.append('contract', contract);
+  form.append('header', correlation.header);
+  form.append('traceFallback', String(correlation.traceFallback));
+  return form;
+}
+
+// The same inputs, the workflow when there is one (two scenarios may share a reference, never an id) and the digest of
+// what was previewed: Foundry builds again and gives the file only if it is still that document.
+function previewed(form: FormData, digest: string, workflowId?: string): FormData {
+  if (workflowId !== undefined) {
+    form.append('workflow', workflowId);
+  }
+  form.append('previewed', digest);
+  return form;
 }
 
 // Where each change of the team folder is previewed and opened, and what it sends.
@@ -207,6 +315,12 @@ function teamFolderChange(edit: TeamFolderEdit): { path: string; body: Record<st
       return { path: '/api/team-folder/dictionary-value', body: { field: edit.field, value: edit.value } };
   }
 }
+
+// The audited contract a query names, by its key (« microcks:Order API-1.3.yaml »).
+const contract = (key: string) => `contract=${encodeURIComponent(key)}`;
+
+// The API a divergence query names.
+const apiQuery = (apiName: string, apiVersion: string) => `api=${encodeURIComponent(apiName)}&version=${encodeURIComponent(apiVersion)}`;
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
 
