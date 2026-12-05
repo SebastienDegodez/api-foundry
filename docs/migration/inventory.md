@@ -555,11 +555,177 @@ _none_
 
 ### Domain classes (69)
 
-`AllowedRepositories`, `BoundRepositories`, `ConfidenceThreshold`, `ConfidenceThresholdInvalid`, `ConfigurationNotEditable`, `ConfigurationNotFound`, `ConfigurationSetting`, `ConfigurationText`, `Confirmations`, `ContractSource`, `DeliveryChannel`, `DeliveryChannelNotSupported`, `DeliveryPlan`, `DictionaryEntries`, `DictionaryLineEmpty`, `DictionaryName`, `DictionaryNotFound`, `DictionaryNotReadable`, `DictionaryText`, `GenerationPreferences`, `GherkinMapping`, `GherkinMappings`, `LearnedValue`, `LearnedValueNotFound`, `MemoryEntry`, `MemoryField`, `MemoryFileNotReadable`, `MemoryFiles`, `MemoryMark`, `MemoryProposal`, `MemoryText`, `MemoryValue`, `MemoryVerdict`, `MicrocksAddressInvalid`, `MicrocksLink`, `PrLanguage`, `PrLanguageNotSupported`, `RepositoryOwners`, `RepositoryScope`, `RetentionBound`, `RetentionDays`, `RetentionDaysInvalid`, `SeedMissing`, `ServiceAccount`, `SettingNotEditable`, `SetupAuthor`, `SetupState`, `SkillContent`, `SkillDefect`, `SkillHeading`, `SkillKind`, `SkillLine`, `SkillName`, `SkillPlace`, `SkillReading`, `SkillRefusal`, `SkillScope`, `SkillSource`, `SkillVersion`, `TeamBinding`, `TeamConfiguration`, `TeamDictionary`, `TeamMemory`, `TeamSetup`, `TeamSkill`, `TeamSkills`, `TeamSpaceConfiguredInRepository`, `TrafficMapping`, `TrafficMappings`
+- [ ] `AllowedRepositories`
+- [x] `BoundRepositories`
+- [ ] `ConfidenceThreshold`
+- [ ] `ConfidenceThresholdInvalid`
+- [ ] `ConfigurationNotEditable`
+- [ ] `ConfigurationNotFound`
+- [ ] `ConfigurationSetting`
+- [ ] `ConfigurationText`
+- [ ] `Confirmations`
+- [x] `ContractSource`
+- [x] `DeliveryChannel`
+- [x] `DeliveryChannelNotSupported`
+- [x] `DeliveryPlan`
+- [x] `DictionaryEntries`
+- [ ] `DictionaryLineEmpty`
+- [x] `DictionaryName`
+- [ ] `DictionaryNotFound`
+- [x] `DictionaryNotReadable`
+- [ ] `DictionaryText`
+- [x] `GenerationPreferences`
+- [ ] `GherkinMapping`
+- [ ] `GherkinMappings`
+- [ ] `LearnedValue`
+- [ ] `LearnedValueNotFound`
+- [ ] `MemoryEntry`
+- [ ] `MemoryField`
+- [ ] `MemoryFileNotReadable`
+- [ ] `MemoryFiles`
+- [ ] `MemoryMark`
+- [ ] `MemoryProposal`
+- [ ] `MemoryText`
+- [ ] `MemoryValue`
+- [ ] `MemoryVerdict`
+- [x] `MicrocksAddressInvalid`
+- [x] `MicrocksLink`
+- [x] `PrLanguage`
+- [x] `PrLanguageNotSupported`
+- [x] `RepositoryOwners`
+- [x] `RepositoryScope`
+- [ ] `RetentionBound`
+- [ ] `RetentionDays`
+- [ ] `RetentionDaysInvalid`
+- [x] `SeedMissing`
+- [x] `ServiceAccount`
+- [ ] `SettingNotEditable`
+- [ ] `SetupAuthor`
+- [x] `SetupState`
+- [x] `SkillContent`
+- [x] `SkillDefect`
+- [x] `SkillHeading`
+- [x] `SkillKind`
+- [x] `SkillLine`
+- [x] `SkillName`
+- [x] `SkillPlace`
+- [x] `SkillReading`
+- [x] `SkillRefusal`
+- [x] `SkillScope`
+- [x] `SkillSource`
+- [x] `SkillVersion`
+- [x] `TeamBinding`
+- [x] `TeamConfiguration`
+- [x] `TeamDictionary`
+- [ ] `TeamMemory`
+- [x] `TeamSetup`
+- [x] `TeamSkill`
+- [x] `TeamSkills`
+- [x] `TeamSpaceConfiguredInRepository`
+- [ ] `TrafficMapping`
+- [ ] `TrafficMappings`
 
 ### Application classes (99)
 
-`AiChoice`, `AuditRuleChoices`, `AuditRulesNotReadable`, `AutomaticAcceptanceSetting`, `ConfidenceThresholdSetting`, `ConfiguredSettings`, `DeclaredContractFiles`, `DictionaryList`, `DictionaryValues`, `DiscardLearnedValue`, `DiscardLearnedValueHandler`, `DiscardTeamValue`, `DiscardTeamValueHandler`, `DiscardedValue`, `GenerationSeed`, `GenerationSettings`, `IdentifyRepositoryOwner`, `IdentifyRepositoryOwnerHandler`, `InstanceBindings`, `ListDictionaries`, `ListDictionariesHandler`, `ListTeamSkills`, `ListTeamSkillsHandler`, `MappedFlows`, `MappedScenarios`, `MemoryJournal`, `RememberCorrection`, `RememberCorrectionHandler`, `RepositoryAccess`, `RepositoryDeclaration`, `RetrieveAiChoice`, `RetrieveAiChoiceHandler`, `RetrieveAuditRuleChoices`, `RetrieveAuditRuleChoicesHandler`, `RetrieveAutomaticAcceptance`, `RetrieveAutomaticAcceptanceHandler`, `RetrieveConfidenceThreshold`, `RetrieveConfidenceThresholdHandler`, `RetrieveDeclaredContractFiles`, `RetrieveDeclaredContractFilesHandler`, `RetrieveDisabledAlgorithms`, `RetrieveDisabledAlgorithmsHandler`, `RetrieveDiscardedValues`, `RetrieveDiscardedValuesHandler`, `RetrieveGenerationSeed`, `RetrieveGenerationSeedHandler`, `RetrieveGenerationSettings`, `RetrieveGenerationSettingsHandler`, `RetrieveGherkinMappings`, `RetrieveGherkinMappingsHandler`, `RetrievePrimarySource`, `RetrievePrimarySourceHandler`, `RetrieveSpaceSettings`, `RetrieveSpaceSettingsHandler`, `RetrieveTeamDictionaries`, `RetrieveTeamDictionariesHandler`, `RetrieveTeamFolder`, `RetrieveTeamFolderHandler`, `RetrieveTeamLinks`, `RetrieveTeamLinksHandler`, `RetrieveTeamMemory`, `RetrieveTeamMemoryHandler`, `RetrieveTeamSettings`, `RetrieveTeamSettingsHandler`, `RetrieveTeamSetup`, `RetrieveTeamSetupHandler`, `RetrieveTeamSkills`, `RetrieveTeamSkillsHandler`, `RetrieveTeamTransitions`, `RetrieveTeamTransitionsHandler`, `RetrieveTrafficMappings`, `RetrieveTrafficMappingsHandler`, `ReviseTeamFolder`, `SetUpTeamSpace`, `SetUpTeamSpaceHandler`, `SetupJournal`, `SetupOverview`, `SpaceSettings`, `TeamAiChoices`, `TeamAuditRules`, `TeamBindings`, `TeamContractSources`, `TeamFolder`, `TeamFolderFiles`, `TeamFolderOverview`, `TeamFolderRevision`, `TeamLinkFiles`, `TeamLinks`, `TeamMappings`, `TeamMemoryFull`, `TeamMemoryOverview`, `TeamRepositories`, `TeamSettings`, `TeamSetups`, `TeamSkillFiles`, `TeamSkillList`, `TeamTrafficMappings`, `TeamTransitionFiles`, `TeamTransitions`
+- [x] `AiChoice`
+- [x] `AuditRuleChoices`
+- [ ] `AuditRulesNotReadable`
+- [ ] `AutomaticAcceptanceSetting`
+- [ ] `ConfidenceThresholdSetting`
+- [ ] `ConfiguredSettings`
+- [x] `DeclaredContractFiles`
+- [ ] `DictionaryList`
+- [x] `DictionaryValues`
+- [ ] `DiscardLearnedValue`
+- [ ] `DiscardLearnedValueHandler`
+- [ ] `DiscardTeamValue`
+- [ ] `DiscardTeamValueHandler`
+- [ ] `DiscardedValue`
+- [ ] `GenerationSeed`
+- [x] `GenerationSettings`
+- [x] `IdentifyRepositoryOwner`
+- [x] `IdentifyRepositoryOwnerHandler`
+- [x] `InstanceBindings`
+- [x] `ListDictionaries`
+- [x] `ListDictionariesHandler`
+- [ ] `ListTeamSkills`
+- [ ] `ListTeamSkillsHandler`
+- [ ] `MappedFlows`
+- [ ] `MappedScenarios`
+- [ ] `MemoryJournal`
+- [ ] `RememberCorrection`
+- [ ] `RememberCorrectionHandler`
+- [ ] `RepositoryAccess`
+- [x] `RepositoryDeclaration`
+- [x] `RetrieveAiChoice`
+- [x] `RetrieveAiChoiceHandler`
+- [x] `RetrieveAuditRuleChoices`
+- [x] `RetrieveAuditRuleChoicesHandler`
+- [ ] `RetrieveAutomaticAcceptance`
+- [ ] `RetrieveAutomaticAcceptanceHandler`
+- [ ] `RetrieveConfidenceThreshold`
+- [ ] `RetrieveConfidenceThresholdHandler`
+- [x] `RetrieveDeclaredContractFiles`
+- [x] `RetrieveDeclaredContractFilesHandler`
+- [ ] `RetrieveDisabledAlgorithms`
+- [ ] `RetrieveDisabledAlgorithmsHandler`
+- [ ] `RetrieveDiscardedValues`
+- [ ] `RetrieveDiscardedValuesHandler`
+- [ ] `RetrieveGenerationSeed`
+- [ ] `RetrieveGenerationSeedHandler`
+- [x] `RetrieveGenerationSettings`
+- [x] `RetrieveGenerationSettingsHandler`
+- [ ] `RetrieveGherkinMappings`
+- [ ] `RetrieveGherkinMappingsHandler`
+- [x] `RetrievePrimarySource`
+- [x] `RetrievePrimarySourceHandler`
+- [ ] `RetrieveSpaceSettings`
+- [ ] `RetrieveSpaceSettingsHandler`
+- [ ] `RetrieveTeamDictionaries`
+- [ ] `RetrieveTeamDictionariesHandler`
+- [ ] `RetrieveTeamFolder`
+- [ ] `RetrieveTeamFolderHandler`
+- [ ] `RetrieveTeamLinks`
+- [ ] `RetrieveTeamLinksHandler`
+- [ ] `RetrieveTeamMemory`
+- [ ] `RetrieveTeamMemoryHandler`
+- [ ] `RetrieveTeamSettings`
+- [ ] `RetrieveTeamSettingsHandler`
+- [ ] `RetrieveTeamSetup`
+- [ ] `RetrieveTeamSetupHandler`
+- [x] `RetrieveTeamSkills`
+- [x] `RetrieveTeamSkillsHandler`
+- [ ] `RetrieveTeamTransitions`
+- [ ] `RetrieveTeamTransitionsHandler`
+- [ ] `RetrieveTrafficMappings`
+- [ ] `RetrieveTrafficMappingsHandler`
+- [ ] `ReviseTeamFolder`
+- [ ] `SetUpTeamSpace`
+- [ ] `SetUpTeamSpaceHandler`
+- [ ] `SetupJournal`
+- [ ] `SetupOverview`
+- [ ] `SpaceSettings`
+- [x] `TeamAiChoices`
+- [x] `TeamAuditRules`
+- [x] `TeamBindings`
+- [x] `TeamContractSources`
+- [x] `TeamFolder`
+- [ ] `TeamFolderFiles`
+- [ ] `TeamFolderOverview`
+- [ ] `TeamFolderRevision`
+- [ ] `TeamLinkFiles`
+- [ ] `TeamLinks`
+- [ ] `TeamMappings`
+- [ ] `TeamMemoryFull`
+- [ ] `TeamMemoryOverview`
+- [ ] `TeamRepositories`
+- [ ] `TeamSettings`
+- [x] `TeamSetups`
+- [x] `TeamSkillFiles`
+- [ ] `TeamSkillList`
+- [ ] `TeamTrafficMappings`
+- [ ] `TeamTransitionFiles`
+- [ ] `TeamTransitions`
 
 ## traffic
 

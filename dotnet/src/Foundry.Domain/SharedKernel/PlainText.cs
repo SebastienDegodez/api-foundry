@@ -12,6 +12,16 @@ public static class PlainText
 {
     public static bool IsBlank([NotNullWhen(false)] string? text) => text is null || text.All(IsSpace);
 
+    /// <summary>
+    /// <c>String.lines()</c>: the lines of a text, cut at <c>\n</c>, <c>\r</c> or <c>\r\n</c>, without the empty line a
+    /// final terminator would leave (and none at all for an empty text).
+    /// </summary>
+    public static IReadOnlyList<string> Lines(string text)
+    {
+        var parts = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
+        return parts[^1].Length == 0 ? parts[..^1] : parts;
+    }
+
     public static string Strip(string text)
     {
         var start = 0;
