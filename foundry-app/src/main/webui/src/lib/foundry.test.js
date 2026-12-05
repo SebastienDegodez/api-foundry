@@ -26,4 +26,13 @@ describe('the calls to Foundry', () => {
     await expect(foundry('', () => 'en').form('/api/proposals/scenarios/check', null))
       .rejects.toMatchObject({ message: 'notes.txt holds no scenario', reason: 'ScenarioFileWithoutScenario' });
   });
+
+  it('throw the parameters of a refusal too, none when Foundry sent none', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Forbidden',
+      json: async () => ({ reason: 'RepositoryOwnedByAnotherTeam', message: 'sent', parameters: ['payments/claims-api', 'payments-team'] }) })));
+    await expect(foundry('', () => 'en').post('/api/proposals/p/pull-request', {}))
+      .rejects.toMatchObject({ reason: 'RepositoryOwnedByAnotherTeam', parameters: ['payments/claims-api', 'payments-team'] });
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Gone', json: async () => ({ reason: 'Old', message: 'm' }) })));
+    await expect(foundry('', () => 'en').ask('/x')).rejects.toMatchObject({ parameters: [] });
+  });
 });

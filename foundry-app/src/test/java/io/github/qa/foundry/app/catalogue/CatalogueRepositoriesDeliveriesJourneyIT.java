@@ -72,6 +72,27 @@ class CatalogueRepositoriesDeliveriesJourneyIT {
       }
    }
 
+   // The warnings of disabledAlgorithms are written by the page from their
+   // reason: the language picked in the shell rewrites them at once
+   @Test
+   void theAlgorithmWarningsFollowThePickerOfTheShell() {
+      try (BrowserContext karim = ReviewScreen.browser(context.browser())) {
+         Page page = karim.newPage();
+         page.navigate(index.toString());
+         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Context").setExact(true)).click();
+         Locator warnings = page.locator("#algorithm-warnings li");
+         assertThat(warnings).hasText(new String[]{
+               "disabledAlgorithms names boundary.vales, which is no algorithm of the catalogue: nothing is switched off.",
+               "disabledAlgorithms names traffic.dedup, which no technique selects: it cannot be switched off and stays on."});
+
+         page.locator("#language").selectOption("fr");
+         assertThat(warnings).hasText(new String[]{
+               "disabledAlgorithms nomme boundary.vales, qui n'est aucun algorithme du catalogue : rien n'est désactivé.",
+               "disabledAlgorithms nomme traffic.dedup, qu'aucune technique ne sélectionne : il ne peut pas être désactivé et reste actif."});
+         screenshot(page, "catalogue-context-warnings-fr-follow-picker");
+      }
+   }
+
    // AC-02 — Dépôts: only the repository named by the team and bound by the
    // administrator is listed, with its forge
    @Test

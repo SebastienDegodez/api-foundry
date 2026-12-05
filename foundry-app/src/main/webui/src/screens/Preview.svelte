@@ -9,9 +9,9 @@
   // a refusal is shown next to it in the person's language, the link of the
   // pull request opened once it is.
   import { onMount } from 'svelte';
-  import { proposalPath } from '../lib/foundry.js';
+  import { proposalPath, refusalText } from '../lib/foundry.js';
   import { techniqueLabel } from '../lib/labels.js';
-  import { checkLines, descriptionEdited, failedCheckNames, fileStatus, noAi, operationCount } from '../lib/preview.js';
+  import { checkLines, descriptionEdited, failedCheckNames, fileStatus, noAi, operationCount, proposers } from '../lib/preview.js';
   import { chosenRepository, forgeName, repositoryOption } from '../lib/context.js';
   import { pullRequestUnavailable } from '../lib/review.js';
 
@@ -27,15 +27,16 @@
   let target = $state('');
   let base = $state('main');
   let opened = $state(null);
-  let refused = $state('');
+  // The refusal as it came, written again whenever the language changes.
+  let refused = $state(null);
   let opening = $state(false);
 
   let file = $derived(preview?.files[selectedFile] ?? { path: '', diff: [] });
   let chosen = $derived(target ? chosenRepository(target) : null);
-  let failed = $derived(preview ? failedCheckNames(preview.checks.checks) : []);
+  let failed = $derived(preview ? failedCheckNames(label, labels, preview.checks.checks) : []);
   let unavailable = $derived(targets ? pullRequestUnavailable(counts, targets) : null);
   let closed = $derived(Boolean(targetsRefused) || Boolean(unavailable) || failed.length > 0 || !chosen || opening || Boolean(opened));
-  let algorithms = $derived([...new Set((preview?.changes ?? []).map(change => change.algorithm).filter(Boolean))]);
+  let algorithms = $derived(proposers(labels, preview?.changes ?? []));
 
   function describe(description) {
     title = description.title;
@@ -64,7 +65,7 @@
 
   async function openPullRequest() {
     opening = true;
-    refused = '';
+    refused = null;
     try {
       if (descriptionEdited(saved, { title, body })) {
         describe(await api.put(proposalPath(proposalId, 'pull-request-description'), { title, body }));
@@ -75,7 +76,7 @@
       onOpened();
     } catch (error) {
       // Shown next to the button only, not again by the shell.
-      refused = error.message;
+      refused = error;
       onClear();
     } finally {
       opening = false;
@@ -121,7 +122,7 @@
     <p id="pull-request-opened" class="opened" role="status">{label('ui.preview.opened')}
       <a href={opened.address} target="_blank" rel="noopener">{opened.address}</a></p>
   {/if}
-  {#if refused}<p id="pull-request-refused" class="refused" role="alert">{refused}</p>{/if}
+  {#if refused}<p id="pull-request-refused" class="refused" role="alert">{refusalText(label, labels, refused)}</p>{/if}
   {#if targetsRefused}
     <p id="pull-request-unavailable-preview" class="refused" role="alert">{targetsRefused}</p>
   {:else if unavailable}
@@ -198,7 +199,7 @@
             <tr><th scope="col">{label('ui.preview.check')}</th><th scope="col">{label('ui.preview.result')}</th></tr>
           </thead>
           <tbody>
-            {#each checkLines(preview.checks.checks) as check (check.name)}
+            {#each checkLines(label, labels, preview.checks.checks) as check (check.check)}
               <tr class={check.outcome}>
                 <td>{check.name}
                   {#each check.failing as finding, index (index)}<p class="finding failed">{finding}</p>{/each}

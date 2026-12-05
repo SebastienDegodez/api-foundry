@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.shared;
 import io.github.qa.foundry.domain.shared.Language;
 import jakarta.ws.rs.core.HttpHeaders;
 import java.text.MessageFormat;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
@@ -30,7 +31,8 @@ public final class Messages {
    }
 
    public static Refusal refusal(HttpHeaders headers, String reason, Object... parameters) {
-      return new Refusal(reason, text(of(headers), reason, parameters));
+      return new Refusal(reason, text(of(headers), reason, parameters),
+            Arrays.stream(parameters).map(String::valueOf).toList());
    }
 
    public static String text(Language language, String key, Object... parameters) {

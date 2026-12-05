@@ -89,7 +89,13 @@ class PullRequestFromReviewJourneyIT {
          assertThat(page.locator("#pull-request-opened a")).hasAttribute("href", PullRequestFromReviewApiIT.ADDRESS);
          assertThat(page.locator(".chip.branch")).containsText("foundry/order-api-1.3-");
          assertThat(page.locator("#preview-pull-request")).isDisabled();
+         assertThat(page.locator("#preview .chips").first()).containsText("Proposed by Nominal");
          screenshot(page, "pr-from-ui-preview-opened-en-paper");
+         // the proposer is filled in French too, the language picked once opened
+         page.locator("#language").selectOption("fr");
+         assertThat(page.locator("#preview .chips").first()).containsText("Proposé par Nominal");
+         screenshot(page, "pr-from-ui-preview-opened-fr-follow-picker");
+         page.locator("#language").selectOption("en");
 
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Overview").setExact(true)).click();
          assertThat(page.locator("#delivered-pull-requests a")).hasText("#42");
@@ -133,6 +139,39 @@ class PullRequestFromReviewJourneyIT {
          screenshot(page, "pr-from-ui-preview-refused-en-deep-ink");
          given().accept(ContentType.JSON).queryParam("proposal", proposal).when().get("/api/decisions").then()
                .statusCode(200).body("entries.findAll { it.decision == 'pull_request_opened' }.size()", equalTo(0));
+      }
+   }
+
+   // The texts Foundry computes follow the language picker, not the language
+   // the screen was loaded in: opened in English, then Français picked, the
+   // refusal, the checks and the proposers are written again in French
+   @Test
+   void theTextsFoundryComputesFollowThePickerOfTheShell() {
+      String proposal = accepted(PullRequestFromReviewApiIT.submitted(submitProposal));
+      try (BrowserContext linas = ReviewScreen.browser(context.browser())) {
+         Page page = opened(linas.newPage(), proposal, "en", "paper");
+         page.locator("#pull-request-open").click();
+         page.locator("#pull-request-target").selectOption("github:payments/claims-api");
+         page.locator("#preview-pull-request").click();
+         assertThat(page.locator("#pull-request-refused")).hasText("The repository payments/claims-api belongs to the "
+               + "team payments-team: only its team proposes examples of its contracts and opens pull requests onto it");
+         assertThat(page.locator("#preview-checks tbody tr").first()).containsText("OpenAPI valid");
+         assertThat(page.locator("#preview-checks tbody tr").last()).containsText("AI file flagged");
+         assertThat(page.locator("#preview .chips").first()).containsText("Proposed by Nominal");
+
+         page.locator("#language").selectOption("fr");
+         assertThat(page.locator("#pull-request-refused"))
+               .hasText("Le dépôt payments/claims-api appartient à l'équipe payments-team : seule son équipe propose "
+                     + "les exemples de ses contrats et y ouvre des pull requests");
+         assertThat(page.locator("#preview-checks tbody tr td:first-child")).hasText(new String[]{"OpenAPI valide",
+               "APIExamples valides contre v1alpha1", "Clés d'opération conformes au contrat",
+               "Workflows Arazzo valides", "Absence de secret", "Fichier IA signalé"});
+         assertThat(page.locator("#preview .chips").first()).containsText("Proposé par Nominal");
+         screenshot(page, "pr-from-ui-preview-refused-fr-follow-picker");
+
+         page.locator("#language").selectOption("en");
+         assertThat(page.locator("#pull-request-refused")).containsText("The repository payments/claims-api belongs");
+         assertThat(page.locator("#preview-checks tbody tr").first()).containsText("OpenAPI valid");
       }
    }
 

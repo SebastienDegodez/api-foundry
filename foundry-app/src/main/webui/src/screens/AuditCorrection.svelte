@@ -15,6 +15,7 @@
   // page of their own (Détail d'un écart, zones 1 and 2). Every figure comes
   // from the HTTP resources.
   import { forgeName } from '../lib/context.js';
+  import { refusalText } from '../lib/foundry.js';
   import { compatibilityChange, correctedFileName, correctionChecks, correctionPullRequestPath, hunkLine, hunks,
     proposedBy, reason, suggestedVersion } from '../lib/correction.js';
   import CompatibilityDifferences from './CompatibilityDifferences.svelte';
@@ -24,7 +25,7 @@
   let { api, label, labels, preview, onBack, crumb = null, pullRequestPath = null } = $props();
 
   let opened = $state(null);
-  let refused = $state('');
+  let refused = $state(null);
   let opening = $state(false);
   let view = $state('changes');
 
@@ -40,9 +41,9 @@
     opening = true;
     try {
       opened = await api.post(pullRequestPath ?? correctionPullRequestPath(preview.contract, preview.digest), {});
-      refused = '';
+      refused = null;
     } catch (error) {
-      refused = error.message;
+      refused = error;
     } finally {
       opening = false;
     }
@@ -83,7 +84,7 @@
   {#if opened}
     <p class="opened" role="status">{label('ui.correction.opened')} <a href={opened.address}>{opened.address}</a></p>
   {/if}
-  {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
+  {#if refused}<p class="refused" role="alert">{refusalText(label, labels, refused)}</p>{/if}
 
   <div class="chips">
     <span class="chip">{label('ui.preview.proposedBy')} <code>{proposedBy(preview) || '—'}</code></span>
