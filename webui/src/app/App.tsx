@@ -4,6 +4,7 @@ import { saveText, saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import type { AuditOverview, FieldDivergenceList, OpenProposals, TeamSettings } from '../ports/FoundryApi';
+import { AdminScreen } from '../screens/admin/AdminScreen';
 import { AuditScreen } from '../screens/audit/AuditScreen';
 import { ContextScreen } from '../screens/context/ContextScreen';
 import { DivergencesScreen } from '../screens/divergences/DivergencesScreen';
@@ -23,6 +24,8 @@ import { HOME, openingScreen } from '../usecases/navigation';
 import { useMessages } from './useMessages';
 import { useRepositories } from './useRepositories';
 
+const ADMINISTRATION = '#admin';
+
 export type AppProps = {
   base: string;
   host: string;
@@ -31,7 +34,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit, the Sources, the Context, the Settings) and the proposal under review, which Generate creates.
+// screen shown (the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit, the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -44,7 +47,10 @@ export const App = ({ base, host, language, session }: AppProps) => {
   // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
   // opens that proposal on the Review, with that item selected.
   const linked = useMemo(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined, []);
-  const [screen, setScreen] = useState(() => (linked ? 'review' : openingScreen(window.location.hash, standalone)));
+  // « #admin » opens the Administration screen of the AI providers (E4.5) alone: an administrator may belong to no team
+  // space, so no navigation is shown and nothing it counts is read.
+  const administration = useMemo(() => window.location.hash === ADMINISTRATION, []);
+  const [screen, setScreen] = useState(() => (administration ? 'admin' : linked ? 'review' : openingScreen(window.location.hash, standalone)));
   const [focusItem, setFocusItem] = useState<string | null>(() => {
     try {
       return linked ? decodeURIComponent(window.location.hash.slice(1)) || null : null;
@@ -55,7 +61,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const [settings, setSettings] = useState<TeamSettings | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
-  const [proposalId, setProposalId] = useState<string | undefined>(linked);
+  // « #admin » opens nothing tied to a linked proposal, as in Svelte.
+  const [proposalId, setProposalId] = useState<string | undefined>(administration ? undefined : linked);
   // How to send again the generation that created the proposal shown, asking the AI again (E1.7), for the Review.
   const [regeneration, setRegeneration] = useState<Regeneration | null>(null);
   // What waits for a decision in the team space, the figure beside the Review; the proposal's own until it is known.
@@ -81,6 +88,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
     setAudits(read);
   }, []);
   useEffect(() => {
+    if (administration) {
+      return;
+    }
     const mine = ++auditing.current;
     api.auditOverview().then(
       read => mine === auditing.current && setAudits(read),
@@ -89,12 +99,12 @@ export const App = ({ base, host, language, session }: AppProps) => {
     return () => {
       auditing.current++;
     };
-  }, [api]);
+  }, [api, administration]);
   // The divergences of the contracts, the figure beside the Contract vs traffic entry standalone (the navigation grouped): read
   // once; only the latest reading counts, and none is read inside a host page, which shows a row of tabs without figures.
   const [divergences, setDivergences] = useState<FieldDivergenceList | null>(null);
   useEffect(() => {
-    if (!standalone) {
+    if (!standalone || administration) {
       return;
     }
     let current = true;
@@ -105,17 +115,19 @@ export const App = ({ base, host, language, session }: AppProps) => {
     return () => {
       current = false;
     };
-  }, [api, standalone]);
+  }, [api, standalone, administration]);
   const summarize = useCallback((own: number) => {
     setPending(own);
     refreshOpen();
   }, [refreshOpen]);
   useEffect(() => {
-    refreshOpen();
+    if (!administration) {
+      refreshOpen();
+    }
     return () => {
       asking.current++;
     };
-  }, [refreshOpen]);
+  }, [refreshOpen, administration]);
   // A refusal belongs to the calls it answered: a new API or proposal starts without it.
   useEffect(() => setRefusal(null), [api, proposalId]);
   // Why a proposal could not be read: it stays visible on the screen the person came back to, until another proposal is
@@ -137,32 +149,35 @@ export const App = ({ base, host, language, session }: AppProps) => {
     let current = true;
     api.teamSpace().then(
       read => current && setSettings(read),
-      (error: unknown) => current && setRefusal(refusalOf(error))
+      // An administrator may belong to no team space: « #admin » leaves that refusal out, as in Svelte.
+      (error: unknown) => current && !administration && setRefusal(refusalOf(error))
     );
     return () => {
       current = false;
     };
-  }, [api]);
+  }, [api, administration]);
 
   return (
     <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language} onClick={download}>
       <header className="top-bar">
         <h1 className="brand">API Foundry</h1>
       </header>
-      <div className="sidebar">
-        <NavigationScreen
-          labels={speech.labels}
-          screen={screen}
-          grouped={standalone}
-          onScreen={setScreen}
-          disabled={{ review: !proposalId }}
-          counts={{
-            ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
-            ...(audits?.contracts.length ? { audit: auditCount(audits) } : {}),
-            ...(divergenceRows(divergences).length ? { divergences: divergenceRows(divergences).length } : {})
-          }}
-        />
-      </div>
+      {administration ? null : (
+        <div className="sidebar">
+          <NavigationScreen
+            labels={speech.labels}
+            screen={screen}
+            grouped={standalone}
+            onScreen={setScreen}
+            disabled={{ review: !proposalId }}
+            counts={{
+              ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
+              ...(audits?.contracts.length ? { audit: auditCount(audits) } : {}),
+              ...(divergenceRows(divergences).length ? { divergences: divergenceRows(divergences).length } : {})
+            }}
+          />
+        </div>
+      )}
       <main>
         <div hidden={screen !== 'generate'}>
           <GenerateScreen
@@ -256,7 +271,19 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        {screen === 'context' ? <ContextScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
+        {screen === 'context' ? (
+          <ContextScreen api={api} labels={speech.labels} onRefusal={setRefusal} onAdministration={() => setScreen('admin')} />
+        ) : null}
+        {screen === 'admin' ? (
+          <AdminScreen
+            api={api}
+            labels={speech.labels}
+            language={speech.language}
+            teamSpace={settings?.teamSpace}
+            onBack={() => setScreen('context')}
+            onRefusal={setRefusal}
+          />
+        ) : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}

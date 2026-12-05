@@ -1,4 +1,5 @@
-using Foundry.Application.TeamSpace;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamSpace;
 
@@ -22,6 +23,12 @@ internal sealed class InMemoryTeamFolder : ITeamFolder
     }
 
     public void OpenSpace(TeamSpaceId teamSpaceId) => dictionaries.TryAdd(teamSpaceId, []);
+
+    public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
+        throw new NotSupportedException("The team space scenarios read the dictionary names only.");
+
+    public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
+        throw new NotSupportedException("The team space scenarios read the dictionary names only.");
 
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) =>
         dictionaries.TryGetValue(teamSpaceId, out var names) ? new DictionaryNames(names) : DictionaryNames.None;

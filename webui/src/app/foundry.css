@@ -1128,3 +1128,35 @@ td.empty { padding: 1.25em 0; }
 #workflows .hunk { color: var(--muted); }
 #workflows pre { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.75em 1em; overflow-x: auto; font-size: 0.85em; }
 #workflows input { color: var(--ink); }
+
+/* The Administration screen (PRD §19, Administration : fournisseurs IA): the global .columns, .card and .status of the
+   Overview are overridden by id. */
+#administration h2, #administration h3 { margin: 0; }
+#administration code, #administration pre { font-family: var(--mono); font-size: 0.85em; }
+#administration .crumbs { margin: 0 0 1em; font-size: 0.85em; color: var(--muted); }
+#administration .crumbs a { color: var(--primary); }
+#administration .zone-header { margin-bottom: 1em; }
+#administration .zone-header h2 { font-size: 1.3em; }
+#administration .zone-header p { margin: 0.2em 0 0; }
+#administration .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1em 1.25em; min-width: 0; margin-bottom: 1em; }
+#administration .card h3 { font-size: 1.15em; margin-bottom: 0.75em; }
+#administration .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1em; align-items: start; }
+#administration .columns .card { margin-bottom: 0; }
+#administration .calls { margin-top: 1em; }
+#administration table { font-size: 0.9em; }
+#administration th { padding: 0.4em 0.75em; }
+#administration td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+#administration .endpoint { display: block; overflow-wrap: anywhere; }
+#administration .secret, #administration .model { font-size: 0.85em; color: var(--muted); }
+#administration .status { display: inline; color: var(--muted); white-space: nowrap; font-weight: 400; }
+#administration .status.enabled { font-weight: 600; color: var(--accepted); }
+#administration #ai-providers tr:not(.configured) td:first-child { color: var(--muted); }
+#administration label.rule { display: flex; gap: 0.6em; align-items: baseline; margin: 0.5em 0; font-size: inherit; letter-spacing: normal; text-transform: none; color: var(--ink); }
+#administration label.rule input { accent-color: var(--primary); }
+#administration .count { font-family: var(--mono); white-space: nowrap; }
+#administration .when { white-space: nowrap; }
+#administration .input { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 8em; overflow: auto; color: var(--ink); }
+#administration .hint { font-size: 0.8em; color: var(--muted); margin: 0.75em 0 0; }
+#administration .hint.unreadable { color: var(--rejected, var(--muted)); font-weight: 600; }
+#administration .scroll { overflow-x: auto; }
+@media (max-width: 960px) { #administration .columns { grid-template-columns: 1fr; } }
