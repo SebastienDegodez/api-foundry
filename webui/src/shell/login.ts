@@ -41,26 +41,63 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
   };
   const store = (tokens: Tokens) => deps.storage.setItem(TOKENS, JSON.stringify(tokens));
 
-  async function signIn(): Promise<void> {
+  // One sign-in and one refresh at a time: the element asks for its token in parallel calls, which must share the same
+  // state and verifier, and the same use of a refresh token the provider may rotate.
+  let signingIn: Promise<void> | undefined;
+  let refreshing: Promise<Tokens> | undefined;
+
+  function signIn(): Promise<void> {
+    return (signingIn ??= startSignIn().catch(error => {
+      signingIn = undefined;
+      throw error;
+    }));
+  }
+
+  async function startSignIn(): Promise<void> {
     const verifier = randomString();
     const state = randomString();
     deps.storage.setItem(PENDING, JSON.stringify({ verifier, state }));
     deps.redirect(authorizeUrl(await provider(), config, await challengeOf(verifier), state));
   }
 
-  // On return from the provider (?code=...&state=...): checks the state, exchanges the code. True when handled.
+  function refresh(refreshToken: string): Promise<Tokens> {
+    return (refreshing ??= provider()
+      .then(metadata => refreshTokens(metadata, config, refreshToken, deps.fetch, deps.now))
+      .then(tokens => {
+        store(tokens);
+        return tokens;
+      })
+      .finally(() => {
+        refreshing = undefined;
+      }));
+  }
+
+  const pendingSignIn = (): { verifier: string; state: string } | null => {
+    try {
+      return JSON.parse(deps.storage.getItem(PENDING) ?? 'null') as { verifier: string; state: string } | null;
+    } catch {
+      return null;
+    }
+  };
+
+  // On return from the provider (?code=...&state=... or ?error=...): checks the state, exchanges the code. True when
+  // handled, false when the page was not opened by the provider; throws when the provider refused or the state differs.
   async function complete(search: string): Promise<boolean> {
     const parameters = new URLSearchParams(search);
     const code = parameters.get('code');
-    if (!code) {
+    const refused = parameters.get('error');
+    if (!code && !refused) {
       return false;
     }
-    const pending = JSON.parse(deps.storage.getItem(PENDING) ?? 'null') as { verifier: string; state: string } | null;
+    const pending = pendingSignIn();
     deps.storage.removeItem(PENDING);
+    if (refused) {
+      throw new Error(`OIDC sign-in refused: ${refused}`);
+    }
     if (!pending || pending.state !== parameters.get('state')) {
       throw new Error('OIDC state mismatch');
     }
-    store(await exchangeCode(await provider(), config, code, pending.verifier, deps.fetch, deps.now));
+    store(await exchangeCode(await provider(), config, code as string, pending.verifier, deps.fetch, deps.now));
     return true;
   }
 
@@ -76,8 +113,7 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
         return null;
       }
       try {
-        tokens = await refreshTokens(await provider(), config, tokens.refreshToken, deps.fetch, deps.now);
-        store(tokens);
+        tokens = await refresh(tokens.refreshToken);
       } catch {
         await signIn();
         return null;

@@ -56,8 +56,18 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     now: Date.now,
     redirect: url => window.location.assign(url)
   });
-  if (await login.complete(window.location.search)) {
-    window.history.replaceState(null, '', redirectUri);
+  const back = new URLSearchParams(window.location.search);
+  try {
+    await login.complete(window.location.search);
+  } catch (error) {
+    // The provider refused or the return is not ours: show why, and do not send the person back to it in a loop.
+    element.setAttribute('data-login-error', error instanceof Error ? error.message : String(error));
+    console.error(error);
+    return;
+  } finally {
+    if (back.has('code') || back.has('error')) {
+      window.history.replaceState(null, '', redirectUri);
+    }
   }
   element.session = login.session;
 }

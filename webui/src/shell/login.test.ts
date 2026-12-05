@@ -67,4 +67,36 @@ describe('the OIDC login of the shell', () => {
     expect(await login.session()).toBe('ok');
     expect(posts).toHaveLength(0);
   });
+  it('sends parallel calls without a token to the provider once, with one state', async () => {
+    window.localStorage.clear();
+    const { login, redirects } = setup(1000);
+    expect(await Promise.all([login.session(), login.session(), login.session()])).toEqual([null, null, null]);
+    expect(redirects).toHaveLength(1);
+    const state = new URL(redirects[0] ?? '').searchParams.get('state');
+    expect(JSON.parse(window.localStorage.getItem('foundry.oidc.pending') ?? '{}').state).toBe(state);
+  });
+
+  it('renews a token once for parallel calls, so a rotated refresh token is used once', async () => {
+    window.localStorage.clear();
+    window.localStorage.setItem('foundry.oidc.tokens', JSON.stringify({ accessToken: 'old', refreshToken: 'r', expiresAt: 10_000 }));
+    const { login, posts } = setup(9_000);
+    expect(await Promise.all([login.session(), login.session(), login.session()])).toEqual(['new', 'new', 'new']);
+    expect(posts).toHaveLength(1);
+  });
+
+  it('reports a sign-in the provider refused instead of sending the person back to it', async () => {
+    window.localStorage.clear();
+    const { login, redirects } = setup(1000);
+    await login.session();
+    await expect(login.complete('?error=access_denied&state=x')).rejects.toThrow('access_denied');
+    expect(window.localStorage.getItem('foundry.oidc.pending')).toBeNull();
+    expect(redirects).toHaveLength(1);
+  });
+
+  it('refuses a return when the pending sign-in in storage is corrupt', async () => {
+    window.localStorage.clear();
+    window.localStorage.setItem('foundry.oidc.pending', '{not json');
+    const { login } = setup(1000);
+    await expect(login.complete('?code=abc&state=x')).rejects.toThrow('state mismatch');
+  });
 });

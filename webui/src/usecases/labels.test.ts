@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelOf } from './labels';
+import { labelOf, refusalText } from './labels';
 
 describe('labelOf', () => {
   it('writes the parameters in place of {0}, {1}', () => {
@@ -12,5 +12,19 @@ describe('labelOf', () => {
 
   it('writes nothing for a missing parameter', () => {
     expect(labelOf({ k: 'x{0}y' }, 'k')).toBe('xy');
+  });
+});
+
+describe('refusalText', () => {
+  it('writes a refusal again from its reason and parameters in the language of the labels', () => {
+    const labels = { 'ui.refusal.unknown-space': 'Espace {0} inconnu' };
+    expect(refusalText(labels, { message: 'Unknown space acme', reason: 'unknown-space', parameters: ['acme'] }))
+      .toBe('Espace acme inconnu');
+  });
+
+  it('keeps the message Foundry wrote for a reason the page does not know, and nothing without a refusal', () => {
+    expect(refusalText({}, { message: 'Unknown space acme', reason: 'unknown-space' })).toBe('Unknown space acme');
+    expect(refusalText({ 'ui.refusal.': 'x' }, { message: 'Network down' })).toBe('Network down');
+    expect(refusalText({}, null)).toBe('');
   });
 });

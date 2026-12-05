@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
+import { refusalText } from '../usecases/labels';
 import { useMessages } from './useMessages';
 
 export type AppProps = {
@@ -28,7 +29,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
       </header>
       <main>
         <OverviewScreen api={api} labels={speech.labels} language={speech.language} />
-        <p id="refusal" className="refusal" role="alert">{speech.refusal}</p>
+        <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, speech.refusal)}</p>
       </main>
     </div>
   );
