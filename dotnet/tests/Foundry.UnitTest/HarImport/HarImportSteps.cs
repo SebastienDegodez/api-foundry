@@ -96,10 +96,7 @@ public sealed class HarImportSteps
 
     [When(@"^Claire importe « (\S+) » dans l'espace de payments-team$")]
     public void ClaireImportsTheFile(string file)
-    {
-        var recording = Session().Recording();
-        importing = () => importHarFile.Import(PaymentsTeam, recordings.File(file, recording));
-    }
+        => importing = () => importHarFile.Import(PaymentsTeam, recordings.File(file, Session().Recording()));
 
     [Then(@"^le rapport d'import compte (-?\d+) échanges ajoutés$")]
     public void TheReportCountsTheAddedExchanges(int exchanges) => Assert.Equal(exchanges, Importing()().Exchanges);

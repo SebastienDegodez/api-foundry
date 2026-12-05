@@ -343,7 +343,7 @@ def convert_expression(code: str, context: Context) -> str:
     code = rewrite_calls(code, "size", lambda arguments: ".Count" if not arguments else f".Size({arguments})")
     code = re.sub(r"!\s*([\w.]+(?:\([^()]*\))?)\.isEmpty\(\)", r"\1.Count != 0", code)
     code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.isEmpty\(\)", r"\1.Count == 0", code)
-    code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.isBlank\(\)", r"string.IsNullOrWhiteSpace(\1)", code)
+    code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.isBlank\(\)", r"PlainText.IsBlank(\1)", code)
     code = re.sub(r"\.sorted\(\)", ".Order()", code)
     code = re.sub(r"\.count\(\)", ".Count()", code)
     code = re.sub(r"\.toArray\([\w\[\]:]*(?:::new)?\)", ".ToArray()", code)
@@ -541,11 +541,17 @@ def translate(lines: list[str], context: Context, records: set[str], package: st
             literals.append(match.group(0))
             return f"\x00{len(literals) - 1}\x00"
         code = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'', keep, stripped)
+        marker = ""
+        for pattern in re.finditer(r"Pattern\.compile\(\x00(\d+)\x00", code):
+            literals[int(pattern.group(1))], unsafe = java_regex_literal(literals[int(pattern.group(1))])
+            if unsafe:
+                marker = "  // TODO(java2cs): Java regex semantics (\\S in a class)"
         code = re.sub(r"\s//.*$", lambda m: "  " + m.group(0).strip(), code) if "//" in code else code
         trailing = ""
         if "//" in code:
             code, _, comment = code.partition("//")
             code, trailing = code.rstrip(), "  //" + comment
+        trailing += marker
         translated = translate_code(code, indent, context, records)
         text = [line for line in translated]
         text = [re.sub(r"\x00(\d+)\x00", lambda m: literals[int(m.group(1))], line) for line in text]
@@ -554,6 +560,43 @@ def translate(lines: list[str], context: Context, records: set[str], package: st
             text[-1] += trailing
         out += text
     return out
+
+
+ASCII_SPACE = r" \\t\\n\\x0B\\f\\r"
+ASCII_BOUNDARY = r"(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))"
+JAVA_END = r"(?=(?:\\r\\n|[\\n\\r\\u0085\\u2028\\u2029])?\\z)"
+
+
+def java_regex_literal(literal: str) -> tuple[str, bool]:
+    """Rewrites `\\s \\S \\b \\w \\d` and a trailing `$` of a Java regex literal (source text, quotes included) to the
+    Java-exact ASCII forms: .NET reads them as Unicode. Returns the literal and whether a rewrite was unsafe (`\\S` in a class)."""
+    body, unsafe, in_class, out, index = literal[1:-1], False, False, [], 0
+    while index < len(body):
+        char = body[index]
+        if char == "\\" and body[index + 1:index + 2] == "\\" and index + 2 < len(body):
+            escape, index = body[index + 2], index + 3
+            if escape == "s":
+                out.append(ASCII_SPACE if in_class else f"[{ASCII_SPACE}]")
+            elif escape == "S":
+                unsafe |= in_class
+                out.append("\\\\S" if in_class else f"[^{ASCII_SPACE}]")
+            elif escape == "w":
+                out.append("a-zA-Z0-9_" if in_class else "[a-zA-Z0-9_]")
+            elif escape == "d":
+                out.append("0-9" if in_class else "[0-9]")
+            elif escape == "b" and not in_class:
+                out.append(ASCII_BOUNDARY)
+            else:
+                out.append("\\\\" + escape)
+            continue
+        if char == "\\":
+            out.append(body[index:index + 2])
+            index += 2
+            continue
+        in_class = (char == "[") or (in_class and char != "]")
+        out.append(JAVA_END if char == "$" and not in_class and index == len(body) - 1 else char)
+        index += 1
+    return '"' + "".join(out) + '"', unsafe
 
 
 def flag(line: str) -> str:

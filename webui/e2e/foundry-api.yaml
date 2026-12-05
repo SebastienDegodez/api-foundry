@@ -4138,6 +4138,55 @@ paths:
                       ],
                       "chosen": "copilot-cli"
                     }
+  /api/admin/ai-providers:
+    get:
+      operationId: aiProviders
+      summary: 'The AI providers the instance enables, the spaces each serves and where its secret comes from, never the secret (E4.5, administrators only).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiProvidersView'
+              examples:
+                providers:
+                  value:
+                    {
+                      "providers": [
+                        {"provider": "openai", "model": "acme-payments-tuned", "endpoint": "https://llm.acme-payments.test/v1",
+                         "credential": "/var/run/secrets/openai/key", "everySpace": false, "spaces": ["payments-team", "acme-payments"]}
+                      ]
+                    }
+  /api/admin/ai-usage:
+    get:
+      operationId: aiUsage
+      summary: 'The AI calls of the last thirty days, per provider, then the latest ones (E4.5, administrators only).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiUsageView'
+              examples:
+                usage:
+                  value:
+                    {
+                      "days": 30,
+                      "providers": [
+                        {"provider": "copilot-cli", "calls": 41},
+                        {"provider": "openai", "calls": 7}
+                      ],
+                      "latest": [
+                        {"teamSpace": "payments-team", "at": "2026-12-04T09:15:00Z", "provider": "copilot-cli", "model": "gpt-4.1",
+                         "skill": "example-values", "input": "POST /payments\namount: integer, currency: string", "score": "0.92"},
+                        {"teamSpace": "acme-payments", "at": "2026-12-03T16:40:00Z", "provider": "openai", "model": "acme-payments-tuned",
+                         "skill": "scenario-names", "input": "GET /payments/{id}", "score": "0.81"}
+                      ],
+                      "unreadable": ["legacy-space"],
+                      "listed": true
+                    }
   /api/team-memory:
     get:
       operationId: teamMemory
@@ -6325,6 +6374,50 @@ components:
               provider: {type: string}
               model: {type: string}
         chosen: {type: [string, 'null']}
+    AiProvidersView:
+      type: object
+      required: [providers]
+      properties:
+        providers:
+          type: array
+          items:
+            type: object
+            required: [provider, model, endpoint, credential, everySpace, spaces]
+            properties:
+              provider: {type: string}
+              model: {type: string}
+              endpoint: {type: string}
+              credential: {type: string, description: 'Where the secret comes from (an environment variable or a key file), never the secret'}
+              everySpace: {type: boolean}
+              spaces: {type: array, items: {type: string}}
+    AiUsageView:
+      type: object
+      required: [days, providers, latest, unreadable, listed]
+      properties:
+        days: {type: integer}
+        providers:
+          type: array
+          items:
+            type: object
+            required: [provider, calls]
+            properties:
+              provider: {type: string}
+              calls: {type: integer}
+        latest:
+          type: array
+          items:
+            type: object
+            required: [teamSpace, at, provider, model, skill, input, score]
+            properties:
+              teamSpace: {type: string}
+              at: {type: string}
+              provider: {type: string}
+              model: {type: string}
+              skill: {type: string}
+              input: {type: string}
+              score: {type: string}
+        unreadable: {type: array, items: {type: string}}
+        listed: {type: boolean}
     TeamMemoryOverview:
       type: object
       required: [proposed, promoted, threshold]

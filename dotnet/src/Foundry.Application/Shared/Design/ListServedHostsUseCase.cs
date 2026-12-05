@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -19,7 +20,7 @@ public sealed class ListServedHostsUseCase(ListTeamContractsUseCase teamContract
         return new ServedHostNames(Sorted(documents.SelectMany(servers.HostsOf)), [.. contracts.Unreached], QueryKeysByHost(documents));
     }
 
-    private SortedDictionary<string, IReadOnlyList<string>> QueryKeysByHost(List<ContractDocument> documents)
+    private ReadOnlyDictionary<string, IReadOnlyList<string>> QueryKeysByHost(List<ContractDocument> documents)
     {
         var keys = new SortedDictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         documents.ForEach(document =>
@@ -28,7 +29,7 @@ public sealed class ListServedHostsUseCase(ListTeamContractsUseCase teamContract
             Sorted(servers.HostsOf(document)).ToList().ForEach(host =>
                 keys[host] = keys.TryGetValue(host, out var known) ? Sorted(known.Concat(declared)) : Sorted(declared));
         });
-        return keys;
+        return new ReadOnlyDictionary<string, IReadOnlyList<string>>(keys);
     }
 
     private static IReadOnlyList<string> Sorted(IEnumerable<string> names) =>
