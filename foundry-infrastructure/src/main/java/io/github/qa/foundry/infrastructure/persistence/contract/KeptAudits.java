@@ -17,6 +17,14 @@ final class KeptAudits {
    private final Map<String, ContractAudited> byKey = new LinkedHashMap<>();
    private Optional<RepositoryName> repository = Optional.empty();
 
+   KeptAudits() {
+   }
+
+   KeptAudits(AuditsKept kept) {
+      kept.audits().forEach(audit -> byKey.put(audit.key(), audit));
+      repository = kept.readFrom();
+   }
+
    synchronized void replace(SourceKind source, Optional<RepositoryName> readFrom, List<ContractAudited> audited) {
       byKey.values().removeIf(previous -> previous.source() == source);
       audited.forEach(audit -> byKey.put(audit.key(), audit));
