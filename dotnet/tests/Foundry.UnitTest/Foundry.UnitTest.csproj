@@ -71,6 +71,16 @@
     <None Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"
           Link="ApiOwnerships/api-owner-unknown.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- har-import.feature: every scenario waits in PendingScenarios (its Background wires ApiHosts to Test design's
+         ListServedHosts, not ported yet); the HAR reader is proven by HarImport/HarRecordingsTests on the Java reference HAR files. -->
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
+                          Link="HarImport/har-import.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
+          Link="HarImport/har-import.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/*.har"
+          Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The reference contracts, the SARIF schema and the golden outputs of the Java CLI and the compatibility, read where they are (never copied into the repository). -->
   <ItemGroup>
     <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.3-audit/*" Link="ContractAudits/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
