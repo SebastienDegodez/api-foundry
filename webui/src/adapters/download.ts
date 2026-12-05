@@ -33,3 +33,18 @@ export function fileName(disposition: string | null | undefined, url: string): s
   const named = /filename="?([^";]+)"?/.exec(disposition ?? '');
   return named?.[1] ?? new URL(url, 'http://host.invalid').pathname.split('/').filter(Boolean).pop() ?? '';
 }
+
+// A text the page holds (the corrected contract of a preview) saved under the name given, without leaving the page.
+export function saveText(
+  text: string,
+  name: string,
+  type: string,
+  page: Page = document as unknown as Page
+): void {
+  const href = URL.createObjectURL(new Blob([text], { type }));
+  const link = page.createElement('a');
+  link.href = href;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(href);
+}

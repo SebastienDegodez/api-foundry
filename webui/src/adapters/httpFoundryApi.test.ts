@@ -391,3 +391,35 @@ describe('the resources of the Settings screen', () => {
     expect(opened.json).toEqual({ language: 'fr', retentionDays: '14', forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
   });
 });
+
+describe('the resources of the Audit screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; body: string | undefined }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, body: init?.body });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording });
+    await call(api);
+    return sent[0]!;
+  };
+  const key = 'microcks:Order API-1.3.yaml';
+
+  it('reads the audits with a GET and runs them again with a POST without body', async () => {
+    expect(await asked(api => api.auditOverview())).toEqual({ url: 'http://foundry/api/audits', method: undefined, body: undefined });
+    expect(await asked(api => api.runAudit())).toEqual({ url: 'http://foundry/api/audits', method: 'POST', body: undefined });
+  });
+
+  it('asks the findings and the correction of one contract by its key, and tells where its SARIF report is', async () => {
+    expect((await asked(api => api.contractAudit(key))).url).toBe('http://foundry/api/audits/findings?contract=microcks%3AOrder%20API-1.3.yaml');
+    expect((await asked(api => api.contractCorrection('git:contracts/order-api.yaml'))).url)
+      .toBe('http://foundry/api/audits/correction?contract=git%3Acontracts%2Forder-api.yaml');
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en' });
+    expect(api.sarifUrl('git:contracts/order-api.yaml')).toBe('http://foundry/api/audits/sarif?contract=git%3Acontracts%2Forder-api.yaml');
+  });
+
+  it('opens the pull request of the patch the preview showed with a POST naming its contract and digest', async () => {
+    expect(await asked(api => api.openContractCorrection('git:openapi.yaml', '3bf0')))
+      .toEqual({ url: 'http://foundry/api/audits/correction/pull-request?contract=git%3Aopenapi.yaml&digest=3bf0', method: 'POST', body: undefined });
+  });
+});
