@@ -11,6 +11,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestRefused;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.PullRequestBranchExists;
 import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
+import io.github.qa.foundry.application.teamcontext.port.TeamMemoryFull;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.shared.RepositoryLocationInvalid;
 
@@ -266,6 +267,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> dictionaryNotReadable(DictionaryNotReadable refusal, HttpHeaders headers) {
       return answer(422, Messages.refusal(headers, "DictionaryNotReadable", refusal.name().value()));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> teamMemoryFull(TeamMemoryFull refusal, HttpHeaders headers) {
+      return answer(409, Messages.refusal(headers, "TeamMemoryFull", refusal.teamSpaceId().value()));
    }
 
    @ServerExceptionMapper

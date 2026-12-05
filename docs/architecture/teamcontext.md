@@ -125,6 +125,7 @@ The memory of a team space (E4.2, PRD H1, [team memory](../domain/event-model/te
 | `DictionaryLineEmpty` | `DictionaryText` | the dictionary name, the line number | HTTP 422. « empty line {1} in dictionary {0} »; French text « ligne vide en {1} dans le dictionnaire {0} » |
 | `ConfidenceThresholdInvalid` | `ConfidenceThreshold` | the text read or typed | HTTP 422. « confidence threshold {0} invalid: a decimal from 0 to 1 with at most two decimals »; `RetrieveTeamFolder` does not refuse it, it gives the text as written, marked not valid, so that it can be fixed |
 | `LearnedValueNotFound` | `ReviseTeamFolder`, `DiscardLearnedValue` | the field and the value as given | HTTP 404. « value {1} of {0} is not proposed by this team space's memory »; the same for a value of another team space (§11 Isolation), one out of bounds, one discarded or promoted already |
+| `TeamMemoryFull` | `DiscardLearnedValue`, `DiscardTeamValue` | the team space | HTTP 409. « {0} has discarded as many values as its memory keeps (16 MiB): this value is not discarded; an administrator can make room in the team's memory journal »: no other discard is forgotten (E4.2, §11 Audit) |
 | `MemoryFileNotReadable` | `TeamFolder`, `ReviseTeamFolder` | the memory file name | HTTP 422. « memory file {0} not readable in .foundry/memory: one field name holding a list of values » |
 | `ConfigurationNotFound` | `ReviseTeamFolder` | none | HTTP 404. « no .foundry/config.yaml of this team space to change: add it to the team folder first » |
 

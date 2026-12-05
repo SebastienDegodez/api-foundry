@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.qa.foundry.application.teamcontext.port.MemoryJournal;
+import io.github.qa.foundry.application.teamcontext.port.TeamMemoryFull;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.LearnedValue;
 import io.github.qa.foundry.domain.teamcontext.MemoryEntry;
@@ -35,11 +36,11 @@ import java.util.stream.Stream;
  * {@code memory-discards.jsonl}, never cut, so that a value discarded for good
  * is never proposed again (one line per person's click on a proposed value,
  * field and value bounded): it holds at most {@value #MOST_DISCARDS} bytes, a
- * discard beyond them is refused rather than another one forgotten, and of a
- * file grown beyond them by hand only the first {@value #MOST_DISCARDS} bytes
- * are read. A line it cannot read, or whose field or value is out of bounds, is
- * skipped with a warning. A team space reads only its own files (§11
- * Isolation).
+ * discard beyond them is refused ({@link TeamMemoryFull}) rather than another
+ * one forgotten, and of a file grown beyond them by hand only the first
+ * {@value #MOST_DISCARDS} bytes are read. A line it cannot read, or whose field
+ * or value is out of bounds, is skipped with a warning. A team space reads only
+ * its own files (§11 Isolation).
  */
 public final class FileMemoryJournal implements MemoryJournal {
    static final int TAIL = 16 * 1024 * 1024;
@@ -67,8 +68,7 @@ public final class FileMemoryJournal implements MemoryJournal {
          try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
                StandardOpenOption.APPEND); FileLock lock = channel.lock()) {
             if (discard && channel.size() + line.length > MOST_DISCARDS) {
-               throw new UncheckedIOException(new IOException(
-                     "The discards of " + teamSpaceId.value() + " hold " + MOST_DISCARDS + " bytes already"));
+               throw new TeamMemoryFull(teamSpaceId);
             }
             channel.write(ByteBuffer.wrap(line));
             channel.force(true);
