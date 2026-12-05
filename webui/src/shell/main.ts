@@ -55,7 +55,8 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     fetch: window.fetch.bind(window),
     now: Date.now,
     redirect: url => window.location.assign(url),
-    search: () => window.location.search
+    search: () => window.location.search,
+    hash: () => window.location.hash
   });
   const back = new URLSearchParams(window.location.search);
   try {
@@ -67,7 +68,7 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     console.error(error);
   } finally {
     if (back.has('code') || back.has('error')) {
-      window.history.replaceState(null, '', `${redirectUri}${login.returnedSearch()}`);
+      window.history.replaceState(null, '', `${redirectUri}${login.returnedSearch()}${login.returnedHash()}`);
     }
   }
 }

@@ -244,6 +244,18 @@ describe('the correction of a pattern', () => {
     expect((screen.getByLabelText('Pattern for /payments/{paymentId}') as HTMLInputElement).value).toBe('/payments/archive');
   });
 
+  it('closes the correction when the answer renamed the pattern retyped meanwhile', async () => {
+    const answer = deferred<PathPatterns>();
+    const view = drawn({ correctPathPattern: () => answer.promise });
+    const input = await open();
+    fireEvent.change(input, { target: { value: '/payments/history' } });
+    fireEvent.submit(input.closest('form')!);
+    fireEvent.change(input, { target: { value: '/payments/archive' } });
+    answer.resolve(patterns({ patterns: [{ ...patterns().patterns[0]!, pattern: '/payments/history' }] }));
+    await waitFor(() => expect(view.container.querySelector('tr[data-pattern="/payments/history"]')).not.toBeNull());
+    expect(view.container.querySelector('.correction')).toBeNull();
+  });
+
   it('keeps the correction open when another pattern is confirmed meanwhile', async () => {
     const confirmPathPattern = vi.fn(async () => patterns({ hidden: 5 }));
     const view = drawn({ confirmPathPattern });

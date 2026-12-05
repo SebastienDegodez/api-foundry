@@ -24,6 +24,7 @@ test.describe('standalone Sources', () => {
     await expect(page.locator('#sources h2')).toHaveText('Sources');
     await expect(nav(page).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#waiting-title')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
     await page.goto('/#sources');
     await page.reload();
     await expect(page.locator('#sources h2')).toHaveText('Sources');
@@ -158,7 +159,7 @@ test.describe('standalone Sources', () => {
     await expect(page.locator('#path-decisions li').first()).toContainText('karim confirmed /payments/{paymentId}');
   });
 
-  test('corrects a pattern: the input takes the focus, the correction is sent as typed and the focus goes back to the row', async ({ page }) => {
+  test('corrects a pattern: the input takes the focus, the correction is sent as typed and the focus goes to the title once the row has no button', async ({ page }) => {
     await page.goto('/#sources');
     await page.getByRole('button', { name: 'Correct /refunds/{id}' }).click();
     const input = page.locator('#corrected-pattern');
@@ -171,6 +172,7 @@ test.describe('standalone Sources', () => {
     expect((await posted).postDataJSON()).toEqual({ pattern: '/refunds/{id}', corrected: ' /refunds/history ' });
     await expect(page.locator('tr.correction')).toHaveCount(0);
     await expect(page.locator('tr.pattern[data-pattern="/refunds/history"] .status')).toHaveText('Corrected');
+    await expect(page.locator('#path-patterns-title')).toBeFocused();
     await expect(page.locator('#path-decisions li').first()).toContainText('karim corrected /refunds/{id} into /refunds/history');
     await expect(page.getByRole('button', { name: 'Correct /customers/{customerId}/cards' })).toBeEnabled();
   });

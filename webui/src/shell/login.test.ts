@@ -4,7 +4,7 @@ import { createLogin, oidcConfigOf } from './login';
 const metadata = { authorization_endpoint: 'https://sso/auth', token_endpoint: 'https://sso/token' };
 const config = { authority: 'https://sso', clientId: 'microcks-foundry', redirectUri: 'https://app/' };
 
-function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_token: 'r2', expires_in: 300 }, search = '') {
+function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_token: 'r2', expires_in: 300 }, search = '', hash = '') {
   const redirects: string[] = [];
   const posts: URLSearchParams[] = [];
   const fetcher = (async (url: string, init?: { body: string }) => {
@@ -14,7 +14,7 @@ function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_toke
     posts.push(new URLSearchParams(init?.body));
     return { ok: true, status: 200, json: async () => tokenBody };
   }) as unknown as typeof fetch;
-  const login = createLogin(config, { storage: window.localStorage, fetch: fetcher, now: () => now, redirect: url => redirects.push(url), search: () => search });
+  const login = createLogin(config, { storage: window.localStorage, fetch: fetcher, now: () => now, redirect: url => redirects.push(url), search: () => search, hash: () => hash });
   return { login, redirects, posts };
 }
 
@@ -47,6 +47,15 @@ describe('the OIDC login of the shell', () => {
     const state = new URL(redirects[0] ?? '').searchParams.get('state') ?? '';
     await login.complete(`?code=abc&state=${state}`);
     expect(login.returnedSearch()).toBe('?proposal=prop-0042');
+  });
+
+  it('gives back the hash of the page where the sign-in started, such as #sources', async () => {
+    window.localStorage.clear();
+    const { login, redirects } = setup(0, undefined, '', '#sources');
+    await login.signIn();
+    const state = new URL(redirects[0] ?? '').searchParams.get('state') ?? '';
+    await login.complete(`?code=abc&state=${state}`);
+    expect(login.returnedHash()).toBe('#sources');
   });
 
   it('refuses a return whose state is not the one it sent', async () => {

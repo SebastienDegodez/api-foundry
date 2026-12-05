@@ -130,6 +130,9 @@ export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPattern
       notify.current.onRefusal(null);
       if (closing && now.current.editing === closing.pattern && now.current.corrected === closing.typed) {
         close(closing.typed.trim());
+      } else if (now.current.editing !== null && !answer.patterns.some(each => each.pattern === now.current.editing)) {
+        // Retyped meanwhile, and the answer renamed the pattern being edited: no row is left to correct.
+        close(null);
       }
     } catch (error) {
       if (mine === scope.current) {
