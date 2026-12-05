@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.TeamContext;
+namespace Foundry.Application.FirstLaunch;
 
 /// <summary>
 /// What a team space's first launch shows (E5.6): whether it is still to run, the choices it recorded (absent ones are
@@ -36,7 +36,7 @@ public sealed record SetupOverviewViewModel(
             setup.Contracts.Repository.Value,
             setup.Contracts.Files.Value,
             setup.Delivery.Channel.Identifier,
-            setup.Delivery.Microcks?.Address.ToString(),
+            setup.Delivery.Microcks?.Address.OriginalString,
             setup.WithoutMicrocks(),
             setup.RequiresGitHubApp(),
             NoAi);

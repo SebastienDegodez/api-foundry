@@ -1,7 +1,8 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Design;
+namespace Foundry.Application.FirstLaunch;
 
 /// <summary>
 /// Finds the files of a branch the pattern matches, in the forge's order (E5.6). A repository outside the team space's

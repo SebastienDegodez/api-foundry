@@ -1,5 +1,5 @@
+using Foundry.Application.FirstLaunch;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
