@@ -235,7 +235,8 @@ describe('App', () => {
     await waitFor(() => expect(container.querySelector('#review-heading')?.textContent).toBe('Review of the examples'));
     expect(tab('Review').getAttribute('aria-current')).toBe('page');
     expect(container.querySelector('#waiting-title')).toBeNull();
-    expect(asked.some(call => call.url.endsWith('/api/proposals/prop-9'))).toBe(true);
+    // The heading can show before the proposal is fetched: wait for that call.
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/proposals/prop-9'))).toBe(true));
     expect(asked.filter(call => call.method === 'POST').map(call => call.url)).toEqual(['http://foundry/api/proposals/microcks']);
     fireEvent.click(tab('Overview'));
     await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/proposals/prop-9/coverage'))).toBe(true));
