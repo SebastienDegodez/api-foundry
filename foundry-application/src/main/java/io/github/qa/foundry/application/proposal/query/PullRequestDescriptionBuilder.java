@@ -43,11 +43,12 @@ final class PullRequestDescriptionBuilder implements ProposalDescription {
    }
 
    /**
-    * A rejected item is not delivered: its examples never leave Foundry (E1.13).
+    * A rejected or withdrawn item is not delivered: its examples never leave
+    * Foundry (E1.13, E4.3).
     */
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      if (decision != Decision.REJECTED) {
+      if (decision.leaves()) {
          delivered.add(key);
       }
    }

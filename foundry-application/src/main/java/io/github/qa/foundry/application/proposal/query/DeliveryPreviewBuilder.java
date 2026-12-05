@@ -39,11 +39,12 @@ final class DeliveryPreviewBuilder implements ProposalDescription {
    }
 
    /**
-    * A rejected item changes nothing: its examples never leave Foundry (E1.13).
+    * A rejected or withdrawn item changes nothing: its examples never leave
+    * Foundry (E1.13, E4.3).
     */
    @Override
    public void item(ReviewItemKey key, Provenance provenance, Decision decision) {
-      if (decision != Decision.REJECTED) {
+      if (decision.leaves()) {
          provenances.put(key, provenance);
       }
    }
