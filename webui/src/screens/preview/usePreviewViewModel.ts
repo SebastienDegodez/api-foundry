@@ -64,7 +64,7 @@ export type PreviewViewModel = {
   };
   diff: { path: string; lines: { key: string; kind: string; text: string }[] };
   changes: { heading: string; rows: { key: string; text: string; severity: string; severityText: string }[] };
-  description: { title: string; body: string; setTitle: (title: string) => void; setBody: (body: string) => void; save: () => void; saving: boolean };
+  description: { title: string; body: string; setTitle: (title: string) => void; setBody: (body: string) => void; save: () => void; saving: boolean; disabled: boolean };
   checks: {
     key: string;
     outcome: string;
@@ -160,6 +160,7 @@ export function usePreviewViewModel({
     setBody('');
     setSaved({ title: '', body: '' });
     setBase('main');
+    setTarget('');
     setOpened(null);
     setRefused(null);
     setOpening(false);
@@ -366,7 +367,7 @@ export function usePreviewViewModel({
         };
       })
     },
-    description: { title, body, setTitle, setBody, save: () => void save(), saving },
+    description: { title, body, setTitle, setBody, save: () => void save(), saving, disabled: saving || opening },
     checks: lines.map(line => ({
       key: line.check,
       outcome: line.outcome,

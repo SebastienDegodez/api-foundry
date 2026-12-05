@@ -13,13 +13,13 @@ src/
   shell/     standalone page: language and light/dark pickers, OIDC login (Authorization Code + PKCE, by hand)
   app/       App.tsx (composition root), labels loading, element styles
   screens/   overview/, generate/, review/, preview/, navigation/: View, use…ViewModel, Screen each
-  usecases/  overview.ts, labels.ts (plain TS, no React, no fetch)
+  usecases/  one module per Svelte lib module (overview, review, preview, labels…; plain TS, no React, no fetch)
   ports/     FoundryApi.ts (what the UI asks of Foundry)
   adapters/  httpFoundryApi.ts, session.ts (bearer token, Microcks' window.keycloak)
   theme/     foundry-theme.css (Paper and Deep Ink tokens, copied from the Svelte front)
 ```
 
-Three screens exist so far, with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Review. The Overview exists with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
+Four screens exist so far (Overview, Generate, Review, Preview), with a navigation between them (standalone: grouped sidebar; inside Microcks: a row of tabs; `#generate` opens Generate). The Generate screen (`screens/generate/`, #253) ports `Generate.svelte`: what each result needs, the protocols, a contract from a file or from Microcks (with the API ownership rule), Gherkin scenarios checked one by one, techniques, the pipeline command, « Regenerate AI » (`#regenerate-ai`) and the contract consolidated from traffic; a proposal it creates opens on the Review. The Overview exists with its coverage zones: zone 6 (contract vs traffic, `GET /api/traffic/coverage`) and
 zone 7 (coverage by operation and technique of the proposal named by `?proposal=<id>`, `GET /api/proposals/{id}/coverage`).
 
 The Review screen (`screens/review/`, #264) ports `Review.svelte`: the proposal's examples with technique, origins, trace and confidence, the filters by technique, accept, reject (with a reason) and correct (each keystroke checked against the contract, `POST …/items/validation`), « Regenerate AI » (`#review-regenerate-ai`, only for the proposal Generate created while nothing is decided), the automatic acceptance and merge lines, the withdrawal of an automatic acceptance and Approve / Download. A review link `?proposal=<id>#<operation item>` opens it; the Review entry of the navigation is disabled without a proposal and counts what waits for a decision. Zone 6 opens the Preview (« Open preview » `#preview-open`, « Open PR » `#pull-request-open`, enabled once an example is accepted and `GET /api/team-folder` names a repository).

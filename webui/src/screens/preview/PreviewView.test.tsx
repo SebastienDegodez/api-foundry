@@ -25,7 +25,7 @@ const viewModel = (overrides: Partial<PreviewViewModel> = {}): PreviewViewModel 
   },
   diff: { path: 'a.yaml', lines: [{ key: '0', kind: 'added', text: '+ operations:' }, { key: '1', kind: 'unchanged', text: '  keep' }] },
   changes: { heading: 'Why', rows: [{ key: '0', text: 'POST /payments · 201 created: Nominal', severity: 'breaking', severityText: '(breaking)' }] },
-  description: { title: 'foundry: examples', body: 'Reviewed.', setTitle: noop, setBody: noop, save: noop, saving: false },
+  description: { title: 'foundry: examples', body: 'Reviewed.', setTitle: noop, setBody: noop, save: noop, saving: false, disabled: false },
   checks: [{ key: 'operation-keys', outcome: 'passed', name: 'Operation keys', failing: [], flagging: [], outcomeText: 'passed', count: ' · 1 of 1' }],
   ...overrides
 });
@@ -164,5 +164,10 @@ describe('PreviewView', () => {
     const { container } = render(<PreviewView viewModel={viewModel({ target: null, chips: { proposedBy: '—', noAi: true } })} />);
     expect(container.querySelector('.chips.target')).toBeNull();
     expect([...container.querySelectorAll('.chips .chip')].map(chip => chip.textContent)).toContain('[ui.preview.noAi]');
+  });
+  it('keeps Save disabled while the description is saved or the pull request opens', () => {
+    const description = { title: 't', body: 'b', setTitle: noop, setBody: noop, save: noop, saving: false, disabled: true };
+    const { container } = render(<PreviewView viewModel={viewModel({ description })} />);
+    expect(container.querySelector<HTMLButtonElement>('#preview-save')?.disabled).toBe(true);
   });
 });
