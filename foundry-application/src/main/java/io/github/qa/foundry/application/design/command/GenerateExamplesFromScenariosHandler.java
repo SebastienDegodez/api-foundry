@@ -17,9 +17,11 @@ import io.github.qa.foundry.domain.design.ExamplesFileName;
 import io.github.qa.foundry.domain.design.RestContract;
 import io.github.qa.foundry.domain.design.ScenarioCoverage;
 import io.github.qa.foundry.domain.design.ScenarioExampleDesigner;
+import io.github.qa.foundry.domain.design.ScenarioReference;
 import io.github.qa.foundry.domain.design.TeamDictionaries;
 import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
+import io.github.qa.foundry.domain.proposal.ProposalNote;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 import java.util.Optional;
@@ -34,13 +36,11 @@ import java.util.stream.Stream;
  * port keyed by the seed, writes the valid ones as the API's APIExamples file
  * and submits the file and one review item per example, with its scenario
  * (E1.3), a note for each dictionary whose field the contract lacks and a note
- * {@code UncoveredScenario} for each scenario nothing links (E5.2) as a
- * proposal.
+ * {@code UncoveredScenario} for each scenario nothing links and
+ * {@code ScenarioWithoutExample} for each linked one that gives no example
+ * (E5.2) as a proposal.
  */
 public final class GenerateExamplesFromScenariosHandler {
-   /** The note of a scenario nothing links, which the coverage counts (E5.2). */
-   private static final String UNCOVERED_SCENARIO = "UncoveredScenario";
-
    private final RetrieveGenerationSettingsHandler retrieveSettings;
    private final ContractReader contractReader;
    private final ScenarioLinks scenarioLinks;
@@ -72,15 +72,21 @@ public final class GenerateExamplesFromScenariosHandler {
       ApiSlug slug = ApiSlug.of(api);
       SubmittedFile file = new SubmittedFile(new ExamplesFileName(slug).path(),
             apiExamplesWriter.write(api, examples.valid()));
-      submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
-            api.version().value(), slug.value(), List.of(file), examples.stream().map(ExampleDrafts::draft).toList(),
-            List.of(), List.of(),
-            Stream.concat(TeamDictionaryDrafts.unusedIn(dictionaries, contract).stream(), uncovered(coverage)).toList(),
-            Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
+      submitProposal
+            .handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
+                  api.version().value(), slug.value(), List.of(file),
+                  examples.stream().map(ExampleDrafts::draft).toList(), List.of(), List.of(),
+                  Stream.concat(TeamDictionaryDrafts.unusedIn(dictionaries, contract).stream(),
+                        untraced(coverage, examples)).toList(),
+                  Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
    }
 
-   private static Stream<ProposalNoteDraft> uncovered(ScenarioCoverage coverage) {
-      return coverage.uncoveredScenarios().stream()
-            .map(scenario -> new ProposalNoteDraft(UNCOVERED_SCENARIO, List.of(scenario.text())));
+   private static Stream<ProposalNoteDraft> untraced(ScenarioCoverage coverage, ExampleSet examples) {
+      return Stream.concat(notes(ProposalNote.UNCOVERED_SCENARIO, coverage.uncoveredScenarios()),
+            notes(ProposalNote.SCENARIO_WITHOUT_EXAMPLE, coverage.withoutExample(examples)));
+   }
+
+   private static Stream<ProposalNoteDraft> notes(String reason, List<ScenarioReference> scenarios) {
+      return scenarios.stream().map(scenario -> new ProposalNoteDraft(reason, List.of(scenario.text())));
    }
 }

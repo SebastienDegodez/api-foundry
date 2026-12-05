@@ -25,6 +25,7 @@ import java.time.Duration;
  * the issuer Microcks expects.
  */
 final class KeycloakProtectedMicrocks {
+   private static final int PAGE = 1000;
    static final String CLIENT = "foundry-reader";
    static final String SECRET = "foundry-reader-secret";
    static final Duration TOKEN_LIFESPAN = Duration.ofSeconds(5);
@@ -49,14 +50,22 @@ final class KeycloakProtectedMicrocks {
    }
 
    /**
-    * How many events of this type Keycloak recorded for {@code foundry-reader}.
+    * How many events of this type Keycloak recorded for {@code foundry-reader},
+    * read page after page: Keycloak answers at most one page of {@value #PAGE}
+    * events, which a long test run outgrows.
     */
    static int events(String type) {
       String admin = token(keycloak("/realms/master/protocol/openid-connect/token"),
             "grant_type=password&client_id=admin-cli&username=admin&password=admin");
-      return json(HttpRequest
-            .newBuilder(keycloak("/admin/realms/microcks/events?client=" + CLIENT + "&type=" + type + "&max=1000"))
-            .header("Authorization", "Bearer " + admin).GET().build()).size();
+      int count = 0;
+      int page;
+      do {
+         page = json(HttpRequest.newBuilder(keycloak(
+               "/admin/realms/microcks/events?client=" + CLIENT + "&type=" + type + "&first=" + count + "&max=" + PAGE))
+               .header("Authorization", "Bearer " + admin).GET().build()).size();
+         count += page;
+      } while (page == PAGE);
+      return count;
    }
 
    /** The status Microcks answers to a read sent without any token. */

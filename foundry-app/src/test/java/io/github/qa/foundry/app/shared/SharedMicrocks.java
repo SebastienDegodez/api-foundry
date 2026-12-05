@@ -3,8 +3,10 @@ package io.github.qa.foundry.app.shared;
 import io.github.microcks.testcontainers.MicrocksContainer;
 import java.io.File;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.output.OutputFrame;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -29,6 +31,16 @@ public final class SharedMicrocks {
     */
    private static final String JVM_OPTIONS = "-XX:AOTCache=/deployments/app.aot -Xms64m -Xmx512m"
          + " -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC";
+   /**
+    * Echoes to the test output what the JVM says of its AOT cache: an image whose
+    * cache does not fit the runner's CPU warns there, and starts slower.
+    */
+   private static final Consumer<OutputFrame> AOT_LINES = frame -> {
+      String line = frame.getUtf8String();
+      if (line.contains("[aot") || line.contains("AOTCache") || line.contains("AOT cache")) {
+         System.out.print("[shared microcks] " + line);
+      }
+   };
    private static final long NATIVE_MEMORY = 768L * 1024 * 1024;
    /**
     * The largest artifact Microcks takes: GitHub's official description is 11 MB,
@@ -49,7 +61,7 @@ public final class SharedMicrocks {
 
    private SharedMicrocks(Map<String, String> facts) {
       this.endpoint = facts.get("endpoint");
-      this.containerId = facts.get("container");
+      this.containerId = facts.get(SharedContainers.CONTAINER);
    }
 
    /** The Microcks named {@code name}, started by {@code container} once. */
@@ -57,13 +69,13 @@ public final class SharedMicrocks {
       return new SharedMicrocks(SharedContainers.once("microcks." + name, () -> {
          MicrocksContainer microcks = container.get();
          microcks.start();
-         return Map.of("endpoint", microcks.getHttpEndpoint(), "container", microcks.getContainerId());
+         return Map.of("endpoint", microcks.getHttpEndpoint(), SharedContainers.CONTAINER, microcks.getContainerId());
       }));
    }
 
    /** A Microcks on the JVM image, its heap capped. */
    public static MicrocksContainer jvm() {
-      return new MicrocksContainer(JVM_IMAGE).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS)
+      return new MicrocksContainer(JVM_IMAGE).withEnv("JDK_JAVA_OPTIONS", JVM_OPTIONS).withLogConsumer(AOT_LINES)
             .withEnv("SERVICES_UPDATE_INTERVAL", NO_SCHEDULED_IMPORT)
             .withEnv("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UPLOAD_LIMIT)
             .withEnv("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UPLOAD_LIMIT);

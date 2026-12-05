@@ -2,14 +2,16 @@
 // HTTP resources: no figure is computed here that a resource does not give.
 
 // Zone 5: the share of the open proposals' values set by algorithms and by
-// AI, in whole percents; null without any value. AI is no value source yet
-// (E1.8): every value traced so far comes from the contract, a dictionary, a
-// scenario, a generator or a technique.
+// AI, in whole percents, as the resource counts them (E1.8, E4.4); null
+// without any value. A share above zero never rounds to 0 %, for the AI or
+// the algorithms.
 export function builtBy(summary) {
   if (!summary?.values) {
     return null;
   }
-  return { algorithms: 100, ai: 0 };
+  const exact = (100 * (summary.aiValues ?? 0)) / summary.values;
+  const ai = Math.min(Math.max(Math.round(exact), exact > 0 ? 1 : 0), exact < 100 ? 99 : 100);
+  return { algorithms: 100 - ai, ai };
 }
 
 // Zone 8: each archive delivered, once, the most recent first, as the journal

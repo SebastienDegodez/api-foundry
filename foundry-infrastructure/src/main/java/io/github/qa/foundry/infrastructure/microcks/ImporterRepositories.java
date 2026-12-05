@@ -28,8 +28,11 @@ import java.util.Optional;
  * {@code .} or {@code ..} segment left over, written or percent-encoded, names
  * no repository; each segment is percent-decoded apart, so an encoded {@code /}
  * stays inside its segment (and is no git name). Each URL names a repository of
- * its own forge only. Any other URL (GitLab, a plain HTTP server) names no
- * repository Foundry knows: the API is common.
+ * its own forge only, and of the GitHub Foundry reads: while Foundry reads a
+ * GitHub Enterprise Server, a github.com file names no repository, since the
+ * same owner and name there is another repository than the one an administrator
+ * bound. Any other URL (GitLab, a plain HTTP server) names no repository
+ * Foundry knows: the API is common.
  */
 public final class ImporterRepositories {
    private static final String GITHUB_COM = "github.com";
@@ -60,7 +63,7 @@ public final class ImporterRepositories {
          String host = host(url);
          List<String> segments = segments(url);
          if (host.equals(GITHUB_COM) || host.equals(RAW_GITHUB)) {
-            return repository(segments, 0);
+            return onEnterprise() ? Optional.empty() : repository(segments, 0);
          }
          Optional<RepositoryName> onAzureDevOps = azureDevOps.of(url);
          if (onAzureDevOps.isPresent()) {
@@ -87,7 +90,12 @@ public final class ImporterRepositories {
       try {
          URI url = URI.create(repositoryUrl.strip());
          String host = host(url);
-         boolean forge = host.equals(GITHUB_COM) || host.equals(RAW_GITHUB) || sameHost(url) || azureDevOps.hosts(url);
+         boolean gitHubCom = host.equals(GITHUB_COM) || host.equals(RAW_GITHUB);
+         if (gitHubCom && onEnterprise()) {
+            return "its host " + host + " is github.com, while Foundry reads the repositories of a GitHub Enterprise "
+                  + "Server, where the same owner and name is another repository";
+         }
+         boolean forge = gitHubCom || sameHost(url) || azureDevOps.hosts(url);
          return forge
                ? "its path on " + host + " names no repository Foundry can bind (a . or .. segment, an encoded /, "
                      + "a repository id, a name with a space or another character git refuses)"
@@ -98,7 +106,12 @@ public final class ImporterRepositories {
    }
 
    private boolean onEnterpriseWeb(URI url) {
-      return sameHost(url) && apiPath().equals(ENTERPRISE_API);
+      return sameHost(url) && onEnterprise();
+   }
+
+   /** Whether Foundry reads a GitHub Enterprise Server rather than github.com. */
+   private boolean onEnterprise() {
+      return apiPath().equals(ENTERPRISE_API);
    }
 
    private boolean sameHost(URI url) {

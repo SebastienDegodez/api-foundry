@@ -48,6 +48,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -65,6 +66,12 @@ class GitHubConnectorIT {
          + "  name: Order API\n  version: '1.3'\noperations: {}\n";
    private static final PullRequestText REVIEWED = new PullRequestText("foundry: examples for Order API 1.3",
          "Exemples relus par Karim.");
+
+   // A class before this one may have pushed to main of the shared simulation.
+   @BeforeAll
+   static void giveMainItsContractBack() {
+      GitHubSimulation.reset();
+   }
 
    @Test
    void readsTheContractFileAsTheBranchHoldsIt() throws IOException {

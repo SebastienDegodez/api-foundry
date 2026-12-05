@@ -87,7 +87,8 @@ public final class SharedKeycloak {
                .waitingFor(
                      Wait.forHttp("/realms/microcks").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(3)));
          keycloak.start();
-         return Map.of("port", String.valueOf(port), "network", network.getId());
+         return Map.of("port", String.valueOf(port), "network", network.getId(), SharedContainers.CONTAINER,
+               keycloak.getContainerId());
       });
    }
 

@@ -63,7 +63,11 @@ stopped between classes, and Testcontainers' Ryuk removes them when the JVM exit
 | Microcks v2, JVM image, only with `-Dfoundry.microcks-v2.image` | `MicrocksV2` | Order API 1.3, the Arazzo documents Foundry builds or completes the examples of, verified through workflow sessions |
 
 Heaps are capped (`-Xmx512m` for Microcks JVM and Keycloak, 768 MB for the native Microcks), otherwise each JVM
-image takes 70% of the machine. To add a simulation of an external system, put under `src/test/resources/<system>/` its description
+image takes 70% of the machine. Reference APIs such as Order API 1.3 and API Pastry 2.0 are imported into the open
+Microcks by several tests, from datasets that differ: an import replaces the API of that name and version, so a test
+imports its contract again right before it calls the mocks, and asserts nothing another dataset's import changes; a
+test that cannot, takes a Microcks of its own. A shared container that stopped fails the next test that asks for it,
+naming it, rather than starting another without what was imported into the first. To add a simulation of an external system, put under `src/test/resources/<system>/` its description
 (the official one kept as published when Microcks can import it, else one written by hand), with a service name and
 version no other test uses, and beside it its answers in an `APIExamples` file and its JS dispatchers in an
 `APIMetadata` file, never inside the description (an example without a `request` block is ignored). Write a test

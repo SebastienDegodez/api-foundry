@@ -32,6 +32,7 @@ public enum OriginKind {
                                  "0.40"), MASKED("traffic masked$", "0.00"), UNKNOWN("(?!)", "0.00");
 
    private static final Set<OriginKind> FOR_A_PERSON = EnumSet.of(AI_SKILL, AI, MASKED, UNKNOWN);
+   private static final Set<OriginKind> BY_AI = EnumSet.of(AI_SKILL, AI);
 
    private final Pattern written;
    private final BigDecimal weight;
@@ -57,6 +58,14 @@ public enum OriginKind {
     */
    public boolean needsAPerson() {
       return FOR_A_PERSON.contains(this);
+   }
+
+   /**
+    * Whether an AI set a value of this origin, with or without a skill (E1.8,
+    * E4.4): the share the overview flags (PRD §19, Vue d'ensemble, zone 5).
+    */
+   public boolean byAi() {
+      return BY_AI.contains(this);
    }
 
    /** Its weight, with two decimals: {@code 0.60}. */
