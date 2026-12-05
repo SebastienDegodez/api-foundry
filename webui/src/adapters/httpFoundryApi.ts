@@ -1,5 +1,8 @@
 import {
   FoundryRefusal,
+  type AiEngines,
+  type Algorithms,
+  type AuditRules,
   type AutomaticMerge,
   type Cancellation,
   type ContractChange,
@@ -7,6 +10,7 @@ import {
   type ContractOverview,
   type ContractSource,
   type DeliveryPreview,
+  type DictionaryProposals,
   type Decisions,
   type FoundryApi,
   type ImportedApi,
@@ -23,6 +27,10 @@ import {
   type ScenarioFileSummary,
   type ScenarioProposal,
   type TeamFolder,
+  type TeamFolderChange,
+  type TeamFolderEdit,
+  type TeamMemory,
+  type TeamSkills,
   type TeamSettings,
   type TrafficBindings,
   type TrafficContractPreview,
@@ -133,8 +141,41 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<OpenedPullRequest>(`${proposalPath(proposalId)}/pull-request`, {
         json: { forge: target.forge, repository: target.repository, base: target.base }
       }),
-    teamFolder: () => ask<TeamFolder>('/api/team-folder')
+    teamFolder: () => ask<TeamFolder>('/api/team-folder'),
+    algorithms: () => ask<Algorithms>('/api/algorithms'),
+    auditRules: () => ask<AuditRules>('/api/audits/rules'),
+    aiEngines: () => ask<AiEngines>('/api/ai-engines'),
+    teamMemory: () => ask<TeamMemory>('/api/team-memory'),
+    discardLearnedValue: (field, value) => ask<TeamMemory>('/api/team-memory/discard', { json: { field, value } }),
+    dictionaryProposals: () => ask<DictionaryProposals>('/api/dictionary-proposals'),
+    discardObservedValue: (field, value) =>
+      ask<DictionaryProposals>('/api/dictionary-proposals/discard', { json: { field, value } }),
+    teamSkills: () => ask<TeamSkills>('/api/skills'),
+    previewTeamFolderChange: edit => {
+      const change = teamFolderChange(edit);
+      return ask<TeamFolderChange>(`${change.path}/preview`, { json: change.body });
+    },
+    openTeamFolderChange: (edit, target: PullRequestTarget) => {
+      const change = teamFolderChange(edit);
+      return ask<OpenedPullRequest>(`${change.path}/pull-request`, {
+        json: { ...change.body, forge: target.forge, repository: target.repository, base: target.base }
+      });
+    }
   };
+}
+
+// Where each change of the team folder is previewed and opened, and what it sends.
+function teamFolderChange(edit: TeamFolderEdit): { path: string; body: Record<string, string> } {
+  switch (edit.kind) {
+    case 'dictionary':
+      return { path: `/api/team-folder/dictionaries/${encodeURIComponent(edit.name)}`, body: { text: edit.text } };
+    case 'threshold':
+      return { path: '/api/team-folder/confidence-threshold', body: { threshold: edit.threshold } };
+    case 'memory':
+      return { path: '/api/team-folder/memory', body: { field: edit.field, value: edit.value } };
+    case 'observed':
+      return { path: '/api/team-folder/dictionary-value', body: { field: edit.field, value: edit.value } };
+  }
 }
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;

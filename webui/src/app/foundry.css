@@ -21,6 +21,8 @@
   --grpc: var(--foundry-grpc, #176e6e);
   --a2a: var(--foundry-a2a, #3f4bc0);
   --on-chip: var(--foundry-on-chip, #ffffff);
+  --added: var(--foundry-added, #e6f4e3);
+  --removed: var(--foundry-removed, #fbe5e6);
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   display: block;
   color: var(--ink);
@@ -532,3 +534,115 @@ td.empty { padding: 1.25em 0; }
 @media (max-width: 960px) {
   #preview .top, #preview .bottom { grid-template-columns: 1fr; }
 }
+
+/* The Context screen (PRD §19, Contexte): the Svelte rules, scoped to #context (its class names, .card, .columns,
+   .chips, .hint..., mean something else on the other screens). */
+#context h2, #context h3, #context h4 { margin: 0; }
+#context code { font-family: var(--mono); font-size: 0.85em; }
+#context .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#context .zone-header { margin-bottom: 1em; }
+#context .zone-header h2 { font-size: 1.3em; }
+#context .zone-header h3 { font-size: 1.2em; }
+#context .zone-header p { margin: 0.2em 0 0; }
+#context .algorithms, #context .rules { margin-bottom: 1em; }
+#context .empty { color: var(--muted); }
+#context .state { margin-left: 0.4em; font-weight: 600; }
+#context .state.on { color: var(--accepted); }
+#context .state.always { color: var(--muted); }
+#context .warnings { list-style: none; margin: 0.75em 0 0; padding: 0; display: grid; gap: 0.4em; }
+#context li.warning { font-size: 0.9em; color: var(--ai); border-left: 0.2em solid var(--ai); padding-left: 0.6em; }
+#context .state.off { color: var(--muted); }
+#context tr.algorithm.disabled td:not(.level) { color: var(--muted); }
+#context td.level input { accent-color: var(--primary); vertical-align: middle; }
+#context .rules-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5em 1em; }
+#context .rules-header h3 { margin-bottom: 0.4em; }
+#context .ruleset { font-size: 0.85em; padding: 0.2em 0.7em; border: 1px solid var(--muted); border-radius: 999px; }
+#context .intro { margin: 0 0 0.75em; color: var(--muted); font-size: 0.95em; }
+#context .rule-name code { font-size: 0.9em; }
+#context .version { color: var(--muted); }
+#context .level { white-space: nowrap; }
+#context .setting { font-weight: 600; }
+#context .setting.error { color: var(--rejected); }
+#context .setting.warning { color: var(--ai); }
+#context .setting.disabled { color: var(--muted); }
+#context tr.disabled td:not(.level) { color: var(--muted); }
+#context .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1em; align-items: start; }
+#context .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1em 1.25em; min-width: 0; }
+#context .card h3 { font-size: 1.15em; margin-bottom: 0.75em; }
+#context .card h4 { font-size: 1.05em; margin-bottom: 0.75em; }
+#context table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+#context th { text-align: left; font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0.4em 0.75em; border-bottom: 1px solid var(--line); }
+#context td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: middle; }
+#context tr.selected td { background: var(--selected); }
+#context .field code { color: var(--primary); }
+#context .hybrid { display: inline-block; font-size: 0.75em; padding: 0.1em 0.7em; border: 1px dashed var(--ai); border-radius: 999px; color: var(--ai); background: var(--soft); }
+#context .seen { white-space: nowrap; font-family: var(--mono); }
+#context #traffic-heading { margin-top: 1.25em; }
+#context .actions { text-align: right; white-space: nowrap; }
+#context .actions button + button { margin-left: 0.3em; }
+#context .noted { font-size: 0.85em; margin: 0.6em 0 0; }
+#context #ai-optional { grid-column: 2; }
+#context .skill-name code { overflow-wrap: anywhere; }
+#context .kind { font-size: 0.75em; padding: 0 0.5em; border: 1px solid var(--muted); border-radius: 999px; color: var(--muted); }
+#context .commit { font-size: 0.8em; color: var(--muted); }
+#context .card .refused-heading { font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rejected); margin: 1em 0 0.4em; }
+#context .refused-skills { margin: 0; padding: 0; list-style: none; font-size: 0.85em; }
+#context .refused-skills li { padding: 0.35em 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#context .refused-skills .origin { color: var(--muted); }
+#context .refused-skills .reason { color: var(--rejected); }
+#context .edit { text-align: right; }
+#context button { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: 4px; padding: 0.4em 0.9em; cursor: pointer; }
+#context .primary { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+#context .editor { margin-top: 1em; }
+#context label { display: block; font-size: 0.75em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0.75em 0 0.3em; }
+#context textarea, #context input[type='text'], #context select { color: var(--ink); display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 0.5em 0.75em; border: 1px solid var(--line); border-radius: 4px; background: var(--soft); }
+#context textarea { font-family: var(--mono); font-size: 0.85em; }
+#context .threshold { margin-top: 1.25em; }
+#context .threshold h4 { font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.5em; }
+#context label.use { display: inline-flex; gap: 0.4em; align-items: center; font-size: 1em; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--ink); margin: 0; }
+#context tr.used label.use { font-weight: 600; }
+#context .model { font-size: 0.85em; color: var(--muted); }
+#context #ai-engines .hint { display: block; margin: 0.2em 0 0; }
+#context .hint a { color: var(--primary); font-weight: 600; }
+#context .hint { font-size: 0.8em; color: var(--muted); margin: 0.4em 0 0.75em; }
+#context .flags { list-style: none; margin: 0.6em 0 0; padding: 0; font-size: 0.85em; color: var(--ai); }
+#context .flags li::before { content: '⚠ '; }
+#context .flags li + li { margin-top: 0.3em; }
+#context .refused { font-size: 0.85em; color: var(--rejected); margin: 0.6em 0 0; }
+#context .buttons { display: flex; gap: 0.5em; }
+#context .slider { display: flex; gap: 1em; align-items: center; }
+#context .slider input { flex: 1; accent-color: var(--primary); }
+#context output { font-family: var(--mono); font-size: 0.9em; }
+#context .change { margin-top: 1.5em; }
+#context .chips { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 0 0 1em; }
+#context .chip { font-size: 0.8em; border: 1px solid var(--muted); border-radius: 999px; padding: 0.15em 0.7em; background: var(--surface); }
+#context .top { display: grid; grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr); gap: 1em; align-items: start; }
+#context .file { display: grid; gap: 0.3em; padding: 0.6em 0.9em; border: 1px solid var(--primary); border-radius: 4px; background: var(--selected); overflow-wrap: anywhere; }
+#context .file-line { display: flex; gap: 0.5em; font-size: 0.85em; }
+#context .status { font-weight: 600; color: var(--ai); }
+#context .status::before { content: '! '; }
+#context .lines { font-family: var(--mono); }
+#context .added-count { color: var(--accepted); }
+#context .removed-count { color: var(--rejected); }
+#context #change-diff { max-height: 28em; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0.5em 0; font-family: var(--mono); font-size: 0.8em; margin: 0; }
+#context #change-diff div { padding: 0 0.75em; white-space: pre; }
+#context #change-diff .added { background: var(--added); color: var(--accepted); }
+#context #change-diff .removed { background: var(--removed); color: var(--rejected); }
+#context .pull-request { margin-top: 1em; }
+#context .target { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 0.75em; align-items: end; margin-top: 0.5em; }
+#context .opened { margin: 0.75em 0 0; font-weight: 600; color: var(--accepted); }
+#context .opened a { color: var(--primary); }
+@media (max-width: 960px) {
+  #context .columns, #context .top, #context .target { grid-template-columns: 1fr; }
+  #context #ai-optional { grid-column: auto; }
+}
+
+/* Rules of the global sheet (Overview) that mean something else here. */
+#context .card { display: block; }
+#context ul { display: block; }
+#context .warnings { display: grid; }
+#context .status { display: inline; }
+#context td.empty { padding: 0.7em 0.75em; }
+#context .change .zone-header { margin-bottom: 1em; }
+#context input[type='range'] { color: inherit; }
+#context button:disabled { opacity: 0.55; cursor: not-allowed; }

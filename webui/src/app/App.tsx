@@ -4,6 +4,7 @@ import { saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import type { OpenProposals, TeamSettings } from '../ports/FoundryApi';
+import { ContextScreen } from '../screens/context/ContextScreen';
 import { GenerateScreen } from '../screens/generate/GenerateScreen';
 import { NavigationScreen } from '../screens/navigation/NavigationScreen';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
@@ -23,7 +24,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview, Generate, the Review or its Preview) and the proposal under review, which Generate creates.
+// screen shown (the Overview, Generate, the Review or its Preview, the Context) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -175,6 +176,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
+        {screen === 'context' ? <ContextScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
         {screen === HOME ? (
           <OverviewScreen
             api={api}

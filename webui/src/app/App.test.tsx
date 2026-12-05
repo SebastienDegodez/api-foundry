@@ -11,7 +11,9 @@ const labels = {
   'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}',
   'ui.tab.review': 'Review', 'ui.review.heading': 'Review of the examples',
   'ui.preview': 'Preview before delivery', 'ui.review.pullRequest.open': 'Open PR on {0}', 'ui.review.pullRequest.noAccepted': 'Accept an example first',
-  'ui.preview.open': 'Open preview'
+  'ui.preview.open': 'Open preview',
+  'ui.tab.context': 'Context', 'ui.nav.configure': 'Configure', 'ui.context': 'Team context', 'ui.context.algorithms.title': 'Algorithms',
+  'ui.context.dictionaries': 'Dictionaries'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string; headers?: Record<string, string> | undefined }[] = [];
@@ -29,6 +31,12 @@ function answer(url: string, method: string): { status: number; body: unknown } 
     return { status: 200, body: aProposal({ proposalId: url.split('/').pop()!, items: [anItem({ decision: decided ? 'accepted' : 'pending' }), anItem({ operation: 'GET /payments', itemName: '200 ok' })], pendingCount: 2 }) };
   }
   if (url.endsWith('/api/team-folder')) return teamFolder();
+  if (url.endsWith('/api/algorithms')) return { status: 200, body: { algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'ON' }], ignored: [] } };
+  if (url.endsWith('/api/audits/rules')) return { status: 200, body: { ruleset: 'acme v2', rules: [] } };
+  if (url.endsWith('/api/ai-engines')) return { status: 200, body: { engines: [], chosen: null } };
+  if (url.endsWith('/api/team-memory')) return { status: 200, body: { proposed: [], promoted: [], threshold: 3 } };
+  if (url.endsWith('/api/dictionary-proposals')) return { status: 200, body: { proposed: [], threshold: 5 } };
+  if (url.endsWith('/api/skills')) return { status: 200, body: { skills: [], refused: [] } };
   if (method === 'GET' && url.endsWith('/preview')) return { status: 200, body: aPreview() };
   if (method === 'GET' && url.endsWith('/pull-request-description')) return { status: 200, body: { language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false } };
   if (method === 'POST' && url.endsWith('/pull-request')) return { status: 201, body: { address: 'https://github.com/acme/payments/pull/7', branch: 'foundry/examples' } };
@@ -96,6 +104,40 @@ describe('App', () => {
     const { container } = await mount();
     expect(container.querySelector('#generate-heading')?.closest('div[hidden]')).toBeNull();
     expect(container.querySelector('#waiting-title')).toBeNull();
+  });
+
+  it('opens the Context from the navigation, reads its zones and leaves them when another screen opens', async () => {
+    teamFolder = () => ({ status: 200, body: { dictionaries: [{ name: 'order-status.csv', field: 'order.status', values: 2, text: 'A\nB' }], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [] } });
+    const { container } = await mount();
+    expect(tab('Context').getAttribute('aria-current')).toBeNull();
+    fireEvent.click(tab('Context'));
+    expect(tab('Context').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#context-heading')?.textContent).toBe('Team context');
+    await waitFor(() => expect(container.querySelector('#dictionaries tbody tr code')?.textContent).toBe('order-status.csv'));
+    expect(container.querySelector('#algorithms-heading')?.textContent).toBe('Algorithms');
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(tab('Overview'));
+    expect(container.querySelector('#context')).toBeNull();
+  });
+
+  it('opens on the Context when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
+    window.history.replaceState(null, '', '/#context');
+    const standalone = await mount();
+    expect(standalone.container.querySelector('#context-heading')).not.toBeNull();
+    expect(tab('Context').getAttribute('aria-current')).toBe('page');
+    cleanup();
+    const hosted = await mount('microcks');
+    expect(hosted.container.querySelector('#context-heading')).toBeNull();
+    expect(tab('Context')).not.toBeNull();
+  });
+
+  it('shows a refusal of a zone of the Context in the shell, in the language of the labels', async () => {
+    teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    const { container } = await mount();
+    fireEvent.click(tab('Context'));
+    await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
+    expect(container.querySelector('#context-heading')).not.toBeNull();
+    expect(container.querySelector('.columns')).toBeNull();
   });
 
   it('opens on the Overview inside Microcks, its entries one row of tabs', async () => {
