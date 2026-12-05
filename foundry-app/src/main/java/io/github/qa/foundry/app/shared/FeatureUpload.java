@@ -14,11 +14,13 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
  * Turns uploaded {@code .feature} files into feature documents named by their
  * repository path ({@code features/pastry.feature}): the path sent with the
  * file at the same rank, else the file name (a browser sends no directory),
- * else {@code feature-<rank>}. An empty file holds no scenario and is left out;
- * a file that cannot be read as UTF-8 text is left out and counted
- * ({@link #read}), never an error of the whole request.
+ * else {@code feature-<rank>}. A UTF-8 byte order mark is dropped. An empty
+ * file holds no scenario and is left out; a file that cannot be read as UTF-8
+ * text is left out and counted ({@link #read}), never an error of the whole
+ * request.
  */
 public final class FeatureUpload {
+   private static final String BYTE_ORDER_MARK = "\uFEFF";
    private FeatureUpload() {
    }
 
@@ -42,7 +44,11 @@ public final class FeatureUpload {
             (int) read.stream().filter(Optional::isEmpty).count());
    }
 
-   private static String path(FileUpload upload, List<String> paths, int index) {
+   /**
+    * The repository path of the file of this rank: the path sent at the same rank,
+    * else its file name, else {@code feature-<rank>}.
+    */
+   public static String path(FileUpload upload, List<String> paths, int index) {
       return Stream.of(index < paths.size() ? paths.get(index) : null, upload.fileName())
             .filter(path -> path != null && !path.isBlank()).findFirst().orElse("feature-" + (index + 1));
    }
@@ -53,10 +59,17 @@ public final class FeatureUpload {
     */
    private static Optional<Optional<FeatureDocument>> document(FileUpload upload, String path) {
       try {
-         String content = Files.readString(upload.uploadedFile(), StandardCharsets.UTF_8);
+         String content = withoutByteOrderMark(Files.readString(upload.uploadedFile(), StandardCharsets.UTF_8));
          return Optional.of(content.isBlank() ? Optional.empty() : Optional.of(new FeatureDocument(path, content)));
       } catch (IOException unreadable) {
          return Optional.empty();
       }
+   }
+
+   private static String withoutByteOrderMark(String content) {
+      if (content.startsWith(BYTE_ORDER_MARK)) {
+         return content.substring(1);
+      }
+      return content;
    }
 }

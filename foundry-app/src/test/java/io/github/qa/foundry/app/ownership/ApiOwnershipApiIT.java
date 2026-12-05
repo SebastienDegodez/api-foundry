@@ -33,6 +33,8 @@ import org.junit.jupiter.api.Test;
 @TestSecurity(user = "ines", roles = {"audit-team", "shop-team"})
 class ApiOwnershipApiIT {
    private static final String TEAM_SPACE = "Foundry-Team-Space";
+   private static final byte[] FEATURE = "Feature: Lina\n\n  Scenario: Consulter\n    When Lina consulte\n"
+         .getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
    // AC-01 (walking skeleton): every team sees every API, with its owner and its
    // Microcks labels
@@ -93,6 +95,20 @@ class ApiOwnershipApiIT {
             .statusCode(404).body("reason", equalTo("ContractAuditNotFound"));
       given().header(TEAM_SPACE, "audit-team").get("/api/audits").then().statusCode(200)
             .body("contracts.find { it.apiName == 'Payment API' }.common", equalTo(true));
+   }
+
+   // Step 2 of Generate (#197): the scenarios of an API Microcks imported,
+   // named by name and version, follow the ownership rule before its contract
+   // is read
+   @Test
+   void theScenariosOfAnotherTeamsImportedApiGiveNoExamples() {
+      given().header(TEAM_SPACE, "audit-team").multiPart("name", "Shop API").multiPart("version", "1.0")
+            .multiPart("features", "lina.feature", FEATURE, "text/plain").post("/api/proposals/scenarios").then()
+            .statusCode(403).body("reason", equalTo("ApiOwnedByAnotherTeam"))
+            .body("message", equalTo("Shop API 1.0 belongs to the team shop-team: only its team changes it"));
+      given().header(TEAM_SPACE, "shop-team").multiPart("name", "Shop API").multiPart("version", "1.0")
+            .multiPart("features", "lina.feature", FEATURE, "text/plain").post("/api/proposals/scenarios").then()
+            .statusCode(201);
    }
 
    private static List<String> rows(JsonPath overview) {

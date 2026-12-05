@@ -2,7 +2,7 @@
 
 The team's `.feature` files produce examples: each scenario is linked to an operation (tag, then reference, then step pattern) and each `Examples` row gives one example, its values at rank 2 of PRD §9. The feature files are only read, never written.
 
-Contexts: [Test design](../design.md), [Team context](../teamcontext.md), [Proposal and decision](../proposal.md). Tactical design: [design.md](../../../architecture/design.md) § Examples from Gherkin. PRD: E1.3, §9 rank 2, §14.
+Contexts: [Test design](../design.md), [Team context](../teamcontext.md), [Proposal and decision](../proposal.md). Tactical design: [design.md](../../../architecture/design.md) § Examples from Gherkin. PRD: E1.3, §9 rank 2, §14, §19 Générer zone 5.
 
 ```mermaid
 timeline
@@ -11,12 +11,14 @@ timeline
     RetrieveGherkinMappings : Query from Test design, raises no event
     GenerateExamplesFromScenarios : links the scenarios, designs one example per Examples row and submits them
     TraceScenarios : Query, raises no event
+    CheckScenarioFile : Query, raises no event
   section Event
     ProposalSubmitted : raised by Proposal (Proposal and decision)
   section Read Model
     MappedScenarios : scenario references and step patterns of .foundry/mappings.yaml
     ProposalReview : each scenario item with its scenario, link origin, values and notes
     ScenarioCoverage : linked scenarios, orphan references, uncovered scenarios
+    ScenarioFileSummary : one file, its scenarios and the operations they link to
 ```
 
 ## Give a Gherkin generation the team's mappings
@@ -34,7 +36,7 @@ Observed: through `ProposalReview.Items[].Scenario` and `ScenarioCoverage` (belo
 
 ## Generate examples from the Gherkin
 
-Context: Test design. Trigger: a person asks for the examples of a contract from the team's feature files. The caller creates the proposal identifier. Before designing, the command asks Team context for the [generation settings](../value-resolution/README.md#give-a-generation-its-settings) and the Gherkin mappings (above).
+Context: Test design. Trigger: a person asks for the examples of a contract from the team's feature files, through the API or at step 2 of the Generate screen. The contract is an uploaded file or an API Microcks imported, named by its name and version (`RetrieveChangeableImportedContract`: the owner of that named API decides before its contract is read). The caller creates the proposal identifier. Before designing, the command asks Team context for the [generation settings](../value-resolution/README.md#give-a-generation-its-settings) and the Gherkin mappings (above).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -42,7 +44,7 @@ Context: Test design. Trigger: a person asks for the examples of a contract from
 | State change | Domain Event | `ProposalSubmitted` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `ProposalReview` | `Items[].Technique` = `gherkin`, `Items[].Scenario: ScenarioProvenance` (`Reference: ScenarioReference`, `Link: one of tag \| reference \| pattern`), `Items[].Values` with `Origin` = `gherkin <reference>` where rank 2 answered, `Items[].Notes` with `Reason: one of NoRequiredField \| OutsideContract`, `Notes` with `UncoveredScenario` and the reference of each scenario nothing links ([coverage](../coverage/README.md)); the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
 
-Refusals: `SeedMissing`, `ExamplesModeNotSupported`, `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation`; no proposal is submitted. The feature files are never written.
+Refusals: `TooManyScenarioFiles` (more than 20 files), `ScenarioFileTooLong` (a file of more than 256 Ki characters), both before any file is read; `ApiOwnedByAnotherTeam`, `ApiOwnerUnknown`, `ImportedApiNotFound`, `ContractNotReadable` (a contract that is not UTF-8 text), `SeedMissing`, `ExamplesModeNotSupported`, `ContractNotSupported`, `ContractWithoutOperation`, `DuplicateOperation`; no proposal is submitted. The feature files are never written.
 
 Observed:
 
@@ -62,6 +64,19 @@ Context: Test design. Trigger: the same person with the same inputs. A pure read
 
 Observed: `ScenarioCoverage.Links[].Origin`; `ScenarioCoverage.OrphanReferences` holding the renamed scenario's reference and `ScenarioCoverage.UncoveredScenarios` holding the scenario without correspondence, with no item produced for either.
 
+## Check a scenario file before generating
+
+Context: Test design. Trigger: a person attaches a `.feature` file at step 2 of Generate, once a contract is chosen; again for each attached file when the contract changes. A pure read: nothing is stored, no event is raised. Only a file the check accepts is sent with the generation.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `CheckScenarioFile` | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Feature: FeatureDocument` |
+| Outcome | Read Model | `ScenarioFileSummary` | `Path: text`, `Scenarios: count`, `LinkedOperations: count` |
+
+Refusals: `ScenarioFileTooLong` (more than 256 Ki characters, not read), `ScenarioFileWithoutScenario` (no scenario the Gherkin reader can read: a file that is not Gherkin, or a feature without scenario); the entry point also refuses `ScenarioFileNotText` (not UTF-8 text) and `ScenarioFileMissing`. Each names the file.
+
+Observed: `ScenarioFileSummary.Scenarios` and `ScenarioFileSummary.LinkedOperations` of an attached file; the refusal `ScenarioFileWithoutScenario` of a file that is not Gherkin, which the generation never receives.
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -69,3 +84,5 @@ Observed: `ScenarioCoverage.Links[].Origin`; `ScenarioCoverage.OrphanReferences`
 | Give a Gherkin generation the team's mappings | #18 AC-01, AC-02, AC-05 (E1.3, §14) |
 | Generate examples from the Gherkin | #18 AC-01 (reference), AC-02 (pattern), AC-03 (tag wins), AC-04 (`OutsideContract`) (E1.3, §9 rank 2) |
 | Trace the scenarios | #18 AC-03, AC-05 (E1.3) |
+| Generate examples from the Gherkin (bounds, Microcks contract, step 2 of Generate) | #197 AC-01 (E1.3, §19 Générer zone 5) |
+| Check a scenario file before generating | #197 AC-01, AC-02 (E1.3, §19 Générer zone 5) |

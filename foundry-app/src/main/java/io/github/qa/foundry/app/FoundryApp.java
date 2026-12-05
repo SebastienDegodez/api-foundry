@@ -39,6 +39,8 @@ import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
+import io.github.qa.foundry.application.design.query.CheckScenarioFileHandler;
+import io.github.qa.foundry.application.design.query.RetrieveChangeableImportedContractHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
 import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
@@ -461,6 +463,13 @@ public class FoundryApp {
       return new RetrieveImportedContractHandler(microcks);
    }
 
+   @Produces
+   @Singleton
+   RetrieveChangeableImportedContractHandler retrieveChangeableImportedContract(ApiOwnership ownership,
+         RetrieveImportedContractHandler contracts) {
+      return new RetrieveChangeableImportedContractHandler(ownership, contracts);
+   }
+
    /**
     * A submission followed by the team's explicit rule of automatic acceptance
     * (E4.3): deny by default, journaled, only when the checks of E1.10 find
@@ -623,6 +632,12 @@ public class FoundryApp {
    @Singleton
    TraceScenariosHandler traceScenarios(ContractReader contractReader, ScenarioLinks scenarioLinks) {
       return new TraceScenariosHandler(contractReader, scenarioLinks);
+   }
+
+   @Produces
+   @Singleton
+   CheckScenarioFileHandler checkScenarioFile(ContractReader contractReader, ScenarioLinks scenarioLinks) {
+      return new CheckScenarioFileHandler(contractReader, scenarioLinks);
    }
 
    @Produces

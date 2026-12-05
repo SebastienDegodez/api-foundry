@@ -20,6 +20,10 @@
   --foundry-rejected: #b42318;
   --foundry-ai: #9a6700;
   --foundry-rest: #4d7c0f;
+  --foundry-graphql: #b5007a;
+  --foundry-event: #a34b00;
+  --foundry-grpc: #176e6e;
+  --foundry-a2a: #3f4bc0;
   --foundry-banner: #dce9f8;
   --foundry-banner-line: #a9c7ea;
   --foundry-on-chip: #ffffff;
@@ -43,6 +47,10 @@ microcks-foundry[theme='deep-ink'],
   --foundry-rejected: #ff8a80;
   --foundry-ai: #e3b341;
   --foundry-rest: #9ccc4a;
+  --foundry-graphql: #f45bbf;
+  --foundry-event: #f59234;
+  --foundry-grpc: #41c7c7;
+  --foundry-a2a: #8f9bff;
   --foundry-banner: #233b5a;
   --foundry-banner-line: #3d5f8a;
   --foundry-on-chip: #0f1722;
@@ -73,6 +81,10 @@ microcks-foundry[theme='deep-ink'],
   --foundry-rejected: var(--danger, #ff8a80);
   --foundry-ai: var(--warning, #e3b341);
   --foundry-rest: var(--proto-rest, #9ccc4a);
+  --foundry-graphql: var(--proto-graphql, #f45bbf);
+  --foundry-event: var(--proto-event, #f59234);
+  --foundry-grpc: var(--proto-grpc, #41c7c7);
+  --foundry-a2a: var(--proto-a2a, #8f9bff);
   --foundry-banner: var(--info-tint, #233b5a);
   --foundry-banner-line: var(--border-strong, #3d5f8a);
   --foundry-on-chip: var(--on-proto, #0f1722);
