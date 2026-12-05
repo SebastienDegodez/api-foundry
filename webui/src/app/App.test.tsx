@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aProposal, anItem } from '../testing/fakeFoundryApi';
+import { aPreview, aProposal, anItem } from '../testing/fakeFoundryApi';
 import { App } from './App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -9,10 +9,14 @@ const labels = {
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
   'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}',
-  'ui.tab.review': 'Review', 'ui.review.heading': 'Review of the examples'
+  'ui.tab.review': 'Review', 'ui.review.heading': 'Review of the examples',
+  'ui.preview': 'Preview before delivery', 'ui.review.pullRequest.open': 'Open PR on {0}', 'ui.review.pullRequest.noAccepted': 'Accept an example first',
+  'ui.preview.open': 'Open preview'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string; headers?: Record<string, string> | undefined }[] = [];
+let decided = false;
+let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
 function answer(url: string, method: string): { status: number; body: unknown } {
@@ -22,8 +26,12 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
   if (method === 'GET' && /\/api\/proposals\/prop-(9|0042)$/.test(url)) {
-    return { status: 200, body: aProposal({ proposalId: url.split('/').pop()!, items: [anItem(), anItem({ operation: 'GET /payments', itemName: '200 ok' })], pendingCount: 2 }) };
+    return { status: 200, body: aProposal({ proposalId: url.split('/').pop()!, items: [anItem({ decision: decided ? 'accepted' : 'pending' }), anItem({ operation: 'GET /payments', itemName: '200 ok' })], pendingCount: 2 }) };
   }
+  if (url.endsWith('/api/team-folder')) return teamFolder();
+  if (method === 'GET' && url.endsWith('/preview')) return { status: 200, body: aPreview() };
+  if (method === 'GET' && url.endsWith('/pull-request-description')) return { status: 200, body: { language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false } };
+  if (method === 'POST' && url.endsWith('/pull-request')) return { status: 201, body: { address: 'https://github.com/acme/payments/pull/7', branch: 'foundry/examples' } };
   if (method === 'GET' && /\/api\/proposals\/prop-9\/archive$/.test(url)) return { status: 200, body: {} };
   if (method === 'GET' && url.endsWith('/api/proposals/unknown')) return { status: 404, body: { message: 'Unknown proposal', reason: 'NotFound', parameters: [] } };
   if (url.endsWith('/api/proposals/open')) return { status: 200, body: { openProposals: 2, pendingItems: 7 } };
@@ -35,6 +43,8 @@ function answer(url: string, method: string): { status: number; body: unknown } 
 
 beforeEach(() => {
   asked = [];
+  decided = false;
+  teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
   generation = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
@@ -195,6 +205,63 @@ describe('App', () => {
       const event = await clickLink(container);
       expect(event.defaultPrevented).toBe(false);
       expect(asked.some(call => call.url.endsWith('/archive'))).toBe(false);
+    });
+  });
+
+  describe('the Preview', () => {
+    const review = async () => {
+      window.history.replaceState(null, '', '/?proposal=prop-0042');
+      return mount();
+    };
+
+    it('opens from « Open preview » of the Review, which stays the current entry, and goes back to the Review', async () => {
+      const { container } = await review();
+      await waitFor(() => expect(container.querySelector('#preview-open')).not.toBeNull());
+      fireEvent.click(container.querySelector('#preview-open') as HTMLElement);
+      await waitFor(() => expect(container.querySelector('#preview-heading')?.textContent).toBe('Preview before delivery'));
+      expect(container.querySelector('#review-heading')).toBeNull();
+      expect(tab('Review').getAttribute('aria-current')).toBe('page');
+      await waitFor(() => expect(container.querySelector('#preview-files')).not.toBeNull());
+      fireEvent.click(container.querySelector('.crumbs .link') as HTMLElement);
+      await waitFor(() => expect(container.querySelector('#review-heading')?.textContent).toBe('Review of the examples'));
+      expect(container.querySelector('#preview-heading')).toBeNull();
+    });
+
+    it('opens from « Open PR » once an example is accepted and the team space reaches a repository, read once', async () => {
+      decided = true;
+      const { container } = await review();
+      await waitFor(() => expect((container.querySelector('#pull-request-open') as HTMLButtonElement).disabled).toBe(false));
+      expect(container.querySelector('#pull-request-open')?.textContent).toBe('Open PR on GitHub');
+      fireEvent.click(container.querySelector('#pull-request-open') as HTMLElement);
+      await waitFor(() => expect(container.querySelector('#preview-heading')).not.toBeNull());
+      await waitFor(() => expect((container.querySelector('#preview-pull-request') as HTMLButtonElement).disabled).toBe(false));
+      expect(asked.filter(call => call.url.endsWith('/api/team-folder'))).toHaveLength(1);
+    });
+
+    it('keeps « Open PR » closed, and says why, while no example is accepted', async () => {
+      const { container } = await review();
+      await waitFor(() => expect(container.querySelector('#pull-request-unavailable')?.textContent).toBe('Accept an example first'));
+      expect((container.querySelector('#pull-request-open') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('shows the refusal of the team folder next to « Open PR », in the language of the page', async () => {
+      teamFolder = () => ({ status: 403, body: { message: 'Pas à vous', reason: 'NotYours', parameters: ['acme'] } });
+      decided = true;
+      const { container } = await review();
+      await waitFor(() => expect(container.querySelector('#pull-request-unavailable')?.textContent).toBe('Not yours: acme'));
+      expect((container.querySelector('#pull-request-open') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('opens the pull request of the proposal under review and shows its link', async () => {
+      decided = true;
+      const { container } = await review();
+      await waitFor(() => expect((container.querySelector('#pull-request-open') as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(container.querySelector('#pull-request-open') as HTMLElement);
+      await waitFor(() => expect((container.querySelector('#preview-pull-request') as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(container.querySelector('#preview-pull-request') as HTMLElement);
+      await waitFor(() => expect(container.querySelector('#pull-request-opened a')?.getAttribute('href')).toBe('https://github.com/acme/payments/pull/7'));
+      const post = asked.find(call => call.method === 'POST' && call.url.endsWith('/api/proposals/prop-0042/pull-request'));
+      expect(post).toBeDefined();
     });
   });
 
