@@ -66,3 +66,7 @@ violation is a build error there.
 
 Run the heavy parts from the repository root, one at a time on a shared machine:
 `flock /home/user/wt/heavy.lock dotnet test --project dotnet/tests/Foundry.IntegrationTest -c Release`.
+
+### Contract compatibility (EP-010-S03)
+
+`contract-compatibility.feature` is linked, its nine scenarios wait in `PendingScenarios` (the preview and the pull request of Proposal and decision, with the correction, belong to EP-010-S04 and EP-013). Domain `Foundry.Domain/Contract` (`CompatibilityClassifier`, `ChangeIndex`, `FacetKind`, `FactPlace`…), `Foundry.Application/ContractCompatibility` (`ClassifyCompatibilityUseCase`, `IContractShapes`; the refusal is the audit's `ContractNotReadableException`), `Foundry.Infrastructure/ContractCompatibility/YamlContractShapes` (the shape reader, built on the audit's event-based `YamlTree`). The reference datasets are linked from the Java test resources and checked by `ContractCompatibilityReferenceTests` (the verdicts of the Java `ContractCompatibilityReferenceTest`).

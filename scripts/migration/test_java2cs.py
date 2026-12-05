@@ -36,6 +36,19 @@ class RealClasses(unittest.TestCase):
         self.assertEqual(java2cs.convert(source, KNOWN), java2cs.convert(source, KNOWN))
 
 
+class StreamOperations(unittest.TestCase):
+    """Two hand fixes of the compatibility classes (EP-010-S03), made by the script from now on."""
+
+    def test_reduce_with_an_identity_becomes_aggregate(self):
+        self.assertIn("values.Select(item => item.verdict).Aggregate(own, Worst)",
+                      snippet("int f() { return values.stream().map(item -> item.verdict).reduce(own, Worst); }"))
+
+    def test_stream_concat_becomes_a_concat_call(self):
+        converted = snippet("List<String> f() { return Stream.concat(first.stream(), second(1, 2)).toList(); }")
+        self.assertIn("first.Concat(second(1, 2)).ToList()", converted.replace("Second(", "second("))
+        self.assertNotIn("TODO(java2cs): Stream", converted)
+
+
 class Patterns(unittest.TestCase):
     def test_package_becomes_a_file_scoped_namespace(self):
         self.assertIn("namespace Foundry.Domain.SharedKernel;", snippet(""))
