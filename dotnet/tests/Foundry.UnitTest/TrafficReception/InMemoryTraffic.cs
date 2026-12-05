@@ -13,7 +13,7 @@ namespace Foundry.UnitTest.TrafficReception;
 /// was prepared in, and counts the payloads it read. The OTLP protobuf reader, the reception on port 4318 and a standard
 /// Collector in a container are proven by the Infrastructure and integration tests (Java: InMemoryTraffic).
 /// </summary>
-internal sealed class InMemoryTraffic : TimeProvider, ITrafficTokens, ITeamTrafficSettings, ITraceReader, IExchangeLog
+internal sealed class InMemoryTraffic : TimeProvider, ITrafficTokensGateway, ITeamTrafficSettingsGateway, ITraceReaderGateway, IExchangeLog
 {
     public static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", CultureInfo.InvariantCulture);
 

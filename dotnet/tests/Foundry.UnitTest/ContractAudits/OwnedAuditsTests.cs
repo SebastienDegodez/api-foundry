@@ -143,12 +143,12 @@ public sealed class OwnedAuditsTests
         public ContractOutline Outline(string content) => outline;
     }
 
-    private sealed class Designated(PrimarySource primary) : ITeamContractSources
+    private sealed class Designated(PrimarySource primary) : ITeamContractSourcesGateway
     {
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => primary;
     }
 
-    private sealed class Recording(IContractAudits audits, List<(SourceKind, RepositoryName?)> calls) : IContractAudits
+    private sealed class Recording(IContractAuditsGateway audits, List<(SourceKind, RepositoryName?)> calls) : IContractAuditsGateway
     {
         public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
         {

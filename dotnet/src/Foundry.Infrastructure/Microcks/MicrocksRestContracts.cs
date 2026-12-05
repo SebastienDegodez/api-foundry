@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// repository is kept as unlinked for the APIs whose source artifact is its file, which never become common nor another
 /// importer's that way; its labels are the service's <c>metadata.labels</c>, as <c>key=value</c> (API ownership rule).
 /// </summary>
-public sealed class MicrocksRestContracts : IMicrocksContracts
+public sealed class MicrocksRestContracts : IMicrocksContractsGateway
 {
     private const int PageSize = 100;
     private const string Rest = "REST";

@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.TeamSpace;
 /// In-memory team folders of the acceptance tests, one per team space, on one instance. The real file-system
 /// folder is proven by the infrastructure and integration tests.
 /// </summary>
-internal sealed class InMemoryTeamFolder : ITeamFolder
+internal sealed class InMemoryTeamFolder : ITeamFolderGateway
 {
     private readonly Dictionary<TeamSpaceId, List<DictionaryName>> dictionaries = [];
 

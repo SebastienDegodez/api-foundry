@@ -75,6 +75,12 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
 | Keep state | Decision journal and team memory (append-only files), proposals (one file each) and last contract audits (one file per team space), AI outputs written once (one file per provider and API version), on a directory every replica shares; traffic in memory |
 
+## Folder layout of the .NET core
+
+In `Domain/<Context>/`, the aggregates, their ids, their repository interface (`I<Aggregate>Repository`) and the policies an aggregate receives as a parameter stay at the root of the context; the rest goes to `Entities/`, `ValueObjects/`, `Exceptions/` and `Services/`. In `Application/<Feature>/`, each use case has a folder named after it, holding the use case, its query or command and its view model. Namespaces do not follow the folders: there is one per context.
+
+An interface an aggregate method receives stays in Domain, because Domain cannot reference Application. An interface only a use case calls lives in Application. An interface that reaches the outside (a forge, Microcks, the team folder, AI providers, HTTP, files, protocols read from outside) ends with `Gateway`; a purely in-process interface keeps a plain name. Architecture tests check these rules.
+
 ## Entry points and Microcks integration
 
 Entry points translate input into one command or query of a context and hold no business rule. `foundry-app` serves the HTTP API, the OTLP receiver and the web component `<microcks-foundry>`; `foundry-cli` runs the same use cases in a pipeline, and calls a shared Foundry instance for review actions.

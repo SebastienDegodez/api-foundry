@@ -14,16 +14,16 @@ namespace Foundry.UnitTest.ContractAudits;
 /// infrastructure tests (<c>YamlContractOutlinesTests</c>) and, against Microcks in a container, by the integration tests.
 /// </summary>
 internal sealed class InMemorySources :
-    IMicrocksContracts,
-    IRepositoryContractFiles,
-    IRepositoryContracts,
-    ITeamSetups,
+    IMicrocksContractsGateway,
+    IRepositoryContractFilesGateway,
+    IRepositoryContractsGateway,
+    ITeamSetupsGateway,
     ITeamBindings,
     IInstanceBindings,
     IContractOutlines,
-    IContractAudits,
+    IContractAuditsGateway,
     IContractAuditLog,
-    ITeamAuditRules
+    ITeamAuditRulesGateway
 {
     public static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", System.Globalization.CultureInfo.InvariantCulture);
 

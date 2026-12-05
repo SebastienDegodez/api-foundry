@@ -13,10 +13,10 @@ namespace Foundry.UnitTest.TrafficReception;
 /// that read a repository).
 /// </summary>
 internal sealed class InMemoryContracts :
-    IMicrocksContracts,
-    IRepositoryContractFiles,
-    IRepositoryContracts,
-    ITeamSetups,
+    IMicrocksContractsGateway,
+    IRepositoryContractFilesGateway,
+    IRepositoryContractsGateway,
+    ITeamSetupsGateway,
     ITeamBindings,
     IInstanceBindings
 {

@@ -1,0 +1,54 @@
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+
+namespace Foundry.Application.Traffic;
+
+/// <summary>
+/// Receives one OTLP trace export from a Collector (E2.1, E2.7), the team token of its <c>x-foundry-token</c> header
+/// designating the team space: refused with <see cref="TrafficTokenRefusedException"/> before the export is read (E2.7);
+/// a team space that switched its reception off refuses it unparsed with
+/// <see cref="TrafficReceptionSwitchedOffException"/> (E2.5); the spans read in the export's encoding (E2.1) enter the
+/// bounded queue between reception and keeping, or the export is refused with <see cref="TrafficQueueFullException"/>
+/// and nothing of it is kept (§11 Scalabilité). Answers the export queued, which <see cref="KeepQueuedTracesUseCase"/>
+/// keeps later.
+/// </summary>
+public sealed class IngestTracesUseCase(ITrafficTokensGateway tokens, ITeamTrafficSettingsGateway settings, ITraceReaderGateway reader, ITrafficQueue queue)
+{
+    /// <summary>
+    /// Receives the export whose payload, in its encoding, these bytes hold: the receiver bounds them. As Java's
+    /// <c>InputStream</c>, the payload is read only once the token and the team space's reception are checked, so that a
+    /// refused export is never inflated.
+    /// </summary>
+    public QueuedTraces Ingest(string? token, TraceEncoding encoding, Func<ReadOnlyMemory<byte>> payload)
+    {
+        var teamSpace = TeamSpaceOf(token);
+        if (!settings.ReceptionOf(teamSpace).Receives())
+        {
+            throw new TrafficReceptionSwitchedOffException(teamSpace);
+        }
+
+        var traces = new QueuedTraces(teamSpace, new Spans(reader.Spans(encoding, payload())));
+        if (!queue.Offer(traces))
+        {
+            throw new TrafficQueueFullException();
+        }
+
+        return traces;
+    }
+
+    private TeamSpaceId TeamSpaceOf(string? token) =>
+        (Issued(token) is { } issued ? tokens.TeamSpaceOf(issued) : null) ?? throw new TrafficTokenRefusedException();
+
+    private static TrafficToken? Issued(string? token)
+    {
+        try
+        {
+            return new TrafficToken(token);
+        }
+        catch (TrafficTokenInvalidException)
+        {
+            return null;
+        }
+    }
+}
