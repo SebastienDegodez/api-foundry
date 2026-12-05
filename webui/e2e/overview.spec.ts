@@ -52,7 +52,9 @@ test.describe('standalone Overview', () => {
   });
 
   test('shows the coverage of the proposal open in the page (zone 7)', async ({ page }) => {
+    // A review link opens the Review; the coverage of that proposal is on the Overview.
     await page.goto('/?proposal=prop-0042');
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
     await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
     const operations = page.locator('.operations tbody tr');
     await expect(operations).toHaveCount(4);
@@ -99,6 +101,7 @@ test.describe('standalone Overview', () => {
       const page = await context.newPage();
       await page.goto('/?proposal=prop-0042');
       await page.locator('#theme').selectOption(picker);
+      await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#decision-log ul.log li')).toHaveCount(4);
       await expect(page.locator('#coverage-summary')).toBeVisible();
