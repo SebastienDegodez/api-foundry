@@ -83,7 +83,7 @@ class ScreenCommandLineTest {
       CliRun run = CliRun.in(Map.of("FOUNDRY_URL", NOWHERE, "LANG", "fr_FR.UTF-8"), arguments);
 
       assertEquals(1, run.exitCode(), run.errors());
-      assertTrue(run.errors().contains("http://127.0.0.1:9"), run.errors());
+      assertTrue(run.errors().contains("Foundry injoignable à http://127.0.0.1:9"), run.errors());
    }
 
    @Test

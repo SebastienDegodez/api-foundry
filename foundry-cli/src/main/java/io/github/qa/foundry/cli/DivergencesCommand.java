@@ -14,7 +14,9 @@ import picocli.CommandLine.Option;
  * contracts of the team space and their traffic, as the Contract vs traffic
  * screen lists them (E2.9, E2.11, E5.4), for every API or the one named by
  * {@code --api "<name>:<version>"}. Exits {@code 2} when a divergence is
- * listed, so that a pipeline stops on it, {@code 0} otherwise.
+ * listed, so that a pipeline stops on it, {@code 1} when none is but a contract
+ * could not be reached (nothing was compared for it), {@code 0} otherwise: an
+ * API that diverges nowhere, or is not observed, has nothing listed.
  */
 @Command(name = "divergences", mixinStandardHelpOptions = true, resourceBundle = "i18n.cli-messages")
 final class DivergencesCommand implements Callable<Integer>, Spoken {
@@ -43,6 +45,10 @@ final class DivergencesCommand implements Callable<Integer>, Spoken {
       int divergences = apis.stream().mapToInt(this::print).sum();
       list.path("unreached")
             .forEach(unreached -> output.println(messages.text("divergences.unreached", unreached.asText())));
+      if (divergences == 0 && !list.path("unreached").isEmpty()) {
+         output.println(messages.text("divergences.unchecked"));
+         return ExitCode.GENERATION_IMPOSSIBLE;
+      }
       if (divergences == 0) {
          output.println(messages.text("divergences.none"));
          return ExitCode.VALID;

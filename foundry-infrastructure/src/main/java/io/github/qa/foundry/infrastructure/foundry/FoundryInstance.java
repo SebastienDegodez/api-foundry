@@ -251,7 +251,7 @@ public final class FoundryInstance {
          StringBuilder head = new StringBuilder("--").append(boundary).append("\r\n")
                .append("Content-Disposition: form-data; name=\"").append(name).append('"');
          if (filename != null) {
-            head.append("; filename=\"").append(filename.replace("\"", "")).append("\"\r\n")
+            head.append("; filename=\"").append(filename.replaceAll("[\"\r\n]", "")).append("\"\r\n")
                   .append("Content-Type: application/octet-stream");
          }
          head.append("\r\n\r\n");

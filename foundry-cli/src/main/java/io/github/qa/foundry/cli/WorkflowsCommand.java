@@ -109,7 +109,11 @@ final class WorkflowsCommand implements Callable<Integer>, Spoken {
    }
 
    private void write(String file, String content) {
-      Path written = (outputDirectory == null ? Path.of("") : outputDirectory).resolve(file);
+      Path directory = (outputDirectory == null ? Path.of("") : outputDirectory).toAbsolutePath().normalize();
+      Path written = directory.resolve(file).normalize();
+      if (!written.startsWith(directory) || written.equals(directory)) {
+         throw new UsageRefused("usage.unsafe-file", file);
+      }
       try {
          Files.createDirectories(written.toAbsolutePath().getParent());
          Files.writeString(written, content, StandardCharsets.UTF_8);
