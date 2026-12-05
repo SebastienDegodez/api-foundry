@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.qa.foundry.domain.design.WrittenAiOutputs;
 import io.github.qa.foundry.domain.shared.AiProvider;
-import io.github.qa.foundry.domain.shared.ApiName;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ class AiCallReasonTest {
       AiOutputs none = AiOutputs.none();
       TeamSpaceId claims = new TeamSpaceId("claims-team");
       AiProvider copilot = new AiProvider("copilot-cli");
-      ApiName api = new ApiName("Claims API");
+      ApiIdentity api = ApiIdentity.of("Claims API", "0.9");
 
       none.update(claims, copilot, api, current -> {
          throw new AssertionError("nothing is kept, nothing is changed");

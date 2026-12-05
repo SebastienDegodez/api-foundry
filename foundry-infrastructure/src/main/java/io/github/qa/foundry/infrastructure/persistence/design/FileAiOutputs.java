@@ -12,7 +12,7 @@ import io.github.qa.foundry.domain.design.ValuePath;
 import io.github.qa.foundry.domain.design.ValueRank;
 import io.github.qa.foundry.domain.design.WrittenAiOutputs;
 import io.github.qa.foundry.domain.shared.AiProvider;
-import io.github.qa.foundry.domain.shared.ApiName;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.io.IOException;
@@ -37,16 +37,16 @@ import java.util.stream.Collectors;
 /**
  * The AI outputs of each team space, kept on disk so that they survive a
  * restart and every replica sharing the directory takes them again (E1.7, PRD
- * §11 Scalability): one JSON document per provider and API in
- * {@code <directory>/<team space>/ai-outputs/<SHA-256 of provider and API>.json}.
+ * §11 Scalability): one JSON document per provider and API version in
+ * {@code <directory>/<team space>/ai-outputs/<SHA-256 of provider, API and version>.json}.
  * A change reads the current document and writes the next one in a temporary
  * file of its own beside it, then moves it in place atomically, all under an
  * exclusive lock of {@code <team space>/ai-outputs.lock}: two replicas never
  * lose each other's outputs, a reader sees the former or the next document
  * whole, and a crash while writing keeps the former. A document it cannot read,
- * or one written for another provider or API, counts as no output, with a
- * warning: the AI is asked again and the next output replaces it. A team space
- * reads only its own documents (§11 Isolation).
+ * or one written for another provider, API or version, counts as no output,
+ * with a warning: the AI is asked again and the next output replaces it. A team
+ * space reads only its own documents (§11 Isolation).
  */
 public final class FileAiOutputs implements AiOutputs {
    private static final System.Logger LOG = System.getLogger(FileAiOutputs.class.getName());
@@ -61,12 +61,12 @@ public final class FileAiOutputs implements AiOutputs {
    }
 
    @Override
-   public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {
+   public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) {
       return read(file(teamSpaceId, provider, api), provider, api);
    }
 
    @Override
-   public synchronized void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+   public synchronized void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api,
          UnaryOperator<WrittenAiOutputs> change) {
       Path file = file(teamSpaceId, provider, api);
       try {
@@ -95,13 +95,13 @@ public final class FileAiOutputs implements AiOutputs {
       }
    }
 
-   private static WrittenAiOutputs read(Path file, AiProvider provider, ApiName api) {
+   private static WrittenAiOutputs read(Path file, AiProvider provider, ApiIdentity api) {
       try {
          Document document = JSON.readValue(new String(Files.readAllBytes(file), StandardCharsets.UTF_8),
                Document.class);
          if (!document.isFor(provider, api)) {
-            LOG.log(System.Logger.Level.WARNING, "Ignored the AI outputs {0}, written for another provider or API",
-                  file);
+            LOG.log(System.Logger.Level.WARNING,
+                  "Ignored the AI outputs {0}, written for another provider, API or version", file);
             return WrittenAiOutputs.none();
          }
          return document.outputs();
@@ -116,9 +116,9 @@ public final class FileAiOutputs implements AiOutputs {
       }
    }
 
-   private Path file(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {
-      return directory.resolve(teamSpaceId.value()).resolve(OUTPUTS)
-            .resolve(sha256(provider.identifier() + '\n' + api.value()) + ".json");
+   private Path file(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) {
+      return directory.resolve(teamSpaceId.value()).resolve(OUTPUTS).resolve(
+            sha256(provider.identifier() + '\n' + api.name().value() + '\n' + api.version().value()) + ".json");
    }
 
    private static String sha256(String text) {
@@ -130,15 +130,19 @@ public final class FileAiOutputs implements AiOutputs {
       }
    }
 
-   /** The AI outputs of one provider for one API, as a file. Additions only. */
-   record Document(String provider, String api, List<Operation> operations) {
-      static Document of(AiProvider provider, ApiName api, WrittenAiOutputs outputs) {
-         return new Document(provider.identifier(), api.value(),
+   /**
+    * The AI outputs of one provider for one API version, as a file. Additions
+    * only.
+    */
+   record Document(String provider, String api, String version, List<Operation> operations) {
+      static Document of(AiProvider provider, ApiIdentity api, WrittenAiOutputs outputs) {
+         return new Document(provider.identifier(), api.name().value(), api.version().value(),
                outputs.operations().stream().map(Operation::of).toList());
       }
 
-      boolean isFor(AiProvider asked, ApiName named) {
-         return asked.identifier().equals(provider) && named.value().equals(api);
+      boolean isFor(AiProvider asked, ApiIdentity named) {
+         return asked.identifier().equals(provider) && named.name().value().equals(api)
+               && named.version().value().equals(version);
       }
 
       WrittenAiOutputs outputs() {

@@ -5,9 +5,11 @@ import java.util.Objects;
 
 /**
  * What the AI is asked with, beside the gaps (E1.7, E4.1): the model of the
- * provider and the skills sent, each {@code <name>@<commit>}. Another model, or
- * a skill changed by a pull request, changes what the AI would answer: the
- * outputs written with the former ones are asked again.
+ * provider and the skills sent, each as the AI reads it (its name, description
+ * and instructions). Another model, or a skill whose text a pull request
+ * changed, changes what the AI would answer: the outputs written with the
+ * former ones are asked again. A commit that left every skill as it was changes
+ * nothing.
  */
 public record AskedWith(String model, List<String> skills) {
    public AskedWith {

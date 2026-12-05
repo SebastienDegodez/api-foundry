@@ -25,7 +25,7 @@ import io.github.qa.foundry.domain.design.ValueGaps;
 import io.github.qa.foundry.domain.design.ValueOrigin;
 import io.github.qa.foundry.domain.design.ValueResolution;
 import io.github.qa.foundry.domain.design.WrittenAiOutputs;
-import io.github.qa.foundry.domain.shared.ApiName;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.TeamSkill;
 import io.github.qa.foundry.domain.teamcontext.TeamSkills;
@@ -108,10 +108,10 @@ final class AiGapFilling {
       if (gaps.fields().isEmpty()) {
          return first;
       }
-      ApiName api = contract.api().name();
+      ApiIdentity api = contract.api();
       TeamSkills skills = skillsOf(asking.teamSpaceId());
       AskedWith askedWith = new AskedWith(asking.enabled().model(),
-            skills.skills().stream().map(TeamSkill::citation).toList());
+            skills.skills().stream().map(AiGapFilling::sent).toList());
       WrittenAiOutputs written = writtenOf(asking, api);
       List<ValueField> asked = asking.regeneration() == AiRegeneration.REQUESTED
             ? gaps.fields()
@@ -153,7 +153,16 @@ final class AiGapFilling {
       return given;
    }
 
-   private WrittenAiOutputs writtenOf(Asking asking, ApiName api) {
+   /**
+    * A skill as the AI reads it: its name, description and instructions, so that
+    * only a change to what it says asks the AI again, never a commit that left it
+    * as it was, and an edit is seen even where the folder has no commit.
+    */
+   static String sent(TeamSkill skill) {
+      return skill.name().value() + '\u0000' + skill.description() + '\u0000' + skill.instructions();
+   }
+
+   private WrittenAiOutputs writtenOf(Asking asking, ApiIdentity api) {
       try {
          return outputs.written(asking.teamSpaceId(), asking.enabled().provider(), api);
       } catch (RuntimeException unreadable) {
@@ -163,7 +172,7 @@ final class AiGapFilling {
       }
    }
 
-   private void write(Asking asking, ApiName api, UnaryOperator<WrittenAiOutputs> change) {
+   private void write(Asking asking, ApiIdentity api, UnaryOperator<WrittenAiOutputs> change) {
       try {
          outputs.update(asking.teamSpaceId(), asking.enabled().provider(), api, change);
       } catch (RuntimeException failed) {

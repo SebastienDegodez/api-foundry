@@ -10,7 +10,7 @@ import io.github.qa.foundry.domain.design.ValueOrigin;
 import io.github.qa.foundry.domain.design.ValuePath;
 import io.github.qa.foundry.domain.design.WrittenAiOutputs;
 import io.github.qa.foundry.domain.shared.AiProvider;
-import io.github.qa.foundry.domain.shared.ApiName;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.io.IOException;
@@ -34,7 +34,7 @@ class FileAiOutputsTest {
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
    private static final AiProvider COPILOT = new AiProvider("copilot-cli");
    private static final AiProvider OPENAI = new AiProvider("openai");
-   private static final ApiName CLAIMS_API = new ApiName("Claims API");
+   private static final ApiIdentity CLAIMS_API = ApiIdentity.of("Claims API", "0.9");
    private static final ValueOrigin ORIGIN = ValueOrigin.suggestedBy(COPILOT, "gpt-4.1", "claims-tone@abc1234");
    private static final OperationPrint DECLARE = new OperationPrint(new OperationKey("POST /claims"), "a".repeat(64));
    private static final WrittenAiOutputs OUTPUTS = new WrittenAiOutputs(List.of(
@@ -69,13 +69,14 @@ class FileAiOutputsTest {
    }
 
    @Test
-   void eachTeamSpaceProviderAndApiKeepsItsOwnOutputs() {
+   void eachTeamSpaceProviderApiAndVersionKeepsItsOwnOutputs() {
       FileAiOutputs outputs = new FileAiOutputs(directory);
       outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
 
       assertEquals(List.of(), outputs.written(PAYMENTS, COPILOT, CLAIMS_API).operations());
       assertEquals(List.of(), outputs.written(CLAIMS, OPENAI, CLAIMS_API).operations());
-      assertEquals(List.of(), outputs.written(CLAIMS, COPILOT, new ApiName("Order API")).operations());
+      assertEquals(List.of(), outputs.written(CLAIMS, COPILOT, ApiIdentity.of("Order API", "0.9")).operations());
+      assertEquals(List.of(), outputs.written(CLAIMS, COPILOT, ApiIdentity.of("Claims API", "1.0")).operations());
    }
 
    @Test
@@ -111,7 +112,7 @@ class FileAiOutputsTest {
    }
 
    @Test
-   void aDocumentWrittenForAnotherProviderOrApiCountsAsNoOutput() throws IOException {
+   void aDocumentWrittenForAnotherApiCountsAsNoOutput() throws IOException {
       FileAiOutputs outputs = new FileAiOutputs(directory);
       outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
       Path written;
@@ -120,6 +121,20 @@ class FileAiOutputsTest {
       }
 
       Files.writeString(written, Files.readString(written).replace("Claims API", "Order API"));
+
+      assertEquals(List.of(), outputs.written(CLAIMS, COPILOT, CLAIMS_API).operations());
+   }
+
+   @Test
+   void aDocumentWrittenForAnotherVersionCountsAsNoOutput() throws IOException {
+      FileAiOutputs outputs = new FileAiOutputs(directory);
+      outputs.update(CLAIMS, COPILOT, CLAIMS_API, current -> OUTPUTS);
+      Path written;
+      try (Stream<Path> files = Files.list(directory.resolve("claims-team").resolve("ai-outputs"))) {
+         written = files.findFirst().orElseThrow();
+      }
+
+      Files.writeString(written, Files.readString(written).replace("\"version\":\"0.9\"", "\"version\":\"1.0\""));
 
       assertEquals(List.of(), outputs.written(CLAIMS, COPILOT, CLAIMS_API).operations());
    }

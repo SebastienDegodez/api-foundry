@@ -36,7 +36,6 @@ import io.github.qa.foundry.domain.proposal.ProposalId;
 import io.github.qa.foundry.domain.proposal.ValueProvenance;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
-import io.github.qa.foundry.domain.shared.ApiName;
 import io.github.qa.foundry.domain.shared.OperationKey;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import io.github.qa.foundry.domain.teamcontext.SkillPlace;
@@ -199,7 +198,7 @@ class AiOutputReuseTest {
       }
 
       @Override
-      public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {
+      public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) {
          reads++;
          if (unreadable) {
             throw new UncheckedIOException(new IOException("ai-outputs cannot be read"));
@@ -208,7 +207,7 @@ class AiOutputReuseTest {
       }
 
       @Override
-      public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+      public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api,
             UnaryOperator<WrittenAiOutputs> change) {
          writes++;
          if (unwritable) {

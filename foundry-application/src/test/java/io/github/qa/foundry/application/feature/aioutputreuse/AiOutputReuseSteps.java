@@ -48,7 +48,7 @@ import java.util.Optional;
  * through the GenerateExamples use case with the AI simulated at its port
  * (SimulatedAiEngine), and reading each example's values and origins in the
  * proposal review (RetrieveProposal). Each generation is a proposal of its own.
- * Scenario names start with their number (S1_…S3_).
+ * Scenario names start with their number (S1_…S5_).
  */
 public class AiOutputReuseSteps {
    private final InMemoryTeamFolder teamFolder = new InMemoryTeamFolder();
@@ -98,13 +98,13 @@ public class AiOutputReuseSteps {
       engine.proposes("motif", motive);
    }
 
-   @Given("^l'équipe de Lina versionne le skill « ([^»]+) » au commit « ([0-9a-f]{40}) »$")
-   public void linasTeamVersionsTheSkill(String name, String commit) {
+   @Given("^l'équipe de Lina versionne le skill « ([^»]+) » au commit « ([0-9a-f]{40}) » avec « ([^»]+) »$")
+   public void linasTeamVersionsTheSkill(String name, String commit, String instructions) {
       skills = List.of(new SkillReading(
             new SkillSource(new SkillPlace(SkillScope.TEAM, ".foundry/skills/" + name + "/SKILL.md"),
                   SkillVersion.atCommit(commit)),
             Optional.of(new SkillContent(new SkillHeading(Optional.of(name), Optional.of("Ton des sinistres")),
-                  "motif : un phénomène météo"))));
+                  instructions))));
    }
 
    @Given("Lina a généré les exemples de la Claims API 0.9")

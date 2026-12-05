@@ -8,7 +8,7 @@ Feature: Une sortie de l'IA déjà écrite n'est régénérée que sur demande
   Background:
     Given l'espace de Lina, claims-team, a la graine 4211 et autorise l'IA « copilot-cli »
     And l'instance de Lina active Copilot CLI avec le modèle « gpt-4.1 »
-    And l'équipe de Lina versionne le skill « claims-tone » au commit « a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4 »
+    And l'équipe de Lina versionne le skill « claims-tone » au commit « a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4 » avec « motif : un phénomène météo »
     And la Claims API 0.9 où « déclarer un sinistre » envoie un « amount » et « estimer un sinistre » un « motif », sans exemple
     And l'IA propose 120.00 pour « amount » et « "Grêle" » pour « motif »
     And Lina a généré les exemples de la Claims API 0.9
@@ -42,8 +42,17 @@ Feature: Une sortie de l'IA déjà écrite n'est régénérée que sur demande
   @AC-01 @edge-case
   Scenario: S4_Lina change un skill de son équipe et l'IA est redemandée avec sa nouvelle version
     Given l'IA proposerait désormais 450.00 pour « amount » et « "Tempête" » pour « motif »
-    And l'équipe de Lina versionne le skill « claims-tone » au commit « 0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c »
+    And l'équipe de Lina versionne le skill « claims-tone » au commit « 0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c » avec « motif : un phénomène naturel »
     When Lina génère à nouveau sans demander l'IA
     Then la valeur « amount » de « déclarer un sinistre » vaut 450.00
     And la valeur « motif » de « estimer un sinistre » vaut "Tempête"
     And l'IA a été appelée deux fois
+
+  @AC-01 @edge-case
+  Scenario: S5_Un commit de l'équipe qui laisse le skill tel quel ne fait pas redemander l'IA
+    Given l'IA proposerait désormais 450.00 pour « amount » et « "Tempête" » pour « motif »
+    And l'équipe de Lina versionne le skill « claims-tone » au commit « 0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c » avec « motif : un phénomène météo »
+    When Lina génère à nouveau sans demander l'IA
+    Then la valeur « amount » de « déclarer un sinistre » vaut 120.00
+    And la valeur « motif » de « estimer un sinistre » vaut "Grêle"
+    And l'IA n'a été appelée qu'une fois

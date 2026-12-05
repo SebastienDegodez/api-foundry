@@ -3,7 +3,7 @@ package io.github.qa.foundry.application.feature.aioutputreuse;
 import io.github.qa.foundry.application.design.port.AiOutputs;
 import io.github.qa.foundry.domain.design.WrittenAiOutputs;
 import io.github.qa.foundry.domain.shared.AiProvider;
-import io.github.qa.foundry.domain.shared.ApiName;
+import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.HashMap;
 import java.util.List;
@@ -19,17 +19,17 @@ final class InMemoryAiOutputs implements AiOutputs {
    private final Map<List<String>, WrittenAiOutputs> outputs = new HashMap<>();
 
    @Override
-   public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {
+   public WrittenAiOutputs written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) {
       return outputs.getOrDefault(key(teamSpaceId, provider, api), WrittenAiOutputs.none());
    }
 
    @Override
-   public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api,
+   public void update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api,
          UnaryOperator<WrittenAiOutputs> change) {
       outputs.put(key(teamSpaceId, provider, api), change.apply(written(teamSpaceId, provider, api)));
    }
 
-   private static List<String> key(TeamSpaceId teamSpaceId, AiProvider provider, ApiName api) {
-      return List.of(teamSpaceId.value(), provider.identifier(), api.value());
+   private static List<String> key(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) {
+      return List.of(teamSpaceId.value(), provider.identifier(), api.name().value(), api.version().value());
    }
 }
