@@ -25,6 +25,6 @@ public sealed partial record PropertyName
     public string Words() =>
         string.Join(' ', WordBoundary().Split(Spelling).Where(word => word.Length > 0).Select(word => word.ToLowerInvariant()));
 
-    [GeneratedRegex("[_\\-\\s.]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")]
+    [GeneratedRegex("[_\\-\x20\t\n\x0B\f\r.]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")]
     private static partial Regex WordBoundary();
 }

@@ -71,7 +71,7 @@ public sealed class AuditContractsUseCase(
     private static string Printable(string key) =>
         string.Concat(key.EnumerateRunes().Select(rune => Rune.IsControl(rune) ? "\\u" + rune.Value.ToString("x4", CultureInfo.InvariantCulture) : rune.ToString()));
 
-    /// <summary>The reason of a refused contract, the failure's type otherwise.</summary>
+    /// <summary>The reason code of a refused contract (<c>DUPLICATE_KEY</c>), the failure's type otherwise.</summary>
     private static string Why(Exception failed) =>
-        failed is ContractNotReadableException refused ? refused.Reason.ToString() : failed.GetType().Name;
+        failed is ContractNotReadableException refused ? refused.Reason.Code() : failed.GetType().Name;
 }

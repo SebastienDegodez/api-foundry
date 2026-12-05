@@ -27,7 +27,7 @@ internal sealed class YamlSequence(int line) : YamlNode(line)
 }
 
 /// <summary>
-/// Composes the first YAML document of a text into a <see cref="YamlNode"/> tree, as SnakeYAML's <c>compose</c> does: an
+/// Composes the single YAML document of a text into a <see cref="YamlNode"/> tree, as SnakeYAML's <c>compose</c> does (a stream of several documents is refused, as it refuses it: "expected a single document in the stream"): an
 /// alias is the very node its anchor named (so a recursive anchor makes a loop), and the number of aliases of collections
 /// and the depth of the nesting are bounded before anything walks the tree.
 /// </summary>
@@ -43,12 +43,18 @@ internal sealed class YamlTree
     {
     }
 
-    /// <summary>The root of the first document; none when the text holds no document. YAML errors surface as <see cref="YamlException"/>.</summary>
+    /// <summary>The root of the document; none when the text holds no document; refused when it holds several. YAML errors surface as <see cref="YamlException"/>.</summary>
     public static YamlNode? Compose(string content)
     {
         var parser = new Parser(new StringReader(content));
         parser.Consume<StreamStart>();
-        return parser.TryConsume<DocumentStart>(out _) ? new YamlTree().Read(parser, 0) : null;
+        if (!parser.TryConsume<DocumentStart>(out _))
+        {
+            return null;
+        }
+        var root = new YamlTree().Read(parser, 0);
+        parser.Consume<DocumentEnd>();
+        return parser.TryConsume<StreamEnd>(out _) ? root : throw new ContractNotReadableException();
     }
 
     private YamlNode Read(IParser parser, int depth)

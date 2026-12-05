@@ -40,7 +40,7 @@ public sealed class LeftOutContractsTests
         Assert.Equal(["microcks:Twice\nAPI-1.0.yaml", "microcks:Broken API-1.0.yaml", "microcks: "], overview.Unreadable);
         Assert.Equal(
             [
-                "microcks:Twice\\u000aAPI-1.0.yaml: DuplicateKey",
+                "microcks:Twice\\u000aAPI-1.0.yaml: DUPLICATE_KEY",
                 "microcks:Broken API-1.0.yaml: InvalidOperationException",
                 "microcks: : ArgumentException",
             ],

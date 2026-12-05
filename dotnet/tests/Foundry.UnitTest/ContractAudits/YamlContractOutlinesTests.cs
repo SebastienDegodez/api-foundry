@@ -195,6 +195,14 @@ public sealed class YamlContractOutlinesTests
             [Reason(Bomb(25, "{x: 1}")), Reason(Recursive), Reason(Twice), Reason(Head + "x: '" + new string('a', 8 * 1024 * 1024) + "'\n")]);
     }
 
+    [Fact]
+    public void RefusesAStreamOfSeveralDocumentsAsSnakeYamlDoes()
+    {
+        Assert.Equal(
+            ContractNotReadableReason.NotOpenApi,
+            Reason(Head + "paths: {}\n---\n" + Head + "paths: {}\n"));
+    }
+
     private const string Recursive = Head + "components:\n  schemas:\n    A: &a\n      properties:\n        b: *a\n";
 
     /// <summary><c>levels</c> mappings, each holding the previous one twice: 2^levels copies of the leaf for 2 x levels aliases.</summary>

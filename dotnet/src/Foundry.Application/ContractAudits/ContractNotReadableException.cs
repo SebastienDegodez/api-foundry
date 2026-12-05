@@ -9,6 +9,19 @@ public enum ContractNotReadableReason
     DuplicateKey,
 }
 
+/// <summary>The reason codes as the log and the entry points spell them (<c>NOT_OPENAPI</c>).</summary>
+public static class ContractNotReadableReasons
+{
+    public static string Code(this ContractNotReadableReason reason) => reason switch
+    {
+        ContractNotReadableReason.NotOpenApi => "NOT_OPENAPI",
+        ContractNotReadableReason.TooLarge => "TOO_LARGE",
+        ContractNotReadableReason.Aliases => "ALIASES",
+        ContractNotReadableReason.DuplicateKey => "DUPLICATE_KEY",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason)),
+    };
+}
+
 /// <summary>Refusal: the contract is not an OpenAPI 3 document the audit can walk; the reason says why (E1.9).</summary>
 public sealed class ContractNotReadableException : Exception
 {
