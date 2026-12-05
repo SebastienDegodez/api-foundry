@@ -99,6 +99,32 @@ flowchart LR
   I --> D[Développeurs<br/>et agents IA]
 ```
 
+### Un seul jeu de données pour toute l'entreprise
+
+Les contrats, exemples et workflows relus dans API Foundry vivent dans le dépôt de chaque API. Ce sont les mêmes
+fichiers partout : sur le poste du développeur, dans la pipeline, dans les tests de contrat de la QA. Le jeu de
+données devient unique pour l'entreprise.
+
+```mermaid
+flowchart LR
+  F[API Foundry<br/>propose, l'équipe relit] -->|pull request| D[(Dépôt de l'API<br/>contrats, exemples,<br/>workflows Arazzo)]
+  D --> L[Poste du développeur<br/>Microcks en local,<br/>Testcontainers]
+  D --> CI[Pipeline CI<br/>mocks et tests<br/>avec Microcks]
+  D --> Q[QA<br/>tests de contrat<br/>Microcks]
+  D --> A[Agents de code<br/>codent contre<br/>de vrais exemples]
+  D --> R[Architectes<br/>voient les parcours Arazzo,<br/>accompagnent devs et QA]
+  classDef foundry fill:#FF5722,stroke:#0A192F,color:#0A192F
+  classDef repo fill:#0A192F,stroke:#0A192F,color:#FFFFFF
+  class F foundry
+  class D repo
+```
+
+- **Le développeur** lance ses tests contre un Microcks local qui sert les mêmes exemples que ceux de la pipeline.
+- **La CI et la QA** testent l'implémentation contre le même contrat : un écart se voit une fois, au même endroit.
+- **Les agents de code** devinent moins : ils lisent des exemples réels, valeurs limites et erreurs comprises.
+- **Les architectes** lisent les parcours métier en Arazzo et accompagnent les développeurs et la QA sur des fichiers
+  communs, pas sur des captures d'écran.
+
 ## Principes
 
 - **Vous décidez.** API Foundry propose ; chaque décision est tracée avec son auteur, et chaque livraison montre son
