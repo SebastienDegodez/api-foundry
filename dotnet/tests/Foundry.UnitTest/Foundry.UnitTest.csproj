@@ -38,8 +38,6 @@
           Link="TeamSpace/team-space.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
-                          Link="Languages/languages.feature" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
