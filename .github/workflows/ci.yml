@@ -47,6 +47,35 @@ jobs:
       - name: Publish with Native AOT, no trimming or AOT warning
         run: bash scripts/migration/aot-check.sh
 
+  webui:
+    name: React web UI and migration scripts
+    # Story #227 (EP-009-S04): the React web component and its standalone shell,
+    # beside the Svelte one until the migration ends.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webui
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Type-check, unit tests and build
+        run: npm run typecheck && npm test && npm run build
+      - name: Test the migration scripts
+        working-directory: .
+        run: node --test "scripts/migration/*.test.mjs"
+      - name: Install the browser of the end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests on a Microcks-mocked API
+        run: npm run e2e
+
   kind:
     name: Install on kind
     # Story #8 (NFR-005, NFR-003): the JVM image and the Helm chart, installed on an
