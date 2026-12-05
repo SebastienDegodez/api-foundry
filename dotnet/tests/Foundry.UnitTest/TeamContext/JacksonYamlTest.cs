@@ -161,6 +161,35 @@ public sealed class JacksonYamlTest
         Assert.Equal(JacksonNodeKind.Object, JacksonYaml.ReadTree(content).Kind);
     }
 
+    /// <summary>
+    /// Java reads a stream by chunks and stops after the first document; past the code point limit, only blanks and
+    /// comments can be read up to the next token, which a further token refuses. The rows were printed by Java (13 MiB of
+    /// filler, past the prefix <see cref="JacksonYaml.PrefixBytes"/> read before parsing).
+    /// </summary>
+    [Theory]
+    [InlineData("traffic:\n", "#", "\n  enabled: false\n", "refused")]
+    [InlineData("traffic:\n  enabled: false\n", "#", "\n", "false")]
+    [InlineData("traffic:\n  enabled: false\n# ", "\u00e9", "\n", "false")]
+    [InlineData("traffic:\n  enabled: false\n", "#", "\n---\nx: 1\n", "false")]
+    [InlineData("traffic:\n  enabled: false\n", "#", "\n\u0001", "refused")]
+    [InlineData("", "#", "\ntraffic:\n  enabled: false\n", "refused")]
+    [InlineData("", "#", "\n", "missing")]
+    public void A_stream_is_read_past_its_bounded_prefix_only_through_blanks_and_comments(string head, string filler, string tail, string read)
+    {
+        var bytes = Encoding.UTF8.GetBytes(head + string.Concat(Enumerable.Repeat(filler, (13 * 1024 * 1024) / Encoding.UTF8.GetByteCount(filler))) + tail);
+        using var stream = new MemoryStream(bytes);
+
+        if (read == "refused")
+        {
+            Assert.Throws<IOException>(() => JacksonYaml.ReadTree(stream));
+        }
+        else
+        {
+            var root = JacksonYaml.ReadTree(stream);
+            Assert.Equal(read, root.Kind == JacksonNodeKind.Missing ? "missing" : root.Path("traffic").Path("enabled").BooleanValue.ToString().ToLowerInvariant());
+        }
+    }
+
     private static JacksonNode Read(string text) => JacksonYaml.ReadTree(Encoding.UTF8.GetBytes(text));
 
     private static JacksonNode Traffic(string text) => Read(text).Path("traffic");

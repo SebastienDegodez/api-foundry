@@ -133,6 +133,43 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Assert.Throws<IOException>(() => Folder().SettingsOf(Payments));
     }
 
+    [Fact]
+    [Trait("Category", "Timing")]
+    public void A_small_first_document_followed_by_megabytes_of_garbage_reads_quickly()
+    {
+        var file = Path.Combine(directory, "payments-team", ".foundry", "config.yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        using (var garbage = File.Create(file))
+        {
+            garbage.Write("traffic:\n  enabled: false\n---\n"u8);
+            var line = "]: [ {\n"u8.ToArray();
+            for (var written = 0; written < 64 * 1024 * 1024; written += line.Length)
+            {
+                garbage.Write(line);
+            }
+        }
+
+        Assert.Equal(ReceptionSwitch.Off, Folder().ReceptionOf(Payments));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(ReceptionSwitch.Off, Folder().ReceptionOf(Payments));
+        Assert.InRange(watch.ElapsedMilliseconds, 0, 1000);
+    }
+
+    [Fact]
+    public void A_configuration_of_more_than_two_gibibytes_is_read_as_java_reads_it()
+    {
+        var file = Path.Combine(directory, "payments-team", ".foundry", "config.yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        using (var sparse = File.Create(file))
+        {
+            sparse.Write("traffic:\n  enabled: false\n---\n"u8);
+            sparse.Write(Enumerable.Repeat((byte)']', 2048).ToArray());
+            sparse.SetLength(3L * 1024 * 1024 * 1024);
+        }
+
+        Assert.Equal(ReceptionSwitch.Off, Folder().ReceptionOf(Payments));
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private static int Mkfifo(string path)

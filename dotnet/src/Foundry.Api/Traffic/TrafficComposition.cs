@@ -26,8 +26,7 @@ internal static class TrafficComposition
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokens>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
-        services.TryAddSingleton<ITeamTrafficSettings>(_ => new FileSystemTeamFolder(
-            FoundrySettings.Text(configuration, TeamSpacesDirectory) ?? "team-spaces"));
+        services.TryAddSingleton<ITeamTrafficSettings>(_ => new FileSystemTeamFolder(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(
             FoundrySettings.Int(configuration, "foundry.traffic.receptions-per-team-space", 1000),
             FoundrySettings.Long(configuration, "foundry.traffic.characters-per-team-space", 8_388_608),
@@ -52,6 +51,13 @@ internal static class TrafficComposition
         services.AddHostedService(provider => provider.GetRequiredService<OtlpReceiver>());
         return services;
     }
+
+    /// <summary>
+    /// The directory of the team spaces: <c>foundry.team-spaces.directory</c>, else <c>team-spaces</c>; an empty value is
+    /// a missing one, as SmallRye Config reads it.
+    /// </summary>
+    internal static string TeamSpacesDirectoryOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, TeamSpacesDirectory) is { Length: > 0 } directory ? directory : "team-spaces";
 
     /// <summary>
     /// The queue between reception and keeping, of <c>foundry.traffic.queue-spans</c> spans: built when the receiver

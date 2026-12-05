@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
-using Foundry.Infrastructure.Traffic;
+using Foundry.Infrastructure.Shared;
 using YamlDotNet.Core.Events;
 
 namespace Foundry.Infrastructure.Shared.Yaml;

@@ -80,12 +80,16 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettings
 
     private string FoundryFolder(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FoundryFolderName);
 
-    /// <summary>The tree of a YAML file, as Jackson's <c>readTree</c> reads it; refused with <see cref="IOException"/>.</summary>
+    /// <summary>
+    /// The tree of a YAML file, as Jackson's <c>readTree</c> reads it, streamed: a bounded prefix, whatever the file's
+    /// size; refused with <see cref="IOException"/>.
+    /// </summary>
     private static JacksonNode Read(string file)
     {
         try
         {
-            return JacksonYaml.ReadTree(File.ReadAllBytes(file));
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 0);
+            return JacksonYaml.ReadTree(stream);
         }
         catch (UnauthorizedAccessException denied)
         {
