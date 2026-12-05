@@ -2,4 +2,14 @@
   <ItemGroup>
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
   </ItemGroup>
+  <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../../foundry-app/src/main/resources/i18n/messages.properties"
+                      LogicalName="i18n/messages.properties" />
+    <EmbeddedResource Include="../../../foundry-app/src/main/resources/i18n/messages_fr.properties"
+                      LogicalName="i18n/messages_fr.properties" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Foundry.UnitTest" />
+  </ItemGroup>
 </Project>

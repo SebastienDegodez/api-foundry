@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
     <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
     <ProjectReference Include="../../src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
   </ItemGroup>
@@ -35,6 +36,8 @@
          generates a second test class from the copy. -->
     <None Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
           Link="TeamSpace/team-space.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -1,0 +1,77 @@
+namespace Foundry.Domain.SharedKernel;
+
+/// <summary>
+/// Reads the tokens of a glob without braces, left to right: <c>**</c>, <c>*</c>, <c>?</c>, a character class
+/// <c>[...]</c>, a character escaped by a backslash, any other character as itself. A class or an escape left open
+/// is refused.
+/// </summary>
+internal sealed class GlobReader
+{
+    private readonly string text;
+    private int position;
+
+    internal GlobReader(string text)
+    {
+        this.text = text;
+    }
+
+    internal IReadOnlyList<GlobToken> Tokens()
+    {
+        List<GlobToken> tokens = [];
+        while (position < text.Length)
+        {
+            tokens.Add(Next());
+        }
+        return tokens;
+    }
+
+    private GlobToken Next()
+    {
+        char character = text[position++];
+        if (character == '*')
+        {
+            return Star();
+        }
+        if (character == '?')
+        {
+            return GlobWildcard.OneCharacter;
+        }
+        if (character == '[')
+        {
+            return CharacterClass();
+        }
+        if (character == '\\')
+        {
+            return Escaped();
+        }
+        return new GlobLiteral(character);
+    }
+
+    private GlobToken Star()
+    {
+        bool across = position < text.Length && text[position] == '*';
+        position += across ? 1 : 0;
+        return across ? GlobWildcard.AcrossFolders : GlobWildcard.InFolder;
+    }
+
+    private GlobToken CharacterClass()
+    {
+        int close = text.IndexOf(']', position);
+        if (close == -1)
+        {
+            throw new ArgumentException("a character class is closed by ]");
+        }
+        string body = text.Substring(position, close);
+        position = close + 1;
+        return GlobCharacterClass.Of(body);
+    }
+
+    private GlobToken Escaped()
+    {
+        if (position >= text.Length)
+        {
+            throw new ArgumentException("a backslash escapes a character");
+        }
+        return new GlobLiteral(text[position++]);
+    }
+}

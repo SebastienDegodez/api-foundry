@@ -1,0 +1,104 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import java2cs  # noqa: E402
+
+DATA = Path(__file__).parent / "testdata" / "java2cs"
+KNOWN = {"value", "name", "version", "tokens"}  # record components declared in the files the real run converts together
+
+
+def snippet(body: str, accessors: set[str] | None = None) -> str:
+    source = "package io.github.qa.foundry.domain.shared;\n\nfinal class X {\n   " + body + "\n}\n"
+    return java2cs.convert(source, accessors or set())
+
+
+class RealClasses(unittest.TestCase):
+    """Three shared-kernel classes of the Java domain: a record with a factory, a class with streams, a hand-written reader."""
+
+    def check(self, name: str) -> None:
+        source = (DATA / f"{name}.java").read_text(encoding="utf-8")
+        expected = (DATA / f"{name}.cs.expected").read_text(encoding="utf-8")
+        self.assertEqual(expected, java2cs.convert(source, KNOWN))
+
+    def test_record_with_static_factory(self):
+        self.check("ApiIdentity")
+
+    def test_class_with_streams_and_list_of(self):
+        self.check("DisabledAlgorithms")
+
+    def test_class_with_fields_and_private_methods(self):
+        self.check("GlobReader")
+
+    def test_the_conversion_is_deterministic(self):
+        source = (DATA / "DisabledAlgorithms.java").read_text(encoding="utf-8")
+        self.assertEqual(java2cs.convert(source, KNOWN), java2cs.convert(source, KNOWN))
+
+
+class Patterns(unittest.TestCase):
+    def test_package_becomes_a_file_scoped_namespace(self):
+        self.assertIn("namespace Foundry.Domain.SharedKernel;", snippet(""))
+
+    def test_imports_map_to_usings(self):
+        out = java2cs.convert("package io.github.qa.foundry.application.proposal.port;\n"
+                              "import io.github.qa.foundry.domain.shared.Language;\nimport java.util.regex.Pattern;\n"
+                              "import java.util.List;\ninterface P {}\n")
+        self.assertIn("using System.Text.RegularExpressions;\nusing Foundry.Domain.SharedKernel;", out)
+        self.assertNotIn("java.util.List", out)
+        self.assertIn("namespace Foundry.Application.Proposal.Port;", out)
+
+    def test_record_becomes_a_sealed_record_and_an_empty_body_a_semicolon(self):
+        out = java2cs.convert("package a.b;\npublic record ApiName(String value) {\n}\n")
+        self.assertIn("public sealed record ApiName(string Value);", out)
+
+    def test_final_class_becomes_sealed(self):
+        self.assertIn("public sealed class Seed", java2cs.convert("package a;\npublic final class Seed {\n}\n"))
+
+    def test_optional_and_boolean_and_string(self):
+        out = snippet("Optional<String> find(boolean flag) {\n return Optional.empty();\n }")
+        self.assertIn("internal string? Find(bool flag)", out)
+        self.assertIn("return null;", out)
+
+    def test_list_of_becomes_a_collection_expression(self):
+        self.assertIn("return [a, b];", snippet("List<String> all() {\n return List.of(a, b);\n }"))
+
+    def test_stream_map_to_list_becomes_linq(self):
+        out = snippet("List<String> names() {\n return items.stream().map(i -> i.name()).toList();\n }", {"name"})
+        self.assertIn("items.Select(i => i.Name).ToList()", out)
+
+    def test_override_is_dropped(self):
+        self.assertNotIn("Override", snippet("@Override\n   public String toString() {\n return a;\n }"))
+
+    def test_record_equals_and_hash_code_are_dropped(self):
+        out = java2cs.convert("package a;\nrecord R(int x) {\n   @Override\n   public boolean equals(Object o) {\n      return true;\n   }\n}\n")
+        self.assertNotIn("Equals", out)
+
+    def test_illegal_argument_becomes_argument_exception(self):
+        self.assertIn('throw new ArgumentException("no");', snippet('void f() {\n throw new IllegalArgumentException("no");\n }'))
+
+    def test_getter_becomes_a_property(self):
+        out = snippet("public String value() {\n return value;\n }")
+        self.assertIn("public string Value => value;", out)
+
+    def test_string_literals_are_left_alone(self):
+        self.assertIn('"List.of(String boolean)"', snippet('String f() { return "List.of(String boolean)"; }'))
+
+    def test_what_it_cannot_do_stays_visible(self):
+        out = snippet("int f() { return switch (x) { default -> 1; }; }")
+        self.assertIn("TODO(java2cs)", out)
+        out = java2cs.convert("package a;\nrecord R(int x) {\n   R {\n      check(x);\n   }\n}\n")
+        self.assertIn("TODO(java2cs): compact constructor", out)
+
+    def test_javadoc_becomes_xml_documentation(self):
+        out = java2cs.convert("package a;\n/** The {@code x} of {@link Y}. */\nrecord R(int x) {\n}\n")
+        self.assertIn('/// <summary>The <c>x</c> of <see cref="Y"/>.</summary>', out)
+
+    def test_enum_constants_with_arguments_keep_a_todo(self):
+        out = java2cs.convert('package a;\npublic enum L {\n   FRENCH("fr"), ENGLISH("en");\n   private final String tag;\n}\n')
+        self.assertIn("French, English", out)
+        self.assertIn("TODO(java2cs): constant arguments", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
