@@ -349,7 +349,7 @@
       {/if}
       {#if chosenOwnership?.kind === 'common'}
         <p id="api-ownership" class="ownership common" role="note">{chosenOwnership.title}</p>
-      {:else if chosenOwnership?.kind === 'other'}
+      {:else if chosenOwnership?.kind === 'other' || chosenOwnership?.kind === 'unknown'}
         <p id="api-ownership" class="ownership other" role="note">{chosenOwnership.title}</p>
       {/if}
       <p id="microcks-status" class="status" role="status">{microcksStatus}</p>

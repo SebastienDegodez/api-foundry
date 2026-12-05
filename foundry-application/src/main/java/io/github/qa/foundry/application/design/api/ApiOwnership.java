@@ -18,8 +18,11 @@ import java.util.Optional;
  * Microcks importer to (Team context's {@code IdentifyRepositoryOwner}), to
  * each such team when several active importers name it; a contract read in a
  * repository, to the team that repository is bound to. An API imported without
- * a repository, or from repositories bound to no team, is common. Reads only;
- * {@code MicrocksUnavailable} when Microcks does not answer.
+ * a repository, or from repositories bound to no team, is common, unless an
+ * importer of a bound repository that lost its link to its APIs (its last
+ * import failed) may import it: its owner is then unknown, never common (fail
+ * closed). Reads only; {@code MicrocksUnavailable} when Microcks does not
+ * answer.
  */
 public final class ApiOwnership {
    private final MicrocksContracts microcks;
@@ -51,11 +54,18 @@ public final class ApiOwnership {
 
    /**
     * Several importers naming the API: every team that owns one of their
-    * repositories owns it; common only when none of them is bound.
+    * repositories owns it; otherwise unknown when an unlinked importer of a bound
+    * repository may import it; common only when none of them is bound.
     */
    private OwnedApi owned(ImportedApi imported) {
-      List<TeamSpaceId> teams = imported.repositories().stream()
-            .flatMap(repository -> ofRepository(repository).teams().stream()).toList();
+      List<TeamSpaceId> teams = teamsOf(imported.repositories());
+      if (teams.isEmpty() && !teamsOf(imported.unlinkedRepositories()).isEmpty()) {
+         return new OwnedApi(imported.api(), ApiOwner.unknown(), imported.labels());
+      }
       return new OwnedApi(imported.api(), ApiOwner.of(teams), imported.labels());
+   }
+
+   private List<TeamSpaceId> teamsOf(List<RepositoryName> repositories) {
+      return repositories.stream().flatMap(repository -> ofRepository(repository).teams().stream()).toList();
    }
 }

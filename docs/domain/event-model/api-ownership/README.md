@@ -16,7 +16,7 @@ timeline
     AuditContracts : audits only the team's own and the common APIs
     CorrectContract : refused once the API is another team's
   section Read Model
-    OwnedApi : API, owner (teams or common), labels
+    OwnedApi : API, owner (teams, common or unknown), labels
     AuditOverview : each row marked common or not
 ```
 
@@ -28,7 +28,7 @@ Context: Team context. Trigger: Test design, through the open host service `appl
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyRepositoryOwner` | `Repository: RepositoryName?` |
 | Reads | Gateway | `InstanceBindings` | every binding of the instance: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
-| Outcome | Read Model | `ApiOwner` (shared kernel) | `Teams: list of TeamSpaceId` — empty: common |
+| Outcome | Read Model | `ApiOwner` (shared kernel) | `Teams: list of TeamSpaceId` — empty: common; `Knowledge: known/unknown` (see « Tell the owner of each API ») |
 
 Rules:
 
@@ -44,7 +44,7 @@ Context: Test design (`ApiOwnership`, `application.design.api`). Trigger: any li
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListImportedApis` | — |
-| Reads | Gateway | `MicrocksContracts.importedApis` | `ImportedApi`: `Api: ApiIdentity`, `Repository: RepositoryName?` (the repository of its main artifact's importer), `Labels: list of text` (`key=value`) |
+| Reads | Gateway | `MicrocksContracts.importedApis` | `ImportedApi`: `Api: ApiIdentity`, `Repository: RepositoryName?` (the repository of its main artifact's importer), `Labels: list of text` (`key=value`), `Unlinked repositories: list of RepositoryName` (importers that lost their link and may import it) |
 | Reads | Query | `IdentifyRepositoryOwner` | as above |
 | Outcome | Read Model | `ImportedApis` | `Apis: list of OwnedApi` (`Api: ApiIdentity`, `Owner: ApiOwner`, `Labels: list of text`) |
 
@@ -52,10 +52,13 @@ Rules:
 
 - Every REST API Microcks imported is listed, whatever its owner: every team reads every API.
 - The repository is read from Microcks' importer jobs (`GET /api/jobs`: `repositoryUrl`, `serviceRefs`, `active`), only a job of a main artifact: a job of a secondary artifact (an APIExamples or APIMetadata file another team adds) never decides the owner. The active main-artifact jobs decide; when none of them names a repository, the switched-off ones do, so switching off an importer to stop its refresh never makes the API common. When several of them name the API, every team that owns one of their repositories owns it (as for two equally narrow bindings); it is common only when no main-artifact importer names a bound repository. The URL names a GitHub repository in the forms GitHub gives a file (`www.github.com` read as `github.com`, the scheme's default port written or not) (`raw.githubusercontent.com/owner/name/…`, `github.com/owner/name/raw|blob/…`, the REST API `…/repos/owner/name/contents/…` of `foundry.github.url`, a GitHub Enterprise Server's web host). It names an Azure DevOps repository in the forms Azure DevOps gives a file: `dev.azure.com/organization/project/_apis/git/repositories/name/items?path=…` (with `versionDescriptor…`, `api-version`), `dev.azure.com/organization/project/_git/name?path=…`, the legacy `organization.visualstudio.com/project/_git/name` (an optional `DefaultCollection` segment) and its `_apis` form, and the same forms under the Azure DevOps Server of `foundry.azure-devops.url` (same host and port, under its path: `https://server/tfs/collection/project/_git/name`). Hosts are read in lower case, `www.` dropped, the scheme's default port written or not. The path is normalized first, as the forge resolves it when Microcks fetches the file, on both forges: a `.` or `..` segment left over (written or percent-encoded) names none, so a team cannot name its own repository in a URL that fetches another team's file; each segment is then percent-decoded apart, so an encoded `/` stays inside one segment and is no git name. A name that is not a git name (a project with a space, not supported yet), a repository given by its id (a UUID says nothing of the organization or project holding it), or the short form `organization/_git/name`, names none. Any other URL (GitLab, a plain HTTP server) names none: the API is common. An importer that names no repository is logged once as a warning (its name and why, never its URL, which may carry a token).
+- An importer that lost its link never makes an API common nor another importer's (fail closed). Before each import, Microcks forgets the services a job imported and names them again only once the import succeeds: a failed import (repository or token unreachable, on its scheduled refresh every even hour or when started by hand) leaves the job with its `repositoryUrl`, a `lastImportError` and no `serviceRefs`, while the services stay. Only a main-artifact job with a `lastImportError` and no `serviceRefs` is unlinked, whether still active or switched off since: an importer created and never run has no error and changes nothing, so creating an importer never takes an API from anyone. It may import the services whose `sourceArtifact` is the artifact name Microcks gives its URL (what follows its last `/`); when no service has that name, it changes nothing and is logged. An API that no linked importer gives to a team, and that such a job of a bound repository may import, has an **unknown owner**: no team changes it (refused with `ApiOwnerUnknown`, 403) until the importer imports again. When the failed importer is active, a switched-off importer of the API never decides its owner in its place: its repository counts as unlinked too, so the API is of unknown owner when any of these repositories is bound, and common only when none is (a failed importer of an unbound repository never makes common an API a stopped importer gives to a team). An API that a linked active importer gives to a team keeps that team; an unlinked importer of an unbound repository changes nothing; an API no failed importer of a bound repository may import stays common. The job is logged once as a warning, by its name only.
+- What an unknown owner admits: no team. The API stays in the list of the APIs of Microcks (`GET /api/microcks/apis`) and its contract is read there (`GET /api/microcks/apis/{name}/{version}`), but every listing and audit that keeps only the APIs a team's owner admits hides it from every team: the audit (`AuditContracts`, `OwnedAudits`), the contract sources (`ListContractSources`), the flows bound to contracts (`TrafficFlows`), the contract coverage (`MeasureContractCoverage`) and the field divergences (`ListFieldDivergences`).
+- Accepted trade-offs. (a) The link is the file name: Microcks 1.16 names a service's `sourceArtifact` `url.substring(url.lastIndexOf('/') + 1)` of its importer's URL, query string included, and Foundry compares it the same way (checked in Microcks 1.16's code); GitLab's naming from a response header is not covered (a GitLab importer names no repository anyway). (b) A failed importer of a bound repository freezes every API whose `sourceArtifact` has its file name (`openapi.yaml` shared by several repositories): fail closed, a loss of availability only, until the importer imports again.
 - A contract read in the team's bound repository belongs to the team that repository is bound to (the same rule): `TeamContract.Owner`.
 - Labels are the service's Microcks `metadata.labels`; they never decide an owner. The label `foundry-service-name` binds a flow to its API ([Flow binding](../flow-binding/README.md), E2.4), within the APIs the team owns or shares.
 
-Observed: per API, its owner teams, `common`, `mine`, `changeable` for the caller's team, its labels (`GET /api/microcks/apis`).
+Observed: per API, its owner teams, `common`, `mine`, `changeable` for the caller's team, its labels (`GET /api/microcks/apis`); an API of unknown owner has no owner team and is not common.
 
 ## Propose the examples of an API
 
@@ -118,7 +121,7 @@ Trigger: the Generate screen's list of the APIs of Microcks, the Sources screen'
 Rules (the page applies them to what Foundry answers; it never decides an owner):
 
 - « My APIs » (default): the APIs the team may change, its own and the common ones, so a common API is never hidden. « Common APIs »: those no team owns. « All APIs ». « Label `key=value` »: one per Microcks label the listed APIs carry.
-- Another team's API shows « belongs to shop-team » and its actions disabled; a common API shows « common API » and its warning.
+- Another team's API shows « belongs to shop-team » and its actions disabled; a common API shows « common API » and its warning; an API of unknown owner shows « owner unknown », why, and its actions disabled.
 
 ## Traceability
 
@@ -130,3 +133,4 @@ Rules (the page applies them to what Foundry answers; it never decides an owner)
 | Open a pull request only onto one's own or an unbound repository | github-repositories.feature S7 |
 | Audit and correct only one's own and the common APIs | the audit visible to its owner only (S4, S5) |
 | Filter the lists | the label only filters: « My APIs », by label, « All » |
+| Tell the owner of each API (an importer that lost its link) | review finding, fail closed on team isolation: a failed re-import never makes an API common (api-owner-unknown.feature S1 to S5) |

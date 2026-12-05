@@ -58,7 +58,9 @@ public class MicrocksContractResource {
    /**
     * An API imported in Microcks as JSON: its name and version, the team spaces it
     * belongs to (none: common), whether it is the caller's team's own, whether the
-    * caller's team may change it, and its Microcks labels.
+    * caller's team may change it, and its Microcks labels. An API of no owner team
+    * that is not common has an unknown owner (an importer lost its link to it): no
+    * team changes it.
     */
    public record ImportedApiView(String name, String version, List<String> owners, boolean common, boolean mine,
          boolean changeable, List<String> labels) {
