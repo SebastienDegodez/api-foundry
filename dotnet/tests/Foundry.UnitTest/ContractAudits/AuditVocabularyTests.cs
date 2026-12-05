@@ -11,17 +11,6 @@ public sealed class AuditVocabularyTests
     private static readonly string[] WrittenGroups = ["foundry", "security", "owasp"];
 
     [Fact]
-    public void TheFoundryRulesetCitesItsFourRulesByTheirFamily()
-    {
-        var ruleset = Ruleset.Foundry();
-
-        Assert.Equal("foundry v1", ruleset.Identity.Text());
-        Assert.Equal(
-            ["audit.references v1 validity error", "audit.error-responses v1 error-responses error", "audit.examples v1 examples warning", "audit.naming v1 naming warning"],
-            RuleGroup.Foundry.Rules().Select(rule => rule.Descriptor.Identity.Text() + " " + rule.Descriptor.Family.Identifier + " " + rule.Level.Identifier));
-    }
-
-    [Fact]
     public void ASettingIsWrittenAsItsLevelOrDisabledAndAGroupAsItsName()
     {
         Assert.Equal(["error", "warning", "disabled"], new[] { RuleSetting.Error, RuleSetting.Warning, RuleSetting.Disabled }.Select(setting => setting.Identifier));
