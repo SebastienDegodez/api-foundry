@@ -29,7 +29,8 @@ import java.util.Map;
  * by Team context ({@code autoMerge: true} beside its rule of automatic
  * acceptance), its own repository by its settings and the administrator's
  * bindings, the checks of E1.10, each pull request read and merged by the
- * gateway of its forge, the merges kept in memory as the proposals are.
+ * gateway of its forge, the merges kept in the replica's memory, whose retries
+ * follow them.
  */
 @Singleton
 public class AutomaticMergeWiring {

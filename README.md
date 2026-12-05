@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/ci.yml"><img src="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/codeql.yml"><img src="https://github.com/SebastienDegodez/microcks-foundry/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+  <a href="https://github.com/SebastienDegodez/api-foundry/actions/workflows/ci.yml"><img src="https://github.com/SebastienDegodez/api-foundry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/SebastienDegodez/api-foundry/actions/workflows/codeql.yml"><img src="https://github.com/SebastienDegodez/api-foundry/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-blue.svg" alt="Licence Apache 2.0"></a>
 </p>
 
@@ -58,7 +58,7 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
 - **Une CLI** pour les actions principales (`foundry generate`, `audit`, `divergences`, `workflows`, `review`, `pr`…),
   avec des codes de retour faits pour les pipelines et les agents.
 
-Prochaine étape : un portail de vos API, sous la même marque.
+Prochaine étape : [le portail de vos API](#ce-qui-arrive--le-portail-de-vos-api), sous la même marque.
 
 <table>
   <tr>
@@ -110,6 +110,42 @@ flowchart LR
 - **À côté de Microcks, jamais à sa place.** API Foundry ne sert aucun mock et ne teste aucune implémentation.
 - **Hors production.** API Foundry est conçu pour les environnements de recette et de pré-production.
 
+## Ce qui arrive : le portail de vos API
+
+> Les images de cette section sont des maquettes : le portail n'existe pas encore.
+
+Tout ce qu'API Foundry sait de vos API (contrats audités, écarts avec le trafic, exemples vérifiés, équipe
+responsable) deviendra un portail : un catalogue que les développeurs consultent, et que leurs agents IA interrogent.
+
+<img src="docs/readme/portal-catalogue.png" alt="Maquette du catalogue : chaque API avec son équipe, sa version, sa conformité au trafic, ses exemples vérifiés et son audit ; changements récents, cassants ou non" width="880">
+
+Un agent qui code contre une API qu'il ne connaît pas devine : un champ, une règle, une erreur. Le portail lui donne
+ce qu'il faut pour ne plus deviner.
+
+- **Un contexte fiable.** Le contrat en vigueur, confronté au trafic de recette, avec ses règles métier et l'équipe
+  qui en est responsable. Pas une page de wiki oubliée.
+- **Des exemples vérifiés.** Chaque exemple a été relu par l'équipe et rejoué dans Microcks : l'agent écrit ses tests
+  à partir de cas réels, erreurs comprises.
+- **Un mock tout de suite.** Microcks sert le mock, le portail en donne l'adresse : l'agent code et teste sans attendre
+  que le service existe ou soit disponible.
+- **Les changements avant la casse.** Ce qui a changé depuis une version, cassant ou non, et qui consomme
+  l'opération touchée.
+- **Des SDK typés, pour commencer en .NET, Python et Java.** Générés depuis le contrat vérifié, testés avec ses
+  exemples contre le mock, versionnés comme lui. Le développeur appelle des méthodes ; l'agent ne peut plus inventer
+  un champ, une valeur d'énumération ou une erreur : le typage le signale.
+- **Un serveur MCP.** Le catalogue exposé en outils pour les agents, en lecture, avec les droits de l'équipe. Une seule
+  écriture : proposer une évolution de contrat, que l'équipe propriétaire relit comme toute autre proposition. Le même
+  contexte existe en `llms.txt` et en Markdown par API.
+
+<img src="docs/readme/portal-api.png" alt="Maquette d'une opération : corps de la requête avec les appels vus dans le trafic, exemples vérifiés rejoués dans Microcks, fiche de l'API, adresse du mock et contexte à copier pour un agent" width="880">
+
+<img src="docs/readme/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API : SDK .NET, Python et Java à jour, exemple d'appel typé en C#, provenance du SDK et vérifications avant publication" width="880">
+
+<img src="docs/readme/portal-agents.png" alt="Maquette « Connecter un agent IA » : adresse du serveur MCP, droits de l'équipe, outils exposés, et une session où l'agent trouve l'API, code contre le mock et propose un changement de contrat en revue" width="880">
+
+Dès aujourd'hui, les agents et les pipelines peuvent utiliser la CLI `foundry` (génération, audit, écarts, workflows,
+revue, pull request…) et ses codes de retour.
+
 ## Démarrer
 
 Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec JDK 21, Maven 3.9 ou ultérieur,
@@ -130,7 +166,7 @@ récepteur OTLP sont facultatifs. Variables et exemple de dossier d'équipe : [C
 | Ouvrir API Foundry dans Microcks | [Foundry dans Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) (session, thème et langue de Microcks) |
 | Utiliser la CLI dans un pipeline | `java -jar foundry-cli/target/foundry-cli.jar --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
 | Comprendre l'architecture | [ARCHITECTURE.md](ARCHITECTURE.md), [carte des contextes](docs/architecture/context-map.md), [modèle d'événements](docs/domain/event-model/README.md) |
-| Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/microcks-foundry/issues?q=is%3Aissue+label%3Aepic) |
+| Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/api-foundry/issues?q=is%3Aissue+label%3Aepic) |
 | Respecter l'identité visuelle | [DESIGN.md](DESIGN.md) |
 
 ## Contribuer et licence
