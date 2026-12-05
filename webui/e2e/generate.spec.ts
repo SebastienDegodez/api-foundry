@@ -1,0 +1,194 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The Generate screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer:
+//  - GET /api/microcks/apis/{name}/{version} answers per example, dispatched on the name and version of the path
+//    (URI_PARTS), so each API of the list has its own contract;
+//  - every other endpoint has one example, which Microcks serves whatever the request (a multipart body is not
+//    dispatched on): a contract file, a feature file or a generation always answers the same Acme Payments data.
+// The requests are checked in the browser (page.waitForRequest), not by the mock.
+
+const PAYMENTS = 'Acme Payments API 1.0.0: 4 operations';
+
+test.describe('standalone Generate', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  const open = async (page: Page) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Generate' }).click();
+    await expect(page.locator('#generate-heading')).toHaveText('Generate');
+      await expect(page.locator('#generate-heading')).toBeVisible();
+  };
+
+  const choose = async (page: Page, index: string) => {
+    await page.locator('#microcks-api').selectOption(index);
+    await expect(page.locator('#overview')).not.toBeEmpty();
+  };
+
+  test('is opened from the navigation or by its link, and the Overview comes back', async ({ page }) => {
+    await page.goto('/');
+    const navigation = page.getByRole('navigation', { name: 'Screens' });
+    await expect(navigation.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#generate-heading')).toBeHidden();
+    await navigation.getByRole('button', { name: 'Generate' }).click();
+    await expect(page.locator('#generate-heading')).toHaveText('Generate');
+      await expect(page.locator('#generate-heading')).toBeVisible();
+    await expect(navigation.getByRole('button', { name: 'Generate' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeHidden();
+    await navigation.getByRole('button', { name: 'Overview' }).click();
+    await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
+  });
+
+  test('is opened by its link, #generate', async ({ page }) => {
+    await page.goto('/#generate');
+    await expect(page.locator('#generate-heading')).toHaveText('Generate');
+      await expect(page.locator('#generate-heading')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeHidden();
+  });
+
+  test('shows what each result needs, the protocols, the techniques and the seed of the team space', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#generation-needs tbody tr')).toHaveCount(8);
+    await expect(page.locator('#generation-needs tr[data-result="contractExamples"]')).toContainText('Examples from a contract');
+    await expect(page.locator('#protocols tbody tr')).toHaveCount(5);
+    await expect(page.locator('#protocols tr[data-protocol="rest"] .protocol')).toHaveText('REST');
+    await expect(page.locator('#techniques input[type="checkbox"]')).toHaveCount(5);
+    await expect(page.locator('#techniques input[type="checkbox"]:checked')).toHaveCount(2);
+    await expect(page.locator('.seed')).toHaveText('acme-seed-2026');
+    await expect(page.locator('pre.command')).toContainText('--contract <file>');
+    await expect(page.locator('#generate')).toBeDisabled();
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+  });
+
+  test('lists the APIs of Microcks by ownership: the team’s own and the common ones first, the others on request', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#microcks-api option')).toHaveText(['Choose an API', 'Acme Payments API 1.0.0', /Acme Refunds API 1.2.0 · common API/]);
+    await page.locator('#microcks-filter').selectOption('all');
+    await expect(page.locator('#microcks-api option')).toHaveCount(4);
+    await expect(page.locator('#microcks-api option').last()).toContainText('Acme Ledger API 2.0.1 · belongs to ledger-team');
+  });
+
+  test('reads the contract of the API chosen and offers « Regenerate AI », which asks the AI again', async ({ page }) => {
+    await open(page);
+    await choose(page, '0');
+    await expect(page.locator('#overview')).toHaveText(PAYMENTS);
+    await expect(page.locator('pre.command')).toContainText('--contract microcks:"Acme Payments API:1.0.0"');
+    await expect(page.locator('#generate')).toBeEnabled();
+    await expect(page.locator('#regenerate-ai')).toBeEnabled();
+    await expect(page.locator('#regenerate-ai')).toHaveAttribute('title', /Asks the AI again about every gap/);
+
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
+    await page.locator('#regenerate-ai').click();
+    const body = (await request).postData() ?? '';
+    expect(body).toContain('name="name"');
+    expect(body).toContain('Acme Payments API');
+    expect(body).toMatch(/name="regenerateAi"\r\n\r\ntrue/);
+    expect(body).toMatch(/name="technique"\r\n\r\nnominal/);
+    // The proposal created opens on the Overview, until the Review screen is ported: its coverage fills zone 7.
+    await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
+    await expect(page.locator('#coverage-summary')).toHaveText('22/24 operations with a nominal, 17/24 with an error');
+  });
+
+  test('generates without asking the AI again from « Generate examples »', async ({ page }) => {
+    await open(page);
+    await choose(page, '1');
+    await expect(page.locator('#api-ownership')).toContainText('Acme Refunds API 1.2.0');
+    await expect(page.locator('#api-ownership')).toHaveClass(/common/);
+    await page.locator('#techniques input[value="boundary-values"]').check();
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/microcks'));
+    await page.locator('#generate').click();
+    const body = (await request).postData() ?? '';
+    expect(body).not.toContain('regenerateAi');
+    expect(body).toMatch(/name="technique"\r\n\r\nboundary-values/);
+    await expect(page.locator('#coverage-summary')).toBeVisible();
+  });
+
+  test('reads another team’s API but never generates from it, and says whose it is', async ({ page }) => {
+    await open(page);
+    await page.locator('#microcks-filter').selectOption('all');
+    await choose(page, '2');
+    await expect(page.locator('#overview')).toHaveText('Acme Ledger API 2.0.1: 2 operations');
+    await expect(page.locator('#api-ownership')).toContainText('ledger-team');
+    await expect(page.locator('#api-ownership')).toHaveClass(/other/);
+    await expect(page.locator('#generate')).toBeDisabled();
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+    await expect(page.locator('#regenerate-ai')).toHaveAttribute('title', /ledger-team/);
+  });
+
+  test('reads an uploaded contract, then its Gherkin scenarios, which replace the AI again', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#features')).toBeDisabled();
+    await page.locator('#contract').setInputFiles({ name: 'payments-openapi.yaml', mimeType: 'application/yaml', buffer: Buffer.from('openapi: 3.1.0\n') });
+    await expect(page.locator('#overview')).toHaveText(PAYMENTS);
+    await expect(page.locator('pre.command')).toContainText('--contract payments-openapi.yaml');
+    await expect(page.locator('#regenerate-ai')).toBeEnabled();
+
+    await page.locator('#features').setInputFiles({
+      name: 'payments.feature', mimeType: 'text/plain', buffer: Buffer.from('Feature: Payments\n  Scenario: Create a payment\n')
+    });
+    const file = page.locator('#scenario-files li[data-feature="payments.feature"]');
+    await expect(file.locator('.feature-summary')).toHaveText('3 scenarios · linked to 2 operations');
+    await expect(file.getByRole('checkbox')).toBeChecked();
+    await expect(page.locator('#scenarios-techniques')).toBeVisible();
+    await expect(page.locator('#regenerate-ai')).toBeDisabled();
+
+    await file.getByRole('checkbox').uncheck();
+    await expect(page.locator('#regenerate-ai')).toBeEnabled();
+    await file.getByRole('checkbox').check();
+
+    const request = page.waitForRequest(call => call.method() === 'POST' && call.url().endsWith('/api/proposals/scenarios'));
+    await page.locator('#generate').click();
+    // Chromium does not give Playwright the body of a request that uploads files (postData is empty): the form of
+    // this request is checked by the adapter's unit tests, here only that the generation was sent and its answer shown.
+    await request;
+    await expect(page.locator('#coverage-summary')).toBeVisible();
+  });
+
+  test('previews the contract consolidated from the traffic of a flow, and offers its file as previewed', async ({ page }) => {
+    await open(page);
+    await page.locator('input[name="kind"][value="traffic-contract"]').check();
+    await expect(page.locator('#generate')).toHaveCount(0);
+    await expect(page.locator('#traffic-flow option')).toHaveText(['Choose a flow', 'acme-ledger-svc']);
+    await expect(page.locator('#traffic-preview')).toBeDisabled();
+    await page.locator('#traffic-flow').selectOption('acme-ledger-svc');
+    await page.locator('#traffic-preview').click();
+    const preview = page.locator('#traffic-contract');
+    await expect(preview.locator('[data-operation="POST /ledger/entries"] .calls')).toHaveText('43 calls');
+    await expect(preview.locator('[data-field="request amount"] .conflict')).toContainText('integer 38 · string 2');
+    await expect(preview.locator('#traffic-contract-to-confirm')).toContainText('GET /ledger/entries/{entryId}');
+    await expect(preview.locator('#traffic-contract-checks li')).toHaveCount(2);
+    await expect(preview.locator('#traffic-contract-document')).toContainText('openapi: 3.0.3');
+    await expect(page.locator('#traffic-download')).toHaveAttribute(
+      'href', /\/api\/traffic\/contracts\/file\?flow=acme-ledger-svc&previewed=9f2c1d7a$/);
+    await page.locator('#traffic-flow').selectOption('');
+    await expect(preview).toHaveCount(0);
+    await expect(page.locator('#traffic-download')).toHaveCount(0);
+  });
+
+  test('captures the screen in both themes', async ({ browser }) => {
+    for (const [theme, picker] of [['light', 'paper'], ['dark', 'deep-ink']] as const) {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+        deviceScaleFactor: 2,
+        timezoneId: 'UTC',
+        locale: 'en-US',
+        colorScheme: theme
+      });
+      const page = await context.newPage();
+      await page.goto('/#generate');
+      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('#generate-heading')).toHaveText('Generate');
+      await expect(page.locator('#generate-heading')).toBeVisible();
+      await page.locator('#microcks-api').selectOption('0');
+      await expect(page.locator('#overview')).toHaveText(PAYMENTS);
+      await page.locator('#features').setInputFiles({
+        name: 'payments.feature', mimeType: 'text/plain', buffer: Buffer.from('Feature: Payments\n  Scenario: Create a payment\n')
+      });
+      await page.locator('#scenario-files li[data-feature="payments.feature"]').getByRole('checkbox').uncheck();
+      await expect(page.locator('#regenerate-ai')).toBeEnabled();
+      await page.screenshot({ path: `e2e-captures/generate-${theme}.png`, fullPage: true });
+      await context.close();
+    }
+  });
+});

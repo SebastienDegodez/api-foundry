@@ -57,6 +57,119 @@ describe('the HTTP adapter of Foundry', () => {
   });
 });
 
+type Sent = { url: string; method: string | undefined; body: FormData | undefined; headers: Record<string, string> };
+
+function recordingFetch(body: unknown, sent: Sent[]): typeof fetch {
+  return (async (url: string, init?: { method?: string; body?: FormData; headers: Record<string, string> }) => {
+    sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
+    return { ok: true, status: 200, statusText: 'OK', json: async () => body };
+  }) as unknown as typeof fetch;
+}
+
+const entries = (form: FormData | undefined) =>
+  [...(form?.entries() ?? [])].map(([name, value]) => [name, value instanceof File ? value.name : value]);
+const feature = (name: string) => ({ file: new File(['Feature: x'], name), path: `features/${name}` });
+
+describe('the paths and forms of the Generate screen', () => {
+  const api = (sent: Sent[], body: unknown = {}) =>
+    httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recordingFetch(body, sent) });
+
+  it('reads the team space, the bindings of the flows and the consolidated contract of a flow', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.teamSpace();
+    await foundry.trafficBindings();
+    await foundry.previewTrafficContract('orders svc');
+    expect(sent.map(call => [call.method, call.url])).toEqual([
+      [undefined, 'http://foundry/api/team-space'],
+      [undefined, 'http://foundry/api/traffic/bindings'],
+      [undefined, 'http://foundry/api/traffic/contracts?flow=orders%20svc']
+    ]);
+  });
+
+  it('downloads the consolidated file only as previewed (its digest)', () => {
+    expect(api([]).trafficContractFile('orders-svc', 'ab&c'))
+      .toBe('http://foundry/api/traffic/contracts/file?flow=orders-svc&previewed=ab%26c');
+  });
+
+  it('reads the contract of an API of Microcks by its name and version, or of a file uploaded', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.inspectImportedContract('Order API', '1.3/b');
+    await foundry.inspectContractFile(new File(['openapi: 3.1.0'], 'claims-api-0.9.yaml'));
+    expect(sent[0]?.url).toBe('http://foundry/api/microcks/apis/Order%20API/1.3%2Fb');
+    expect([sent[1]?.method, sent[1]?.url]).toEqual(['POST', 'http://foundry/api/contracts']);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'claims-api-0.9.yaml']]);
+    // The browser writes the multipart boundary: no content type of its own.
+    expect(sent[1]?.headers).not.toHaveProperty('Content-Type');
+  });
+
+  it('checks a feature file against the API chosen in Microcks, or against the file', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.checkScenarioFile({ kind: 'imported', name: 'Order API', version: '1.3' }, feature('a.feature'));
+    await foundry.checkScenarioFile({ kind: 'file', file: new File(['x'], 'claims-api-0.9.yaml') }, feature('c.feature'));
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/proposals/scenarios/check']);
+    expect(entries(sent[0]?.body)).toEqual([['name', 'Order API'], ['version', '1.3'], ['feature', 'a.feature'],
+      ['featurePath', 'features/a.feature']]);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'claims-api-0.9.yaml'], ['feature', 'c.feature'],
+      ['featurePath', 'features/c.feature']]);
+  });
+
+  it('sends the features with their paths, with the contract chosen in Microcks or the file', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.generateFromScenarios({ kind: 'imported', name: 'Order API', version: '1.3' },
+      [feature('a.feature'), feature('b.feature')]);
+    await foundry.generateFromScenarios({ kind: 'file', file: new File(['x'], 'claims.yaml') }, [feature('a.feature')]);
+    expect(sent[0]?.url).toBe('http://foundry/api/proposals/scenarios');
+    expect(entries(sent[0]?.body)).toEqual([['name', 'Order API'], ['version', '1.3'], ['features', 'a.feature'],
+      ['featurePaths', 'features/a.feature'], ['features', 'b.feature'], ['featurePaths', 'features/b.feature']]);
+    expect(sent[0]?.body?.has('contract')).toBe(false);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'claims.yaml'], ['features', 'a.feature'],
+      ['featurePaths', 'features/a.feature']]);
+    expect(sent[1]?.body?.has('name')).toBe(false);
+  });
+
+  it('generates from an API of Microcks at its own path, from a file at the other, with the techniques', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.generate({ kind: 'imported', name: 'Claims API', version: '0.9' }, ['nominal', 'declared-error'], false);
+    await foundry.generate({ kind: 'file', file: new File(['x'], 'claims.yaml') }, ['nominal'], false);
+    expect(sent.map(call => [call.method, call.url])).toEqual([['POST', 'http://foundry/api/proposals/microcks'],
+      ['POST', 'http://foundry/api/proposals']]);
+    expect(entries(sent[0]?.body)).toEqual([['name', 'Claims API'], ['version', '0.9'], ['technique', 'nominal'],
+      ['technique', 'declared-error']]);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'claims.yaml'], ['technique', 'nominal']]);
+  });
+
+  it('asks the AI again with the same fields, once, at the same path', async () => {
+    const sent: Sent[] = [];
+    const contract = { kind: 'imported', name: 'Claims API', version: '0.9' } as const;
+    await api(sent).generate(contract, ['nominal', 'declared-error'], true);
+    expect(sent[0]?.url).toBe('http://foundry/api/proposals/microcks');
+    expect(entries(sent[0]?.body)).toEqual([['name', 'Claims API'], ['version', '0.9'], ['technique', 'nominal'],
+      ['technique', 'declared-error'], ['regenerateAi', 'true']]);
+    expect(sent[0]?.body?.getAll('regenerateAi')).toEqual(['true']);
+  });
+
+  it('sends the bearer token with a form too', async () => {
+    const sent: Sent[] = [];
+    await httpFoundryApi({ base: '', language: () => 'fr', token: async () => 'abc', fetch: recordingFetch({}, sent) })
+      .generate({ kind: 'imported', name: 'A', version: '1' }, [], false);
+    expect(sent[0]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
+  });
+
+  it('throws the refusal of a form with its reason, to write it again in another language', async () => {
+    const refusing = httpFoundryApi({ base: '', language: () => 'en',
+      fetch: fakeFetch(403, { message: 'Not yours', reason: 'ApiOwnedByAnotherTeam', parameters: ['Order API 1.3', 'shipping-team'] }) });
+    const refusal = await refusing.generate({ kind: 'imported', name: 'Order API', version: '1.3' }, [], false)
+      .catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(FoundryRefusal);
+    expect(refusal).toMatchObject({ reason: 'ApiOwnedByAnotherTeam', parameters: ['Order API 1.3', 'shipping-team'] });
+  });
+});
+
 describe('the session of the person', () => {
   it('uses the token of the host function', async () => {
     expect(await bearerToken(() => 't', '')).toBe('t');
