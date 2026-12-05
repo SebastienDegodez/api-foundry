@@ -116,6 +116,10 @@ final class ReviewedContent {
       return material.keys();
    }
 
+   List<ReviewItemKey> leaving() {
+      return material.leaving();
+   }
+
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {
       int pending = material.pendingCount();
       if (pending > 0) {

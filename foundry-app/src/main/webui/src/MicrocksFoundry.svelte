@@ -59,6 +59,9 @@
   let open = $state(null);
   let decisions = $state([]);
   let merge = $state(null);
+  // The repositories the team space reaches, where a pull request may be
+  // opened (E1.5); none when the team folder does not answer.
+  let targets = $state(null);
   let refusal = $state('');
   let focusItem = $state(null);
   let setup = $state(null);
@@ -143,6 +146,15 @@
     const journal = await api.ask(`/api/decisions?proposal=${encodeURIComponent(shownProposal.proposalId)}`);
     decisions = journal.entries;
     merge = await api.ask(proposalPath(shownProposal.proposalId, 'automatic-merge')).catch(() => null);
+    if (targets === null) {
+      targets = await api.ask('/api/team-folder').then(folder => folder.repositories).catch(() => []);
+    }
+  }
+
+  // The pull request opened approved the proposal and journaled the opening:
+  // both are read again (E1.5, E1.13).
+  function pullRequestOpened() {
+    return attempt(async () => show(await api.ask(proposalPath(proposal.proposalId))));
   }
 
   function generated(created) {
@@ -317,10 +329,12 @@
       <Review {proposal} {decisions} {label} {labels} {settings} {language} {focusItem}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
         onDecide={decide} onValidate={validate} {merge} {withdrawal} onCancelAcceptance={cancelAcceptance}
-        onOpenWithdrawal={openWithdrawal} onApprove={approve} onPreview={() => (screen = 'preview')} />
+        onOpenWithdrawal={openWithdrawal} onApprove={approve} targets={targets ?? []}
+        onPreview={() => (screen = 'preview')} />
     {/if}
     {#if proposal && screen === 'preview'}
       <Preview {api} {label} {labels} proposalId={proposal.proposalId} approved={proposal.approved}
+        counts={tally(proposal.items)} targets={targets ?? []} onOpened={pullRequestOpened}
         download={api.url(proposalPath(proposal.proposalId, 'archive'))}
         onBack={() => (screen = 'review')} onApprove={approve}
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />

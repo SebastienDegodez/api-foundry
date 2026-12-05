@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries } from './overview.js';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries, pullRequests } from './overview.js';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -56,5 +56,17 @@ describe('the decision log (zone 9)', () => {
   it('zone 9 names the team rule as the author of its acceptances, merges and stops', () => {
     expect(['automatically_accepted', 'automatically_merged', 'automatic_merge_stopped', 'accepted']
       .map(decision => byTeamRule({ decision }))).toEqual([true, true, true, false]);
+  });
+});
+
+describe('the pull requests delivered (zone 8)', () => {
+  it('lists each pull request a person opened once, with its number', () => {
+    expect(pullRequests([
+      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/42' },
+      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/42' },
+      { decision: 'accepted', reason: '' },
+      { decision: 'pull_request_opened', reason: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7' }]))
+      .toEqual([{ address: 'https://github.com/payments/order-api/pull/42', number: '42' },
+        { address: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7', number: '7' }]);
   });
 });

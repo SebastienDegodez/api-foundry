@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
  * touched; she reviews the title and description, opens the pull request onto
  * GitHub simulated by Microcks ({@link PullRequestSimulation}) and reads its
  * link, which the overview's deliveries and decision log then show. A
- * repository her team does not reach, or a failed check, opens nothing and says
- * why, in English and in French; without an accepted example only the ZIP is
+ * repository another team owns, or a failed check, opens nothing and says why,
+ * in English and in French; without an accepted example only the ZIP is
  * offered. Language and colours are chosen through the shell bar's pickers; the
  * screenshots land in {@code target/screenshots}. Needs Docker
  * (Testcontainers).
@@ -101,10 +101,10 @@ class PullRequestFromReviewJourneyIT {
       }
    }
 
-   // AC-03: a repository the team does not reach opens nothing, the cause shown
-   // in English, then in French
+   // AC-03: a repository another team owns opens nothing, the cause shown in
+   // French, then in English
    @Test
-   void aRepositoryTheTeamDoesNotReachIsRefusedInEnglishAndFrench() {
+   void aRepositoryAnotherTeamOwnsIsRefusedInFrenchAndEnglish() {
       String proposal = accepted(PullRequestFromReviewApiIT.submitted(submitProposal));
       try (BrowserContext linas = ReviewScreen.browser(context.browser())) {
          Page page = opened(linas.newPage(), proposal, "fr", "paper");
@@ -115,10 +115,12 @@ class PullRequestFromReviewJourneyIT {
          themed(page, "paper");
 
          page.locator("#pull-request-open").click();
+         assertThat(page.locator("#preview-checks tbody tr")).hasCount(6);
          page.locator("#pull-request-target").selectOption("github:payments/claims-api");
          page.locator("#preview-pull-request").click();
          assertThat(page.locator("#pull-request-refused"))
-               .hasText("Foundry n'atteint pas la branche main de payments/claims-api");
+               .hasText("Le dépôt payments/claims-api appartient à l'équipe payments-team : seule son équipe propose "
+                     + "les exemples de ses contrats et y ouvre des pull requests");
          assertThat(page.locator("#pull-request-opened")).hasCount(0);
          screenshot(page, "pr-from-ui-preview-refused-fr-paper");
          themed(page, "deep-ink");
@@ -127,7 +129,8 @@ class PullRequestFromReviewJourneyIT {
          page.locator("#language").selectOption("en");
          page.locator("#preview-pull-request").click();
          assertThat(page.locator("#pull-request-refused"))
-               .hasText("Foundry does not reach the branch main of payments/claims-api");
+               .hasText("The repository payments/claims-api belongs to the team payments-team: only its team proposes "
+                     + "examples of its contracts and opens pull requests onto it");
          screenshot(page, "pr-from-ui-preview-refused-en-deep-ink");
          given().accept(ContentType.JSON).queryParam("proposal", proposal).when().get("/api/decisions").then()
                .statusCode(200).body("entries.findAll { it.decision == 'pull_request_opened' }.size()", equalTo(0));

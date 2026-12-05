@@ -22,6 +22,16 @@ export function deliveries(entries) {
     && seen.add(entry.delivery.archiveName)).map(entry => entry.delivery);
 }
 
+// Zone 8: each pull request a person opened, once, the most recent first, as
+// the journal keeps it (E1.5, E1.13): one entry per item it delivers, its
+// address as reason, and its number as the forge ends its address.
+export function pullRequests(entries) {
+  const seen = new Set();
+  return entries.filter(entry => entry.decision === 'pull_request_opened' && entry.reason
+    && !seen.has(entry.reason) && seen.add(entry.reason))
+    .map(entry => ({ address: entry.reason, number: entry.reason.match(/(\d+)\/?$/)?.[1] ?? '' }));
+}
+
 // Zone 9: the latest decisions of the journal, the most recent first.
 export function latestEntries(entries, count = 4) {
   return entries.slice(0, count);

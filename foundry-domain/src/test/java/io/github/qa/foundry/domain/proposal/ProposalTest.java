@@ -774,6 +774,31 @@ class ProposalTest {
    }
 
    @Test
+   void journalsThePullRequestOpenedForEveryItemThatLeavesWithoutChangingThem() {
+      ReviewItemKey withdrawn = key("GET /withdrawn");
+      Proposal proposal = submit(valued(withdrawn, List.of("contract"), List.of()), pending(READ_PASTRY),
+            pending(LIST_PASTRIES));
+      proposal.decide(READ_PASTRY, new Ruling(Verdict.rejected(new DecisionReason("doublon")), CLAIRE_AT_10_42));
+      proposal.decide(LIST_PASTRIES, BY_CLAIRE);
+      proposal.acceptAutomatically(new AcceptanceRule(BigDecimal.ZERO), Instant.parse("2026-12-04T11:02:00Z"),
+            DELIVERABLE);
+      proposal.approve(KEEP_FILES, WRITER, ALL_PASSED);
+      proposal.cancelAutomaticAcceptance(withdrawn, CLAIRE_AT_10_42, new ProposalId("withdrawal"), KEEP_FILES,
+            NO_JOURNAL);
+      List<ProposalItemDecided> journaled = new ArrayList<>();
+      Ruling opened = new Ruling(Verdict.pullRequestOpened(new DecisionReason("https://github.com/o/r/pull/42")),
+            CLAIRE_AT_10_42);
+
+      List<ProposalItemDecided> entries = proposal.journalPullRequest(opened, journaled::add);
+
+      assertEquals(List.of(new ProposalItemDecided(new DecidedItem(PROPOSAL, LIST_PASTRIES), opened)), entries);
+      assertEquals(entries, journaled);
+      assertEquals(VerdictKind.PULL_REQUEST_OPENED, opened.verdict().decision());
+      assertEquals(Decision.ACCEPTED, VerdictKind.PULL_REQUEST_OPENED.itemDecision());
+      assertEquals(0, proposal.pendingCount());
+   }
+
+   @Test
    void aRuleHoldsAThresholdBetweenZeroAndOne() {
       assertThrows(IllegalArgumentException.class, () -> new AcceptanceRule(new BigDecimal("-0.01")));
       assertThrows(IllegalArgumentException.class, () -> new AcceptanceRule(new BigDecimal("1.01")));

@@ -31,9 +31,10 @@ import java.util.function.Consumer;
  * is asked) and committed; then the forge opens the pull request of the
  * approved snapshot onto the base branch, from the proposal's own branch. A
  * refusal of the forge leaves the approval as it is. The pull request opened is
- * then handed to the team's rule of automatic merge (E4.3), pinned by its
- * number and the commit Foundry pushed; one the forge did not pin is left to a
- * person.
+ * journaled for every item it delivers, in the name of the person who opened it
+ * (E1.13; nothing on a refusal), then handed to the team's rule of automatic
+ * merge (E4.3), pinned by its number and the commit Foundry pushed; one the
+ * forge did not pin is left to a person.
  */
 public final class OpenPullRequestHandler {
    private static final System.Logger LOG = System.getLogger(OpenPullRequestHandler.class.getName());
@@ -83,6 +84,7 @@ public final class OpenPullRequestHandler {
       unitOfWork.commit(proposal);
       PullRequestDelivery delivery = PullRequestDelivery.of(command.base(), command.proposalId(), snapshot);
       OpenedPullRequest opened = forge.open(delivery);
+      trace.trace(proposal, command, opened);
       opened.pin().map(pin -> new PullRequestLocation(delivery.branches(), opened.address(), pin))
             .ifPresent(location -> scheduleAutomaticMerge(
                   new ScheduleAutomaticMerge(command.proposalId(), command.teamSpaceId(), location)));

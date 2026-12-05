@@ -50,6 +50,14 @@ public record Verdict(VerdictKind decision, DecisionReason reason) {
       return new Verdict(VerdictKind.AUTOMATIC_MERGE_STOPPED, reason);
    }
 
+   /**
+    * The opening, by a person, of the pull request delivering the item, the
+    * journal keeping its address (E1.5, E1.13).
+    */
+   public static Verdict pullRequestOpened(DecisionReason address) {
+      return new Verdict(VerdictKind.PULL_REQUEST_OPENED, address);
+   }
+
    /** A rejection, for that reason. */
    public static Verdict rejected(DecisionReason reason) {
       return new Verdict(VerdictKind.REJECTED, reason);

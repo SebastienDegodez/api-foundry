@@ -88,6 +88,14 @@ final class ReviewItems {
       return !items.isEmpty() && items.stream().allMatch(ReviewItem::isAutomaticallyAccepted);
    }
 
+   /**
+    * The keys of the items whose example leaves, neither rejected nor withdrawn,
+    * in submission order.
+    */
+   List<ReviewItemKey> leaving() {
+      return items.stream().filter(ReviewItem::leaves).map(ReviewItem::key).toList();
+   }
+
    /** The keys of every item, in submission order. */
    List<ReviewItemKey> keys() {
       return items.stream().map(ReviewItem::key).toList();

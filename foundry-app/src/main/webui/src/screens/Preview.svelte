@@ -3,19 +3,36 @@
   // the files that would leave (zone 2) with their diff and why each change
   // was made (zone 3), the pull request title and description, which can still
   // be rewritten (zone 4), and the checks (zone 5). Opening it produces nothing.
+  // Zone 1 opens the pull request (E1.5) onto the repository and base branch
+  // the person picks among those their team space reaches: disabled while no
+  // example is accepted, no repository is reached or a check fails (named);
+  // a refusal is shown next to it in the person's language, the link of the
+  // pull request opened once it is.
   import { onMount } from 'svelte';
   import { proposalPath } from '../lib/foundry.js';
   import { techniqueLabel } from '../lib/labels.js';
-  import { checkLines, fileStatus, noAi, operationCount } from '../lib/preview.js';
+  import { checkLines, failedCheckNames, fileStatus, noAi, operationCount } from '../lib/preview.js';
+  import { chosenRepository, forgeName, repositoryOption } from '../lib/context.js';
+  import { pullRequestUnavailable } from '../lib/review.js';
 
-  let { api, label, labels, proposalId, approved, download, onBack, onApprove, onRefusal, onClear } = $props();
+  let { api, label, labels, proposalId, approved, download, counts, targets = [], onBack, onApprove, onOpened = () => {},
+    onRefusal, onClear } = $props();
 
   let preview = $state(null);
   let selectedFile = $state(0);
   let title = $state('');
   let body = $state('');
+  let target = $state('');
+  let base = $state('main');
+  let opened = $state(null);
+  let refused = $state('');
+  let opening = $state(false);
 
   let file = $derived(preview?.files[selectedFile] ?? { path: '', diff: [] });
+  let chosen = $derived(target ? chosenRepository(target) : null);
+  let failed = $derived(preview ? failedCheckNames(preview.checks.checks) : []);
+  let unavailable = $derived(pullRequestUnavailable(counts, targets));
+  let closed = $derived(Boolean(unavailable) || failed.length > 0 || !chosen || opening || Boolean(opened));
   let algorithms = $derived([...new Set((preview?.changes ?? []).map(change => change.algorithm).filter(Boolean))]);
 
   function describe(description) {
@@ -42,11 +59,33 @@
     }
   }
 
+  async function openPullRequest() {
+    opening = true;
+    refused = '';
+    try {
+      opened = await api.post(proposalPath(proposalId, 'pull-request'),
+        { forge: chosen.forge, repository: chosen.name, base });
+      onClear();
+      onOpened();
+    } catch (error) {
+      refused = error.message;
+      onRefusal(error.message);
+    } finally {
+      opening = false;
+    }
+  }
+
   function why(change) {
     const technique = techniqueLabel(labels, change.reason);
     const reason = change.algorithm ? `${technique}, ${change.algorithm}` : technique;
     return label('ui.preview.change', change.operation, change.itemName, reason);
   }
+
+  $effect(() => {
+    if (!target && targets.length) {
+      target = repositoryOption(targets[0]);
+    }
+  });
 
   onMount(load);
 </script>
@@ -65,16 +104,41 @@
       {#if approved}
         <a class="button" href={download} data-download>{label('ui.download')}</a>
       {:else}
-        <button type="button" class="primary" onclick={onApprove}>{label('ui.approve')}</button>
+        <button type="button" onclick={onApprove}>{label('ui.approve')}</button>
       {/if}
+      <button id="preview-pull-request" type="button" class="primary" disabled={closed}
+        onclick={openPullRequest}>{label('ui.review.pullRequest.open', forgeName(chosen?.forge ?? 'github'))}</button>
     </div>
   </div>
+  {#if opened}
+    <p id="pull-request-opened" class="opened" role="status">{label('ui.preview.opened')}
+      <a href={opened.address} target="_blank" rel="noopener">{opened.address}</a></p>
+  {/if}
+  {#if refused}<p id="pull-request-refused" class="refused" role="alert">{refused}</p>{/if}
+  {#if unavailable}
+    <p id="pull-request-unavailable-preview" class="hint">{label(unavailable)}</p>
+  {:else if failed.length}
+    <p id="pull-request-blocked" class="blocked">{label('ui.preview.blocked', failed.join(' · '))}</p>
+  {/if}
   {#if preview}
     <div class="chips">
       <span class="chip">{label('ui.preview.proposedBy')} <code>{algorithms.join(' · ') || '—'}</code></span>
       {#if noAi(preview.checks.checks)}<span class="chip">{label('ui.preview.noAi')}</span>{/if}
       <span class="chip decision">{label('ui.preview.decision')}</span>
     </div>
+    {#if targets.length}
+      <div class="chips target">
+        <label class="chip" for="pull-request-target">{label('ui.preview.target')}
+          <select id="pull-request-target" bind:value={target} disabled={Boolean(opened)}>
+            {#each targets as repository (repositoryOption(repository))}
+              <option value={repositoryOption(repository)}>{repository.name}</option>
+            {/each}
+          </select></label>
+        <label class="chip" for="pull-request-base">{label('ui.preview.base')}
+          <input id="pull-request-base" type="text" bind:value={base} size="8" disabled={Boolean(opened)}></label>
+        {#if opened}<span class="chip branch">{label('ui.preview.branch')} <code>{opened.branch}</code></span>{/if}
+      </div>
+    {/if}
 
     <div class="top">
       <section class="card files" aria-labelledby="preview-files-heading">
@@ -405,6 +469,50 @@
     font-size: 0.8em;
     color: var(--muted);
     margin: 0.75em 0 0;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .chips.target {
+    margin-top: -0.5em;
+  }
+  label.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0;
+    font-size: 0.8em;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+  }
+  .chip select, .chip input {
+    display: inline-block;
+    width: auto;
+    font-family: var(--mono);
+    font-size: 1em;
+    padding: 0 0.2em;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .opened, .refused, .blocked {
+    margin: 0.75em 0 0;
+    font-size: 0.9em;
+  }
+  .opened a {
+    color: var(--primary);
+    font-family: var(--mono);
+  }
+  .refused, .blocked {
+    color: var(--rejected);
+    font-weight: 600;
+  }
+  .zone-header + .hint {
+    margin-top: 0.5em;
   }
   @media (max-width: 960px) {
     .top, .bottom {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkLines, fileStatus, noAi, operationCount } from './preview.js';
+import { checkLines, failedCheckNames, fileStatus, noAi, operationCount } from './preview.js';
 
 describe('the checks before delivery', () => {
   it('keep what fails a check apart from what only flags it', () => {
@@ -29,5 +29,14 @@ describe('the files and checks of the preview', () => {
     expect(noAi([{ check: 'ai-file-flagged', findings: [] }])).toBe(true);
     expect(noAi([{ check: 'ai-file-flagged', findings: [{ message: 'x' }] }])).toBe(false);
     expect(noAi([])).toBe(false);
+  });
+});
+
+describe('the opening of the pull request (zone 1)', () => {
+  it('names the checks that fail, never one that only flags', () => {
+    expect(failedCheckNames([{ name: 'OpenAPI still valid', outcome: 'passed' },
+      { name: 'Operation keys match the contract', outcome: 'failed' },
+      { name: 'AI-generated files flagged for review', outcome: 'flagged' }]))
+      .toEqual(['Operation keys match the contract']);
   });
 });

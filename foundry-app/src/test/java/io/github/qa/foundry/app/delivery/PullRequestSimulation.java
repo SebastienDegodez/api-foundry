@@ -11,10 +11,10 @@ import java.util.Map;
 
 /**
  * GitHub simulated by the shared Microcks ({@link GitHubSimulation}), with the
- * administrator's binding of payments/order-api to delivery-team: the team's
- * settings also name payments/claims-api, which no administrator bound to it;
- * and a decision journal of its own, so that the screens read only the openings
- * of the class that starts it (E1.5, E1.13, §11 Isolation).
+ * administrator's bindings of every payments repository to delivery-team and,
+ * more narrowly, of payments/claims-api to payments-team, its owner (API
+ * ownership rule); and a decision journal of its own, so that the screens read
+ * only the openings of the class that starts it (E1.5, E1.13, §11 Isolation).
  */
 public class PullRequestSimulation implements QuarkusTestResourceLifecycleManager {
    private final GitHubSimulation gitHub = new GitHubSimulation();
@@ -22,7 +22,7 @@ public class PullRequestSimulation implements QuarkusTestResourceLifecycleManage
    @Override
    public Map<String, String> start() {
       Map<String, String> properties = new HashMap<>(gitHub.start());
-      properties.put("foundry.github.team-bindings", "delivery-team=payments/order-api");
+      properties.put("foundry.github.team-bindings", "delivery-team=payments/*,payments-team=payments/claims-api");
       try {
          properties.put("foundry.decisions.directory",
                Files.createTempDirectory(Path.of("target"), "pull-request-decisions").toString());
