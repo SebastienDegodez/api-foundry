@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Reqnroll.xunit.v3" />
+    <PackageReference Include="JsonSchema.Net" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
     <!-- The testing package floors Roslyn at 1.0.1 and Pkcs at a vulnerable 9.0.6: pin newer ones. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
@@ -40,9 +41,16 @@
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-compatibility/contract-compatibility.feature"
                           Link="Contract/contract-compatibility.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-audit/contract-audit.feature"
+                          Link="ContractAudits/contract-audit.feature" />
   </ItemGroup>
-  <!-- The reference contracts of the compatibility, read where the Java tests read them: linked into the output folder. -->
+  <!-- The reference contracts, the SARIF schema and the golden outputs of the Java CLI and the compatibility, read where they are (never copied into the repository). -->
   <ItemGroup>
+    <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.3-audit/*" Link="ContractAudits/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-cli/src/test/resources/reference/payment-api-2.1-audit/*" Link="ContractAudits/reference/payment-api-2.1-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/claims-api-0.9-security/*" Link="ContractAudits/reference/claims-api-0.9-security/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/schema/sarif-schema-2.1.0.json" Link="ContractAudits/schema/sarif-schema-2.1.0.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../docs/migration/golden/audit/*" Link="ContractAudits/golden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/order-api-1.3-compatibility/*.yaml"
           Link="Contract/reference/order-api-1.3-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/order-api-1.3-correction/*.yaml"

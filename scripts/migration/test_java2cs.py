@@ -94,6 +94,19 @@ class Patterns(unittest.TestCase):
         out = snippet("public String value() {\n return value;\n }")
         self.assertIn("public string Value => value;", out)
 
+    def test_equals_ignore_case_keeps_its_meaning(self):
+        out = snippet("boolean f(String a, String b) {\n return a.equalsIgnoreCase(b);\n }")
+        self.assertIn("string.Equals(a, b, StringComparison.OrdinalIgnoreCase)", out)
+
+    def test_none_match_is_never_turned_into_all_match(self):
+        out = snippet("boolean f(List<String> a) {\n return a.stream().noneMatch(x -> x.isEmpty());\n }")
+        self.assertNotIn(".All(", out)
+        self.assertIn("TODO(java2cs): NoneMatch", out)
+
+    def test_a_record_component_read_as_a_field_becomes_its_property(self):
+        out = java2cs.convert("package a;\nrecord Audited(Origin origin, int line) {\n   public String key() {\n      return origin.key();\n   }\n}\n")
+        self.assertIn("Origin.Key()", out)
+
     def test_string_literals_are_left_alone(self):
         self.assertIn('"List.of(String boolean)"', snippet('String f() { return "List.of(String boolean)"; }'))
 

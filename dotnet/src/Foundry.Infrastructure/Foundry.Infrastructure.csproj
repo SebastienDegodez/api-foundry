@@ -3,7 +3,7 @@
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Reads the raw YAML tree of a contract (RepresentationModel, no reflection): docs/migration/aot-dependencies.md. -->
+    <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/migration/aot-dependencies.md: Native AOT without warning). -->
     <PackageReference Include="YamlDotNet" />
   </ItemGroup>
   <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
@@ -12,5 +12,9 @@
                       LogicalName="i18n/messages.properties" />
     <EmbeddedResource Include="../../../foundry-app/src/main/resources/i18n/messages_fr.properties"
                       LogicalName="i18n/messages_fr.properties" />
+    <EmbeddedResource Include="../../../foundry-cli/src/main/resources/i18n/cli-messages.properties"
+                      LogicalName="i18n/cli-messages.properties" />
+    <EmbeddedResource Include="../../../foundry-cli/src/main/resources/i18n/cli-messages_fr.properties"
+                      LogicalName="i18n/cli-messages_fr.properties" />
   </ItemGroup>
 </Project>

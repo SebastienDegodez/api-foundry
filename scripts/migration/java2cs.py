@@ -72,14 +72,14 @@ COLLECTIONS = {
 RENAMES = {
     "strip": "Trim", "stripLeading": "TrimStart", "stripTrailing": "TrimEnd", "toLowerCase": "ToLower",
     "toUpperCase": "ToUpper", "map": "Select", "filter": "Where", "flatMap": "SelectMany", "anyMatch": "Any",
-    "allMatch": "All", "noneMatch": "All", "findFirst": "FirstOrDefault", "toList": "ToList", "sorted": "OrderBy",
-    "limit": "Take", "equalsIgnoreCase": "Equals", "orElseThrow": "OrElseThrow", "toArray": "ToArray",
+    "allMatch": "All", "noneMatch": "NoneMatch", "findFirst": "FirstOrDefault", "toList": "ToList", "sorted": "OrderBy",
+    "limit": "Take", "orElseThrow": "OrElseThrow", "toArray": "ToArray",
     "forEach": "ForEach", "hashCode": "GetHashCode", "mapToObj": "Select", "boxed": "Select", "peek": "Select",
     "reduce": "Aggregate",
 }
 JAVA_ONLY = ("Collectors.", "::", ".class", "switch (", "synchronized", "instanceof final", "Map.of", "Map.entry",
-             "Stream.of", "IntStream", "Thread", "Pattern.", "String.format", ".formatted(",
-             "orElseThrow(", "Set.Of", "Map.Of", ".put(", ".putAll(", ".sort(")
+             "Stream.of", "Stream.concat", "IntStream", "Thread", "Pattern.", "String.format", ".formatted(",
+             "orElseThrow(", "NoneMatch(", "Set.Of", "Map.Of", ".put(", ".putAll(", ".sort(")
 KEYWORDS = {"return", "throw", "else", "new", "case", "yield", "assert", "if", "for", "while", "do", "try", "catch",
             "switch", "package", "import"}
 MODIFIERS = r"(?:(?:public|protected|private|static|final|abstract|default|synchronized|transient|native)\s+)*"
@@ -301,6 +301,8 @@ def convert_expression(code: str, context: Context) -> str:
     # Types and exceptions.
     code = re.sub(r"\bString\.valueOf\(([^()]*)\)", r'$"{\1}"', code)
     code = re.sub(r"\bString\.join\(", "string.Join(", code)
+    code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.equalsIgnoreCase\(([^()]*(?:\([^()]*\))?)\)",
+                  r"string.Equals(\1, \2, StringComparison.OrdinalIgnoreCase)", code)
     for java, csharp in {**EXCEPTIONS, **TYPES}.items():
         code = re.sub(rf"(?<![.\w]){java}\b(?!\.)", csharp, code)
     code = re.sub(r"\bPattern\.compile\(", "new Regex(", code)
@@ -351,6 +353,9 @@ def convert_expression(code: str, context: Context) -> str:
     code = re.sub(r"\b([A-Z]\w*)::new\b", r"x => new \1(x)", code)
     code = re.sub(r"\b([A-Za-z_]\w*)::(\w+)", lambda m: f"{m.group(1)}.{pascal(m.group(2))}", code)
     # Accessors, constants, methods.
+    if context.kind == "record":  # a component read as a field (`origin.key()`) is its property in C#
+        for name in sorted(context.accessors, key=len, reverse=True):
+            code = re.sub(rf"(?<![.\w\x00]){name}(?=\.[A-Za-z])", pascal(name), code)
     for name in sorted(context.accessors, key=len, reverse=True):
         code = re.sub(rf"(?<![\w]){name}\(\)", pascal(name), code)
     for name in sorted(context.methods - context.accessors):
@@ -359,7 +364,6 @@ def convert_expression(code: str, context: Context) -> str:
         code = re.sub(rf"\b{name}\b", pascal(name), code)
     code = re.sub(r"\b([A-Z]\w*)\.([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)\b(?!\()", lambda m: f"{m.group(1)}.{pascal(m.group(2))}", code)
     code = re.sub(r"\.([a-z]\w*)\(", lambda m: "." + RENAMES.get(m.group(1), pascal(m.group(1))) + "(", code)
-    code = re.sub(r"\.(?:equalsIgnoreCase)\b", ".Equals", code)
     code = re.sub(r"\bthrow new (\w+)\(", r"throw new \1(", code)
     code = re.sub(r"\bfor\s*\(([^:;()]+?)\s+(\w+)\s*:\s*(.+)\)\s*\{", r"foreach (\1 \2 in \3) {", code)
     if context.junit:
