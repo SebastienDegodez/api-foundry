@@ -117,22 +117,27 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front has ported so far; the others come with their own issues. The Svelte front lists all.
-export const AVAILABLE_SCREENS = [HOME, 'generate'];
+export const AVAILABLE_SCREENS = [HOME, 'generate', 'review'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is ported; inside Microcks,
-// the Overview.
+// the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
 export function openingScreen(hash: string | null | undefined, standalone: boolean, available: string[] = AVAILABLE_SCREENS) {
   const linked = standalone ? linkedScreen(hash) : HOME;
   return available.includes(linked) ? linked : HOME;
 }
 
-export type NavigationEntry = { screen: string; text: string; current: boolean };
+// A count is the figure beside the entry (what waits for a decision on the Review); disabled, a screen that cannot open yet
+// (the Review without a proposal).
+export type NavigationEntry = { screen: string; text: string; current: boolean; disabled: boolean; count: number | null };
 export type NavigationGroup = { key: string; heading: string | null; entries: NavigationEntry[] };
 
 // Zone 2: the Overview first, then the screens by what they are for (grouped, standalone), or all in one row (inside a
 // host page, where the Administration screen is not an entry). Only the screens available are offered.
-export function navigationEntries(label: Label, screen: string, grouped: boolean, available: string[] = AVAILABLE_SCREENS) {
-  const entry = (name: string): NavigationEntry => ({ screen: name, text: screenLabel(label, name), current: current(screen, name) });
+export function navigationEntries(label: Label, screen: string, grouped: boolean, available: string[] = AVAILABLE_SCREENS,
+  disabled: Record<string, boolean> = {}, counts: Record<string, number> = {}) {
+  const entry = (name: string): NavigationEntry => ({
+    screen: name, text: screenLabel(label, name), current: current(screen, name), disabled: disabled[name] === true, count: counts[name] ?? null
+  });
   const shown = GROUPS.map(group => ({
     key: group.key,
     entries: group.screens.filter(name => available.includes(name) && (grouped || name !== 'admin')).map(entry)
