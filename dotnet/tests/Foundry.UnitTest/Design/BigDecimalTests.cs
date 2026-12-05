@@ -72,7 +72,7 @@ public sealed class BigDecimalTests
         Assert.Equal("1.25", new BigDecimal("1.2").Add(new BigDecimal("0.05")).ToPlainString());
         Assert.Equal("0.0012345", new BigDecimal("12345").MovePointLeft(7).ToPlainString());
         Assert.Equal("10", new BigDecimal("1e3").MovePointLeft(2).ToPlainString());
-        Assert.Equal("-2", new BigDecimal("-2.9").ToBigInteger().ToString());
+        Assert.Equal("-2", new BigDecimal("-2.9").ToBigInteger().ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Theory]
