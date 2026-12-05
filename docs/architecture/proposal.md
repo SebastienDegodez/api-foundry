@@ -262,7 +262,7 @@ Story #59 (E1.13, §11 Audit). `AcceptItem` and `RejectItem` take the `Reviewer`
 
 Both entry points take decisions through these same commands (E5.4): the Review screen of the web component `<microcks-foundry>` calls the HTTP resources of `foundry-app`, and `foundry review accept | correct | reject | approve` of `foundry-cli` calls the same resources of the shared Foundry instance with the person's bearer token, through the `FoundryInstance` adapter of `foundry-infrastructure`, so a decision taken from either is the same journal entry, under the same reviewer (ARCHITECTURE.md § Modules).
 
-The journal is an append-only log, not an aggregate: it guards no invariant across changes, it only keeps what was decided. It is not rebuilt from the proposal and outlives it: proposals live in memory, the journal on disk.
+The journal is an append-only log, not an aggregate: it guards no invariant across changes, it only keeps what was decided. It is not rebuilt from the proposal and outlives it: a proposal is forgotten after the team space's retention, the journal never.
 
 `ListDecisions` reads the journal of the caller's team space, filtered on a `ProposalId` when one is given, most recent first, into the `DecisionHistory` read model. Each `DecisionEntry` names its `Delivery`: the `ArchiveName` of its proposal once approved, read through `ProposalRepository`. It answers no entry, never `ProposalNotFound`, for a proposal without decision or one Foundry no longer holds: the absent-proposal convention covers queries on a proposal, this one reads the journal (§11 Audit: the journal invents nothing).
 
@@ -270,9 +270,11 @@ The journal is an append-only log, not an aggregate: it guards no invariant acro
 
 | Interface | Layer and package | For | Implementation in this story |
 | --- | --- | --- | --- |
-| `ProposalRepository` | Domain, `domain.proposal` (it returns the aggregate whose invariants it guards, clean-architecture-java) | load a `Proposal` by `ProposalId` within a `TeamSpaceId`; save it | in-memory store in `infrastructure.persistence.proposal`: no acceptance criterion asks a proposal to survive a restart |
+| `ProposalRepository` | Domain, `domain.proposal` (it returns the aggregate whose invariants it guards, clean-architecture-java) | load a `Proposal` by `ProposalId` within a `TeamSpaceId`; save it; every proposal of a team space | `infrastructure.persistence.proposal.FileProposalStore` (EP-008-S06, §11 Scalability): one JSON document per proposal, `<foundry.decisions.directory>/<team space>/proposals/<SHA-256 of its id>.json`, holding what `Proposal.recordTo` tells (`ProposalRecording`: identity, delivery as corrected, edited text, approved snapshot, items with their decisions, notes, notices) and the time it was first saved; rebuilt by a `ProposalRecall`. Each load reads the file and rebuilds a proposal of its own, remembering the digest of what it read; under the lock of `proposals.lock`, shared by every replica, a save refuses with `ProposalChangedMeanwhile` (HTTP 409) a proposal whose file changed or was forgotten since it was loaded, then writes the next document beside the former and moves it in place. A document it cannot read is skipped with a warning. **Evolution rule:** additions only. The CLI keeps `InMemoryProposalStore`: its run is one process. |
 
-One handler changes one proposal and persists it through the `UnitOfWork` port in one transaction (CONTRIBUTING.md § Where code belongs, row « Command and handler »); in this story its implementation saves through the in-memory `ProposalRepository`.
+One handler changes one proposal and persists it through the `UnitOfWork` port in one transaction (CONTRIBUTING.md § Where code belongs, row « Command and handler »); its implementation saves through the `ProposalRepository`, one file per proposal.
+
+`KeptProposals` (Application, `application.proposal.port`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `application.proposal.command`, EP-008-S06 AC-03, H3) asks `ProposalRetention` (Application port; `foundry-app` reads the team's `traffic.retentionDays`, 7 days by default, since a proposal holds values read from traffic) for each team space's oldest kept submission and forgets the older proposals; `app.proposal.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit).
 
 ## Gateway
 

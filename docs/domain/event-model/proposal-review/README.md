@@ -29,6 +29,7 @@ timeline
 ## Rules
 
 - **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
+- **Kept beyond the process.** A proposal survives a restart and every replica serves the same one (PRD §11 Scalability): each change a handler commits is saved before it answers, and a request on another replica reads it. A change made on a proposal that another request changed, approved or forgot since it was read is refused with `ProposalChangedMeanwhile`: the proposal keeps nothing of it, though the journal, written before the commit, may already hold the entry (and a cancelled automatic acceptance its withdrawal proposal); the person reloads the proposal and decides again. Retention is the team space's own (`traffic.retentionDays`, 7 days by default, H3), counted from the proposal's first save, since a proposal holds values read from traffic; its decisions stay in the journal (§11 Audit).
 - **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
 
 ## Submit a proposal
@@ -151,6 +152,15 @@ Refusals (neither changes state nor raises an event): an absent proposal returns
 
 Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamples file valid against `v1alpha1`), the `ArchiveUnavailable` error result before approval.
 
+## Forget expired proposals
+
+Every ten minutes, each team space forgets the proposals first saved before its retention. Afterwards they are not found (`ProposalNotFound`), like a proposal that never existed; the decision journal keeps what was decided on them.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ForgetExpiredProposals` | none: every team space holding proposals |
+| Outcome | none | | the expired proposals no longer found |
+
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
@@ -161,5 +171,6 @@ Observed: `ExamplesArchive.ArchiveName`, `ExamplesArchive.Entries` (one APIExamp
 | Correct an item | #61 AC-02, AC-03 (E5.1, E5.4); a value out of contract refused by #92 AC-02, AC-03 (E5.5) |
 | Validate an edited value | #92 AC-01, AC-02, AC-03 (E5.5) |
 | Approve a proposal | #23 AC-02, AC-03 (E1.5); checks by #21 AC-02 (E1.10) |
-| Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55 |
+| Read a proposal for review | #23 AC-01, AC-02, AC-03; additions by #10, #12, #16, #18, #55; after a restart or on another replica, #201 AC-01, AC-02 (§11 Scalability) |
 | Download the examples archive | #23 AC-02 (E1.5) |
+| Forget expired proposals | #201 AC-03 (§11 Données, H3) |
