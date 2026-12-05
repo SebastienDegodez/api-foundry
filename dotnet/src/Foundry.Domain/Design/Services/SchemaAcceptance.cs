@@ -22,7 +22,7 @@ internal static partial class SchemaAcceptance
         }
         var text = value.Text();
         return FormatAdmits(schema.Format, text)
-            && (schema.CompiledPattern()?.IsMatch(text) ?? true)
+            && (schema.CompiledPattern()?.Finds(text) ?? true)
             && schema.Length.Admits(text.Length);
     }
 

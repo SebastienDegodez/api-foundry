@@ -36,7 +36,7 @@ public sealed partial record MemoryFile(string File, DictionaryEntries Entries)
         Entries.ValuesFor(valueField, draws).Select(value => new ResolvedValue(value, ValueOrigin.Memory(File)));
 
     private static List<string> Segments(string dotted) =>
-        [.. dotted.ToLowerInvariant().Split('.').Select(PlainText.Strip).Where(segment => segment.Length != 0)];
+        [.. PlainText.LowerCaseRoot(dotted).Split('.').Select(PlainText.Strip).Where(segment => segment.Length != 0)];
 
     [GeneratedRegex("\\A(?:request\\.parameters|request\\.body|response\\.body)")]
     private static partial Regex Place();

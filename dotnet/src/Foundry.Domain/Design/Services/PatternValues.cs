@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Foundry.Domain.Design;
 
@@ -26,9 +25,9 @@ internal static class PatternValues
     }
 
     /// <summary>
-    /// Whether the pattern finds the text. <c>\d</c>, <c>\w</c> and <c>\s</c> read ASCII only, as in Java. An invalid
-    /// pattern is an <see cref="ArgumentException"/>, as Java's <c>PatternSyntaxException</c> is a refusal.
+    /// Whether the pattern finds the text, the pattern read as Java reads it (<see cref="JavaPattern"/>). A pattern Java
+    /// refuses (<c>PatternSyntaxException</c>) is a refusal.
     /// </summary>
     private static bool Finds(string pattern, string text) =>
-        new Regex(pattern, RegexOptions.ECMAScript | RegexOptions.CultureInvariant).IsMatch(text);
+        JavaPattern.Compile(pattern)?.Finds(text) ?? throw new UnsupportedPatternException();
 }

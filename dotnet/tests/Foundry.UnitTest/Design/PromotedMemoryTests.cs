@@ -100,6 +100,17 @@ public sealed class PromotedMemoryTests
         Assert.Equal(new ValueOrigin(ValueRank.Memory, "memory customers.yaml"), ValueOrigin.Memory("customers.yaml"));
     }
 
+    [Fact]
+    public void TheValuesOfAFileCanBeReadTwice()
+    {
+        var draws = new SeededDrawSource().DrawsFor(new DrawKey(TeamSeed, "twice"));
+        var values = Customers.ValuesFor(Field("request.body.customer.id", "string"), draws);
+
+        Assert.Equal(2, values.Count());
+        Assert.Equal(2, values.Count());
+        Assert.Equal(values.Select(value => value.Value.Json), values.Select(value => value.Value.Json));
+    }
+
     private static PromotedMemory Memory(params MemoryFile[] files) => new(TeamSeed, files, new SeededDrawSource());
 
     private static ValueField Field(string path, string type)

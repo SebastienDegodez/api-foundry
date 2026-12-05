@@ -83,4 +83,38 @@ public sealed class BigDecimalTests
     [InlineData("1e99999999999")]
     [InlineData("--1")]
     public void RefusesWhatIsNoNumber(string text) => Assert.Throws<FormatException>(() => new BigDecimal(text));
+
+    [Theory]
+    [InlineData("1e0000000005", "1E+5")]
+    [InlineData("1e00000000005", "1E+5")]
+    [InlineData("1e+5", "1E+5")]
+    [InlineData("\u0661\u0662", "12")]
+    [InlineData("\uFF11\uFF12.\uFF15", "12.5")]
+    [InlineData("1e\u0663", "1E+3")]
+    [InlineData("1.5E-\u0662", "0.015")]
+    public void ReadsUnicodeDecimalDigitsAndLongExponentsLikeJava(string written, string text) =>
+        Assert.Equal(text, new BigDecimal(written).ToString());
+
+    [Theory]
+    [InlineData("1e2147483648", int.MinValue)]
+    [InlineData("1e-2147483647", int.MaxValue)]
+    [InlineData("1.5e2147483647", -2147483646)]
+    [InlineData("1e9999999999", null)]
+    [InlineData("1e-9999999999", null)]
+    [InlineData("1e2147483649", null)]
+    [InlineData("1.5e-2147483647", null)]
+    [InlineData("1e12345678901", null)]
+    [InlineData("1e+-5", null)]
+    [InlineData("1e", null)]
+    [InlineData("1e+", null)]
+    public void TheScaleMustFitAnIntAsInJava(string written, int? scale)
+    {
+        if (scale is null)
+        {
+            Assert.Throws<FormatException>(() => new BigDecimal(written));
+            return;
+        }
+
+        Assert.Equal(scale, new BigDecimal(written).Scale);
+    }
 }

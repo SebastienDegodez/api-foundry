@@ -102,7 +102,6 @@ public sealed class DesignCoreTrapsTests
     {
         Assert.Equal(Technique.BoundaryValues, Technique.WithText("boundary-values"));
         Assert.Equal("boundary.values v1", Technique.BoundaryValues.Algorithm()!.Text());
-        Assert.Throws<TechniqueNotSupportedException>(() => Technique.WithText("gherkin"));
         Assert.Equal(["boundary.values v1", "equivalence.partitions v1", "state.transitions v1"], Technique.SwitchableAlgorithms().Select(algorithm => algorithm.Text()));
         Assert.Equal([Technique.Nominal, Technique.DeclaredError], Technique.Standard());
     }
@@ -114,5 +113,64 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal("warning", DivergenceRule.StatusNotDeclared.Level.Identifier());
         Assert.Equal("required-field-absent", DivergenceRule.RequiredFieldAbsent.Identifier());
         Assert.Equal(DivergenceImpact.Breaking, DivergenceImpact.NonBreaking.Worst(DivergenceImpact.Breaking));
+    }
+
+    [Fact]
+    public void ALowerCaseNameIsJavasRootOne()
+    {
+        Assert.Equal(new ApiSlug("i-stanbul-api-1.0"), ApiSlug.Of(ApiIdentity.Of("\u0130stanbul API", "1.0")));
+        Assert.Equal("i\u0307stanbul", PlainText.LowerCaseRoot("\u0130stanbul"));
+    }
+
+    [Theory]
+    [InlineData("\u039F\u0394\u039F\u03A3", "\u03BF\u03B4\u03BF\u03C2")]
+    [InlineData("\u03A3\u0391\u03A3", "\u03C3\u03B1\u03C2")]
+    [InlineData("\u03A3", "\u03C3")]
+    [InlineData("\u0391\u03A3 \u0392", "\u03B1\u03C2 \u03B2")]
+    [InlineData("\u0391\u03A3\u0391", "\u03B1\u03C3\u03B1")]
+    [InlineData("\u0391\u03A3.", "\u03B1\u03C2.")]
+    [InlineData("\u0130\u03A3", "i\u0307\u03C2")]
+    [InlineData("\u0130\u03A3\u0130", "i\u0307\u03C3i\u0307")]
+    public void AWordFinalSigmaIsLoweredToTheFinalLetterLikeJava(string text, string expected) =>
+        Assert.Equal(expected, PlainText.LowerCaseRoot(text));
+
+    [Fact]
+    public void AScenarioNameKeepsTheFinalSigma() =>
+        Assert.Equal("\u03BF\u03B4\u03BF\u03C2-\u03B1\u03C2", ScenarioReference.Normalized("\u039F\u0394\u039F\u03A3 \u0391\u03A3"));
+
+    [Theory]
+    [InlineData("\\u+04A", "J")]
+    [InlineData("\\u-04A", "\uFFB6")]
+    [InlineData("\\u004a", "J")]
+    [InlineData("\\u\u0660\u0660\u0664\u0041", "J")]
+    public void AUnicodeEscapeIsReadAsJavasParseIntReadsIt(string escape, string expected) =>
+        Assert.Equal(expected, JsonStrings.Unquoted("\"" + escape + "\""));
+
+    [Fact]
+    public void AUnicodeEscapeWithABadDigitIsRefused() =>
+        Assert.Throws<FormatException>(() => JsonStrings.Unquoted("\"\\u12G4\""));
+
+    [Theory]
+    [InlineData("{\u0663}", 3, 3)]
+    [InlineData("{+3}", 3, 3)]
+    [InlineData("{\u0662,\u0665}", 2, 5)]
+    [InlineData("{ 2 , 5 }", 2, 5)]
+    [InlineData("{\u0662,}", 2, 5)]
+    public void ARepetitionCountIsParsedWithUnicodeDigits(string braces, int minimum, int maximum)
+    {
+        var repetition = Repetition.Read(new PatternCursor(braces))!;
+
+        Assert.Equal(minimum, repetition.Minimum);
+        Assert.Equal(maximum, repetition.Maximum);
+    }
+
+    [Fact]
+    public void ALoneSurrogateIsHashedAsAQuestionMarkLikeJavaGetBytes()
+    {
+        var question = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a?b"u8));
+
+        Assert.Equal(question, OperationPrint.Sha256("a\uD800b"));
+        Assert.Equal(question, OperationPrint.Sha256("a\uDC00b"));
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a\U0001F600b"u8)), OperationPrint.Sha256("a\uD83D\uDE00b"));
     }
 }

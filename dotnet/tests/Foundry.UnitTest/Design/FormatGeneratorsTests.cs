@@ -30,21 +30,18 @@ public sealed class FormatGeneratorsTests
         { "number", "1.005", false, "1.02", false, null },
     };
 
-    /// <summary>
-    /// Each pattern, and the same pattern as .NET reads it. Java possessive quantifiers (<c>b{2,}+</c>) are no .NET syntax
-    /// (<c>PatternValues</c> checks the generated text with a .NET <c>Regex</c>), so they are given greedy, the same language.
-    /// </summary>
-    private static (string Java, string Dotnet)[] GeneratedPatterns { get; } =
+    /// <summary>The patterns of Java's test, as written (Java dialect: <c>b{2,}+</c> is possessive).</summary>
+    private static string[] GeneratedPatterns { get; } =
     [
-        ("^ORD-[0-9]{6}$", "^ORD-[0-9]{6}$"),
-        ("[A-Z]{2}\\d{3,5}", "[A-Z]{2}[0-9]{3,5}"),
-        ("(abc|de)+x?", "(abc|de)+x?"),
-        ("^[^0-9]{4}$", "^[^0-9]{4}$"),
-        ("\\w+@\\w{2,}\\.com", "[a-zA-Z0-9_]+@[a-zA-Z0-9_]{2,}\\.com"),
-        ("a.b*c{2,}", "a.b*c{2,}"),
-        ("(?:FR|BE)-[a-f\\d]{1,3}", "(?:FR|BE)-[a-f0-9]{1,3}"),
-        ("x\\.y\\-z\\s\\t", "x\\.y\\-z[ \\t\\n\\x0B\\f\\r]\\t"),
-        ("^a+?b{2,}[a-]{3}$", "^a+?b{2,}[a-]{3}$"),
+        "^ORD-[0-9]{6}$",
+        "[A-Z]{2}\\d{3,5}",
+        "(abc|de)+x?",
+        "^[^0-9]{4}$",
+        "\\w+@\\w{2,}\\.com",
+        "a.b*c{2,}",
+        "(?:FR|BE)-[a-f\\d]{1,3}",
+        "x\\.y\\-z\\s\\t",
+        "^a+?b{2,}+[a-]{3}$",
     ];
 
     [Theory]
@@ -140,9 +137,9 @@ public sealed class FormatGeneratorsTests
     [MemberData(nameof(PatternCases))]
     public void ATextMatchesItsPattern(int number, int patternIndex)
     {
-        var (java, dotnet) = GeneratedPatterns[patternIndex];
+        var java = GeneratedPatterns[patternIndex];
         var value = Text(SeedOf(number), ValueLanguage.Fr, "reference", WithPattern(java));
-        Assert.True(Regex.IsMatch(value, dotnet), java + " " + value);
+        Assert.True(JavaPattern.Compile(java)!.Finds(value), java + " " + value);
     }
 
     [Fact]

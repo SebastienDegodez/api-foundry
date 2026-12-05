@@ -33,12 +33,12 @@ public sealed record DictionaryEntries
 
     /// <summary>
     /// Every value that is a value of the field's type, as JSON, each drawn in turn among those not drawn yet with
-    /// these draws.
+    /// these draws. The draws are made once, when called: the list can be read again.
     /// </summary>
-    internal IEnumerable<ExampleValue> ValuesFor(ValueField valueField, IDraws draws)
+    internal IReadOnlyList<ExampleValue> ValuesFor(ValueField valueField, IDraws draws)
     {
         var remaining = Fitting(valueField).ToList();
-        return Enumerable.Range(0, remaining.Count).Select(_ => Drawn(remaining, draws)).Select(json => new ExampleValue(json));
+        return Enumerable.Range(0, remaining.Count).Select(_ => Drawn(remaining, draws)).Select(json => new ExampleValue(json)).ToList();
     }
 
     private static string Drawn(List<string> remaining, IDraws draws)

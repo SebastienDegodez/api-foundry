@@ -181,14 +181,31 @@ public sealed class BigDecimal : IEquatable<BigDecimal>
         var point = unsigned.IndexOf('.', StringComparison.Ordinal);
         var digits = point < 0 ? unsigned : unsigned.Remove(point, 1);
         var fraction = point < 0 ? 0 : unsigned.Length - point - 1;
-        var scaled = (long)fraction - exponent;
-        return signs > 1 || digits.Length == 0 || !digits.All(char.IsAsciiDigit) || scaled != (int)scaled
+        var scaled = fraction - exponent;
+        return signs > 1 || digits.Length == 0 || !digits.All(IsDecimalDigit) || scaled != (int)scaled
             ? throw new FormatException(text)
-            : (negative ? -BigInteger.Parse(digits, CultureInfo.InvariantCulture) : BigInteger.Parse(digits, CultureInfo.InvariantCulture), (int)scaled);
+            : (negative ? -Unscaled(digits) : Unscaled(digits), (int)scaled);
     }
 
-    private static int ExponentOf(string text) =>
-        int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent)
-            ? exponent
-            : throw new FormatException(text);
+    /// <summary>A Unicode decimal digit, as Java's <c>Character.digit(c, 10)</c> reads one (Arabic-Indic, fullwidth...).</summary>
+    private static bool IsDecimalDigit(char character) => CharUnicodeInfo.GetDecimalDigitValue(character) >= 0;
+
+    private static BigInteger Unscaled(string digits) => BigInteger.Parse(Ascii(digits), CultureInfo.InvariantCulture);
+
+    private static string Ascii(string digits) =>
+        string.Concat(digits.Select(digit => (char)('0' + CharUnicodeInfo.GetDecimalDigitValue(digit))));
+
+    /// <summary>
+    /// The exponent as Java's <c>BigDecimal(String)</c> reads it: an optional sign, then at most ten digits once the leading
+    /// zeros are skipped (a <c>long</c>, as the final scale is checked against <c>int</c> afterwards).
+    /// </summary>
+    private static long ExponentOf(string text)
+    {
+        var unsigned = text.TrimStart('-', '+');
+        var valid = text.Length - unsigned.Length <= 1 && unsigned.Length > 0 && unsigned.All(IsDecimalDigit);
+        var significant = valid ? Ascii(unsigned).TrimStart('0') : string.Empty;
+        return !valid || significant.Length > 10
+            ? throw new FormatException(text)
+            : (text.StartsWith('-') ? -1 : 1) * (significant.Length == 0 ? 0L : long.Parse(significant, CultureInfo.InvariantCulture));
+    }
 }
