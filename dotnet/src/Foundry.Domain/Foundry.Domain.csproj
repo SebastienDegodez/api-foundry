@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The core references no package: the .NET base library only (packages the SDK adds itself are allowed). -->
+  <Target Name="RefuseDomainPackages" BeforeTargets="Build">
+    <ItemGroup>
+      <_DomainPackage Include="@(PackageReference)" Condition="'%(PackageReference.IsImplicitlyDefined)' != 'true'" />
+    </ItemGroup>
+    <Error Condition="'@(_DomainPackage)' != ''" Text="Foundry.Domain must reference no package; found: @(_DomainPackage)" />
+  </Target>
+</Project>
