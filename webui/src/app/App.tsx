@@ -14,6 +14,7 @@ import { PreviewScreen } from '../screens/preview/PreviewScreen';
 import { ReviewScreen } from '../screens/review/ReviewScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { SourcesScreen } from '../screens/sources/SourcesScreen';
+import { WorkflowsScreen } from '../screens/workflows/WorkflowsScreen';
 import type { Regeneration } from '../usecases/aiRegeneration';
 import { auditCount } from '../usecases/audit';
 import { divergenceRows } from '../usecases/divergences';
@@ -30,7 +31,7 @@ export type AppProps = {
 };
 
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
-// screen shown (the Overview, Generate, the Review or its Preview, the Contract vs traffic, the Audit, the Sources, the Context, the Settings) and the proposal under review, which Generate creates.
+// screen shown (the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit, the Sources, the Context, the Settings) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
   const languageNow = useRef(language);
   languageNow.current = language;
@@ -217,6 +218,22 @@ export const App = ({ base, host, language, session }: AppProps) => {
             repositoriesRefused={team.refused}
             onBack={() => setScreen('review')}
             onChanged={summarize}
+            onRefusal={setRefusal}
+          />
+        ) : null}
+        {screen === 'workflows' ? (
+          <WorkflowsScreen
+            api={api}
+            labels={speech.labels}
+            saveFile={saveText}
+            onOpened={opened => {
+              // The new examples of an Arazzo, opened as a proposal: it has no generation to send again.
+              setRegeneration(null);
+              setUnreadable(null);
+              setFocusItem(null);
+              setProposalId(opened.proposalId);
+              setScreen('review');
+            }}
             onRefusal={setRefusal}
           />
         ) : null}

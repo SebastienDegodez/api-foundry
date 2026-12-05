@@ -570,6 +570,84 @@ export type PathPatterns = {
   decisions: PathDecision[];
 };
 
+// POST /api/workflows/scenarios, /traffic and /arazzo-examples (E3.1 to E3.8): the Arazzo workflows Foundry builds, each
+// with its steps grounded in the contract or flagged, the checks of its file, and the links deduced from traffic.
+export type WorkflowStepInput = { parameter: string; in?: string; fromStep: string; output?: string; origin?: string | null };
+export type WorkflowStepOutput = { name: string; expression: string; origin?: string | null };
+export type WorkflowStep = {
+  position: number;
+  text: string;
+  stepId: string;
+  operation: string;
+  example: string;
+  inputs: WorkflowStepInput[];
+  outputs: WorkflowStepOutput[];
+  criteria: string[];
+  flag: string;
+  detail: string;
+};
+export type ScenarioWorkflow = {
+  scenario: string;
+  name: string;
+  feature: string;
+  workflowId: string;
+  built: boolean;
+  file: string;
+  steps: WorkflowStep[];
+  document: string;
+  builtFrom?: string;
+};
+export type UnreadCount = { kind: string; count: number };
+export type WorkflowDelivery = { scenario: string; workflowId: string; file: string; digest: string; checks: { deliverable: boolean; checks: CheckVerdict[] } };
+export type LinkParameter = { name: string; expression: string };
+export type DeducedLink = { operation: string; status: string; target: string; targetId: string; parameters: LinkParameter[]; calls: number };
+export type ContractLinksPreview = {
+  file: string;
+  links: DeducedLink[];
+  refused: DeducedLink[];
+  addedLines: number;
+  removedLines: number;
+  diff: CorrectionLine[];
+  digest: string;
+};
+export type ScenarioWorkflowsPreview = {
+  workflows: { workflows: ScenarioWorkflow[]; unread: UnreadCount[]; deducedLinks?: DeducedLink[] };
+  deliveries: WorkflowDelivery[];
+  links?: ContractLinksPreview | null;
+};
+export type JourneyVariant = { operations: string[]; sessions: number; traceSessions?: number };
+export type Journey = { correlation: string; review: boolean; sessions: number; traceSessions?: number; variants: JourneyVariant[] };
+export type TrafficWorkflow = { workflow: ScenarioWorkflow; journey: Journey };
+export type TrafficWorkflowsPreview = {
+  workflows: { workflows: TrafficWorkflow[]; unread: UnreadCount[] };
+  deliveries: WorkflowDelivery[];
+};
+export type Propagated = { parameter: string; expression: string; value: string };
+export type ArazzoStep = {
+  position: number;
+  stepId: string;
+  operation: string;
+  example: string;
+  reuse: string;
+  values: Propagated[];
+  flag: string;
+  detail: string;
+};
+export type ArazzoWorkflow = { workflowId: string; steps: ArazzoStep[] };
+// 201 with the proposal that holds the new examples, 200 and none when nothing is new.
+export type ArazzoCompletion = {
+  examples: { file: string; submitted: boolean; workflows: ArazzoWorkflow[]; unreadWorkflows: number };
+  proposal: ReviewedProposal | null;
+};
+// What the workflow resources are sent: the contract and the feature files (each with its path), or the contract and how
+// the traffic is correlated.
+export type GherkinWorkflowSources = { contract: File; features: FeatureUpload[] };
+export type Correlation = { header: string; traceFallback: boolean };
+export type TrafficWorkflowSources = { contract: File; correlation: Correlation };
+// A file Foundry built, under the name it gives it.
+export type BuiltFile = { name: string; text: string };
+
+
 export interface FoundryApi {
   url(path: string): string;
   messages(): Promise<Messages>;
@@ -661,6 +739,16 @@ export interface FoundryApi {
   previewTeamFolderChange(edit: TeamFolderEdit): Promise<TeamFolderChange>;
   // Opens that pull request onto the repository and base branch given.
   openTeamFolderChange(edit: TeamFolderEdit, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  // The workflows Foundry builds from the contract and the feature files, from the traffic, or from an existing Arazzo
+  // document (E3.1 to E3.8); nothing is written. The last creates the proposal of the new examples when there are some.
+  previewScenarioWorkflows(sources: GherkinWorkflowSources): Promise<ScenarioWorkflowsPreview>;
+  previewTrafficWorkflows(sources: TrafficWorkflowSources): Promise<TrafficWorkflowsPreview>;
+  completeArazzo(contract: File, arazzo: File): Promise<ArazzoCompletion>;
+  // The file of a workflow, or the contract with its links, as previewed (its digest): Foundry builds it again and refuses
+  // one that changed.
+  scenarioWorkflowFile(sources: GherkinWorkflowSources, workflowId: string, digest: string): Promise<BuiltFile>;
+  contractLinksFile(sources: GherkinWorkflowSources, digest: string): Promise<BuiltFile>;
+  trafficWorkflowFile(sources: TrafficWorkflowSources, workflowId: string, digest: string): Promise<BuiltFile>;
 }
 
 // A refusal of Foundry: the message it wrote, its reason and the parameters of the reason, to write the message again

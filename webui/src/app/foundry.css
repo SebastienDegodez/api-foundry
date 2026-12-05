@@ -1067,3 +1067,64 @@ td.empty { padding: 1.25em 0; }
 #divergences > .card .microcks-test .chips { margin: 0.25em 0; }
 #divergences > .card .microcks-test .chip { display: inline-block; font-family: inherit; font-size: 0.9em; }
 #divergences > .card .microcks-test a { color: var(--primary); font-weight: 600; }
+
+/* The Workflows screen (Workflows.svelte styles, scoped to #workflows: the global .zone, .card, .status, ul and .chip rules of
+   this sheet apply to it as they did in the Svelte front). */
+#workflows { display: block; }
+#workflows .heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1em; margin-bottom: 1em; }
+#workflows .heading h2 { font-size: 1.3em; margin: 0; }
+#workflows .heading p { margin: 0.15em 0 0; color: var(--muted); }
+#workflows .ways, #workflows .actions { display: flex; flex-wrap: wrap; gap: 0.5em; }
+#workflows .zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(22em, 1fr)); gap: 0 1em; align-items: start; }
+#workflows .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1.25em 1.5em; margin-bottom: 1em; min-width: 0; }
+#workflows .card h3 { font-size: 1.25em; margin: 0 0 0.5em; }
+#workflows .intro, #workflows .unread { margin: 0.35em 0 0.75em; color: var(--muted); font-size: 0.9em; }
+#workflows label { display: block; font-size: 0.85em; font-weight: 600; margin: 0.75em 0 0.3em; }
+#workflows button.primary, #workflows button.secondary { font: inherit; font-weight: 600; border-radius: 4px; padding: 0.55em 1em; cursor: pointer; }
+#workflows button.primary { color: var(--primary-ink); background: var(--primary); border: 1px solid var(--primary); }
+#workflows button.secondary { color: var(--ink); background: var(--surface); border: 1px solid var(--ink); }
+#workflows button:disabled { cursor: not-allowed; opacity: 0.6; }
+#workflows .scroll { overflow-x: auto; }
+#workflows table { width: 100%; border-collapse: collapse; }
+#workflows th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.6em 0.75em; border-bottom: 1px solid var(--line); }
+#workflows td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+#workflows .number { text-align: right; }
+#workflows button.document { font: inherit; color: var(--ink); background: var(--soft); border: none; border-radius: 4px; padding: 0; cursor: pointer; text-align: left; }
+#workflows .badge { font-family: var(--mono); font-size: 0.8em; color: var(--primary-ink); background: var(--ink); border-radius: 4px 0 0 4px; padding: 0.2em 0.4em; }
+#workflows .name { font-family: var(--mono); font-size: 0.85em; padding: 0 0.4em; }
+#workflows .selected { display: block; margin-top: 0.3em; color: var(--muted); font-size: 0.85em; }
+#workflows .built-from { overflow-wrap: anywhere; }
+#workflows .status.review { color: var(--ai); font-weight: 600; }
+#workflows label.caps { font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#workflows .field { display: block; box-sizing: border-box; width: 100%; font: inherit; font-family: var(--mono); color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.6em 0.75em; }
+#workflows .fallback { display: flex; gap: 0.75em; align-items: flex-start; margin-top: 0.75em; }
+#workflows .fallback input { margin-top: 0.25em; accent-color: var(--primary); }
+#workflows label.plain { font-size: 1em; font-weight: 400; margin: 0; }
+#workflows .hint { margin: 0.2em 0 0; color: var(--muted); font-size: 0.85em; }
+#workflows #workflow-variants ul { margin: 0 0 1em; padding-left: 1.2em; font-family: var(--mono); font-size: 0.85em; overflow-wrap: anywhere; }
+#workflows .status.valid, #workflows .outcome.passed { color: var(--accepted); font-weight: 600; }
+#workflows .status.not-built, #workflows .status.blocked, #workflows .outcome.failed { color: var(--ai); font-weight: 600; }
+#workflows .chips { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0 0 0.75em; }
+#workflows .chip { font-size: 0.8em; border: 1px solid var(--muted); border-radius: 999px; padding: 0.15em 0.7em; }
+#workflows .chip.warning { color: var(--ai); border: 1px dashed var(--ai); }
+#workflows .steps { list-style: none; margin: 0 0 1em; padding: 0; display: grid; gap: 0.6em; }
+#workflows .step { display: grid; grid-template-columns: 2em 1fr; gap: 0.75em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0.8em 1em; }
+#workflows .step.flagged { border-color: var(--ai); }
+#workflows .position { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--surface); font-size: 0.85em; }
+#workflows .step p { margin: 0.2em 0 0; font-size: 0.9em; }
+#workflows .operation { font-family: var(--mono); }
+#workflows .output { display: block; margin-top: 0.4em; font-family: var(--mono); font-size: 0.9em; color: var(--primary); }
+#workflows .flag { color: var(--ai); font-weight: 600; }
+#workflows .chip.reuse { margin-left: 0.4em; font-size: 0.75em; }
+#workflows .chip.reused { color: var(--accepted); border-color: var(--accepted); }
+#workflows .chip.designed { color: var(--primary); border-color: var(--primary); }
+#workflows .value { font-family: var(--mono); color: var(--primary); }
+#workflows h4 { margin: 0.5em 0; }
+#workflows #contract-links { margin-top: 1em; border-top: 1px solid var(--line); padding-top: 0.5em; }
+#workflows #contract-links ul { margin: 0 0 0.75em; padding-left: 1.2em; font-family: var(--mono); font-size: 0.85em; overflow-wrap: anywhere; }
+#workflows .lines { font-family: var(--mono); font-size: 0.85em; margin-left: 0.5em; }
+#workflows .added-count, #workflows .added { color: var(--accepted); }
+#workflows .removed-count, #workflows .removed { color: var(--ai); }
+#workflows .hunk { color: var(--muted); }
+#workflows pre { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0.75em 1em; overflow-x: auto; font-size: 0.85em; }
+#workflows input { color: var(--ink); }

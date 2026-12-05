@@ -17,6 +17,9 @@ const labels = {
   'ui.tab.settings': 'Settings', 'ui.settings.heading': 'Settings', 'ui.settings.intro': 'Settings of {0}', 'ui.settings.retention.hint': 'Between {0} and {1} days',
   'ui.tab.sources': 'Sources', 'ui.sources.title': 'Sources of traffic', 'ui.sources.openCandidatesOf': 'Open the candidates of {0}',
   'ui.sources.candidates.many': '{0} candidates on {1} operations', 'ui.sources.candidates.one': '{0} candidates on {1} operation',
+  'ui.tab.workflows': 'Workflows', 'ui.workflows.title': 'Arazzo workflows', 'ui.workflows.fromArazzo': 'Complete an Arazzo',
+  'ui.workflows.contract': 'Contract', 'ui.workflows.arazzo.file': 'Arazzo document', 'ui.workflows.arazzo.complete': 'Complete the examples',
+  'ui.workflows.arazzo.review': 'Review the new examples', 'ui.workflows.builtFromArazzo': 'Arazzo · {0}', 'ui.workflows.arazzo.status.complete': '{0} new · {1} reused',
   'ui.tab.audit': 'Audit', 'ui.nav.check': 'Check', 'ui.audit.title': 'Audit contracts', 'ui.audit.column.api': 'API',
   'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
   'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
@@ -37,6 +40,11 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
+  if (method === 'POST' && url.endsWith('/api/workflows/arazzo-examples')) {
+    return { status: 201, body: { examples: { file: 'place.arazzo.yaml', submitted: true, unreadWorkflows: 0, workflows: [{ workflowId: 'place', steps: [
+      { position: 1, stepId: 'createOrder', operation: 'POST /orders', example: 'created', reuse: 'designed', values: [], flag: '', detail: '' }] }] },
+      proposal: aProposal({ proposalId: 'prop-9' }) } };
+  }
   if (method === 'GET' && /\/api\/proposals\/prop-(9|0042)$/.test(url)) {
     return { status: 200, body: aProposal({ proposalId: url.split('/').pop()!, items: [anItem({ decision: decided ? 'accepted' : 'pending' }), anItem({ operation: 'GET /payments', itemName: '200 ok' })], pendingCount: 2 }) };
   }
@@ -330,6 +338,35 @@ describe('App', () => {
     expect(container.querySelector('#sources')).toBeNull();
     expect(asked.find(call => call.method === 'POST' && call.url.endsWith('/api/traffic/candidates'))).toBeDefined();
     await waitFor(() => expect(container.querySelector('#review-heading, .review')).not.toBeNull());
+  });
+
+  it('opens the Workflows from the navigation, and the new examples of an Arazzo on the Review of the proposal they give', async () => {
+    const { container } = await mount();
+    fireEvent.click(tab('Workflows'));
+    expect(tab('Workflows').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#workflows h2')?.textContent).toBe('Arazzo workflows');
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(container.querySelector('#complete-arazzo')!);
+    fireEvent.change(container.querySelector('#arazzo-contract')!, { target: { files: [new File(['openapi: 3.0.3'], 'order-api-1.3.yaml')] } });
+    fireEvent.change(container.querySelector('#arazzo-document')!, { target: { files: [new File(['arazzo: 1.0.1'], 'place.arazzo.yaml')] } });
+    fireEvent.click(container.querySelector('#complete-examples')!);
+    await waitFor(() => expect(container.querySelector('#review-arazzo-examples')).not.toBeNull());
+    expect(container.querySelector('#workflow-documents tr[data-workflow="place"] .built-from')?.textContent).toBe('Arazzo · place.arazzo.yaml');
+    fireEvent.click(container.querySelector('#review-arazzo-examples')!);
+    await waitFor(() => expect(tab('Review').getAttribute('aria-current')).toBe('page'));
+    expect(container.querySelector('#workflows')).toBeNull();
+    await waitFor(() => expect(container.querySelector('#review-heading, .review')).not.toBeNull());
+  });
+
+  it('opens on the Workflows when the link names it standalone, and leaves the address alone inside Microcks', async () => {
+    window.history.replaceState(null, '', '/#workflows');
+    const standalone = await mount();
+    expect(standalone.container.querySelector('#workflows')).not.toBeNull();
+    expect(tab('Workflows').getAttribute('aria-current')).toBe('page');
+    cleanup();
+    const hosted = await mount('microcks');
+    expect(hosted.container.querySelector('#workflows')).toBeNull();
+    expect(tab('Workflows')).not.toBeNull();
   });
 
   it('opens on the Sources when the link names it standalone, and leaves the address alone inside Microcks', async () => {

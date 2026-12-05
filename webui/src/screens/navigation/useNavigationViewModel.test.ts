@@ -8,7 +8,8 @@ describe('useNavigationViewModel', () => {
   it('writes the entries in the language of the labels, the screen shown current', () => {
     const { result } = renderHook(() => useNavigationViewModel({ labels, screen: 'generate', grouped: true, onScreen: vi.fn() }));
     expect(result.current.home).toEqual({ screen: 'overview', text: 'Overview', current: false, disabled: false, count: null });
-    expect(result.current.groups).toEqual([{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true, disabled: false, count: null }, { screen: 'review', text: 'ui.tab.review', current: false, disabled: false, count: null }] },
+    expect(result.current.groups).toEqual([{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true, disabled: false, count: null }, { screen: 'review', text: 'ui.tab.review', current: false, disabled: false, count: null },
+        { screen: 'workflows', text: 'ui.tab.workflows', current: false, disabled: false, count: null }] },
       { key: 'check', heading: 'Check', entries: [{ screen: 'divergences', text: 'Contract vs traffic', current: false, disabled: false, count: null },
         { screen: 'audit', text: 'Audit', current: false, disabled: false, count: null }] },
       { key: 'configure', heading: 'Configure', entries: [{ screen: 'sources', text: 'Sources', current: false, disabled: false, count: null },
