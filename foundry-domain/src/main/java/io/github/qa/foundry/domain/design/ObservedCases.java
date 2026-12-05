@@ -14,30 +14,49 @@ import java.util.stream.Stream;
  */
 public final class ObservedCases {
    private final SequencedMap<CaseKey, ObservedCase> cases;
-   private final CandidateNumbers numbers;
+   private final LeftOutCalls leftOut;
 
    ObservedCases() {
-      this(new LinkedHashMap<>(), new CandidateNumbers());
+      this(new LinkedHashMap<>(), new LeftOutCalls());
    }
 
-   private ObservedCases(SequencedMap<CaseKey, ObservedCase> cases, CandidateNumbers numbers) {
+   private ObservedCases(SequencedMap<CaseKey, ObservedCase> cases, LeftOutCalls leftOut) {
       this.cases = cases;
-      this.numbers = numbers;
+      this.leftOut = leftOut;
    }
 
    /**
     * Counts a call of its class; a new class takes the candidate the call gives
-    * under its name, unless the contract already has the most classes it keeps.
-    * The class follows the values the call gave its fields (E2.14).
+    * under its name, numbered {@code traffic-N} after the classes its operation
+    * already has, unless the contract already has the most classes it keeps: the
+    * call is then counted as left out. The class follows the values the call gave
+    * its fields (E2.14).
     */
    void count(CaseReading reading, Function<ExampleName, Example> candidate) {
       CaseKey key = reading.key();
       cases.computeIfPresent(key, (same, found) -> found.counted(reading.readings()));
-      if (cases.containsKey(key) || cases.size() >= ObservedCalls.CANDIDATE_LIMIT) {
+      if (cases.containsKey(key)) {
          return;
       }
-      cases.put(key,
-            new ObservedCase(candidate.apply(numbers.next(key.operation())), CaseTally.first(reading.readings())));
+      if (cases.size() >= ObservedCalls.CANDIDATE_LIMIT) {
+         leftOut.add();
+         return;
+      }
+      cases.put(key, new ObservedCase(candidate.apply(nextName(key)), CaseTally.first(reading.readings())));
+   }
+
+   /**
+    * The calls left out because their class came after the most classes a contract
+    * keeps (E2.16): the review says so, the cut is never silent.
+    */
+   public long leftOutCalls() {
+      return leftOut.count();
+   }
+
+   private ExampleName nextName(CaseKey key) {
+      long number = cases.sequencedKeySet().stream().filter(kept -> kept.operation().equals(key.operation())).count()
+            + 1;
+      return new ExampleName(Technique.TRAFFIC.text() + "-" + number);
    }
 
    /**
@@ -51,7 +70,7 @@ public final class ObservedCases {
       }
       SequencedMap<CaseKey, ObservedCase> unmasked = new LinkedHashMap<>();
       cases.forEach((key, found) -> unmasked.put(key, found.unmasked(chain)));
-      return new ObservedCases(unmasked, numbers);
+      return new ObservedCases(unmasked, leftOut);
    }
 
    /** Whether a body value of one of its classes arrived masked (E2.15). */

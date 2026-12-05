@@ -17,10 +17,11 @@ public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unrea
     * One API: where its contract was read, the team spaces it belongs to (none:
     * common), whether the caller's team may propose its candidates (its own or a
     * common API: another team's are shown, never proposed), how many candidates on
-    * how many operations, how many incomplete.
+    * how many operations, how many incomplete, and how many calls were left out
+    * because the contract already had the most classes it keeps (E2.16).
     */
    public record ApiCandidates(String apiName, String apiVersion, String source, List<String> owners, boolean common,
-         boolean changeable, long candidates, long operations, long incomplete) {
+         boolean changeable, long candidates, long operations, long incomplete, long leftOut) {
    }
 
    static TrafficCandidatesView of(TrafficCandidateList list, TeamSpaceId caller) {
@@ -32,7 +33,7 @@ public record TrafficCandidatesView(List<ApiCandidates> apis, List<String> unrea
             api.owner().teams().stream().map(TeamSpaceId::value).toList(), api.owner().isCommon(),
             api.owner().admits(caller), api.examples().stream().count(),
             api.examples().stream().map(Example::operation).distinct().count(),
-            api.examples().stream().filter(TrafficCandidatesView::incomplete).count());
+            api.examples().stream().filter(TrafficCandidatesView::incomplete).count(), api.cases().leftOutCalls());
    }
 
    /**

@@ -236,7 +236,7 @@ class FormatGeneratorsTest {
    void aNameOrFormatGivesTextOnlyToAStringOrAnUntypedField() {
       Seed seed = new Seed("4211");
       SchemaSpec untyped = new SchemaSpec(DeclaredValues.none(),
-            new SchemaStructure(new SchemaType(null, null), SchemaMembers.none()));
+            new SchemaStructure(new SchemaType((String) null, null), SchemaMembers.none()));
 
       assertTrue(text(seed, ValueLanguage.FR, "email", untyped).endsWith("@example.com"));
       assertTrue(generate(seed, ValueLanguage.FR, "phone", number("integer", NumericRange.none())).orElseThrow().value()

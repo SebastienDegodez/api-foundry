@@ -81,10 +81,13 @@ public record OperationSpec(RequestSpec request, ResponseSpecs responses) {
     * {@code status} (E2.16).
     */
    ObservedFields observedFields(String status) {
-      return new ObservedFields(Stream
-            .concat(request.fields().stream().map(field -> new ObservedField(CallSide.REQUEST, field)),
-                  responses.bodyFields(status).stream().map(field -> new ObservedField(CallSide.RESPONSE, field)))
-            .toList());
+      return new ObservedFields(observed(request.fields(), responses.bodyFields(status)),
+            observed(request.requiredBodyFields(), responses.requiredBodyFields(status)));
+   }
+
+   private static List<ObservedField> observed(List<RequestField> request, List<RequestField> response) {
+      return Stream.concat(request.stream().map(field -> new ObservedField(CallSide.REQUEST, field)),
+            response.stream().map(field -> new ObservedField(CallSide.RESPONSE, field))).toList();
    }
 
    private Optional<ResponseSpec> response(DesignedValue value) {

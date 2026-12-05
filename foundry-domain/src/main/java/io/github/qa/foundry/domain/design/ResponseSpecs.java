@@ -67,6 +67,13 @@ public final class ResponseSpecs {
             .map(schema -> schema.bodyFields(FieldPath.root())).orElse(List.of());
    }
 
+   /** The scalar fields the response body of that status always carries. */
+   List<RequestField> requiredBodyFields(String status) {
+      return responses.stream().filter(response -> response.hasStatus(status)).findFirst()
+            .flatMap(ResponseSpec::content).flatMap(content -> content.body().schema())
+            .map(schema -> schema.requiredBodyFields(FieldPath.root())).orElse(List.of());
+   }
+
    /** Whether one of them describes an event stream. */
    boolean describeStream() {
       return responses.stream().anyMatch(ResponseSpec::describesStream);

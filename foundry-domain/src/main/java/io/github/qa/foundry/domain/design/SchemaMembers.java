@@ -16,6 +16,11 @@ public record SchemaMembers(Properties properties, Optional<SchemaSpec> items) {
       return properties.bodyFields(path);
    }
 
+   /** The scalar properties it always carries, nested ones included. */
+   List<RequestField> requiredBodyFields(FieldPath path) {
+      return properties.requiredBodyFields(path);
+   }
+
    /** The violations of its properties; array items are not walked. */
    Stream<ConstraintViolation> violations(FieldPath field) {
       return properties.violations(field);

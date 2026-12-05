@@ -162,13 +162,13 @@ class DeclaredErrorDesignerTest {
    @Test
    void replacesAValueOnTheWayThatIsNotAnObject() {
       SequencedMap<String, SchemaSpec> customer = new LinkedHashMap<>();
-      customer.put("email", schema(new SchemaType(null, "email"), SchemaMembers.none()));
+      customer.put("email", schema(new SchemaType((String) null, "email"), SchemaMembers.none()));
       SequencedMap<String, SchemaSpec> order = new LinkedHashMap<>();
       order.put("customer", schema(null, new SchemaMembers(new Properties(customer, List.of()), Optional.empty())));
       SchemaSpec body = new SchemaSpec(
             new DeclaredValues(Optional.of(new ExampleValue("{\"customer\":\"C-1\",\"note\":true}")),
                   EnumeratedValues.none()),
-            new SchemaStructure(new SchemaType(null, null),
+            new SchemaStructure(new SchemaType((String) null, null),
                   new SchemaMembers(new Properties(order, List.of()), Optional.empty())));
       ContractOperation operation = operation(CREATE_ORDER, new RequestSpec(ParameterSpecs.none(), Optional.of(body)),
             response("400"));
@@ -183,7 +183,7 @@ class DeclaredErrorDesignerTest {
       order.put("we\"ird\\", schema(SchemaType.of("boolean"), SchemaMembers.none()));
       SchemaSpec body = new SchemaSpec(
             new DeclaredValues(Optional.of(new ExampleValue("{\"we\\\"ird\\\\\":true}")), EnumeratedValues.none()),
-            new SchemaStructure(new SchemaType(null, null),
+            new SchemaStructure(new SchemaType((String) null, null),
                   new SchemaMembers(new Properties(order, List.of()), Optional.empty())));
       ContractOperation operation = operation(CREATE_ORDER, new RequestSpec(ParameterSpecs.none(), Optional.of(body)),
             response("400"));
@@ -200,20 +200,23 @@ class DeclaredErrorDesignerTest {
                   List.of("\"not-an-integer\"")),
             Arguments.of(schema(new SchemaType("number", "double"), SchemaMembers.none()), List.of("\"not-a-number\"")),
             Arguments.of(schema(new SchemaType("unknown", null), SchemaMembers.none()), List.of()),
-            Arguments.of(schema(new SchemaType(null, "date"), SchemaMembers.none()), List.of("\"not-a-date\"")),
-            Arguments.of(schema(new SchemaType(null, "date-time"), SchemaMembers.none()),
+            Arguments.of(schema(new SchemaType((String) null, "date"), SchemaMembers.none()),
+                  List.of("\"not-a-date\"")),
+            Arguments.of(schema(new SchemaType((String) null, "date-time"), SchemaMembers.none()),
                   List.of("\"not-a-date-time\"")),
-            Arguments.of(schema(new SchemaType(null, "uuid"), SchemaMembers.none()), List.of("\"not-a-uuid\"")),
-            Arguments.of(schema(new SchemaType(null, "uri"), SchemaMembers.none()), List.of("\"not a uri\"")),
-            Arguments.of(schema(new SchemaType(null, "ipv4"), SchemaMembers.none()), List.of("\"256.0.0.1\"")),
-            Arguments.of(schema(new SchemaType(null, "ipv6"), SchemaMembers.none()), List.of("\"not-an-ipv6\"")),
-            Arguments.of(schema(new SchemaType(null, "password"), SchemaMembers.none()), List.of()),
-            Arguments.of(patterned(new SchemaType(null, null), "^[A-Z]+$"), List.of("\"!\"")),
-            Arguments.of(patterned(new SchemaType(null, null), "!"), List.of("\"0\"")),
-            Arguments.of(patterned(new SchemaType(null, null), "[!0]"), List.of("\"a\"")),
-            Arguments.of(patterned(new SchemaType(null, null), "[!0a]"), List.of("\"\"")),
-            Arguments.of(patterned(new SchemaType(null, null), ".*"), List.of()),
-            Arguments.of(patterned(new SchemaType(null, null), "[unclosed"), List.of()));
+            Arguments.of(schema(new SchemaType((String) null, "uuid"), SchemaMembers.none()),
+                  List.of("\"not-a-uuid\"")),
+            Arguments.of(schema(new SchemaType((String) null, "uri"), SchemaMembers.none()), List.of("\"not a uri\"")),
+            Arguments.of(schema(new SchemaType((String) null, "ipv4"), SchemaMembers.none()), List.of("\"256.0.0.1\"")),
+            Arguments.of(schema(new SchemaType((String) null, "ipv6"), SchemaMembers.none()),
+                  List.of("\"not-an-ipv6\"")),
+            Arguments.of(schema(new SchemaType((String) null, "password"), SchemaMembers.none()), List.of()),
+            Arguments.of(patterned(new SchemaType((String) null, null), "^[A-Z]+$"), List.of("\"!\"")),
+            Arguments.of(patterned(new SchemaType((String) null, null), "!"), List.of("\"0\"")),
+            Arguments.of(patterned(new SchemaType((String) null, null), "[!0]"), List.of("\"a\"")),
+            Arguments.of(patterned(new SchemaType((String) null, null), "[!0a]"), List.of("\"\"")),
+            Arguments.of(patterned(new SchemaType((String) null, null), ".*"), List.of()),
+            Arguments.of(patterned(new SchemaType((String) null, null), "[unclosed"), List.of()));
    }
 
    @ParameterizedTest(name = "[{index}] is violated by {1}")
@@ -329,6 +332,6 @@ class DeclaredErrorDesignerTest {
 
    private static SchemaSpec schema(SchemaType type, SchemaMembers members) {
       return new SchemaSpec(DeclaredValues.none(),
-            new SchemaStructure(type == null ? new SchemaType(null, null) : type, members));
+            new SchemaStructure(type == null ? new SchemaType((String) null, null) : type, members));
    }
 }

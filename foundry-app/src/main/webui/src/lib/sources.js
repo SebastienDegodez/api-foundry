@@ -64,10 +64,13 @@ export function collectorConfiguration(endpoint) {
   ].join('\n');
 }
 
-// Zone 3: what traffic gave one API, « 12 candidates on 1 operation ».
+// Zone 3: what traffic gave one API, « 12 candidates on 1 operation », and
+// the calls left out once the contract had the most classes it keeps (E2.16):
+// the cut is said, never silent.
 export function candidatesText(label, api) {
-  return label(api.operations === 1 ? 'ui.sources.candidates.one' : 'ui.sources.candidates.many',
+  const text = label(api.operations === 1 ? 'ui.sources.candidates.one' : 'ui.sources.candidates.many',
     api.candidates, api.operations);
+  return api.leftOut > 0 ? `${text} · ${label('ui.sources.candidates.leftOut', api.leftOut)}` : text;
 }
 
 // Zone 3: the HAR import (E2.17). The file is posted as it is, its bytes

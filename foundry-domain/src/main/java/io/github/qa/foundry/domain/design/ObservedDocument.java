@@ -25,6 +25,11 @@ final class ObservedDocument {
       }
    }
 
+   /** Whether the call carried this body, readable or not. */
+   boolean carried() {
+      return this != EMPTY;
+   }
+
    /** The value at that path of the body, if it carries one. */
    Optional<ExampleValue> at(FieldPath path) {
       Optional<String> member = members.member(path.head());

@@ -7,9 +7,10 @@ import java.util.stream.Stream;
 
 /**
  * The data type of a schema, as OpenAPI writes it: its type ({@code object},
- * {@code array}, {@code string}…) and its optional format.
+ * {@code array}, {@code string}…), whether it admits {@code null}, and its
+ * optional format.
  */
-public record SchemaType(String name, String format) {
+public record SchemaType(DeclaredType declared, String format) {
    private static final String OBJECT = "object";
    private static final String ARRAY = "array";
    private static final String STRING = "string";
@@ -27,21 +28,33 @@ public record SchemaType(String name, String format) {
          "\"not-a-date\"", "date-time", "\"not-a-date-time\"", "uuid", "\"not-a-uuid\"", "uri", "\"not a uri\"", "ipv4",
          "\"256.0.0.1\"", "ipv6", "\"not-an-ipv6\"");
 
+   private static final String NULL = "null";
+
+   /** A type of that name and format that admits no {@code null}. */
+   public SchemaType(String name, String format) {
+      this(DeclaredType.of(name), format);
+   }
+
    public static SchemaType of(String name) {
       return new SchemaType(name, null);
    }
 
+   /** Its type's name; none for an untyped schema. */
+   public String name() {
+      return declared.name();
+   }
+
    boolean isObject() {
-      return OBJECT.equals(name);
+      return OBJECT.equals(name());
    }
 
    boolean isArray() {
-      return ARRAY.equals(name);
+      return ARRAY.equals(name());
    }
 
    /** A string, or a schema that declares no type. */
    boolean isText() {
-      return name == null || STRING.equals(name);
+      return name() == null || STRING.equals(name());
    }
 
    /**
@@ -60,17 +73,20 @@ public record SchemaType(String name, String format) {
    /**
     * Whether a value as JSON is one of this type: a JSON string for a string, a
     * JSON integer, number or boolean for those types; any value for an untyped
-    * schema, an object or an array.
+    * schema, an object or an array; {@code null} when the type admits it.
     */
    boolean admits(ExampleValue value) {
+      if (declared.nullable() && NULL.equals(value.json().strip())) {
+         return true;
+      }
       if (isText()) {
-         return name == null || value.isText();
+         return name() == null || value.isText();
       }
       return Optional.ofNullable(scalarPattern()).map(pattern -> pattern.matcher(value.json()).matches()).orElse(true);
    }
 
    private Pattern scalarPattern() {
-      return switch (name) {
+      return switch (name()) {
          case INTEGER -> INTEGER_TEXT;
          case NUMBER -> NUMBER_TEXT;
          case BOOLEAN -> BOOLEAN_TEXT;
@@ -79,11 +95,11 @@ public record SchemaType(String name, String format) {
    }
 
    boolean isBoolean() {
-      return BOOLEAN.equals(name);
+      return BOOLEAN.equals(name());
    }
 
    boolean isNumeric() {
-      return INTEGER.equals(name) || NUMBER.equals(name);
+      return INTEGER.equals(name()) || NUMBER.equals(name());
    }
 
    /**
@@ -92,7 +108,7 @@ public record SchemaType(String name, String format) {
     */
    Stream<ConstraintViolation> violations(FieldPath field) {
       return Stream
-            .of(invalid(OTHER_TYPE, name).map(value -> ConstraintViolation.replacing(field, Constraint.TYPE, value)),
+            .of(invalid(OTHER_TYPE, name()).map(value -> ConstraintViolation.replacing(field, Constraint.TYPE, value)),
                   invalid(INVALID_FORMAT, format)
                         .map(value -> ConstraintViolation.replacing(field, Constraint.FORMAT, value)))
             .flatMap(Optional::stream);

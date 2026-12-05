@@ -66,6 +66,11 @@ public record RequestSpec(ParameterSpecs parameters, Optional<SchemaSpec> body) 
             body.stream().flatMap(schema -> schema.bodyFields(FieldPath.root()).stream())).toList();
    }
 
+   /** The scalar fields of its body a request always carries (E2.16). */
+   List<RequestField> requiredBodyFields() {
+      return body.stream().flatMap(schema -> schema.requiredBodyFields(FieldPath.root()).stream()).toList();
+   }
+
    /**
     * A note {@code OutsideContract} for each scalar parameter, then each scalar
     * field of the body, whose schema rejects the scenario value naming it, matched

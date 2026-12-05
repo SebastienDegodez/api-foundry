@@ -3,6 +3,7 @@ package io.github.qa.foundry.infrastructure.openapi;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import io.github.qa.foundry.domain.design.BodySpec;
 import io.github.qa.foundry.domain.design.DeclaredContent;
+import io.github.qa.foundry.domain.design.DeclaredType;
 import io.github.qa.foundry.domain.design.DeclaredExamples;
 import io.github.qa.foundry.domain.design.DeclaredHeaders;
 import io.github.qa.foundry.domain.design.DeclaredValues;
@@ -119,8 +120,19 @@ final class OpenApiSchemas {
    private static Optional<SchemaSpec> schema(Schema<?> schema, Optional<ExampleValue> declaredExample) {
       return Optional.ofNullable(schema)
             .map(declared -> new SchemaSpec(declaredValues(declared, declaredExample),
-                  new SchemaStructure(new SchemaType(declared.getType(), declared.getFormat()), members(declared)),
+                  new SchemaStructure(new SchemaType(declaredType(declared), declared.getFormat()), members(declared)),
                   constraints(declared)));
+   }
+
+   /**
+    * Its type, and whether it admits {@code null}: {@code nullable: true} (OpenAPI
+    * 3.0) or {@code "null"} among its types (3.1), whose other type names it.
+    */
+   private static DeclaredType declaredType(Schema<?> schema) {
+      Set<String> types = Optional.ofNullable(schema.getTypes()).orElse(Set.of());
+      String name = Optional.ofNullable(schema.getType())
+            .orElseGet(() -> types.stream().filter(type -> !"null".equals(type)).findFirst().orElse(null));
+      return new DeclaredType(name, Boolean.TRUE.equals(schema.getNullable()) || types.contains("null"));
    }
 
    /**

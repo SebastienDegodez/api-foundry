@@ -17,6 +17,11 @@ public record SchemaStructure(SchemaType type, SchemaMembers members) {
       return type.isObject() ? members.bodyFields(path) : List.of();
    }
 
+   /** The scalar fields an object of this structure always carries. */
+   List<RequestField> requiredBodyFields(FieldPath path) {
+      return type.isObject() ? members.requiredBodyFields(path) : List.of();
+   }
+
    boolean isScalar() {
       return !type.isObject() && !type.isArray();
    }

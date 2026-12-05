@@ -80,6 +80,21 @@ public final class Properties {
       });
    }
 
+   /**
+    * The scalar properties a body under that path always carries: those the object
+    * requires, and those of the nested objects it requires (E2.16).
+    */
+   List<RequestField> requiredBodyFields(FieldPath path) {
+      return byName.entrySet().stream().filter(property -> required.contains(property.getKey()))
+            .flatMap(property -> requiredFields(path.child(property.getKey()), property.getValue()).stream()).toList();
+   }
+
+   private static List<RequestField> requiredFields(FieldPath path, SchemaSpec schema) {
+      return schema.isScalar()
+            ? List.of(new RequestField(FieldLocation.BODY, path, schema))
+            : schema.requiredBodyFields(path);
+   }
+
    private static List<RequestField> fields(FieldPath path, SchemaSpec schema) {
       return schema.isScalar() ? List.of(new RequestField(FieldLocation.BODY, path, schema)) : schema.bodyFields(path);
    }
