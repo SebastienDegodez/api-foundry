@@ -17,9 +17,6 @@ final class KeptAudits {
    private final Map<String, ContractAudited> byKey = new LinkedHashMap<>();
    private Optional<RepositoryName> repository = Optional.empty();
 
-   KeptAudits() {
-   }
-
    KeptAudits(AuditsKept kept) {
       kept.audits().forEach(audit -> byKey.put(audit.key(), audit));
       repository = kept.readFrom();

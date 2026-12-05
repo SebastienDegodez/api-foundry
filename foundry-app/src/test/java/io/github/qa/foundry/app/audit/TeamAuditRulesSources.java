@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.audit;
 
+import io.github.qa.foundry.app.shared.DecisionDirectories;
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 import java.util.Map;
 
@@ -14,7 +15,7 @@ public final class TeamAuditRulesSources implements QuarkusTestResourceLifecycle
    @Override
    public Map<String, String> start() {
       return Map.of("foundry.microcks.url", AuditSources.microcks().getHttpEndpoint(), "foundry.github.team-bindings",
-            "shop-team=shop/*");
+            "shop-team=shop/*", "foundry.decisions.directory", DecisionDirectories.fresh("team-audit-rules"));
    }
 
    @Override

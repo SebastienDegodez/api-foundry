@@ -4,7 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import io.github.qa.foundry.application.contract.port.AuditsKept;
+import io.github.qa.foundry.domain.contract.AuditReport;
 import io.github.qa.foundry.domain.contract.AuditedContract;
+import io.github.qa.foundry.domain.contract.AuditedRuleset;
+import io.github.qa.foundry.domain.contract.DisabledRules;
+import io.github.qa.foundry.domain.contract.RuleIdentity;
 import io.github.qa.foundry.domain.contract.ContractAudit;
 import io.github.qa.foundry.domain.contract.ContractAudited;
 import io.github.qa.foundry.domain.contract.ContractOrigin;
@@ -82,6 +86,19 @@ class FileContractAuditsTest {
       AuditsKept kept = new FileContractAudits(directory).kept(PAYMENTS);
 
       assertEquals(new AuditsKept(List.of(audited), Optional.of(FORMER)), kept);
+   }
+
+   @Test
+   void aTeamRulesetWithItsDisabledRulesSurvivesARestartWithoutRepository() {
+      ContractAudited foundry = audited(SourceKind.MICROCKS, "Order API-1.0.yaml");
+      ContractAudit audit = foundry.audit();
+      ContractAudited team = new ContractAudited(new ContractAudit(audit.contract(),
+            new AuditReport(new AuditedRuleset(new RuleIdentity("payments-team", 3),
+                  new DisabledRules(List.of(new RuleIdentity("audit.examples", 1)))), audit.report().findings())),
+            foundry.auditedAt());
+      audits.replace(PAYMENTS, SourceKind.MICROCKS, Optional.empty(), List.of(team));
+
+      assertEquals(new AuditsKept(List.of(team), Optional.empty()), new FileContractAudits(directory).kept(PAYMENTS));
    }
 
    @Test

@@ -40,6 +40,7 @@ import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.List;
@@ -50,16 +51,18 @@ import java.util.Optional;
  * contracts were read from, kept on disk so that they survive a restart and
  * every replica sharing the directory sees the same ones (E1.9, PRD §11
  * Scalability): one JSON document per team space in
- * {@code <directory>/<team space>/audits.json}. Each change reads and rewrites
- * the document under an exclusive file lock, each read holds a shared one, so
- * two replicas never lose each other's audits. A document it cannot read (torn,
- * or written by a later version) counts as no audit, with a warning: the next
- * audit writes it again. A team space reads only its own document (§11
- * Isolation).
+ * {@code <directory>/<team space>/audits.json}. Each change reads the document
+ * and writes the next one beside it, then moves it in place atomically, under
+ * an exclusive lock of {@code audits.lock}: two replicas never lose each
+ * other's audits, a reader sees the former or the next document whole, and a
+ * crash while writing keeps the former. A document it cannot read (written by a
+ * later version) counts as no audit, with a warning: the next audit writes it
+ * again. A team space reads only its own document (§11 Isolation).
  */
 public final class FileContractAudits implements ContractAudits {
    private static final System.Logger LOG = System.getLogger(FileContractAudits.class.getName());
    private static final String FILE = "audits.json";
+   private static final String LOCK = "audits.lock";
    private static final ObjectMapper JSON = new ObjectMapper()
          .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
    private final Path directory;
@@ -74,14 +77,20 @@ public final class FileContractAudits implements ContractAudits {
       Path file = file(teamSpaceId);
       try {
          Files.createDirectories(file.getParent());
-         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.READ,
-               StandardOpenOption.WRITE); FileLock lock = channel.lock()) {
-            KeptAudits audits = new KeptAudits(read(file, channel));
+         try (FileChannel guard = FileChannel.open(file.resolveSibling(LOCK), StandardOpenOption.CREATE,
+               StandardOpenOption.WRITE); FileLock lock = guard.lock()) {
+            KeptAudits audits = new KeptAudits(read(file));
             audits.replace(source, readFrom, audited);
-            byte[] document = JSON.writeValueAsBytes(Document.of(audits.kept()));
-            channel.truncate(0);
-            channel.write(ByteBuffer.wrap(document), 0);
-            channel.force(true);
+            Path written = file.resolveSibling(FILE + ".tmp");
+            try (FileChannel channel = FileChannel.open(written, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
+                  StandardOpenOption.TRUNCATE_EXISTING)) {
+               ByteBuffer document = ByteBuffer.wrap(JSON.writeValueAsBytes(Document.of(audits.kept())));
+               while (document.hasRemaining()) {
+                  channel.write(document);
+               }
+               channel.force(true);
+            }
+            Files.move(written, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
          }
       } catch (IOException e) {
          throw new UncheckedIOException("Cannot write the audits " + file, e);
@@ -91,12 +100,8 @@ public final class FileContractAudits implements ContractAudits {
    @Override
    public synchronized AuditsKept kept(TeamSpaceId teamSpaceId) {
       Path file = file(teamSpaceId);
-      if (!Files.exists(file)) {
-         return Document.EMPTY.kept();
-      }
-      try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
-            FileLock lock = channel.lock(0, Long.MAX_VALUE, true)) {
-         return read(file, channel);
+      try {
+         return read(file);
       } catch (IOException e) {
          throw new UncheckedIOException("Cannot read the audits " + file, e);
       }
@@ -106,18 +111,12 @@ public final class FileContractAudits implements ContractAudits {
       return directory.resolve(teamSpaceId.value()).resolve(FILE);
    }
 
-   private static AuditsKept read(Path file, FileChannel channel) throws IOException {
-      ByteBuffer content = ByteBuffer.allocate(Math.toIntExact(channel.size()));
-      while (content.hasRemaining() && channel.read(content, content.position()) >= 0) {
-         // reads the whole document under the lock
-      }
-      if (content.position() == 0) {
+   private static AuditsKept read(Path file) throws IOException {
+      if (!Files.exists(file)) {
          return Document.EMPTY.kept();
       }
       try {
-         return JSON
-               .readValue(new String(content.array(), 0, content.position(), StandardCharsets.UTF_8), Document.class)
-               .kept();
+         return JSON.readValue(Files.readString(file, StandardCharsets.UTF_8), Document.class).kept();
       } catch (JsonProcessingException | RuntimeException unreadable) {
          LOG.log(System.Logger.Level.WARNING, "Ignored the unreadable audits {0}: {1}", file, unreadable.getMessage());
          return Document.EMPTY.kept();
