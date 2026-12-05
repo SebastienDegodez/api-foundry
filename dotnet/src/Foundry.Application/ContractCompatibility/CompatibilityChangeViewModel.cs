@@ -1,4 +1,4 @@
-namespace Foundry.Application.Contract;
+namespace Foundry.Application.ContractCompatibility;
 
 /// <summary>
 /// One change of a proposed contract (E1.14): its operation (<c>POST /orders</c>), its part (<c>request</c>, the

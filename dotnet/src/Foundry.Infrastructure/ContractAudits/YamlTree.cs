@@ -10,9 +10,12 @@ internal abstract class YamlNode(int line)
     public int Line { get; } = line;
 }
 
-internal sealed class YamlScalar(string value, int line) : YamlNode(line)
+internal sealed class YamlScalar(string value, int line, bool plain = false) : YamlNode(line)
 {
     public string Value { get; } = value;
+
+    /// <summary>Written without quotes: only then does a scalar mean YAML's null (<c>~</c>) or any other resolved type.</summary>
+    public bool Plain { get; } = plain;
 }
 
 /// <summary>A mapping keeps its entries in document order, a key written twice included: a dictionary would hide it.</summary>
@@ -66,7 +69,7 @@ internal sealed class YamlTree
         return parser.Current switch
         {
             AnchorAlias => Alias(parser.Consume<AnchorAlias>()),
-            Scalar => Remember(parser.Consume<Scalar>(), scalar => new YamlScalar(scalar.Value, (int)scalar.Start.Line)),
+            Scalar => Remember(parser.Consume<Scalar>(), scalar => new YamlScalar(scalar.Value, (int)scalar.Start.Line, scalar.Style == ScalarStyle.Plain)),
             MappingStart => Mapping(parser, depth),
             SequenceStart => Sequence(parser, depth),
             _ => throw new ContractNotReadableException(),

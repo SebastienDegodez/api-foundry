@@ -1,7 +1,8 @@
-using Foundry.Application.Contract;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractCompatibility;
 using Foundry.Domain.Contract;
 
-namespace Foundry.UnitTest.Contract;
+namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>A classification that fails, whatever the failure, is unavailable (E1.14): the preview and the pull request still show, never a server error.</summary>
 public sealed class ClassifyCompatibilityUseCaseTests

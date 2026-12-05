@@ -1,7 +1,7 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.UnitTest.Contract;
+namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>
 /// The table of <c>diff.classifier v1</c> (E1.14, PRD §8) and how a change holds the facts under it. Each row is a fact

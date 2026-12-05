@@ -1,7 +1,7 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.UnitTest.Contract;
+namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>A schema referenced alone, compared with the alternatives the other shape offers at its place, is the alternative of its name (E1.14).</summary>
 public sealed class ImplicitAlternativesTests

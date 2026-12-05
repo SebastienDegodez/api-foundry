@@ -1,7 +1,8 @@
-using Foundry.Application.Contract;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractCompatibility;
 using Foundry.Domain.Contract;
 
-namespace Foundry.UnitTest.Contract;
+namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>The shape reader of a scenario: the real one, except for the texts it is told are too large to compare.</summary>
 internal sealed class TooLargeShapes(IContractShapes real) : IContractShapes

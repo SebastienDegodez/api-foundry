@@ -1,15 +1,16 @@
 using System.Text;
-using Foundry.Application.Contract;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractCompatibility;
 using Foundry.Domain.Contract;
 using YamlDotNet.Core;
-using YamlDotNet.RepresentationModel;
+using Foundry.Infrastructure.ContractAudits;
 
-namespace Foundry.Infrastructure.Contracts;
+namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// Reads the shape of an OpenAPI 3.x contract (E1.14, anti-corruption layer): its <c>info.version</c>, and for each
 /// operation, its parameters, request body and responses, the facts <c>diff.classifier v1</c> compares. The text is read
-/// as a YAML tree (YamlDotNet RepresentationModel, which reads JSON too) and no reference is resolved by a library, so a
+/// as a YAML tree composed from the parser events (<see cref="YamlTree"/>, which reads JSON too and refuses what SnakeYAML refuses: a nesting deeper than 50, aliases that loop or expand, several documents) and no reference is resolved by a library, so a
 /// contract never makes Foundry fetch a file or a URL: a local reference (<c>#/components/…</c>) is followed here, a
 /// reference to another file or one already being followed (a recursive schema) is left as it is, a local reference
 /// that names nothing is a fact of its own. A contract whose shape would hold more facts than four per character of its
@@ -39,18 +40,19 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        var root = Root(content);
+        var nodes = new ShapeNodes();
+        var root = Root(content, nodes);
         var budget = Math.Min((long)FactsPerCharacter * content.Length + FactAllowance, factLimit);
-        var version = YamlNodes.Text(YamlNodes.Path(root, "info"), "version") ?? string.Empty;
-        return new ContractShape(new ContractVersion(version), new ShapeFacts(new ShapeWalk(root, budget).Facts()));
+        var version = nodes.Text(nodes.Child(root, "info"), "version") ?? string.Empty;
+        return new ContractShape(new ContractVersion(version), new ShapeFacts(new ShapeWalk(root, budget, nodes).Facts()));
     }
 
-    private static YamlMappingNode Root(string content)
+    private static YamlMapping Root(string content, ShapeNodes nodes)
     {
         var root = Parsed(content);
-        var version = YamlNodes.Text(root, "openapi");
-        return root is YamlMappingNode map && version is not null && version.StartsWith("3.", StringComparison.Ordinal)
-            ? map
+        var version = ShapeNodes.Text(nodes.Child(root, "openapi"));
+        return root is YamlMapping mapping && version is not null && version.StartsWith("3.", StringComparison.Ordinal)
+            ? mapping
             : throw new ContractNotReadableException(ContractNotReadableReason.NotOpenApi);
     }
 
@@ -58,9 +60,7 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
     {
         try
         {
-            var stream = new YamlStream();
-            stream.Load(new StringReader(content));
-            return stream.Documents.Count == 1 ? stream.Documents[0].RootNode : null;
+            return YamlTree.Compose(content);
         }
         catch (Exception unreadable) when (unreadable is YamlException or ArgumentException or InvalidOperationException)
         {

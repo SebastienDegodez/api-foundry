@@ -1,6 +1,6 @@
 using Foundry.Domain.Contract;
 
-namespace Foundry.UnitTest.Contract;
+namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>The version a change calls for keeps the contract's numbering (E1.14): 1.3.0 → 2.0.0 for a breaking change, 1.4.0 for a compatible one.</summary>
 public sealed class ContractVersionTests

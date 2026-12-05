@@ -1,16 +1,16 @@
-using Foundry.Application.Contract;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
-using YamlDotNet.RepresentationModel;
+using Foundry.Infrastructure.ContractAudits;
 
-namespace Foundry.Infrastructure.Contracts;
+namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
 /// One reading of a contract: the facts, in the order of the contract. The walk follows the local references of
 /// <c>#/components/…</c>, keeps the others as they are, and stops, as too large, when the facts exceed its budget or a
 /// place or a chain of references is deeper than <see cref="DepthLimit"/>.
 /// </summary>
-internal sealed class ShapeWalk(YamlNode root, long budget)
+internal sealed class ShapeWalk(YamlNode root, long budget, ShapeNodes nodes)
 {
     private const int DepthLimit = 64;
     private const string Schemas = "#/components/schemas/";
@@ -28,7 +28,7 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
 
     public List<ShapeFact> Facts()
     {
-        foreach (var (path, item) in YamlNodes.Entries(YamlNodes.Child(root, "paths")).Where(entry => !entry.Key.StartsWith("x-", StringComparison.Ordinal)))
+        foreach (var (path, item) in nodes.Entries(nodes.Child(root, "paths")).Where(entry => !entry.Key.StartsWith("x-", StringComparison.Ordinal)))
         {
             PathItem(path, item);
         }
@@ -38,9 +38,9 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
 
     private void PathItem(string path, YamlNode item)
     {
-        foreach (var method in Methods.Where(method => YamlNodes.Child(item, method) is not null))
+        foreach (var method in Methods.Where(method => nodes.Child(item, method) is not null))
         {
-            Operation(FactPlace.Of(new OperationKey(method.ToUpperInvariant() + " " + path)), item, YamlNodes.Child(item, method)!);
+            Operation(FactPlace.Of(new OperationKey(method.ToUpperInvariant() + " " + path)), item, nodes.Child(item, method)!);
         }
     }
 
@@ -48,7 +48,7 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     {
         Add(place, FacetKind.Operation);
         var declared = new OrderedDictionary<string, YamlNode>();
-        foreach (var parameter in YamlNodes.Items(YamlNodes.Child(item, "parameters")).Concat(YamlNodes.Items(YamlNodes.Child(operation, "parameters"))))
+        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))))
         {
             declared[ParameterPlace(parameter)] = Parameter(parameter);
         }
@@ -58,8 +58,8 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
             Declared(key.Split('\u0000').Aggregate(place.Request(), (at, segment) => at.Then(segment)), parameter, "schema");
         }
 
-        RequestBody(place, YamlNodes.Child(operation, "requestBody"));
-        foreach (var (status, response) in YamlNodes.Entries(YamlNodes.Child(operation, "responses")).Where(entry => !entry.Key.StartsWith("x-", StringComparison.Ordinal)))
+        RequestBody(place, nodes.Child(operation, "requestBody"));
+        foreach (var (status, response) in nodes.Entries(nodes.Child(operation, "responses")).Where(entry => !entry.Key.StartsWith("x-", StringComparison.Ordinal)))
         {
             Response(place.Response(status), response);
         }
@@ -75,20 +75,20 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
         var body = Followed(declared, Bodies, "requestBodies");
         var requested = place.Request().Then("body");
         Add(requested, FacetKind.Body);
-        if (YamlNodes.IsTrue(YamlNodes.Child(body, "required")))
+        if (ShapeNodes.IsTrue(nodes.Child(body, "required")))
         {
             Add(requested, FacetKind.Required);
         }
 
-        Content(requested, YamlNodes.Child(body, "content"));
+        Content(requested, nodes.Child(body, "content"));
     }
 
     /// <summary>Where a parameter sits: its place and name (<c>query</c>, <c>limit</c>); a reference to another file is its own place, never followed.</summary>
     private string ParameterPlace(YamlNode declared)
     {
         var parameter = Parameter(declared);
-        var where = YamlNodes.Text(parameter, "in");
-        var name = YamlNodes.Text(parameter, "name");
+        var where = nodes.Text(parameter, "in");
+        var name = nodes.Text(parameter, "name");
         return where is null || name is null ? "$ref\u0000" + (Reference(declared, "parameters") ?? Null) : where + "\u0000" + name;
     }
 
@@ -98,28 +98,28 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     {
         Add(place, FacetKind.Response);
         var response = Followed(declared, Responses, "responses");
-        foreach (var (name, header) in YamlNodes.Entries(YamlNodes.Child(response, "headers")))
+        foreach (var (name, header) in nodes.Entries(nodes.Child(response, "headers")))
         {
             Declared(place.Then("header").Then(name), Followed(header, Headers, "headers"), "schema");
         }
 
-        Content(place.Then("body"), YamlNodes.Child(response, "content"));
+        Content(place.Then("body"), nodes.Child(response, "content"));
     }
 
     private void Declared(FactPlace place, YamlNode declared, string schemaKey)
     {
         Add(place, FacetKind.Parameter);
-        if (YamlNodes.IsTrue(YamlNodes.Child(declared, "required")))
+        if (ShapeNodes.IsTrue(nodes.Child(declared, "required")))
         {
             Add(place, FacetKind.Required);
         }
 
-        Schema(place, YamlNodes.Child(declared, schemaKey), new HashSet<string>());
+        Schema(place, nodes.Child(declared, schemaKey), new HashSet<string>());
     }
 
     private void Content(FactPlace place, YamlNode? content)
     {
-        var schema = YamlNodes.Child(YamlNodes.Entries(content).Select(media => media.Value).FirstOrDefault(), "schema");
+        var schema = nodes.Child(nodes.Entries(content).Select(media => media.Value).FirstOrDefault(), "schema");
         if (schema is null)
         {
             return;
@@ -132,7 +132,7 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     /// <summary>The facts of a schema at its place; <paramref name="required"/> names the properties the schema holding this one through <c>allOf</c> requires.</summary>
     private void Schema(FactPlace place, YamlNode? schema, IReadOnlySet<string> required)
     {
-        if (schema is not YamlMappingNode)
+        if (schema is not YamlMapping)
         {
             return;
         }
@@ -161,28 +161,32 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
         }
 
         types.ForEach(type => Add(place, type));
-        Enumeration(place, YamlNodes.Child(schema, "enum"));
-        Properties(place, YamlNodes.Child(schema, "properties"), requiredHere);
-        Schema(place.Then("[]"), YamlNodes.Child(schema, "items"), new HashSet<string>());
-        YamlNodes.Items(YamlNodes.Child(schema, "allOf")).ToList().ForEach(member => Schema(place, member, requiredHere));
-        Alternatives(place, "oneOf", YamlNodes.Child(schema, "oneOf"));
-        Alternatives(place, "anyOf", YamlNodes.Child(schema, "anyOf"));
+        Enumeration(place, nodes.Child(schema, "enum"));
+        Properties(place, nodes.Child(schema, "properties"), requiredHere);
+        Schema(place.Then("[]"), nodes.Child(schema, "items"), new HashSet<string>());
+        ShapeNodes.Items(nodes.Child(schema, "allOf")).ToList().ForEach(member => Schema(place, member, requiredHere));
+        Alternatives(place, "oneOf", nodes.Child(schema, "oneOf"));
+        Alternatives(place, "anyOf", nodes.Child(schema, "anyOf"));
     }
 
     private void Enumeration(FactPlace place, YamlNode? values)
     {
-        if (values is not YamlSequenceNode sequence)
+        if (values is not YamlSequence sequence)
         {
             return;
         }
 
         Add(place, FacetKind.Enumeration);
-        sequence.Children.ToList().ForEach(value => Add(new ShapeFact(place, new Facet(FacetKind.EnumValue, YamlNodes.Text(value) ?? Null))));
+        sequence.Items.ToList().ForEach(value => Add(new ShapeFact(place, new Facet(FacetKind.EnumValue, EnumText(value)))));
     }
+
+    /// <summary>An enum value as Java writes it (<c>String.valueOf</c>): a plain <c>~</c>, <c>null</c> or empty scalar is the null of YAML, written <c>null</c>.</summary>
+    private static string EnumText(YamlNode value) =>
+        value is YamlScalar { Plain: true, Value: "" or "~" or "null" or "Null" or "NULL" } or not YamlScalar ? Null : ((YamlScalar)value).Value;
 
     private void Properties(FactPlace place, YamlNode? properties, HashSet<string> requiredHere)
     {
-        foreach (var (name, property) in YamlNodes.Entries(properties))
+        foreach (var (name, property) in nodes.Entries(properties))
         {
             Add(place.Then(name), FacetKind.Property);
             AddWhen(requiredHere.Contains(name), place.Then(name), FacetKind.Required);
@@ -196,7 +200,7 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     /// </summary>
     private void Alternatives(FactPlace place, string keyword, YamlNode? alternatives)
     {
-        var listed = YamlNodes.Items(alternatives).Where(member => member is YamlMappingNode).ToList();
+        var listed = ShapeNodes.Items(alternatives).Where(member => member is YamlMapping).ToList();
         for (var rank = 0; rank < listed.Count; rank++)
         {
             var reference = Reference(listed[rank], "schemas");
@@ -209,8 +213,8 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     private HashSet<string> RequiredHere(YamlNode schema, IReadOnlySet<string> required) =>
     [
         .. required,
-        .. YamlNodes.Items(YamlNodes.Child(schema, "required")).Select(YamlNodes.Text).OfType<string>(),
-        .. YamlNodes.Items(YamlNodes.Child(schema, "allOf")).SelectMany(RequiredOf),
+        .. ShapeNodes.Items(nodes.Child(schema, "required")).Select(ShapeNodes.Text).OfType<string>(),
+        .. ShapeNodes.Items(nodes.Child(schema, "allOf")).SelectMany(RequiredOf),
     ];
 
     /// <summary>The properties a member of <c>allOf</c> requires, through its reference too.</summary>
@@ -218,7 +222,7 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     {
         var reference = Reference(member, "schemas");
         var resolved = reference is null ? null : Local(reference, Schemas, "schemas");
-        return YamlNodes.Items(YamlNodes.Child(resolved ?? member, "required")).Select(YamlNodes.Text).OfType<string>();
+        return ShapeNodes.Items(nodes.Child(resolved ?? member, "required")).Select(ShapeNodes.Text).OfType<string>();
     }
 
     private void Referenced(FactPlace place, string reference, IReadOnlySet<string> required)
@@ -281,11 +285,11 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
     /// <summary>The name a reference gives its schema: <c>Order</c>.</summary>
     private static string Named(string reference) => reference[(reference.LastIndexOf('/') + 1)..];
 
-    private static List<string> Types(YamlNode schema)
+    private List<string> Types(YamlNode schema)
     {
-        var type = YamlNodes.Child(schema, "type");
-        var types = type is YamlSequenceNode sequence ? sequence.Children.Select(YamlNodes.Text).OfType<string>() : new[] { YamlNodes.Text(type) }.OfType<string>();
-        return [.. types, .. YamlNodes.IsTrue(YamlNodes.Child(schema, "nullable")) ? new[] { Null } : []];
+        var type = nodes.Child(schema, "type");
+        var types = type is YamlSequence sequence ? sequence.Items.Select(ShapeNodes.Text).OfType<string>() : new[] { ShapeNodes.Text(type) }.OfType<string>();
+        return [.. types, .. ShapeNodes.IsTrue(nodes.Child(schema, "nullable")) ? new[] { Null } : []];
     }
 
     /// <summary>The component a local reference names, when it is one; the declared node itself otherwise.</summary>
@@ -297,16 +301,16 @@ internal sealed class ShapeWalk(YamlNode root, long budget)
 
     private YamlNode? Local(string reference, string prefix, string kind) =>
         reference.StartsWith(prefix, StringComparison.Ordinal)
-            ? YamlNodes.Child(YamlNodes.Path(root, "components", kind), reference[prefix.Length..])
+            ? nodes.Child(nodes.Path(root, "components", kind), reference[prefix.Length..])
             : null;
 
     /// <summary>
     /// The <c>$ref</c> of a node as swagger-parser gives it: a bare name is a component of the kind, a reference to
     /// another file starts with <c>./</c>.
     /// </summary>
-    private static string? Reference(YamlNode node, string kind)
+    private string? Reference(YamlNode node, string kind)
     {
-        var written = YamlNodes.Text(node, "$ref");
+        var written = nodes.Text(node, "$ref");
         return written switch
         {
             null => null,

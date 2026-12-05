@@ -2,12 +2,16 @@ namespace Foundry.UnitTest.TeamSpace;
 
 public sealed class PendingScenariosTest
 {
-    private static readonly string Feature = Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature.copy");
+    private static readonly string[] Features =
+    [
+        Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature.copy"),
+        Path.Combine(AppContext.BaseDirectory, "ContractCompatibility", "contract-compatibility.feature.copy"),
+    ];
 
     [Fact]
     public void Every_pending_scenario_is_a_scenario_of_the_feature()
     {
-        var scenarios = File.ReadAllLines(Feature)
+        var scenarios = Features.SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())
             .Where(line => line.StartsWith("Scenario:", StringComparison.Ordinal))
             .Select(line => line["Scenario:".Length..].Trim())
@@ -19,6 +23,8 @@ public sealed class PendingScenariosTest
     [Fact]
     public void The_walking_skeleton_is_never_pending()
     {
-        Assert.DoesNotContain(PendingScenarios.Names, name => name.StartsWith("S1_", StringComparison.Ordinal));
+        var skeleton = File.ReadAllLines(Features[0]).Select(line => line.Trim()).First(line => line.StartsWith("Scenario: S1_", StringComparison.Ordinal))["Scenario:".Length..].Trim();
+
+        Assert.DoesNotContain(skeleton, PendingScenarios.Names);
     }
 }

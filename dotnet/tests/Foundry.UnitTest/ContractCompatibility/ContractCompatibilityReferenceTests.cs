@@ -1,10 +1,11 @@
+using Foundry.Application.ContractAudits;
 using System.Diagnostics;
-using Foundry.Application.Contract;
+using Foundry.Application.ContractCompatibility;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Contracts;
+using Foundry.Infrastructure.ContractCompatibility;
 
-namespace Foundry.UnitTest.Contract;
+namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>
 /// The acceptance criteria of the compatibility (E1.14, E1.12) on the reference pairs of
