@@ -23,8 +23,9 @@ import io.github.qa.foundry.domain.proposal.PullRequestText;
  * pull request of the one corrected file, on a base that must still hold the
  * contract as Foundry read it, and only once the checks of E1.10 find no
  * failure in the corrected contract and the pull request text
- * ({@code DeliveryBlocked}, P-I5), the checks the preview showed. Once opened it
- * is journaled in the name of its author, so that the overview lists it (E1.13).
+ * ({@code DeliveryBlocked}, P-I5), the checks the preview showed. Once opened
+ * it is journaled in the name of its author, so that the overview lists it
+ * (E1.13).
  */
 public final class OpenContractCorrectionPullRequestHandler {
    private final CorrectContractHandler correct;
