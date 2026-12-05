@@ -70,7 +70,7 @@ public final class WrittenAiOutputs {
             .forEach(operation -> next.put(operation, new AnsweredOperation(OperationPrint.of(operation, asked),
                   asked.stream().filter(gap -> gap.operation().equals(operation))
                         .flatMap(gap -> fresh.get(gap.address()).stream().map(answer -> Map.entry(gap.path(), answer)))
-                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (former, later) -> later)))));
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)))));
       return new WrittenAiOutputs(List.copyOf(next.values()));
    }
 

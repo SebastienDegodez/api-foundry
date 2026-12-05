@@ -37,6 +37,7 @@ class WrittenAiOutputsTest {
             List.of(answer("120.00"), Optional.empty(), answer("80.00")));
 
       assertEquals(List.of(), written.unwritten(gaps));
+      assertEquals(Map.of(AMOUNT.path(), answer("120.00").orElseThrow()), written.operations().get(0).answers());
       assertEquals(List.of(answer("120.00"), Optional.empty(), answer("80.00")),
             written.answers(gaps, List.of(), List.of()));
    }

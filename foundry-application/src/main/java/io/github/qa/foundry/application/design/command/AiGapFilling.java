@@ -105,12 +105,13 @@ final class AiGapFilling {
       List<ValueField> asked = asking.regeneration() == AiRegeneration.REQUESTED
             ? gaps.fields()
             : written.unwritten(gaps.fields());
-      Optional<List<Optional<GapAnswer>>> given = asked.isEmpty() ? Optional.of(List.of()) : asked(asking, gaps, asked);
-      given.filter(answers -> !asked.isEmpty()).ifPresent(answers -> write(asking, api, written.with(asked, answers)));
-      List<Optional<GapAnswer>> answers = written.answers(gaps.fields(), asked, given.orElseGet(List::of));
-      if (answers.stream().allMatch(Optional::isEmpty)) {
-         return first;
+      List<Optional<GapAnswer>> given = List.of();
+      if (!asked.isEmpty()) {
+         Optional<List<Optional<GapAnswer>>> answered = asked(asking, gaps, asked);
+         answered.ifPresent(answers -> write(asking, api, written.with(asked, answers)));
+         given = answered.orElseGet(List::of);
       }
+      List<Optional<GapAnswer>> answers = written.answers(gaps.fields(), asked, given);
       return designer.design(contract, resolution.with(gaps.filled(answers)));
    }
 
