@@ -3,6 +3,7 @@ package io.github.qa.foundry.app;
 import io.github.qa.foundry.infrastructure.microcks.ImporterRepositories;
 import io.github.qa.foundry.application.proposal.command.AcceptAutomaticallyHandler;
 import io.github.qa.foundry.application.proposal.command.CancelAutomaticAcceptanceHandler;
+import io.github.qa.foundry.application.proposal.command.ProposalLocks;
 import io.github.qa.foundry.application.proposal.port.AcceptanceSetting;
 import io.github.qa.foundry.application.proposal.port.TeamAcceptanceRules;
 import io.github.qa.foundry.application.teamcontext.api.AutomaticAcceptanceSetting;
@@ -473,8 +474,8 @@ public class FoundryApp {
    @Produces
    @Singleton
    CancelAutomaticAcceptanceHandler cancelAutomaticAcceptance(ProposalRepository proposals, UnitOfWork unitOfWork,
-         DecisionJournal journal, DecisionClock clock, RejectionFilter rejectionFilter) {
-      return new CancelAutomaticAcceptanceHandler(proposals, unitOfWork, journal, clock, rejectionFilter);
+         DecisionJournal journal, DecisionClock clock, RejectionFilter rejectionFilter, ProposalLocks locks) {
+      return new CancelAutomaticAcceptanceHandler(proposals, unitOfWork, journal, clock, rejectionFilter, locks);
    }
 
    /**

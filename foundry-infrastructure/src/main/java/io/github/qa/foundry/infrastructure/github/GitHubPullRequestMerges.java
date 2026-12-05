@@ -9,13 +9,10 @@ import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.MergeReadiness;
 import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
-import io.github.qa.foundry.domain.proposal.PullRequestBranches;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import io.github.qa.foundry.domain.shared.Forge;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -25,18 +22,21 @@ import java.util.function.Function;
  * on, is not reached. Every exchange holds the token of
  * {@link GitHubPullRequests}, limited to the repository with
  * {@code contents:write} and {@code pull_requests:write}: without them, nothing
- * is asked. The open pull request from {@code {owner}:{branch}} onto the base
- * ({@code GET pulls}) is read with its {@code mergeable_state}
- * ({@code GET pulls/{number}}): {@code clean} and {@code has_hooks} are ready
+ * is asked. The pull request is read by the number GitHub gave it when Foundry
+ * opened it ({@code GET pulls/{number}}), with its head commit: an open one
+ * whose {@code mergeable_state} is {@code clean} or {@code has_hooks} is ready
  * (mergeable, every required status green), {@code dirty} is blocked
- * (conflicts), a closed one is closed, anything else waits (required checks
- * running or failing, a review required, behind its base, a draft, not computed
- * yet). The merge sends only the head commit read
- * ({@code PUT pulls/{number}/merge} with {@code sha}): GitHub refuses it when
- * the head moved (409), and refuses what its protections forbid (405, 422):
- * Foundry never asks to bypass them.
+ * (conflicts), anything else waits (required checks running or failing, a
+ * review required, behind its base, a draft, not computed yet); a closed one is
+ * merged when GitHub says so, with its merge commit, closed otherwise. The
+ * merge sends only the commit Foundry pushed ({@code PUT pulls/{number}/merge}
+ * with {@code sha}): GitHub refuses it when the head is another commit (409),
+ * and refuses what its protections forbid (405, 422): Foundry never asks to
+ * bypass them. Once merged, the branch Foundry created is deleted, as Azure
+ * DevOps deletes it on completion; a deletion GitHub refuses leaves it.
  */
 final class GitHubPullRequestMerges implements PullRequestMerges {
+   private static final System.Logger LOG = System.getLogger(GitHubPullRequestMerges.class.getName());
    private static final List<String> WRITES = List.of("contents", "pull_requests");
    private static final List<String> READY = List.of("clean", "has_hooks");
    private static final Map<Integer, ForgeMergeOutcome> MERGE_ANSWERS = Map.of(200, ForgeMergeOutcome.MERGED, 409,
@@ -49,28 +49,29 @@ final class GitHubPullRequestMerges implements PullRequestMerges {
    }
 
    @Override
-   public ForgePullRequestStatus statusOf(PullRequestBranches pullRequest) {
+   public ForgePullRequestStatus statusOf(PullRequestLocation pullRequest) {
       return exchange(pullRequest, session -> session.status(pullRequest));
    }
 
    @Override
-   public ForgeMergeResult merge(PullRequestBranches pullRequest, ForgePullRequestStatus status) {
-      return exchange(pullRequest, session -> session.merge(status));
+   public ForgeMergeResult merge(PullRequestLocation pullRequest) {
+      return exchange(pullRequest, session -> session.merge(pullRequest));
    }
 
-   private <T> T exchange(PullRequestBranches pullRequest, Function<Session, T> exchange) {
+   private <T> T exchange(PullRequestLocation pullRequest, Function<Session, T> exchange) {
       try {
-         if (pullRequest.base().repository().forge() != Forge.GITHUB) {
-            throw new ForgeRepositoryNotFound(pullRequest.base());
+         if (pullRequest.branches().base().repository().forge() != Forge.GITHUB) {
+            throw new ForgeRepositoryNotFound(pullRequest.branches().base());
          }
-         Installation installation = app.installationOn(pullRequest.base().repository())
-               .orElseThrow(() -> new ForgeRepositoryNotFound(pullRequest.base()));
+         Installation installation = app.installationOn(pullRequest.branches().base().repository())
+               .orElseThrow(() -> new ForgeRepositoryNotFound(pullRequest.branches().base()));
          installation.missingWrite(WRITES).ifPresent(missing -> {
             throw new ForgePermissionMissing(missing);
          });
-         InstallationToken token = app.tokenFor(installation, pullRequest.base().repository(),
+         InstallationToken token = app.tokenFor(installation, pullRequest.branches().base().repository(),
                GitHubApp.WRITE_PULL_REQUEST);
-         return exchange.apply(new Session(app.api(), token, "/repos/" + pullRequest.base().repository().value()));
+         return exchange
+               .apply(new Session(app.api(), token, "/repos/" + pullRequest.branches().base().repository().value()));
       } catch (GitHubUnreachable unreachable) {
          throw new ForgeUnavailable(Forge.GITHUB, unreachable);
       }
@@ -78,47 +79,53 @@ final class GitHubPullRequestMerges implements PullRequestMerges {
 
    /** The exchanges of one question on one repository, with one token. */
    private record Session(GitHubApi api, InstallationToken token, String repository) {
-      ForgePullRequestStatus status(PullRequestBranches pullRequest) {
-         String owner = repository.split("/")[2];
-         JsonNode open = GitHubApp.succeeded(
-               api.get(repository + "/pulls?state=open&head=" + encoded(owner + ":" + pullRequest.head().value())
-                     + "&base=" + encoded(pullRequest.base().branch().value()), token.value()));
-         return Optional.ofNullable(open.path(0).get("number")).map(JsonNode::asText).map(this::read)
-               .orElseGet(() -> ForgePullRequestStatus.closed("no open pull request"));
-      }
-
-      private ForgePullRequestStatus read(String number) {
-         JsonNode pullRequest = GitHubApp.succeeded(api.get(repository + "/pulls/" + number, token.value()));
-         String state = pullRequest.path("mergeable_state").asText("unknown");
-         return new ForgePullRequestStatus(number, pullRequest.path("head").path("sha").asText(),
-               readiness(pullRequest, state), state);
-      }
-
-      private static MergeReadiness readiness(JsonNode pullRequest, String state) {
+      ForgePullRequestStatus status(PullRequestLocation location) {
+         JsonNode pullRequest = GitHubApp
+               .succeeded(api.get(repository + "/pulls/" + location.pin().number(), token.value()));
+         String head = pullRequest.path("head").path("sha").asText();
+         String number = pullRequest.path("number").asText();
          if (!"open".equals(pullRequest.path("state").asText())) {
-            return MergeReadiness.CLOSED;
+            return pullRequest.path("merged").asBoolean()
+                  ? new ForgePullRequestStatus(number, head, MergeReadiness.MERGED,
+                        pullRequest.path("merge_commit_sha").asText())
+                  : new ForgePullRequestStatus(number, head, MergeReadiness.CLOSED, "closed");
          }
+         String state = pullRequest.path("mergeable_state").asText("unknown");
+         return new ForgePullRequestStatus(number, head, readiness(state), state);
+      }
+
+      private static MergeReadiness readiness(String state) {
          if ("dirty".equals(state)) {
             return MergeReadiness.BLOCKED;
          }
          return READY.contains(state) ? MergeReadiness.READY : MergeReadiness.WAITING;
       }
 
-      ForgeMergeResult merge(ForgePullRequestStatus status) {
-         GitHubAnswer merged = api.put(repository + "/pulls/" + status.number() + "/merge", token.value(),
-               GitHubApi.JSON.createObjectNode().put("sha", status.head()));
+      ForgeMergeResult merge(PullRequestLocation location) {
+         GitHubAnswer merged = api.put(repository + "/pulls/" + location.pin().number() + "/merge", token.value(),
+               GitHubApi.JSON.createObjectNode().put("sha", location.pin().head().value()));
          if (merged.is(403)) {
             throw new ForgePermissionMissing("contents:write");
          }
          ForgeMergeOutcome outcome = MERGE_ANSWERS.getOrDefault(merged.status(), ForgeMergeOutcome.REFUSED);
-         String words = outcome == ForgeMergeOutcome.MERGED
-               ? merged.body().path("sha").asText()
-               : merged.body().path("message").asText(String.valueOf(merged.status()));
-         return new ForgeMergeResult(outcome, words);
+         if (outcome == ForgeMergeOutcome.MERGED) {
+            deleteBranch(location);
+            return new ForgeMergeResult(outcome, merged.body().path("sha").asText());
+         }
+         return new ForgeMergeResult(outcome, merged.body().path("message").asText(String.valueOf(merged.status())));
       }
 
-      private static String encoded(String value) {
-         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+      private void deleteBranch(PullRequestLocation location) {
+         String branch = location.branches().head().value();
+         try {
+            GitHubAnswer deleted = api.delete(repository + "/git/refs/heads/" + branch, token.value());
+            if (!deleted.succeeded()) {
+               LOG.log(System.Logger.Level.INFO, "The merged branch {0} stays: GitHub answered {1}", branch,
+                     deleted.status());
+            }
+         } catch (GitHubUnreachable unreachable) {
+            LOG.log(System.Logger.Level.INFO, "The merged branch {0} stays: GitHub did not answer", branch);
+         }
       }
    }
 }

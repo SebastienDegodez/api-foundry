@@ -1,5 +1,8 @@
 package io.github.qa.foundry.domain.proposal;
 
+import java.time.Duration;
+import java.time.Instant;
+
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.function.Consumer;
 
@@ -18,9 +21,14 @@ public final class AutomaticMerge {
       this.status = status;
    }
 
-   /** The merge of this pull request of this proposal, awaiting the forge. */
-   public static AutomaticMerge awaiting(ProposalId proposal, TeamSpaceId teamSpace, PullRequestLocation pullRequest) {
-      return new AutomaticMerge(new MergeSubject(new ProposalIdentity(proposal, teamSpace), pullRequest),
+   /**
+    * The merge of this pull request of this proposal, awaiting the forge since
+    * then.
+    */
+   public static AutomaticMerge awaiting(ProposalId proposal, TeamSpaceId teamSpace, PullRequestLocation pullRequest,
+         Instant since) {
+      return new AutomaticMerge(
+            new MergeSubject(new ProposalIdentity(proposal, teamSpace), new MergeTarget(pullRequest, since)),
             MergeStatus.AWAITING);
    }
 
@@ -38,7 +46,12 @@ public final class AutomaticMerge {
    }
 
    public PullRequestLocation pullRequest() {
-      return subject.pullRequest();
+      return subject.target().pullRequest();
+   }
+
+   /** Whether it began to await the forge longer ago than that, at that moment. */
+   public boolean awaitedLongerThan(Duration age, Instant now) {
+      return subject.target().since().plus(age).isBefore(now);
    }
 
    public synchronized MergeStatus status() {
@@ -55,8 +68,7 @@ public final class AutomaticMerge {
     */
    public synchronized void merge(MergeCommit commit, Consumer<Verdict> journal) {
       requireAwaiting();
-      journal.accept(
-            Verdict.automaticallyMerged(new DecisionReason(subject.pullRequest().address() + " · " + commit.value())));
+      journal.accept(Verdict.automaticallyMerged(new DecisionReason(pullRequest().address() + " · " + commit.value())));
       status = MergeStatus.merged(commit);
    }
 

@@ -10,7 +10,7 @@ import io.github.qa.foundry.application.proposal.port.ForgeRepositoryNotFound;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.MergeReadiness;
 import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
-import io.github.qa.foundry.domain.proposal.PullRequestBranches;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import io.github.qa.foundry.domain.shared.Forge;
 import java.util.List;
 import java.util.Optional;
@@ -22,22 +22,26 @@ import java.util.stream.StreamSupport;
  * Azure DevOps (E4.3): the Anti-Corruption Layer between
  * {@link PullRequestMerges} and the Azure DevOps REST API. A repository of
  * another forge is not reached; a token Azure DevOps refuses (401, 403, its
- * sign-in page) is the missing right « Code (Read &amp; Write) ». The active
- * pull request from the branch onto the base is read
- * ({@code GET …/pullrequests?searchCriteria…}): none is closed; a draft waits;
- * {@code mergeStatus} {@code conflicts}, {@code rejectedByPolicy} or
- * {@code failure} is blocked; {@code succeeded} is ready once every enabled
+ * sign-in page) is the missing right « Code (Read &amp; Write) ». The pull
+ * request is read by the id Azure DevOps gave it when Foundry opened it
+ * ({@code GET …/pullrequests/{id}}), with its head commit
+ * ({@code lastMergeSourceCommit}): {@code completed} is merged, with its
+ * {@code lastMergeCommit}; {@code abandoned} is closed; an active one that is a
+ * draft waits; {@code mergeStatus} {@code conflicts}, {@code rejectedByPolicy}
+ * or {@code failure} is blocked; {@code succeeded} is ready once every enabled
  * blocking policy of the branch is {@code approved}
  * ({@code GET {project}/_apis/policy/evaluations}: builds, required reviewers,
- * statuses), and waits otherwise. The completion sends the head commit read as
- * {@code lastMergeSourceCommit}, with {@code bypassPolicy} false
- * ({@code PATCH …/pullrequests/{id}}): a head that moved is refused by Azure
- * DevOps (409), so is anything its policies forbid; Foundry never asks to
- * bypass them.
+ * statuses), and waits otherwise. The completion sends the commit Foundry
+ * pushed as {@code lastMergeSourceCommit}, with {@code bypassPolicy} false
+ * ({@code PATCH …/pullrequests/{id}}): another head is refused by Azure DevOps
+ * (409), so is anything its policies forbid; Foundry never asks to bypass them.
+ * The completion is merged only when Azure DevOps answers it {@code completed}
+ * with its merge commit; still active, it is pending, and a later read tells
+ * whether Azure DevOps completed or abandoned it.
  */
 final class AzureDevOpsPullRequestMerges implements PullRequestMerges {
-   private static final String HEADS = "refs/heads/";
    private static final List<String> BLOCKED = List.of("conflicts", "rejectedByPolicy", "failure");
+   private static final String COMPLETED = "completed";
 
    private final AzureDevOpsApi api;
 
@@ -46,22 +50,22 @@ final class AzureDevOpsPullRequestMerges implements PullRequestMerges {
    }
 
    @Override
-   public ForgePullRequestStatus statusOf(PullRequestBranches pullRequest) {
+   public ForgePullRequestStatus statusOf(PullRequestLocation pullRequest) {
       return exchange(pullRequest, target -> target.status(pullRequest));
    }
 
    @Override
-   public ForgeMergeResult merge(PullRequestBranches pullRequest, ForgePullRequestStatus status) {
-      return exchange(pullRequest, target -> target.complete(status));
+   public ForgeMergeResult merge(PullRequestLocation pullRequest) {
+      return exchange(pullRequest, target -> target.complete(pullRequest));
    }
 
-   private <T> T exchange(PullRequestBranches pullRequest, Function<Target, T> exchange) {
-      AzureDevOpsRepository repository = AzureDevOpsRepository.of(pullRequest.base().repository())
-            .orElseThrow(() -> new ForgeRepositoryNotFound(pullRequest.base()));
+   private <T> T exchange(PullRequestLocation pullRequest, Function<Target, T> exchange) {
+      AzureDevOpsRepository repository = AzureDevOpsRepository.of(pullRequest.branches().base().repository())
+            .orElseThrow(() -> new ForgeRepositoryNotFound(pullRequest.branches().base()));
       try {
          AzureDevOpsAnswer found = api.get(repository.path());
          if (found.is(404)) {
-            throw new ForgeRepositoryNotFound(pullRequest.base());
+            throw new ForgeRepositoryNotFound(pullRequest.branches().base());
          }
          JsonNode body = accepted(found);
          return exchange
@@ -80,21 +84,24 @@ final class AzureDevOpsPullRequestMerges implements PullRequestMerges {
 
    /** The repository the pull request lives in, as Azure DevOps knows it. */
    private record Target(AzureDevOpsApi api, AzureDevOpsRepository repository, String id, String project) {
-      ForgePullRequestStatus status(PullRequestBranches pullRequest) {
-         JsonNode active = accepted(api.get(
-               repository.path(id) + "/pullrequests?searchCriteria.status=active" + "&searchCriteria.sourceRefName="
-                     + AzureDevOpsApi.encoded(HEADS + pullRequest.head().value()) + "&searchCriteria.targetRefName="
-                     + AzureDevOpsApi.encoded(HEADS + pullRequest.base().branch().value())))
-               .path("value").path(0);
-         return Optional.of(active).filter(found -> found.has("pullRequestId")).map(this::read)
-               .orElseGet(() -> ForgePullRequestStatus.closed("no active pull request"));
+      ForgePullRequestStatus status(PullRequestLocation location) {
+         JsonNode pullRequest = accepted(api.get(pullRequestPath(location)));
+         String number = pullRequest.path("pullRequestId").asText();
+         String head = pullRequest.path("lastMergeSourceCommit").path("commitId").asText();
+         String status = pullRequest.path("status").asText();
+         if (COMPLETED.equals(status)) {
+            return new ForgePullRequestStatus(number, head, MergeReadiness.MERGED,
+                  pullRequest.path("lastMergeCommit").path("commitId").asText());
+         }
+         if (!"active".equals(status)) {
+            return new ForgePullRequestStatus(number, head, MergeReadiness.CLOSED, status);
+         }
+         String state = pullRequest.path("mergeStatus").asText("notSet");
+         return new ForgePullRequestStatus(number, head, readiness(pullRequest, number, state), state);
       }
 
-      private ForgePullRequestStatus read(JsonNode pullRequest) {
-         String number = pullRequest.path("pullRequestId").asText();
-         String state = pullRequest.path("mergeStatus").asText("notSet");
-         return new ForgePullRequestStatus(number, pullRequest.path("lastMergeSourceCommit").path("commitId").asText(),
-               readiness(pullRequest, number, state), state);
+      private String pullRequestPath(PullRequestLocation location) {
+         return repository.path(id) + "/pullrequests/" + location.pin().number();
       }
 
       private MergeReadiness readiness(JsonNode pullRequest, String number, String state) {
@@ -116,21 +123,28 @@ final class AzureDevOpsPullRequestMerges implements PullRequestMerges {
                .allMatch(evaluation -> "approved".equals(evaluation.path("status").asText()));
       }
 
-      ForgeMergeResult complete(ForgePullRequestStatus status) {
-         ObjectNode completion = AzureDevOpsApi.JSON.createObjectNode().put("status", "completed");
-         completion.putObject("lastMergeSourceCommit").put("commitId", status.head());
+      ForgeMergeResult complete(PullRequestLocation location) {
+         ObjectNode completion = AzureDevOpsApi.JSON.createObjectNode().put("status", COMPLETED);
+         completion.putObject("lastMergeSourceCommit").put("commitId", location.pin().head().value());
          completion.putObject("completionOptions").put("bypassPolicy", false).put("deleteSourceBranch", true);
-         AzureDevOpsAnswer completed = api.patch(repository.path(id) + "/pullrequests/" + status.number(), completion);
+         AzureDevOpsAnswer completed = api.patch(pullRequestPath(location), completion);
          if (completed.forbidden()) {
             throw new ForgePermissionMissing(AzureDevOpsPullRequests.CODE_WRITE);
          }
          if (completed.succeeded()) {
-            return new ForgeMergeResult(ForgeMergeOutcome.MERGED,
-                  completed.body().path("lastMergeCommit").path("commitId").asText(status.head()));
+            return mergeCommit(completed.body()).map(commit -> new ForgeMergeResult(ForgeMergeOutcome.MERGED, commit))
+                  .orElseGet(() -> new ForgeMergeResult(ForgeMergeOutcome.PENDING,
+                        completed.body().path("status").asText("active")));
          }
          ForgeMergeOutcome outcome = completed.is(409) ? ForgeMergeOutcome.MOVED : ForgeMergeOutcome.REFUSED;
          return new ForgeMergeResult(outcome,
                completed.body().path("message").asText(String.valueOf(completed.status())));
+      }
+
+      /** The merge commit of a pull request Azure DevOps says completed. */
+      private static Optional<String> mergeCommit(JsonNode pullRequest) {
+         return Optional.of(pullRequest).filter(body -> COMPLETED.equals(body.path("status").asText()))
+               .map(body -> body.path("lastMergeCommit").path("commitId").asText()).filter(commit -> !commit.isBlank());
       }
    }
 }

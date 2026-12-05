@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Test;
  * chosen through the shell bar's pickers.
  */
 @QuarkusTest
-@QuarkusTestResource(value = AutomaticMergeSimulation.class, restrictToAnnotatedClass = true)
+@QuarkusTestResource(value = AutomaticMergeSimulation.Journey.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "Karim", roles = "auto-merge-team")
 @WithPlaywright(playwrightAdapter = ConfigurableBrowserAdapter.class)
 class AutomaticMergeJourneyIT {
@@ -57,13 +57,19 @@ class AutomaticMergeJourneyIT {
    @TestHTTPResource("/")
    URL index;
 
+   /**
+    * The proposal both screens show: merged once, so the journal holds its
+    * decisions once.
+    */
+   private static String merged;
+
    @Inject
    SubmitProposalHandler submitProposal;
 
    // AC — the review says the team rule merged the pull request
    @Test
    void theReviewSaysTheTeamRuleMergedThePullRequest() {
-      String proposal = merged();
+      String proposal = mergedOnce();
       try (BrowserContext karims = ReviewScreen.browser(context.browser())) {
          Page page = opened(karims.newPage(), proposal, "en");
 
@@ -82,7 +88,7 @@ class AutomaticMergeJourneyIT {
    // AC — en français, et le journal de la vue d'ensemble compte la fusion
    @Test
    void theOverviewCountsTheMergeInFrench() {
-      String proposal = merged();
+      String proposal = mergedOnce();
       try (BrowserContext karims = ReviewScreen.browser(context.browser())) {
          Page page = opened(karims.newPage(), proposal, "fr");
          assertThat(page.locator("#automatic-merge")).containsText("Fusionnée par la règle d'équipe · 9f8e7d6");
@@ -100,6 +106,13 @@ class AutomaticMergeJourneyIT {
       page.locator("#language").selectOption(language);
       assertThat(page.locator("#automatic-merge")).isVisible();
       return page;
+   }
+
+   private String mergedOnce() {
+      if (merged == null) {
+         merged = merged();
+      }
+      return merged;
    }
 
    /**

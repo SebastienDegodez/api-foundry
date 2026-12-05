@@ -13,6 +13,8 @@ import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.TeamFolderOutdated;
 import io.github.qa.foundry.domain.proposal.BaseFile;
 import io.github.qa.foundry.domain.proposal.BlobId;
+import io.github.qa.foundry.domain.proposal.MergeCommit;
+import io.github.qa.foundry.domain.proposal.PullRequestPin;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.shared.Forge;
 import java.net.URI;
@@ -83,11 +85,21 @@ final class GitHubPullRequests implements PullRequestForge {
          branch(commit);
          try {
             JsonNode pullRequest = write("/pulls", pullRequest(), PULL_REQUESTS_WRITE);
-            return new OpenedPullRequest(URI.create(pullRequest.path("html_url").asText()), delivery.branch());
+            return new OpenedPullRequest(URI.create(pullRequest.path("html_url").asText()), delivery.branch(),
+                  pin(pullRequest.path("number").asText(), commit));
          } catch (RuntimeException notOpened) {
             deleteBranch();
             throw notOpened;
          }
+      }
+
+      /**
+       * The number GitHub gave the pull request and the commit Foundry pushed, when
+       * GitHub named both (E4.3).
+       */
+      private static Optional<PullRequestPin> pin(String number, String commit) {
+         return Optional.of(number).filter(given -> !given.isBlank()).filter(given -> !commit.isBlank())
+               .map(given -> new PullRequestPin(given, new MergeCommit(commit)));
       }
 
       private String baseCommit() {

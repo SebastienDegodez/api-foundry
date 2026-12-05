@@ -65,6 +65,15 @@ import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
 import io.github.qa.foundry.domain.teamcontext.TeamBinding;
 import io.github.qa.foundry.domain.teamcontext.TeamDictionary;
+import io.github.qa.foundry.application.proposal.command.ProposalLocks;
+import io.github.qa.foundry.application.proposal.command.ScheduleAutomaticMerge;
+import io.github.qa.foundry.domain.proposal.MergeCommit;
+import io.github.qa.foundry.domain.proposal.PullRequestBranches;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
+import io.github.qa.foundry.domain.proposal.PullRequestPin;
+import io.github.qa.foundry.domain.shared.BranchName;
+import java.time.Duration;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -111,8 +120,14 @@ public class AutomaticMergeSteps {
          teamSpace -> new AllowedRepositories(repositories(configurations.getOrDefault(teamSpace, ""))));
    private final IdentifyRepositoryOwnerHandler owners = new IdentifyRepositoryOwnerHandler(
          () -> new RepositoryOwners(bindings));
+   private final ProposalLocks locks = new ProposalLocks();
    private final MergeAutomaticallyHandler mergeAutomatically = new MergeAutomaticallyHandler(proposals, merges,
-         new MergeEligibility(rules, gate, access, owners), forge, journal, clock);
+         new MergeEligibility(rules, gate, access, owners), forge, journal, clock, locks,
+         MergeAutomaticallyHandler.DEFAULT_MAXIMUM_AGE);
+   private final CancelAutomaticAcceptanceHandler cancel = new CancelAutomaticAcceptanceHandler(proposals,
+         proposals::save, journal, clock, filter, locks);
+   private final List<String> happenings = new CopyOnWriteArrayList<>();
+   private Optional<Thread> otherDesk = Optional.empty();
    private final SubmitProposalHandler submitProposal = new SubmitProposalHandler(proposals::save,
          new AcceptAutomaticallyHandler(proposals, proposals::save, journal, clock, gate, rules)::handle);
    private final Map<String, List<ValueDraft>> proposed = new LinkedHashMap<>();
@@ -123,6 +138,11 @@ public class AutomaticMergeSteps {
    @Given("^l'heure de la fusion est (\\d{2}:\\d{2})$")
    public void theTimeIs(String time) {
       clock.set(Instant.parse(DAY + time + ":00Z"));
+   }
+
+   @Given("^l'heure de la fusion est (\\d{2}:\\d{2}), (\\d+) jours plus tard$")
+   public void theTimeIsDaysLater(String time, int days) {
+      clock.set(Instant.parse(DAY + time + ":00Z").plus(Duration.ofDays(days)));
    }
 
    @Given("^l'administrateur a lié « ([^»]+) » à l'équipe « ([^»]+) »$")
@@ -166,6 +186,59 @@ public class AutomaticMergeSteps {
       forge.reports(readiness.get(state), "a1b2c3d", words);
    }
 
+   @Given("^la forge dira la PR #(\\d+) prête, de tête « ([^»]+) »$")
+   public void theForgeWillSayAnotherPullRequestReady(String number, String head) {
+      forge.reports(number, MergeReadiness.READY, head, "");
+   }
+
+   @Given("^la forge dira la PR déjà fusionnée dans « ([^»]+) », de tête « ([^»]+) »$")
+   public void theForgeWillSayMerged(String commit, String head) {
+      forge.reports(MergeReadiness.MERGED, head, commit);
+   }
+
+   @Given("^Karim annule l'acceptation de « ([^»]+) » pendant que Foundry lit la PR$")
+   public void karimCancelsWhileTheForgeAnswers(String example) {
+      forge.whileTheStatusIsRead(() -> karimCancels(example));
+   }
+
+   @Given("^Karim annule l'acceptation de « ([^»]+) » depuis un autre poste pendant que Foundry lit la PR$")
+   public void karimCancelsFromAnotherDesk(String example) {
+      forge.whileTheStatusIsRead(() -> {
+         Thread desk = new Thread(() -> {
+            karimCancels(example);
+            happenings.add("cancelled");
+         });
+         otherDesk = Optional.of(desk);
+         desk.start();
+         try {
+            desk.join(Duration.ofMillis(300));
+         } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+         }
+         happenings.add(desk.isAlive() ? "cancellation waits" : "cancelled meanwhile");
+      });
+   }
+
+   @Given("^l'administrateur lie aussi « ([^»]+) » à l'équipe « ([^»]+) »$")
+   public void theAdministratorAlsoBinds(String repository, String teamSpace) {
+      theAdministratorBinds(repository, teamSpace);
+   }
+
+   @When("^Foundry reçoit de nouveau la PR ouverte$")
+   public void foundryReceivesThePullRequestAgain() {
+      mergeAutomatically.schedule(new ScheduleAutomaticMerge(PROPOSAL, team,
+            new PullRequestLocation(
+                  new PullRequestBranches(RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"),
+                        new BranchName("foundry/order-api-1.3-7f3a9c2e")),
+                  ScriptedForge.ADDRESS, new PullRequestPin("42", new MergeCommit(ScriptedForge.PUSHED)))));
+   }
+
+   @Then("^l'annulation a attendu la fin de la fusion$")
+   public void theCancellationWaited() throws InterruptedException {
+      otherDesk.orElseThrow().join(Duration.ofSeconds(5));
+      assertEquals(List.of("cancellation waits", "cancelled"), happenings);
+   }
+
    @Given("^la forge dira que la tête a bougé pendant la fusion$")
    public void theHeadWillMove() {
       forge.answersNextMerge(ForgeMergeOutcome.MOVED, "Head branch was modified");
@@ -193,9 +266,8 @@ public class AutomaticMergeSteps {
 
    @When("^Karim annule l'acceptation fusionnée de « ([^»]+) »$")
    public void karimCancels(String example) {
-      withdrawal = new CancelAutomaticAcceptanceHandler(proposals, proposals::save, journal, clock, filter)
-            .handle(new CancelAutomaticAcceptance(PROPOSAL, team, key(example), new Reviewer("Karim"),
-                  new ProposalId("withdrawal-1")));
+      withdrawal = cancel.handle(new CancelAutomaticAcceptance(PROPOSAL, team, key(example), new Reviewer("Karim"),
+            new ProposalId("withdrawal-1")));
    }
 
    @Then("^la forge a fusionné la PR en attendant la tête « ([^»]+) »$")
@@ -235,16 +307,19 @@ public class AutomaticMergeSteps {
       assertFalse(review().allowed());
    }
 
-   @Then("^le journal de fusion de « ([^»]+) » garde « ([^»]+) » « ([a-z_]+) » par « ([^»]+) » à (\\d{2}:\\d{2}) pour « ([^»]+) »$")
+   @Then("^le journal de fusion de « ([^»]+) » garde « ([^»]+) » « ([a-z_]+) » par « ([^»]+) » à (\\d{2}:\\d{2})(?:, (\\d+) jours plus tard)? pour « ([^»]+) »$")
    public void theJournalKeeps(String teamSpace, String example, String decision, String reviewer, String time,
-         String reason) {
+         String days, String reason) {
       List<ProposalItemDecided> kept = entries(new TeamSpaceId(teamSpace), example).stream().filter(
             decided -> decided.ruling().verdict().decision() == VerdictKind.valueOf(decision.toUpperCase(Locale.ROOT)))
             .toList();
       assertEquals(1, kept.size(), kept.toString());
       ProposalItemDecided decided = kept.getFirst();
       assertEquals(new Reviewer(reviewer), decided.ruling().stamp().reviewer());
-      assertEquals(Instant.parse(DAY + time + ":00Z"), decided.ruling().stamp().decidedAt());
+      assertEquals(
+            Instant.parse(DAY + time + ":00Z")
+                  .plus(Duration.ofDays(Optional.ofNullable(days).map(Integer::parseInt).orElse(0))),
+            decided.ruling().stamp().decidedAt());
       assertEquals(reason, decided.ruling().verdict().reason().text());
    }
 

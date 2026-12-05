@@ -19,6 +19,9 @@ import io.github.qa.foundry.infrastructure.github.GitHubAccess;
 import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryAutomaticMerges;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
+import io.github.qa.foundry.application.proposal.command.ProposalLocks;
+import java.time.Duration;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.util.Map;
 
 /**
@@ -43,13 +46,28 @@ public class AutomaticMergeWiring {
       return new ForgeMergeRoutes(Map.of(Forge.GITHUB, gitHub.merges(), Forge.AZURE_DEVOPS, azureDevOps.merges()));
    }
 
+   /**
+    * One lock per proposal, shared by the automatic merge and the cancellation of
+    * automatic acceptances.
+    */
+   @Produces
+   @Singleton
+   ProposalLocks proposalLocks() {
+      return new ProposalLocks();
+   }
+
+   /**
+    * A merge awaiting the forge longer than
+    * {@code foundry.automatic-merge.max-age} (7 days by default) is given up.
+    */
    @Produces
    @Singleton
    MergeAutomaticallyHandler mergeAutomatically(ProposalRepository proposals, AutomaticMerges merges,
          TeamAcceptanceRules rules, DeliveryGate gate, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
-         PullRequestMerges forge, DecisionJournal journal, DecisionClock clock) {
+         PullRequestMerges forge, DecisionJournal journal, DecisionClock clock, ProposalLocks locks,
+         @ConfigProperty(name = "foundry.automatic-merge.max-age") Duration maximumAge) {
       return new MergeAutomaticallyHandler(proposals, merges, new MergeEligibility(rules, gate, access, owners), forge,
-            journal, clock);
+            journal, clock, locks, maximumAge);
    }
 
    @Produces

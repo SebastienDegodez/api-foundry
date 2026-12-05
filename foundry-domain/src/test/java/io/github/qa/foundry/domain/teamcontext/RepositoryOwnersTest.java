@@ -1,7 +1,9 @@
 package io.github.qa.foundry.domain.teamcontext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import io.github.qa.foundry.domain.shared.ApiOwnedByAnotherTeam;
@@ -113,6 +115,14 @@ class RepositoryOwnersTest {
       assertEquals(ApiOwner.of(List.of(PAYMENTS)), owners.ownerOf(ORDER_API));
       assertEquals(ApiOwner.common(), new RepositoryOwners(List.of(binding(PAYMENTS, "payments/*")))
             .ownerOf(new RepositoryName(Forge.AZURE_DEVOPS, "payments/order-api/order-api")));
+   }
+
+   @Test
+   void aRepositoryBoundToOneTeamIsThatTeamsAloneNeverACommonOrSharedOne() {
+      assertTrue(ApiOwner.of(List.of(PAYMENTS)).isSolely(PAYMENTS));
+      assertFalse(ApiOwner.of(List.of(PAYMENTS)).isSolely(ORDERS));
+      assertFalse(ApiOwner.of(List.of(PAYMENTS, ORDERS)).isSolely(PAYMENTS));
+      assertFalse(ApiOwner.common().isSolely(PAYMENTS));
    }
 
    private static TeamBinding azureDevOps(TeamSpaceId team, String pattern) {

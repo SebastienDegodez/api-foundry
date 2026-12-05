@@ -18,10 +18,10 @@ import java.util.Optional;
  * E1.13, §11 Isolation), deny by default and read again on every question: the
  * team allows it ({@code autoMerge: true} while its rule of automatic
  * acceptance exists), the base repository is the team's own (its settings allow
- * it and an administrator bound it to that team: a common repository never is),
- * the proposal qualifies (approved, every item accepted by the rule, no note),
- * and the checks of E1.10 all pass on what it lets out, the secret check
- * included.
+ * it and an administrator bound it to that team alone: a common repository, or
+ * one bound to other teams too, never is), the proposal qualifies (approved,
+ * every item accepted by the rule, no note), and the checks of E1.10 all pass
+ * on what it lets out, the secret check included.
  */
 public final class MergeEligibility {
    private final TeamAcceptanceRules rules;
@@ -42,15 +42,20 @@ public final class MergeEligibility {
       if (!rules.of(teamSpace).allowsMerge()) {
          return Optional.of(MergeStopCause.RULE_OFF);
       }
-      if (!isOwnRepository(teamSpace, repository)) {
-         return Optional.of(MergeStopCause.NOT_TEAM_REPOSITORY);
-      }
-      return proposal.automaticMergeHold().or(() -> checksHold(proposal, teamSpace));
+      return repositoryHold(teamSpace, repository).or(proposal::automaticMergeHold)
+            .or(() -> checksHold(proposal, teamSpace));
    }
 
-   private boolean isOwnRepository(TeamSpaceId teamSpace, RepositoryName repository) {
+   /**
+    * Not the team's own repository: its settings do not allow it, or no
+    * administrator bound it to the team; bound to other teams too: shared.
+    */
+   private Optional<MergeStopCause> repositoryHold(TeamSpaceId teamSpace, RepositoryName repository) {
       ApiOwner owner = owners.handle(new IdentifyRepositoryOwner(Optional.of(repository)));
-      return access.allows(teamSpace, repository) && !owner.isCommon() && owner.admits(teamSpace);
+      if (!access.allows(teamSpace, repository) || owner.isCommon() || !owner.admits(teamSpace)) {
+         return Optional.of(MergeStopCause.NOT_TEAM_REPOSITORY);
+      }
+      return Optional.of(MergeStopCause.SHARED_REPOSITORY).filter(cause -> !owner.isSolely(teamSpace));
    }
 
    private Optional<MergeStopCause> checksHold(Proposal proposal, TeamSpaceId teamSpace) {

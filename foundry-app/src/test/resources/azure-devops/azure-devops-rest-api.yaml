@@ -298,53 +298,6 @@ paths:
               schema:
                 type: string
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
-    get:
-      operationId: getPullRequests
-      summary: Pull Requests - Get Pull Requests, by source and target branch and status
-      parameters:
-      - name: organization
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: project
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: repositoryId
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: searchCriteria.status
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: searchCriteria.sourceRefName
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: searchCriteria.targetRefName
-        in: query
-        required: false
-        schema:
-          type: string
-      responses:
-        '200':
-          description: The pull requests found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Object'
-        '400':
-          description: A search this simulation does not answer
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Object'
     post:
       operationId: createPullRequest
       summary: Pull Requests - Create
@@ -396,6 +349,49 @@ paths:
               schema:
                 type: string
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}:
+    get:
+      operationId: getPullRequest
+      summary: Pull Requests - Get Pull Request By Id, in its repository
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pullRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The pull request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '404':
+          description: A pull request this simulation does not know
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token that may not read pull requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
     patch:
       operationId: updatePullRequest
       summary: Pull Requests - Update, to complete it
@@ -427,7 +423,7 @@ paths:
               $ref: '#/components/schemas/Object'
       responses:
         '200':
-          description: The pull request completed
+          description: The completion taken, completed or still active while Azure DevOps completes it
           content:
             application/json:
               schema:

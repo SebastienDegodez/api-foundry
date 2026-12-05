@@ -10,7 +10,7 @@ import io.github.qa.foundry.application.proposal.port.ForgeMergeResult;
 import io.github.qa.foundry.application.proposal.port.ForgePullRequestStatus;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
-import io.github.qa.foundry.domain.proposal.PullRequestBranches;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.ContractLocation;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
@@ -40,12 +40,12 @@ final class NoGitHub implements RepositoryContracts, RepositoryContractFiles, Pu
    }
 
    @Override
-   public ForgePullRequestStatus statusOf(PullRequestBranches pullRequest) {
+   public ForgePullRequestStatus statusOf(PullRequestLocation pullRequest) {
       throw new ForgeUnavailable(Forge.GITHUB);
    }
 
    @Override
-   public ForgeMergeResult merge(PullRequestBranches pullRequest, ForgePullRequestStatus status) {
+   public ForgeMergeResult merge(PullRequestLocation pullRequest) {
       throw new ForgeUnavailable(Forge.GITHUB);
    }
 }

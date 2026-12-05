@@ -37,6 +37,10 @@ import io.github.qa.foundry.domain.proposal.ProposedFile;
 import io.github.qa.foundry.domain.proposal.ProposedFiles;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
 import io.github.qa.foundry.domain.proposal.PullRequestBranches;
+import java.util.Optional;
+import io.github.qa.foundry.domain.proposal.MergeCommit;
+import io.github.qa.foundry.domain.proposal.PullRequestPin;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
@@ -77,6 +81,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class AzureDevOpsConnectorIT {
    private static final Duration TIMEOUT = Duration.ofSeconds(5);
    private static final String ORDER_API = "contoso/Payments/order-api";
+   private static final String PUSHED = "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b";
    private static final RepositoryBranch MAIN = RepositoryBranch.of(Forge.AZURE_DEVOPS, ORDER_API, "main");
    private static final String EXAMPLES = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n"
          + "  name: Order API\n  version: '1.3'\noperations: {}\n";
@@ -374,59 +379,75 @@ class AzureDevOpsConnectorIT {
    }
 
    @Test
-   void readsAReadyPullRequestThenCompletesItWithTheHeadItReadWithoutBypassingPolicies() {
-      PullRequestMerges merges = merges();
-      PullRequestBranches pullRequest = branches(MAIN, "7f3a9c2e");
-
-      ForgePullRequestStatus status = merges.statusOf(pullRequest);
-
-      assertEquals(new ForgePullRequestStatus("17", "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", MergeReadiness.READY,
-            "succeeded"), status);
-      assertEquals(new ForgeMergeResult(ForgeMergeOutcome.MERGED, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"),
-            merges.merge(pullRequest, status));
+   void opensThePullRequestPinnedByItsIdAndTheCommitFoundryPushed() {
+      assertEquals(Optional.of(new PullRequestPin("42", new MergeCommit(PUSHED))),
+            pullRequests().open(delivery(MAIN, "7f3a9c2e", REVIEWED)).pin());
    }
 
    @Test
-   void tellsAPullRequestWhosePoliciesRunIsInConflictOrIsNoLongerActive() {
+   void readsAReadyPullRequestByItsIdThenCompletesItWithTheCommitFoundryPushedWithoutBypassingPolicies() {
+      PullRequestMerges merges = merges();
+      PullRequestLocation pullRequest = pinned(MAIN, "42", PUSHED);
+
+      assertEquals(new ForgePullRequestStatus("42", PUSHED, MergeReadiness.READY, "succeeded"),
+            merges.statusOf(pullRequest));
+      assertEquals(new ForgeMergeResult(ForgeMergeOutcome.MERGED, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"),
+            merges.merge(pullRequest));
+   }
+
+   @Test
+   void tellsAPullRequestWhosePoliciesRunIsInConflictAbandonedOrCompletedAlready() {
       PullRequestMerges merges = merges();
 
-      assertEquals(MergeReadiness.WAITING, merges.statusOf(branches(MAIN, "waiting1")).readiness());
-      assertEquals(new ForgePullRequestStatus("19", "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0", MergeReadiness.BLOCKED,
-            "conflicts"), merges.statusOf(branches(MAIN, "conflict")));
-      assertEquals(MergeReadiness.CLOSED, merges.statusOf(branches(MAIN, "closed01")).readiness());
+      assertEquals(MergeReadiness.WAITING, merges.statusOf(pinned(MAIN, "18", PUSHED)).readiness());
+      assertEquals(new ForgePullRequestStatus("19", PUSHED, MergeReadiness.BLOCKED, "conflicts"),
+            merges.statusOf(pinned(MAIN, "19", PUSHED)));
+      assertEquals(new ForgePullRequestStatus("23", PUSHED, MergeReadiness.CLOSED, "abandoned"),
+            merges.statusOf(pinned(MAIN, "23", PUSHED)));
+      assertEquals(
+            new ForgePullRequestStatus("24", PUSHED, MergeReadiness.MERGED, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"),
+            merges.statusOf(pinned(MAIN, "24", PUSHED)));
+   }
+
+   @Test
+   void readsTheCommitPushedOnTheBranchAfterFoundrysAsItsHead() {
+      assertEquals("c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", merges().statusOf(pinned(MAIN, "22", PUSHED)).head());
    }
 
    @Test
    void aCompletionAzureDevOpsRefusesOrWhoseSourceMovedIsNotMerged() {
       PullRequestMerges merges = merges();
-      PullRequestBranches refused = branches(MAIN, "refused1");
-      PullRequestBranches moved = branches(MAIN, "moved001");
 
       assertEquals(
             new ForgeMergeResult(ForgeMergeOutcome.REFUSED,
                   "TF401027: You need the Git PullRequestBypassPolicy permission to perform this action."),
-            merges.merge(refused, merges.statusOf(refused)));
-      assertEquals(ForgeMergeOutcome.MOVED, merges.merge(moved, merges.statusOf(moved)).outcome());
+            merges.merge(pinned(MAIN, "20", PUSHED)));
+      assertEquals(ForgeMergeOutcome.MOVED, merges.merge(pinned(MAIN, "21", PUSHED)).outcome());
    }
 
    @Test
-   void aCompletionOfAnotherHeadThanTheOneReadIsNeverAccepted() {
+   void aCompletionAzureDevOpsLeavesActiveIsPendingNotMerged() {
+      assertEquals(new ForgeMergeResult(ForgeMergeOutcome.PENDING, "active"),
+            merges().merge(pinned(MAIN, "25", PUSHED)));
+   }
+
+   @Test
+   void aCompletionOfAnotherHeadThanTheCommitFoundryPushedIsNeverAccepted() {
       assertEquals(ForgeMergeOutcome.REFUSED,
-            merges().merge(branches(MAIN, "7f3a9c2e"), new ForgePullRequestStatus("17",
-                  "0000000000000000000000000000000000000000", MergeReadiness.READY, "succeeded")).outcome());
+            merges().merge(pinned(MAIN, "42", "0000000000000000000000000000000000000000")).outcome());
    }
 
    @Test
-   void readsNoPullRequestWithATokenThatMayNotSearchThemNorOfARepositoryItCannotReach() {
+   void readsNoPullRequestWithATokenThatMayNotReadThemNorOfARepositoryItCannotReach() {
       RepositoryBranch unknown = RepositoryBranch.of(Forge.AZURE_DEVOPS, "contoso/Payments/unknown-api", "main");
 
       assertEquals(CODE_WRITE,
             assertThrows(ForgePermissionMissing.class,
-                  () -> access(AzureDevOpsSimulation.READ_TOKEN, "pat").merges().statusOf(branches(MAIN, "7f3a9c2e")))
+                  () -> access(AzureDevOpsSimulation.READ_TOKEN, "pat").merges().statusOf(pinned(MAIN, "42", PUSHED)))
                   .permission());
-      assertThrows(ForgeRepositoryNotFound.class, () -> merges().statusOf(branches(unknown, "7f3a9c2e")));
+      assertThrows(ForgeRepositoryNotFound.class, () -> merges().statusOf(pinned(unknown, "42", PUSHED)));
       assertThrows(ForgeUnavailable.class,
-            () -> AzureDevOpsAccess.none().merges().statusOf(branches(MAIN, "7f3a9c2e")));
+            () -> AzureDevOpsAccess.none().merges().statusOf(pinned(MAIN, "42", PUSHED)));
    }
 
    /** What the pull request gateway logs while this runs. */
@@ -470,8 +491,10 @@ class AzureDevOpsConnectorIT {
       return access(AzureDevOpsSimulation.WRITE_TOKEN, "pat").merges();
    }
 
-   private static PullRequestBranches branches(RepositoryBranch base, String proposal) {
-      return new PullRequestBranches(base, new BranchName("foundry/order-api-1.3-" + proposal));
+   private static PullRequestLocation pinned(RepositoryBranch base, String number, String head) {
+      return new PullRequestLocation(new PullRequestBranches(base, new BranchName("foundry/order-api-1.3-7f3a9c2e")),
+            URI.create("https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/" + number),
+            new PullRequestPin(number, new MergeCommit(head)));
    }
 
    private static AzureDevOpsAccess access(String token, String kind) {

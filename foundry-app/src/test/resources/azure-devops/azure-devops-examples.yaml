@@ -26,12 +26,12 @@
 # is taken only as .foundry/config.yaml edited to the threshold 0.90 on a branch foundry/config-<hash> from that base,
 # in a commit and a pull request titled "Modifier .foundry/config.yaml" with the description "Modifié dans Foundry par
 # claire : 1 ligne ajoutée, 1 retirée."; at the base, .foundry/config.yaml is blob 91ed9b8 and
-# .foundry/dictionaries/pastry-names.csv another blob than Foundry's copy. A pull request Foundry opened is read and
-# completed (E4.3): the active one from foundry/order-api-1.3-<proposal> onto main is #17 (mergeStatus succeeded, head
-# c3d4e5f, its blocking policies approved), completed into 9f8e7d6 only with lastMergeSourceCommit = its head and
-# bypassPolicy false; the branches ending in waiting1, conflict, refused1, moved001 and closed01 have #18 (a blocking
-# build running), #19 (conflicts), #20 (the policies refuse the completion), #21 (its source moved, 409) and no active
-# pull request. Anything else is refused.
+# .foundry/dictionaries/pastry-names.csv another blob than Foundry's copy. A pull request Foundry opened is read by its
+# id and completed (E4.3): #42 (active, mergeStatus succeeded, head 8d2f3b6, the commit Foundry pushes, its blocking
+# policies approved), completed into 9f8e7d6 only with lastMergeSourceCommit = that commit and bypassPolicy false;
+# #18 (a blocking build running), #19 (conflicts), #20 (the policies refuse the completion), #21 (its source moved,
+# 409), #22 (at head c3d4e5f, a commit pushed after Foundry's), #23 (abandoned), #24 (completed into 9f8e7d6) and #25
+# (its completion taken, still active: Azure DevOps completes it later). Anything else is refused.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -737,136 +737,199 @@ operations:
         status: '203'
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
-  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
-    active-17:
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}:
+    pull-42:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 42
       response:
         status: '200'
         mediaType: application/json
         body:
-          count: 1
-          value:
-          - pullRequestId: 17
-            status: active
-            isDraft: false
-            mergeStatus: succeeded
-            sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
-            targetRefName: refs/heads/main
-            lastMergeSourceCommit:
-              commitId: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
-    active-18:
+          pullRequestId: 42
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-18:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 18
       response:
         status: '200'
         mediaType: application/json
         body:
-          count: 1
-          value:
-          - pullRequestId: 18
-            status: active
-            isDraft: false
-            mergeStatus: succeeded
-            sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
-            targetRefName: refs/heads/main
-            lastMergeSourceCommit:
-              commitId: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1
-    active-19:
+          pullRequestId: 18
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-19:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 19
       response:
         status: '200'
         mediaType: application/json
         body:
-          count: 1
-          value:
-          - pullRequestId: 19
-            status: active
-            isDraft: false
-            mergeStatus: conflicts
-            sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
-            targetRefName: refs/heads/main
-            lastMergeSourceCommit:
-              commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
-    active-20:
+          pullRequestId: 19
+          status: active
+          isDraft: false
+          mergeStatus: conflicts
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-20:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 20
       response:
         status: '200'
         mediaType: application/json
         body:
-          count: 1
-          value:
-          - pullRequestId: 20
-            status: active
-            isDraft: false
-            mergeStatus: succeeded
-            sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
-            targetRefName: refs/heads/main
-            lastMergeSourceCommit:
-              commitId: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
-    active-21:
+          pullRequestId: 20
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-21:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 21
       response:
         status: '200'
         mediaType: application/json
         body:
-          count: 1
-          value:
-          - pullRequestId: 21
-            status: active
-            isDraft: false
-            mergeStatus: succeeded
-            sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
-            targetRefName: refs/heads/main
-            lastMergeSourceCommit:
-              commitId: e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4
-    none-active:
+          pullRequestId: 21
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-22:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 22
       response:
         status: '200'
         mediaType: application/json
         body:
-          count: 0
-          value: []
-    unexpected-search:
+          pullRequestId: 22
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+    pull-23:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 23
       response:
-        status: '400'
+        status: '200'
         mediaType: application/json
         body:
-          message: 'TF400813: this simulation does not answer this search'
-    unauthorized-search:
+          pullRequestId: 23
+          status: abandoned
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    pull-24:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 24
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 24
+          status: completed
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+          lastMergeCommit:
+            commitId: 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432
+    pull-25:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 25
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 25
+          status: active
+          isDraft: false
+          mergeStatus: succeeded
+          sourceRefName: refs/heads/foundry/order-api-1.3-7f3a9c2e
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    unexpected-read:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 99
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: 'TF401180: The requested pull request was not found.'
+    unauthorized-read:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 98
       response:
         status: '401'
         mediaType: application/json
@@ -936,18 +999,18 @@ operations:
         body:
           message: 'TF400813: this simulation does not know this artifact'
   PATCH /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}:
-    completed-17:
+    completed-42:
       request:
         parameters:
           organization: contoso
           project: Payments
           repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
-          pullRequestId: 17
+          pullRequestId: 42
       response:
         status: '200'
         mediaType: application/json
         body:
-          pullRequestId: 17
+          pullRequestId: 42
           status: completed
           lastMergeCommit:
             commitId: 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432
@@ -975,6 +1038,20 @@ operations:
         mediaType: application/json
         body:
           message: 'TF401181: The pull request cannot be completed: its source branch was updated.'
+    completion-pending-25:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: 3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b
+          pullRequestId: 25
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 25
+          status: active
+          mergeStatus: queued
     unexpected-completion:
       request:
         parameters:

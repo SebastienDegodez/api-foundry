@@ -4,7 +4,7 @@ import io.github.qa.foundry.application.proposal.port.ForgeMergeResult;
 import io.github.qa.foundry.application.proposal.port.ForgePullRequestStatus;
 import io.github.qa.foundry.application.proposal.port.ForgeUnavailable;
 import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
-import io.github.qa.foundry.domain.proposal.PullRequestBranches;
+import io.github.qa.foundry.domain.proposal.PullRequestLocation;
 import io.github.qa.foundry.domain.shared.Forge;
 import java.util.Map;
 import java.util.Optional;
@@ -23,17 +23,17 @@ public final class ForgeMergeRoutes implements PullRequestMerges {
    }
 
    @Override
-   public ForgePullRequestStatus statusOf(PullRequestBranches pullRequest) {
+   public ForgePullRequestStatus statusOf(PullRequestLocation pullRequest) {
       return gateway(pullRequest).statusOf(pullRequest);
    }
 
    @Override
-   public ForgeMergeResult merge(PullRequestBranches pullRequest, ForgePullRequestStatus status) {
-      return gateway(pullRequest).merge(pullRequest, status);
+   public ForgeMergeResult merge(PullRequestLocation pullRequest) {
+      return gateway(pullRequest).merge(pullRequest);
    }
 
-   private PullRequestMerges gateway(PullRequestBranches pullRequest) {
-      Forge forge = pullRequest.base().repository().forge();
+   private PullRequestMerges gateway(PullRequestLocation pullRequest) {
+      Forge forge = pullRequest.branches().base().repository().forge();
       return Optional.ofNullable(merges.get(forge)).orElseThrow(() -> new ForgeUnavailable(forge));
    }
 }

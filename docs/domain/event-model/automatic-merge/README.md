@@ -28,10 +28,11 @@ autoMerge: true
 ```
 
 - **Deny by default.** Only `autoMerge: true` allows it, read as `autoAccept` is (the last top-level line of a single YAML document, a space after the colon); it counts only while automatic acceptance is allowed with an explicit, valid threshold. An absent key, any other value, a `config.yaml` that cannot be read or holds two documents allow nothing.
-- **Only the team's own repository.** The base repository must be one the team space's settings allow (`RepositoryAccess`) and one an administrator bound to that team (`IdentifyRepositoryOwner`): a common repository, bound to nobody, is never merged automatically.
+- **Only the team's own repository.** The base repository must be one the team space's settings allow (`RepositoryAccess`) and one an administrator bound to that team alone (`IdentifyRepositoryOwner`): a common repository, bound to nobody, or one bound to other teams too, is never merged automatically.
 - **Only what nobody had to look at.** The proposal is approved, holds at least one item, every item is `AutomaticallyAccepted` (none accepted, rejected or corrected by a person, none withdrawn), and its producer reported nothing on it (no note, no notice).
 - **Only what may leave.** The checks of E1.10 on what the proposal lets out pass, the secret check included, read again right before the merge.
-- **Only what the forge says is ready.** The forge reports the pull request open, mergeable, and its required checks green; Foundry then merges it with the head commit it just read, so a commit pushed since aborts the merge. The forge's protections stay in force: Foundry never asks to bypass them; a merge the forge refuses leaves the pull request open.
+- **Only what Foundry pushed.** The pull request is pinned when it opens: the number the forge gave it and the commit Foundry pushed, the one the checks and the secret check saw. Foundry reads that pull request by its number and merges it only while its head is still that commit; a commit pushed since, or another pull request from the same branch (reopened or opened anew under another number), stops the merge for good.
+- **Only what the forge says is ready.** The forge reports the pull request open, mergeable, and its required checks green. The forge's protections stay in force: Foundry never asks to bypass them, and its identity on the forge must be on no bypass list; a merge the forge refuses leaves the pull request open.
 
 ## Schedule the merge when the pull request opens
 
@@ -39,15 +40,15 @@ Trigger: Foundry opened the pull request of a proposal ([Pull request delivery](
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Prior state | Read Model | `OpenedPullRequest` | the address and the branch the forge answered |
-| Trigger | Command | `ScheduleAutomaticMerge` | `ProposalId`, `TeamSpaceId`, `PullRequestBranches` (base, head), the address |
+| Prior state | Read Model | `OpenedPullRequest` | the address and the branch the forge answered, its number and the commit Foundry pushed |
+| Trigger | Command | `ScheduleAutomaticMerge` | `ProposalId`, `TeamSpaceId`, `PullRequestLocation` (base, head branch, address, `PullRequestPin`: number and pushed commit) |
 | Reads | Query (published by Team context) | `RetrieveAutomaticAcceptance` | `AutomaticAcceptanceSetting (…, MergeAllowed: yes/no)` |
 | Reads | Query (published by Team context) | `RepositoryAccess`, `IdentifyRepositoryOwner` | the team's own repository |
 | Reads | Gateway | `DeliveryGate` | the checks on what leaves |
 | State change | Aggregate | `AutomaticMerge` | `Awaiting`, for that proposal and pull request |
 | Outcome | Command | `MergeAutomatically` | at once |
 
-A proposal that does not qualify then has no automatic merge at all: nothing is stored nor journaled, the pull request waits for a person as any other. Whatever the scheduling cannot do is logged; the opening of the pull request stands.
+A proposal that does not qualify then has no automatic merge at all: nothing is stored nor journaled, the pull request waits for a person as any other. A pull request the forge did not pin (no number or no commit named) is never taken. A proposal that already has a merge keeps it: a merged or stopped merge is never replaced. Whatever the scheduling cannot do is logged; the opening of the pull request stands.
 
 ## Merge automatically
 
@@ -57,21 +58,22 @@ Trigger: right after the scheduling, then a retry of every awaiting merge at a f
 | --- | --- | --- | --- |
 | Prior state | Aggregate | `AutomaticMerge` | `Awaiting` |
 | Trigger | Command | `MergeAutomatically` | `ProposalId`, `TeamSpaceId` |
-| Reads | Gateway | `PullRequestMerges` | the pull request's status on the forge: its head commit and whether it is ready, waiting, blocked or closed |
+| Reads | the same rules as the scheduling | | read first, without asking the forge |
+| Reads | Gateway | `PullRequestMerges` | the pull request of the pinned number: its number and head commit as the forge names them, and whether it is ready, waiting, blocked, closed or merged |
 | Reads | the same rules as the scheduling | | read again, right before the merge |
-| Writes | Gateway | `PullRequestMerges` | merge, expecting that head commit |
+| Writes | Gateway | `PullRequestMerges` | merge, expecting the pinned commit |
 | State change | Domain Event | `ProposalItemDecided` | one per item: `Decision` = `AutomaticallyMerged`, `Reviewer` = `team rule`, `Reason` = the pull request and the merge commit |
 | State change | Domain Event | `ProposalItemDecided` | one per item: `Decision` = `AutomaticMergeStopped`, `Reviewer` = `team rule`, `Reason` = the cause and the forge's words |
 | Outcome | Read Model | `AutomaticMergeReview` | `Merged` or `Stopped` |
 
 Rules:
 
-- **Waiting** (checks running or required, a review required, the branch behind, a draft, an answer the forge does not give yet, a head moved during the merge, a forge out of reach): nothing changes, nothing is journaled; the next retry reads the forge again.
-- **Stopped**, journaled before the merge stops being awaited: the rule is off now, the repository is no longer the team's own, an item was withdrawn, a check fails, the pull request was closed or merged by someone, the forge reports conflicts, the forge refuses the merge or the permission. A stopped merge is never retried; the pull request is a person's.
-- **Merged**, journaled before the state changes; the items keep their decision `AutomaticallyAccepted`: cancelling one proposes the withdrawal of its example ([Cancel an automatic acceptance](../automatic-acceptance/README.md#cancel-an-automatic-acceptance)).
-- One merge attempt at a time on the instance; a withdrawal proposal, which has no item, is never merged automatically.
+- **Waiting** (checks running or required, a review required, the branch behind, a draft, an answer the forge does not give yet, a completion the forge takes but finishes later, a forge out of reach): nothing changes, nothing is journaled; the next retry reads the forge again.
+- **Stopped**, journaled before the merge stops being awaited: the rule is off now, the repository is no longer the team's alone, an item was withdrawn, a check fails, the pull request was closed, its head is not the pinned commit or its number not the pinned one (`head-changed`, also when the forge says the head moved during the merge), the forge reports conflicts, the forge refuses the merge or the permission, or the merge awaited the forge longer than `foundry.automatic-merge.max-age` (seven days by default, `expired`). A stopped merge is never retried; the pull request is a person's.
+- **Merged**, journaled before the state changes; the items keep their decision `AutomaticallyAccepted`: cancelling one proposes the withdrawal of its example ([Cancel an automatic acceptance](../automatic-acceptance/README.md#cancel-an-automatic-acceptance)). A pull request the forge reports merged at the pinned commit (a merge whose journal could not be written, a completion the forge finished later) is merged at the next read.
+- One attempt at a time per proposal, under the lock the cancellation of an automatic acceptance of that proposal takes too: a cancellation waits for an attempt under way, and one that lands first stops the merge before it is asked. A withdrawal proposal, which has no item, is never merged automatically.
 
-Observed: `AutomaticMergeReview.State`; the journal's entries `automatically_merged` and `automatic_merge_stopped` by `team rule`; on the forge, the merge asked with the head commit and without bypassing anything.
+Observed: `AutomaticMergeReview.State`; the journal's entries `automatically_merged` and `automatic_merge_stopped` by `team rule`; on the forge, the merge asked with the pinned commit and without bypassing anything.
 
 ## Read the automatic merge
 

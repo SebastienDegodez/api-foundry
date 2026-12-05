@@ -29,12 +29,13 @@
 # foundry/openapi-<hash>, with a body that starts "Microcks Foundry proposes this minimal patch of openapi.yaml". A
 # push the tests send to main (PUT of the contents, kept in the store of the dispatchers for ten minutes) appends a
 # line to openapi.yaml (blob ad905f2), or moves only the tree of main as if a push landed while a pull request opens;
-# the tests give main back after. A pull request Foundry opened is read and merged (E4.3): the open one from
-# payments:foundry/order-api-1.3-<proposal> onto main is #42 (clean, head c3d4e5f), merged into 9f8e7d6 only with
-# sha = its head; the branches ending in waiting1, conflict, refused1, moved001 and closed01 have #51 (blocked), #52
-# (dirty), #53 (clean, but GitHub refuses the merge, 405: a review is required), #54 (clean, but its head moved, 409)
-# and no open pull request. Anything else on these operations is refused. The other operations of the official
-# description answer with GitHub's own examples, which no test relies on.
+# the tests give main back after. A pull request Foundry opened is read by its number and merged (E4.3): #42 (clean,
+# head 8d2f3b6, the commit Foundry pushes), merged into 9f8e7d6 only with sha = that commit, then its branch
+# foundry/order-api-1.3-7f3a9c2e is deleted; #51 (blocked), #52 (dirty), #53 (clean, but GitHub refuses the merge,
+# 405: a review is required), #54 (clean, but its head moved, 409), all at head 8d2f3b6; #55 (clean, but at head
+# c3d4e5f, a commit pushed after Foundry's: the pull request opened from the branch ending in pushed01), #56 (closed
+# without a merge) and #57 (merged into 9f8e7d6 at head 8d2f3b6). Anything else on these operations is refused. The
+# other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -987,6 +988,27 @@ operations:
             ref: foundry/order-api-1.3-7f3a9c2e
           base:
             ref: main
+    order-api-pull-request-55:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+        body:
+          title: 'foundry: examples for Order API 1.3'
+          body: Exemples relus par Karim.
+          head: foundry/order-api-1.3-pushed01
+          base: main
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          number: 55
+          html_url: https://github.com/payments/order-api/pull/55
+          title: 'foundry: examples for Order API 1.3'
+          head:
+            ref: foundry/order-api-1.3-pushed01
+          base:
+            ref: main
     memory-pull-request:
       request:
         parameters:
@@ -1095,86 +1117,14 @@ operations:
           ref: heads/foundry/order-api-1.3-unopened
       response:
         status: '204'
-  GET /repos/{owner}/{repo}/pulls:
-    open-42:
+    merged-branch:
       request:
         parameters:
           owner: payments
           repo: order-api
+          ref: heads/foundry/order-api-1.3-7f3a9c2e
       response:
-        status: '200'
-        mediaType: application/json
-        body:
-        - number: 42
-          state: open
-          html_url: https://github.com/payments/order-api/pull/42
-    open-51:
-      request:
-        parameters:
-          owner: payments
-          repo: order-api
-      response:
-        status: '200'
-        mediaType: application/json
-        body:
-        - number: 51
-          state: open
-          html_url: https://github.com/payments/order-api/pull/51
-    open-52:
-      request:
-        parameters:
-          owner: payments
-          repo: order-api
-      response:
-        status: '200'
-        mediaType: application/json
-        body:
-        - number: 52
-          state: open
-          html_url: https://github.com/payments/order-api/pull/52
-    open-53:
-      request:
-        parameters:
-          owner: payments
-          repo: order-api
-      response:
-        status: '200'
-        mediaType: application/json
-        body:
-        - number: 53
-          state: open
-          html_url: https://github.com/payments/order-api/pull/53
-    open-54:
-      request:
-        parameters:
-          owner: payments
-          repo: order-api
-      response:
-        status: '200'
-        mediaType: application/json
-        body:
-        - number: 54
-          state: open
-          html_url: https://github.com/payments/order-api/pull/54
-    none-open:
-      request:
-        parameters:
-          owner: payments
-          repo: order-api
-      response:
-        status: '200'
-        mediaType: application/json
-        body: []
-    unexpected-pull-request-list:
-      request:
-        parameters:
-          owner: payments
-          repo: order-api
-      response:
-        status: '422'
-        mediaType: application/json
-        body:
-          message: Validation Failed
+        status: '204'
   GET /repos/{owner}/{repo}/pulls/{pull_number}:
     pull-42-clean:
       request:
@@ -1193,7 +1143,7 @@ operations:
           html_url: https://github.com/payments/order-api/pull/42
           head:
             ref: foundry/order-api-1.3-7f3a9c2e
-            sha: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: main
     pull-51-blocked:
@@ -1213,7 +1163,7 @@ operations:
           html_url: https://github.com/payments/order-api/pull/51
           head:
             ref: foundry/order-api-1.3-7f3a9c2e
-            sha: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: main
     pull-52-dirty:
@@ -1233,7 +1183,7 @@ operations:
           html_url: https://github.com/payments/order-api/pull/52
           head:
             ref: foundry/order-api-1.3-7f3a9c2e
-            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: main
     pull-53-clean:
@@ -1253,7 +1203,7 @@ operations:
           html_url: https://github.com/payments/order-api/pull/53
           head:
             ref: foundry/order-api-1.3-7f3a9c2e
-            sha: d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: main
     pull-54-clean:
@@ -1273,7 +1223,70 @@ operations:
           html_url: https://github.com/payments/order-api/pull/54
           head:
             ref: foundry/order-api-1.3-7f3a9c2e
-            sha: e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+          base:
+            ref: main
+    pull-55-pushed:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 55
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 55
+          state: open
+          draft: false
+          mergeable_state: clean
+          html_url: https://github.com/payments/order-api/pull/55
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2
+          base:
+            ref: main
+    pull-56-closed:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 56
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 56
+          state: closed
+          draft: false
+          merged: false
+          mergeable_state: unknown
+          html_url: https://github.com/payments/order-api/pull/56
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+          base:
+            ref: main
+    pull-57-merged:
+      request:
+        parameters:
+          owner: payments
+          repo: order-api
+          pull_number: 57
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 57
+          state: closed
+          draft: false
+          merged: true
+          merge_commit_sha: 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432
+          mergeable_state: unknown
+          html_url: https://github.com/payments/order-api/pull/57
+          head:
+            ref: foundry/order-api-1.3-7f3a9c2e
+            sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: main
     unexpected-pull-request-read:

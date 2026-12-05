@@ -10,6 +10,8 @@ import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,14 +20,16 @@ import org.junit.jupiter.api.Test;
 class AutomaticMergeTest {
    private static final ProposalId PROPOSAL = new ProposalId("7f3a9c2e");
    private static final TeamSpaceId PAYMENTS = new TeamSpaceId("payments-team");
+   private static final Instant SINCE = Instant.parse("2026-12-04T11:02:00Z");
    private static final PullRequestLocation PULL_REQUEST = new PullRequestLocation(
          new PullRequestBranches(RepositoryBranch.of(Forge.GITHUB, "payments/order-api", "main"),
                new BranchName("foundry/order-api-1.3-7f3a9c2e")),
-         URI.create("https://github.com/payments/order-api/pull/42"));
+         URI.create("https://github.com/payments/order-api/pull/42"),
+         new PullRequestPin("42", new MergeCommit("8d2f3b6")));
 
    @Test
    void awaitsTheForgeForItsProposalOnly() {
-      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST);
+      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
 
       assertTrue(merge.isAwaiting());
       assertTrue(merge.isFor(PROPOSAL, PAYMENTS));
@@ -39,7 +43,7 @@ class AutomaticMergeTest {
 
    @Test
    void journalsTheMergeWithItsPullRequestAndCommitThenIsMergedForGood() {
-      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST);
+      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
       List<Verdict> journaled = new ArrayList<>();
 
       merge.merge(new MergeCommit("9f8e7d6c"), journaled::add);
@@ -56,8 +60,8 @@ class AutomaticMergeTest {
 
    @Test
    void journalsWhyItStopsWithTheForgesWordsThenIsStoppedForGood() {
-      AutomaticMerge refused = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST);
-      AutomaticMerge closed = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST);
+      AutomaticMerge refused = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
+      AutomaticMerge closed = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
       List<Verdict> journaled = new ArrayList<>();
 
       refused.stop(MergeStopCause.FORGE_REFUSED, "Required status check is expected", journaled::add);
@@ -75,7 +79,7 @@ class AutomaticMergeTest {
 
    @Test
    void aMergeTheJournalCouldNotKeepStillAwaits() {
-      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST);
+      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
 
       assertThrows(IllegalStateException.class, () -> merge.merge(new MergeCommit("9f8e"), verdict -> {
          throw new IllegalStateException("journal full");
@@ -89,5 +93,26 @@ class AutomaticMergeTest {
       assertThrows(IllegalArgumentException.class, () -> new MergeCommit(" "));
       assertThrows(IllegalArgumentException.class, () -> new MergeCommit(null));
       assertEquals("not-accepted-by-rule", MergeStopCause.NOT_ACCEPTED_BY_RULE.code());
+   }
+
+   @Test
+   void pinsOnlyThePullRequestOfItsNumberAtTheCommitFoundryPushed() {
+      PullRequestPin pin = PULL_REQUEST.pin();
+
+      assertTrue(pin.pins("42", "8d2f3b6"));
+      assertFalse(pin.pins("42", "c3d4e5f"), "a commit pushed since");
+      assertFalse(pin.pins("43", "8d2f3b6"), "another pull request from the branch");
+      assertThrows(IllegalArgumentException.class, () -> new PullRequestPin(" ", new MergeCommit("8d2f3b6")));
+      assertThrows(IllegalArgumentException.class, () -> new PullRequestPin(null, new MergeCommit("8d2f3b6")));
+      assertEquals(URI.create("https://github.com/payments/order-api/pull/42"), PULL_REQUEST.address());
+      assertEquals("head-changed", MergeStopCause.HEAD_CHANGED.code());
+   }
+
+   @Test
+   void awaitedLongerThanItsAgeOnlyPastIt() {
+      AutomaticMerge merge = AutomaticMerge.awaiting(PROPOSAL, PAYMENTS, PULL_REQUEST, SINCE);
+
+      assertFalse(merge.awaitedLongerThan(Duration.ofDays(7), SINCE.plus(Duration.ofDays(7))));
+      assertTrue(merge.awaitedLongerThan(Duration.ofDays(7), SINCE.plus(Duration.ofDays(7)).plusSeconds(1)));
    }
 }

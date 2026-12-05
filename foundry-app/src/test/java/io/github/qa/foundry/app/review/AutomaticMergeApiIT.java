@@ -37,11 +37,12 @@ import org.junit.jupiter.api.Test;
  * {@code auto-merge-team} writes {@code autoAccept: true} and
  * {@code autoMerge: true}, and the administrator binds payments/order-api to
  * it. Its proposal whose every item the team rule accepted opens its pull
- * request, and Foundry merges it with the head it read: the simulation accepts
- * only that head, so its merge commit proves what Foundry sent. Journaled in
- * the team rule's name; a cancellation afterwards proposes a withdrawal, never
- * a revert. {@code payments-team}, without the rule, opens its pull request and
- * nothing is merged.
+ * request, and Foundry merges it with the commit it pushed: the simulation
+ * accepts only that commit, so its merge commit proves what Foundry sent; a
+ * pull request whose head is another commit is stopped, never merged. Journaled
+ * in the team rule's name; a cancellation afterwards proposes a withdrawal,
+ * never a revert. A team without the rule, or a repository of two teams:
+ * {@link AutomaticMergeDeniedApiIT}.
  */
 @QuarkusTest
 @QuarkusTestResource(value = AutomaticMergeSimulation.class, restrictToAnnotatedClass = true)
@@ -75,6 +76,22 @@ class AutomaticMergeApiIT {
                   equalTo(PULL_REQUEST + " · 9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"));
    }
 
+   // AC — a commit pushed on the branch after Foundry's is never merged
+   @Test
+   void aPullRequestWhoseHeadIsNoLongerTheCommitFoundryPushedIsStoppedNotMerged() {
+      String proposal = submit(new TeamSpaceId("auto-merge-team"), "pushed01-" + UUID.randomUUID());
+      describe(proposal);
+
+      open(proposal).statusCode(201).body("address", equalTo("https://github.com/payments/order-api/pull/55"));
+
+      merge(proposal).body("state", equalTo("stopped")).body("cause", equalTo("head-changed")).body("detail",
+            equalTo("#55 · c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2"));
+      given().accept(ContentType.JSON).when().get("/api/decisions?proposal={id}", proposal).then().statusCode(200)
+            .body("entries.findAll { it.decision == 'automatically_merged' }", empty())
+            .body("entries.find { it.decision == 'automatic_merge_stopped' }.reason",
+                  equalTo("head-changed · #55 · c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2"));
+   }
+
    // AC — after the merge, a cancellation proposes a withdrawal: no revert
    @Test
    void aCancellationAfterTheMergeProposesAWithdrawal() {
@@ -87,23 +104,6 @@ class AutomaticMergeApiIT {
             .post("/api/proposals/{id}/items/cancel-acceptance", proposal).then().statusCode(200)
             .body("withdrawalProposalId", notNullValue());
       merge(proposal).body("state", equalTo("merged"));
-   }
-
-   // AC — never without the rule: the pull request stays for a person
-   @Test
-   @TestSecurity(user = "Claire", roles = "payments-team")
-   void aTeamWithoutTheRuleOpensItsPullRequestAndNothingIsMerged() {
-      String proposal = submit(new TeamSpaceId("payments-team"));
-      given().accept(ContentType.JSON).contentType(ContentType.JSON)
-            .body(Map.of("operation", OPERATION, "itemName", ITEM)).when()
-            .post("/api/proposals/{id}/items/accept", proposal).then().statusCode(200);
-      describe(proposal);
-
-      open(proposal).statusCode(201);
-
-      merge(proposal).body("allowed", equalTo(false)).body("state", equalTo("none"));
-      given().accept(ContentType.JSON).when().get("/api/decisions?proposal={id}", proposal).then().statusCode(200)
-            .body("entries.findAll { it.decision == 'automatically_merged' }", empty());
    }
 
    private static void describe(String proposal) {
@@ -124,7 +124,10 @@ class AutomaticMergeApiIT {
    }
 
    private String submit(TeamSpaceId teamSpace) {
-      String proposal = UUID.randomUUID().toString();
+      return submit(teamSpace, UUID.randomUUID().toString());
+   }
+
+   private String submit(TeamSpaceId teamSpace, String proposal) {
       submitProposal.handle(new SubmitProposal(proposal, teamSpace, "Order API", "1.3", "order-api-1.3",
             List.of(new SubmittedFile("examples/order-api-1.3.examples.yaml", EXAMPLES)),
             List.of(new ReviewItemDraft(new OperationKey(OPERATION), ITEM, "nominal", Optional.empty(),
