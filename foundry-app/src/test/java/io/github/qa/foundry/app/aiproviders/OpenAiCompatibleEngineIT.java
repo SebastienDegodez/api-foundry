@@ -12,6 +12,9 @@ import io.github.qa.foundry.domain.shared.EnabledSpaces;
 import io.github.qa.foundry.infrastructure.ai.OpenAiCompatibleEngine;
 import java.io.IOException;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -93,7 +96,19 @@ class OpenAiCompatibleEngineIT {
    }
 
    @Test
-   void aRedirectIsNoAnswerItsBodyNeverRead() {
+   void aRedirectIsNoAnswerItsBodyNeverRead() throws IOException, InterruptedException {
+      HttpResponse<String> redirect = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build()
+            .send(HttpRequest
+                  .newBuilder(URI.create(OpenAiSimulation.url(OpenAiSimulation.SERVICE) + "/chat/completions"))
+                  .header("Content-Type", "application/json")
+                  .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"model\": \"redirect-model\", \"messages\": [{\"role\": \"user\", \"content\": \"1.\"}]}"))
+                  .build(), HttpResponse.BodyHandlers.ofString());
+      assertEquals(302, redirect.statusCode());
+      assertEquals(Optional.of("https://elsewhere.example.com/v1/chat/completions"),
+            redirect.headers().firstValue("Location"), "the simulation answers no redirect");
+      assertTrue(redirect.body().contains("12.50"), "the redirect's body holds no completion: " + redirect.body());
+
       assertEquals(Optional.empty(), engine("redirect-model", TIMEOUT).fill(PRICE));
    }
 

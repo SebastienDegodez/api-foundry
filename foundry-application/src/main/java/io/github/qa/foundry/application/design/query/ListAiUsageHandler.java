@@ -19,7 +19,8 @@ import java.util.PriorityQueue;
  * {@value #LATEST} latest are held, listed newest first (§11 Audit, §11
  * Isolation). Whatever the journals hold, the reading keeps no more than these
  * counts and these calls. A journal that cannot be read whole is named
- * unreadable; the others are still read.
+ * unreadable and none of its calls counts; the others are still read. Journals
+ * that cannot be listed give no usage, said so, never an error.
  */
 public final class ListAiUsageHandler {
    static final int LATEST = 50;
@@ -32,14 +33,32 @@ public final class ListAiUsageHandler {
    }
 
    public AiUsage handle(ListAiUsage query) {
+      List<TeamSpaceId> spaces;
+      try {
+         spaces = journal.teamSpaces();
+      } catch (RuntimeException unlisted) {
+         return AiUsage.unlisted();
+      }
       Tally tally = new Tally();
       List<TeamSpaceId> unreadable = new ArrayList<>();
-      for (TeamSpaceId space : journal.teamSpaces()) {
-         if (!journal.read(space, query.since(), tally::count)) {
+      for (TeamSpaceId space : spaces) {
+         Tally read = new Tally();
+         if (whole(space, query, read)) {
+            tally.add(read);
+         } else {
             unreadable.add(space);
          }
       }
       return new AiUsage(tally.providers(), tally.latest(), unreadable);
+   }
+
+   /** Whether the space's journal was read whole into this tally. */
+   private boolean whole(TeamSpaceId space, ListAiUsage query, Tally read) {
+      try {
+         return journal.read(space, query.since(), read::count);
+      } catch (RuntimeException unread) {
+         return false;
+      }
    }
 
    /** The calls read so far: a count and a first call per provider, the latest. */
@@ -49,6 +68,16 @@ public final class ListAiUsageHandler {
 
       void count(AiCallEntry entry) {
          counts.computeIfAbsent(entry.call().provider(), provider -> new Count(entry.at())).add(entry.at());
+         keep(entry);
+      }
+
+      /** The calls of another tally, a journal read whole, counted here too. */
+      void add(Tally read) {
+         read.counts.forEach((provider, count) -> counts.merge(provider, count, Count::plus));
+         read.latest.forEach(this::keep);
+      }
+
+      private void keep(AiCallEntry entry) {
          latest.add(entry);
          if (latest.size() > LATEST) {
             latest.poll();
@@ -74,6 +103,15 @@ public final class ListAiUsageHandler {
 
       Count(Instant first) {
          this.first = first;
+      }
+
+      private Count(Instant first, long calls) {
+         this.first = first;
+         this.calls = calls;
+      }
+
+      Count plus(Count other) {
+         return new Count(other.first.isBefore(first) ? other.first : first, calls + other.calls);
       }
 
       void add(Instant at) {
