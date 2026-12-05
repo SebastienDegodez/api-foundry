@@ -10,6 +10,7 @@ of `foundry-cli/src/test/resources/reference`, to be replayed later against the
 | `generate/<dataset>/files/` | the checked files written by `--out files` (`examples/*.examples.yaml`) |
 | `generate/order-api-1.0/zip-entries.txt` | `--out zip`: sha256 and name of each archive entry (the ZIP bytes carry timestamps, so they are not stored) |
 | `audit/<name>.txt` / `.sarif` | console report (LANG forced), SARIF report and exit code of `foundry audit` |
+| `cli/audit-help.en.txt`, `.fr.txt` | `foundry audit --help` in the JVM's language; `cli/audit-missing-contract.en.txt` is the refusal (stderr) of `foundry audit` without `--contract` |
 
 Re-run: `scripts/migration/golden.sh` (add `--no-build` when `foundry-cli/target/foundry-cli.jar` is fresh);
 running it twice gives no diff. Paths are normalised (`<work>`, `<repo>`).
