@@ -8,14 +8,16 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 threshold="${1:-90}"
-export PATH="$PATH:$HOME/.dotnet/tools"
-command -v dotnet-stryker >/dev/null || dotnet tool install --global dotnet-stryker
+# Stryker.NET is pinned in dotnet/.config/dotnet-tools.json: a global install of another version maps no test to its
+# mutants under the MTP runner and reports a wrong, very low score.
+(cd "$root/dotnet" && dotnet tool restore >/dev/null)
+echo "Stryker.NET $(cd "$root/dotnet" && dotnet tool list --local | awk '$1 == "dotnet-stryker" {print $2}') (pinned)"
 cd "$root/dotnet/tests/Foundry.UnitTest"
 reports=()
 for project in Foundry.Domain.csproj Foundry.Application.csproj; do
   out="StrykerOutput/${project%.csproj}"
   rm -rf "$out"
-  dotnet-stryker --test-runner mtp --project "$project" --output "$out" --reporter cleartext --reporter json --reporter html
+  dotnet tool run dotnet-stryker --test-runner mtp --project "$project" --output "$out" --reporter cleartext --reporter json --reporter html
   report="$(find "$out" -name mutation-report.json | head -1)"
   [ -n "$report" ] && reports+=("$report")
 done

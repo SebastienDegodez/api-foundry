@@ -1,0 +1,19 @@
+using Foundry.Application.Traffic;
+using Foundry.Domain.Traffic;
+
+namespace Foundry.Infrastructure.Traffic;
+
+/// <summary>
+/// The anti-corruption layer of OTLP (E2.1): an export read in its encoding, protobuf by <see cref="OtlpProtobufTraces"/>
+/// (gRPC and HTTP/protobuf), JSON by <see cref="OtlpJsonTraces"/> (HTTP/JSON); both give the same spans of the same
+/// export, under the same bounds.
+/// </summary>
+public sealed class OtlpTraces : ITraceReader
+{
+    public IReadOnlyList<Span> Spans(TraceEncoding encoding, ReadOnlyMemory<byte> payload) => encoding switch
+    {
+        TraceEncoding.Protobuf => OtlpProtobufTraces.Spans(payload),
+        TraceEncoding.Json => OtlpJsonTraces.Spans(payload),
+        _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, null),
+    };
+}

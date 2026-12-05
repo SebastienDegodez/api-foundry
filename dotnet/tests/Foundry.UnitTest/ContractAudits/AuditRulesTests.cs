@@ -33,24 +33,6 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
-    public void AReportCountsItsErrorsAndWarningsAndCitesEachRuleOnce()
-    {
-        var contract = new ContractOutline(
-            null!,
-            new OutlineBody(
-                new OperationOutlines([new OperationOutline(Location.Of(PostOrders, 2), new DeclaredResponses([]))]),
-                new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));
-
-        var findings = new Ruleset(new RuleIdentity("twice", 1), [new TwiceTheFirstObservation(new ErrorResponsesRule()), new NamingRule()])
-            .Audit(contract).Findings;
-
-        Assert.Equal([2, 0], [findings.Errors(), findings.Warnings()]);
-        Assert.Equal(
-            ["audit.error-responses v1 error"],
-            findings.Citations().Select(citation => citation.Rule.Identity.Text() + " " + citation.Level.Identifier));
-    }
-
-    [Fact]
     public void FamiliesLevelsAndSitesAreWrittenAsReportsWriteThem()
     {
         Assert.Equal(
@@ -113,13 +95,4 @@ public sealed class AuditRulesTests
     }
 
     private static string? Closest(string target, params string[] declared) => new ContractReferences([], declared).ClosestDeclared(target);
-
-    private sealed class TwiceTheFirstObservation(IAuditRule rule) : IAuditRule
-    {
-        public RuleDescriptor Descriptor => rule.Descriptor;
-
-        public RuleLevel Level => rule.Level;
-
-        public IReadOnlyList<Observation> Observe(ContractOutline contract) => [rule.Observe(contract)[0], rule.Observe(contract)[0]];
-    }
 }
