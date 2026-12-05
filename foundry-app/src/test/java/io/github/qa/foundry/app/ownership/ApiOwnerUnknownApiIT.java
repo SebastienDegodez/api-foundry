@@ -26,6 +26,8 @@ import org.junit.jupiter.api.Test;
 @TestSecurity(user = "ines", roles = {"payments-team", "shipping-team"})
 class ApiOwnerUnknownApiIT {
    private static final String TEAM_SPACE = "Foundry-Team-Space";
+   private static final byte[] FEATURE = "Feature: Lina\n\n  Scenario: Consulter\n    When Lina consulte\n"
+         .getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
    @Test
    void anApiWhoseImporterFailedIsListedWithAnUnknownOwnerNeverCommon() {
@@ -80,5 +82,17 @@ class ApiOwnerUnknownApiIT {
             .multiPart("contract", ReferenceDatasets.path(UnlinkedImporterSources.CLAIMS_CONTRACT).toFile(),
                   "application/yaml")
             .post("/api/proposals").then().statusCode(403).body("reason", equalTo("ApiOwnerUnknown"));
+   }
+
+   // Step 2 of Generate (#197): no team generates the scenarios of an imported
+   // API of unknown owner, named by name and version
+   @Test
+   void theScenariosOfAnImportedApiOfUnknownOwnerGiveNoExamples() {
+      given().header(TEAM_SPACE, "payments-team").multiPart("name", "Claims API").multiPart("version", "0.9")
+            .multiPart("features", "lina.feature", FEATURE, "text/plain").post("/api/proposals/scenarios").then()
+            .statusCode(403).body("reason", equalTo("ApiOwnerUnknown"));
+      given().header(TEAM_SPACE, "shipping-team").multiPart("name", "Handover API").multiPart("version", "1.0")
+            .multiPart("features", "lina.feature", FEATURE, "text/plain").post("/api/proposals/scenarios").then()
+            .statusCode(403).body("reason", equalTo("ApiOwnerUnknown"));
    }
 }

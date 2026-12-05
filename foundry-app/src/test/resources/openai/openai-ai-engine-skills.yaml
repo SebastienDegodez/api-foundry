@@ -5,7 +5,7 @@ info:
   description: >-
     The OpenAI-compatible endpoint Foundry asks as an AI engine, simulated by Microcks in the tests of foundry-app
     (PRD §11 Tests): no provider is ever called. This one reads the prompt (SCRIPT dispatcher): when it holds the
-    company's skill axa-contract-numbers and the team's payments-iban-rules, it fills both gaps as they say and names
+    company's skill acme-contract-numbers and the team's payments-iban-rules, it fills both gaps as they say and names
     them; when payments-iban-rules says PAY-EU-, the payment reference follows that new version; without the
     skills it answers a value naming none.
 paths:
@@ -17,7 +17,7 @@ paths:
         dispatcher: SCRIPT
         dispatcherRules: |-
           def body = mockRequest.getRequestContent()
-          if (!body.contains("<<< skill axa-contract-numbers") || !body.contains("<<< skill payments-iban-rules")) {
+          if (!body.contains("<<< skill acme-contract-numbers") || !body.contains("<<< skill payments-iban-rules")) {
             return "plain"
           }
           return body.contains("PAY-EU-") ? "europe" : "skills"
@@ -37,7 +37,7 @@ paths:
                     type: object
             examples:
               skills:
-                value: {model: gpt-4o-mini, messages: [{role: user, content: "<<< skill axa-contract-numbers"}]}
+                value: {model: gpt-4o-mini, messages: [{role: user, content: "<<< skill acme-contract-numbers"}]}
               europe:
                 value: {model: gpt-4o-mini, messages: [{role: user, content: "<<< skill payments-iban-rules PAY-EU-"}]}
               plain:
@@ -57,7 +57,7 @@ paths:
                     model: gpt-4o-mini
                     choices:
                       - index: 0
-                        message: {role: assistant, content: '{"1": {"value": "CT-2026-000123", "skill": "axa-contract-numbers"}, "2": {"value": "PAY-FR-12345678", "skill": "payments-iban-rules"}}'}
+                        message: {role: assistant, content: '{"1": {"value": "CT-2026-000123", "skill": "acme-contract-numbers"}, "2": {"value": "PAY-FR-12345678", "skill": "payments-iban-rules"}}'}
                         finish_reason: stop
                 europe:
                   value:
@@ -66,7 +66,7 @@ paths:
                     model: gpt-4o-mini
                     choices:
                       - index: 0
-                        message: {role: assistant, content: '{"1": {"value": "CT-2026-000123", "skill": "axa-contract-numbers"}, "2": {"value": "PAY-EU-12345678", "skill": "payments-iban-rules"}}'}
+                        message: {role: assistant, content: '{"1": {"value": "CT-2026-000123", "skill": "acme-contract-numbers"}, "2": {"value": "PAY-EU-12345678", "skill": "payments-iban-rules"}}'}
                         finish_reason: stop
                 plain:
                   value:

@@ -242,13 +242,13 @@ class CopilotCliEngineTest {
    @Test
    void sendsTheSkillsInItsPromptAndReadsTheSkillEachAnswerNames() {
       AiQuestion question = new AiQuestion(new AiProvider("copilot-cli"), List.of(NAME, PRICE, PRICE),
-            List.of(new AskedSkill("axa-contract-numbers", "Contract numbers", "contractNumber: CT-AAAA-NNNNNN")));
+            List.of(new AskedSkill("acme-contract-numbers", "Contract numbers", "contractNumber: CT-AAAA-NNNNNN")));
 
       Optional<AiAnswer> answer = engine("skilled", TIMEOUT).fill(question);
 
       assertEquals(Optional.of(
             new AiAnswer("gpt-4.1", List.of(Optional.of("\"CT-2026-000123\""), Optional.of("7"), Optional.of("true")),
-                  List.of(Optional.of("axa-contract-numbers"), Optional.of("invented"), Optional.empty()))),
+                  List.of(Optional.of("acme-contract-numbers"), Optional.of("invented"), Optional.empty()))),
             answer);
    }
 

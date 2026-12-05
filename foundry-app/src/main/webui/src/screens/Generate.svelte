@@ -1,7 +1,10 @@
 <script>
-  // The Generate screen (PRD §19, Générer): pick a contract from a file or
-  // among the APIs imported in Microcks (zone 4), the techniques (zone 6), see
-  // the same run as a pipeline command (zone 7) and generate the proposal.
+  // The Generate screen (PRD §19, Générer): what each kind of result needs
+  // (zone 2) and the protocols (zone 3, E1.11); pick a contract from a file or
+  // among the APIs imported in Microcks (zone 4), attach Gherkin scenarios,
+  // each read against that contract before it is sent (zone 5, E1.3), the
+  // techniques (zone 6), see the same run as a pipeline command (zone 7) and
+  // generate the proposal: from the scenarios when some are sent.
   // Every API of Microcks is listed, each with its owner (API ownership rule):
   // the filter shows the team's own first; another team's API is read only.
   // « Contract from traffic » (zone 1, E2.4) consolidates an OpenAPI from the
@@ -14,6 +17,9 @@
   import { checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, unmatchedFlows, unreadRows }
     from '../lib/trafficContract.js';
   import { contractSummary } from '../lib/contractSummary.js';
+  import { needRows, protocolRows } from '../lib/generationNeeds.js';
+  import { SCENARIO_CHECK, SCENARIO_GENERATION, accepted, attach, checkForm, describeFile, generationForm as scenarioForm,
+    refused, sent } from '../lib/scenarioFiles.js';
 
   let { api, label, labels, settings, picked = null, onGenerated, onRefusal, onClear } = $props();
 
@@ -49,6 +55,12 @@
   let pending = $derived(toConfirmRows(label, trafficPreview?.contract));
   let trafficChecks = $derived(checkRows(label, trafficPreview?.checks));
   let unread = $derived(unreadRows(label, trafficPreview?.contract));
+  let needs = $derived(needRows(label));
+  let protocols = $derived(protocolRows(label));
+  let featuresInput = $state(null);
+  let scenarioFiles = $state([]);
+  let scenariosSent = $derived(sent(scenarioFiles));
+  let checking = $derived(scenarioFiles.some(entry => entry.state === 'checking'));
 
   let pipelineCommand = $derived([
     'foundry generate',
@@ -61,6 +73,34 @@
     described = contract;
     ready = true;
     onClear();
+    scenarioFiles = scenarioFiles.map(entry => (entry.reason === 'TooManyScenarioFiles' ? entry
+      : { ...entry, state: 'checking' }));
+    startChecks();
+  }
+
+  // Each check carries its own number: only the answer of the latest check of
+  // a file replaces it, never one sent for an earlier contract.
+  let checks = 0;
+  function startChecks() {
+    scenarioFiles = scenarioFiles.map(entry => (entry.state === 'checking' ? { ...entry, check: ++checks } : entry));
+    scenarioFiles.filter(entry => entry.state === 'checking').forEach(checkScenarioFile);
+  }
+
+  // Each file read against the chosen contract.
+  async function checkScenarioFile(entry) {
+    let checked;
+    try {
+      checked = accepted(entry, await api.form(SCENARIO_CHECK, checkForm(chosenApi, contractFile, entry)));
+    } catch (error) {
+      checked = refused(entry, error);
+    }
+    scenarioFiles = scenarioFiles.map(current => (current.check === entry.check ? checked : current));
+  }
+
+  function attachScenarioFiles() {
+    scenarioFiles = attach(scenarioFiles, featuresInput.files);
+    featuresInput.value = '';
+    startChecks();
   }
 
   function refuse(error) {
@@ -131,6 +171,10 @@
 
   async function generate() {
     try {
+      if (scenariosSent.length > 0) {
+        onGenerated((await api.form(SCENARIO_GENERATION, scenarioForm(chosenApi, contractFile, scenarioFiles))).proposal);
+        return;
+      }
       onGenerated(await api.form(chosenApi ? '/api/proposals/microcks' : '/api/proposals', generationForm()));
     } catch (error) {
       onRefusal(error.message);
@@ -222,14 +266,70 @@
     </div>
   </div>
 
-  <section class="card later-zone">
-    <h3>{label('ui.generate.needs')} <span class="coming">{label('ui.comingNext')}</span></h3>
-    <p class="zone-hint">{label('ui.generate.needs.hint')}</p>
+  <section id="generation-needs" class="card zone" aria-labelledby="generation-needs-title">
+    <h3 id="generation-needs-title">{label('ui.generate.needs')}</h3>
+    <div class="table-scroll">
+      <table class="zone-table">
+        <thead>
+          <tr>
+            <th>{label('ui.generate.needs.result')}</th>
+            <th>{label('ui.generate.needs.contract')}</th>
+            <th>{label('ui.generate.needs.gherkin')}</th>
+            <th>{label('ui.generate.needs.traffic')}</th>
+            <th>{label('ui.generate.needs.ai')}</th>
+            <th>{label('ui.generate.needs.where')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each needs as need (need.key)}
+            <tr data-result={need.key}>
+              <td>{need.result}</td>
+              {#each need.cells as cell, index (index)}
+                <td>{cell}</td>
+              {/each}
+              <td>{need.goes}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   </section>
 
-  <section class="card later-zone">
-    <h3>{label('ui.generate.protocols')} <span class="coming">{label('ui.comingNext')}</span></h3>
-    <p class="zone-hint">{label('ui.generate.protocols.hint')}</p>
+  <section id="protocols" class="protocols" aria-labelledby="protocols-title">
+    <h3 id="protocols-title">{label('ui.generate.protocols')}</h3>
+    <p class="rule">{label('ui.generate.protocols.rule')}</p>
+    <div class="card zone table-scroll">
+      <table class="zone-table">
+        <thead>
+          <tr>
+            <th>{label('ui.generate.protocols.protocol')}</th>
+            <th>{label('ui.generate.protocols.contract')}</th>
+            <th>{label('ui.generate.protocols.fromContract')}</th>
+            <th>{label('ui.generate.protocols.fromTraffic')}</th>
+            <th>{label('ui.generate.protocols.workflows')}</th>
+            <th>{label('ui.generate.protocols.phase')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each protocols as row (row.protocol)}
+            <tr data-protocol={row.tone}>
+              <td class="protocol-cell"><span class="protocol {row.tone}">{row.protocol}</span>
+                <code class="api">{row.api}</code></td>
+              <td>{row.contract}</td>
+              {#each [row.fromContract, row.fromTraffic] as capacity, index (index)}
+                <td>
+                  <span class:yes={capacity.yes} class:aside={!capacity.yes}>{capacity.yes ? `✓\u00a0${capacity.text}` : capacity.text}</span>
+                  {#if capacity.detail}<span class="detail">{capacity.detail}</span>{/if}
+                </td>
+              {/each}
+              <td>{row.workflows}</td>
+              <td><span class="phase" class:later={row.later}>{row.phase}</span></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">{label('ui.generate.protocols.mcp')}</p>
   </section>
 
   {#if kind === 'traffic-contract'}
@@ -342,7 +442,7 @@
   {:else}
   <div class="settings-heading">
     <h3>{label('ui.generate.settings')}</h3>
-    <button id="generate" type="button" class="primary" disabled={!ready || !changeable}
+    <button id="generate" type="button" class="primary" disabled={!ready || !changeable || checking}
       title={changeable ? '' : chosenOwnership?.title} onclick={generate}>
       {label('ui.generate')}
     </button>
@@ -380,9 +480,35 @@
       <p id="overview" class="overview" role="status">{overview}</p>
     </section>
 
-    <section class="card later-zone">
-      <h4>{label('ui.generate.step.scenarios')} <span class="coming">{label('ui.comingNext')}</span></h4>
-      <p class="zone-hint">{label('ui.generate.step.scenarios.hint')}</p>
+    <section class="card" aria-labelledby="step-scenarios">
+      <h4 id="step-scenarios">{label('ui.generate.step.scenarios')}</h4>
+      <ul id="scenario-files" class="scenario-files">
+        {#each scenarioFiles as entry (entry.file)}
+          <li class="feature {entry.state}" data-feature={entry.path}>
+            {#if entry.state === 'accepted'}
+              <label class="check">
+                <input type="checkbox" bind:checked={entry.chosen}>
+                <code>{entry.path}</code>
+              </label>
+              <p class="feature-summary">{describeFile(label, entry)}</p>
+            {:else}
+              <code class="feature-path">{entry.path}</code>
+              <p class={entry.state === 'refused' ? 'feature-refusal' : 'feature-summary'}
+                role={entry.state === 'refused' ? 'alert' : null}>{describeFile(label, entry)}</p>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      <label class="drop" class:disabled={!ready}>
+        <span>{label('ui.generate.scenarios.drop')}</span>
+        <input id="features" bind:this={featuresInput} type="file" accept=".feature" multiple disabled={!ready}
+          aria-label={label('ui.generate.scenarios.files')} onchange={attachScenarioFiles}>
+      </label>
+      {#if !ready}
+        <p class="zone-hint">{label('ui.generate.scenarios.chooseContract')}</p>
+      {:else if scenariosSent.length > 0}
+        <p id="scenarios-techniques" class="zone-hint">{label('ui.generate.scenarios.techniques')}</p>
+      {/if}
     </section>
 
     <section class="card">
@@ -620,31 +746,151 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  .zone {
+    margin-top: 1em;
+  }
+  .zone h3 {
+    font-size: 1.1em;
+    margin-bottom: 0.75em;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .zone-table th {
+    font-size: 0.7em;
+    padding: 0.6em 0.5em;
+  }
+  .zone-table td {
+    padding: 0.65em 0.5em;
+    vertical-align: top;
+    overflow-wrap: normal;
+  }
+  .zone-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .protocols {
+    margin-top: 1.25em;
+  }
+  .protocols h3 {
+    font-size: 1.15em;
+  }
+  .rule {
+    margin: 0.25em 0 0;
+    font-size: 0.9em;
+  }
+  .footnote {
+    margin: 0.4em 0 0;
+    font-size: 0.75em;
+    color: var(--muted);
+  }
+  .protocol-cell {
+    white-space: nowrap;
+  }
+  .protocol {
+    display: inline-block;
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 0.85em;
+    font-weight: 700;
+    color: var(--on-chip);
+    background: var(--rest);
+  }
+  .protocol.graphql {
+    background: var(--graphql);
+  }
+  .protocol.event {
+    background: var(--event);
+  }
+  .protocol.grpc {
+    background: var(--grpc);
+  }
+  .protocol.a2a {
+    background: var(--a2a);
+  }
+  .api {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--soft);
+    border-radius: 3px;
+    padding: 0.1em 0.4em;
+    margin-left: 0.3em;
+  }
+  .yes {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  .aside {
+    color: var(--muted);
+  }
+  .detail {
+    display: block;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  .phase {
+    display: inline-block;
+    padding: 0 0.6em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    font-size: 0.85em;
+  }
+  .phase.later {
+    border-style: dashed;
+  }
   .zone-hint {
     margin: 0.4em 0 0;
     font-size: 0.85em;
+    color: var(--muted);
   }
-  .later-zone {
+  .scenario-files {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75em;
+  }
+  .feature code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .feature-summary, .feature-refusal {
+    margin: 0.2em 0 0 1.5em;
+    font-size: 0.8em;
+    color: var(--muted);
+  }
+  .feature.refused .feature-path {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .feature-refusal {
+    margin-left: 0;
+    color: var(--rejected);
+  }
+  .card > .drop {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 3.5em;
     margin-top: 1em;
-    border-style: dashed;
-    color: var(--muted);
-  }
-  .steps .later-zone {
-    margin-top: 0;
-  }
-  .later-zone h3 {
-    font-size: 1.1em;
-    color: var(--ink);
-  }
-  .coming {
-    font-size: 0.75em;
-    font-weight: 400;
-    color: var(--muted);
+    margin-bottom: 0;
     border: 1px dashed var(--muted);
-    border-radius: 999px;
-    padding: 0.05em 0.5em;
-    margin-left: 0.4em;
-    vertical-align: middle;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.9em;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .card > .drop.disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .drop input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: inherit;
   }
   .card {
     background: var(--surface);

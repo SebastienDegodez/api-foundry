@@ -19,4 +19,11 @@ describe('the calls to Foundry', () => {
     await foundry('', () => 'en').ask('/api/messages');
     expect(fetch.mock.calls[0][1].headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'en' });
   });
+
+  it('throw a refusal with the message and the reason Foundry wrote', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Unprocessable',
+      json: async () => ({ reason: 'ScenarioFileWithoutScenario', message: 'notes.txt holds no scenario' }) })));
+    await expect(foundry('', () => 'en').form('/api/proposals/scenarios/check', null))
+      .rejects.toMatchObject({ message: 'notes.txt holds no scenario', reason: 'ScenarioFileWithoutScenario' });
+  });
 });
