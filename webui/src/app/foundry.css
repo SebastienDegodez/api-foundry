@@ -1,0 +1,87 @@
+/* Styles of the element, isolated in its shadow root. The tokens come from the page's --foundry-* properties
+   (theme/foundry-theme.css, DESIGN.md); these fallbacks are Paper. */
+:host {
+  --ink: var(--foundry-ink, #1b2533);
+  --muted: var(--foundry-muted, #5b6675);
+  --line: var(--foundry-line, #d6dce5);
+  --surface: var(--foundry-surface, #ffffff);
+  --page: var(--foundry-page, #f5f7fb);
+  --soft: var(--foundry-soft, #eef2f7);
+  --primary: var(--foundry-primary, #0b63c4);
+  --primary-ink: var(--foundry-primary-ink, #ffffff);
+  --selected: var(--foundry-selected, #dce9f8);
+  --accepted: var(--foundry-accepted, #217a3c);
+  --rejected: var(--foundry-rejected, #b42318);
+  --banner: var(--foundry-banner, #dce9f8);
+  --banner-line: var(--foundry-banner-line, #a9c7ea);
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  display: block;
+  color: var(--ink);
+  background: var(--page);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+:host([host='microcks']) {
+  background: transparent;
+}
+.foundry {
+  max-width: 76em;
+  margin: 0 auto;
+  padding: 1.25em 1.5em 2em;
+}
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75em;
+  align-items: center;
+}
+.brand {
+  margin: 0 auto 0 0;
+  font-weight: 700;
+  font-size: 1.75em;
+}
+.refusal {
+  color: var(--rejected);
+  font-weight: 500;
+  min-height: 1.5em;
+}
+.refusal:empty {
+  display: none;
+}
+a {
+  color: var(--primary);
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* The Overview */
+.overview { display: grid; gap: 1em; }
+h2, h3 { margin: 0; color: var(--ink); }
+p { margin: 0; }
+.zone { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.waiting {
+  display: flex; flex-wrap: wrap; gap: 1em; align-items: center; justify-content: space-between;
+  padding: 1em 1.25em; background: var(--banner); border-color: var(--banner-line);
+}
+.waiting-text { flex: 1 1 22em; }
+.waiting h2 { font-size: 1.2em; font-weight: 600; }
+.tile { display: grid; min-width: 9em; padding: 0.75em 1em; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.tile strong { font-size: 1.5em; line-height: 1.2; }
+.tile span, .hint, .muted, .empty { color: var(--muted); font-size: 0.85em; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 1em; }
+.card { padding: 1em 1.25em; display: grid; align-content: start; gap: 0.35em; }
+.eyebrow { font-size: 0.75em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.figure { font-size: 1.9em; font-weight: 700; line-height: 1.2; }
+.status { display: flex; gap: 0.4em; align-items: center; font-weight: 600; color: var(--muted); }
+.dot { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--line); }
+.side { display: grid; gap: 1em; }
+.panel { padding: 1em 1.25em; display: grid; gap: 0.75em; }
+.panel h3 { font-size: 1.1em; font-weight: 600; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6em; }
+.team-rule { margin-top: 0.6em; color: var(--ink); }
+.rows li { display: flex; justify-content: space-between; gap: 0.5em; flex-wrap: wrap; }
+.mono { font-family: var(--mono); font-size: 0.85em; color: var(--primary); }
+.done { color: var(--accepted); font-weight: 600; font-size: 0.85em; }
