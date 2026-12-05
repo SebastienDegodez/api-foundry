@@ -5,10 +5,9 @@ public sealed class OwaspCategory
 {
     private const string Edition = ":2023";
 
-    private OwaspCategory(int number)
-    {
-        Identifier = "API" + number + Edition;
-    }
+    private readonly int number;
+
+    private OwaspCategory(int number) => this.number = number;
 
     /// <summary>The ten categories, <c>API1:2023</c> to <c>API10:2023</c>.</summary>
     public static IReadOnlyList<OwaspCategory> All { get; } = [.. Enumerable.Range(1, 10).Select(number => new OwaspCategory(number))];
@@ -34,5 +33,5 @@ public sealed class OwaspCategory
     public static OwaspCategory Api10 => All[9];
 
     /// <summary>The category as a finding names it: <c>API2:2023</c>.</summary>
-    public string Identifier { get; }
+    public string Identifier => "API" + number + Edition;
 }

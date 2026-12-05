@@ -22,13 +22,13 @@ public static class GitNames
 
     private static void Named(string? text, Func<int, bool> counted)
     {
-        var segments = (text ?? "null").Split('/');
-        var named = text is not null && counted(segments.Length) && segments.All(IsSegment);
-        if (!named)
+        if (text is null || !AreNames(text.Split('/'), counted))
         {
             throw new RepositoryLocationInvalidException(text ?? "null");
         }
     }
+
+    private static bool AreNames(string[] segments, Func<int, bool> counted) => counted(segments.Length) && segments.All(IsSegment);
 
     private static bool IsSegment(string segment) =>
         segment.Length > 0

@@ -29,16 +29,10 @@ public sealed class ContractNotReadableException : Exception
     public const string Code = "ContractNotReadable";
 
     public ContractNotReadableException(ContractNotReadableReason reason, Exception cause)
-        : base(Code, cause)
-    {
-        Reason = reason;
-    }
+        : base(Code, cause) => Reason = reason;
 
     public ContractNotReadableException(ContractNotReadableReason reason)
-        : base(Code)
-    {
-        Reason = reason;
-    }
+        : base(Code) => Reason = reason;
 
     public ContractNotReadableException(Exception cause)
         : this(ContractNotReadableReason.NotOpenApi, cause)

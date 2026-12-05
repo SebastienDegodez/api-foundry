@@ -4,36 +4,36 @@ namespace Foundry.Domain.Contract;
 public static class SecurityRules
 {
     /// <summary>API1: a path parameter that is an integer identifier, easy to guess.</summary>
-    public static SecurityRule ObjectIdentifiers { get; } = new ObjectIdentifiersRule();
+    public static SecurityRule ObjectIdentifiers => new ObjectIdentifiersRule();
 
     /// <summary>API2: an operation no security requirement applies to, unless it declares itself public with its own <c>security: []</c>.</summary>
-    public static SecurityRule Authentication { get; } = new AuthenticationRule();
+    public static SecurityRule Authentication => new AuthenticationRule();
 
     /// <summary>API3: a schema that accepts any extra property.</summary>
-    public static SecurityRule OpenSchemas { get; } = new OpenSchemasRule();
+    public static SecurityRule OpenSchemas => new OpenSchemasRule();
 
     /// <summary>API4: strings and arrays a request takes without bound, as one finding.</summary>
-    public static SecurityRule UnboundedInputs { get; } = new UnboundedInputsRule();
+    public static SecurityRule UnboundedInputs => new UnboundedInputsRule();
 
     /// <summary>API5: a secured operation that declares no <c>403</c> response.</summary>
-    public static SecurityRule ForbiddenResponses { get; } = new ForbiddenResponsesRule();
+    public static SecurityRule ForbiddenResponses => new ForbiddenResponsesRule();
 
     /// <summary>API6: an operation that changes state and declares no <c>429</c> response, so nothing says how its flow is throttled.</summary>
-    public static SecurityRule RateLimits { get; } = new RateLimitsRule();
+    public static SecurityRule RateLimits => new RateLimitsRule();
 
     /// <summary>API7: a name a request takes whose value is a URL the server may fetch, at its first use as an input.</summary>
-    public static SecurityRule UrlInputs { get; } = new UrlInputsRule();
+    public static SecurityRule UrlInputs => new UrlInputsRule();
 
     /// <summary>API8: a server reached over plain <c>http://</c>.</summary>
-    public static SecurityRule Transport { get; } = new TransportRule();
+    public static SecurityRule Transport => new TransportRule();
 
     /// <summary>API9: a server that does not say which environment it is.</summary>
-    public static SecurityRule ServerInventory { get; } = new ServerInventoryRule();
+    public static SecurityRule ServerInventory => new ServerInventoryRule();
 
     /// <summary>API10: a <c>$ref</c> to a document fetched over plain <c>http://</c>.</summary>
-    public static SecurityRule RemoteReferences { get; } = new RemoteReferencesRule();
+    public static SecurityRule RemoteReferences => new RemoteReferencesRule();
 
-    public static IReadOnlyList<IAuditRule> All { get; } =
+    public static IReadOnlyList<IAuditRule> All =>
         [ObjectIdentifiers, Authentication, OpenSchemas, UnboundedInputs, ForbiddenResponses, RateLimits, UrlInputs, Transport, ServerInventory, RemoteReferences];
 
     private sealed class ObjectIdentifiersRule() : SecurityRule("object-identifiers", OwaspCategory.Api1, RuleLevel.Warning)
@@ -78,7 +78,7 @@ public static class SecurityRules
 
     private sealed class UrlInputsRule() : SecurityRule("url-inputs", OwaspCategory.Api7, RuleLevel.Warning)
     {
-        private static readonly string[] UrlWords = ["url", "uri", "callback", "webhook", "redirect"];
+        private static string[] UrlWords => ["url", "uri", "callback", "webhook", "redirect"];
 
         public override IReadOnlyList<Observation> Observe(ContractOutline contract)
         {

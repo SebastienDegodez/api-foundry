@@ -16,7 +16,7 @@ public sealed class ImplicitAlternativesTests
     public void A_schema_moves_to_the_alternative_of_its_name_and_its_owner_stays()
     {
         var plain = Facts(Owner, Required, Named(Body, "Order"), Fact(Body, FacetKind.Typed), Fact(Body, FacetKind.Nullable), Fact(Body.Then("id"), FacetKind.Property));
-        var wrapper = Facts(Owner, Fact(Body, FacetKind.Typed), Offered);
+        var wrapper = Facts(Owner, Fact(Body, FacetKind.Typed), Offered, Fact(Body.Then("id"), FacetKind.Property));
 
         Assert.Equal(
             new HashSet<ShapeFact>
