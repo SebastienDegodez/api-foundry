@@ -96,6 +96,9 @@
             {/each}
           </tbody>
         </table>
+        {#if usage.listed === false}
+          <p class="hint unreadable" role="status">{label('ui.admin.usage.unlisted')}</p>
+        {/if}
         {#if usage.unreadable?.length}
           <p class="hint unreadable" role="status">{label('ui.admin.usage.unreadable', usage.unreadable.join(', '))}</p>
         {/if}

@@ -32,14 +32,18 @@ import java.util.stream.Stream;
  * replica shares it (§11 Audit). The confirmations go to
  * {@code <directory>/<team space>/memory.jsonl}, of which only the last
  * {@value #TAIL} bytes are read, whatever its size; the discards go to
- * {@code memory-discards.jsonl}, read whole and never cut, so that a value
- * discarded for good is never proposed again (one line per person's click on a
- * proposed value, field and value bounded). A line it cannot read, or whose
- * field or value is out of bounds, is skipped with a warning. A team space
- * reads only its own files (§11 Isolation).
+ * {@code memory-discards.jsonl}, never cut, so that a value discarded for good
+ * is never proposed again (one line per person's click on a proposed value,
+ * field and value bounded): it holds at most {@value #MOST_DISCARDS} bytes, a
+ * discard beyond them is refused rather than another one forgotten, and of a
+ * file grown beyond them by hand only the first {@value #MOST_DISCARDS} bytes
+ * are read. A line it cannot read, or whose field or value is out of bounds, is
+ * skipped with a warning. A team space reads only its own files (§11
+ * Isolation).
  */
 public final class FileMemoryJournal implements MemoryJournal {
    static final int TAIL = 16 * 1024 * 1024;
+   static final int MOST_DISCARDS = 16 * 1024 * 1024;
    private static final System.Logger LOG = System.getLogger(FileMemoryJournal.class.getName());
    private static final String CONFIRMATIONS = "memory.jsonl";
    private static final String DISCARDS = "memory-discards.jsonl";
@@ -55,12 +59,17 @@ public final class FileMemoryJournal implements MemoryJournal {
 
    @Override
    public synchronized void record(TeamSpaceId teamSpaceId, MemoryEntry entry, String author) {
-      Path file = file(teamSpaceId, entry.verdict() == MemoryVerdict.DISCARDED ? DISCARDS : CONFIRMATIONS);
+      boolean discard = entry.verdict() == MemoryVerdict.DISCARDED;
+      Path file = file(teamSpaceId, discard ? DISCARDS : CONFIRMATIONS);
       try {
          Files.createDirectories(file.getParent());
          byte[] line = (JSON.writeValueAsString(Line.of(entry, author, clock)) + "\n").getBytes(StandardCharsets.UTF_8);
          try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
                StandardOpenOption.APPEND); FileLock lock = channel.lock()) {
+            if (discard && channel.size() + line.length > MOST_DISCARDS) {
+               throw new UncheckedIOException(new IOException(
+                     "The discards of " + teamSpaceId.value() + " hold " + MOST_DISCARDS + " bytes already"));
+            }
             channel.write(ByteBuffer.wrap(line));
             channel.force(true);
          }
@@ -71,27 +80,32 @@ public final class FileMemoryJournal implements MemoryJournal {
 
    @Override
    public synchronized TeamMemory memory(TeamSpaceId teamSpaceId) {
-      return new TeamMemory(Stream.concat(entries(file(teamSpaceId, DISCARDS), Long.MAX_VALUE).stream(),
-            entries(file(teamSpaceId, CONFIRMATIONS), TAIL).stream()).toList());
+      return new TeamMemory(Stream.concat(entries(file(teamSpaceId, DISCARDS), false, MOST_DISCARDS).stream(),
+            entries(file(teamSpaceId, CONFIRMATIONS), true, TAIL).stream()).toList());
    }
 
-   /** The entries of the last {@code tail} bytes of this file. */
-   private static List<MemoryEntry> entries(Path file, long tail) {
+   /**
+    * The entries of the last {@code most} bytes of this file, or of its first
+    * ones, whole lines only.
+    */
+   private static List<MemoryEntry> entries(Path file, boolean tail, int most) {
       if (!Files.exists(file)) {
          return List.of();
       }
       try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
             FileLock lock = channel.lock(0, Long.MAX_VALUE, true)) {
-         long start = Math.max(0, channel.size() - tail);
-         ByteBuffer content = ByteBuffer.allocate(Math.toIntExact(channel.size() - start));
+         long size = channel.size();
+         long start = tail ? Math.max(0, size - most) : 0;
+         ByteBuffer content = ByteBuffer.allocate((int) Math.min(size - start, most));
          channel.position(start);
          while (content.hasRemaining() && channel.read(content) >= 0) {
-            // reads the tail of the file under the shared lock
+            // reads its part of the file under the shared lock
          }
          List<String> lines = new String(content.array(), 0, content.position(), StandardCharsets.UTF_8).lines()
                .toList();
-         return lines.stream().skip(start > 0 ? 1 : 0).filter(line -> !line.isBlank())
-               .flatMap(line -> entry(file, line).stream()).toList();
+         boolean cutEnd = !tail && size > most;
+         return lines.stream().limit(cutEnd ? Math.max(0, lines.size() - 1) : lines.size()).skip(start > 0 ? 1 : 0)
+               .filter(line -> !line.isBlank()).flatMap(line -> entry(file, line).stream()).toList();
       } catch (IOException e) {
          throw new UncheckedIOException("Cannot read the memory journal " + file, e);
       }

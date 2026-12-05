@@ -81,7 +81,7 @@ Context: Test design, for the Administration screen (zone 4). Trigger: the admin
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListAiUsage` | `Since: date and time` |
-| Outcome | Read Model | `AiUsage` | `Providers: list of (Provider: AiProvider, Calls: count)`, `Latest: list of (TeamSpaceId: TeamSpaceId, At: date and time, Provider: AiProvider, Model: text, Skill: text, Input: text, Score: AiScore)` |
+| Outcome | Read Model | `AiUsage` | `Providers: list of (Provider: AiProvider, Calls: count)`, `Latest: list of (TeamSpaceId: TeamSpaceId, At: date and time, Provider: AiProvider, Model: text, Skill: text, Input: text, Score: AiScore)`, `Unreadable: list of TeamSpaceId` (journals not read whole, none of their calls counted), `Listed: yes or no` (no when the journals could not be listed: nothing is counted) |
 
 Rules: `Since` is thirty days before the request. `Providers` counts the calls of every team space since then, by provider; `Latest` lists the 50 most recent calls since then, newest first, each with its team space. Each team space's journal is read apart, at most its 1,000 latest calls; only an administrator reads it (`NotAnAdministrator` otherwise).
 

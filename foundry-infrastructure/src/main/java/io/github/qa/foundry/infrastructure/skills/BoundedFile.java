@@ -22,6 +22,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * A team file read as untrusted (§11 Isolation): opened once without following
@@ -29,15 +30,18 @@ import java.util.concurrent.TimeoutException;
  * bytes through a stream that stops one byte past, decoded as strict UTF-8,
  * within {@link #PATIENCE}: a file swapped for a named pipe between its check
  * and its opening, which would block the reading, reads as none once it has
- * passed. Anything else reads as none, never an exception.
+ * passed, and its reader is released (the pipe opened once for reading and
+ * writing, which never blocks, and closed at once), so that pipes never hold
+ * the readers: a reader blocked on its read is freed when it is interrupted.
+ * Anything else reads as none, never an exception.
  */
 final class BoundedFile {
    static final Duration PATIENCE = Duration.ofSeconds(2);
    private static final int READERS_COUNT = 2;
    private static final int WAITING = 64;
    /**
-    * A few readers, so that pipes left blocked never pile up threads: once they
-    * are all blocked and their queue full, a reading reads as none.
+    * A few readers, so that pipes that cannot be released never pile up threads:
+    * once they are all blocked and their queue full, a reading reads as none.
     */
    private static final ThreadPoolExecutor READERS = new ThreadPoolExecutor(READERS_COUNT, READERS_COUNT, 0L,
          TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(WAITING),
@@ -65,16 +69,42 @@ final class BoundedFile {
     */
    static Optional<String> opened(Path file, int largest, Duration patience) {
       Future<Optional<String>> reading = CompletableFuture.completedFuture(Optional.empty());
+      AtomicBoolean started = new AtomicBoolean();
       try {
-         reading = READERS.submit(() -> read(file, largest));
+         reading = READERS.submit(() -> {
+            started.set(true);
+            return read(file, largest);
+         });
          return reading.get(patience.toMillis(), TimeUnit.MILLISECONDS);
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
          giveUp(reading);
          return Optional.empty();
-      } catch (ExecutionException | TimeoutException | RuntimeException unread) {
+      } catch (TimeoutException late) {
+         giveUp(reading);
+         if (started.get()) {
+            release(file);
+         }
+         return Optional.empty();
+      } catch (ExecutionException | RuntimeException unread) {
          giveUp(reading);
          return Optional.empty();
+      }
+   }
+
+   /**
+    * Opens a named pipe for reading and writing at once, which never blocks, and
+    * closes it: a reader blocked on its opening goes and reads nothing. Never a
+    * regular file, nothing written; only for a reading that started.
+    */
+   private static void release(Path file) {
+      try {
+         if (Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther()) {
+            Files.newByteChannel(file,
+                  Set.of(StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)).close();
+         }
+      } catch (IOException | RuntimeException notReleased) {
+         // The reader stays blocked until the pipe opens: the bounded readers hold.
       }
    }
 

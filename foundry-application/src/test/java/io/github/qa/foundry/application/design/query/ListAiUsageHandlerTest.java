@@ -1,6 +1,8 @@
 package io.github.qa.foundry.application.design.query;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.application.design.port.AiCallEntry;
 import io.github.qa.foundry.application.design.port.AiCalled;
@@ -90,6 +92,31 @@ class ListAiUsageHandlerTest {
    }
 
    @Test
+   void countsNoCallOfAJournalReadOnlyInPart() {
+      journal.keep(PAYMENTS, SINCE, OPENAI);
+      journal.keep(CLAIMS, SINCE.plusSeconds(60), COPILOT);
+      journal.unreadable.add(CLAIMS);
+
+      AiUsage usage = new ListAiUsageHandler(journal).handle(new ListAiUsage(SINCE));
+
+      assertEquals(List.of(PAYMENTS), usage.latest().stream().map(AiCallEntry::teamSpaceId).toList());
+      assertEquals(List.of(new ProviderCalls(OPENAI, 1)), usage.providers());
+   }
+
+   @Test
+   void journalsThatCannotBeListedGiveNoUsageAndSaySoRatherThanFail() {
+      journal.keep(PAYMENTS, SINCE, OPENAI);
+      journal.unlisted = true;
+
+      AiUsage usage = new ListAiUsageHandler(journal).handle(new ListAiUsage(SINCE));
+
+      assertFalse(usage.listed());
+      assertEquals(List.of(), usage.providers());
+      assertEquals(List.of(), usage.latest());
+      assertTrue(new ListAiUsageHandler(new Journal()).handle(new ListAiUsage(SINCE)).listed());
+   }
+
+   @Test
    void namesAJournalThatCannotBeReadAndStillReadsTheOthers() {
       journal.keep(PAYMENTS, SINCE, OPENAI);
       journal.keep(CLAIMS, SINCE.plusSeconds(60), COPILOT);
@@ -135,6 +162,7 @@ class ListAiUsageHandlerTest {
       private final Map<TeamSpaceId, List<AiCallEntry>> calls = new LinkedHashMap<>();
       private final List<Instant> asked = new ArrayList<>();
       private final Set<TeamSpaceId> unreadable = new HashSet<>();
+      private boolean unlisted;
 
       void keep(TeamSpaceId teamSpaceId, Instant at, AiProvider provider) {
          calls.computeIfAbsent(teamSpaceId, space -> new ArrayList<>()).add(entry(teamSpaceId, at, provider));
@@ -148,16 +176,16 @@ class ListAiUsageHandlerTest {
       @Override
       public boolean read(TeamSpaceId teamSpaceId, Instant since, Consumer<AiCallEntry> reader) {
          asked.add(since);
-         if (unreadable.contains(teamSpaceId)) {
-            return false;
-         }
          calls.getOrDefault(teamSpaceId, List.of()).stream().filter(entry -> !entry.at().isBefore(since))
                .forEach(reader);
-         return true;
+         return !unreadable.contains(teamSpaceId);
       }
 
       @Override
       public List<TeamSpaceId> teamSpaces() {
+         if (unlisted) {
+            throw new IllegalStateException("the journals cannot be listed");
+         }
          return List.copyOf(calls.keySet());
       }
    }

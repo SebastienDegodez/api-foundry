@@ -58,7 +58,9 @@ class DeliveryChecksTest {
    static Stream<Arguments> credentialsInExamples() {
       return Stream.of(Arguments.of("password: aaaaaaaa", "password"),
             Arguments.of("{\"login\":\"claire\",\"password\":\"P@ssw0rd!\"}", "password"),
-            Arguments.of("\"password\": \"S3cr3t!Pa55\"", "password"),
+            Arguments.of("\"password\": \"S3cr3t!Pa55\"", "password"), Arguments.of("user_pwd: hunter2", "password"),
+            Arguments.of("newPassword: hunter2", "password"), Arguments.of("db.password=hunter2", "password"),
+            Arguments.of("OAUTH_CLIENT_SECRET: " + "9f86d081884c7d659a2feaa0c55ad015", "client-secret"),
             Arguments.of("Authorization: Bearer abc123", "authorization"),
             Arguments.of("headers:\n  Authorization: Basic Y2xhaXJlOnMzY3IzdA==", "authorization"),
             Arguments.of("client_secret: " + "9f86d081884c7d659a2feaa0c55ad015", "client-secret"),
@@ -109,7 +111,8 @@ class DeliveryChecksTest {
             "name: Millefeuille", "password: <your-password>", "password: ${PASSWORD}", "password: '{{password}}'",
             "password: \"********\"", "password:", "password:\n  type: string", "authorization:\n  description: who",
             "Authorization: Bearer {{token}}", "Authorization: <token>", "Authorization: Bearer ${TOKEN}",
-            "sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc", "eyJhbGciOiJIUzI1NiJ9");
+            "sk_" + "test_4eC39HqLyjWDarjtT1zdp7dc", "eyJhbGciOiJIUzI1NiJ9", "\"requirePassword\": true",
+            "showPassword: false", "mustChangePwd=TRUE", "resetPassword: null");
    }
 
    @ParameterizedTest

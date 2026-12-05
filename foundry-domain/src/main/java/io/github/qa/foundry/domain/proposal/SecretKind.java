@@ -10,8 +10,10 @@ import java.util.regex.Pattern;
  * by their shape, which fail anywhere; and credentials an example may show (a
  * password, an {@code Authorization} header, a long hex {@code client_secret}
  * or {@code x-api-key}), flagged in an examples file and failing in the pull
- * request text. A placeholder ({@code <token>}, {@code ${PASSWORD}},
- * {@code {{token}}}, {@code ****}) is never a secret.
+ * request text. A password or client secret is found at the end of a longer
+ * name too ({@code user_pwd}, {@code newPassword},
+ * {@code OAUTH_CLIENT_SECRET}). A placeholder ({@code <token>},
+ * {@code ${PASSWORD}}, {@code {{token}}}, {@code ****}) is never a secret.
  */
 enum SecretKind {
    // @formatter:off
@@ -24,8 +26,8 @@ enum SecretKind {
    JSON_WEB_TOKEN("json-web-token", "\\b(?<value>eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,})"),
    AUTHORIZATION("authorization",
          "(?i)\\bauthorization[\"']?[ \\t]*[:=][ \\t]*[\"']?(?:(?:bearer|basic|token|digest)[ \\t]+)?(?<value>[^\\s\"',]+)"),
-   PASSWORD("password", "(?i)\\b(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[^\\s\"',]+)"),
-   CLIENT_SECRET("client-secret", "(?i)\\bclient[_-]?secret[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"),
+   PASSWORD("password", "(?i)(?:password|passwd|pwd)[\"']?[ \\t]*[:=][ \\t]*[\"']?(?!(?:true|false|null)(?![^\\s\"',]))(?<value>[^\\s\"',]+)"),
+   CLIENT_SECRET("client-secret", "(?i)client[_-]?secret[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b"),
    API_KEY("api-key", "(?i)\\bx-api-key[\"']?[ \\t]*[:=][ \\t]*[\"']?(?<value>[0-9a-f]{32,})\\b");
    // @formatter:on
 

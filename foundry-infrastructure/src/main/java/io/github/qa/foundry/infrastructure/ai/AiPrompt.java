@@ -37,8 +37,12 @@ final class AiPrompt {
    static final String FIELDS = "The fields:\n";
    private static final String OPENING = "<<<";
    private static final String CLOSING = ">>>";
-   private static final Pattern OPENINGS = Pattern.compile("<{3,}");
-   private static final Pattern CLOSINGS = Pattern.compile(">{3,}");
+   /** {@code <} and the characters that look like it. */
+   private static final String LESS = "[<\\u00AB\\u226A\\u300A\\u02C2\\u1438\\u2039\\u2329\\u276E\\u2770\\u27E8\\u29FC\\u3008\\uFE64\\uFF1C]";
+   /** {@code >} and the characters that look like it. */
+   private static final String GREATER = "[>\\u00BB\\u226B\\u300B\\u02C3\\u1433\\u203A\\u232A\\u276F\\u2771\\u27E9\\u29FD\\u3009\\uFE65\\uFF1E]";
+   private static final Pattern OPENINGS = Pattern.compile(LESS + "(?:[\\p{Cf}\\p{Mn}]*+" + LESS + "){2,}+");
+   private static final Pattern CLOSINGS = Pattern.compile(GREATER + "(?:[\\p{Cf}\\p{Mn}]*+" + GREATER + "){2,}+");
 
    private AiPrompt() {
    }
@@ -79,7 +83,9 @@ final class AiPrompt {
    /**
     * The text with each run of three or more marker characters it holds written as
     * two, so that it can neither close its skill nor open another, and is never
-    * longer than it was: what {@code TeamSkills} bounds fits.
+    * longer than it was: what {@code TeamSkills} bounds fits. A character that
+    * looks like a marker counts as one, and so does a run broken only by invisible
+    * characters (zero-width spaces, joiners).
     */
    private static String unmarked(String text) {
       return CLOSINGS.matcher(OPENINGS.matcher(text).replaceAll("<<")).replaceAll(">>");

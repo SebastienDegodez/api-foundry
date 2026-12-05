@@ -181,6 +181,22 @@ class CopilotCliEngineTest {
    }
 
    @Test
+   void neitherWaitsForNorHoldsARunForAProcessThatEscapedItHoldingItsOutput() {
+      CopilotCliEngine one = new CopilotCliEngine(script("escapes"), "gpt-4.1", Duration.ofSeconds(3), 1,
+            System.getenv());
+      long started = System.nanoTime();
+
+      Optional<AiAnswer> first = one.fill(question(PRICE));
+      Optional<AiAnswer> second = one.fill(question(PRICE));
+
+      assertEquals(Optional.of("12.50"), first.flatMap(answered -> answered.values().get(0)));
+      assertEquals(Optional.of("12.50"), second.flatMap(answered -> answered.values().get(0)),
+            "the escaped process still held the only run");
+      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(2)) < 0,
+            "the run waited for the process that escaped it");
+   }
+
+   @Test
    void runsARelativeExecutableFromTheCurrentFolderNotFromItsEmptyOne() {
       CopilotCliEngine relative = new CopilotCliEngine(Path.of("src", "test", "resources", "ai", "answers"), "gpt-4.1",
             TIMEOUT);

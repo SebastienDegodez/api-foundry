@@ -9,13 +9,14 @@ import java.util.regex.Pattern;
  * one more list item, written like the last item of the file (its indentation
  * and its dash), every other line kept byte for byte and the file ending with a
  * line break of its own kind ({@code \r\n} when it has one); in a flow list
- * without items below it ({@code customer.id: [CUS-1]}, {@code []}), the value
- * added at the end of the list. A file created by a promotion is
- * {@code <field>:} then {@code   - <value>}.
+ * without items below it ({@code customer.id: [CUS-1]}, {@code []}), on one
+ * line or several, the value added at the end of the list. A file created by a
+ * promotion is {@code <field>:} then {@code   - <value>}.
  */
 public record MemoryText(String value) {
    private static final Pattern ITEM = Pattern.compile("(?m)^([ \\t]*-[ \\t]+)");
-   private static final Pattern FLOW = Pattern.compile("(?m)^[^#\\r\\n]*:[ \\t]*\\[([^\\]\\r\\n]*?)[ \\t]*][ \\t]*$");
+   private static final Pattern FLOW = Pattern.compile("(?m)^[^#\\r\\n]*:[ \\t]*\\[([^\\]]*+)][ \\t]*$");
+   private static final Pattern LAST_COMMENT = Pattern.compile("(?m)(?:^|[ \\t])#[^\\r\\n]*\\z");
    private static final String FIRST_ITEM = "  - ";
 
    /** The file a first promotion of this value creates. */
@@ -31,9 +32,32 @@ public record MemoryText(String value) {
    private Optional<MemoryText> inFlowList(MemoryValue added) {
       Matcher flow = FLOW.matcher(value);
       return Optional.of(flow).filter(list -> !ITEM.matcher(value).find() && list.find())
-            .map(list -> new MemoryText(value.substring(0, list.end(1))
-                  + Optional.of(", ").filter(separator -> !list.group(1).isBlank()).orElse("") + added.yamlItem()
-                  + value.substring(list.end(1))));
+            .map(list -> added(list.start(1), uncommented(list.group(1)), added));
+   }
+
+   /**
+    * This text with the value written after these items of its flow list, which
+    * start at that place.
+    */
+   private MemoryText added(int start, String items, MemoryValue added) {
+      int end = start + items.length();
+      return new MemoryText(value.substring(0, end) + separator(items) + added.yamlItem() + value.substring(end));
+   }
+
+   /**
+    * The items without the comments that end them, so that a value is never
+    * written inside a comment.
+    */
+   private static String uncommented(String items) {
+      String trimmed = items.stripTrailing();
+      Matcher comment = LAST_COMMENT.matcher(trimmed);
+      return comment.find() ? uncommented(trimmed.substring(0, comment.start())) : trimmed;
+   }
+
+   /** Nothing in an empty list, a space after a last comma, else a comma. */
+   private static String separator(String items) {
+      return Optional.of(items.strip()).filter(listed -> !listed.isEmpty())
+            .map(listed -> listed.endsWith(",") ? " " : ", ").orElse("");
    }
 
    private MemoryText asListItem(MemoryValue added) {
