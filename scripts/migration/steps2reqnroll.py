@@ -114,7 +114,7 @@ def parse_steps(source):
 
 
 CUCUMBER_PARAMETERS = {"int": r"(-?\d+)", "float": r"(-?\d+(?:\.\d+)?)", "word": r"(\S+)", "string": r'"([^"]*)"', "": r"(.*)"}
-CUCUMBER_SYNTAX = re.compile(r"\{\w*\}|\\.")
+CUCUMBER_SYNTAX = re.compile(r"\{\w*\}|\\.|\([^()\\]*\)")
 
 
 def regex_escape(text):
@@ -122,7 +122,7 @@ def regex_escape(text):
 
 
 def reqnroll_expression(expression):
-    """A Cucumber expression with parameters (`{}`, `{word}`, `{int}`) or escapes (`\\/`) as the anchored regular
+    """A Cucumber expression with parameters (`{}`, `{word}`, `{int}`), optional text (`lecture(s)`) or escapes (`\\/`) as the anchored regular
     expression Reqnroll reads (it knows no cucumber parameter types); regular expressions and plain texts are kept."""
     if expression.startswith("^") or expression.endswith("$") or not CUCUMBER_SYNTAX.search(expression):
         return expression
@@ -130,7 +130,9 @@ def reqnroll_expression(expression):
     for token in CUCUMBER_SYNTAX.finditer(expression):
         out.append(regex_escape(expression[index:token.start()]))
         text = token.group(0)
-        out.append(regex_escape(text[1]) if text.startswith("\\") else CUCUMBER_PARAMETERS.get(text[1:-1], r"(.*)"))
+        out.append(regex_escape(text[1]) if text.startswith("\\")
+                   else "(?:" + regex_escape(text[1:-1]) + ")?" if text.startswith("(")
+                   else CUCUMBER_PARAMETERS.get(text[1:-1], r"(.*)"))
         index = token.end()
     out.append(regex_escape(expression[index:]))
     return "^" + "".join(out) + "$"

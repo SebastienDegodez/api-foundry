@@ -47,6 +47,15 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-audit/contract-audit.feature"
                           Link="ContractAudits/contract-audit.feature" />
   </ItemGroup>
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
+                          Link="TrafficReception/traffic-reception.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/traffic-reception/reception-without-hindrance.feature"
+                          Link="TrafficReception/reception-without-hindrance.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (S4, S5, S8, S9 reach Test design and Proposal and decision). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
+          Link="TrafficReception/traffic-reception.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The reference contracts, the SARIF schema and the golden outputs of the Java CLI and the compatibility, read where they are (never copied into the repository). -->
   <ItemGroup>
     <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.3-audit/*" Link="ContractAudits/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

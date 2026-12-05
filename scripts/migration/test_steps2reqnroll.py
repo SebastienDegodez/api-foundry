@@ -104,6 +104,13 @@ class CucumberExpressions(unittest.TestCase):
                          steps2reqnroll.reqnroll_expression("la version {word} est suggérée à la place de {word}"))
         self.assertEqual(r"^(-?\d+) things\.$", steps2reqnroll.reqnroll_expression("{int} things."))
 
+    def test_optional_text_becomes_an_optional_group(self):
+        regex = steps2reqnroll.reqnroll_expression("le Collector de {word} exporte {int} lecture(s) d'Eclair")
+        self.assertEqual(r"^le Collector de (\S+) exporte (-?\d+) lecture(?:s)? d'Eclair$", regex)
+        self.assertIsNotNone(re.search(regex, "le Collector de claims-team exporte 1 lecture d'Eclair"))
+        self.assertIsNotNone(re.search(regex, "le Collector de claims-team exporte 1000 lectures d'Eclair"))
+        self.assertEqual(r"^un délai de (?:1)? \(s\)$", steps2reqnroll.reqnroll_expression(r"un délai de (1) \(s\)"))
+
     def test_the_text_of_an_escaped_expression_still_matches(self):
         regex = steps2reqnroll.reqnroll_expression(r"retire l'opération GET \/orders\/\{orderId}")
         self.assertIsNotNone(re.search(regex, "retire l'opération GET /orders/{orderId}"))

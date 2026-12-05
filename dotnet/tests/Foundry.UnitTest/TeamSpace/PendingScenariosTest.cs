@@ -6,6 +6,7 @@ public sealed class PendingScenariosTest
     [
         Path.Combine(AppContext.BaseDirectory, "TeamSpace", "team-space.feature.copy"),
         Path.Combine(AppContext.BaseDirectory, "ContractCompatibility", "contract-compatibility.feature.copy"),
+        Path.Combine(AppContext.BaseDirectory, "TrafficReception", "traffic-reception.feature.copy"),
     ];
 
     [Fact]
