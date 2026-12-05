@@ -99,6 +99,68 @@ flowchart LR
   I --> D[Développeurs<br/>et agents IA]
 ```
 
+### Un seul jeu de données pour toute l'entreprise
+
+API Foundry est au centre : les contrats, exemples et workflows qu'il produit et que l'équipe relit vivent dans le
+dépôt de chaque API. Ce sont les mêmes fichiers partout : sur le poste du développeur, dans la pipeline, dans les tests
+de contrat de la qualification. Le jeu de données devient unique pour l'entreprise.
+
+```mermaid
+flowchart LR
+  S[Contrats, scénarios Gherkin,<br/>trafic hors production] --> F
+  subgraph F[API Foundry]
+    DS[(Un seul jeu de données<br/>contrats, exemples,<br/>workflows Arazzo<br/>relus et versionnés)]
+  end
+  DS --> L[Développeur<br/>en local, Microcks<br/>et Testcontainers]
+  DS --> CI[Pipeline CI<br/>mocks et tests<br/>avec Microcks]
+  DS --> Q[Qualification<br/>tests de contrat<br/>Microcks]
+  DS --> A[Agents de code<br/>codent contre<br/>de vrais exemples]
+  R[Architectes] -.-|voient et accompagnent,<br/>parcours Arazzo| F
+  classDef core fill:#0A192F,stroke:#FF5722,color:#FFFFFF
+  class DS core
+  style F fill:#FFE8DF,stroke:#FF5722,color:#0A192F
+```
+
+Et, plus technique, d'où viennent les données et où elles repartent :
+
+```mermaid
+flowchart LR
+  subgraph IN[Sources]
+    MK[Microcks<br/>contrats et exemples<br/>existants, en lecture]
+    GIT[Git : GitHub<br/>ou Azure DevOps<br/>contrats, Gherkin]
+    OT[OpenTelemetry Collector<br/>OTLP gRPC 4317,<br/>HTTP 4318]
+    HAR[Fichiers HAR<br/>secrets refusés]
+    CTX[Dossier .foundry/<br/>dictionnaires, règles,<br/>skills, mémoire]
+    IDP[Fournisseur OIDC<br/>équipes via groups]
+  end
+  subgraph F[API Foundry]
+    ALG[Algorithmes versionnés<br/>et revue humaine]
+  end
+  AI[IA optionnelle,<br/>désactivée par défaut<br/>Copilot CLI ou compatible OpenAI] -.-> ALG
+  MK --> ALG
+  GIT --> ALG
+  OT --> ALG
+  HAR --> ALG
+  CTX --> ALG
+  IDP --> ALG
+  ALG -->|pull request| PR[GitHub, Azure DevOps<br/>exemples, contrats,<br/>corrections, dictionnaires]
+  ALG --> ZIP[ZIP APIExamples<br/>pour Microcks]
+  ALG --> SARIF[Rapport SARIF]
+  ALG --> ARZ[Workflows Arazzo]
+  ALG --> CLI[CLI foundry<br/>codes de retour<br/>pour la CI]
+  PR --> MK2[(Microcks importe<br/>depuis le dépôt :<br/>mocks et tests)]
+  ALG -.-> NEXT[À venir :<br/>portail et MCP]
+  style NEXT stroke-dasharray: 5 5
+  style F fill:#FFE8DF,stroke:#FF5722,color:#0A192F
+  style IN fill:#F4F6F9,stroke:#D9DEE6,color:#0A192F
+```
+
+- **Le développeur** lance ses tests contre un Microcks local qui sert les mêmes exemples que ceux de la pipeline.
+- **La CI et la qualification** testent l'implémentation contre le même contrat : un écart se voit une fois, au même endroit.
+- **Les agents de code** devinent moins : ils lisent des exemples réels, valeurs limites et erreurs comprises.
+- **Les architectes** lisent les parcours métier en Arazzo et accompagnent les développeurs et la QA sur des fichiers
+  communs, pas sur des captures d'écran.
+
 ## Principes
 
 - **Vous décidez.** API Foundry propose ; chaque décision est tracée avec son auteur, et chaque livraison montre son
