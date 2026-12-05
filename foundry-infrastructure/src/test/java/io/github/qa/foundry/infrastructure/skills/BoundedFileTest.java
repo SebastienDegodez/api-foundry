@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,11 +43,10 @@ class BoundedFileTest {
       assertEquals(Optional.empty(), text);
       assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(2)) < 0);
       assertEquals(Optional.empty(), BoundedFile.text(pipe, 64));
-      release(pipe);
    }
 
    @Test
-   void pipesLeftBlockedHoldAFewReadersAndTheNextReadingsReadAsNoneWithoutWaitingLonger() throws Exception {
+   void pipesGivenUpReleaseTheirReadersSoThatTheNextReadingStillReads() throws Exception {
       Path first = folder.resolve("first.agent.md");
       Path second = folder.resolve("second.agent.md");
       assumeTrue(madeAPipe(first) && madeAPipe(second), "mkfifo is not available");
@@ -56,19 +54,8 @@ class BoundedFileTest {
 
       assertEquals(Optional.empty(), BoundedFile.opened(first, 64, Duration.ofMillis(100)));
       assertEquals(Optional.empty(), BoundedFile.opened(second, 64, Duration.ofMillis(100)));
-      long started = System.nanoTime();
-      assertEquals(Optional.empty(), BoundedFile.opened(file, 64, Duration.ofMillis(200)));
-      assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(Duration.ofSeconds(2)) < 0);
 
-      release(first);
-      release(second);
-      assertEquals(Optional.of("Rules"), BoundedFile.opened(file, 64, Duration.ofSeconds(2)));
-   }
-
-   private static void release(Path pipe) throws IOException {
-      try (OutputStream writer = Files.newOutputStream(pipe)) {
-         writer.flush();
-      }
+      assertEquals(Optional.of("Rules"), BoundedFile.opened(file, 64, Duration.ofMillis(500)));
    }
 
    private static boolean madeAPipe(Path pipe) {

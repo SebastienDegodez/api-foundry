@@ -19,6 +19,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeoutException;
@@ -29,15 +30,18 @@ import java.util.concurrent.TimeoutException;
  * bytes through a stream that stops one byte past, decoded as strict UTF-8,
  * within {@link #PATIENCE}: a file swapped for a named pipe between its check
  * and its opening, which would block the reading, reads as none once it has
- * passed. Anything else reads as none, never an exception.
+ * passed, and its reader is released (the pipe opened once for writing and
+ * closed at once, within {@link #RELEASE}), so that pipes never hold the
+ * readers. Anything else reads as none, never an exception.
  */
 final class BoundedFile {
    static final Duration PATIENCE = Duration.ofSeconds(2);
+   private static final Duration RELEASE = Duration.ofSeconds(1);
    private static final int READERS_COUNT = 2;
    private static final int WAITING = 64;
    /**
-    * A few readers, so that pipes left blocked never pile up threads: once they
-    * are all blocked and their queue full, a reading reads as none.
+    * A few readers, so that pipes that cannot be released never pile up threads:
+    * once they are all blocked and their queue full, a reading reads as none.
     */
    private static final ThreadPoolExecutor READERS = new ThreadPoolExecutor(READERS_COUNT, READERS_COUNT, 0L,
          TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(WAITING),
@@ -72,9 +76,36 @@ final class BoundedFile {
          Thread.currentThread().interrupt();
          giveUp(reading);
          return Optional.empty();
-      } catch (ExecutionException | TimeoutException | RuntimeException unread) {
+      } catch (TimeoutException late) {
+         giveUp(reading);
+         release(file);
+         return Optional.empty();
+      } catch (ExecutionException | RuntimeException unread) {
          giveUp(reading);
          return Optional.empty();
+      }
+   }
+
+   /**
+    * Opens a named pipe for writing and closes it, which lets a reader blocked on
+    * its opening go; never a regular file, nothing written, within
+    * {@link #RELEASE}.
+    */
+   private static void release(Path file) {
+      try {
+         if (!Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isOther()) {
+            return;
+         }
+         FutureTask<Void> opening = new FutureTask<>(() -> {
+            Files.newByteChannel(file, Set.of(StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)).close();
+            return null;
+         });
+         Thread.ofPlatform().daemon().name("skill-reader-release").start(opening);
+         opening.get(RELEASE.toMillis(), TimeUnit.MILLISECONDS);
+      } catch (IOException | ExecutionException | TimeoutException | RuntimeException notReleased) {
+         // The reader stays blocked until the pipe opens: the bounded readers hold.
+      } catch (InterruptedException interrupted) {
+         Thread.currentThread().interrupt();
       }
    }
 
