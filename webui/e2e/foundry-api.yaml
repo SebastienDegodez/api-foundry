@@ -4868,6 +4868,406 @@ paths:
                       "address": "https://github.com/acme-payments/payments-api/pull/23",
                       "branch": "foundry/update-payments-api-1-0-0"
                     }
+  /api/workflows/scenarios:
+    post:
+      operationId: previewScenarioWorkflows
+      summary: Previews the Arazzo workflows built from the contract and the feature files, with their checks and the links deduced from traffic (E3.1 to E3.7).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                features:
+                  type: array
+                  items: {type: string, format: binary}
+                featurePaths:
+                  type: array
+                  items: {type: string}
+      responses:
+        '200':
+          description: The workflows, what was not read, the deliveries and the links proposed to the contract
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioWorkflowsPreview'
+              examples:
+                payments:
+                  value:
+                    workflows:
+                      workflows:
+                        - scenario: features/payments.feature#pay-an-invoice
+                          name: Pay an invoice
+                          feature: features/payments.feature
+                          workflowId: pay-an-invoice
+                          built: true
+                          file: arazzo/pay-an-invoice.arazzo.yaml
+                          steps:
+                            - position: 1
+                              text: Claire pays the invoice
+                              stepId: createPayment
+                              operation: POST /payments
+                              example: 201 created
+                              inputs: []
+                              outputs:
+                                - {name: paymentId, expression: '$response.body#/id', origin: location}
+                              criteria: ['$statusCode == 201']
+                              flag: ''
+                              detail: ''
+                            - position: 2
+                              text: Claire reads the payment as PAID
+                              stepId: getPayment
+                              operation: GET /payments/{paymentId}
+                              example: 200 paid
+                              inputs:
+                                - {parameter: paymentId, in: path, fromStep: createPayment, output: paymentId, origin: dictionary}
+                              outputs: []
+                              criteria: ['$statusCode == 200', "$response.body#/status == 'PAID'"]
+                              flag: ''
+                              detail: ''
+                          document: "arazzo: 1.0.1\ninfo:\n  title: Pay an invoice\n  version: 1.0.0\nworkflows:\n  - workflowId: pay-an-invoice\n"
+                          builtFrom: gherkin
+                        - scenario: features/payments.feature#cancel-a-payment
+                          name: Cancel a payment
+                          feature: features/payments.feature
+                          workflowId: cancel-a-payment
+                          built: false
+                          file: ''
+                          steps:
+                            - position: 1
+                              text: Claire cancels the payment
+                              stepId: ''
+                              operation: ''
+                              example: ''
+                              inputs: []
+                              outputs: []
+                              criteria: []
+                              flag: NoOperation
+                              detail: DELETE /payments/{paymentId}
+                          document: ''
+                          builtFrom: gherkin
+                      unread:
+                        - {kind: pattern, count: 1}
+                      deducedLinks: []
+                    deliveries:
+                      - scenario: features/payments.feature#pay-an-invoice
+                        workflowId: pay-an-invoice
+                        file: arazzo/pay-an-invoice.arazzo.yaml
+                        digest: 7d3e9a10
+                        checks:
+                          deliverable: true
+                          checks:
+                            - {check: arazzo-1.1, name: Arazzo workflows valid, outcome: passed, findings: []}
+                            - {check: operation-keys, name: Operation keys match the contract, outcome: passed, findings: []}
+                    links:
+                      file: contracts/payments-api-1.0.0.yaml
+                      links:
+                        - operation: POST /payments
+                          status: '201'
+                          target: GET /payments/{paymentId}
+                          targetId: getPayment
+                          parameters:
+                            - {name: paymentId, expression: '$response.body#/id'}
+                          calls: 18
+                      refused:
+                        - operation: POST /refunds
+                          status: '201'
+                          target: GET /refunds/{refundId}
+                          targetId: ''
+                          parameters:
+                            - {name: refundId, expression: '$response.body#/id'}
+                          calls: 2
+                      addedLines: 3
+                      removedLines: 0
+                      digest: c41f08b2
+                      diff:
+                        - {kind: UNCHANGED, text: '        "201":'}
+                        - {kind: ADDED, text: '          links:'}
+                        - {kind: ADDED, text: '            getPayment:'}
+                        - {kind: ADDED, text: '              operationId: getPayment'}
+                        - {kind: UNCHANGED, text: '          description: Payment created'}
+  /api/workflows/scenarios/file:
+    post:
+      operationId: scenarioWorkflowFile
+      summary: The Arazzo file of one workflow, downloaded as previewed (its digest).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                features:
+                  type: array
+                  items: {type: string, format: binary}
+                featurePaths:
+                  type: array
+                  items: {type: string}
+                workflow: {type: string}
+                previewed: {type: string}
+      responses:
+        '200':
+          description: The file Foundry builds again from the uploads, as previewed
+          content:
+            application/yaml:
+              schema: {type: string}
+              examples:
+                payments:
+                  value: "arazzo: 1.0.1\ninfo:\n  title: Pay an invoice\n  version: 1.0.0\n"
+  /api/workflows/scenarios/contract:
+    post:
+      operationId: scenarioWorkflowContract
+      summary: The contract with the links deduced from traffic, downloaded as previewed (their digest).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                features:
+                  type: array
+                  items: {type: string, format: binary}
+                featurePaths:
+                  type: array
+                  items: {type: string}
+                previewed: {type: string}
+      responses:
+        '200':
+          description: The contract patched again from the uploads, as previewed
+          content:
+            application/yaml:
+              schema: {type: string}
+              examples:
+                payments:
+                  value: "openapi: 3.0.3\n"
+  /api/workflows/traffic:
+    post:
+      operationId: previewTrafficWorkflows
+      summary: Previews the workflows of the journeys the traffic correlates by the header chosen (E3.1, section 14 H9).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                header: {type: string}
+                traceFallback: {type: string}
+      responses:
+        '200':
+          description: The journeys, what was not read and the deliveries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrafficWorkflowsPreview'
+              examples:
+                payments:
+                  value:
+                    workflows:
+                      workflows:
+                        - workflow:
+                            scenario: traffic-create-payment
+                            name: createPayment → getPayment
+                            feature: ''
+                            workflowId: traffic-create-payment
+                            built: true
+                            file: arazzo/traffic-create-payment.arazzo.yaml
+                            steps:
+                              - position: 1
+                                text: POST /payments
+                                stepId: createPayment
+                                operation: POST /payments
+                                example: 201 created
+                                inputs: []
+                                outputs:
+                                  - {name: paymentId, expression: '$response.body#/id', origin: location}
+                                criteria: ['$statusCode == 201']
+                                flag: ''
+                                detail: ''
+                              - position: 2
+                                text: GET /payments/{paymentId}
+                                stepId: getPayment
+                                operation: GET /payments/{paymentId}
+                                example: 200 paid
+                                inputs:
+                                  - {parameter: paymentId, in: path, fromStep: createPayment, output: paymentId, origin: location}
+                                outputs: []
+                                criteria: ['$statusCode == 200']
+                                flag: ''
+                                detail: ''
+                            document: "arazzo: 1.0.1\ninfo:\n  title: createPayment to getPayment\n  version: 1.0.0\n"
+                            builtFrom: traffic
+                          journey:
+                            correlation: x-correlation-id
+                            review: false
+                            sessions: 14
+                            traceSessions: 0
+                            variants:
+                              - operations: ['POST /payments', 'GET /payments/{paymentId}']
+                                sessions: 4
+                                traceSessions: 0
+                        - workflow:
+                            scenario: traffic-refund-payment
+                            name: createRefund
+                            feature: ''
+                            workflowId: traffic-refund-payment
+                            built: true
+                            file: arazzo/traffic-refund-payment.arazzo.yaml
+                            steps:
+                              - position: 1
+                                text: POST /refunds
+                                stepId: createRefund
+                                operation: POST /refunds
+                                example: 201 created
+                                inputs: []
+                                outputs: []
+                                criteria: ['$statusCode == 201']
+                                flag: ''
+                                detail: ''
+                            document: "arazzo: 1.0.1\ninfo:\n  title: createRefund\n  version: 1.0.0\n"
+                            builtFrom: traffic
+                          journey:
+                            correlation: trace_id
+                            review: true
+                            sessions: 2
+                            traceSessions: 2
+                            variants: []
+                      unread:
+                        - {kind: uncorrelated, count: 3}
+                    deliveries:
+                      - scenario: traffic-create-payment
+                        workflowId: traffic-create-payment
+                        file: arazzo/traffic-create-payment.arazzo.yaml
+                        digest: 5b2e77c4
+                        checks:
+                          deliverable: true
+                          checks:
+                            - {check: arazzo-1.1, name: Arazzo workflows valid, outcome: passed, findings: []}
+                      - scenario: traffic-refund-payment
+                        workflowId: traffic-refund-payment
+                        file: arazzo/traffic-refund-payment.arazzo.yaml
+                        digest: 0a91d3e8
+                        checks:
+                          deliverable: true
+                          checks:
+                            - {check: arazzo-1.1, name: Arazzo workflows valid, outcome: passed, findings: []}
+  /api/workflows/traffic/file:
+    post:
+      operationId: trafficWorkflowFile
+      summary: The Arazzo file of one journey, downloaded as previewed (its digest).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                header: {type: string}
+                traceFallback: {type: string}
+                workflow: {type: string}
+                previewed: {type: string}
+      responses:
+        '200':
+          description: The file Foundry builds again from the uploads, as previewed
+          content:
+            application/yaml:
+              schema: {type: string}
+              examples:
+                payments:
+                  value: "arazzo: 1.0.1\ninfo:\n  title: createPayment to getPayment\n  version: 1.0.0\n"
+  /api/workflows/arazzo-examples:
+    post:
+      operationId: completeArazzoExamples
+      summary: Gives each step of an existing Arazzo document an example, reused from the contract or new and proposed for review (E3.8).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                contract: {type: string, format: binary}
+                arazzo: {type: string, format: binary}
+      responses:
+        '201':
+          description: The examples of each step and the proposal that holds the new ones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArazzoExamplesView'
+              examples:
+                payments:
+                  value:
+                    examples:
+                      file: place-and-pay.arazzo.yaml
+                      submitted: true
+                      workflows:
+                        - workflowId: place-and-pay
+                          steps:
+                            - position: 1
+                              stepId: createPayment
+                              operation: POST /payments
+                              example: 201 created
+                              reuse: reused
+                              values: []
+                              flag: ''
+                              detail: ''
+                            - position: 2
+                              stepId: getPayment
+                              operation: GET /payments/{paymentId}
+                              example: arazzo place-and-pay getPayment
+                              reuse: designed
+                              values:
+                                - {parameter: paymentId, expression: '$steps.createPayment.outputs.paymentId', value: PAY-104233}
+                              flag: ''
+                              detail: ''
+                            - position: 3
+                              stepId: cancelPayment
+                              operation: ''
+                              example: ''
+                              reuse: ''
+                              values: []
+                              flag: NoOperation
+                              detail: cancelPayment
+                      unreadWorkflows: 1
+                    proposal:
+                      proposalId: prop-0042
+                      apiName: Acme Payments API
+                      apiVersion: 1.0.0
+                      files:
+                        - {path: examples/acme-payments-api.examples.yaml, content: 'apiVersion: apiexamples.microcks.io/v1alpha1'}
+                      items:
+                        - operation: GET /payments/{paymentId}
+                          itemName: 200 ok
+                          technique: nominal
+                          algorithm: schema.example v1
+                          decision: pending
+                          values:
+                            - {path: response.body.id, value: PAY-104233, origin: contract, originText: from the contract, kind: contract}
+                          notes: []
+                          scenario: null
+                          observedCalls: null
+                          confidence:
+                            score: '0.90'
+                            belowThreshold: false
+                            shares:
+                              - {kind: generator, values: 1, weight: '0.90', contribution: '0.90'}
+                      uncovered: []
+                      pendingCount: 1
+                      approved: false
+                      notices: []
+                      notes: []
+                      threshold: '0.80'
+                      thresholdInvalid: false
+                      weights: confidence.origins v1
+                      automaticAcceptance: false
 components:
   schemas:
     AutomaticMergeView:
@@ -6016,3 +6416,236 @@ components:
               path: {type: string}
               detail: {type: string}
               message: {type: string}
+    WorkflowStepView:
+      type: object
+      required: [position, text, stepId, operation, example, inputs, outputs, criteria, flag, detail]
+      properties:
+        position: {type: integer}
+        text: {type: string}
+        stepId: {type: string}
+        operation: {type: string}
+        example: {type: string}
+        inputs:
+          type: array
+          items:
+            type: object
+            required: [parameter, in, fromStep, output, origin]
+            properties:
+              parameter: {type: string}
+              in: {type: string}
+              fromStep: {type: string}
+              output: {type: string}
+              origin: {type: [string, 'null']}
+        outputs:
+          type: array
+          items:
+            type: object
+            required: [name, expression, origin]
+            properties:
+              name: {type: string}
+              expression: {type: string}
+              origin: {type: [string, 'null']}
+        criteria:
+          type: array
+          items: {type: string}
+        flag: {type: string}
+        detail: {type: string}
+    ScenarioWorkflowView:
+      type: object
+      required: [scenario, name, feature, workflowId, built, file, steps, document, builtFrom]
+      properties:
+        scenario: {type: string}
+        name: {type: string}
+        feature: {type: string}
+        workflowId: {type: string}
+        built: {type: boolean}
+        file: {type: string}
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStepView'
+        document: {type: string}
+        builtFrom: {type: string, description: 'gherkin, state-transitions or traffic'}
+    UnreadView:
+      type: object
+      required: [kind, count]
+      properties:
+        kind: {type: string}
+        count: {type: integer}
+    WorkflowDeliveryView:
+      type: object
+      required: [scenario, workflowId, file, digest, checks]
+      properties:
+        scenario: {type: string}
+        workflowId: {type: string}
+        file: {type: string}
+        digest: {type: string}
+        checks:
+          type: object
+          required: [deliverable, checks]
+          properties:
+            deliverable: {type: boolean}
+            checks:
+              type: array
+              items:
+                type: object
+                required: [check, name, outcome, findings]
+                properties:
+                  check: {type: string}
+                  name: {type: string}
+                  outcome: {type: string}
+                  findings:
+                    type: array
+                    items: {type: object}
+    DeducedLinkView:
+      type: object
+      required: [operation, status, target, targetId, parameters, calls]
+      properties:
+        operation: {type: string}
+        status: {type: string}
+        target: {type: string}
+        targetId: {type: string}
+        parameters:
+          type: array
+          items:
+            type: object
+            required: [name, expression]
+            properties:
+              name: {type: string}
+              expression: {type: string}
+        calls: {type: integer}
+    ScenarioWorkflowsPreview:
+      type: object
+      required: [workflows, deliveries, links]
+      properties:
+        workflows:
+          type: object
+          required: [workflows, unread, deducedLinks]
+          properties:
+            workflows:
+              type: array
+              items:
+                $ref: '#/components/schemas/ScenarioWorkflowView'
+            unread:
+              type: array
+              items:
+                $ref: '#/components/schemas/UnreadView'
+            deducedLinks:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeducedLinkView'
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowDeliveryView'
+        links:
+          type: object
+          required: [file, links, refused, addedLines, removedLines, diff, digest]
+          properties:
+            file: {type: string}
+            links:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeducedLinkView'
+            refused:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeducedLinkView'
+            addedLines: {type: integer}
+            removedLines: {type: integer}
+            diff:
+              type: array
+              items:
+                type: object
+                required: [kind, text]
+                properties:
+                  kind: {type: string, enum: [ADDED, REMOVED, UNCHANGED]}
+                  text: {type: string}
+            digest: {type: string}
+    TrafficWorkflowsPreview:
+      type: object
+      required: [workflows, deliveries]
+      properties:
+        workflows:
+          type: object
+          required: [workflows, unread]
+          properties:
+            workflows:
+              type: array
+              items:
+                type: object
+                required: [workflow, journey]
+                properties:
+                  workflow:
+                    $ref: '#/components/schemas/ScenarioWorkflowView'
+                  journey:
+                    type: object
+                    required: [correlation, review, sessions, traceSessions, variants]
+                    properties:
+                      correlation: {type: string}
+                      review: {type: boolean}
+                      sessions: {type: integer}
+                      traceSessions: {type: integer}
+                      variants:
+                        type: array
+                        items:
+                          type: object
+                          required: [operations, sessions, traceSessions]
+                          properties:
+                            operations:
+                              type: array
+                              items: {type: string}
+                            sessions: {type: integer}
+                            traceSessions: {type: integer}
+            unread:
+              type: array
+              items:
+                $ref: '#/components/schemas/UnreadView'
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowDeliveryView'
+    ArazzoExamplesView:
+      type: object
+      required: [examples, proposal]
+      properties:
+        examples:
+          type: object
+          required: [file, submitted, workflows, unreadWorkflows]
+          properties:
+            file: {type: string}
+            submitted: {type: boolean}
+            workflows:
+              type: array
+              items:
+                type: object
+                required: [workflowId, steps]
+                properties:
+                  workflowId: {type: string}
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      required: [position, stepId, operation, example, reuse, values, flag, detail]
+                      properties:
+                        position: {type: integer}
+                        stepId: {type: string}
+                        operation: {type: string}
+                        example: {type: string}
+                        reuse: {type: string, description: 'reused or designed'}
+                        values:
+                          type: array
+                          items:
+                            type: object
+                            required: [parameter, expression, value]
+                            properties:
+                              parameter: {type: string}
+                              expression: {type: string}
+                              value: {type: string}
+                        flag: {type: string}
+                        detail: {type: string}
+            unreadWorkflows: {type: integer}
+        proposal:
+          oneOf:
+            - $ref: '#/components/schemas/ProposalView'
+            - {type: 'null'}

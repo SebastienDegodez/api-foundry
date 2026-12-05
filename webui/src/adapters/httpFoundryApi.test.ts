@@ -457,3 +457,82 @@ describe('the resources of the Traffic screen', () => {
       .toEqual({ url: 'http://foundry/api/traffic/divergences/contract-update/pull-request?api=Order%20API&version=1.3&digest=a%2Fb', method: 'POST', json: undefined });
   });
 });
+
+describe('the paths and forms of the Workflows screen', () => {
+  const contract = new File(['openapi: 3.0.3'], 'order-api-1.3.yaml');
+  const arazzo = new File(['arazzo: 1.0.1'], 'place-and-pay.arazzo.yaml');
+  const gherkin = { contract, features: [feature('order-flow.feature')] };
+  const traffic = { contract, correlation: { header: 'x-correlation-id', traceFallback: false } };
+  const api = (sent: Sent[], body: unknown = {}) =>
+    httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recordingFetch(body, sent) });
+
+  it('previews the workflows of the contract and of each feature with its path, the features optional', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.previewScenarioWorkflows(gherkin);
+    await foundry.previewScenarioWorkflows({ contract, features: [] });
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/scenarios']);
+    expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['features', 'order-flow.feature'],
+      ['featurePaths', 'features/order-flow.feature']]);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml']]);
+    expect(sent[0]?.headers).not.toHaveProperty('Content-Type');
+  });
+
+  it('previews the workflows of the traffic with the header and whether trace_id stands in', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.previewTrafficWorkflows(traffic);
+    await foundry.previewTrafficWorkflows({ contract, correlation: { header: 'x-request-id', traceFallback: true } });
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/traffic']);
+    expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-correlation-id'], ['traceFallback', 'false']]);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-request-id'], ['traceFallback', 'true']]);
+  });
+
+  it('sends the contract with the Arazzo document whose steps get their examples', async () => {
+    const sent: Sent[] = [];
+    await api(sent).completeArazzo(contract, arazzo);
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/arazzo-examples']);
+    expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['arazzo', 'place-and-pay.arazzo.yaml']]);
+  });
+
+  describe('the files', () => {
+    const fileFetch = (sent: Sent[], status = 200): typeof fetch => (async (url: string, init?: { method?: string; body?: FormData; headers: Record<string, string> }) => {
+      sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
+      return {
+        ok: status === 200, status, statusText: 'Conflict',
+        json: async () => ({ message: 'outdated', reason: 'ScenarioWorkflowOutdated', parameters: ['payer'] }),
+        text: async () => 'arazzo: 1.0.1',
+        headers: { get: () => 'attachment; filename="payer-une-commande.arazzo.yaml"' }
+      };
+    }) as unknown as typeof fetch;
+    const files = (sent: Sent[], status?: number) =>
+      httpFoundryApi({ base: 'http://foundry', language: () => 'fr', token: async () => 'abc', fetch: fileFetch(sent, status) });
+
+    it('posts the same uploads with the workflow id and the digest previewed, and keeps the name Foundry gives', async () => {
+      const sent: Sent[] = [];
+      const built = await files(sent).scenarioWorkflowFile(gherkin, 'payer-une-commande', 'abc');
+      expect(built).toEqual({ name: 'payer-une-commande.arazzo.yaml', text: 'arazzo: 1.0.1' });
+      expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/scenarios/file']);
+      expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['features', 'order-flow.feature'],
+        ['featurePaths', 'features/order-flow.feature'], ['workflow', 'payer-une-commande'], ['previewed', 'abc']]);
+      expect(sent[0]?.headers).toEqual({ 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
+    });
+
+    it('posts the contract with the digest of the links previewed, and the correlation of a journey with its workflow', async () => {
+      const sent: Sent[] = [];
+      await files(sent).contractLinksFile(gherkin, 'f00');
+      await files(sent).trafficWorkflowFile(traffic, 'traffic-createorder', 'abc');
+      expect(sent[0]?.url).toBe('http://foundry/api/workflows/scenarios/contract');
+      expect(entries(sent[0]?.body).slice(-1)).toEqual([['previewed', 'f00']]);
+      expect(sent[1]?.url).toBe('http://foundry/api/workflows/traffic/file');
+      expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-correlation-id'],
+        ['traceFallback', 'false'], ['workflow', 'traffic-createorder'], ['previewed', 'abc']]);
+    });
+
+    it('throws the refusal of a document that changed since it was previewed', async () => {
+      const refusal = await files([], 409).scenarioWorkflowFile(gherkin, 'payer', 'abc').catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(FoundryRefusal);
+      expect(refusal).toMatchObject({ message: 'outdated', reason: 'ScenarioWorkflowOutdated', parameters: ['payer'] });
+    });
+  });
+});

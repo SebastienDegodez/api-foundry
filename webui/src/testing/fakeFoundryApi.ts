@@ -215,6 +215,12 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     openSpaceSettings: async () => ({ address: 'https://github.com/acme/payments/pull/11', branch: 'foundry/settings' }),
     previewTeamFolderChange: async () => aTeamFolderChange(),
     openTeamFolderChange: async () => ({ address: 'https://github.com/acme/payments/pull/9', branch: 'foundry/context' }),
+    previewScenarioWorkflows: async () => ({ workflows: { workflows: [], unread: [] }, deliveries: [], links: null }),
+    previewTrafficWorkflows: async () => ({ workflows: { workflows: [], unread: [] }, deliveries: [] }),
+    completeArazzo: async () => ({ examples: { file: 'place.arazzo.yaml', submitted: false, workflows: [], unreadWorkflows: 0 }, proposal: null }),
+    scenarioWorkflowFile: async (_sources, workflowId) => ({ name: `${workflowId}.arazzo.yaml`, text: 'arazzo: 1.0.1' }),
+    contractLinksFile: async () => ({ name: 'order-api-1.3.yaml', text: 'openapi: 3.0.3' }),
+    trafficWorkflowFile: async (_sources, workflowId) => ({ name: `${workflowId}.arazzo.yaml`, text: 'arazzo: 1.0.1' }),
     ...overrides
   };
 }
