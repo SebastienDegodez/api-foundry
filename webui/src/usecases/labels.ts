@@ -24,6 +24,12 @@ export function refusalText(labels: Labels, refusal: Refusal | null): string {
   return refusal.reason && key in labels ? labelOf(labels, key, ...(refusal.parameters ?? [])) : refusal.message;
 }
 
+// What Foundry wrote in the language of a request, written again by the page in the language the person has now: the
+// label of the key when the page has one, else the text Foundry sent (an unknown reason, an older Foundry).
+export function textOf(label: Label, labels: Labels, key: string, sent: string, ...parameters: unknown[]): string {
+  return key in labels ? label(key, ...parameters) : sent;
+}
+
 // A technique as the person reads it, never its code (« Boundary values », not « boundary-values »); an unknown code is
 // shown as it is.
 export function techniqueLabel(labels: Labels, technique: string): string {

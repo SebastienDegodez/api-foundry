@@ -6,17 +6,23 @@ import {
   type Conformance,
   type ContractOverview,
   type ContractSource,
+  type DeliveryPreview,
   type Decisions,
   type FoundryApi,
   type ImportedApi,
   type ItemKey,
   type Messages,
+  type OpenedPullRequest,
   type OpenProposals,
   type Proposal,
   type ProposalCoverage,
+  type PullRequestDescription,
+  type PullRequestTarget,
+  type PullRequestText,
   type ReviewedProposal,
   type ScenarioFileSummary,
   type ScenarioProposal,
+  type TeamFolder,
   type TeamSettings,
   type TrafficBindings,
   type TrafficContractPreview,
@@ -35,8 +41,8 @@ export type HttpFoundryApiOptions = {
 // (bearer token, PRD H12). A refusal is thrown as a FoundryRefusal with the message Foundry wrote for it, its reason
 // and the parameters of the reason.
 export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
-  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself) or a POST of JSON.
-  async function ask<T>(path: string, body?: FormData | { json: unknown } | 'post'): Promise<T> {
+  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON or a PUT of JSON.
+  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | 'post'): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
@@ -44,7 +50,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     } else if (body === 'post') {
       init = { method: 'POST', headers };
     } else if (body) {
-      init = { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body.json) };
+      init = { method: body.method ?? 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body.json) };
     }
     const response = await (fetcher ?? fetch)(`${base}${path}`, init);
     const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
@@ -115,7 +121,19 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     trafficBindings: () => ask<TrafficBindings>('/api/traffic/bindings'),
     previewTrafficContract: flow => ask<TrafficContractPreview>(`/api/traffic/contracts?flow=${encodeURIComponent(flow)}`),
     trafficContractFile: (flow, digest) =>
-      `${base}/api/traffic/contracts/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`
+      `${base}/api/traffic/contracts/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`,
+    deliveryPreview: proposalId => ask<DeliveryPreview>(`${proposalPath(proposalId)}/preview`),
+    pullRequestDescription: proposalId => ask<PullRequestDescription>(`${proposalPath(proposalId)}/pull-request-description`),
+    editPullRequestDescription: (proposalId, text: PullRequestText) =>
+      ask<PullRequestDescription>(`${proposalPath(proposalId)}/pull-request-description`, {
+        json: { title: text.title, body: text.body },
+        method: 'PUT'
+      }),
+    openPullRequest: (proposalId, target: PullRequestTarget) =>
+      ask<OpenedPullRequest>(`${proposalPath(proposalId)}/pull-request`, {
+        json: { forge: target.forge, repository: target.repository, base: target.base }
+      }),
+    teamFolder: () => ask<TeamFolder>('/api/team-folder')
   };
 }
 

@@ -246,4 +246,24 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent.headers['Content-Type']).toBeUndefined();
     expect(httpFoundryApi({ base: 'http://foundry', language: () => 'en' }).archiveUrl('p 1')).toBe('http://foundry/api/proposals/p%201/archive');
   });
+
+  it('reads the preview and the description of the pull request of a proposal, and the repositories of the team space', async () => {
+    expect((await asked(api => api.deliveryPreview('a b/c'))).url).toBe('http://foundry/api/proposals/a%20b%2Fc/preview');
+    expect((await asked(api => api.pullRequestDescription('p1'))).url).toBe('http://foundry/api/proposals/p1/pull-request-description');
+    expect((await asked(api => api.teamFolder())).url).toBe('http://foundry/api/team-folder');
+    expect((await asked(api => api.teamFolder())).method).toBeUndefined();
+  });
+
+  it('rewrites the title and body of the pull request with a PUT of JSON', async () => {
+    const sent = await asked(api => api.editPullRequestDescription('p1', { title: 'foundry: examples', body: 'Reviewed.' }));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/proposals/p1/pull-request-description', method: 'PUT' });
+    expect(sent.json).toEqual({ title: 'foundry: examples', body: 'Reviewed.' });
+    expect(sent.headers['Content-Type']).toBe('application/json');
+  });
+
+  it('opens the pull request with a POST of the forge, repository and base branch', async () => {
+    const sent = await asked(api => api.openPullRequest('p1', { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'main' }));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/proposals/p1/pull-request', method: 'POST' });
+    expect(sent.json).toEqual({ forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'main' });
+  });
 });
