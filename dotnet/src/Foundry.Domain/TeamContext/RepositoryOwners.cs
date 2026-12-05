@@ -1,0 +1,30 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.TeamContext;
+
+/// <summary>
+/// Every binding of the instance (E1.1): who owns a repository. The narrowest binding wins: a team bound to the
+/// repository itself owns it before a team bound to every repository of its owner; teams bound with the same precision
+/// own it together.
+/// </summary>
+public sealed class RepositoryOwners
+{
+    private readonly ValueList<TeamBinding> bindings;
+
+    public RepositoryOwners(IEnumerable<TeamBinding> bindings)
+    {
+        this.bindings = new ValueList<TeamBinding>(bindings);
+    }
+
+    public static RepositoryOwners None() => new([]);
+
+    /// <summary>The owner of this repository: common when no binding covers it.</summary>
+    public ApiOwner OwnerOf(RepositoryName repository)
+    {
+        var covering = bindings.Where(binding => binding.Covers(repository)).ToList();
+        return ApiOwner.Of(covering.Where(binding => Narrowest(binding, covering)).Select(binding => binding.TeamSpace));
+    }
+
+    private static bool Narrowest(TeamBinding binding, List<TeamBinding> covering) =>
+        !covering.Any(other => other.NarrowerThan(binding));
+}

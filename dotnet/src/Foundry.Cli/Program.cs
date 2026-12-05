@@ -2,9 +2,11 @@ using System.Reflection;
 
 namespace Foundry.Cli;
 
-/// <summary>Command line entry point for pipelines. Commands arrive with the CLI epic.</summary>
+/// <summary>Command line entry point for pipelines. <c>--version</c> and <c>audit</c> so far; the other commands arrive with the CLI epic.</summary>
 public static class Program
 {
+    private const string Usage = "Usage: foundry --version | audit --contract <file> [--sarif <file>] [--language fr|en]";
+
     public static int Main(string[] args)
     {
         if (args is ["--version"])
@@ -12,8 +14,12 @@ public static class Program
             Console.Out.WriteLine(Version());
             return 0;
         }
+        if (args is ["audit", .. var options])
+        {
+            return AuditCommand.Run(options, Console.Out, Console.Error, Environment.CurrentDirectory);
+        }
 
-        Console.Error.WriteLine("Usage: foundry --version");
+        Console.Error.WriteLine(Usage);
         return 2;
     }
 

@@ -5,6 +5,9 @@
     <PublishAot>true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Foundry.IntegrationTest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

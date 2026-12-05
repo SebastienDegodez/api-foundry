@@ -14,6 +14,6 @@ public sealed record ApiIdentity(ApiName Name, ApiVersion Version)
     /// <summary>Name and version as people read them: <c>API Pastry 2.0</c>.</summary>
     public string DisplayName()
     {
-        return name.Value + " " + version.Value;
+        return Name.Value + " " + Version.Value;
     }
 }

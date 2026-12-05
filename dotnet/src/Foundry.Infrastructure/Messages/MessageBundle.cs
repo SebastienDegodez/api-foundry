@@ -23,12 +23,20 @@ public sealed class MessageBundle
     /// <summary>The bundle of this language.</summary>
     public static MessageBundle For(Language language)
     {
-        var resource = language == Language.French ? "i18n/messages_fr.properties" : "i18n/messages.properties";
+        return Load(language == Language.French ? "i18n/messages_fr.properties" : "i18n/messages.properties");
+    }
+
+    private static MessageBundle Load(string resource)
+    {
         using var stream = typeof(MessageBundle).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Message file not embedded: " + resource);
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return new MessageBundle(PropertiesFile.Read(reader.ReadToEnd()));
     }
+
+    /// <summary>The bundle of the command line (<c>cli-messages</c>) in this language.</summary>
+    public static MessageBundle ForCommandLine(Language language) =>
+        Load(language == Language.French ? "i18n/cli-messages_fr.properties" : "i18n/cli-messages.properties");
 
     /// <summary>Every key of the bundle.</summary>
     public IEnumerable<string> Keys => texts.Keys;
