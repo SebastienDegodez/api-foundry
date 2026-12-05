@@ -50,4 +50,14 @@ class MemoryTextTest {
       assertEquals(new MemoryText("customer.id: [x]\n  - CUS-1\n  - CUS-2\n"),
             new MemoryText("customer.id: [x]\n  - CUS-1\n").adding(new MemoryValue("CUS-2")));
    }
+
+   @Test
+   void aFlowListOverSeveralLinesGetsTheValueAtItsEnd() {
+      assertEquals(new MemoryText("customer.id: [\n  CUS-1,\n  CUS-2, CUS-3\n]\n"),
+            new MemoryText("customer.id: [\n  CUS-1,\n  CUS-2\n]\n").adding(new MemoryValue("CUS-3")));
+      assertEquals(new MemoryText("customer.id: [\r\n  CUS-1, CUS-3\r\n]\r\n"),
+            new MemoryText("customer.id: [\r\n  CUS-1,\r\n]\r\n").adding(new MemoryValue("CUS-3")));
+      assertEquals(new MemoryText("customer.id: [CUS-3\n]\n"),
+            new MemoryText("customer.id: [\n]\n").adding(new MemoryValue("CUS-3")));
+   }
 }
