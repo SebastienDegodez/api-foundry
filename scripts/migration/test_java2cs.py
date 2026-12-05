@@ -98,6 +98,11 @@ class Patterns(unittest.TestCase):
         out = snippet("boolean f(String a, String b) {\n return a.equalsIgnoreCase(b);\n }")
         self.assertIn("string.Equals(a, b, StringComparison.OrdinalIgnoreCase)", out)
 
+    def test_is_blank_keeps_the_java_meaning_through_the_shared_kernel(self):
+        out = snippet("boolean f(String a) {\n return a == null || a.isBlank();\n }")
+        self.assertIn("PlainText.IsBlank(a)", out)
+        self.assertNotIn("IsNullOrWhiteSpace", out)
+
     def test_none_match_is_never_turned_into_all_match(self):
         out = snippet("boolean f(List<String> a) {\n return a.stream().noneMatch(x -> x.isEmpty());\n }")
         self.assertNotIn(".All(", out)

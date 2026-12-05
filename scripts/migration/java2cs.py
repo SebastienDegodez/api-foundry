@@ -343,7 +343,7 @@ def convert_expression(code: str, context: Context) -> str:
     code = rewrite_calls(code, "size", lambda arguments: ".Count" if not arguments else f".Size({arguments})")
     code = re.sub(r"!\s*([\w.]+(?:\([^()]*\))?)\.isEmpty\(\)", r"\1.Count != 0", code)
     code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.isEmpty\(\)", r"\1.Count == 0", code)
-    code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.isBlank\(\)", r"string.IsNullOrWhiteSpace(\1)", code)
+    code = re.sub(r"([\w.]+(?:\([^()]*\))?)\.isBlank\(\)", r"PlainText.IsBlank(\1)", code)
     code = re.sub(r"\.sorted\(\)", ".Order()", code)
     code = re.sub(r"\.count\(\)", ".Count()", code)
     code = re.sub(r"\.toArray\([\w\[\]:]*(?:::new)?\)", ".ToArray()", code)
