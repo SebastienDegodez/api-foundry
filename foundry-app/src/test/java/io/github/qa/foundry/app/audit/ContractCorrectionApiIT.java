@@ -1,5 +1,9 @@
 package io.github.qa.foundry.app.audit;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.net.URL;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
@@ -39,6 +43,9 @@ import org.junit.jupiter.api.Test;
 @QuarkusTestResource(value = GitHubSimulation.class, restrictToAnnotatedClass = true)
 @TestSecurity(user = "ines", roles = "audit-team")
 class ContractCorrectionApiIT {
+   @TestHTTPResource("/")
+   URL index;
+
    private static final String TEAM_SPACE = "Foundry-Team-Space";
 
    // E2.4: the repository is audit-team's primary source (it designates none),
@@ -221,4 +228,35 @@ class ContractCorrectionApiIT {
    private static String key(JsonPath overview, String source) {
       return overview.getString("contracts.find { it.apiName == 'Order API' && it.source == '" + source + "' }.key");
    }
+
+   // E5.4: the CLI previews the same correction, opens its pull request with
+   // --open, and a secondary source ends with 1 and its reason
+   @Test
+   void theCliPreviewsTheCorrectionThenOpensItsPullRequest() {
+      JsonPath overview = audit();
+      String contract = key(overview, "git");
+
+      FoundryCliRun previewed = FoundryCliRun.of(index, "correction", "--contract", contract);
+      FoundryCliRun opened = FoundryCliRun.of(index, "correction", "--contract", contract, "--open");
+      FoundryCliRun secondary = FoundryCliRun.of(index, "correction", "--contract", key(overview, "microcks"));
+
+      assertEquals(0, previewed.exitCode(), previewed.errors());
+      assertTrue(previewed.output().startsWith(contract + " (Order API 1.3): 6 findings corrected, +12 -0\n"),
+            previewed.output());
+      assertTrue(
+            previewed.output().contains("Pull request onto github payments/order-api main, branch foundry/openapi-"),
+            previewed.output());
+      assertTrue(
+            previewed.output()
+                  .endsWith("foundry correction --contract " + contract + " --open opens its pull request.\n"),
+            previewed.output());
+      assertEquals(0, opened.exitCode(), opened.errors());
+      assertTrue(
+            opened.output().contains(
+                  "Pull request opened: https://github.com/payments/order-api/pull/44 (branch " + "foundry/openapi-"),
+            opened.output());
+      assertEquals(1, secondary.exitCode(), secondary.errors());
+      assertTrue(secondary.errors().contains("is a secondary source"), secondary.errors());
+   }
+
 }

@@ -1,5 +1,8 @@
 package io.github.qa.foundry.app.workflows;
 
+import java.net.URL;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +36,9 @@ import org.junit.jupiter.api.Test;
 @QuarkusTest
 @TestSecurity(user = "claire", roles = "journeys-team")
 class ArazzoExamplesApiIT {
+   @TestHTTPResource("/")
+   URL index;
+
    private static final String DATASET = "reference/arazzo-examples/";
    private static final String STEP = "examples.workflows[0].steps.find { it.stepId == '%s' }";
 
@@ -139,4 +145,21 @@ class ArazzoExamplesApiIT {
          throw new IllegalStateException(unreadable);
       }
    }
+
+   // E5.4: the CLI gives the same steps their examples and submits the same
+   // proposal
+   @Test
+   void theCliGivesTheStepsTheirExamplesAndSubmitsTheProposal() {
+      FoundryCliRun run = FoundryCliRun.of(index, "workflows", "--arazzo",
+            resource(DATASET + "place-and-pay-an-order.arazzo.yaml").toString(), "--contract",
+            resource(DATASET + "order-api-1.3.yaml").toString());
+
+      assertEquals(0, run.exitCode(), run.errors());
+      assertTrue(
+            run.output().startsWith("place-and-pay-an-order\n  1. createOrder  POST /orders  commande-creee  reused\n"),
+            run.output());
+      assertTrue(run.output().lines().anyMatch(
+            line -> line.matches("Proposal .+ submitted: foundry review list " + "--proposal .+")), run.output());
+   }
+
 }

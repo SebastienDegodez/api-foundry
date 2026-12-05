@@ -22,7 +22,7 @@ import picocli.CommandLine.Option;
  * and holds no business rule.
  */
 @Command(name = "generate", mixinStandardHelpOptions = true, resourceBundle = "i18n.cli-messages")
-final class GenerateCommand implements Callable<Integer> {
+final class GenerateCommand implements Callable<Integer>, Spoken {
    private static final String DEFAULT_REVIEW_PAGE = "http://localhost:8080/";
 
    @Option(names = "--contract", required = true, paramLabel = "<source>", descriptionKey = "option.contract")
@@ -40,7 +40,7 @@ final class GenerateCommand implements Callable<Integer> {
    @Option(names = "--technique", paramLabel = "<code>", descriptionKey = "option.technique")
    List<String> techniques = new ArrayList<>();
 
-   @Option(names = "--language", paramLabel = "fr|en", descriptionKey = "option.language")
+   @Option(names = {"--language", "--lang"}, paramLabel = "fr|en", descriptionKey = "option.language")
    String language;
 
    @Option(names = "--review-page-url", paramLabel = "<url>", descriptionKey = "option.review-page-url")
@@ -79,7 +79,8 @@ final class GenerateCommand implements Callable<Integer> {
    }
 
    /** The person's language: {@code --language}, else {@code LANG}. */
-   Messages messages() {
+   @Override
+   public Messages messages() {
       return new Messages(environment.language(language));
    }
 }

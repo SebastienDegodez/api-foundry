@@ -16,6 +16,6 @@ final class ReviewOptions {
    @Option(names = "--team-space-id", paramLabel = "<id>", descriptionKey = "option.team-space-id")
    String teamSpace;
 
-   @Option(names = "--language", paramLabel = "fr|en", descriptionKey = "option.review-language")
+   @Option(names = {"--language", "--lang"}, paramLabel = "fr|en", descriptionKey = "option.review-language")
    String language;
 }

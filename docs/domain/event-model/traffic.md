@@ -16,5 +16,6 @@ The detailed behaviour lives in one folder per feature:
 | [Workflows from Gherkin scenarios](scenario-workflows/README.md) | `ListObservedExchanges` (unchanged), read by Test design for the `Location` header of the calls of the contract's operations | `ObservedExchange` (`ResponseHeaders`) | E3.4 |
 | [Workflows from correlated traffic](traffic-workflows/README.md) | `ListObservedExchanges` (unchanged), read by Test design for the correlation header of each call's request or response and its trace id | `ObservedExchange` (`RequestHeaders`, `ResponseHeaders`, `TraceId`) | E3.1, §14 H9 |
 | [HAR import](har-import/README.md) | `ImportHarFile` (Command, event `TrafficReceived`), through the port `ApiHosts` | `HarImportReport` | E2.17, E2.2, H3 |
+| [Screen commands](screen-commands/README.md) | `ImportHarFile` from `foundry traffic --har` | as in [HAR import](har-import/README.md) | E5.4, E2.17 |
 
 Refusals: `TrafficTokenRefused`, `TrafficReceptionSwitchedOff`, `TrafficQueueFull`, `TracesNotReadable`, `HarCarriesCredentials`, `RecordingNotReadable`, `RecordingTooLarge`; none changes state or raises an event.
