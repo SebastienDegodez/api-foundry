@@ -11,6 +11,9 @@
   // traffic of a flow without contract: previewed with its checks, then
   // downloaded as previewed. An API the search of the top bar found (picked)
   // is chosen as soon as Microcks listed it, among all its APIs.
+  // « Regenerate AI » sends the same generation asking the AI again about every
+  // gap instead of taking again what it already wrote (E1.7, 2nd sentence); the
+  // proposal created carries how to send it again, for the Review screen.
   import { untrack } from 'svelte';
   import { ALL, MINE, filtered, filters, ownership } from '../lib/ownership.js';
   import { BINDINGS } from '../lib/flows.js';
@@ -20,6 +23,7 @@
   import { needRows, protocolRows } from '../lib/generationNeeds.js';
   import { SCENARIO_CHECK, SCENARIO_GENERATION, accepted, attach, checkForm, describeFile, generationForm as scenarioForm,
     refused, sent } from '../lib/scenarioFiles.js';
+  import { regeneration, withAiRegeneration } from '../lib/aiRegeneration.js';
 
   let { api, label, labels, settings, picked = null, onGenerated, onRefusal, onClear } = $props();
 
@@ -169,15 +173,28 @@
     return form;
   }
 
-  async function generate() {
+  // Both buttons wait for the answer: a double click never sends two
+  // generations, nor pays the AI twice.
+  let generating = $state(false);
+
+  async function generate(regenerateAi = false) {
+    if (generating) {
+      return;
+    }
+    generating = true;
     try {
       if (scenariosSent.length > 0) {
         onGenerated((await api.form(SCENARIO_GENERATION, scenarioForm(chosenApi, contractFile, scenarioFiles))).proposal);
         return;
       }
-      onGenerated(await api.form(chosenApi ? '/api/proposals/microcks' : '/api/proposals', generationForm()));
+      const path = chosenApi ? '/api/proposals/microcks' : '/api/proposals';
+      const form = generationForm();
+      const created = await api.form(path, regenerateAi ? withAiRegeneration(form) : form);
+      onGenerated(created, regeneration(created.proposalId, api.form, path, form));
     } catch (error) {
       onRefusal(error.message);
+    } finally {
+      generating = false;
     }
   }
 
@@ -442,10 +459,18 @@
   {:else}
   <div class="settings-heading">
     <h3>{label('ui.generate.settings')}</h3>
-    <button id="generate" type="button" class="primary" disabled={!ready || !changeable || checking}
-      title={changeable ? '' : chosenOwnership?.title} onclick={generate}>
-      {label('ui.generate')}
-    </button>
+    <div class="actions">
+      <button id="regenerate-ai" type="button" class="secondary"
+        disabled={!ready || !changeable || checking || generating || scenariosSent.length > 0}
+        title={changeable ? label('ui.generate.regenerateAi.hint') : chosenOwnership?.title}
+        onclick={() => generate(true)}>
+        {label('ui.generate.regenerateAi')}
+      </button>
+      <button id="generate" type="button" class="primary" disabled={!ready || !changeable || checking || generating}
+        title={changeable ? '' : chosenOwnership?.title} onclick={() => generate()}>
+        {label('ui.generate')}
+      </button>
+    </div>
   </div>
 
   <div class="steps">

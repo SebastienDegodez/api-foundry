@@ -164,8 +164,9 @@ public final class FileSystemTeamFolder
     * What its {@code config.yaml} sets for the traffic it receives (E2.2, §11
     * Données): {@code traffic: {bodyAliases: {request: [request_body], response:
     * [response_body]}, retentionDays: 7}}. A missing key reads as OpenTelemetry's
-    * body attributes alone, kept 7 days; a retention that is not a whole number
-    * reads as 7 days, and so does one that is not a whole number of days from 1.
+    * body attributes alone, kept 7 days; a retention that is not a whole number of
+    * days from 1 to 30, the bound of the Settings screen, reads as 7 days. Its
+    * Settings screen shows such a retention as invalid.
     */
    @Override
    public TrafficSettings settingsOf(TeamSpaceId teamSpaceId) {
@@ -179,7 +180,7 @@ public final class FileSystemTeamFolder
       JsonNode days = traffic.path("retentionDays");
       return new TrafficSettings(
             BodyAttributes.withAliases(texts(aliases.path("request")), texts(aliases.path("response"))),
-            days.canConvertToLong() && days.isIntegralNumber() && days.asLong() >= 1
+            days.canConvertToLong() && days.isIntegralNumber() && RetentionPeriod.allows(days.asLong())
                   ? RetentionPeriod.ofDays(days.asLong())
                   : RetentionPeriod.defaultPeriod());
    }
@@ -188,9 +189,9 @@ public final class FileSystemTeamFolder
     * The settings of the Settings screen read from this {@code config.yaml} text
     * exactly as {@link #configuration} and {@link #settingsOf} read them (PRD §19,
     * §10): {@code prLanguage} as a scalar, {@code traffic.retentionDays} as
-    * written and, when it is a whole number from 1, as the days the reception
-    * keeps; whether the text is one YAML document. A text that is not YAML gives
-    * {@link ConfiguredSettings#unread()}.
+    * written and, when it is a whole number, as that number of days, before the
+    * bound of 1 to 30 days is applied; whether the text is one YAML document. A
+    * text that is not YAML gives {@link ConfiguredSettings#unread()}.
     */
    @Override
    public ConfiguredSettings readConfiguration(String text) {
