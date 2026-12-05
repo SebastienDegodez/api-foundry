@@ -52,6 +52,11 @@ internal static class PendingScenarios
         "S5_Une API d'une autre équipe a ses candidats montrés avec son équipe, jamais proposés ; une API commune se propose",
         "S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement",
         "S9_Ouvrir les candidats d'une API que le trafic n'a pas atteinte est refusé",
+
+        // har-import.feature: S6 and S11 open Test design's traffic candidates (TrafficCandidates, TrafficFlows) and the
+        // proposal (ProposeTrafficExamples, SubmitProposal), not ported yet; the other eleven run.
+        "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
+        "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
     ];
 
     [BeforeScenario(Order = int.MinValue)]

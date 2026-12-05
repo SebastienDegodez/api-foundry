@@ -59,8 +59,9 @@ public sealed class TrafficReceptionSteps
     [When(@"^le Collector de payments-team exporte avec le jeton « (\S+) » une lecture de Millefeuille : « GET /pastry/Millefeuille », statut (-?\d+), en-tête de réponse « content-type: (\S+) », corps de réponse « (.*) »$")]
     public void TheCollectorExportsAMillefeuilleRead(string token, int status, string contentType, string body)
     {
-        ingestTraces.Ingest(token, TraceEncoding.Protobuf, traffic.Payload([ObservedSpans.HttpServer(Millefeuille, status,
-            new Dictionary<string, string> { ["http.response.header.content-type"] = contentType }, ResponseBody, body)]));
+        var payload = traffic.Payload([ObservedSpans.HttpServer(Millefeuille, status,
+            new Dictionary<string, string> { ["http.response.header.content-type"] = contentType }, ResponseBody, body)]);
+        ingestTraces.Ingest(token, TraceEncoding.Protobuf, () => payload);
         report = (keepQueuedTraces.Keep() ?? throw new InvalidOperationException("Nothing queued")).Report;
     }
 
@@ -86,7 +87,7 @@ public sealed class TrafficReceptionSteps
     public void ACollectorExportsWithAnUnknownToken(string token)
     {
         var payload = traffic.Payload([ObservedSpans.MillefeuilleRead()]);
-        refusedExport = () => ingestTraces.Ingest(token, TraceEncoding.Protobuf, payload);
+        refusedExport = () => ingestTraces.Ingest(token, TraceEncoding.Protobuf, () => payload);
     }
 
     [Given(@"^payments-team a reçu (-?\d+) lectures de Millefeuille il y a (-?\d+) jours$")]
@@ -225,7 +226,8 @@ public sealed class TrafficReceptionSteps
 
     private ReceptionReport Export(IReadOnlyList<Span> spans)
     {
-        ingestTraces.Ingest(Token, TraceEncoding.Protobuf, traffic.Payload(spans));
+        var payload = traffic.Payload(spans);
+        ingestTraces.Ingest(Token, TraceEncoding.Protobuf, () => payload);
         return (keepQueuedTraces.Keep() ?? throw new InvalidOperationException("Nothing queued")).Report;
     }
 
