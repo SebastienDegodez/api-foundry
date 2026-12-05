@@ -95,13 +95,4 @@ public sealed class AuditRulesTests
     }
 
     private static string? Closest(string target, params string[] declared) => new ContractReferences([], declared).ClosestDeclared(target);
-
-    private sealed class TwiceTheFirstObservation(IAuditRule rule) : IAuditRule
-    {
-        public RuleDescriptor Descriptor => rule.Descriptor;
-
-        public RuleLevel Level => rule.Level;
-
-        public IReadOnlyList<Observation> Observe(ContractOutline contract) => [rule.Observe(contract)[0], rule.Observe(contract)[0]];
-    }
 }
