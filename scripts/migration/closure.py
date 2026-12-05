@@ -12,33 +12,51 @@ import sys
 
 SOURCES = ("foundry-domain/src/main/java", "foundry-application/src/main/java")
 IDENT = re.compile(r"\b[A-Z][A-Za-z0-9]+\b")
-COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
-STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+# One pass, leftmost first: a text block, a string or a char literal hides the comment
+# markers it holds ("//", "/*"), and a comment hides the quotes it holds.
+LEXEME = re.compile(
+    r'(?P<text>"""(?:\\.|[^\\])*?""")'
+    r'|(?P<string>"(?:\\.|[^"\\\n])*")'
+    r"|(?P<char>'(?:\\.|[^'\\\n])+')"
+    r"|(?P<line>//[^\n]*)"
+    r"|(?P<block>/\*.*?\*/)",
+    re.S,
+)
 
 
 def index(root):
+    """Simple class name -> every Java file of that name, in path order."""
     classes = {}
     for source in SOURCES:
-        for path in (root / source).rglob("*.java"):
-            classes.setdefault(path.stem, path)
+        for path in sorted((root / source).rglob("*.java")):
+            classes.setdefault(path.stem, []).append(path)
     return classes
 
 
+def code(text):
+    """The Java text with its literals emptied and its comments blanked."""
+    return LEXEME.sub(lambda lexeme: " " if lexeme.group("line") or lexeme.group("block") else '""', text)
+
+
 def names(path):
-    text = path.read_text(encoding="utf-8")
-    text = STRING.sub('""', COMMENT.sub("", text))
-    return set(IDENT.findall(text))
+    return set(IDENT.findall(code(path.read_text(encoding="utf-8"))))
 
 
 def closure(starts, classes):
+    """The names reached; a name held by several files follows all of them."""
     seen, todo = set(), list(starts)
     while todo:
         path = todo.pop()
         for name in names(path):
             if name in classes and name not in seen:
                 seen.add(name)
-                todo.append(classes[name])
+                todo.extend(classes[name])
     return seen
+
+
+def ambiguous(reached, classes):
+    """The names reached that more than one Java file holds."""
+    return sorted(name for name in reached if len(classes[name]) > 1)
 
 
 def ported(root):
@@ -67,14 +85,18 @@ def main(argv=None):
     done = ported(args.root)
     tally = {}
     for name in reached:
-        key = context(classes[name])
-        total, left = tally.get(key, (0, 0))
-        tally[key] = (total + 1, left + (name not in done))
+        for path in classes[name]:
+            key = context(path)
+            total, left = tally.get(key, (0, 0))
+            tally[key] = (total + 1, left + (name not in done))
     for key in sorted(tally):
         print(f"{key}\t{tally[key][0]}\t{tally[key][1]} left")
+    for name in ambiguous(reached, classes):
+        print(f"ambiguous\t{name}\t" + " ".join(context(path) for path in classes[name]))
     if args.list:
         for name in sorted(n for n in reached if n not in done):
-            print(f"  {context(classes[name])}\t{name}")
+            for path in classes[name]:
+                print(f"  {context(path)}\t{name}")
     return 0
 
 

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -35,7 +36,7 @@ internal sealed partial class WorkflowIds
     internal WorkflowId Journey(string name) => Free(Traffic + Ascii(name));
 
     private static string Ascii(string name) =>
-        Outer().Replace(Outside().Replace(name.ToLowerInvariant(), "-"), "");
+        Outer().Replace(Outside().Replace(PlainText.LowerCaseRoot(name), "-"), "");
 
     /// <summary>
     /// The first id free for this base, the base cut before its rank so that the id keeps both within

@@ -5,30 +5,30 @@ namespace Foundry.Domain.Design;
 /// (<see cref="PatternBudgetSpentException"/>), so that a hostile pattern or step never backtracks for long.
 /// </summary>
 /// <remarks>
-/// .NET gives a regular expression no character source to count, so <see cref="StepPattern"/> bounds the match by
-/// <see cref="Timeout"/> where Java counts <see cref="Budget"/> reads; <see cref="CharAt"/> keeps the Java count.
+/// .NET's <c>Regex</c> reads no <c>CharSequence</c>: <see cref="StepPattern"/> matches with <see cref="StepMatcher"/>,
+/// which reads every character through <see cref="CharAt"/> in the order and number <c>java.util.regex</c> does.
 /// </remarks>
-internal sealed class BoundedText
+internal sealed class BoundedText : IStepText
 {
     internal const int Budget = 20_000;
-
-    /// <summary>The time a match may take, standing for the budget of character reads.</summary>
-    internal static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(250);
 
     private readonly string text;
     private int reads;
 
     internal BoundedText(string text) => this.text = text;
 
-    internal int Length => text.Length;
+    public int Length => text.Length;
 
-    internal char CharAt(int index)
+    /// <summary>The characters read so far, the one past the budget included.</summary>
+    internal int Reads => reads;
+
+    public char CharAt(int index)
     {
         reads++;
         return reads > Budget ? throw new PatternBudgetSpentException() : text[index];
     }
 
-    internal string SubSequence(int start, int end) => text[start..end];
+    public string SubSequence(int start, int end) => text[start..end];
 
     public override string ToString() => text;
 }
