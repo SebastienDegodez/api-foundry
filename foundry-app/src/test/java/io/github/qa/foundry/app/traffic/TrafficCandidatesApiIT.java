@@ -79,8 +79,10 @@ class TrafficCandidatesApiIT {
       assertEquals(2, proposal.getList("items").size());
       String files = String.join("\n", proposal.<String>getList("files.content"));
       assertFalse(files.contains("secret-of-ines") || files.contains("authorization"), files);
+      // The contract's Order requires id, customerId and quantity, which the
+      // complete reads leave out (E1.3): one note each, and the incomplete read.
       List<String> reasons = proposal.getList("items.notes.flatten().reason");
-      assertEquals(List.of("IncompleteExchange"), reasons);
+      assertEquals(List.of("OutsideContract", "OutsideContract", "OutsideContract", "IncompleteExchange"), reasons);
 
       given().contentType("application/json").body(Map.of("apiName", "Payment API", "apiVersion", "2.1"))
             .post("/api/traffic/candidates").then().statusCode(201);
