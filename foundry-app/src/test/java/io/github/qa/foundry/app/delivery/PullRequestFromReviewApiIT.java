@@ -3,6 +3,7 @@ package io.github.qa.foundry.app.delivery;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.startsWith;
 
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.application.proposal.api.ReviewItemDraft;
@@ -62,6 +63,23 @@ class PullRequestFromReviewApiIT {
       given().accept(ContentType.JSON).queryParam("proposal", proposal).when().get("/api/decisions").then()
             .statusCode(200).body("entries.findAll { it.decision == 'pull_request_opened' }.reason", hasItem(ADDRESS))
             .body("entries.findAll { it.decision == 'pull_request_opened' }.reviewer", hasItem("lina"));
+   }
+
+   // A repository another team owns is refused with its stable reason and the
+   // parameters of its message, whatever the language of the text beside them
+   @Test
+   void aRepositoryAnotherTeamOwnsIsRefusedWithItsReasonAndParameters() {
+      String proposal = submitted(submitProposal);
+      given().accept(ContentType.JSON).contentType(ContentType.JSON)
+            .body(Map.of("operation", "POST /orders", "itemName", "nominal")).when()
+            .post("/api/proposals/{id}/items/accept", proposal).then().statusCode(200);
+
+      given().header("Accept-Language", "fr").accept(ContentType.JSON).contentType(ContentType.JSON)
+            .body(Map.of("repository", "payments/claims-api", "base", "main")).when()
+            .post("/api/proposals/{id}/pull-request", proposal).then().statusCode(403)
+            .body("reason", equalTo("RepositoryOwnedByAnotherTeam"))
+            .body("parameters", equalTo(List.of("payments/claims-api", "payments-team")))
+            .body("message", startsWith("Le dépôt payments/claims-api appartient à l'équipe payments-team"));
    }
 
    /**

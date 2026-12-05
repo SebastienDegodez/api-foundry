@@ -19,7 +19,7 @@
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
   import { aiEngineRows, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
-    valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from '../lib/context.js';
+    valueCount, ignoredSwitch, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
   let { api, label, onRefusal, onClear, onAdministration = () => {} } = $props();
@@ -256,7 +256,7 @@
       {#if algorithms.ignored.length > 0}
         <ul id="algorithm-warnings" class="warnings" role="status">
           {#each algorithms.ignored as ignored (ignored.name)}
-            <li class="warning">{label(`ui.context.algorithms.ignored.${ignored.reason}`, ignored.name)}</li>
+            <li class="warning">{ignoredSwitch(label, ignored)}</li>
           {/each}
         </ul>
       {/if}

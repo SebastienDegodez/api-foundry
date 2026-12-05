@@ -39,6 +39,13 @@ export function thresholdText(value) {
   return Number.isFinite(number) ? number.toFixed(2) : String(value);
 }
 
+// A switch of disabledAlgorithms the team's configuration names and Foundry
+// ignores (zone 2), written from its reason, UNKNOWN or ALWAYS_ON, and the
+// name given, in the language the person has now.
+export function ignoredSwitch(label, ignored) {
+  return label(`ui.context.algorithms.ignored.${ignored.reason}`, ignored.name);
+}
+
 // Zone 6, « AI, optional » (E4.5): each engine the instance enables for this
 // team space, then « No AI », the one the team space uses marked. Nothing is
 // chosen here: the team names its engine under the key ai of

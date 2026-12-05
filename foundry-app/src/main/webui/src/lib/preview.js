@@ -1,13 +1,35 @@
+import { techniqueLabel, textOf } from './labels.js';
+
+// A check by its name in the language the person has now: written from its
+// code, the name Foundry sent only for a code the page does not know.
+export function checkName(label, labels, check) {
+  return textOf(label, labels, `ui.preview.check.${check.check}`, check.name);
+}
+
+// A finding of a check the same way, written from its reason, its file and its
+// detail.
+export function findingText(label, labels, finding) {
+  return textOf(label, labels, `ui.preview.finding.${finding.reason}`, finding.message, finding.path ?? '',
+    finding.detail ?? '');
+}
+
 // The checks of E1.10 as zone 5 of the preview shows them: what fails a check
 // apart from what only flags it, so that a flag is never read as a failure.
-export function checkLines(checks) {
+export function checkLines(label, labels, checks) {
   return checks.map(check => ({
     check: check.check,
-    name: check.name,
+    name: checkName(label, labels, check),
     outcome: check.outcome,
-    failing: check.findings.filter(finding => finding.fails).map(finding => finding.message),
-    flagging: check.findings.filter(finding => !finding.fails).map(finding => finding.message)
+    failing: check.findings.filter(finding => finding.fails).map(finding => findingText(label, labels, finding)),
+    flagging: check.findings.filter(finding => !finding.fails).map(finding => findingText(label, labels, finding))
   }));
+}
+
+// Who proposed the changes (zone 1 chips): each versioned algorithm once; a
+// change without one is cited by its technique, « Nominal », so that the chip
+// is never empty while examples leave.
+export function proposers(labels, changes) {
+  return [...new Set(changes.map(change => change.algorithm || techniqueLabel(labels, change.reason)).filter(Boolean))];
 }
 
 // The status of a file that would leave (zone 2): added when the target holds
@@ -31,8 +53,8 @@ export function noAi(checks) {
 
 // The checks of zone 5 that fail, by their names: while one fails, the pull
 // request is not opened (E1.10, P-I5).
-export function failedCheckNames(checks) {
-  return checks.filter(check => check.outcome === 'failed').map(check => check.name);
+export function failedCheckNames(label, labels, checks) {
+  return checks.filter(check => check.outcome === 'failed').map(check => checkName(label, labels, check));
 }
 
 // Whether the title or body on screen differ from the ones Foundry holds: the

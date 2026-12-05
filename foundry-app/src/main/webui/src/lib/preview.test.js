@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { labelOf } from './labels.js';
 import { checkLines, descriptionEdited, failedCheckNames, fileStatus, noAi, operationCount } from './preview.js';
+
+const label = (key, ...parameters) => labelOf({}, key, ...parameters);
 
 describe('the checks before delivery', () => {
   it('keep what fails a check apart from what only flags it', () => {
-    const [check] = checkLines([{
+    const [check] = checkLines(label, {}, [{
       name: 'No secret', outcome: 'failed', findings: [
         { message: 'a.yaml: secret found (token)', fails: true },
         { message: 'a.yaml: looks like a credential (iban)', fails: false }
@@ -34,7 +37,7 @@ describe('the files and checks of the preview', () => {
 
 describe('the opening of the pull request (zone 1)', () => {
   it('names the checks that fail, never one that only flags', () => {
-    expect(failedCheckNames([{ name: 'OpenAPI still valid', outcome: 'passed' },
+    expect(failedCheckNames(label, {}, [{ name: 'OpenAPI still valid', outcome: 'passed' },
       { name: 'Operation keys match the contract', outcome: 'failed' },
       { name: 'AI-generated files flagged for review', outcome: 'flagged' }]))
       .toEqual(['Operation keys match the contract']);

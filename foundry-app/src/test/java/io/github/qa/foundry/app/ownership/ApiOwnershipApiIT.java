@@ -73,6 +73,7 @@ class ApiOwnershipApiIT {
       given().header(TEAM_SPACE, "audit-team")
             .multiPart("contract", ReferenceDatasets.path(AuditSources.SHOP_CONTRACT).toFile(), "application/yaml")
             .post("/api/proposals").then().statusCode(403).body("reason", equalTo("ApiOwnedByAnotherTeam"))
+            .body("parameters", equalTo(List.of("Shop API 1.0", "shop-team")))
             .body("message", equalTo("Shop API 1.0 belongs to the team shop-team: only its team changes it"));
       given().header(TEAM_SPACE, "shop-team")
             .multiPart("contract", ReferenceDatasets.path(AuditSources.SHOP_CONTRACT).toFile(), "application/yaml")
