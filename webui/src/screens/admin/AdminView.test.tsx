@@ -1,0 +1,86 @@
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AdminView } from './AdminView';
+import type { AdminViewModel } from './useAdminViewModel';
+
+const viewModel = (overrides: Partial<AdminViewModel> = {}): AdminViewModel => ({
+  label: key => `[${key}]`,
+  back: { text: 'Back to acme-payments', open: () => {} },
+  providers: [
+    { key: '0 copilot-cli', configured: false, name: 'GitHub Copilot CLI', model: null, endpoint: '', credential: '', how: 'Set the token', enabledFor: '—' },
+    { key: '1 openai', configured: true, name: 'OpenAI', model: 'gpt-4o-mini', endpoint: 'https://api.openai.com/v1', credential: 'Key from file /k', how: '', enabledFor: 'acme-payments' }],
+  usage: { callsHeading: 'Calls over 30 days', rows: [{ key: '0 openai', name: 'OpenAI', calls: 12 }], empty: null, unlisted: false, unreadable: null },
+  calls: { empty: null, rows: [
+    { key: '0', teamSpace: 'acme-payments', when: '12/4/26, 9:00 AM', name: 'OpenAI', model: 'gpt-4o-mini', skill: 'examples', score: '0.92', input: 'POST /payments' },
+    { key: '1', teamSpace: 'acme-payments', when: '12/4/26, 9:00 AM', name: 'OpenAI', model: 'gpt-4o-mini', skill: 'examples', score: '0.92', input: 'POST /payments' }] },
+  ...overrides
+});
+
+afterEach(cleanup);
+
+describe('AdminView', () => {
+  it('writes the crumbs, the header and the link back with the ids and classes of the Svelte screen', () => {
+    const open = vi.fn();
+    const { container } = render(<AdminView viewModel={viewModel({ back: { text: 'Back to acme-payments', open } })} />);
+    expect(container.querySelector('section#administration.administration')).not.toBeNull();
+    expect(container.querySelector('.crumbs')?.textContent).toBe('[ui.admin.crumbs] · Back to acme-payments');
+    fireEvent.click(container.querySelector('.crumbs a') as HTMLElement);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('h2#admin-heading')?.textContent).toBe('[ui.admin.title]');
+    expect(container.querySelector('.zone-header')?.getAttribute('aria-labelledby')).toBe('admin-heading');
+  });
+
+  it('writes no link back without a team space', () => {
+    const { container } = render(<AdminView viewModel={viewModel({ back: null })} />);
+    expect(container.querySelector('.crumbs a')).toBeNull();
+    expect(container.querySelector('.crumbs')?.textContent).toBe('[ui.admin.crumbs]');
+  });
+
+  it('writes the providers: the enabled one with its model, endpoint and secret source, the other not configured', () => {
+    const { container } = render(<AdminView viewModel={viewModel()} />);
+    const rows = [...container.querySelectorAll('#ai-providers tbody tr')];
+    expect(rows.map(row => row.className)).toEqual(['', 'configured']);
+    expect(rows[0]?.textContent).toBe('GitHub Copilot CLISet the token[ui.admin.providers.notConfigured]—');
+    expect(rows[1]?.querySelector('code.model')?.textContent).toBe('gpt-4o-mini');
+    expect(rows[1]?.querySelector('code.endpoint')?.textContent).toBe('https://api.openai.com/v1');
+    expect(rows[1]?.querySelector('.secret')?.textContent).toBe('Key from file /k');
+    expect(rows[1]?.querySelector('.status.enabled')?.textContent).toBe('✓ [ui.admin.providers.enabled]');
+    expect(container.querySelector('.card[aria-label="[ui.admin.providers]"] > .hint')?.textContent).toBe('[ui.admin.providers.settings]');
+  });
+
+  it('writes the three data rules disabled, the first two checked', () => {
+    const { container } = render(<AdminView viewModel={viewModel()} />);
+    const rules = [...container.querySelectorAll<HTMLInputElement>('.rules input')];
+    expect(rules.map(rule => [rule.checked, rule.disabled])).toEqual([[true, true], [true, true], [false, true]]);
+    expect(container.querySelector('.rules .hint')?.textContent).toBe('[ui.admin.rules.hint]');
+  });
+
+  it('writes the usage and both of two identical calls', () => {
+    const { container } = render(<AdminView viewModel={viewModel()} />);
+    expect(container.querySelector('#ai-usage thead th:last-child')?.textContent).toBe('Calls over 30 days');
+    expect(container.querySelector('#ai-usage .count')?.textContent).toBe('12');
+    expect(container.querySelectorAll('#ai-calls tbody tr')).toHaveLength(2);
+    expect(container.querySelector('#ai-calls tbody tr .when')?.textContent).toBe('12/4/26, 9:00 AM');
+    expect(container.querySelector('#ai-calls pre.input')?.textContent).toBe('POST /payments');
+    expect(container.querySelector('#ai-calls td code')?.textContent).toBe('gpt-4o-mini');
+  });
+
+  it('writes the empty states and the notices of the usage', () => {
+    const { container } = render(<AdminView viewModel={viewModel({
+      usage: { callsHeading: 'Calls', rows: [], empty: 'No call', unlisted: true, unreadable: 'Not read: a-team' }, calls: { empty: 'No call', rows: [] }
+    })} />);
+    expect(container.querySelector('#ai-usage td.empty')?.textContent).toBe('No call');
+    expect([...container.querySelectorAll('.hint.unreadable')].map(note => [note.getAttribute('role'), note.textContent]))
+      .toEqual([['status', '[ui.admin.usage.unlisted]'], ['status', 'Not read: a-team']]);
+    expect(container.querySelector('#ai-calls td.empty')?.getAttribute('colspan')).toBe('6');
+  });
+
+  it('writes only the static zones until Foundry answers', () => {
+    const { container } = render(<AdminView viewModel={viewModel({ providers: null, usage: null, calls: null })} />);
+    expect(container.querySelector('#ai-providers')).toBeNull();
+    expect(container.querySelector('#ai-usage')).toBeNull();
+    expect(container.querySelector('#ai-calls')).toBeNull();
+    expect(container.querySelector('.rules')).not.toBeNull();
+    expect(container.querySelector('h3#usage-heading')?.textContent).toBe('[ui.admin.usage]');
+  });
+});

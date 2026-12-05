@@ -3,7 +3,9 @@
 Detected = Killed + Timeout; undetected = Survived + NoCoverage; other statuses (Ignored, CompileError…) are left out,
 as Stryker does. A test counts as Gherkin when Reqnroll generated it: Stryker lists only the tests it finds in source
 files, so a killer id missing from `testFiles` is a generated scenario test; a listed name containing "Feature." counts
-too. Exit code 1 when the combined score is under the threshold, or when no mutant was tested.
+too. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
+test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see mutation-dotnet.sh), so neither the
+score nor the Gherkin share can be trusted.
 """
 import argparse
 import json
@@ -48,6 +50,10 @@ def main(argv=None):
     parser.add_argument("reports", nargs="*")
     arguments = parser.parse_args(argv)
     reports = [json.load(open(path, encoding="utf-8")) for path in arguments.reports]
+    unmapped = [path for path, report in zip(arguments.reports, reports) if not source_tests(report)]
+    if unmapped:
+        print("Stryker listed no test in " + ", ".join(unmapped) + ": tests were not mapped to mutants, the run is not trustworthy.")
+        return 1
     detected, undetected, by_gherkin = summarise(reports)
     tested = detected + undetected
     if tested == 0:

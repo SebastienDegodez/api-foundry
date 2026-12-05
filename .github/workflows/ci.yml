@@ -10,8 +10,30 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect Java changes
+    # The Java/Quarkus code is frozen during the .NET migration: its jobs only run when it changes.
+    # A skipped job counts as passed, so .NET and React pull requests are not blocked.
+    runs-on: ubuntu-latest
+    outputs:
+      java: ${{ steps.filter.outputs.java }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Compare with the base
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash .github/scripts/java-changed.sh .github/workflows/ci.yml
+
   verify:
     name: Build and test
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -80,6 +102,8 @@ jobs:
 
   kind:
     name: Install on kind
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
     # Story #8 (NFR-005, NFR-003): the JVM image and the Helm chart, installed on an
     # ephemeral kind cluster beside Microcks. The native image is the same chart with
     # another image.tag; this job builds the faster JVM image.
@@ -126,8 +150,8 @@ jobs:
 
   mutation:
     name: Mutation testing (core, diff from base)
-    if: github.event_name == 'pull_request'
-    needs: verify
+    if: github.event_name == 'pull_request' && needs.changes.outputs.java == 'true'
+    needs: [changes, verify]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -164,8 +188,8 @@ jobs:
 
   native:
     name: Build native Quarkus executable
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.java == 'true'
+    needs: [changes, verify]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

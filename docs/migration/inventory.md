@@ -77,7 +77,7 @@ _none_
 
 ### Feature folders (6)
 
-- [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature)
+- [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature) — read model ported in EP-010-S06 (listing, owner, audit, owner unknown; Microcks reader proven against a container): 10 of 17 scenarios run; the 7 that generate examples, send a file or ask for a correction wait for EP-011 (PendingScenarios)
 - [ ] `boundaries-partitions` (boundaries-partitions.feature)
 - [x] `contract-audit` (contract-audit.feature)
 - [x] `contract-compatibility` (contract-compatibility.feature)
@@ -104,9 +104,9 @@ _none_
 
 ### Domain classes (106)
 
-- [ ] `AddedLink`
-- [ ] `AddedOperation`
-- [ ] `AddedResponse`
+- [x] `AddedLink`
+- [x] `AddedOperation`
+- [x] `AddedResponse`
 - [ ] `AuditReport`
 - [ ] `AuditRule`
 - [ ] `AuditRulesInvalid`
@@ -123,9 +123,9 @@ _none_
 - [ ] `ContractAudit`
 - [ ] `ContractAudited`
 - [x] `ContractChange`
-- [ ] `ContractCorrector`
+- [x] `ContractCorrector`
 - [ ] `ContractDeparture`
-- [ ] `ContractEdit`
+- [x] `ContractEdit`
 - [ ] `ContractMark`
 - [ ] `ContractMarks`
 - [ ] `ContractOrigin`
@@ -134,32 +134,32 @@ _none_
 - [x] `ContractShape`
 - [ ] `ContractTerms`
 - [x] `ContractVersion`
-- [ ] `CorrectionOutcome`
-- [ ] `CorrectionPlan`
-- [ ] `CorrectionVerdict`
+- [x] `CorrectionOutcome`
+- [x] `CorrectionPlan`
+- [x] `CorrectionVerdict`
 - [ ] `DeclaredResponse`
 - [ ] `DeclaredResponses`
-- [ ] `DepartedField`
+- [x] `DepartedField`
 - [ ] `DepartureCause`
 - [ ] `DisabledRules`
-- [ ] `EnumExtension`
+- [x] `EnumExtension`
 - [ ] `ErrorResponsesRule`
 - [ ] `ExamplesRule`
 - [x] `Facet`
 - [x] `FacetKind`
 - [x] `FactPlace`
-- [ ] `FieldPlace`
-- [ ] `FieldTrail`
+- [x] `FieldPlace`
+- [x] `FieldTrail`
 - [ ] `Finding`
 - [ ] `FindingArguments`
-- [ ] `FindingCorrection`
+- [x] `FindingCorrection`
 - [ ] `Findings`
 - [x] `ImplicitAlternatives`
 - [ ] `Line`
-- [ ] `LinkAddition`
-- [ ] `LinkCall`
-- [ ] `LinkHeading`
-- [ ] `LinkSite`
+- [x] `LinkAddition`
+- [x] `LinkCall`
+- [x] `LinkHeading`
+- [x] `LinkSite`
 - [ ] `Location`
 - [ ] `Locations`
 - [ ] `MarkKind`
@@ -167,7 +167,7 @@ _none_
 - [ ] `NamingConflict`
 - [ ] `NamingRule`
 - [ ] `Observation`
-- [ ] `OperationAddition`
+- [x] `OperationAddition`
 - [ ] `OperationDeclaration`
 - [ ] `OperationOutline`
 - [ ] `OperationOutlines`
@@ -179,10 +179,10 @@ _none_
 - [ ] `PropertyName`
 - [ ] `PropertyNames`
 - [ ] `Reference`
-- [ ] `ReferenceReplacement`
+- [x] `ReferenceReplacement`
 - [ ] `ReferencesRule`
-- [ ] `RequiredRelease`
-- [ ] `ResponseAddition`
+- [x] `RequiredRelease`
+- [x] `ResponseAddition`
 - [ ] `ResponseBody`
 - [ ] `RuleChoices`
 - [ ] `RuleCitation`
@@ -205,7 +205,7 @@ _none_
 - [ ] `SiteKind`
 - [ ] `SourceKind`
 - [ ] `SpellingDistance`
-- [ ] `StatusDeclaration`
+- [x] `StatusDeclaration`
 - [ ] `TrafficCorrection`
 - [ ] `TrafficCorrectionPlan`
 - [ ] `TrafficCorrector`
@@ -227,19 +227,19 @@ _none_
 - [ ] `ContractAuditNotFound`
 - [ ] `ContractAudits`
 - [x] `ContractCompatibility`
-- [ ] `ContractCorrection`
-- [ ] `ContractEditor`
+- [x] `ContractCorrection`
+- [x] `ContractEditor`
 - [ ] `ContractIsSecondarySource`
 - [ ] `ContractLinksProposal`
-- [ ] `ContractNoLongerFound`
+- [x] `ContractNoLongerFound`
 - [x] `ContractNotReadable`
 - [ ] `ContractOutlines`
 - [x] `ContractShapes`
 - [ ] `ContractSourceList`
-- [ ] `CorrectContract`
-- [ ] `CorrectContractHandler`
-- [ ] `EditedContract`
-- [ ] `FindingCorrectionView`
+- [x] `CorrectContract`
+- [x] `CorrectContractHandler`
+- [x] `EditedContract`
+- [x] `FindingCorrectionView`
 - [ ] `ListAuditRules`
 - [ ] `ListAuditRulesHandler`
 - [ ] `ListContractAudits`
@@ -361,7 +361,149 @@ _none_
 
 ### Domain classes (143)
 
-`AcceptanceRule`, `AcceptanceSafeguards`, `Approval`, `ApprovalRefused`, `ApprovedSnapshot`, `ArchiveName`, `ArchiveUnavailable`, `AutomaticAcceptanceNotFound`, `AutomaticMerge`, `BaseFile`, `BlobId`, `CancelledAcceptance`, `ChangedContract`, `CheckFinding`, `CheckOutcome`, `CheckReport`, `CheckResult`, `CheckResults`, `CommitFiles`, `CommonLines`, `ConfidenceScore`, `ConformanceDetail`, `ConformanceFinding`, `ConformanceFindings`, `ConformanceReason`, `ContentChecks`, `ContractChange`, `ContractChangeDelivered`, `CorrectedPath`, `CorrectedPathNotWritable`, `CorrectedValue`, `CorrectedValueNotTraced`, `CorrectedValueOutOfContract`, `Correction`, `CoverageGap`, `CoverageReport`, `DecidedItem`, `Decision`, `DecisionReason`, `DecisionStamp`, `Deliverables`, `DeliveryBlocked`, `DeliveryCandidate`, `DeliveryCheck`, `DeliveryChecks`, `DeliveryContent`, `DeliveryDraft`, `DocumentPath`, `DocumentText`, `DuplicateReviewItem`, `EditedValue`, `ExampleCorrector`, `ExampleEditing`, `FileRevision`, `FileStem`, `FindingDetail`, `FindingReason`, `FindingTarget`, `GapCause`, `GapLocation`, `ItemName`, `ItemNote`, `ItemTrace`, `ItemValues`, `ItemVerdict`, `KeyedText`, `LineChange`, `LineDifference`, `LineDifferences`, `MergeCommit`, `MergeOutcome`, `MergeState`, `MergeStatus`, `MergeStopCause`, `MergeSubject`, `MergeTarget`, `Notice`, `Notices`, `OriginKind`, `OriginShare`, `Producer`, `ProducerReports`, `Proposal`, `ProposalAlreadyApproved`, `ProposalChangedMeanwhile`, `ProposalDescription`, `ProposalId`, `ProposalIdentity`, `ProposalItemDecided`, `ProposalNotFound`, `ProposalNote`, `ProposalNotes`, `ProposalRecall`, `ProposalRecording`, `ProposalRepository`, `ProposalSubject`, `ProposedChange`, `ProposedContent`, `ProposedDelivery`, `ProposedFile`, `ProposedFiles`, `ProposedItem`, `Provenance`, `PullRequestAddress`, `PullRequestBody`, `PullRequestBodyTooLong`, `PullRequestBranches`, `PullRequestChange`, `PullRequestDelivery`, `PullRequestDescriptionFrozen`, `PullRequestHandle`, `PullRequestLocation`, `PullRequestPin`, `PullRequestText`, `PullRequestTitle`, `PullRequestTitleInvalid`, `PullRequestTitleMissing`, `PullRequestWriter`, `RejectionFilter`, `RepresentedCalls`, `ReviewItem`, `ReviewItemKey`, `ReviewItemNotFound`, `ReviewItems`, `ReviewMaterial`, `ReviewedContent`, `Reviewer`, `RevisedFile`, `RevisionLines`, `Ruling`, `ScannedText`, `ScenarioProvenance`, `SecretKind`, `Severity`, `SourceContract`, `SourcedValue`, `TeamFolderUnchanged`, `TraceSource`, `ValueConformance`, `ValueEdit`, `ValueProvenance`, `Verdict`, `VerdictKind`
+- [x] `AcceptanceRule`
+- [x] `AcceptanceSafeguards`
+- [x] `Approval`
+- [x] `ApprovalRefused`
+- [x] `ApprovedSnapshot`
+- [x] `ArchiveName`
+- [x] `ArchiveUnavailable`
+- [x] `AutomaticAcceptanceNotFound`
+- [x] `AutomaticMerge`
+- [x] `BaseFile`
+- [x] `BlobId`
+- [x] `CancelledAcceptance`
+- [x] `ChangedContract`
+- [x] `CheckFinding`
+- [x] `CheckOutcome`
+- [x] `CheckReport`
+- [x] `CheckResult`
+- [x] `CheckResults`
+- [x] `CommitFiles`
+- [x] `CommonLines`
+- [x] `ConfidenceScore`
+- [x] `ConformanceDetail`
+- [x] `ConformanceFinding`
+- [x] `ConformanceFindings`
+- [x] `ConformanceReason`
+- [x] `ContentChecks`
+- [x] `ContractChange`
+- [x] `ContractChangeDelivered`
+- [x] `CorrectedPath`
+- [x] `CorrectedPathNotWritable`
+- [x] `CorrectedValue`
+- [x] `CorrectedValueNotTraced`
+- [x] `CorrectedValueOutOfContract`
+- [x] `Correction`
+- [x] `CoverageGap`
+- [x] `CoverageReport`
+- [x] `DecidedItem`
+- [x] `Decision`
+- [x] `DecisionReason`
+- [x] `DecisionStamp`
+- [x] `Deliverables`
+- [x] `DeliveryBlocked`
+- [x] `DeliveryCandidate`
+- [x] `DeliveryCheck`
+- [x] `DeliveryChecks`
+- [x] `DeliveryContent`
+- [x] `DeliveryDraft`
+- [x] `DocumentPath`
+- [x] `DocumentText`
+- [x] `DuplicateReviewItem`
+- [x] `EditedValue`
+- [x] `ExampleCorrector`
+- [x] `ExampleEditing`
+- [x] `FileRevision`
+- [x] `FileStem`
+- [x] `FindingDetail`
+- [x] `FindingReason`
+- [x] `FindingTarget`
+- [x] `GapCause`
+- [x] `GapLocation`
+- [x] `ItemName`
+- [x] `ItemNote`
+- [x] `ItemTrace`
+- [x] `ItemValues`
+- [x] `ItemVerdict`
+- [x] `KeyedText`
+- [x] `LineChange`
+- [x] `LineDifference`
+- [x] `LineDifferences`
+- [x] `MergeCommit`
+- [x] `MergeOutcome`
+- [x] `MergeState`
+- [x] `MergeStatus`
+- [x] `MergeStopCause`
+- [x] `MergeSubject`
+- [x] `MergeTarget`
+- [x] `Notice`
+- [x] `Notices`
+- [x] `OriginKind`
+- [x] `OriginShare`
+- [x] `Producer`
+- [x] `ProducerReports`
+- [x] `Proposal`
+- [x] `ProposalAlreadyApproved`
+- [x] `ProposalChangedMeanwhile`
+- [x] `ProposalDescription`
+- [x] `ProposalId`
+- [x] `ProposalIdentity`
+- [x] `ProposalItemDecided`
+- [x] `ProposalNotFound`
+- [x] `ProposalNote`
+- [x] `ProposalNotes`
+- [x] `ProposalRecall`
+- [x] `ProposalRecording`
+- [x] `ProposalRepository`
+- [x] `ProposalSubject`
+- [x] `ProposedChange`
+- [x] `ProposedContent`
+- [x] `ProposedDelivery`
+- [x] `ProposedFile`
+- [x] `ProposedFiles`
+- [x] `ProposedItem`
+- [x] `Provenance`
+- [x] `PullRequestAddress`
+- [x] `PullRequestBody`
+- [x] `PullRequestBodyTooLong`
+- [x] `PullRequestBranches`
+- [x] `PullRequestChange`
+- [x] `PullRequestDelivery`
+- [x] `PullRequestDescriptionFrozen`
+- [x] `PullRequestHandle`
+- [x] `PullRequestLocation`
+- [x] `PullRequestPin`
+- [x] `PullRequestText`
+- [x] `PullRequestTitle`
+- [x] `PullRequestTitleInvalid`
+- [x] `PullRequestTitleMissing`
+- [x] `PullRequestWriter`
+- [x] `RejectionFilter`
+- [x] `RepresentedCalls`
+- [x] `ReviewItem`
+- [x] `ReviewItemKey`
+- [x] `ReviewItemNotFound`
+- [x] `ReviewItems`
+- [x] `ReviewMaterial`
+- [x] `ReviewedContent`
+- [x] `Reviewer`
+- [x] `RevisedFile`
+- [x] `RevisionLines`
+- [x] `Ruling`
+- [x] `ScannedText`
+- [x] `ScenarioProvenance`
+- [x] `SecretKind`
+- [x] `Severity`
+- [x] `SourceContract`
+- [x] `SourcedValue`
+- [x] `TeamFolderUnchanged`
+- [x] `TraceSource`
+- [x] `ValueConformance`
+- [x] `ValueEdit`
+- [x] `ValueProvenance`
+- [x] `Verdict`
+- [x] `VerdictKind`
 
 ### Application classes (178)
 
@@ -413,13 +555,181 @@ _none_
 
 ### Domain classes (69)
 
-`AllowedRepositories`, `BoundRepositories`, `ConfidenceThreshold`, `ConfidenceThresholdInvalid`, `ConfigurationNotEditable`, `ConfigurationNotFound`, `ConfigurationSetting`, `ConfigurationText`, `Confirmations`, `ContractSource`, `DeliveryChannel`, `DeliveryChannelNotSupported`, `DeliveryPlan`, `DictionaryEntries`, `DictionaryLineEmpty`, `DictionaryName`, `DictionaryNotFound`, `DictionaryNotReadable`, `DictionaryText`, `GenerationPreferences`, `GherkinMapping`, `GherkinMappings`, `LearnedValue`, `LearnedValueNotFound`, `MemoryEntry`, `MemoryField`, `MemoryFileNotReadable`, `MemoryFiles`, `MemoryMark`, `MemoryProposal`, `MemoryText`, `MemoryValue`, `MemoryVerdict`, `MicrocksAddressInvalid`, `MicrocksLink`, `PrLanguage`, `PrLanguageNotSupported`, `RepositoryOwners`, `RepositoryScope`, `RetentionBound`, `RetentionDays`, `RetentionDaysInvalid`, `SeedMissing`, `ServiceAccount`, `SettingNotEditable`, `SetupAuthor`, `SetupState`, `SkillContent`, `SkillDefect`, `SkillHeading`, `SkillKind`, `SkillLine`, `SkillName`, `SkillPlace`, `SkillReading`, `SkillRefusal`, `SkillScope`, `SkillSource`, `SkillVersion`, `TeamBinding`, `TeamConfiguration`, `TeamDictionary`, `TeamMemory`, `TeamSetup`, `TeamSkill`, `TeamSkills`, `TeamSpaceConfiguredInRepository`, `TrafficMapping`, `TrafficMappings`
+- [ ] `AllowedRepositories`
+- [x] `BoundRepositories`
+- [ ] `ConfidenceThreshold`
+- [ ] `ConfidenceThresholdInvalid`
+- [ ] `ConfigurationNotEditable`
+- [ ] `ConfigurationNotFound`
+- [ ] `ConfigurationSetting`
+- [ ] `ConfigurationText`
+- [ ] `Confirmations`
+- [x] `ContractSource`
+- [x] `DeliveryChannel`
+- [x] `DeliveryChannelNotSupported`
+- [x] `DeliveryPlan`
+- [x] `DictionaryEntries`
+- [ ] `DictionaryLineEmpty`
+- [x] `DictionaryName`
+- [ ] `DictionaryNotFound`
+- [x] `DictionaryNotReadable`
+- [ ] `DictionaryText`
+- [x] `GenerationPreferences`
+- [ ] `GherkinMapping`
+- [ ] `GherkinMappings`
+- [ ] `LearnedValue`
+- [ ] `LearnedValueNotFound`
+- [ ] `MemoryEntry`
+- [ ] `MemoryField`
+- [ ] `MemoryFileNotReadable`
+- [ ] `MemoryFiles`
+- [ ] `MemoryMark`
+- [ ] `MemoryProposal`
+- [ ] `MemoryText`
+- [ ] `MemoryValue`
+- [ ] `MemoryVerdict`
+- [x] `MicrocksAddressInvalid`
+- [x] `MicrocksLink`
+- [x] `PrLanguage`
+- [x] `PrLanguageNotSupported`
+- [x] `RepositoryOwners`
+- [x] `RepositoryScope`
+- [ ] `RetentionBound`
+- [ ] `RetentionDays`
+- [ ] `RetentionDaysInvalid`
+- [x] `SeedMissing`
+- [x] `ServiceAccount`
+- [ ] `SettingNotEditable`
+- [ ] `SetupAuthor`
+- [x] `SetupState`
+- [x] `SkillContent`
+- [x] `SkillDefect`
+- [x] `SkillHeading`
+- [x] `SkillKind`
+- [x] `SkillLine`
+- [x] `SkillName`
+- [x] `SkillPlace`
+- [x] `SkillReading`
+- [x] `SkillRefusal`
+- [x] `SkillScope`
+- [x] `SkillSource`
+- [x] `SkillVersion`
+- [x] `TeamBinding`
+- [x] `TeamConfiguration`
+- [x] `TeamDictionary`
+- [ ] `TeamMemory`
+- [x] `TeamSetup`
+- [x] `TeamSkill`
+- [x] `TeamSkills`
+- [x] `TeamSpaceConfiguredInRepository`
+- [ ] `TrafficMapping`
+- [ ] `TrafficMappings`
 
 ### Application classes (99)
 
-`AiChoice`, `AuditRuleChoices`, `AuditRulesNotReadable`, `AutomaticAcceptanceSetting`, `ConfidenceThresholdSetting`, `ConfiguredSettings`, `DeclaredContractFiles`, `DictionaryList`, `DictionaryValues`, `DiscardLearnedValue`, `DiscardLearnedValueHandler`, `DiscardTeamValue`, `DiscardTeamValueHandler`, `DiscardedValue`, `GenerationSeed`, `GenerationSettings`, `IdentifyRepositoryOwner`, `IdentifyRepositoryOwnerHandler`, `InstanceBindings`, `ListDictionaries`, `ListDictionariesHandler`, `ListTeamSkills`, `ListTeamSkillsHandler`, `MappedFlows`, `MappedScenarios`, `MemoryJournal`, `RememberCorrection`, `RememberCorrectionHandler`, `RepositoryAccess`, `RepositoryDeclaration`, `RetrieveAiChoice`, `RetrieveAiChoiceHandler`, `RetrieveAuditRuleChoices`, `RetrieveAuditRuleChoicesHandler`, `RetrieveAutomaticAcceptance`, `RetrieveAutomaticAcceptanceHandler`, `RetrieveConfidenceThreshold`, `RetrieveConfidenceThresholdHandler`, `RetrieveDeclaredContractFiles`, `RetrieveDeclaredContractFilesHandler`, `RetrieveDisabledAlgorithms`, `RetrieveDisabledAlgorithmsHandler`, `RetrieveDiscardedValues`, `RetrieveDiscardedValuesHandler`, `RetrieveGenerationSeed`, `RetrieveGenerationSeedHandler`, `RetrieveGenerationSettings`, `RetrieveGenerationSettingsHandler`, `RetrieveGherkinMappings`, `RetrieveGherkinMappingsHandler`, `RetrievePrimarySource`, `RetrievePrimarySourceHandler`, `RetrieveSpaceSettings`, `RetrieveSpaceSettingsHandler`, `RetrieveTeamDictionaries`, `RetrieveTeamDictionariesHandler`, `RetrieveTeamFolder`, `RetrieveTeamFolderHandler`, `RetrieveTeamLinks`, `RetrieveTeamLinksHandler`, `RetrieveTeamMemory`, `RetrieveTeamMemoryHandler`, `RetrieveTeamSettings`, `RetrieveTeamSettingsHandler`, `RetrieveTeamSetup`, `RetrieveTeamSetupHandler`, `RetrieveTeamSkills`, `RetrieveTeamSkillsHandler`, `RetrieveTeamTransitions`, `RetrieveTeamTransitionsHandler`, `RetrieveTrafficMappings`, `RetrieveTrafficMappingsHandler`, `ReviseTeamFolder`, `SetUpTeamSpace`, `SetUpTeamSpaceHandler`, `SetupJournal`, `SetupOverview`, `SpaceSettings`, `TeamAiChoices`, `TeamAuditRules`, `TeamBindings`, `TeamContractSources`, `TeamFolder`, `TeamFolderFiles`, `TeamFolderOverview`, `TeamFolderRevision`, `TeamLinkFiles`, `TeamLinks`, `TeamMappings`, `TeamMemoryFull`, `TeamMemoryOverview`, `TeamRepositories`, `TeamSettings`, `TeamSetups`, `TeamSkillFiles`, `TeamSkillList`, `TeamTrafficMappings`, `TeamTransitionFiles`, `TeamTransitions`
+- [x] `AiChoice`
+- [x] `AuditRuleChoices`
+- [ ] `AuditRulesNotReadable`
+- [ ] `AutomaticAcceptanceSetting`
+- [ ] `ConfidenceThresholdSetting`
+- [ ] `ConfiguredSettings`
+- [x] `DeclaredContractFiles`
+- [ ] `DictionaryList`
+- [x] `DictionaryValues`
+- [ ] `DiscardLearnedValue`
+- [ ] `DiscardLearnedValueHandler`
+- [ ] `DiscardTeamValue`
+- [ ] `DiscardTeamValueHandler`
+- [ ] `DiscardedValue`
+- [ ] `GenerationSeed`
+- [x] `GenerationSettings`
+- [x] `IdentifyRepositoryOwner`
+- [x] `IdentifyRepositoryOwnerHandler`
+- [x] `InstanceBindings`
+- [x] `ListDictionaries`
+- [x] `ListDictionariesHandler`
+- [ ] `ListTeamSkills`
+- [ ] `ListTeamSkillsHandler`
+- [ ] `MappedFlows`
+- [ ] `MappedScenarios`
+- [ ] `MemoryJournal`
+- [ ] `RememberCorrection`
+- [ ] `RememberCorrectionHandler`
+- [ ] `RepositoryAccess`
+- [x] `RepositoryDeclaration`
+- [x] `RetrieveAiChoice`
+- [x] `RetrieveAiChoiceHandler`
+- [x] `RetrieveAuditRuleChoices`
+- [x] `RetrieveAuditRuleChoicesHandler`
+- [ ] `RetrieveAutomaticAcceptance`
+- [ ] `RetrieveAutomaticAcceptanceHandler`
+- [ ] `RetrieveConfidenceThreshold`
+- [ ] `RetrieveConfidenceThresholdHandler`
+- [x] `RetrieveDeclaredContractFiles`
+- [x] `RetrieveDeclaredContractFilesHandler`
+- [ ] `RetrieveDisabledAlgorithms`
+- [ ] `RetrieveDisabledAlgorithmsHandler`
+- [ ] `RetrieveDiscardedValues`
+- [ ] `RetrieveDiscardedValuesHandler`
+- [ ] `RetrieveGenerationSeed`
+- [ ] `RetrieveGenerationSeedHandler`
+- [x] `RetrieveGenerationSettings`
+- [x] `RetrieveGenerationSettingsHandler`
+- [ ] `RetrieveGherkinMappings`
+- [ ] `RetrieveGherkinMappingsHandler`
+- [x] `RetrievePrimarySource`
+- [x] `RetrievePrimarySourceHandler`
+- [ ] `RetrieveSpaceSettings`
+- [ ] `RetrieveSpaceSettingsHandler`
+- [ ] `RetrieveTeamDictionaries`
+- [ ] `RetrieveTeamDictionariesHandler`
+- [ ] `RetrieveTeamFolder`
+- [ ] `RetrieveTeamFolderHandler`
+- [ ] `RetrieveTeamLinks`
+- [ ] `RetrieveTeamLinksHandler`
+- [ ] `RetrieveTeamMemory`
+- [ ] `RetrieveTeamMemoryHandler`
+- [ ] `RetrieveTeamSettings`
+- [ ] `RetrieveTeamSettingsHandler`
+- [ ] `RetrieveTeamSetup`
+- [ ] `RetrieveTeamSetupHandler`
+- [x] `RetrieveTeamSkills`
+- [x] `RetrieveTeamSkillsHandler`
+- [ ] `RetrieveTeamTransitions`
+- [ ] `RetrieveTeamTransitionsHandler`
+- [ ] `RetrieveTrafficMappings`
+- [ ] `RetrieveTrafficMappingsHandler`
+- [ ] `ReviseTeamFolder`
+- [ ] `SetUpTeamSpace`
+- [ ] `SetUpTeamSpaceHandler`
+- [ ] `SetupJournal`
+- [ ] `SetupOverview`
+- [ ] `SpaceSettings`
+- [x] `TeamAiChoices`
+- [x] `TeamAuditRules`
+- [x] `TeamBindings`
+- [x] `TeamContractSources`
+- [x] `TeamFolder`
+- [ ] `TeamFolderFiles`
+- [ ] `TeamFolderOverview`
+- [ ] `TeamFolderRevision`
+- [ ] `TeamLinkFiles`
+- [ ] `TeamLinks`
+- [ ] `TeamMappings`
+- [ ] `TeamMemoryFull`
+- [ ] `TeamMemoryOverview`
+- [ ] `TeamRepositories`
+- [ ] `TeamSettings`
+- [x] `TeamSetups`
+- [x] `TeamSkillFiles`
+- [ ] `TeamSkillList`
+- [ ] `TeamTrafficMappings`
+- [ ] `TeamTransitionFiles`
+- [ ] `TeamTransitions`
 
 ## traffic
+
+**Release blocker (EP-012-S04):** the OTLP receiver reads every team space with `StandardTeamTrafficSettings` (standard body attributes and retention, reception on) until the team context (M4) ports `FileSystemTeamFolder`: a team's `.foundry/config.yaml` (body aliases, retention, reception switched off, E2.5) is ignored, and the host logs a warning at startup when `foundry.team-spaces.directory` is configured. Do not release the .NET receiver before that adapter replaces it.
 
 ### Feature folders (11)
 
@@ -427,11 +737,11 @@ _none_
 - [ ] `contract-traffic-coverage` (contract-traffic-coverage.feature)
 - [ ] `divergence-follow-up` (divergence-follow-up.feature)
 - [ ] `field-divergences` (field-divergences.feature)
-- [ ] `har-import` (har-import.feature)
+- [ ] `har-import` (har-import.feature) — EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet); 11 of the 13 scenarios bound and passing, S6 and S11 pending until the traffic candidates and the proposal are ported
 - [ ] `path-patterns` (path-patterns.feature)
 - [ ] `traffic-deduplication` (traffic-deduplication.feature)
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
-- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature)
+- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
 - [ ] `traffic-workflows` (traffic-workflows.feature)
 - [ ] `unstable-and-masked-fields` (unstable-and-masked-fields.feature)
 
@@ -465,9 +775,92 @@ _none_
 
 ### Domain classes (44)
 
-`AttributeNames`, `BodyAttributes`, `CredentialHeader`, `CredentialQuery`, `Exchange`, `ExchangeOrigin`, `ExchangeRequest`, `ExchangeResponse`, `Exchanges`, `ExposedCredentials`, `Flow`, `Headers`, `HostName`, `HttpCall`, `HttpMessage`, `HttpMethod`, `IgnoredEntries`, `IgnoredSpans`, `MessageBody`, `QueueCapacity`, `QueuedSpans`, `ReceivedTraffic`, `Reception`, `ReceptionSwitch`, `RecordedCall`, `Recording`, `RecordingImport`, `RequestLine`, `RequestTarget`, `RetentionPeriod`, `RetentionPeriodInvalid`, `ServedHosts`, `ServiceName`, `Span`, `SpanAttributes`, `SpanCount`, `SpanKind`, `Spans`, `StatusCode`, `TraceId`, `TrafficHistory`, `TrafficSettings`, `TrafficToken`, `TrafficTokenInvalid`
+- [x] `AttributeNames`
+- [x] `BodyAttributes`
+- [x] `CredentialHeader`
+- [x] `CredentialQuery`
+- [x] `Exchange`
+- [x] `ExchangeOrigin`
+- [x] `ExchangeRequest`
+- [x] `ExchangeResponse`
+- [x] `Exchanges`
+- [x] `ExposedCredentials`
+- [x] `Flow`
+- [x] `Headers`
+- [x] `HostName`
+- [x] `HttpCall`
+- [x] `HttpMessage`
+- [x] `HttpMethod`
+- [x] `IgnoredEntries`
+- [x] `IgnoredSpans`
+- [x] `MessageBody`
+- [x] `QueueCapacity`
+- [x] `QueuedSpans`
+- [x] `ReceivedTraffic`
+- [x] `Reception`
+- [x] `ReceptionSwitch`
+- [x] `RecordedCall`
+- [x] `Recording`
+- [x] `RecordingImport`
+- [x] `RequestLine`
+- [x] `RequestTarget`
+- [x] `RetentionPeriod`
+- [x] `RetentionPeriodInvalid`
+- [x] `ServedHosts`
+- [x] `ServiceName`
+- [x] `Span`
+- [x] `SpanAttributes`
+- [x] `SpanCount`
+- [x] `SpanKind`
+- [x] `Spans`
+- [x] `StatusCode`
+- [x] `TraceId`
+- [x] `TrafficHistory`
+- [x] `TrafficSettings`
+- [x] `TrafficToken`
+- [x] `TrafficTokenInvalid`
 
 ### Application classes (41)
 
-`ApiHosts`, `ContractSourcesUnreachable`, `CredentialParameters`, `ExchangeLog`, `ForgetExpiredTraffic`, `ForgetExpiredTrafficHandler`, `HarCarriesCredentials`, `HarImportReport`, `ImportHarFile`, `ImportHarFileHandler`, `IngestTraces`, `IngestTracesHandler`, `KeepQueuedTraces`, `KeepQueuedTracesHandler`, `KeptTraces`, `ListObservedExchanges`, `ListObservedExchangesHandler`, `ObservationWindow`, `ObservedExchange`, `QueuedTraces`, `ReceptionReport`, `RecordingFieldRepeated`, `RecordingNotReadable`, `RecordingReader`, `RecordingTooLarge`, `RetrieveObservationWindow`, `RetrieveObservationWindowHandler`, `SummarizeTrafficReception`, `SummarizeTrafficReceptionHandler`, `TeamTrafficSettings`, `TraceEncoding`, `TraceReader`, `TracesNotReadable`, `TracesTooLarge`, `TrafficClock`, `TrafficQueue`, `TrafficQueueFull`, `TrafficReceptionSummary`, `TrafficReceptionSwitchedOff`, `TrafficTokenRefused`, `TrafficTokens`
+- [x] `ApiHosts`
+- [x] `ContractSourcesUnreachable`
+- [x] `CredentialParameters`
+- [x] `ExchangeLog`
+- [x] `ForgetExpiredTraffic`
+- [x] `ForgetExpiredTrafficHandler`
+- [x] `HarCarriesCredentials`
+- [x] `HarImportReport`
+- [x] `ImportHarFile`
+- [x] `ImportHarFileHandler`
+- [x] `IngestTraces`
+- [x] `IngestTracesHandler`
+- [x] `KeepQueuedTraces`
+- [x] `KeepQueuedTracesHandler`
+- [x] `KeptTraces`
+- [x] `ListObservedExchanges`
+- [x] `ListObservedExchangesHandler`
+- [x] `ObservationWindow`
+- [x] `ObservedExchange`
+- [x] `QueuedTraces`
+- [x] `ReceptionReport`
+- [x] `RecordingFieldRepeated`
+- [x] `RecordingNotReadable`
+- [x] `RecordingReader`
+- [x] `RecordingTooLarge`
+- [x] `RetrieveObservationWindow`
+- [x] `RetrieveObservationWindowHandler`
+- [x] `SummarizeTrafficReception`
+- [x] `SummarizeTrafficReceptionHandler`
+- [x] `TeamTrafficSettings`
+- [x] `TraceEncoding`
+- [x] `TraceReader`
+- [x] `TracesNotReadable`
+- [x] `TracesTooLarge`
+- [x] `TrafficClock`
+- [x] `TrafficQueue`
+- [x] `TrafficQueueFull`
+- [x] `TrafficReceptionSummary`
+- [x] `TrafficReceptionSwitchedOff`
+- [x] `TrafficTokenRefused`
+- [x] `TrafficTokens`
 

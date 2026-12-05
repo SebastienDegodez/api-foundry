@@ -475,7 +475,7 @@ describe('useContextViewModel', () => {
     });
   });
 
-  it('follows the link to the Administration when the screen is ported, and does nothing otherwise, never changing the address', async () => {
+  it('follows the link to the Administration, and does nothing without a callback, never changing the address', async () => {
     const hook = setup();
     await ready(hook);
     const event = { preventDefault: vi.fn() };

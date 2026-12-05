@@ -7,49 +7,49 @@ namespace Foundry.Domain.Contract;
 /// breaks the clients that do not send it; a response that may now answer a value, a type, a null, an alternative, a
 /// shape once unresolved or a status clients do not know is risky for them.
 /// </summary>
-public sealed class FacetKind
+public sealed record FacetKind
 {
-    public static readonly FacetKind Operation = Of("operation", Breaking(Compatible), Breaking(Compatible));
+    public static FacetKind Operation => Of("operation", Breaking(Compatible), Breaking(Compatible));
 
-    public static readonly FacetKind Response = Of("response", Breaking(Risky), Breaking(Risky));
+    public static FacetKind Response => Of("response", Breaking(Risky), Breaking(Risky));
 
-    public static readonly FacetKind Parameter = Of("parameter", Breaking(Compatible), Breaking(Compatible));
+    public static FacetKind Parameter => Of("parameter", Breaking(Compatible), Breaking(Compatible));
 
     /// <summary>A request or response body, declared at all.</summary>
-    public static readonly FacetKind Body = Of("body", Breaking(Compatible), Breaking(Compatible));
+    public static FacetKind Body => Of("body", Breaking(Compatible), Breaking(Compatible));
 
-    public static readonly FacetKind Property = Of("property", Breaking(Compatible), Breaking(Compatible));
+    public static FacetKind Property => Of("property", Breaking(Compatible), Breaking(Compatible));
 
-    public static readonly FacetKind Required = Of("required", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Breaking(Compatible));
+    public static FacetKind Required => Of("required", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Breaking(Compatible));
 
     /// <summary>A type the value may have: in a request, one more widens what is accepted, one less narrows it.</summary>
-    public static readonly FacetKind Type = Of("type", Breaking(Compatible), Breaking(Risky));
+    public static FacetKind Type => Of("type", Breaking(Compatible), Breaking(Risky));
 
     /// <summary>
     /// A type constrains the value at all: in a request, a type where there was none constrains a free value, no type at
     /// all relaxes it.
     /// </summary>
-    public static readonly FacetKind Typed = Of("typed", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Breaking(Risky));
+    public static FacetKind Typed => Of("typed", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Breaking(Risky));
 
-    public static readonly FacetKind Nullable = Of("nullable", Breaking(Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Risky));
+    public static FacetKind Nullable => Of("nullable", Breaking(Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Risky));
 
-    public static readonly FacetKind Enumeration = Of("enumeration", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Removed(ChangeVerdict.Risky, ChangeVerdict.Compatible));
+    public static FacetKind Enumeration => Of("enumeration", Removed(ChangeVerdict.Compatible, ChangeVerdict.Breaking), Removed(ChangeVerdict.Risky, ChangeVerdict.Compatible));
 
-    public static readonly FacetKind EnumValue = Of("enum-value", Breaking(Compatible), Breaking(Risky));
+    public static FacetKind EnumValue => Of("enum-value", Breaking(Compatible), Breaking(Risky));
 
-    public static readonly FacetKind Alternative = Of("alternative", Breaking(Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Risky));
+    public static FacetKind Alternative => Of("alternative", Breaking(Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Risky));
 
     /// <summary>
     /// A local reference that names nothing: resolving it gives the place a shape its consumers never saw, risky for
     /// them; breaking one breaks the contract.
     /// </summary>
-    public static readonly FacetKind Unresolved = Of("unresolved", Removed(ChangeVerdict.Risky, ChangeVerdict.Breaking), Removed(ChangeVerdict.Risky, ChangeVerdict.Breaking));
+    public static FacetKind Unresolved => Of("unresolved", Removed(ChangeVerdict.Risky, ChangeVerdict.Breaking), Removed(ChangeVerdict.Risky, ChangeVerdict.Breaking));
 
     /// <summary>
     /// The schema a place references, by name: never compared itself (a schema renamed is the same shape), it names the
     /// alternative a schema referenced alone stands for beside a <c>oneOf</c> or an <c>anyOf</c>.
     /// </summary>
-    public static readonly FacetKind Named = Of("named", Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible));
+    public static FacetKind Named => Of("named", Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible));
 
     /// <summary>
     /// The kinds a place holds for its owner (the operation, the response, the parameter, the body, the property and
@@ -81,6 +81,10 @@ public sealed class FacetKind
     public bool OfTheSchema => !Owned.Contains(this);
 
     public ChangeVerdict Verdict(MessageFlow flow, ChangeSign sign) => verdicts.Of(flow, sign);
+
+    public bool Equals(FacetKind? other) => other is not null && Identifier == other.Identifier;
+
+    public override int GetHashCode() => Identifier.GetHashCode(StringComparison.Ordinal);
 
     /// <summary>
     /// Whether a fact of this kind holds a fact of the other kind under its place: an operation, a response, a

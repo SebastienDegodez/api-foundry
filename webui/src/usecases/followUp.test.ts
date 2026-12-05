@@ -1,7 +1,7 @@
 // Ported from foundry-app/src/main/webui/src/lib/followUp.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import type { FollowUp } from '../ports/FoundryApi';
-import { CHOICES, MODES, decidedText, followUpOf, reference, replaced, stateText } from './followUp';
+import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, MODES, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, replaced, stateText } from './followUp';
 import { labelOf } from './labels';
 
 const labels = {
@@ -60,5 +60,18 @@ describe('the follow-up of each divergence', () => {
     expect(replaced(followUps, answered)).toEqual({ ...followUps, followUps: [followUps.followUps[0], answered],
       alerts: 2 });
     expect(replaced(null, answered)).toBeNull();
+  });
+});
+
+describe('the choices and the address of the Microcks test', () => {
+  it('names the two answers of « Who is right? » and the rule ignored', () => {
+    expect([CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED]).toEqual(['contract-outdated', 'implementation-suspect', 'rule-ignored']);
+    expect(CHOICES).toEqual([CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT]);
+  });
+
+  it('follows only a web address, never a script or a relative one', () => {
+    expect(externalAddress('https://microcks.acme.test/#/tests')).toBe('https://microcks.acme.test/#/tests');
+    expect(externalAddress('HTTP://microcks.acme.test')).toBe('HTTP://microcks.acme.test');
+    expect([externalAddress('javascript:alert(1)'), externalAddress('/tests'), externalAddress(''), externalAddress(null)]).toEqual([null, null, null, null]);
   });
 });

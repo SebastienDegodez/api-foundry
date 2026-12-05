@@ -2,8 +2,7 @@
 // zone 5 « Who is right? », Contract vs traffic zone 3 and Settings zone 2; E2.6, E2.10, E2.13), read from the HTTP
 // resources: the page sends the person's choice and shows what Foundry answers. The rules (treatment, alert, pull
 // request) live in Foundry; Foundry never opens a pull request by itself and never runs a test (principles 1 and 7).
-// The resources of the decision, the test and the contract update come with the Contract vs traffic screen that uses
-// them; the Settings screen reads the follow-ups only.
+// The resources of the decision, the test proposal and the contract update are in the HTTP adapter.
 import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../ports/FoundryApi';
 import type { Label } from './labels';
 
@@ -68,4 +67,15 @@ export function replaced<T extends Pick<DivergenceFollowUps, 'followUps'> | null
   }
   const list = followUps.followUps.map(followUp => (same(followUp.divergence, answered.divergence) ? answered : followUp));
   return { ...followUps, followUps: list, alerts: list.filter(followUp => followUp.alert).length };
+}
+
+// What a person can choose for a divergence: the two answers of « Who is right? », or to ignore its rule for this API.
+export const CONTRACT_OUTDATED = 'contract-outdated';
+export const IMPLEMENTATION_SUSPECT = 'implementation-suspect';
+export const RULE_IGNORED = 'rule-ignored';
+
+// The address of the Microcks test, only when it is a web address: a link Foundry did not write (a « javascript: » one)
+// is never followed.
+export function externalAddress(address: string | null | undefined): string | null {
+  return /^https?:\/\//i.test(address ?? '') ? (address as string) : null;
 }

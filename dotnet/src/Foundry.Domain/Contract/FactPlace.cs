@@ -40,8 +40,7 @@ public sealed record FactPlace
     public FactPlace Then(string segment) => new([.. Segments, segment]);
 
     /// <summary>Whether this place is the other or starts it.</summary>
-    public bool Encloses(FactPlace other) =>
-        other.Segments.Count >= Segments.Count && other.Segments.Take(Segments.Count).SequenceEqual(Segments);
+    public bool Encloses(FactPlace other) => other.Segments.Take(Segments.Count).SequenceEqual(Segments);
 
     /// <summary>This place and every place that starts it, the shortest first.</summary>
     public IReadOnlyList<FactPlace> Enclosing() =>

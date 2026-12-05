@@ -278,6 +278,13 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
   });
 
+  it('reads the AI providers and their usage of the Administration screen with a GET each, sending nothing but the session', async () => {
+    const urls = await Promise.all([asked(api => api.aiProviders()), asked(api => api.aiUsage())]);
+    expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/admin/ai-providers', 'http://foundry/api/admin/ai-usage']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined]);
+    expect(urls.map(sent => sent.body)).toEqual([undefined, undefined]);
+  });
+
   it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {
     const learned = await asked(api => api.discardLearnedValue('customer.id', 'CUS-20931'));
     expect(learned).toMatchObject({ url: 'http://foundry/api/team-memory/discard', method: 'POST' });
@@ -389,5 +396,150 @@ describe('the resources of the Settings screen', () => {
       api.openSpaceSettings({ language: 'fr', retentionDays: '14' }, { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' }));
     expect(opened).toMatchObject({ url: 'http://foundry/api/team-folder/settings/pull-request', method: 'POST' });
     expect(opened.json).toEqual({ language: 'fr', retentionDays: '14', forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
+  });
+});
+
+describe('the resources of the Audit screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; body: string | undefined }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, body: init?.body });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording });
+    await call(api);
+    return sent[0]!;
+  };
+  const key = 'microcks:Order API-1.3.yaml';
+
+  it('reads the audits with a GET and runs them again with a POST without body', async () => {
+    expect(await asked(api => api.auditOverview())).toEqual({ url: 'http://foundry/api/audits', method: undefined, body: undefined });
+    expect(await asked(api => api.runAudit())).toEqual({ url: 'http://foundry/api/audits', method: 'POST', body: undefined });
+  });
+
+  it('asks the findings and the correction of one contract by its key, and tells where its SARIF report is', async () => {
+    expect((await asked(api => api.contractAudit(key))).url).toBe('http://foundry/api/audits/findings?contract=microcks%3AOrder%20API-1.3.yaml');
+    expect((await asked(api => api.contractCorrection('git:contracts/order-api.yaml'))).url)
+      .toBe('http://foundry/api/audits/correction?contract=git%3Acontracts%2Forder-api.yaml');
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en' });
+    expect(api.sarifUrl('git:contracts/order-api.yaml')).toBe('http://foundry/api/audits/sarif?contract=git%3Acontracts%2Forder-api.yaml');
+  });
+
+  it('opens the pull request of the patch the preview showed with a POST naming its contract and digest', async () => {
+    expect(await asked(api => api.openContractCorrection('git:openapi.yaml', '3bf0')))
+      .toEqual({ url: 'http://foundry/api/audits/correction/pull-request?contract=git%3Aopenapi.yaml&digest=3bf0', method: 'POST', body: undefined });
+  });
+});
+
+describe('the resources of the Traffic screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; json: unknown }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, json: init?.body ? JSON.parse(init.body) : undefined });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording }));
+    return sent[0]!;
+  };
+  const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'customer.email', rule: 'required-field-absent' };
+
+  it('reads the field-level divergences with a GET', async () => {
+    expect(await asked(api => api.fieldDivergences())).toEqual({ url: 'http://foundry/api/traffic/divergences', method: undefined, json: undefined });
+  });
+
+  it('sends the choice about one divergence as a POST naming the divergence as Foundry listed it', async () => {
+    expect(await asked(api => api.decideDivergence(divergence, 'implementation-suspect')))
+      .toEqual({ url: 'http://foundry/api/traffic/divergences/decisions', method: 'POST', json: { ...divergence, choice: 'implementation-suspect' } });
+  });
+
+  it('asks the Microcks test of an operation and the update of a contract by the API and version, encoded', async () => {
+    expect((await asked(api => api.divergenceTestProposal('Order API', '1.3', 'GET /orders/{id}'))).url)
+      .toBe('http://foundry/api/traffic/divergences/test-proposal?api=Order%20API&version=1.3&operation=GET%20%2Forders%2F%7Bid%7D');
+    expect((await asked(api => api.divergenceContractUpdate('Order API', '1.3'))).url)
+      .toBe('http://foundry/api/traffic/divergences/contract-update?api=Order%20API&version=1.3');
+  });
+
+  it('opens the pull request of the update the preview showed with a POST naming its API, version and digest', async () => {
+    expect(await asked(api => api.openDivergenceContractUpdate({ apiName: 'Order API', apiVersion: '1.3', digest: 'a/b' })))
+      .toEqual({ url: 'http://foundry/api/traffic/divergences/contract-update/pull-request?api=Order%20API&version=1.3&digest=a%2Fb', method: 'POST', json: undefined });
+  });
+});
+
+describe('the paths and forms of the Workflows screen', () => {
+  const contract = new File(['openapi: 3.0.3'], 'order-api-1.3.yaml');
+  const arazzo = new File(['arazzo: 1.0.1'], 'place-and-pay.arazzo.yaml');
+  const gherkin = { contract, features: [feature('order-flow.feature')] };
+  const traffic = { contract, correlation: { header: 'x-correlation-id', traceFallback: false } };
+  const api = (sent: Sent[], body: unknown = {}) =>
+    httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recordingFetch(body, sent) });
+
+  it('previews the workflows of the contract and of each feature with its path, the features optional', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.previewScenarioWorkflows(gherkin);
+    await foundry.previewScenarioWorkflows({ contract, features: [] });
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/scenarios']);
+    expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['features', 'order-flow.feature'],
+      ['featurePaths', 'features/order-flow.feature']]);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml']]);
+    expect(sent[0]?.headers).not.toHaveProperty('Content-Type');
+  });
+
+  it('previews the workflows of the traffic with the header and whether trace_id stands in', async () => {
+    const sent: Sent[] = [];
+    const foundry = api(sent);
+    await foundry.previewTrafficWorkflows(traffic);
+    await foundry.previewTrafficWorkflows({ contract, correlation: { header: 'x-request-id', traceFallback: true } });
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/traffic']);
+    expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-correlation-id'], ['traceFallback', 'false']]);
+    expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-request-id'], ['traceFallback', 'true']]);
+  });
+
+  it('sends the contract with the Arazzo document whose steps get their examples', async () => {
+    const sent: Sent[] = [];
+    await api(sent).completeArazzo(contract, arazzo);
+    expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/arazzo-examples']);
+    expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['arazzo', 'place-and-pay.arazzo.yaml']]);
+  });
+
+  describe('the files', () => {
+    const fileFetch = (sent: Sent[], status = 200): typeof fetch => (async (url: string, init?: { method?: string; body?: FormData; headers: Record<string, string> }) => {
+      sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
+      return {
+        ok: status === 200, status, statusText: 'Conflict',
+        json: async () => ({ message: 'outdated', reason: 'ScenarioWorkflowOutdated', parameters: ['payer'] }),
+        text: async () => 'arazzo: 1.0.1',
+        headers: { get: () => 'attachment; filename="payer-une-commande.arazzo.yaml"' }
+      };
+    }) as unknown as typeof fetch;
+    const files = (sent: Sent[], status?: number) =>
+      httpFoundryApi({ base: 'http://foundry', language: () => 'fr', token: async () => 'abc', fetch: fileFetch(sent, status) });
+
+    it('posts the same uploads with the workflow id and the digest previewed, and keeps the name Foundry gives', async () => {
+      const sent: Sent[] = [];
+      const built = await files(sent).scenarioWorkflowFile(gherkin, 'payer-une-commande', 'abc');
+      expect(built).toEqual({ name: 'payer-une-commande.arazzo.yaml', text: 'arazzo: 1.0.1' });
+      expect([sent[0]?.method, sent[0]?.url]).toEqual(['POST', 'http://foundry/api/workflows/scenarios/file']);
+      expect(entries(sent[0]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['features', 'order-flow.feature'],
+        ['featurePaths', 'features/order-flow.feature'], ['workflow', 'payer-une-commande'], ['previewed', 'abc']]);
+      expect(sent[0]?.headers).toEqual({ 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
+    });
+
+    it('posts the contract with the digest of the links previewed, and the correlation of a journey with its workflow', async () => {
+      const sent: Sent[] = [];
+      await files(sent).contractLinksFile(gherkin, 'f00');
+      await files(sent).trafficWorkflowFile(traffic, 'traffic-createorder', 'abc');
+      expect(sent[0]?.url).toBe('http://foundry/api/workflows/scenarios/contract');
+      expect(entries(sent[0]?.body).slice(-1)).toEqual([['previewed', 'f00']]);
+      expect(sent[1]?.url).toBe('http://foundry/api/workflows/traffic/file');
+      expect(entries(sent[1]?.body)).toEqual([['contract', 'order-api-1.3.yaml'], ['header', 'x-correlation-id'],
+        ['traceFallback', 'false'], ['workflow', 'traffic-createorder'], ['previewed', 'abc']]);
+    });
+
+    it('throws the refusal of a document that changed since it was previewed', async () => {
+      const refusal = await files([], 409).scenarioWorkflowFile(gherkin, 'payer', 'abc').catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(FoundryRefusal);
+      expect(refusal).toMatchObject({ message: 'outdated', reason: 'ScenarioWorkflowOutdated', parameters: ['payer'] });
+    });
   });
 });

@@ -29,6 +29,16 @@ public sealed class ClassifyCompatibilityUseCaseTests
         Assert.Empty(viewed.Changes);
     }
 
+    [Fact]
+    public void A_version_that_is_not_numbered_suggests_none()
+    {
+        var current = new ContractShape(new ContractVersion("v1"), new ShapeFacts([]));
+
+        var viewed = new ClassifyCompatibilityUseCase(new FixedShapes(current)).Classify("a", "b");
+
+        Assert.Equal(["diff.classifier v1", "unchanged", "v1", string.Empty], Words(viewed));
+    }
+
     private static string[] Words(ContractCompatibilityViewModel viewed) =>
         [viewed.Algorithm, viewed.Compatibility, viewed.CurrentVersion, viewed.SuggestedVersion];
 

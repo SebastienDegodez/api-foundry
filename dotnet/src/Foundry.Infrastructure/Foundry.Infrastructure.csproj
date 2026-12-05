@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Foundry.UnitTest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -16,8 +19,5 @@
                       LogicalName="i18n/cli-messages.properties" />
     <EmbeddedResource Include="../../../foundry-cli/src/main/resources/i18n/cli-messages_fr.properties"
                       LogicalName="i18n/cli-messages_fr.properties" />
-  </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="Foundry.UnitTest" />
   </ItemGroup>
 </Project>

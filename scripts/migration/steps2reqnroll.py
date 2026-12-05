@@ -100,21 +100,26 @@ def parse_steps(source):
     class_match = CLASS.search(code)
     if not class_match:
         raise ValueError("no class found")
-    steps, seen = [], {}
+    steps, seen, stacked = [], {}, []
     for annotation in ANNOTATION.finditer(code):
+        stacked.append(annotation)
         method = METHOD.match(code, annotation.end())
         if not method:
-            raise ValueError("no method after " + annotation.group(0))
+            # Another step annotation on the same method (a Java `@Given` + `@When`): the method follows the last one.
+            if not code[annotation.end():].lstrip().startswith("@"):
+                raise ValueError("no method after " + annotation.group(0))
+            continue
         name = pascal_case(method.group(1))
         seen[name] = seen.get(name, 0) + 1
         unique = name if seen[name] == 1 else name + str(seen[name])
-        steps.append(Step(annotation.group(1), unescape_java(annotation.group(2)), unique,
-                          parse_parameters(method.group(2))))
+        for each in stacked:
+            steps.append(Step(each.group(1), unescape_java(each.group(2)), unique, parse_parameters(method.group(2))))
+        stacked = []
     return class_match.group(1), steps
 
 
 CUCUMBER_PARAMETERS = {"int": r"(-?\d+)", "float": r"(-?\d+(?:\.\d+)?)", "word": r"(\S+)", "string": r'"([^"]*)"', "": r"(.*)"}
-CUCUMBER_SYNTAX = re.compile(r"\{\w*\}|\\.")
+CUCUMBER_SYNTAX = re.compile(r"\{\w*\}|\\.|\([^()\\]*\)")
 
 
 def regex_escape(text):
@@ -122,7 +127,7 @@ def regex_escape(text):
 
 
 def reqnroll_expression(expression):
-    """A Cucumber expression with parameters (`{}`, `{word}`, `{int}`) or escapes (`\\/`) as the anchored regular
+    """A Cucumber expression with parameters (`{}`, `{word}`, `{int}`), optional text (`lecture(s)`) or escapes (`\\/`) as the anchored regular
     expression Reqnroll reads (it knows no cucumber parameter types); regular expressions and plain texts are kept."""
     if expression.startswith("^") or expression.endswith("$") or not CUCUMBER_SYNTAX.search(expression):
         return expression
@@ -130,7 +135,9 @@ def reqnroll_expression(expression):
     for token in CUCUMBER_SYNTAX.finditer(expression):
         out.append(regex_escape(expression[index:token.start()]))
         text = token.group(0)
-        out.append(regex_escape(text[1]) if text.startswith("\\") else CUCUMBER_PARAMETERS.get(text[1:-1], r"(.*)"))
+        out.append(regex_escape(text[1]) if text.startswith("\\")
+                   else "(?:" + regex_escape(text[1:-1]) + ")?" if text.startswith("(")
+                   else CUCUMBER_PARAMETERS.get(text[1:-1], r"(.*)"))
         index = token.end()
     out.append(regex_escape(expression[index:]))
     return "^" + "".join(out) + "$"
@@ -146,13 +153,21 @@ def render(class_name, steps, namespace):
              "[Binding]",
              '[SuppressMessage("Performance", "CA1822", Justification = "Pending skeleton: bodies come with the port")]',
              "public sealed class " + class_name, "{"]
-    for position, step in enumerate(steps):
-        attribute = "StepDefinition" if step.keyword in ("And", "But") else step.keyword
+    methods = []
+    for step in steps:
+        if methods and methods[-1][0].method == step.method:
+            methods[-1].append(step)
+        else:
+            methods.append([step])
+    for position, group in enumerate(methods):
+        step = group[0]
         parameters = ", ".join(kind + " " + name for kind, name in step.parameters)
-        lines += ["    [" + attribute + "(" + csharp_literal(reqnroll_expression(step.expression)) + ")]",
-                  "    public void " + step.method + "(" + parameters + ")", "    {",
+        for each in group:
+            attribute = "StepDefinition" if each.keyword in ("And", "But") else each.keyword
+            lines.append("    [" + attribute + "(" + csharp_literal(reqnroll_expression(each.expression)) + ")]")
+        lines += ["    public void " + step.method + "(" + parameters + ")", "    {",
                   "        throw new PendingStepException();", "    }"]
-        if position < len(steps) - 1:
+        if position < len(methods) - 1:
             lines.append("")
     lines.append("}")
     return "\n".join(lines) + "\n"

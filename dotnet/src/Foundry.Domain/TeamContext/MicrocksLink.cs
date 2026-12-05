@@ -3,7 +3,7 @@ namespace Foundry.Domain.TeamContext;
 /// <summary>How a team space reaches its Microcks: an HTTP(S) address with a host, and a service account (E1.1).</summary>
 public sealed record MicrocksLink
 {
-    private static readonly string[] Schemes = ["http", "https"];
+    private static string[] Schemes => ["http", "https"];
 
     public MicrocksLink(Uri? address, ServiceAccount account)
     {

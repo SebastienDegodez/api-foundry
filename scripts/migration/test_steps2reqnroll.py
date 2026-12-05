@@ -97,12 +97,35 @@ class GenerateFromSmallSources(unittest.TestCase):
         self.assertIn('[StepDefinition(@"another thing")]', self.code)
 
 
+class StackedAnnotations(unittest.TestCase):
+    def test_a_method_with_two_step_annotations_is_one_binding_with_two_attributes(self):
+        source = '''
+            public class StackedSteps {
+               @Given("{word} a audité")
+               @When("{word} audite")
+               public void audit(String team) { }
+            }
+        '''
+        name, steps = steps2reqnroll.parse_steps(source)
+        code = steps2reqnroll.render(name, steps, "Demo")
+
+        self.assertEqual(2, len(steps))
+        self.assertEqual(1, code.count("public void Audit("))
+        self.assertIn('[Given(@"^(\\S+) a audité$")]\n    [When(@"^(\\S+) audite$")]\n    public void Audit(string team)', code)
+
 class CucumberExpressions(unittest.TestCase):
     def test_parameters_and_escapes_become_an_anchored_regular_expression(self):
         self.assertEqual(r"^Inès ouvre « (.*)»$", steps2reqnroll.reqnroll_expression("Inès ouvre « {}»"))
         self.assertEqual(r"^la version (\S+) est suggérée à la place de (\S+)$",
                          steps2reqnroll.reqnroll_expression("la version {word} est suggérée à la place de {word}"))
         self.assertEqual(r"^(-?\d+) things\.$", steps2reqnroll.reqnroll_expression("{int} things."))
+
+    def test_optional_text_becomes_an_optional_group(self):
+        regex = steps2reqnroll.reqnroll_expression("le Collector de {word} exporte {int} lecture(s) d'Eclair")
+        self.assertEqual(r"^le Collector de (\S+) exporte (-?\d+) lecture(?:s)? d'Eclair$", regex)
+        self.assertIsNotNone(re.search(regex, "le Collector de claims-team exporte 1 lecture d'Eclair"))
+        self.assertIsNotNone(re.search(regex, "le Collector de claims-team exporte 1000 lectures d'Eclair"))
+        self.assertEqual(r"^un délai de (?:1)? \(s\)$", steps2reqnroll.reqnroll_expression(r"un délai de (1) \(s\)"))
 
     def test_the_text_of_an_escaped_expression_still_matches(self):
         regex = steps2reqnroll.reqnroll_expression(r"retire l'opération GET \/orders\/\{orderId}")
