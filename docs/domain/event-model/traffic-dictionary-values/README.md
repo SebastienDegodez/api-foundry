@@ -56,7 +56,7 @@ Context: Test design, then Team context. Trigger: a member clicks « Discard » 
 | State change | Domain Event | `LearnedValueDiscarded` | `Value: LearnedValue (Field: MemoryField, Value: MemoryValue)`, `Author`, `At` |
 | Outcome | Read Model | `DictionaryProposalList` | without the discarded value |
 
-Refusals (no event): `ObservedValueNotFound` (`Field`, `Value`) for a value the team space does not propose: unknown, observed once, held by its dictionary, discarded already, of another team space, or out of bounds.
+Refusals (no event): `ObservedValueNotFound` (`Field`, `Value`) for a value the team space does not propose: unknown, observed once, held by its dictionary, discarded already, of another team space, or out of bounds; `TeamMemoryFull` (`TeamSpaceId`, 409) once the team space's discards reached their bound (16 MiB), the value still proposed.
 
 Observed: `DELAYED` of `order.status` absent from `DictionaryProposalList.Proposed` after its discard, even after more calls; its promotion then refused with `ObservedValueNotFound`.
 

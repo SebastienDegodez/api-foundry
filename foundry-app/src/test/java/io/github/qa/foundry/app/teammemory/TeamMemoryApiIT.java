@@ -124,13 +124,16 @@ class TeamMemoryApiIT {
       Path discards = Files.createDirectories(Path.of(decisions, "payments-qa-team")).resolve("memory-discards.jsonl");
       String line = "{\"field\":\"order.id\",\"value\":\"ORD-1\",\"verdict\":\"DISCARDED\",\"proposal\":\"\"}\n";
       Files.writeString(discards, line.repeat(16 * 1024 * 1024 / line.length() + 1));
-
-      given().accept(ContentType.JSON).contentType(ContentType.JSON).header("Accept-Language", "fr")
-            .body(promotion("CUS-30000")).when().post("/api/team-memory/discard").then().statusCode(409)
-            .body("reason", equalTo("TeamMemoryFull"))
-            .body("message", startsWith("payments-qa-team a écarté autant de valeurs que sa mémoire en garde"));
-      given().accept(ContentType.JSON).when().get("/api/team-memory").then().statusCode(200).body("proposed.value",
-            hasItem("CUS-30000"));
+      try {
+         given().accept(ContentType.JSON).contentType(ContentType.JSON).header("Accept-Language", "fr")
+               .body(promotion("CUS-30000")).when().post("/api/team-memory/discard").then().statusCode(409)
+               .body("reason", equalTo("TeamMemoryFull"))
+               .body("message", startsWith("payments-qa-team a écarté autant de valeurs que sa mémoire en garde"));
+         given().accept(ContentType.JSON).when().get("/api/team-memory").then().statusCode(200).body("proposed.value",
+               hasItem("CUS-30000"));
+      } finally {
+         Files.deleteIfExists(discards);
+      }
    }
 
    // §11 Isolation — another team space neither sees, promotes nor discards

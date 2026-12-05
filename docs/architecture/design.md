@@ -167,7 +167,7 @@ The values a team space observes are proposed to its dictionaries (E4.7). `ListD
 | `ObservedValueTally`, `DictionaryValueTally`, `ObservedValueCount` | First-class collections, value object | Each targeted, proposable value and the number of exchanges it was observed in, under the dictionary it is proposed to (one tally per dictionary file, whatever paths the bodies name): at most 1,000 different values a dictionary; the values seen once wait in a first-in first-out set, and a full tally forgets the oldest of them to count a new one, in constant time, so unique values or identifier-keyed paths never block another value. |
 | `DictionaryProposals`, `DictionaryProposal` | Domain service and first-class collection, value object | The counts of at least `THRESHOLD` (2) exchanges with their dictionary, the most observed first, then by field and value; `shown()` the first 50; `proposal(TrafficValue)` the one of that value, none when it is not proposed. |
 
-`DiscardObservedValueHandler` discards only a value `ListDictionaryProposals` proposes, else `ObservedValueNotFound`; it asks Team context's published `DiscardTeamValue`, which appends `LearnedValueDiscarded` to the team space's `MemoryJournal`.
+`DiscardObservedValueHandler` discards only a value `ListDictionaryProposals` proposes, else `ObservedValueNotFound`; it asks Team context's published `DiscardTeamValue`, which appends `LearnedValueDiscarded` to the team space's `MemoryJournal`, or refuses with `TeamMemoryFull` once its discards reached their bound.
 
 ### Workflows from Gherkin scenarios
 
