@@ -1,23 +1,11 @@
 // Ported from foundry-app/src/main/webui/src/lib/flows.js by scripts/migration/svelte2react.mjs
-import type { Correspondence, TrafficBindings } from '../ports/FoundryApi';
+import type { ApiSources, ArtifactSource, ContractSources, Correspondence, TrafficBindings } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Sources screen (zone 2) and the Contract vs traffic screen (zones 4
 // and 5) show of the binding of each flow to its contract and of the primary
 // and secondary source of each contract (PRD §19; E2.4), read from the HTTP
 // resources: the page writes what Foundry returns, it never binds a flow
 // itself.
-
-// GET /api/contracts/sources: the primary and secondary source of each contract (the Sources screen reads it).
-export type ArtifactSource = { source: string; artifact: string; key?: string };
-export type ApiSources = {
-  apiName: string;
-  apiVersion: string;
-  primary: ArtifactSource;
-  secondary: ArtifactSource | null;
-  comparison: string;
-  operations: number;
-};
-export type ContractSources = { apis: ApiSources[] };
 
 // GET /api/traffic/bindings, as far as the Sources screen reads it.
 type BoundApi = TrafficBindings['apis'][number];
@@ -26,7 +14,7 @@ export type Bindings = { apis: (Pick<BoundApi, 'apiName' | 'apiVersion' | 'corre
 const SOURCE_NAMES: Record<string, string> = { microcks: 'Microcks', git: 'git' };
 
 // « Microcks · Order API-1.3.yaml », « git · openapi.yaml ».
-export function sourceText(source: ArtifactSource) {
+export function sourceText(source: Pick<ArtifactSource, 'source' | 'artifact'>) {
   return `${SOURCE_NAMES[source.source] ?? source.source} · ${source.artifact}`;
 }
 
@@ -47,7 +35,7 @@ export function correspondenceText(label: Label, correspondence: Correspondence)
 
 // Zone 2: one row per API, its primary and secondary source beside the names
 // that bind flows to it and the flows bound, joined by name and version.
-export function contractRows(sources: ContractSources | null | undefined, bindings: Bindings | null | undefined) {
+export function contractRows(sources: Pick<ContractSources, 'apis'> | null | undefined, bindings: Bindings | null | undefined) {
   const byApi = new Map((bindings?.apis ?? []).map(api => [`${api.apiName} ${api.apiVersion}`, api]));
   return (sources?.apis ?? []).map(api => {
     const bound = byApi.get(`${api.apiName} ${api.apiVersion}`);
@@ -75,7 +63,7 @@ function distinct(correspondences: Correspondence[]) {
 }
 
 // Zone 4: the APIs with a secondary source only.
-export function secondarySources(sources: ContractSources | null | undefined) {
+export function secondarySources(sources: Pick<ContractSources, 'apis'> | null | undefined) {
   return (sources?.apis ?? []).filter(api => api.secondary);
 }
 

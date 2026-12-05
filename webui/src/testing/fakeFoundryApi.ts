@@ -1,4 +1,4 @@
-import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange } from '../ports/FoundryApi';
+import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -40,6 +40,17 @@ export function aTeamFolderChange(overrides: Partial<TeamFolderChange> = {}): Te
   };
 }
 
+// The traffic listener of Acme Payments: receiving, the three OTLP protocols, a masked token.
+export function aListener(overrides: Partial<TrafficListener> = {}): TrafficListener {
+  return {
+    receiving: true, switchedOff: false, lastReceivedAt: '2026-04-02T09:30:00Z', exchanges: 12, ignoredSpans: 30, incomplete: 1,
+    maskedToken: 'fnd_••••3f9a', requestBodyAttributes: ['http.request.body.content'], responseBodyAttributes: ['http.response.body.content'],
+    retentionDays: 7, endpoint: 'https://foundry.acme.test:4318',
+    protocols: [{ name: 'grpc', address: ':4317', received: true }, { name: 'http-protobuf', address: ':4318 /v1/traces', received: true }],
+    ...overrides
+  };
+}
+
 // A hand-written FoundryApi for tests: each resource answers what the test gave, nothing else.
 export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi {
   return {
@@ -76,6 +87,14 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }
     }),
     trafficContractFile: (flow, digest) => `http://foundry/api/traffic/contracts/file?flow=${flow}&previewed=${digest}`,
+    contractSources: async () => ({ apis: [], unreached: [] }),
+    trafficListener: async () => aListener(),
+    trafficCandidates: async () => ({ apis: [], unreached: [] }),
+    openTrafficCandidates: async () => aProposal(),
+    importHar: async () => ({ exchanges: 0, ignored: 0, incomplete: 0 }),
+    pathPatterns: async () => ({ algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] }),
+    confirmPathPattern: async () => ({ algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] }),
+    correctPathPattern: async () => ({ algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] }),
     deliveryPreview: async proposalId => aPreview({ proposalId }),
     pullRequestDescription: async () => ({ language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false }),
     editPullRequestDescription: async (_proposalId, text) => ({ language: 'en', ...text, edited: true }),

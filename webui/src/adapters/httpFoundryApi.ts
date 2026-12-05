@@ -6,6 +6,7 @@ import {
   type AutomaticMerge,
   type Cancellation,
   type ContractChange,
+  type ContractSources,
   type Conformance,
   type ContractOverview,
   type ContractSource,
@@ -13,11 +14,13 @@ import {
   type DictionaryProposals,
   type Decisions,
   type FoundryApi,
+  type HarReport,
   type ImportedApi,
   type ItemKey,
   type Messages,
   type OpenedPullRequest,
   type OpenProposals,
+  type PathPatterns,
   type Proposal,
   type ProposalCoverage,
   type PullRequestDescription,
@@ -33,8 +36,10 @@ import {
   type TeamSkills,
   type TeamSettings,
   type TrafficBindings,
+  type TrafficCandidates,
   type TrafficContractPreview,
-  type TrafficCoverage
+  type TrafficCoverage,
+  type TrafficListener
 } from '../ports/FoundryApi';
 import { authorization } from './session';
 
@@ -49,14 +54,17 @@ export type HttpFoundryApiOptions = {
 // (bearer token, PRD H12). A refusal is thrown as a FoundryRefusal with the message Foundry wrote for it, its reason
 // and the parameters of the reason.
 export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
-  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON or a PUT of JSON.
-  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | 'post'): Promise<T> {
+  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
+  // a POST of a file as it is.
+  async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post'): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
       init = { method: 'POST', headers, body };
     } else if (body === 'post') {
       init = { method: 'POST', headers };
+    } else if (body && 'file' in body) {
+      init = { method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream' }, body: body.file };
     } else if (body) {
       init = { method: body.method ?? 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body.json) };
     }
@@ -127,6 +135,16 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     approve: proposalId => ask<ReviewedProposal>(`${proposalPath(proposalId)}/approval`, 'post'),
     archiveUrl: proposalId => `${base}${proposalPath(proposalId)}/archive`,
     trafficBindings: () => ask<TrafficBindings>('/api/traffic/bindings'),
+    contractSources: () => ask<ContractSources>('/api/contracts/sources'),
+    trafficListener: () => ask<TrafficListener>('/api/traffic'),
+    trafficCandidates: () => ask<TrafficCandidates>('/api/traffic/candidates'),
+    openTrafficCandidates: (apiName, apiVersion) =>
+      ask<ReviewedProposal>('/api/traffic/candidates', { json: { apiName, apiVersion } }),
+    importHar: file => ask<HarReport>('/api/traffic/har', { file }),
+    pathPatterns: () => ask<PathPatterns>('/api/traffic/path-patterns'),
+    confirmPathPattern: pattern => ask<PathPatterns>('/api/traffic/path-patterns/confirmation', { json: { pattern } }),
+    correctPathPattern: (pattern, corrected) =>
+      ask<PathPatterns>('/api/traffic/path-patterns/correction', { json: { pattern, corrected } }),
     previewTrafficContract: flow => ask<TrafficContractPreview>(`/api/traffic/contracts?flow=${encodeURIComponent(flow)}`),
     trafficContractFile: (flow, digest) =>
       `${base}/api/traffic/contracts/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`,
