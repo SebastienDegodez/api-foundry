@@ -12,8 +12,8 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
 | --- | --- |
 | `logo-light.svg`, `logo-dark.svg` | Full logo, mark above the name: README header, title slides |
 | `lockup-light.svg`, `lockup-dark.svg` | Mark beside the name: top bars, narrow headers |
-| `icon-light.svg`, `icon-dark.svg`, `icon-mono.svg` | Mark alone: avatars, app icons |
-| `favicon.svg`, `favicon-dark.svg`, `favicon-mono.svg` | Simplified anvil and drop for 16 to 64 px. `favicon.svg` is transparent and turns white in a dark browser theme; `favicon-dark.svg` sits on a marine tile |
+| `icon-light.svg`, `icon-dark.svg`, `icon-mono.svg`, `icon-mono-orange.svg` | Mark alone: avatars, app icons |
+| `favicon.svg`, `favicon-dark.svg`, `favicon-mono.svg` | Simplified crucible and anvil for 16 to 64 px. `favicon.svg` is transparent and turns white in a dark browser theme; `favicon-dark.svg` sits on a marine tile |
 
 - `-light` sits on a light background, `-dark` on marine or any dark one; `mono` where only one colour prints.
 - Keep clear space around the mark of at least the height of the `}` dot; never under 24 px high (the favicon below).
