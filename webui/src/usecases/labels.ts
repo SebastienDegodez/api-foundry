@@ -1,4 +1,9 @@
+import { FoundryRefusal } from '../ports/FoundryApi';
+
 export type Labels = Record<string, string>;
+
+// A label of the page: its key, then the parameters written {0}, {1}...
+export type Label = (key: string, ...parameters: unknown[]) => string;
 
 // The labels of the page come from the message file of the person's language (/api/messages); their parameters are
 // written {0}, {1}...
@@ -23,4 +28,13 @@ export function refusalText(labels: Labels, refusal: Refusal | null): string {
 // shown as it is.
 export function techniqueLabel(labels: Labels, technique: string): string {
   return labels[`ui.technique.${technique}`] ?? technique;
+}
+
+// What went wrong, as the page shows it: a refusal of Foundry keeps its reason and parameters to be written again in
+// another language; any other error shows its message.
+export function refusalOf(error: unknown): Refusal {
+  if (error instanceof FoundryRefusal) {
+    return { message: error.message, reason: error.reason, parameters: error.parameters };
+  }
+  return { message: error instanceof Error ? error.message : String(error) };
 }

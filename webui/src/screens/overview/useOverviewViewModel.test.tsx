@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal, type ProposalCoverage, type TrafficCoverage } from '../../ports/FoundryApi';
+import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type TrafficCoverage } from '../../ports/FoundryApi';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useOverviewViewModel } from './useOverviewViewModel';
 
@@ -31,7 +31,7 @@ describe('useOverviewViewModel', () => {
           { decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T08:00:00Z' }
         ]
       }),
-      microcksApis: async () => [{}, {}, {}],
+      microcksApis: async () => [{}, {}, {}] as ImportedApi[],
       openProposals: async () => ({ pendingItems: 5, values: 4, aiValues: 1 })
     });
     const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
