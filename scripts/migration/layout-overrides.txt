@@ -13,3 +13,13 @@ dotnet/src/Foundry.Domain/Proposal/ReviewMaterial.cs -> Entities
 
 # Domain service that plans a correction of a contract outline.
 dotnet/src/Foundry.Domain/Contract/ContractCorrector.cs -> Services
+
+# Records returned by exactly one use case (not named *ViewModel): they live with it.
+dotnet/src/Foundry.Application/Traffic/HarImportReport.cs -> ImportHarFile
+dotnet/src/Foundry.Application/Traffic/KeptTraces.cs -> KeepQueuedTraces
+dotnet/src/Foundry.Application/Traffic/ReceptionReport.cs -> KeepQueuedTraces
+
+# Interfaces that are neither a repository nor a policy received by an aggregate.
+dotnet/src/Foundry.Domain/Contract/IContractEdit.cs -> ValueObjects
+dotnet/src/Foundry.Domain/Design/IStepText.cs -> Services
+dotnet/src/Foundry.Domain/SharedKernel/IGlobToken.cs -> Services
