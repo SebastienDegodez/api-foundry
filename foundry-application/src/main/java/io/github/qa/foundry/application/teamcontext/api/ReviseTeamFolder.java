@@ -124,6 +124,12 @@ public final class ReviseTeamFolder {
       return new TeamFolderRevision(DICTIONARIES + name.value(), current, revised.value());
    }
 
+   /** The configuration of the team space with these settings. */
+   public TeamFolderRevision spaceSettings(TeamSpaceId teamSpaceId, Optional<String> language,
+         Optional<String> retentionDays) {
+      throw new UnsupportedOperationException("not yet");
+   }
+
    private void readable(DictionaryName name, String text) {
       try {
          files.readDictionary(name, text);
