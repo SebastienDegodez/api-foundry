@@ -18,7 +18,7 @@
     <networknt.version>3.0.6</networknt.version>
     <quarkus-playwright.version>4.0.0</quarkus-playwright.version>
     <microcks-testcontainers.version>0.5.1</microcks-testcontainers.version>
-    <frontend-maven-plugin.version>1.15.4</frontend-maven-plugin.version>
+    <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
     <!-- Node of the web component's build (src/main/webui), installed under target/ by Maven. -->
     <node.version>v22.12.0</node.version>
     <skipTests>false</skipTests>
