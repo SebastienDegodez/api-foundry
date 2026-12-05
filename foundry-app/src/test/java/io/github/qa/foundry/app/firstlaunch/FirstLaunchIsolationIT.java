@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.hasKey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -69,6 +70,29 @@ class FirstLaunchIsolationIT {
             .body("firstLaunch", equalTo(false));
       given().spec(nadia).get(SETUP).then().statusCode(200).body("firstLaunch", equalTo(false))
             .body("repository", equalTo("payments/order-api")).body("delivery", equalTo("zip"));
+   }
+
+   // An Azure DevOps repository the administrator bound to the team space is
+   // recorded like a GitHub one; its pull requests need no GitHub App (E5.6,
+   // E1.5)
+   @Test
+   void anAzureDevOpsRepositoryInsideTheBindingIsRecordedWithoutTheGitHubApp() throws IOException {
+      RequestSpecification nadia = as(KeycloakSignIn.USER, KeycloakSignIn.PASSWORD);
+
+      given().spec(nadia).contentType(ContentType.JSON).body("""
+            {"forge": "azure-devops", "repository": "contoso/Claims/claims-api", "contractFiles": "**/openapi.*",
+             "delivery": "pull-requests"}""").put(SETUP).then().statusCode(404);
+      assertFalse(Files.exists(config("payments-team")));
+
+      given().spec(nadia).contentType(ContentType.JSON).body("""
+            {"forge": "azure-devops", "repository": "contoso/Payments/order-api",
+             "contractFiles": "**/openapi.{yaml,json}", "delivery": "pull-requests"}""").put(SETUP).then()
+            .statusCode(200).body("firstLaunch", equalTo(false)).body("forge", equalTo("azure-devops"))
+            .body("repository", equalTo("contoso/Payments/order-api")).body("delivery", equalTo("pull-requests"))
+            .body("gitHubAppRequired", equalTo(false));
+      given().spec(nadia).get(SETUP).then().statusCode(200).body("forge", equalTo("azure-devops"))
+            .body("repository", equalTo("contoso/Payments/order-api")).body("gitHubAppRequired", equalTo(false));
+      assertTrue(Files.readString(config("payments-team")).contains("azure-devops"));
    }
 
    @Test
