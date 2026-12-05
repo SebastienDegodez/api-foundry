@@ -29,6 +29,9 @@ public sealed class ValueList<T> : IReadOnlyList<T>, IEquatable<ValueList<T>>
 
     public override bool Equals(object? obj) => Equals(obj as ValueList<T>);
 
+    /// <summary>As Java's <c>List.toString</c>: <c>[a, b]</c>.</summary>
+    public override string ToString() => "[" + string.Join(", ", items) + "]";
+
     public override int GetHashCode() => items.Aggregate(0, HashCode.Combine);
 }
 
