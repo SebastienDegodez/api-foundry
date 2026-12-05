@@ -71,6 +71,23 @@ class ScenarioExampleDesignerTest {
    }
 
    @Test
+   void theLinkedScenariosNoExampleCitesAreListedOnceInLinkOrder() {
+      Scenario cancel = Scenario.of(FEATURE, "Annuler", List.of(), List.of(), ScenarioRows.none());
+      Scenario order = Scenario.of(FEATURE, "Commander", List.of(), List.of(), ScenarioRows.none());
+      Scenario read = Scenario.of(FEATURE, "Consulter", List.of(), List.of(), ScenarioRows.none());
+      ScenarioCoverage coverage = new ScenarioCoverage(
+            List.of(link(cancel, CANCEL, LinkOrigin.TAG, Map.of()), link(order, ORDER, LinkOrigin.TAG, Map.of()),
+                  link(read, CANCEL, LinkOrigin.TAG, Map.of()), link(cancel, CANCEL, LinkOrigin.PATTERN, Map.of())),
+            List.of(), List.of());
+
+      ExampleSet examples = DESIGNER.design(contract(), coverage, RESOLUTION);
+
+      assertEquals(List.of(cancel.reference(), read.reference()), coverage.withoutExample(examples));
+      assertEquals(List.of(), coverage.withoutExample(new ExampleSet(examples.stream().toList())).stream()
+            .filter(order.reference()::equals).toList());
+   }
+
+   @Test
    void twoScenariosOfTheSameNameGiveTwoExamplesOfDistinctNames() {
       Scenario first = Scenario.of(FEATURE, "Commander", List.of(), List.of(), ScenarioRows.none());
       Scenario second = Scenario.of("features/order-flow.feature", "Commander", List.of(), List.of(),

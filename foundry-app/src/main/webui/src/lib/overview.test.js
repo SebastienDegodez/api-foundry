@@ -2,8 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { automaticallyAccepted, builtBy, deliveries, latestEntries } from './overview.js';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
-  it('zone 5 gives every value of the open proposals to algorithms, AI being no source yet', () => {
-    expect(builtBy({ openProposals: 2, pendingItems: 5, values: 12 })).toEqual({ algorithms: 100, ai: 0 });
+  it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
+    expect(builtBy({ openProposals: 2, pendingItems: 5, values: 12, aiValues: 0 })).toEqual({ algorithms: 100, ai: 0 });
+  });
+
+  it('zone 5 gives the AI the share of the values it set, in whole percents', () => {
+    expect(builtBy({ openProposals: 1, pendingItems: 2, values: 8, aiValues: 2 })).toEqual({ algorithms: 75, ai: 25 });
+    expect(builtBy({ openProposals: 1, pendingItems: 2, values: 3, aiValues: 2 })).toEqual({ algorithms: 33, ai: 67 });
+  });
+
+  it('zone 5 never shows 0 % by AI when an AI set a value', () => {
+    expect(builtBy({ openProposals: 1, pendingItems: 1, values: 400, aiValues: 1 })).toEqual({ algorithms: 99, ai: 1 });
+  });
+
+  it('zone 5 never shows 0 % by algorithms when an algorithm set a value', () => {
+    expect(builtBy({ openProposals: 1, pendingItems: 1, values: 1000, aiValues: 999 })).toEqual({ algorithms: 1, ai: 99 });
+    expect(builtBy({ openProposals: 1, pendingItems: 1, values: 4, aiValues: 4 })).toEqual({ algorithms: 0, ai: 100 });
   });
 
   it('zone 5 says nothing without a value', () => {

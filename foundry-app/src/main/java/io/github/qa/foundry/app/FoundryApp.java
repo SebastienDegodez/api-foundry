@@ -69,6 +69,7 @@ import io.github.qa.foundry.application.design.query.InspectContractHandler;
 import io.github.qa.foundry.application.design.query.ListImportedApisHandler;
 import io.github.qa.foundry.application.design.query.RetrieveImportedContractHandler;
 import io.github.qa.foundry.infrastructure.microcks.MicrocksRestContracts;
+import io.github.qa.foundry.app.design.OncePerRequestMicrocksContracts;
 import io.github.qa.foundry.infrastructure.microcks.MicrocksServiceAccount;
 import io.github.qa.foundry.infrastructure.microcks.NoMicrocks;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
@@ -327,7 +328,8 @@ public class FoundryApp {
    }
 
    /**
-    * The APIs imported in Microcks, read with a read-only service account (E1.1).
+    * The APIs imported in Microcks, read with a read-only service account (E1.1),
+    * once per HTTP request.
     */
    @Produces
    @Singleton
@@ -340,8 +342,10 @@ public class FoundryApp {
          @ConfigProperty(name = "foundry.github.url", defaultValue = "https://api.github.com") URI gitHub,
          @ConfigProperty(name = "foundry.azure-devops.url", defaultValue = "https://dev.azure.com") URI azureDevOps) {
       MicrocksServiceAccount reader = MicrocksServiceAccount.withSecretFile(tokenUrl, clientId, clientSecret);
-      return url.<MicrocksContracts>map(microcks -> new MicrocksRestContracts(URI.create(microcks), timeout, reader,
-            new ImporterRepositories(gitHub, azureDevOps))).orElseGet(NoMicrocks::new);
+      return url.<MicrocksContracts>map(
+            microcks -> new OncePerRequestMicrocksContracts(new MicrocksRestContracts(URI.create(microcks), timeout,
+                  reader, new ImporterRepositories(gitHub, azureDevOps))))
+            .orElseGet(NoMicrocks::new);
    }
 
    /**

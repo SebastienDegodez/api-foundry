@@ -1,8 +1,12 @@
 package io.github.qa.foundry.app.shared;
 
+import com.github.dockerjava.api.exception.NotFoundException;
+import org.testcontainers.DockerClientFactory;
+
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -14,10 +18,16 @@ import java.util.function.Supplier;
  * what was started: endpoint, container id, port...), and starts each named
  * thing on the first call only, under a lock every class loader shares (an
  * interned string). The containers it starts are never stopped between test
- * classes: Testcontainers' Ryuk removes them when the JVM exits.
+ * classes: Testcontainers' Ryuk removes them when the JVM exits. A start that
+ * names its container ({@value #CONTAINER}) is checked still running each time
+ * it is asked for again.
  */
 public final class SharedContainers {
    private static final String PREFIX = "foundry-tests.shared.";
+   /**
+    * The fact naming the id of the container a start launched, checked on reuse.
+    */
+   public static final String CONTAINER = "container";
 
    private SharedContainers() {
    }
@@ -39,7 +49,28 @@ public final class SharedContainers {
          Map<String, String> facts = new LinkedHashMap<>();
          Arrays.stream(names.split(",")).filter(fact -> !fact.isEmpty())
                .forEach(fact -> facts.put(fact, System.getProperty(key + "." + fact)));
+         Optional.ofNullable(facts.get(CONTAINER)).ifPresent(container -> requireRunning(name, container));
          return facts;
+      }
+   }
+
+   /**
+    * Fails at once when the container a test asks for again has stopped (killed
+    * for memory, removed by hand): starting another would lose what was imported
+    * into it once, so every later test would fail far from the cause. A paused
+    * container is still running.
+    */
+   private static void requireRunning(String name, String container) {
+      Boolean running;
+      try {
+         running = DockerClientFactory.instance().client().inspectContainerCmd(container).exec().getState()
+               .getRunning();
+      } catch (NotFoundException removed) {
+         running = false;
+      }
+      if (!Boolean.TRUE.equals(running)) {
+         throw new IllegalStateException("The shared container " + name + " (" + container
+               + ") no longer runs: rerun the tests; check its memory limit and the Docker allowance.");
       }
    }
 

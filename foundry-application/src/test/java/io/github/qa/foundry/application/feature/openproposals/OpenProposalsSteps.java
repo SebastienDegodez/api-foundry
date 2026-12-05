@@ -69,6 +69,18 @@ public class OpenProposalsSteps {
       submit(space, proposal, examples, values);
    }
 
+   @Given("^l'espace « ([^»]+) » tient la proposition ouverte « ([^»]+) » de (\\d+) exemples à (\\d+) valeurs dont (\\d+) par l'IA$")
+   public void anOpenProposalWithAiValues(String space, String proposal, int examples, int values, int byAi) {
+      submit(space, proposal, examples, values, byAi);
+   }
+
+   @Given("^l'espace « ([^»]+) » tient la proposition approuvée « ([^»]+) » de (\\d+) exemples à (\\d+) valeurs dont (\\d+) par l'IA$")
+   public void anApprovedProposalWithAiValues(String space, String proposal, int examples, int values, int byAi) {
+      submit(space, proposal, examples, values, byAi);
+      IntStream.range(0, examples).forEach(index -> accept(space, proposal, index));
+      approveProposal.handle(new ApproveProposal(proposalOf(proposal), new TeamSpaceId(space)));
+   }
+
    @Given("^l'espace « ([^»]+) » tient la proposition approuvée « ([^»]+) » de (\\d+) exemples à (\\d+) valeurs$")
    public void anApprovedProposal(String space, String proposal, int examples, int values) {
       submit(space, proposal, examples, values);
@@ -94,7 +106,17 @@ public class OpenProposalsSteps {
       assertEquals(values, summary.values());
    }
 
+   @Then("^elle compte (\\d+) valeurs posées par l'IA$")
+   public void itCountsTheAiValues(int aiValues) {
+      assertNotNull(summary, "la vue d'ensemble est ouverte");
+      assertEquals(aiValues, summary.aiValues());
+   }
+
    private void submit(String space, String proposal, int examples, int values) {
+      submit(space, proposal, examples, values, 0);
+   }
+
+   private void submit(String space, String proposal, int examples, int values, int byAi) {
       String version = proposal.substring(proposal.lastIndexOf(' ') + 1);
       String api = proposal.substring(0, proposal.lastIndexOf(' '));
       String stem = proposalOf(proposal).value();
@@ -106,7 +128,7 @@ public class OpenProposalsSteps {
                                     IntStream.range(0, examples).mapToObj(index -> LineRejectionFilter.line(key(index)))
                                           .collect(Collectors.joining("\n")))),
                         IntStream.range(0, examples).mapToObj(index -> new ReviewItemDraft(OPERATION, name(index),
-                              "nominal", Optional.empty(), values(values), List.of())).toList()));
+                              "nominal", Optional.empty(), values(values, byAi), List.of())).toList()));
    }
 
    private void accept(String space, String proposal, int index) {
@@ -114,10 +136,9 @@ public class OpenProposalsSteps {
             .handle(new AcceptItem(proposalOf(proposal), new TeamSpaceId(space), key(index), new Reviewer("Claire")));
    }
 
-   private static List<ValueDraft> values(int count) {
-      return IntStream.range(0, count)
-            .mapToObj(index -> new ValueDraft("response.body.field" + index, "\"value\"", "generators.format v1"))
-            .toList();
+   private static List<ValueDraft> values(int count, int byAi) {
+      return IntStream.range(0, count).mapToObj(index -> new ValueDraft("response.body.field" + index, "\"value\"",
+            index < byAi ? "ai openai gpt-4o-mini" : "generators.format v1")).toList();
    }
 
    private static ProposalId proposalOf(String proposal) {
