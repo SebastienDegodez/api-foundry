@@ -4,10 +4,10 @@
 // finding, from GET /api/traffic/coverage. No figure is computed here that the
 // resource does not give; an operation nobody called is never reported (E2.10).
 
+import type { ApiCoverage, TrafficCoverage, UndocumentedOperation, UndocumentedParameter } from '../ports/FoundryApi';
+
 // The rows the Overview shows at most, the others counted.
 export const OVERVIEW_ROWS = 10;
-
-import type { ApiCoverage, TrafficCoverage, UndocumentedOperation, UndocumentedParameter } from '../ports/FoundryApi';
 
 export type Label = (key: string, ...parameters: unknown[]) => string;
 

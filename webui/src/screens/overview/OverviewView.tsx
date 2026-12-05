@@ -118,7 +118,7 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
               <>
                 <ul className="bars">
                   {viewModel.techniqueCoverage.bars.map(bar => (
-                    <li key={bar.name}>
+                    <li key={bar.code}>
                       <span className="technique-name">{bar.name}</span>
                       <span className="figure">{bar.figure}</span>
                       <span className="bar" aria-hidden="true"><span className="fill" style={{ width: bar.width }} /></span>

@@ -42,7 +42,7 @@ export type TrafficRow = {
 export type ContractTraffic = { rows: TrafficRow[]; more: string | null; omitted: { key: string; text: string }[]; empty: string | null };
 
 // Zone 7: one bar, as the name, the figure and the width of its fill.
-export type Bar = { name: string; figure: string; width: string };
+export type Bar = { code: string; name: string; figure: string; width: string };
 
 export type TechniqueCoverage = {
   bars: Bar[];
@@ -86,7 +86,7 @@ export type OverviewViewModelInput = {
   language: string;
   // The proposal open in the page (« ?proposal=<id> »): the coverage belongs to it.
   proposalId?: string | undefined;
-  onRefusal?: ((refusal: Refusal) => void) | undefined;
+  onRefusal?: ((refusal: Refusal | null) => void) | undefined;
 };
 
 // The ViewModel of the Overview: reads the resources through the use case, then shapes what the view writes.
@@ -100,6 +100,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   useEffect(() => {
     let current = true;
     setCoverage(null);
+    refusal.current?.(null);
     if (proposalId) {
       api.proposalCoverage(proposalId).then(
         answer => {
@@ -145,8 +146,8 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     state: label(on ? onKey : offKey)
   });
 
-  const bar = (name: string, figure: string, covered: number, total: number): Bar => ({
-    name, figure, width: `${fillOf(covered, total) * 100}%`
+  const bar = (code: string, name: string, figure: string, covered: number, total: number): Bar => ({
+    code, name, figure, width: `${fillOf(covered, total) * 100}%`
   });
   const traffic = data.traffic;
   const shown = traffic ? shownRows(traffic, true) : null;
@@ -184,15 +185,15 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     techniqueCoverage: coverage
       ? {
           bars: techniqueRows(coverage).map(row =>
-            bar(techniqueLabel(labels, row.technique), label('ui.coverage.figure', row.covered, row.total), row.covered, row.total)
+            bar(row.technique, techniqueLabel(labels, row.technique), label('ui.coverage.figure', row.covered, row.total), row.covered, row.total)
           ),
           transitions: {
-            ...bar(label('ui.coverage.stateTransitions'),
+            ...bar('transitions', label('ui.coverage.stateTransitions'),
               label('ui.coverage.transitionFigure', transitions.covered, transitions.possible),
               transitions.covered, transitions.possible),
             missing: transitions.missing.map(missing => label('ui.coverage.missingTransition', missing.field, missing.from, missing.to))
           },
-          gherkin: bar(label('ui.coverage.gherkin'),
+          gherkin: bar('gherkin', label('ui.coverage.gherkin'),
             label('ui.coverage.scenarioFigure', coverage.scenarios.traced, coverage.scenarios.total),
             coverage.scenarios.traced, coverage.scenarios.total)
         }

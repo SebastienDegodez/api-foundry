@@ -106,13 +106,13 @@ describe('useOverviewViewModel', () => {
           { operation: 'POST /orders', techniques: [], errorCase: false }]
       });
       expect(vm.techniqueCoverage?.bars).toEqual([
-        { name: 'Nominal', figure: '3 / 4 ops', width: '75%' },
-        { name: 'mystery', figure: '4 / 4 ops', width: '100%' }
+        { code: 'nominal', name: 'Nominal', figure: '3 / 4 ops', width: '75%' },
+        { code: 'mystery', name: 'mystery', figure: '4 / 4 ops', width: '100%' }
       ]);
       expect(vm.techniqueCoverage?.transitions).toEqual({
-        name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status NEW → DONE']
+        code: 'transitions', name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status NEW → DONE']
       });
-      expect(vm.techniqueCoverage?.gherkin).toEqual({ name: 'Gherkin', figure: '2 / 5', width: '40%' });
+      expect(vm.techniqueCoverage?.gherkin).toEqual({ code: 'gherkin', name: 'Gherkin', figure: '2 / 5', width: '40%' });
       await waitFor(() => expect(result.current.contractTraffic).not.toBeNull());
       expect(result.current.contractTraffic).toEqual({
         rows: [{ key: 'undocumented Order API 1.3 GET /orders/{id}/history ', kind: 'undocumented', api: 'Order API 1.3',
@@ -141,6 +141,41 @@ describe('useOverviewViewModel', () => {
       expect(result.current.noCoverage).toBe('Generate examples');
     });
 
+    it('drops a stale coverage answer: the last proposal asked is the one shown', async () => {
+      const waiting = new Map<string, (coverage: ProposalCoverage) => void>();
+      const api = fakeFoundryApi({
+        proposalCoverage: id => new Promise<ProposalCoverage>(resolve => waiting.set(id, resolve))
+      });
+      const { result, rerender } = renderHook(
+        ({ proposalId }) => useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId }),
+        { initialProps: { proposalId: 'a' } }
+      );
+      rerender({ proposalId: 'b' });
+      await waitFor(() => expect(waiting.has('b')).toBe(true));
+      waiting.get('b')?.({ ...proposal, operationCount: 8, withNominal: 7 });
+      await waitFor(() => expect(result.current.operationCoverage?.summary).toContain('7 of 8'));
+      waiting.get('a')?.(proposal);
+      await Promise.resolve();
+      expect(result.current.operationCoverage?.summary).toContain('7 of 8');
+    });
+
+    it('clears the refusal of the coverage when the proposal changes', async () => {
+      const refusals: (unknown)[] = [];
+      const api = fakeFoundryApi({
+        proposalCoverage: async id => {
+          if (id === 'p1') throw new FoundryRefusal('Unknown proposal', 'proposal.unknown', ['p1']);
+          return proposal;
+        }
+      });
+      const { rerender } = renderHook(
+        ({ proposalId }) => useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId, onRefusal: r => refusals.push(r) }),
+        { initialProps: { proposalId: 'p1' } }
+      );
+      await waitFor(() => expect(refusals.at(-1)).toMatchObject({ reason: 'proposal.unknown' }));
+      rerender({ proposalId: 'p2' });
+      await waitFor(() => expect(refusals.at(-1)).toBeNull());
+    });
+
     it('hands the refusal of the coverage to the page, and shows no zone 7', async () => {
       const refusals: unknown[] = [];
       const api = fakeFoundryApi({
@@ -148,7 +183,7 @@ describe('useOverviewViewModel', () => {
       });
       const { result } = renderHook(() =>
         useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId: 'p1', onRefusal: r => refusals.push(r) }));
-      await waitFor(() => expect(refusals).toEqual([{ message: 'Unknown proposal', reason: 'proposal.unknown', parameters: ['p1'] }]));
+      await waitFor(() => expect(refusals).toEqual([null, { message: 'Unknown proposal', reason: 'proposal.unknown', parameters: ['p1'] }]));
       expect(result.current.operationCoverage).toBeNull();
     });
   });

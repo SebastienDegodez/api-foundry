@@ -4,7 +4,7 @@ import { createLogin, oidcConfigOf } from './login';
 const metadata = { authorization_endpoint: 'https://sso/auth', token_endpoint: 'https://sso/token' };
 const config = { authority: 'https://sso', clientId: 'microcks-foundry', redirectUri: 'https://app/' };
 
-function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_token: 'r2', expires_in: 300 }) {
+function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_token: 'r2', expires_in: 300 }, search = '') {
   const redirects: string[] = [];
   const posts: URLSearchParams[] = [];
   const fetcher = (async (url: string, init?: { body: string }) => {
@@ -14,7 +14,7 @@ function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_toke
     posts.push(new URLSearchParams(init?.body));
     return { ok: true, status: 200, json: async () => tokenBody };
   }) as unknown as typeof fetch;
-  const login = createLogin(config, { storage: window.localStorage, fetch: fetcher, now: () => now, redirect: url => redirects.push(url) });
+  const login = createLogin(config, { storage: window.localStorage, fetch: fetcher, now: () => now, redirect: url => redirects.push(url), search: () => search });
   return { login, redirects, posts };
 }
 
@@ -38,6 +38,15 @@ describe('the OIDC login of the shell', () => {
     expect(await login.complete(`?code=abc&state=${state}`)).toBe(true);
     expect(posts[0]?.get('code')).toBe('abc');
     expect(await login.session()).toBe('new');
+  });
+
+  it('gives back the query of the page where the sign-in started, such as a review link', async () => {
+    window.localStorage.clear();
+    const { login, redirects } = setup(0, undefined, '?proposal=prop-0042&code=x&state=y');
+    await login.signIn();
+    const state = new URL(redirects[0] ?? '').searchParams.get('state') ?? '';
+    await login.complete(`?code=abc&state=${state}`);
+    expect(login.returnedSearch()).toBe('?proposal=prop-0042');
   });
 
   it('refuses a return whose state is not the one it sent', async () => {

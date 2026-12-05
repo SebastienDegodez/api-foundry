@@ -2,10 +2,10 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 
-// Authorization Code with PKCE (S256) against a real Keycloak, from the local image keycloak/keycloak:26.2.5. The
+// Authorization Code with PKCE (S256) against a real Keycloak, from quay.io/keycloak/keycloak:26.2.5 (KEYCLOAK_IMAGE names another image). The
 // realm (keycloak-realm.json) holds the public client microcks-foundry, whose redirect URI is the origin of the page
 // below, and one fictitious user.
 //
@@ -21,11 +21,12 @@ test.describe.configure({ mode: 'serial' });
 
 let keycloak: StartedTestContainer;
 let preview: ChildProcess;
+let authority: string;
 let copy: string;
 
 test.beforeAll(async () => {
   test.setTimeout(240_000);
-  keycloak = await new GenericContainer('keycloak/keycloak:26.2.5')
+  keycloak = await new GenericContainer(process.env.KEYCLOAK_IMAGE ?? 'quay.io/keycloak/keycloak:26.2.5')
     // The Docker VM's disk may be full: the temp dir lives in memory.
     .withTmpFs({ '/tmp': 'rw' })
     // In-memory database: the data folder of the image is not writable once the realm file is copied into it.
@@ -41,7 +42,7 @@ test.beforeAll(async () => {
     .withExposedPorts(8080)
     .withWaitStrategy(Wait.forHttp(`/realms/${REALM}`, 8080).forStatusCode(200).withStartupTimeout(180_000))
     .start();
-  const authority = `http://${keycloak.getHost()}:${keycloak.getMappedPort(8080)}/realms/${REALM}`;
+  authority = `http://${keycloak.getHost()}:${keycloak.getMappedPort(8080)}/realms/${REALM}`;
 
   copy = await mkdtemp(path.join(os.tmpdir(), 'foundry-dist-'));
   await cp(path.resolve('dist'), copy, { recursive: true });
@@ -70,6 +71,32 @@ test.afterAll(async () => {
   }
 });
 
+const claimsOf = (authorization: string): Record<string, unknown> =>
+  JSON.parse(Buffer.from(authorization.split('.')[1] ?? '', 'base64url').toString('utf8')) as Record<string, unknown>;
+
+async function signIn(page: Page, calls: { path: string; authorization: string | undefined }[], start: string) {
+  page.on('request', request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/api/')) {
+      calls.push({ path: pathname, authorization: request.headers()['authorization'] });
+    }
+  });
+  await page.goto(start);
+  await page.waitForURL(url => url.port !== String(PORT));
+  await page.locator('#username').fill('nadia');
+  await page.locator('#password').fill('nadia-password');
+  await page.locator('#kc-login').click();
+  await page.waitForURL(url => url.origin === PAGE);
+}
+
+test('keeps the review link through the sign-in and shows its coverage', async ({ page }) => {
+  await signIn(page, [], `${PAGE}/?proposal=prop-0042`);
+  await expect(page.locator('#coverage-summary')).toBeVisible();
+  const back = new URL(page.url());
+  expect(back.searchParams.get('proposal')).toBe('prop-0042');
+  expect(back.searchParams.has('code')).toBe(false);
+});
+
 test('signs in on Keycloak with PKCE and sends the bearer token to the API', async ({ page }) => {
   const calls: { path: string; authorization: string | undefined }[] = [];
   page.on('request', request => {
@@ -88,6 +115,7 @@ test('signs in on Keycloak with PKCE and sends the bearer token to the API', asy
 
   await page.locator('#username').fill('nadia');
   await page.locator('#password').fill('nadia-password');
+  const beforeLogin = calls.length;
   await page.locator('#kc-login').click();
 
   await page.waitForURL(url => url.origin === PAGE);
@@ -106,16 +134,28 @@ test('signs in on Keycloak with PKCE and sends the bearer token to the API', asy
     expect(call.authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
   }
   // From the return of Keycloak on, no call goes without the token.
-  const firstSigned = calls.findIndex(call => call.authorization);
-  expect(calls.slice(firstSigned).every(call => call.authorization)).toBe(true);
+  // Every call after the return from Keycloak carries the token, the very first one included.
+  const afterReturn = calls.slice(beforeLogin);
+  expect(afterReturn.length).toBeGreaterThan(0);
+  expect(afterReturn.every(call => call.authorization)).toBe(true);
+  const claims = claimsOf(signedIn[0]?.authorization?.replace('Bearer ', '') ?? '');
+  expect(claims['iss']).toBe(authority);
+  expect(claims['azp']).toBe('microcks-foundry');
   await expect(page.locator('microcks-foundry')).not.toHaveAttribute('data-login-error', /.*/);
 });
 
 test('shows a refused sign-in and does not send the person back to Keycloak', async ({ page }) => {
+  const toKeycloak: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).origin === new URL(authority).origin) {
+      toKeycloak.push(request.url());
+    }
+  });
   await page.goto(`${PAGE}/?error=access_denied`);
   await expect(page.locator('microcks-foundry')).toHaveAttribute('data-login-error', /access_denied/);
   // Without a loop: still on the page, the refusal removed from its address.
-  await page.waitForTimeout(1_500);
+  await page.waitForLoadState('networkidle');
+  expect(toKeycloak).toEqual([]);
   const url = new URL(page.url());
   expect(url.origin).toBe(PAGE);
   expect(url.searchParams.has('error')).toBe(false);

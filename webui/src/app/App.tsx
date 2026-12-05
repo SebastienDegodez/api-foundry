@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
@@ -24,6 +24,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const [coverageRefusal, setCoverageRefusal] = useState<Refusal | null>(null);
   // A review link « ?proposal=<id> » opens that proposal: its coverage fills zone 7 of the Overview.
   const proposalId = useMemo(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined, []);
+  // A refusal belongs to the calls it answered: a new API or proposal starts without it.
+  useEffect(() => setCoverageRefusal(null), [api, proposalId]);
 
   return (
     <div className="foundry" lang={speech.language}>

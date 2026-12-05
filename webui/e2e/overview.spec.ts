@@ -45,7 +45,9 @@ test.describe('standalone Overview', () => {
 
   test('says in zone 7 that the open proposals are elsewhere when none is open in the page', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.coverage .hint')).toContainText('2');
+    await expect(page.locator('.coverage .hint')).toHaveText(
+      'Coverage shows for the proposal open on this page; 2 proposals of the team space are waiting for a decision.'
+    );
     await expect(page.locator('#coverage-summary')).toHaveCount(0);
   });
 

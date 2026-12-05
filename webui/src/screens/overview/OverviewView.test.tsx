@@ -31,9 +31,9 @@ const viewModel: OverviewViewModel = {
     ]
   },
   techniqueCoverage: {
-    bars: [{ name: 'Nominal', figure: '2 / 3 ops', width: '66%' }],
-    transitions: { name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status A → B'] },
-    gherkin: { name: 'Gherkin', figure: '4 / 5', width: '80%' }
+    bars: [{ code: 'nominal', name: 'Nominal', figure: '2 / 3 ops', width: '66%' }],
+    transitions: { code: 'transitions', name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status A → B'] },
+    gherkin: { code: 'gherkin', name: 'Gherkin', figure: '4 / 5', width: '80%' }
   },
   noCoverage: '[no coverage]'
 };
