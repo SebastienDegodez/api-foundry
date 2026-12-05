@@ -1,0 +1,200 @@
+using System.Runtime.CompilerServices;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Proposal;
+
+/// <summary>
+/// Aggregate root of Proposal and decision (E1.5): the files a person decides on, item by item, before anything
+/// leaves Foundry. Its state changes one request at a time: a decision or an edit waits for an approval in progress,
+/// then sees its outcome (P-I5, P-I6).
+/// </summary>
+public sealed class Proposal
+{
+    private readonly ProposalIdentity identity;
+    private readonly ReviewedContent reviewed;
+
+    private Proposal(ProposalIdentity identity, ReviewedContent reviewed)
+    {
+        this.identity = identity;
+        this.reviewed = reviewed;
+    }
+
+    public static Proposal Submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+        IReadOnlyList<ReviewItem> items)
+    {
+        return Submit(id, teamSpaceId, content, items, []);
+    }
+
+    public static Proposal Submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+        IReadOnlyList<ReviewItem> items, IReadOnlyList<Notice> notices)
+    {
+        return Submit(id, teamSpaceId, content, items, notices, []);
+    }
+
+    public static Proposal Submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedContent content,
+        IReadOnlyList<ReviewItem> items, IReadOnlyList<Notice> notices, IReadOnlyList<ProposalNote> notes)
+    {
+        return Submit(id, teamSpaceId, new ProposedDelivery(content, null), items, notices, notes);
+    }
+
+    public static Proposal Submit(ProposalId id, TeamSpaceId teamSpaceId, ProposedDelivery proposed,
+        IReadOnlyList<ReviewItem> items, IReadOnlyList<Notice> notices, IReadOnlyList<ProposalNote> notes)
+    {
+        return new Proposal(new ProposalIdentity(id, teamSpaceId),
+            new ReviewedContent(new ReviewMaterial(new ReviewItems(items),
+                new ProducerReports(new ProposalNotes(notes), new Notices(notices))), new Approval(proposed)));
+    }
+
+    public bool IsIdentifiedBy(ProposalId id, TeamSpaceId teamSpaceId)
+    {
+        return identity.Equals(new ProposalIdentity(id, teamSpaceId));
+    }
+
+    public bool BelongsTo(TeamSpaceId teamSpaceId)
+    {
+        return identity.BelongsTo(teamSpaceId);
+    }
+
+    public bool SharesIdentityWith(Proposal other)
+    {
+        return identity.Equals(other.identity);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public int PendingCount()
+    {
+        return reviewed.PendingCount();
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public ProposalItemDecided Decide(ReviewItemKey key, Ruling ruling)
+    {
+        reviewed.Decide(key, ruling.Verdict.Decision.ItemDecision());
+        return new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ProposalItemDecided> AcceptAutomatically(AcceptanceRule rule, DateTimeOffset decidedAt,
+        AcceptanceSafeguards safeguards)
+    {
+        DecisionStamp stamp = new(Reviewer.TeamRule, decidedAt);
+        return reviewed.AcceptAutomatically(rule, safeguards.Deliverable,
+            verdict => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, verdict.Key),
+                new Ruling(verdict.Verdict, stamp)), safeguards.Journal));
+    }
+
+    private static ProposalItemDecided Journaled(ProposalItemDecided decided, Action<ProposalItemDecided> journal)
+    {
+        journal(decided);
+        return decided;
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public MergeStopCause? AutomaticMergeHold()
+    {
+        return reviewed.AutomaticMergeHold();
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ProposalItemDecided> JournalAutomaticMerge(Verdict verdict, DateTimeOffset decidedAt,
+        Action<ProposalItemDecided> journal)
+    {
+        Ruling ruling = new(verdict, new DecisionStamp(Reviewer.TeamRule, decidedAt));
+        return [.. reviewed.Keys()
+            .Select(key => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling), journal))];
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ProposalItemDecided> JournalPullRequest(Ruling ruling, Action<ProposalItemDecided> journal)
+    {
+        return [.. reviewed.Delivered()
+            .Select(key => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling), journal))];
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public CancelledAcceptance CancelAutomaticAcceptance(ReviewItemKey key, DecisionStamp stamp,
+        ProposalId withdrawalId, IRejectionFilter filter, Action<ProposalItemDecided> journal)
+    {
+        Proposal? withdrawal = reviewed.WithdrawalOf(key, filter) is { } delivery
+            ? Submit(withdrawalId, identity.TeamSpaceId, delivery, [], [],
+                [new ProposalNote("AutomaticAcceptanceWithdrawn",
+                    [key.Operation.Value, key.ItemName.Value, identity.Id.Value])])
+            : null;
+        DecisionReason reason = new(withdrawal is null ? "" : withdrawalId.Value);
+        ProposalItemDecided decided = Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key),
+            new Ruling(Verdict.AcceptanceCancelled(reason), stamp)), journal);
+        reviewed.CancelAutomaticAcceptance(key);
+        return new CancelledAcceptance(decided, withdrawal);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public ProposalItemDecided Correct(ReviewItemKey key, Correction correction, DecisionStamp stamp,
+        ExampleEditing editing)
+    {
+        Verdict corrected = reviewed.Correct(key, correction, editing.Conformance,
+            files => editing.Corrector.Corrected(files, key, correction));
+        return new ProposalItemDecided(new DecidedItem(identity.Id, key), new Ruling(corrected, stamp));
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public ConformanceFindings Judge(ReviewItemKey key, ValueEdit edit, IValueConformance conformance)
+    {
+        return reviewed.Judge(key, edit, conformance);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void Approve(IRejectionFilter filter, IPullRequestWriter writer, IDeliveryChecks checks)
+    {
+        reviewed.Approve(filter, () => writer.Write(this), checks);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public ApprovedSnapshot ApprovedForDelivery(IRejectionFilter filter, IPullRequestWriter writer,
+        IDeliveryChecks checks)
+    {
+        return reviewed.ApprovedForDelivery(filter, () => writer.Write(this), checks);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public DeliveryCandidate DeliveryCandidate(IRejectionFilter filter, IPullRequestWriter writer)
+    {
+        return reviewed.DeliveryCandidate(filter, () => writer.Write(this));
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void EditPullRequestDescription(PullRequestText text)
+    {
+        reviewed.EditPullRequestDescription(text);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public ApprovedSnapshot ApprovedSnapshot()
+    {
+        return reviewed.ApprovedSnapshot();
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public ArchiveName? Delivery()
+    {
+        return reviewed.Delivery();
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void DescribeTo(IProposalDescription description)
+    {
+        description.IdentifiedBy(identity.Id);
+        reviewed.DescribeTo(description);
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void RecordTo(IProposalRecording recording)
+    {
+        recording.Identity(identity.Id, identity.TeamSpaceId);
+        reviewed.RecordTo(recording);
+    }
+
+    internal static Proposal Recalled(ProposalIdentity identity, ReviewedContent reviewed)
+    {
+        return new Proposal(identity, reviewed);
+    }
+}
