@@ -20,7 +20,7 @@ import io.github.qa.foundry.domain.design.FlowName;
 import io.github.qa.foundry.domain.design.HiddenParameters;
 import io.github.qa.foundry.domain.design.InferredField;
 import io.github.qa.foundry.domain.design.ObservedPath;
-import io.github.qa.foundry.domain.design.PathNamingV1;
+import io.github.qa.foundry.domain.design.PathNamingV2;
 import io.github.qa.foundry.domain.design.PatternedCall;
 import io.github.qa.foundry.domain.design.SchemaInferenceV1;
 import io.github.qa.foundry.domain.design.TrafficConsolidation;
@@ -42,7 +42,7 @@ import java.util.function.Function;
  */
 public final class ConsolidateTrafficContractHandler {
    private static final List<String> ALGORITHMS = List.of(SchemaInferenceV1.REFERENCE.text(),
-         PathNamingV1.REFERENCE.text());
+         PathNamingV2.REFERENCE.text());
 
    private final TrafficFlows flows;
    private final ListObservedExchangesHandler observedExchanges;
@@ -93,7 +93,7 @@ public final class ConsolidateTrafficContractHandler {
    }
 
    private static InferredFieldView view(InferredField field) {
-      return new InferredFieldView(field.at().place(), field.at().path(), field.observation().presence().required(),
+      return new InferredFieldView(field.at().place(), field.at().path(), field.required(),
             field.observation().presence().present(), field.observation().presence().of(),
             field.observation().shares().shares().stream()
                   .map(share -> new TypeCountView(share.kind().type(), share.count())).toList(),

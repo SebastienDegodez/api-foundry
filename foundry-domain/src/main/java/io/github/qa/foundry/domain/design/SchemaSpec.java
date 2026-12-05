@@ -50,6 +50,11 @@ public record SchemaSpec(DeclaredValues declared, SchemaDefinition definition) {
       return structure().bodyFields(path);
    }
 
+   /** The scalar fields of an object schema it always carries, under that path. */
+   List<RequestField> requiredBodyFields(FieldPath path) {
+      return structure().requiredBodyFields(path);
+   }
+
    /**
     * The schema as the AI is told about a gap (E4.5): one JSON object of its type,
     * format, pattern, bounds, lengths and {@code multipleOf}; never a value.

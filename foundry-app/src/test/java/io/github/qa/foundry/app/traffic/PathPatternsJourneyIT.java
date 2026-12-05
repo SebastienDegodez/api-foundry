@@ -83,7 +83,7 @@ class PathPatternsJourneyIT {
          assertThat(orders.locator(".status")).hasText("To confirm");
          Locator carts = pattern(page, "/carts/{cartId}");
          assertThat(carts.locator(".origin")).hasText("{cartId} segment before: carts");
-         assertThat(page.locator("#path-patterns .algorithm")).hasText("Named by path.naming v1");
+         assertThat(page.locator("#path-patterns .algorithm")).hasText("Named by path.naming v2");
          assertThat(page.locator("#path-decisions")).hasText("No decision yet.");
          screenshot(page, "sources-path-patterns");
 

@@ -15,7 +15,7 @@ public final class PathDecisions {
 
    /**
     * The pattern of a path once the decisions apply to the pattern
-    * {@code path.naming v1} proposed for it, one after the other in the order they
+    * {@code path.naming v2} proposed for it, one after the other in the order they
     * were taken, each to what the earlier ones gave: a confirmation of that
     * pattern confirms it, a correction of that pattern whose corrected pattern
     * fits the path replaces it. The latest decision holds, so a rename reverted

@@ -23,9 +23,14 @@ final class ObservedNumber {
          return Optional.empty();
       }
       try {
-         return Optional.of(new BigDecimal(value.json())).filter(number -> Math.abs(number.scale()) <= LARGEST_SCALE);
+         return Optional.of(new BigDecimal(value.json())).filter(ObservedNumber::withinScale);
       } catch (NumberFormatException exponentOverflow) {
          return Optional.empty();
       }
+   }
+
+   // Math.abs would leave Integer.MIN_VALUE negative: 1e2147483648 has that scale.
+   private static boolean withinScale(BigDecimal number) {
+      return number.scale() >= -LARGEST_SCALE && number.scale() <= LARGEST_SCALE;
    }
 }

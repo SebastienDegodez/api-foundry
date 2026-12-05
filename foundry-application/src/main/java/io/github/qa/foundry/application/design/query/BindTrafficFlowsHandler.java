@@ -49,7 +49,9 @@ public final class BindTrafficFlowsHandler {
                   .computeIfAbsent(name.key(), key -> new Flow(name, new ArrayList<>())).exchanges().add(exchange)));
       Map<ApiIdentity, List<BoundFlowView>> bound = new LinkedHashMap<>();
       List<UnmatchedFlowView> unmatched = new ArrayList<>();
-      Map<String, String> unknownApis = flows.unknownApis(teamSpaceId, table);
+      // A source that did not answer may hold the API a line names: no line is
+      // said to name an unknown API then.
+      Map<String, String> unknownApis = read.unreached().isEmpty() ? flows.unknownApis(teamSpaceId, table) : Map.of();
       byKey.values()
             .forEach(flow -> table.bind(flow.name()).ifPresentOrElse(
                   binding -> bound.computeIfAbsent(binding.api(), api -> new ArrayList<>()).add(bound(flow, binding)),

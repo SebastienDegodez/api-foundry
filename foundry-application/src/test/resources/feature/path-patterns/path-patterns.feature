@@ -3,7 +3,7 @@ Feature: Confirmer les paramètres de chemin nommés
 
   Karim, développeur de l'Order API, ouvre les motifs de chemin que Foundry reconnaît dans le trafic de son équipe. La
   partie variable d'un chemin porte un nom repris du contrat, sinon du dictionnaire de l'équipe, sinon du segment qui la
-  précède, jamais un nom générique (E2.8, path.naming v1). Karim confirme un motif, ou le corrige une seule fois : la
+  précède, jamais un nom générique (E2.8, path.naming v2). Karim confirme un motif, ou le corrige une seule fois : la
   correction est tracée au journal et s'applique aux appels suivants, dans les motifs comme dans les exemples candidats
   du trafic (E2.12).
 
@@ -14,7 +14,7 @@ Feature: Confirmer les paramètres de chemin nommés
     When Karim ouvre les motifs proposés
     Then le motif « /orders/{orderId} » est proposé à confirmer, pour 2 appels
     And le paramètre orderId de « /orders/{orderId} » vient du contrat « Order API 1.3 »
-    And les motifs citent l'algorithme « path.naming v1 »
+    And les motifs citent l'algorithme « path.naming v2 »
 
   @AC-02 @happy-path
   Scenario: S2_Corrigé en chemin fixe, /orders/history n'est plus regroupé sous /orders/{orderId}, ni candidat de son opération

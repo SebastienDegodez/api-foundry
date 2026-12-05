@@ -28,7 +28,7 @@ enum DynamicForm {
 
       @Override
       Optional<ExampleValue> expressionFor(String first, SchemaSpec schema) {
-         return Optional.of(ExampleValue.ofText("{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}"));
+         return Optional.of(ExampleValue.ofText("{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}"));
       }
    },
    DATE {

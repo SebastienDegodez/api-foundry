@@ -90,7 +90,7 @@ Each screen exists as `-light.png` and `-dark.png`.
 
 | Screen | Shows |
 | --- | --- |
-| `v2-sources-path-patterns` | Sources, the *Path patterns* card (path.naming v1): `/orders/{id}` named after the contract Order API 1.3 (3 calls, `/orders/history` among them), `/carts/{cartId}` named after the segment before it; both *To confirm*, no decision yet. |
+| `v2-sources-path-patterns` | Sources, the *Path patterns* card (path.naming v2): `/orders/{id}` named after the contract Order API 1.3 (3 calls, `/orders/history` among them), `/carts/{cartId}` named after the segment before it; both *To confirm*, no decision yet. |
 | `v2-sources-path-patterns-fr` | The same card in French. |
 | `v2-sources-path-pattern-correction` | *Correct* opened on `/orders/{id}`: the pattern it should be, `/orders/history`, written in the inline form. |
 | `v2-sources-path-patterns-corrected` | After the confirmation of `/carts/{cartId}` and the correction to `/orders/history`, then 8 more calls: `/orders/history` is its own pattern, *Corrected*, 9 calls, with no *Correct* left since a person kept it fixed; `/orders/{id}` keeps `C-1042` and `C-1099`; the path decisions journal, most recent first, with the decider and the time; the candidates of Order API 1.3 drop to 2 (recorded before `traffic.dedup v1`, E2.16: `C-1042` and `C-1099` are now one class, hence one candidate). |
@@ -133,7 +133,7 @@ English and French screens each replay the run in their language, which opened i
 
 | Screen | Shows |
 | --- | --- |
-| `v2-review-traffic-unstable-masked` | Review of the single candidate (« 40 calls »), origins *dictionary*, *generator* and *Microcks expression*. Preview: `createdAt` is `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `requestId` `{{ uuid() }}`, `status` stays `PAID`, `email` is an `example.com` address (`generators.format v1`), `iban` comes from the team dictionary `iban-fr.csv`, `holder` stays `***`. *Why this example* groups the fields by origin and flags « holder: masked by the sender, no format or dictionary to replace it: to complete ». |
+| `v2-review-traffic-unstable-masked` | Review of the single candidate (« 40 calls »), origins *dictionary*, *generator* and *Microcks expression*. Preview: `createdAt` is `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}`, `requestId` `{{ uuid() }}`, `status` stays `PAID`, `email` is an `example.com` address (`generators.format v1`), `iban` comes from the team dictionary `iban-fr.csv`, `holder` stays `***`. *Why this example* groups the fields by origin and flags « holder: masked by the sender, no format or dictionary to replace it: to complete ». |
 | `v2-review-traffic-unstable-masked-fr` | The same review in French (« expression Microcks », « holder: masqué par l'émetteur… : à compléter »). |
 
 Side by side with the mock-up: `v2-compare-review-traffic-unstable-masked.png`, `docs/ui/Review.png` zones 4 and 5 →

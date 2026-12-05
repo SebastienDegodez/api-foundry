@@ -14,10 +14,11 @@ import java.util.stream.StreamSupport;
 /**
  * Declares, in a real Microcks, the importer job of an API already imported
  * (API ownership rule): {@code POST /api/jobs} with its repository URL and the
- * service it imported, as Microcks records an importer once it ran. The job is
- * left inactive, so Microcks never fetches the URL: the tests need no network,
- * and Foundry reads the job exactly as Microcks serves it ({@code GET
- * /api/jobs}).
+ * service it imported, as Microcks records an importer once it ran. Microcks
+ * never fetches the URL: creating a job does not run it, and the shared
+ * containers switch its scheduled refresh off ({@code SharedMicrocks}), so the
+ * tests need no network, and Foundry reads the job exactly as Microcks serves
+ * it ({@code GET /api/jobs}).
  */
 public final class MicrocksImporters {
    private static final ObjectMapper JSON = new ObjectMapper();

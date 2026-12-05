@@ -3,7 +3,7 @@ package io.github.qa.foundry.domain.design;
 import java.util.Arrays;
 
 /**
- * The English plural endings {@code path.naming v1} turns into the singular
+ * The English plural endings {@code path.naming v2} turns into the singular
  * when it names a parameter after the word before it ({@code categories} →
  * {@code category}, {@code addresses} → {@code address}, {@code carts} →
  * {@code cart}); a word that ends with none stays as it is ({@code status},

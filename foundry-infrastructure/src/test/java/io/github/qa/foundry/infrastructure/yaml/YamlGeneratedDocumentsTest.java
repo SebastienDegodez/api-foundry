@@ -64,7 +64,7 @@ class YamlGeneratedDocumentsTest {
             info:
               title: orders-svc
               version: 0.1.0
-              description: "Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v1)."
+              description: "Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v2)."
             paths:
               "/orders/{orderId}":
                 get:

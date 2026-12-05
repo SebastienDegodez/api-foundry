@@ -21,7 +21,7 @@ Feature: Rendre les champs instables et masqués exploitables
       | champ     | valeur                              | origine             |
       | id        | P-1                                 | traffic             |
       | status    | PAID                                | traffic             |
-      | createdAt | {{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }} | microcks expression |
+      | createdAt | {{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }} | microcks expression |
       | requestId | {{ uuid() }}                        | microcks expression |
 
   @AC-02 @happy-path

@@ -79,7 +79,7 @@ class UnstableAndMaskedFieldsMicrocksIT {
       assertEquals("dictionary iban-fr.csv", origin(proposal, "response.body.payer.iban"));
       String examplesFile = proposal.getString("files[0].content");
       assertTrue(examplesFile.contains("{{ uuid() }}"), examplesFile);
-      assertTrue(examplesFile.contains("{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}"), examplesFile);
+      assertTrue(examplesFile.contains("{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}"), examplesFile);
       assertEquals(
             Set.of("response.body.payer.holder MaskedValueToComplete", "response.body.payer.memo ObservedTemplate"),
             Set.copyOf(proposal.<String>getList("items[0].notes.collect { it.path + ' ' + it.reason }")));

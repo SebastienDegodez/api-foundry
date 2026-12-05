@@ -17,11 +17,11 @@ public final class ObservedPaths {
    }
 
    /**
-    * The paths grouped by the pattern {@code path.naming v1} proposes for them
+    * The paths grouped by the pattern {@code path.naming v2} proposes for them
     * once the decisions apply, in the order the first path of each arrived (E2.8,
     * E2.12).
     */
-   public List<PathPatternGroup> grouped(PathNamingV1 naming, PathDecisions decisions) {
+   public List<PathPatternGroup> grouped(PathNamingV2 naming, PathDecisions decisions) {
       Function<ObservedPath, PathPattern> proposals = naming.proposals(this);
       return paths.stream().map(path -> new DecidedPath(decisions.decide(proposals.apply(path), path), path))
             .collect(Collectors.groupingBy(decided -> decided.pattern().pattern().text(), LinkedHashMap::new,
@@ -31,10 +31,10 @@ public final class ObservedPaths {
 
    /**
     * The decided pattern of each of these paths: the pattern
-    * {@code path.naming v1} proposes for it once the decisions apply, each
+    * {@code path.naming v2} proposes for it once the decisions apply, each
     * distinct path decided once (E2.8, E2.12).
     */
-   public Function<ObservedPath, DecidedPattern> decided(PathNamingV1 naming, PathDecisions decisions) {
+   public Function<ObservedPath, DecidedPattern> decided(PathNamingV2 naming, PathDecisions decisions) {
       Function<ObservedPath, PathPattern> proposals = naming.proposals(this);
       Map<ObservedPath, DecidedPattern> decided = new HashMap<>();
       return path -> decided.computeIfAbsent(path, observed -> decisions.decide(proposals.apply(observed), observed));

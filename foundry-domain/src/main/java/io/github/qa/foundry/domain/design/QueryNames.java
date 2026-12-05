@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.SequencedSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The distinct names of a query, in the order they appear, read once pair by
@@ -15,6 +17,7 @@ import java.util.SequencedSet;
 record QueryNames(List<String> names, int unread) {
    static final int READ = 64;
    static final int LONGEST_RAW = 384;
+   private static final Pattern BRACKETED = Pattern.compile("([^\\[\\]]++)(?:\\[[^\\[\\]]*+\\])++");
 
    QueryNames {
       names = List.copyOf(names);
@@ -30,6 +33,15 @@ record QueryNames(List<String> names, int unread) {
 
    private static String name(String raw) {
       return raw.length() > LONGEST_RAW ? raw : PercentDecoding.query(raw);
+   }
+
+   /**
+    * The name of the parameter a query name gives a value to: itself, or the name
+    * before its brackets ({@code filter[status]} → {@code filter}).
+    */
+   static String parameter(String name) {
+      Matcher bracketed = BRACKETED.matcher(name);
+      return bracketed.matches() ? bracketed.group(1) : name;
    }
 
    /**

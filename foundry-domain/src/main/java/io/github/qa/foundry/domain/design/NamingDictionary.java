@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * A team dictionary as {@code path.naming v1} reads it: its name
+ * A team dictionary as {@code path.naming v2} reads it: its name
  * ({@code customers.csv}) and its field and values (E1.1, E2.8).
  */
 public record NamingDictionary(String name, DictionaryEntries entries) {

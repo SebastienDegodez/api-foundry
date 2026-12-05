@@ -16,7 +16,7 @@ class ValueLikeNameTest {
          "INV-2024-001", "C-10421", "AKIAIOSFODNN7EXAMPLE", "ASIAIOSFODNN7EXAMPLE", "AIzaSyD-abcdefgh",
          "eyJhbGciOiJIUzI1NiJ9", "sk_live_abc", "SK_TEST_x", "rk_live_1", "pk_test_z", "ghp_abc", "github_pat_x",
          "xoxb-1", "9f86d081884c", "DEADBEEF0001", "x7Kq9mZp2Lw8Rt4Vn6Yb", "abcdef0a-bcde-fabc-defa-bcdefabcdefa",
-         "2024-01-31-orders-archive", "aBcDeFgHiJkLmNoPq123"})
+         "2024-01-31-orders-archive", "aBcDeFgHiJkLmNoPq123", "a8f3k2l9q0w7e5r1", "k3j9x0q2m7a8z1w5t6y4"})
    void readsAsAValue(String name) {
       assertEquals(true, ValueLikeName.reads(name), name);
    }
@@ -29,8 +29,8 @@ class ValueLikeNameTest {
          "abcdefab-cdefa-bcd-efab-cdefabcdefab", "2024x01-31-orders-archive", "202a-01-31-orders-archive",
          "2024-0a-31-orders-archive", "2024-01x31-orders-archive", "2024-01-3a-orders-archive", "AKIAABCDEFG",
          "AKIAABCDEFGH", "AKIAIOSFODNN7EXAMPLEX", "AKIAIOSFODNN7EXAMPLe", "x509", "p95", "24h", "e164", "h264", "v10",
-         "fy2024", "abc1234", "iso3166Alpha2CountryCode", "007", "C-104", "aBcDeFgHiJkLmNoPqr12",
-         "aBcDeFgHiJkLmNoPq12"})
+         "fy2024", "abc1234", "iso3166Alpha2CountryCode", "007", "C-104", "aBcDeFgHiJkLmNoPqr12", "aBcDeFgHiJkLmNoPq12",
+         "sha256withrsaencryption", "utf8mb4unicodeci1520", "a8f3k2l9q0w7e5r", "xyzab1234xyzab1234"})
    void readsAsAName(String name) {
       assertEquals(false, ValueLikeName.reads(name), name);
    }

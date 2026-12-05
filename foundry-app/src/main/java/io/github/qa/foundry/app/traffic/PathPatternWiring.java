@@ -20,7 +20,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Composition root of the path patterns (E2.8, E2.12): Test design's
- * {@code path.naming v1} over the exchanges of Traffic observation's open host
+ * {@code path.naming v2} over the exchanges of Traffic observation's open host
  * service, the team's contracts and its dictionaries (Team context's
  * {@code RetrieveTeamDictionaries}), and the path decisions journal, one file
  * per team space under {@code foundry.decisions.directory}, beside the decision

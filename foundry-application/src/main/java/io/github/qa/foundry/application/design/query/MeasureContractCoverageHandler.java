@@ -50,7 +50,9 @@ import java.util.stream.Stream;
  * observation's. The window is what Traffic observation kept complete, at most
  * the team's retention. Another team's API is never measured; a contract whose
  * measure fails is listed with the omission {@code unmeasured} and nothing
- * else. Computed when read: nothing is written, no alert is raised.
+ * else. At most {@link ContractCoverage#MOST_APIS} contracts are measured, in
+ * the order they are read, the others counted. Computed when read: nothing is
+ * written, no alert is raised.
  */
 public final class MeasureContractCoverageHandler {
    private static final String OK = "200";
@@ -74,12 +76,15 @@ public final class MeasureContractCoverageHandler {
       TrafficCalls.Observed observed = traffic.of(teamSpaceId);
       PathReading paths = new PathReading(observed.decisions(), new LazyPatterns(() -> patterns.decided(teamSpaceId)));
       Set<ApiIdentity> measured = new HashSet<>();
-      List<ApiCoverage> apis = observed.read().contracts().stream()
+      List<TeamRestContracts.ReadContract> admitted = observed.read().contracts().stream()
             .filter(contract -> contract.owner().admits(teamSpaceId))
-            .filter(contract -> measured.add(contract.contract().api()))
+            .filter(contract -> query.only().map(contract.contract().api()::equals).orElse(true))
+            .filter(contract -> measured.add(contract.contract().api())).toList();
+      List<ApiCoverage> apis = admitted.stream().limit(ContractCoverage.MOST_APIS)
             .map(contract -> coverage(contract, observed, paths)).toList();
       ObservationWindow kept = window.handle(new RetrieveObservationWindow(teamSpaceId));
-      return new ContractCoverage(kept.days(), kept.hours(), apis, observed.read().unreached());
+      return new ContractCoverage(kept.days(), kept.hours(), apis, admitted.size() - apis.size(),
+            observed.read().unreached());
    }
 
    private ApiCoverage coverage(TeamRestContracts.ReadContract contract, TrafficCalls.Observed observed,

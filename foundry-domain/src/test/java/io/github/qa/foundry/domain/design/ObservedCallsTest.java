@@ -91,18 +91,19 @@ class ObservedCallsTest {
    }
 
    @Test
-   void aContractKeepsAtMostAHundredClassesTheFirstToAppearAndStillCountsTheirCalls() {
+   void aContractKeepsAtMostAHundredClassesTheFirstToAppearStillCountsTheirCallsAndCountsTheCallsLeftOut() {
       List<ObservedCall> classes = java.util.stream.IntStream.rangeClosed(1, 101).mapToObj(
             index -> answered(call("GET", "/pastry/p" + index, "", Optional.empty()), String.valueOf(199 + index)))
             .toList();
       ObservedCalls calls = new ObservedCalls(java.util.stream.Stream
             .concat(classes.stream(), java.util.stream.Stream.of(classes.getFirst(), classes.get(99))).toList());
 
-      List<ObservedCase> cases = calls.casesFor(PASTRY).stream().toList();
+      ObservedCases observed = calls.casesFor(PASTRY);
+      List<ObservedCase> cases = observed.stream().toList();
 
-      assertEquals(List.of(100, "name=\"p1\"", 2, "name=\"p100\"", 2),
+      assertEquals(List.of(100, "name=\"p1\"", 2, "name=\"p100\"", 2, 1L),
             List.of(cases.size(), parameters(cases.get(0).candidate()), cases.get(0).calls().value(),
-                  parameters(cases.get(99).candidate()), cases.get(99).calls().value()));
+                  parameters(cases.get(99).candidate()), cases.get(99).calls().value(), observed.leftOutCalls()));
    }
 
    private static String parameters(Example example) {

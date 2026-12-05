@@ -70,6 +70,17 @@ Feature: Rattacher chaque flux à son contrat
     Then Order API 1.3 a pour source primaire « microcks:Order API-1.3.yaml » et pour source secondaire « git:openapi.yaml », qui en diffère sur 1 opération
 
   @AC-03 @rules
+  Scenario: S8b_Deux copies du dépôt de la même version sont chacune secondaires quand Microcks est primaire
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And une seconde copie « openapi-copy.yaml » de la même version dans le dépôt
+    And la configuration de payments-team qui désigne Microcks source primaire
+    And l'audit des contrats de payments-team qu'Inès lance
+    When Inès demande la correction de la copie « git:openapi-copy.yaml »
+    Then la correction est refusée : « git:openapi-copy.yaml » est une source secondaire, sa source primaire est « microcks:Order API-1.3.yaml »
+    When Inès liste les sources des contrats de payments-team
+    Then Order API 1.3 a pour source primaire « microcks:Order API-1.3.yaml » et pour sources secondaires « git:openapi.yaml » et « git:openapi-copy.yaml »
+
+  @AC-03 @rules
   Scenario: S9_Sans désignation, le dépôt reste la source primaire
     Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
     And l'audit des contrats de payments-team qu'Inès lance
@@ -93,6 +104,14 @@ Feature: Rattacher chaque flux à son contrat
     Then le trafic non rattaché de payments-team liste « shop-api » et « shop-svc »
     And le trafic non rattaché de payments-team dit que la ligne de « shop-svc » nomme Shop API 1.0, une API inconnue
     And Shop API 1.0 n'est pas parmi les contrats que payments-team voit rattachés
+
+  @isolation
+  Scenario: S11b_Quand Microcks ne répond pas, aucune ligne de mappings.yaml n'est dite nommer une API inconnue
+    Given le fichier .foundry/mappings.yaml de payments-team qui rattache « shop-svc » à Shop API 1.0
+    And Microcks qui ne répond plus aux lectures des flux
+    When le Collector de payments-team exporte 1 lecture « GET /baskets/B-2 » du service « shop-svc » sur l'hôte « shop.preprod.local »
+    Then le trafic non rattaché de payments-team liste « shop-svc » sur l'hôte « shop.preprod.local », avec 1 échanges
+    And le trafic non rattaché de payments-team ne dit d'aucune ligne qu'elle nomme une API inconnue
 
   @bounds
   Scenario: S12_Au-delà de 100 flux non rattachés, les suivants sont seulement comptés

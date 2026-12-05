@@ -14,7 +14,7 @@ import io.github.qa.foundry.domain.design.NamingDictionary;
 import io.github.qa.foundry.domain.design.ObservedPath;
 import io.github.qa.foundry.domain.design.ObservedPaths;
 import io.github.qa.foundry.domain.design.PathDecisions;
-import io.github.qa.foundry.domain.design.PathNamingV1;
+import io.github.qa.foundry.domain.design.PathNamingV2;
 import io.github.qa.foundry.domain.design.PathPatternGroup;
 import io.github.qa.foundry.domain.design.PathPatternDecided;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -26,7 +26,7 @@ import io.github.qa.foundry.domain.design.DecidedPattern;
 /**
  * The path patterns of a team space (E2.8, E2.12): the paths of the exchanges
  * it keeps ({@code ListObservedExchanges}, Traffic observation) named by
- * {@code path.naming v1} after its contracts ({@code ListTeamContracts}) and
+ * {@code path.naming v2} after its contracts ({@code ListTeamContracts}) and
  * its dictionaries ({@code RetrieveTeamDictionaries}, Team context; none when
  * one cannot be read), then the decisions of its journal applied; the first
  * {@value #SHOWN} patterns listed, the others counted. Reads only.
@@ -57,10 +57,10 @@ public final class PathPatterns {
    public PathPatternList of(TeamSpaceId teamSpaceId) {
       List<PathPatternDecided> decided = journal.decisions(teamSpaceId);
       TeamRestContracts.Read read = contracts.of(teamSpaceId);
-      PathNamingV1 naming = naming(teamSpaceId, read);
+      PathNamingV2 naming = naming(teamSpaceId, read);
       PathDecisions decisions = new PathDecisions(decided.stream().map(PathPatternDecided::decision).toList());
       List<PathPatternGroup> groups = paths(teamSpaceId).grouped(naming, decisions);
-      return new PathPatternList(PathNamingV1.REFERENCE,
+      return new PathPatternList(PathNamingV2.REFERENCE,
             groups.stream().limit(SHOWN)
                   .map(group -> new ObservedPathPattern(group.decided().pattern(), group.decided().status(),
                         group.calls(), group.observed(OBSERVED_SHOWN)))
@@ -70,7 +70,7 @@ public final class PathPatterns {
 
    /**
     * The pattern each path of the team space takes, as the Sources screen shows
-    * it: named by {@code path.naming v1}, then the decisions of its journal
+    * it: named by {@code path.naming v2}, then the decisions of its journal
     * applied; each distinct path decided once.
     */
    public Function<ObservedPath, DecidedPattern> decided(TeamSpaceId teamSpaceId) {
@@ -79,8 +79,8 @@ public final class PathPatterns {
       return paths(teamSpaceId).decided(naming(teamSpaceId, contracts.of(teamSpaceId)), decisions);
    }
 
-   private PathNamingV1 naming(TeamSpaceId teamSpaceId, TeamRestContracts.Read read) {
-      return new PathNamingV1(ContractPathTemplates.of(read.restContracts()), dictionaries(teamSpaceId));
+   private PathNamingV2 naming(TeamSpaceId teamSpaceId, TeamRestContracts.Read read) {
+      return new PathNamingV2(ContractPathTemplates.of(read.restContracts()), dictionaries(teamSpaceId));
    }
 
    private ObservedPaths paths(TeamSpaceId teamSpaceId) {

@@ -19,8 +19,9 @@ import org.junit.jupiter.api.Test;
  * masked, and which calls a recording keeps.
  */
 class RecordingTest {
-   private static final ServedHosts PASTRY = ServedHosts.named(List.of("API-Pastry.preprod.local", " "),
-         List.of(" Subscription-Key ", " "));
+   private static final ServedHosts PASTRY = ServedHosts.named(
+         List.of("API-Pastry.preprod.local", " ", "api-orders.preprod.local"),
+         Map.of("API-Pastry.preprod.local", List.of(" Subscription-Key ", " "), " ", List.of("ignored")));
 
    @ParameterizedTest(name = "{0}: «{1}» exposed: {2}")
    @CsvSource(delimiter = '|', value = {"authorization|Bearer eyJhbGciOiJIUzI1NiJ9.e30.c2VjcmV0|true",
@@ -98,8 +99,8 @@ class RecordingTest {
             new IgnoredEntries(0));
 
       assertEquals(exposed.isEmpty() ? List.of() : List.of(exposed.split(",")),
-            recording.exposedCredentials(PASTRY.credentials()).queryParameters());
-      assertEquals(!exposed.isEmpty(), recording.exposedCredentials(PASTRY.credentials()).any());
+            recording.exposedCredentials(PASTRY).queryParameters());
+      assertEquals(!exposed.isEmpty(), recording.exposedCredentials(PASTRY).any());
       assertEquals(kept.isEmpty() ? Optional.empty() : Optional.of(kept),
             recording.within(PASTRY).exchanges().stream().findFirst().orElseThrow().request().line().target().query());
    }
@@ -110,9 +111,19 @@ class RecordingTest {
             new IgnoredEntries(0));
 
       assertEquals(List.of(), recording.exposedCredentials().queryParameters());
-      assertEquals(List.of("subscription-key"), recording.exposedCredentials(PASTRY.credentials()).queryParameters());
+      assertEquals(List.of("subscription-key"), recording.exposedCredentials(PASTRY).queryParameters());
       assertEquals(java.util.Set.of("access_token", "api_key", "apikey", "x-amz-signature", "x-amz-credential",
             "x-amz-security-token"), CredentialQuery.standard().names());
+   }
+
+   @Test
+   void aNameOneContractDeclaresIsNoCredentialAtAHostThatContractIsNotServedAt() {
+      Recording recording = new Recording(List.of(call("api-orders.preprod.local", "/orders?subscription-key=abc")),
+            new IgnoredEntries(0));
+
+      assertEquals(List.of(), recording.exposedCredentials(PASTRY).queryParameters());
+      assertEquals(Optional.of("subscription-key=abc"),
+            recording.within(PASTRY).exchanges().stream().findFirst().orElseThrow().request().line().target().query());
    }
 
    @Test
@@ -129,7 +140,7 @@ class RecordingTest {
       assertEquals(new HostName("api-pastry.preprod.local"), new HostName(" API-Pastry.Preprod.Local "));
       assertThrows(IllegalArgumentException.class, () -> new HostName("  "));
       assertTrue(PASTRY.serves(new HostName("api-pastry.preprod.local")));
-      assertEquals(1, PASTRY.hosts().size());
+      assertEquals(2, PASTRY.hosts().size());
    }
 
    private static RecordedCall call(String host, String target) {

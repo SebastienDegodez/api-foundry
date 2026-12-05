@@ -48,6 +48,7 @@ Its default bounds are sized for the chart's 512 MiB pod (heap 384 MiB, `-XX:Max
 - 16 MiB of request and inflated bytes in flight across 8 exports, 8 MiB for one team space; an export's bytes are held until its spans leave the queue, so that the budget bounds the queue too (4 096 spans by default, one team space at most half).
 - A parsed export keeps about 45 bytes a span and 115 an attribute or array element beyond their text: some 60 MiB for the largest export, about 130 MiB for the exports in flight together. A gzip export from 256 KiB declared reserves about 8.25 MiB, more than half the budget, so such exports run one at a time; batches of 2 048 spans (`send_batch_size` and `send_batch_max_size`, as the Sources screen shows) keep exports small enough to run side by side.
 - Received traffic: at most 1 000 receptions and 8 M characters per team space, 32 M characters in all (32 to 64 MiB).
+- Contracts previewed from traffic: kept 15 minutes for their download, the 10 latest of a team space, 16 M characters in all (16 to 32 MiB).
 - Connections: 1 024 in all, 32 from one remote address (`otlp.maxConnections`, `otlp.maxConnectionsPerAddress`). Behind a load balancer or a NAT that hides the Collectors' addresses, raise the latter up to the former, or keep client addresses (`externalTrafficPolicy: Local`).
 
 That leaves about 190 MiB of heap to Quarkus and the screens. Raise the bounds with the pod's memory (`FOUNDRY_OTLP_HTTP_*`, `foundry.traffic.*`).

@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.contract.api;
 
+import io.github.qa.foundry.domain.contract.CorrectionOutcome;
 import io.github.qa.foundry.application.contract.port.ContractEditor;
 import io.github.qa.foundry.application.contract.port.EditedContract;
 import io.github.qa.foundry.application.design.api.ContractDepartures;
@@ -68,13 +69,26 @@ public final class UpdateContractToTrafficHandler {
       String current = located.contract().content();
       TrafficCorrectionPlan planned = new TrafficCorrector()
             .plan(Stream.concat(departed.departures().stream().map(UpdateContractToTrafficHandler::departure),
-                  departed.additions().stream().map(UpdateContractToTrafficHandler::addition)).toList());
+                  departed.additions().added().stream().map(UpdateContractToTrafficHandler::addition)).toList());
       EditedContract edited = planned.edits().isEmpty()
             ? new EditedContract(current, List.of())
             : editor.edit(current, planned.edits());
       return new ContractCorrection(api.displayName(), api, departed.source(), departed.artifact(), located.branch(),
             current, edited.revised(),
-            planned.refusing(edited.refused()).values().stream().map(UpdateContractToTrafficHandler::view).toList());
+            Stream.concat(
+                  planned.refusing(edited.refused()).values().stream().map(UpdateContractToTrafficHandler::view),
+                  departed.additions().awaitingPattern().stream().map(UpdateContractToTrafficHandler::awaiting))
+                  .toList());
+   }
+
+   /**
+    * An operation the update leaves out until a person confirms or corrects its
+    * path pattern (E2.12): said, never dropped silently.
+    */
+   private static FindingCorrectionView awaiting(AdditionView addition) {
+      String operation = addition.method() + " " + addition.pattern();
+      return new FindingCorrectionView(TrafficCorrector.OPERATION_NOT_DOCUMENTED, CITATION, List.of(operation),
+            operation, 0, 1, CorrectionOutcome.PATTERN_NOT_CONFIRMED.identifier(), "");
    }
 
    private static ContractDeparture departure(DepartureView departure) {

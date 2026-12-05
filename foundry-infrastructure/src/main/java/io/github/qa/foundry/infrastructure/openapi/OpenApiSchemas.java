@@ -3,6 +3,7 @@ package io.github.qa.foundry.infrastructure.openapi;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import io.github.qa.foundry.domain.design.BodySpec;
 import io.github.qa.foundry.domain.design.DeclaredContent;
+import io.github.qa.foundry.domain.design.DeclaredType;
 import io.github.qa.foundry.domain.design.DeclaredExamples;
 import io.github.qa.foundry.domain.design.DeclaredHeaders;
 import io.github.qa.foundry.domain.design.DeclaredValues;
@@ -46,6 +47,10 @@ import java.util.stream.Stream;
 final class OpenApiSchemas {
    private static final String DECLARED_EXAMPLE = "example";
 
+   private static final String PATH = "path";
+   private static final String QUERY = "query";
+   private static final Set<String> EXAMPLE_PLACES = Set.of(PATH, QUERY);
+
    private OpenApiSchemas() {
    }
 
@@ -53,12 +58,30 @@ final class OpenApiSchemas {
       return new RequestSpec(parameters(pathParameters, operationParameters), requestBody(body));
    }
 
+   /**
+    * The path and query parameters an example gives values to, by name, as
+    * Microcks reads them: an operation's parameter replaces its path item's of the
+    * same name and place, a header or a cookie is no example parameter, and a
+    * query parameter named as a path parameter gives way to it.
+    */
    private static ParameterSpecs parameters(List<Parameter> pathParameters, List<Parameter> operationParameters) {
+      SequencedMap<String, Parameter> byPlace = new LinkedHashMap<>();
+      Stream.of(pathParameters, operationParameters).filter(list -> list != null).flatMap(List::stream)
+            .filter(parameter -> parameter.getName() != null && EXAMPLE_PLACES.contains(place(parameter)))
+            .forEach(parameter -> byPlace.put(place(parameter) + " " + parameter.getName(), parameter));
       SequencedMap<String, SchemaSpec> parameters = new LinkedHashMap<>();
-      Stream.of(pathParameters, operationParameters).filter(list -> list != null).flatMap(List::stream).forEach(
-            parameter -> schema(parameter.getSchema(), declaredExample(parameter.getExample(), parameter.getExamples()))
-                  .ifPresent(schema -> parameters.put(parameter.getName(), schema)));
+      Stream.of(PATH, QUERY)
+            .forEach(place -> byPlace.values().stream()
+                  .filter(parameter -> place.equals(place(parameter)) && !parameters.containsKey(parameter.getName()))
+                  .forEach(parameter -> schema(parameter.getSchema(),
+                        declaredExample(parameter.getExample(), parameter.getExamples()))
+                        .ifPresent(schema -> parameters.put(parameter.getName(), schema))));
       return new ParameterSpecs(parameters);
+   }
+
+   /** Where a parameter sits; a parameter that says nothing is read as a query. */
+   private static String place(Parameter parameter) {
+      return Optional.ofNullable(parameter.getIn()).orElse(QUERY);
    }
 
    private static Optional<SchemaSpec> requestBody(RequestBody body) {
@@ -119,8 +142,19 @@ final class OpenApiSchemas {
    private static Optional<SchemaSpec> schema(Schema<?> schema, Optional<ExampleValue> declaredExample) {
       return Optional.ofNullable(schema)
             .map(declared -> new SchemaSpec(declaredValues(declared, declaredExample),
-                  new SchemaStructure(new SchemaType(declared.getType(), declared.getFormat()), members(declared)),
+                  new SchemaStructure(new SchemaType(declaredType(declared), declared.getFormat()), members(declared)),
                   constraints(declared)));
+   }
+
+   /**
+    * Its type, and whether it admits {@code null}: {@code nullable: true} (OpenAPI
+    * 3.0) or {@code "null"} among its types (3.1), whose other type names it.
+    */
+   private static DeclaredType declaredType(Schema<?> schema) {
+      Set<String> types = Optional.ofNullable(schema.getTypes()).orElse(Set.of());
+      String name = Optional.ofNullable(schema.getType())
+            .orElseGet(() -> types.stream().filter(type -> !"null".equals(type)).findFirst().orElse(null));
+      return new DeclaredType(name, Boolean.TRUE.equals(schema.getNullable()) || types.contains("null"));
    }
 
    /**

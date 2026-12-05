@@ -8,9 +8,13 @@ import java.util.List;
  * observed, and for each contract the team space owns or shares the operations
  * it documents that no call matched, the operations and query parameters the
  * calls used that it does not document, and what was not listed; the sources
- * that did not answer. No score, no alert.
+ * that did not answer; at most {@value #MOST_APIS} contracts, the others
+ * counted in {@code apisLeftOut} (§11 Données). No score, no alert.
  */
-public record ContractCoverage(long windowDays, long windowHours, List<ApiCoverage> apis, List<String> unreached) {
+public record ContractCoverage(long windowDays, long windowHours, List<ApiCoverage> apis, int apisLeftOut,
+      List<String> unreached) {
+   /** The contracts one answer measures at most, the others counted. */
+   public static final int MOST_APIS = 100;
    /** An operation nobody called is never reported (E2.10). */
    public static final String NOT_REPORTED = "not-reported";
    /**

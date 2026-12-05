@@ -65,10 +65,22 @@ record FieldVariation(ObservedField field, ObservedSeries series) {
     * §9 gives it, or kept as received and noted {@code MaskedValueToComplete} when
     * no rank gives one or there is no resolution: nothing is invented (E2.15).
     */
-   Example unmasked(Example candidate, Optional<ValueResolution> resolution) {
-      return resolution.flatMap(chain -> chain.resolve(field.valueField(candidate.operation())))
-            .map(resolved -> field.rewritten(candidate, resolved))
+   Example unmasked(Example candidate, Optional<ResolvedValue> resolved) {
+      return resolved.map(value -> field.rewritten(candidate, value))
             .orElseGet(() -> candidate.noted(new ValueNote(path(), ValueNote.MASKED_VALUE_TO_COMPLETE)));
+   }
+
+   /** The value the resolution of PRD §9 gives this field, if a rank gives one. */
+   Optional<ResolvedValue> resolved(Example candidate, Optional<ValueResolution> resolution) {
+      return resolution.flatMap(chain -> chain.resolve(field.valueField(candidate.operation())));
+   }
+
+   /**
+    * Where it sits in a body, the same in the request and in the response
+    * ({@code customer.email}): the key of the value drawn once for it.
+    */
+   FieldPath place() {
+      return field.field().path();
    }
 
    ValuePath path() {

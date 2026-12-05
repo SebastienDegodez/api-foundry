@@ -32,7 +32,7 @@ class TrafficConsolidationTest {
       DocumentMapping document = consolidation.consolidate(List.of()).document();
 
       assertEquals(List.of("openapi: 3.1.0", "info > title: orders-svc", "info > version: 0.1.0",
-            "info > description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v1).",
+            "info > description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v2).",
             "paths: {}"), FlatDocument.lines(document));
    }
 
@@ -134,6 +134,16 @@ class TrafficConsolidationTest {
    }
 
    @Test
+   void aLargeObjectSeenOnceKeepsItsNamesAsProperties() {
+      ConsolidatedDocument consolidated = consolidation.consolidate(List.of(post(
+            "{\"profile\":{" + IntStream.range(0, 25).mapToObj(slot -> "\"field" + (char) ('a' + slot) + "\":" + slot)
+                  .collect(java.util.stream.Collectors.joining(",")) + "}}")));
+
+      assertEquals(26, fields(consolidated).size());
+      assertEquals(0, consolidated.report().omissions().count(Omission.NAME));
+   }
+
+   @Test
    void manyNamesRarelySeenAgainAreAMapMergedIntoOneSchema() {
       List<PatternedCall> calls = IntStream.range(0, 8)
             .mapToObj(index -> post(
@@ -147,6 +157,9 @@ class TrafficConsolidationTest {
             FlatDocument.under(consolidated.document(), REQUEST + "properties > stock > "));
       assertEquals(List.of("request stock 8/8 object 8", "request stock.* 32/32 integer 32"), fields(consolidated));
       assertEquals(32, consolidated.report().omissions().count(Omission.NAME));
+      assertEquals(List.of(true, false),
+            consolidated.report().operations().stream().flatMap(operation -> operation.fields().stream())
+                  .filter(field -> field.at().place().equals("request")).map(InferredField::required).toList());
    }
 
    @Test

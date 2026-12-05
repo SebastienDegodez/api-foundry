@@ -37,6 +37,7 @@ import io.github.qa.foundry.application.design.query.PathPatterns;
 import io.github.qa.foundry.application.feature.contracttrafficcoverage.NoDictionaries;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamDictionariesHandler;
 import io.github.qa.foundry.application.traffic.api.RetrieveObservationWindowHandler;
+import io.github.qa.foundry.domain.contract.CorrectionOutcome;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.application.design.query.ProposeMicrocksTest;
 import io.github.qa.foundry.application.design.query.ProposeMicrocksTestHandler;
@@ -374,6 +375,14 @@ public class DivergenceFollowUpSteps {
    public void onlyTheDocumentedOperationChanges(String operation) {
       assertFalse(edits().stream().anyMatch(OperationAddition.class::isInstance), "no operation added: " + edits());
       assertTrue(previewed.corrections().stream().allMatch(correction -> correction.site().equals(operation.strip())));
+   }
+
+   @Then("^aucune opération n'est ajoutée : la prévisualisation dit que « ([^»]+) » attend la confirmation de son motif de chemin$")
+   public void theOperationAwaitsItsPattern(String operation) {
+      assertFalse(edits().stream().anyMatch(OperationAddition.class::isInstance), "no operation added: " + edits());
+      FindingCorrectionView awaiting = correctionAt(operation, TrafficCorrector.OPERATION_NOT_DOCUMENTED);
+      assertEquals(CorrectionOutcome.PATTERN_NOT_CONFIRMED.identifier(), awaiting.outcome());
+      assertEquals(operation.strip(), awaiting.arguments().getFirst());
    }
 
    @Then("^la PR peut être ouverte sur payments/order-api, branche main$")

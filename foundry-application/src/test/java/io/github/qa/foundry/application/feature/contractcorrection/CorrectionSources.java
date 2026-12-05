@@ -12,6 +12,7 @@ import io.github.qa.foundry.application.contract.port.ContractNotReadable;
 import io.github.qa.foundry.application.contract.port.ContractShapes;
 import io.github.qa.foundry.application.contract.port.EditedContract;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
+import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.port.RepositoryFiles;
@@ -92,6 +93,12 @@ public final class CorrectionSources
    private final List<RepositoryName> read = new ArrayList<>();
    private final List<List<ContractEdit>> edits = new ArrayList<>();
    private final List<PullRequestDelivery> opened = new ArrayList<>();
+   private boolean microcksDown;
+
+   /** Microcks stops answering: its imported APIs cannot be read. */
+   public void stopMicrocks() {
+      microcksDown = true;
+   }
 
    public void importApi(ApiIdentity api, String artifact, String content, ContractOutline outline) {
       imported.put(api, new ContractDocument(artifact, content));
@@ -152,6 +159,9 @@ public final class CorrectionSources
 
    @Override
    public List<ImportedApi> importedApis() {
+      if (microcksDown) {
+         throw new MicrocksUnavailable();
+      }
       return imported
             .keySet().stream().map(api -> new ImportedApi(api,
                   Optional.ofNullable(importers.get(api)).stream().toList(), labels.getOrDefault(api, List.of())))

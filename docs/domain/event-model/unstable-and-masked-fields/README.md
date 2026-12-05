@@ -33,7 +33,7 @@ Rules (E2.14):
 
   | Form | Observed | Microcks expression written |
   | --- | --- | --- |
-  | a date and time (ISO 8601, `T`, an offset or `Z`) | `2026-12-04T09:30:00Z` | `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}` |
+  | a date and time (ISO 8601, `T`, an offset or `Z`) | `2026-12-04T09:30:00Z` | `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}` |
   | a date | `2026-12-04` | `{{ now(yyyy-MM-dd) }}` |
   | a UUID | `3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23` | `{{ uuid() }}` |
   | a nonce: 16 to 128 letters, digits, `-`, `_`, `+`, `/` or `=`, with at least one letter and one digit | `kDJV4s1VsqNfR7YKvn5e1rko` | `{{ randomString(24) }}`, the length of the first value, only when the field's schema declares no `pattern` (its presence is checked, it is never run), no `enum`, no `format`, and its `minLength`/`maxLength` admit that length; otherwise the first value is kept |
@@ -46,7 +46,7 @@ Rules (E2.14):
 - The expression is traced: `Origin` = `microcks expression`, kind `expression` in the review.
 - Bounded on untrusted traffic (§11 Données): one comparison per declared field per call, against the value the class keeps; a form is told from at most 128 characters of a JSON string, by its characters or by `java.time` parsing whose failure only means « not this form »; no `pattern` of a contract is run on an observed value.
 
-Observed: in `TrafficCandidateList`, the candidate of 40 reads of `GET /payments/P-1` holds `createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `requestId` = `{{ uuid() }}`, `status` = `PAID`, `id` = `P-1`.
+Observed: in `TrafficCandidateList`, the candidate of 40 reads of `GET /payments/P-1` holds `createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}`, `requestId` = `{{ uuid() }}`, `status` = `PAID`, `id` = `P-1`.
 
 ## Replace the masked values of a candidate
 
@@ -72,7 +72,7 @@ Rules (E2.15):
 
 Refusals (no proposal is submitted): those of [Traffic reception](../traffic-reception/README.md).
 
-Observed in `ProposalReview.Items[].Values`: `request.body.customer.email` an `example.com` address and `request.body.iban` an IBAN with a valid key, `Origin` = `generators.format v1`; `response.body.createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}`, `Origin` = `microcks expression`. Observed in `ProposalReview.Items[].Notes`: `MaskedValueToComplete` on `request.body.customer.name`.
+Observed in `ProposalReview.Items[].Values`: `request.body.customer.email` an `example.com` address and `request.body.iban` an IBAN with a valid key, `Origin` = `generators.format v1`; `response.body.createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}`, `Origin` = `microcks expression`. Observed in `ProposalReview.Items[].Notes`: `MaskedValueToComplete` on `request.body.customer.name`.
 
 Review zones 4 and 5 (§19): the preview shows the example as written, expressions included; « Why this example » lists the fields by origin (« createdAt, requestId from Microcks expression », « email, iban from generator ») and each field to complete (« name: masked by the sender, no format or dictionary to replace it: to complete »).
 
@@ -81,8 +81,8 @@ Known limits of v1:
 - An epoch timestamp written as a JSON number is not made dynamic (a Microcks expression is text).
 - A value masked in part (`l***@example.com`) is not recognised as masked.
 - An undeclared field is neither read for changes nor replaced when masked.
-- `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}` writes the time of the Microcks server's time zone followed by a literal `Z`, whatever that zone is.
-- A masked value echoed from request to response (`customer.email` sent `***` and answered `***`) is drawn twice, so the two sides may differ.
+- `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}` writes the time of the Microcks server's time zone with its offset (`Z` in UTC, `+01:00` in Paris).
+- Masked fields of the same name take one value, drawn once: a masked value echoed from request to response (`customer.email` sent `***` and answered `***`) is answered as it was sent.
 
 ## Traceability
 
