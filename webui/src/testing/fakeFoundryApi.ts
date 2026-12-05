@@ -1,4 +1,4 @@
-import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
+import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -93,6 +93,44 @@ export function aCorrection(overrides: Partial<CorrectionPreview> = {}): Correct
   };
 }
 
+// The divergences of Acme Payments: a required field the traffic leaves out (breaking) and a header it adds (non-breaking)
+// on POST /payments, a status code it answers on GET /payments/{id}.
+export const emailAbsent: FieldDivergence = {
+  part: 'request', location: 'body', field: 'customer.email', rule: 'required-field-absent', impact: 'breaking', level: 'error', calls: 37, of: 40,
+  declared: { required: true, type: 'string', format: 'email', enumeration: [] }, values: [], otherValues: 0, withheldValues: 0,
+  evidence: ['4bf92f3577b34da6a3ce929d0e0e4736'], unlistedEvidence: 36
+};
+export const requestIdHeader: FieldDivergence = {
+  part: '201', location: 'header', field: 'x-request-id', rule: 'header-not-declared', impact: 'non-breaking', level: 'info', calls: 40, of: 40,
+  declared: null, values: [], otherValues: 0, withheldValues: 0, evidence: [], unlistedEvidence: 40
+};
+export const statusCode: FieldDivergence = {
+  part: '202', location: 'status', field: '', rule: 'status-not-declared', impact: 'non-breaking', level: 'info', calls: 3, of: 12,
+  declared: null, values: [], otherValues: 0, withheldValues: 0, evidence: [], unlistedEvidence: 3
+};
+export function aDivergenceList(overrides: Partial<FieldDivergenceList> = {}): FieldDivergenceList {
+  return {
+    algorithm: 'diff.classifier v1', rules: [], unreached: [],
+    apis: [{ apiName: 'Payments API', apiVersion: '1.0.0', source: 'microcks', artifact: 'Payments API-1.0.0.yaml', operations: [
+      { operation: 'POST /payments', calls: 40, impact: 'breaking', divergences: [emailAbsent, requestIdHeader], unlisted: 0, unreadCalls: 2, unnamedFields: 0 },
+      { operation: 'GET /payments/{id}', calls: 12, impact: 'non-breaking', divergences: [statusCode], unlisted: 0, unreadCalls: 0, unnamedFields: 0 }] }],
+    ...overrides
+  };
+}
+
+// How the team follows those divergences up: its mode, an alert and a pull request on demand for each.
+export function aDivergenceFollowUps(overrides: Partial<DivergenceFollowUps> = {}): DivergenceFollowUps {
+  const reference = (operation: string, divergence: FieldDivergence) => ({
+    apiName: 'Payments API', apiVersion: '1.0.0', operation, part: divergence.part, location: divergence.location, field: divergence.field, rule: divergence.rule
+  });
+  const followUps = [
+    { divergence: reference('POST /payments', emailAbsent), treatment: 'alert', alert: true, pullRequest: 'on-demand', awaitsDecision: false, choice: 'none' },
+    { divergence: reference('POST /payments', requestIdHeader), treatment: 'report', alert: false, pullRequest: 'on-demand', awaitsDecision: false, choice: 'none' },
+    { divergence: reference('GET /payments/{id}', statusCode), treatment: 'report', alert: false, pullRequest: 'on-demand', awaitsDecision: false, choice: 'none' }
+  ];
+  return { mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps, alerts: 1, ...overrides };
+}
+
 // A hand-written FoundryApi for tests: each resource answers what the test gave, nothing else.
 export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi {
   return {
@@ -164,6 +202,15 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     }),
     microcksConnection: async () => ({ configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true }),
     divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps: [], alerts: 0 }),
+    fieldDivergences: async () => ({ algorithm: 'diff.classifier v1', rules: [], apis: [], unreached: [] }),
+    decideDivergence: async (divergence, choice) => ({
+      divergence, treatment: 'alert', alert: true, pullRequest: 'on-demand', awaitsDecision: false, choice, decider: 'ines', decidedAt: '2026-04-02T10:02:00Z'
+    }),
+    divergenceTestProposal: async (apiName, apiVersion, operation) => ({
+      apiName, apiVersion, operation, service: `${apiName}:${apiVersion}`, address: 'https://microcks.acme.test/#/tests', contractChanged: false
+    }),
+    divergenceContractUpdate: async (apiName, apiVersion) => aCorrection({ apiName, apiVersion }),
+    openDivergenceContractUpdate: async () => ({ address: 'https://github.com/acme/payments/pull/31', branch: 'foundry/update-orders' }),
     previewSpaceSettings: async () => aTeamFolderChange({ path: '.foundry/config.yaml', branch: 'foundry/settings' }),
     openSpaceSettings: async () => ({ address: 'https://github.com/acme/payments/pull/11', branch: 'foundry/settings' }),
     previewTeamFolderChange: async () => aTeamFolderChange(),
