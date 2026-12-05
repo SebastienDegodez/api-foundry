@@ -322,6 +322,17 @@ public class ApiOwnershipSteps {
             new ImportedApi(api, List.of(), List.of(), OwnershipSources.repository(repository).stream().toList()));
    }
 
+   @Given("{word} {word} {word} importée dans Microcks par l'importeur du dépôt « {word} », dont le dernier import a échoué, et nommée par l'importeur arrêté du dépôt « {word} »")
+   public void anApiOfAFailedImporterAndAStoppedOne(String name, String apiName, String version, String failed,
+         String stopped) {
+      ApiIdentity api = ApiIdentity.of(name + " " + apiName, version);
+      importApi(api, List.of(), List.of());
+      sources.importApi(new ImportedApi(api, List.of(), List.of(),
+            java.util.stream.Stream
+                  .concat(OwnershipSources.repository(failed).stream(), OwnershipSources.repository(stopped).stream())
+                  .toList()));
+   }
+
    @Given("l'importeur du dépôt « {word} », qui peut importer Order API 1.3, a échoué son dernier import")
    public void anotherImporterOfOrderApiFailed(String repository) {
       ImportedApi order = sources.importedApis().stream()

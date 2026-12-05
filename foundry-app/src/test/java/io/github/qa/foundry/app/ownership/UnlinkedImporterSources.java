@@ -34,7 +34,10 @@ import java.util.Map;
  * payments/paused-api failed, then was switched off;</li>
  * <li>Handover API 1.0 ({@code handover-api.yaml}): a switched-off importer of
  * shipping/handover-api still names it, while its active importer of
- * payments/handover-api failed.</li>
+ * payments/handover-api failed;</li>
+ * <li>Handoff API 1.0 ({@code handoff-api.yaml}): a switched-off importer of
+ * shipping/handoff-api still names it, while its active importer of
+ * someone/handoff-api, a repository bound to no team, failed.</li>
  * </ul>
  */
 public final class UnlinkedImporterSources implements QuarkusTestResourceLifecycleManager {
@@ -46,6 +49,8 @@ public final class UnlinkedImporterSources implements QuarkusTestResourceLifecyc
    public static final String SWITCHED_OFF = GITHUB + "/repos/payments/paused-api/contents/paused-api.yaml";
    public static final String STOPPED_OTHER = GITHUB + "/repos/shipping/handover-api/contents/handover-api.yaml";
    public static final String FAILED_ACTIVE = GITHUB + "/repos/payments/handover-api/contents/handover-api.yaml";
+   public static final String STOPPED_BOUND = GITHUB + "/repos/shipping/handoff-api/contents/handoff-api.yaml";
+   public static final String FAILED_UNBOUND = GITHUB + "/repos/someone/handoff-api/contents/handoff-api.yaml";
 
    @Override
    public Map<String, String> start() {
@@ -80,6 +85,10 @@ public final class UnlinkedImporterSources implements QuarkusTestResourceLifecyc
             MicrocksImporters.declare(url, STOPPED_OTHER, "Handover API", "1.0", Importer.INACTIVE_MAIN);
             MicrocksImporters.declare(url, FAILED_ACTIVE, "Handover API", "1.0");
             MicrocksImporters.importAgain(url, FAILED_ACTIVE);
+            microcks.importAsMainArtifact(contract(contracts, "handoff-api", "Handoff API"));
+            MicrocksImporters.declare(url, STOPPED_BOUND, "Handoff API", "1.0", Importer.INACTIVE_MAIN);
+            MicrocksImporters.declare(url, FAILED_UNBOUND, "Handoff API", "1.0");
+            MicrocksImporters.importAgain(url, FAILED_UNBOUND);
          } catch (Exception e) {
             throw new IllegalStateException("import Claims API with an importer that then fails", e);
          }

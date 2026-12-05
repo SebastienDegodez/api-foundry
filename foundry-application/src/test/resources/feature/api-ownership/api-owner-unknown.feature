@@ -63,3 +63,14 @@ Feature: Une API dont l'importeur a perdu son lien n'est jamais commune par déf
       | Order API 1.3    | payments-team | non        |
       | Shipping API 1.0 | shipping-team | oui        |
       | Payment API 2.1  | commune       | oui        |
+
+  @AC-07 @error-case
+  Scenario: S5_L'importeur actif en échec d'un dépôt lié à aucune équipe ne rend pas commune l'API qu'un importeur arrêté donne à une équipe
+    Given Claims API 0.9 importée dans Microcks par l'importeur du dépôt « claims/claims-api », dont le dernier import a échoué, et nommée par l'importeur arrêté du dépôt « shipping/claims-api »
+    When payments-team liste les API de Microcks
+    Then payments-team voit ces propriétaires :
+      | API              | propriétaire  | modifiable |
+      | Order API 1.3    | payments-team | oui        |
+      | Shipping API 1.0 | shipping-team | non        |
+      | Payment API 2.1  | commune       | oui        |
+      | Claims API 0.9   | inconnu       | non        |

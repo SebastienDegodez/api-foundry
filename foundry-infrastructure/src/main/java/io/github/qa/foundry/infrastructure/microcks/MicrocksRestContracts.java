@@ -73,7 +73,8 @@ public final class MicrocksRestContracts implements MicrocksContracts, MicrocksS
       Map<ApiIdentity, List<RepositoryName>> unlinked = unlinkedRepositories(jobs, services);
       Map<ApiIdentity, List<RepositoryName>> imported = importerRepositories(jobs,
             unlinkedRepositories(jobs.stream().filter(job -> job.path("active").asBoolean(false)).toList(), services)
-                  .keySet());
+                  .keySet(),
+            unlinked);
       return services.stream().map(service -> {
          ApiIdentity api = identity(service);
          return new ImportedApi(api, imported.getOrDefault(api, List.of()), labels(service),
@@ -115,19 +116,22 @@ public final class MicrocksRestContracts implements MicrocksContracts, MicrocksS
     * importers' when one names a repository, all of them when several do;
     * otherwise the switched-off importers', so that stopping the refresh of an
     * importer never makes its API common, unless an active importer whose last
-    * import failed may import it: a switched-off importer of another repository
-    * then never takes the API over. An importer of a secondary artifact never
+    * import failed may import it: the switched-off importers' repositories are
+    * then added to its {@code unlinked} ones instead, so that they never take the
+    * API over nor let it become common (whether a repository is bound is decided
+    * by the application, not here). An importer of a secondary artifact never
     * decides an owner.
     */
    private Map<ApiIdentity, List<RepositoryName>> importerRepositories(List<JsonNode> jobs,
-         Set<ApiIdentity> activelyUnlinked) {
+         Set<ApiIdentity> activelyUnlinked, Map<ApiIdentity, List<RepositoryName>> unlinked) {
       Map<ApiIdentity, List<RepositoryName>> active = new LinkedHashMap<>();
       Map<ApiIdentity, List<RepositoryName>> inactive = new LinkedHashMap<>();
       jobs.forEach(job -> named(job).ifPresent(repository -> elements(job.path("serviceRefs"))
             .forEach(service -> (job.path("active").asBoolean(false) ? active : inactive)
                   .computeIfAbsent(identity(service), api -> new ArrayList<>()).add(repository))));
-      inactive.entrySet().stream().filter(entry -> !activelyUnlinked.contains(entry.getKey()))
-            .forEach(entry -> active.putIfAbsent(entry.getKey(), entry.getValue()));
+      inactive.entrySet().stream().filter(entry -> !active.containsKey(entry.getKey()))
+            .forEach(entry -> (activelyUnlinked.contains(entry.getKey()) ? unlinked : active)
+                  .computeIfAbsent(entry.getKey(), api -> new ArrayList<>()).addAll(entry.getValue()));
       return active;
    }
 

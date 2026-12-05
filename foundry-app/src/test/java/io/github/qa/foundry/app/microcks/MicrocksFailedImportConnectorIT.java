@@ -43,6 +43,7 @@ class MicrocksFailedImportConnectorIT {
    private static final ApiIdentity DRAFT = ApiIdentity.of("Draft API", "1.0");
    private static final ApiIdentity PAUSED = ApiIdentity.of("Paused API", "1.0");
    private static final ApiIdentity HANDOVER = ApiIdentity.of("Handover API", "1.0");
+   private static final ApiIdentity HANDOFF = ApiIdentity.of("Handoff API", "1.0");
    private static final RepositoryName GHOST = new RepositoryName(Forge.GITHUB, "payments/ghost-api");
 
    @Test
@@ -58,7 +59,8 @@ class MicrocksFailedImportConnectorIT {
 
       assertTrue(job.path("serviceRefs").isMissingNode() || job.path("serviceRefs").isEmpty());
       assertEquals(UnlinkedImporterSources.IMPORTER + " cannot be downloaded", job.path("lastImportError").asText());
-      assertTrue(job.path("mainArtifact").asBoolean() && job.path("active").asBoolean());
+      assertTrue(job.path("mainArtifact").asBoolean());
+      assertTrue(job.path("active").asBoolean());
 
       List<ImportedApi> imported = new MicrocksRestContracts(URI.create(url), Duration.ofSeconds(5),
             MicrocksServiceAccount.anonymous(),
@@ -77,9 +79,11 @@ class MicrocksFailedImportConnectorIT {
       String url = UnlinkedImporterSources.microcks().getHttpEndpoint();
       JsonNode job = MicrocksImporters.job(url, UnlinkedImporterSources.NEVER_RUN);
 
-      assertTrue(job.path("serviceRefs").isMissingNode() && job.path("lastImportError").isMissingNode());
+      assertTrue(job.path("serviceRefs").isMissingNode());
+      assertTrue(job.path("lastImportError").isMissingNode());
       ImportedApi draft = api(imported(url), DRAFT);
-      assertEquals(List.of(List.of(), List.of()), List.of(draft.repositories(), draft.unlinkedRepositories()));
+      assertEquals(List.of(), draft.repositories());
+      assertEquals(List.of(), draft.unlinkedRepositories());
    }
 
    @Test
@@ -96,17 +100,28 @@ class MicrocksFailedImportConnectorIT {
       String url = UnlinkedImporterSources.microcks().getHttpEndpoint();
       JsonNode job = MicrocksImporters.job(url, UnlinkedImporterSources.SWITCHED_OFF);
 
-      assertFalse(job.path("active").asBoolean(true) || job.path("lastImportError").asText().isBlank());
+      assertFalse(job.path("active").asBoolean(true));
+      assertFalse(job.path("lastImportError").asText().isBlank());
       assertEquals(List.of(new RepositoryName(Forge.GITHUB, "payments/paused-api")),
             api(imported(url), PAUSED).unlinkedRepositories());
    }
 
    @Test
-   void aFailedActiveImporterKeepsASwitchedOffImporterOfAnotherRepositoryFromDecidingTheOwner() {
+   void aFailedActiveImporterKeepsASwitchedOffImporterOfAnotherRepositoryFromDecidingTheOwnerButKeepsItsRepository() {
       ImportedApi handover = api(imported(UnlinkedImporterSources.microcks().getHttpEndpoint()), HANDOVER);
 
       assertEquals(List.of(), handover.repositories());
-      assertEquals(List.of(new RepositoryName(Forge.GITHUB, "payments/handover-api")), handover.unlinkedRepositories());
+      assertEquals(List.of(new RepositoryName(Forge.GITHUB, "payments/handover-api"),
+            new RepositoryName(Forge.GITHUB, "shipping/handover-api")), handover.unlinkedRepositories());
+   }
+
+   @Test
+   void aFailedActiveImporterOfAnUnboundRepositoryKeepsTheSwitchedOffImporterOfABoundOneAsUnlinked() {
+      ImportedApi handoff = api(imported(UnlinkedImporterSources.microcks().getHttpEndpoint()), HANDOFF);
+
+      assertEquals(List.of(), handoff.repositories());
+      assertEquals(List.of(new RepositoryName(Forge.GITHUB, "someone/handoff-api"),
+            new RepositoryName(Forge.GITHUB, "shipping/handoff-api")), handoff.unlinkedRepositories());
    }
 
    private static List<ImportedApi> imported(String url) {
