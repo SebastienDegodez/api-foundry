@@ -12,7 +12,8 @@
   // accepted example or a repository it is disabled and says why.
   // In zone 1, « Regenerate AI » sends the generation of this proposal again,
   // asking the AI about every gap instead of taking again what it already wrote
-  // (E1.7, 2nd sentence); shown only when an example holds a value of the AI.
+  // (E1.7, 2nd sentence); shown only when an example holds a value of the AI and
+  // nothing of the proposal is decided nor approved yet.
   import { citation, techniqueLabel } from '../lib/labels.js';
   import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';

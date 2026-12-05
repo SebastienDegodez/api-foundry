@@ -173,7 +173,15 @@
     return form;
   }
 
+  // Both buttons wait for the answer: a double click never sends two
+  // generations, nor pays the AI twice.
+  let generating = $state(false);
+
   async function generate(regenerateAi = false) {
+    if (generating) {
+      return;
+    }
+    generating = true;
     try {
       if (scenariosSent.length > 0) {
         onGenerated((await api.form(SCENARIO_GENERATION, scenarioForm(chosenApi, contractFile, scenarioFiles))).proposal);
@@ -185,6 +193,8 @@
       onGenerated(created, regeneration(created.proposalId, api.form, path, form));
     } catch (error) {
       onRefusal(error.message);
+    } finally {
+      generating = false;
     }
   }
 
@@ -451,12 +461,12 @@
     <h3>{label('ui.generate.settings')}</h3>
     <div class="actions">
       <button id="regenerate-ai" type="button" class="secondary"
-        disabled={!ready || !changeable || checking || scenariosSent.length > 0}
+        disabled={!ready || !changeable || checking || generating || scenariosSent.length > 0}
         title={changeable ? label('ui.generate.regenerateAi.hint') : chosenOwnership?.title}
         onclick={() => generate(true)}>
         {label('ui.generate.regenerateAi')}
       </button>
-      <button id="generate" type="button" class="primary" disabled={!ready || !changeable || checking}
+      <button id="generate" type="button" class="primary" disabled={!ready || !changeable || checking || generating}
         title={changeable ? '' : chosenOwnership?.title} onclick={() => generate()}>
         {label('ui.generate')}
       </button>

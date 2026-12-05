@@ -83,7 +83,7 @@ Observed: `ProposalReview.Items[].Values` (`amount` = 120.00, `motif` = "Grêle"
 
 ## Ask the AI again on request
 
-Context: Test design. Trigger: a member asks for the AI again (`AiRegeneration` = requested, the form field `regenerateAi` = `true`): « Regenerate AI » beside « Generate examples » on the Generate screen, or in zone 1 of the Review screen, which sends again the generation of the proposal shown and appears only when one of its examples holds an AI value (PRD §19, Générer, Revue des exemples).
+Context: Test design. Trigger: a member asks for the AI again (`AiRegeneration` = requested, the form field `regenerateAi` = `true`): « Regenerate AI » beside « Generate examples » on the Generate screen, or in zone 1 of the Review screen, which sends again the generation of the proposal shown and appears only when one of its examples holds an AI value and nothing of it is decided nor approved yet (PRD §19, Générer, Revue des exemples).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

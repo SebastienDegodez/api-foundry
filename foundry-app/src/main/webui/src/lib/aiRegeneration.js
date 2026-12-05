@@ -27,11 +27,13 @@ export function regeneration(proposalId, send, path, form) {
 }
 
 // The regeneration the Review screen offers for this proposal: only for the
-// proposal the generation created, and only when one of its examples holds a
-// value of the AI; none otherwise.
+// proposal the generation created, while nothing of it is decided nor
+// approved (a new proposal would replace it and leave those decisions behind),
+// and only when one of its examples holds a value of the AI; none otherwise.
 export function offeredRegeneration(known, proposal) {
-  if (!known || !proposal || known.proposalId !== proposal.proposalId) {
+  if (!known || !proposal || known.proposalId !== proposal.proposalId || proposal.approved) {
     return null;
   }
-  return proposal.items.some(aiGenerated) ? known.regenerate : null;
+  const untouched = proposal.items.every(item => item.decision === 'pending');
+  return untouched && proposal.items.some(aiGenerated) ? known.regenerate : null;
 }

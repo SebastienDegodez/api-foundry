@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { REGENERATE_AI, offeredRegeneration, regeneration, withAiRegeneration } from './aiRegeneration.js';
 
-const AI = { values: [{ path: 'request.body.price', kind: 'ai' }] };
-const CONTRACT = { values: [{ path: 'request.body.name', kind: 'contract' }] };
+const AI = { decision: 'pending', values: [{ path: 'request.body.price', kind: 'ai' }] };
+const CONTRACT = { decision: 'pending', values: [{ path: 'request.body.name', kind: 'contract' }] };
 
 function form(entries) {
   const built = new FormData();
@@ -47,5 +47,13 @@ describe('aiRegeneration', () => {
     expect(offeredRegeneration(known, { proposalId: 'p9', items: [AI] })).toBeNull();
     expect(offeredRegeneration(null, { proposalId: 'p1', items: [AI] })).toBeNull();
     expect(offeredRegeneration(known, null)).toBeNull();
+  });
+
+  it('offers none once an example is decided or the proposal approved', () => {
+    const known = { proposalId: 'p1', regenerate: () => {} };
+
+    expect(offeredRegeneration(known, { proposalId: 'p1', items: [{ ...CONTRACT, decision: 'accepted' }, AI] }))
+      .toBeNull();
+    expect(offeredRegeneration(known, { proposalId: 'p1', approved: true, items: [AI] })).toBeNull();
   });
 });
