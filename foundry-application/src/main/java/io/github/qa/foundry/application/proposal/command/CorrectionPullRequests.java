@@ -6,6 +6,8 @@ import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.query.ContractCorrections;
 import io.github.qa.foundry.application.proposal.query.ContractCorrections.PreparedCorrection;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.domain.proposal.ChangedContract;
+import io.github.qa.foundry.domain.proposal.ContractChange;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.domain.proposal.PullRequestDelivery;
 import io.github.qa.foundry.domain.proposal.RevisedFile;
@@ -30,10 +32,10 @@ final class CorrectionPullRequests {
    private final RepositoryAccess access;
    private final PullRequestForge forge;
    private final DeliveryChecks checks;
-   private final PullRequestTrace trace;
+   private final ContractChangeTrace trace;
 
    CorrectionPullRequests(RepositoryAccess access, PullRequestForge forge, DeliveryChecks checks,
-         PullRequestTrace trace) {
+         ContractChangeTrace trace) {
       this.access = access;
       this.forge = forge;
       this.checks = checks;
@@ -41,7 +43,7 @@ final class CorrectionPullRequests {
    }
 
    OpenedPullRequest open(TeamSpaceId teamSpaceId, PreparedCorrection prepared, String previewed, Reviewer author,
-         String kind) {
+         ContractChange kind) {
       String contract = prepared.correction().contract();
       RepositoryBranch base = prepared.correction().branch().orElseThrow(() -> new ContractNotInRepository(contract));
       if (!access.allows(teamSpaceId, base.repository())) {
@@ -56,7 +58,7 @@ final class CorrectionPullRequests {
       prepared.candidate().checkedWith(checks);
       OpenedPullRequest opened = forge.open(PullRequestDelivery.of(base,
             new RevisedFile(prepared.path(), prepared.revision()), prepared.description()));
-      trace.traceChange(teamSpaceId, author, kind, prepared.path().value(), opened);
+      trace.trace(teamSpaceId, author, new ChangedContract(kind, prepared.path()), opened);
       return opened;
    }
 }

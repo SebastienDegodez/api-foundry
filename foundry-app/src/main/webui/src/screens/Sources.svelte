@@ -11,12 +11,12 @@
   // administrator bound to it, nothing else (E5.3, §11 Isolation).
   // Every figure comes from the HTTP resources.
   import { onMount } from 'svelte';
+  import { forgeName, repositoryOption } from '../lib/context.js';
   import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
   import { CANDIDATES, TRAFFIC, aliases, candidatesText, collectorConfiguration, harReport, importHar,
     receptionReport, receptionStatus } from '../lib/sources.js';
 
   let { api, label, onOpened, onRefusal, onClear } = $props();
-  import { forgeName, repositoryOption } from '../lib/context.js';
   import PathPatterns from './PathPatterns.svelte';
   import SourceContracts from './SourceContracts.svelte';
 

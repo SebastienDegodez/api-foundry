@@ -130,6 +130,12 @@ export function algorithmVersion(row) {
   return `v${row.version}`;
 }
 
+// Zone 2: the class of a state, « on », « off », « always » (no technique runs
+// the algorithm, so no configuration switches it off).
+export function algorithmState(row) {
+  return { ON: 'on', OFF: 'off', ALWAYS_ON: 'always' }[row.state];
+}
+
 // Zone 2: a row of the catalogue, keyed by its identifier and version.
 export function algorithmKey(row) {
   return `${row.algorithm} ${row.version}`;

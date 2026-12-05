@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, algorithmDescription, algorithmKey, algorithmVersion, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
+import { aiEngineRows, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, forgeName, repositoryOption, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context.js';
 import { labelOf } from './labels.js';
 
@@ -118,6 +118,10 @@ describe('the algorithms of zone 2', () => {
   it('describes an algorithm the message file knows and shows nothing for another', () => {
     expect(algorithmDescription(label, 'boundary.values')).toBe('Min and max');
     expect(algorithmDescription(label, 'contract.numbers')).toBe('');
+  });
+
+  it('tells the three states apart', () => {
+    expect(['ON', 'OFF', 'ALWAYS_ON'].map(state => algorithmState({ state }))).toEqual(['on', 'off', 'always']);
   });
 
   it('writes the version as the catalogue does and keys a row by identifier and version', () => {

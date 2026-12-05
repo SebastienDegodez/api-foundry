@@ -38,10 +38,10 @@ import io.github.qa.foundry.application.design.api.ListTeamContractsHandler;
 import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
 import io.github.qa.foundry.application.proposal.command.ContractCorrectionOutdated;
 import io.github.qa.foundry.application.proposal.command.ContractNotInRepository;
-import io.github.qa.foundry.application.feature.decisionjournal.InMemoryDecisionJournal;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryContractChangeJournal;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequest;
-import io.github.qa.foundry.application.proposal.command.PullRequestTrace;
-import io.github.qa.foundry.domain.proposal.ProposalItemDecided;
+import io.github.qa.foundry.application.proposal.command.ContractChangeTrace;
+import io.github.qa.foundry.domain.proposal.ContractChangeDelivered;
 import java.time.Instant;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
@@ -150,10 +150,10 @@ public class ContractCorrectionSteps {
    private final ClassifyCompatibilityHandler classify = new ClassifyCompatibilityHandler(sources);
    private final PreviewContractCorrectionHandler preview = new PreviewContractCorrectionHandler(correctContract,
          classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording, this::checked);
-   private final InMemoryDecisionJournal journal = new InMemoryDecisionJournal();
+   private final InMemoryContractChangeJournal journal = new InMemoryContractChangeJournal();
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
          correctContract, classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording,
-         sources, this::checked, new PullRequestTrace(journal, Instant::now));
+         sources, this::checked, new ContractChangeTrace(journal, Instant::now));
 
    private final ScriptedDeliveryChecks deliveryChecks = new ScriptedDeliveryChecks();
 
@@ -353,18 +353,17 @@ public class ContractCorrectionSteps {
 
    @Then("le journal de payments-team garde l'ouverture de la pull request {} par Inès pour « {}»")
    public void theJournalKeepsTheOpening(String address, String file) {
-      List<ProposalItemDecided> kept = journal.decisions(PAYMENTS_TEAM);
+      List<ContractChangeDelivered> kept = journal.deliveries(PAYMENTS_TEAM);
       assertEquals(1, kept.size());
-      ProposalItemDecided entry = kept.getFirst();
-      assertEquals(List.of("PULL_REQUEST_OPENED", address, "ines", "contract correction", file.strip()),
-            List.of(entry.ruling().verdict().decision().name(), entry.ruling().verdict().reason().text(),
-                  entry.ruling().stamp().reviewer().name(), entry.item().key().operation().value(),
-                  entry.item().key().itemName().value()));
+      ContractChangeDelivered entry = kept.getFirst();
+      assertEquals(List.of("correction", address.strip(), "ines", file.strip()),
+            List.of(entry.changed().change().text(), entry.delivered().address().value(),
+                  entry.delivered().stamp().reviewer().name(), entry.changed().file().value()));
    }
 
    @Then("le journal de payments-team ne garde aucune ouverture de pull request")
    public void theJournalKeepsNoOpening() {
-      assertTrue(journal.decisions(PAYMENTS_TEAM).isEmpty());
+      assertTrue(journal.deliveries(PAYMENTS_TEAM).isEmpty());
    }
 
    @Then("la forge reçoit, sur la branche main de payments\\/order-api, le seul fichier « openapi.yaml » corrigé, sur la branche de la prévisualisation")

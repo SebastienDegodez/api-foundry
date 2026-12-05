@@ -97,6 +97,8 @@ import io.github.qa.foundry.domain.design.PathPattern;
 import io.github.qa.foundry.domain.design.NamingOrigin;
 import io.github.qa.foundry.domain.design.PathDecisionStamp;
 import io.github.qa.foundry.domain.proposal.Reviewer;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryContractChangeJournal;
+import io.github.qa.foundry.application.proposal.command.ContractChangeTrace;
 import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequest;
 import io.github.qa.foundry.application.proposal.command.OpenContractUpdatePullRequestHandler;
 import io.github.qa.foundry.application.proposal.port.OpenedPullRequest;
@@ -189,9 +191,12 @@ public class DivergenceFollowUpSteps {
    private final PreviewContractUpdateHandler preview = new PreviewContractUpdateHandler(update,
          new ClassifyCompatibilityHandler(sources), AdminBindings.declaredAndBound(sources),
          teamSpace -> Language.ENGLISH, new PlainWording(), new ScriptedDeliveryChecks());
+   private OpenedPullRequest openedPullRequest;
+   private final InMemoryContractChangeJournal contractChanges = new InMemoryContractChangeJournal();
    private final OpenContractUpdatePullRequestHandler openPullRequest = new OpenContractUpdatePullRequestHandler(update,
          new ClassifyCompatibilityHandler(sources), AdminBindings.declaredAndBound(sources),
-         teamSpace -> Language.ENGLISH, new PlainWording(), sources, new ScriptedDeliveryChecks());
+         teamSpace -> Language.ENGLISH, new PlainWording(), sources, new ScriptedDeliveryChecks(),
+         new ContractChangeTrace(contractChanges, Instant::now));
 
    private DivergenceFollowUps listed;
    private FollowUpView decided;
@@ -395,6 +400,15 @@ public class DivergenceFollowUpSteps {
       assertNotNull(opened, "the pull request is opened when Inès asks for it");
       assertEquals(1, sources.opened().size());
       assertTrue(sources.opened().getFirst().toString().contains("foundry: update"), "titled: " + sources.opened());
+      openedPullRequest = opened;
+   }
+
+   @Then("^la PR ouverte est tracée au journal des changements de contrat de payments-team, par Inès$")
+   public void theOpeningIsJournaled() {
+      assertEquals(List.of("update|" + openedPullRequest.address() + "|ines"), contractChanges.deliveries(PAYMENTS_TEAM)
+            .stream().map(delivered -> delivered.changed().change().text() + "|"
+                  + delivered.delivered().address().value() + "|" + delivered.delivered().stamp().reviewer().name())
+            .toList());
    }
 
    @Then("^elle ajoute l'opération « ([^»]+) », avec le paramètre de chemin « ([^»]+) » et la réponse (\\d{3})$")

@@ -110,6 +110,7 @@ import io.github.qa.foundry.domain.proposal.ExampleEditing;
 import io.github.qa.foundry.domain.proposal.ValueConformance;
 import io.github.qa.foundry.application.proposal.command.EditPullRequestDescriptionHandler;
 import io.github.qa.foundry.application.proposal.command.RejectItemHandler;
+import io.github.qa.foundry.application.proposal.port.ContractChangeJournal;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
 import io.github.qa.foundry.application.proposal.port.DecisionJournal;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
@@ -117,6 +118,8 @@ import io.github.qa.foundry.application.proposal.query.ListDecisionsHandler;
 import io.github.qa.foundry.application.proposal.query.PreviewDeliveryHandler;
 import io.github.qa.foundry.infrastructure.checks.ParsedDeliveryChecks;
 import io.github.qa.foundry.infrastructure.clock.SystemDecisionClock;
+import io.github.qa.foundry.application.proposal.query.ListContractChangesHandler;
+import io.github.qa.foundry.infrastructure.persistence.proposal.FileContractChangeJournal;
 import io.github.qa.foundry.infrastructure.persistence.proposal.FileDecisionJournal;
 import io.github.qa.foundry.application.proposal.port.ArchiveWriter;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
@@ -765,6 +768,22 @@ public class FoundryApp {
    @Singleton
    DecisionJournal decisionJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
       return new FileDecisionJournal(directory);
+   }
+
+   /**
+    * The contract changes journal of every team space, beside its decisions
+    * (E1.13, PRD §11 Audit).
+    */
+   @Produces
+   @Singleton
+   ContractChangeJournal contractChangeJournal(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileContractChangeJournal(directory);
+   }
+
+   @Produces
+   @Singleton
+   ListContractChangesHandler listContractChanges(ContractChangeJournal journal) {
+      return new ListContractChangesHandler(journal);
    }
 
    @Produces

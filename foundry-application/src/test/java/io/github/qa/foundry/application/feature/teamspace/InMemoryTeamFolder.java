@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.feature.teamspace;
 
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
+import io.github.qa.foundry.domain.shared.DisabledAlgorithms;
 import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -20,6 +21,7 @@ import java.util.Optional;
  * is proven by the foundry-infrastructure and foundry-app tests.
  */
 public final class InMemoryTeamFolder implements TeamFolder {
+   private final java.util.Map<TeamSpaceId, DisabledAlgorithms> switchedOff = new java.util.HashMap<>();
    private static final PrLanguage FRENCH = new PrLanguage("fr");
 
    private final Map<TeamSpaceId, TeamConfiguration> configurations = new HashMap<>();
@@ -37,6 +39,16 @@ public final class InMemoryTeamFolder implements TeamFolder {
    }
 
    /** A team space whose configuration holds no seed. */
+   /** The team space's configuration switches these algorithms off (E1.12). */
+   public void switchOff(TeamSpaceId teamSpaceId, String... algorithms) {
+      switchedOff.put(teamSpaceId, DisabledAlgorithms.of(List.of(algorithms)));
+   }
+
+   @Override
+   public DisabledAlgorithms disabledAlgorithms(TeamSpaceId teamSpaceId) {
+      return switchedOff.getOrDefault(teamSpaceId, DisabledAlgorithms.none());
+   }
+
    public void configureWithoutSeed(TeamSpaceId teamSpaceId) {
       configurations.put(teamSpaceId, new TeamConfiguration(Optional.empty(), FRENCH));
    }

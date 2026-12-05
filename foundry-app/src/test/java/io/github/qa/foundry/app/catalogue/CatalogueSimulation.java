@@ -25,16 +25,17 @@ public class CatalogueSimulation implements QuarkusTestResourceLifecycleManager 
       try {
          Path decisions = Files.createTempDirectory(Path.of("target"), "catalogue-decisions");
          Files.createDirectories(decisions.resolve(TEAM));
-         Files.write(decisions.resolve(TEAM).resolve("decisions.jsonl"), List.of(
-               line("proposal-1", "PATCH /pastries/{name}", "nominal", "PULL_REQUEST_OPENED", ORDER_API + "42",
-                     "karim"),
-               line("proposal-1", "PATCH /pastries/{name}", "nominal", "AUTOMATICALLY_MERGED",
-                     ORDER_API + "42 · 9f2c1ab", "team rule"),
-               line("contract-changes", "contract correction", "openapi.yaml", "PULL_REQUEST_OPENED", ORDER_API + "43",
-                     "ines"),
-               line("contract-changes", "contract update", "openapi.yaml", "PULL_REQUEST_OPENED", ORDER_API + "44",
-                     "ines"),
-               line("proposal-2", "GET /pastries", "nominal", "PULL_REQUEST_OPENED", ORDER_API + "45", "claire")));
+         Files.write(decisions.resolve(TEAM).resolve("decisions.jsonl"),
+               List.of(
+                     line("proposal-1", "PATCH /pastries/{name}", "nominal", "PULL_REQUEST_OPENED", ORDER_API + "42",
+                           "karim", "2026-12-04T10:00:00Z"),
+                     line("proposal-1", "PATCH /pastries/{name}", "nominal", "AUTOMATICALLY_MERGED",
+                           ORDER_API + "42 · 9f2c1ab", "team rule", "2026-12-04T10:30:00Z"),
+                     line("proposal-2", "GET /pastries", "nominal", "PULL_REQUEST_OPENED", ORDER_API + "45", "claire",
+                           "2026-12-04T08:00:00Z")));
+         Files.write(decisions.resolve(TEAM).resolve("contract-changes.jsonl"),
+               List.of(change("correction", ORDER_API + "43", "ines", "2026-12-04T11:00:00Z"),
+                     change("update", ORDER_API + "44", "ines", "2026-12-04T09:00:00Z")));
          return Map.of("foundry.decisions.directory", decisions.toString(), "foundry.github.team-bindings",
                TEAM + "=payments/order-api", "foundry.azure-devops.team-bindings", TEAM + "=contoso/Payments/*");
       } catch (IOException e) {
@@ -42,11 +43,16 @@ public class CatalogueSimulation implements QuarkusTestResourceLifecycleManager 
       }
    }
 
+   private static String change(String change, String address, String reviewer, String at) {
+      return "{\"change\":\"" + change + "\",\"file\":\"openapi.yaml\",\"address\":\"" + address + "\",\"reviewer\":\""
+            + reviewer + "\",\"deliveredAt\":\"" + at + "\"}";
+   }
+
    private static String line(String proposal, String operation, String item, String decision, String reason,
-         String reviewer) {
+         String reviewer, String at) {
       return "{\"proposalId\":\"" + proposal + "\",\"operation\":\"" + operation + "\",\"itemName\":\"" + item
             + "\",\"decision\":\"" + decision + "\",\"reason\":\"" + reason + "\",\"reviewer\":\"" + reviewer
-            + "\",\"decidedAt\":\"2026-12-04T10:00:00Z\"}";
+            + "\",\"decidedAt\":\"" + at + "\"}";
    }
 
    @Override

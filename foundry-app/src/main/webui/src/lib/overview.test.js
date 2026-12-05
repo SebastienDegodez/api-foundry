@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries, pullRequests } from './overview.js';
+import { forgeOf, automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, deliveries, latestEntries, pullRequests } from './overview.js';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -60,38 +60,43 @@ describe('the decision log (zone 9)', () => {
 });
 
 describe('the pull requests delivered (zone 8)', () => {
-  it('lists each pull request a person opened once, with its number', () => {
+  const address = 'https://github.com/payments/order-api/pull/42';
+
+  it('lists each pull request a person opened once, with its number, forge and kind', () => {
     expect(pullRequests([
-      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/42' },
-      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/42' },
+      { decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T10:00:00Z' },
+      { decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T10:00:00Z' },
       { decision: 'accepted', reason: '' },
-      { decision: 'pull_request_opened', reason: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7' }]))
-      .toEqual([{ address: 'https://github.com/payments/order-api/pull/42', number: '42', forge: 'github',
-        kind: 'examples', merged: false },
+      { decision: 'pull_request_opened', decidedAt: '2026-12-04T09:00:00Z',
+        reason: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7' }]))
+      .toEqual([{ address, number: '42', forge: 'github', kind: 'examples', file: '',
+        openedAt: '2026-12-04T10:00:00Z', merged: false },
         { address: 'https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/7', number: '7',
-          forge: 'azure-devops', kind: 'examples', merged: false }]);
+          forge: 'azure-devops', kind: 'examples', file: '', openedAt: '2026-12-04T09:00:00Z', merged: false }]);
   });
 
   it('marks as merged the pull request the team rule merged, by the address its reason starts with', () => {
-    const address = 'https://github.com/payments/order-api/pull/42';
     expect(pullRequests([
       { decision: 'automatically_merged', reason: `${address} · 9f2c1ab` },
-      { decision: 'pull_request_opened', reason: address },
-      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/43' }])
-      .map(pullRequest => pullRequest.merged)).toEqual([true, false]);
+      { decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T10:00:00Z' },
+      { decision: 'pull_request_opened', reason: 'https://github.com/payments/order-api/pull/43',
+        decidedAt: '2026-12-04T09:00:00Z' }]).map(pullRequest => pullRequest.merged)).toEqual([true, false]);
   });
 
-  it('tells a correction and an update of a contract from the examples of a proposal', () => {
-    expect(pullRequests([
-      { decision: 'pull_request_opened', operation: 'contract correction', reason: 'https://github.com/o/r/pull/1' },
-      { decision: 'pull_request_opened', operation: 'contract update', reason: 'https://github.com/o/r/pull/2' },
-      { decision: 'pull_request_opened', operation: 'GET /pastries', reason: 'https://github.com/o/r/pull/3' }])
-      .map(pullRequest => pullRequest.kind)).toEqual(['correction', 'update', 'examples']);
+  it('merges the pull requests of the contract changes with those of the proposals, the most recent first', () => {
+    const delivered = pullRequests(
+      [{ decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T10:00:00Z' }],
+      [{ change: 'correction', file: 'openapi.yaml', address: 'https://github.com/o/r/pull/43',
+        openedAt: '2026-12-04T11:00:00Z' },
+      { change: 'update', file: 'openapi.yaml', address: 'https://github.com/o/r/pull/44',
+        openedAt: '2026-12-04T09:00:00Z' }]);
+    expect(delivered.map(pullRequest => [pullRequest.number, pullRequest.kind, pullRequest.file]))
+      .toEqual([['43', 'correction', 'openapi.yaml'], ['42', 'examples', ''], ['44', 'update', 'openapi.yaml']]);
   });
 
-  it('names a forge it does not know by its host', () => {
-    expect(pullRequests([{ decision: 'pull_request_opened', reason: 'https://git.example.org/o/r/pull/5' }])[0].forge)
-      .toBe('git.example.org');
+  it('names a forge it does not know by its host and survives an address it cannot read', () => {
+    expect(forgeOf('https://git.example.org/o/r/pull/5')).toBe('git.example.org');
+    expect(forgeOf('https://')).toBe('');
   });
 });
 

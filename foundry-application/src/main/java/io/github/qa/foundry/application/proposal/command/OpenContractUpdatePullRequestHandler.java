@@ -9,6 +9,7 @@ import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.query.ContractCorrections;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.domain.proposal.ContractChange;
 import io.github.qa.foundry.domain.proposal.DeliveryChecks;
 import io.github.qa.foundry.domain.proposal.PullRequestText;
 
@@ -30,13 +31,7 @@ public final class OpenContractUpdatePullRequestHandler {
 
    public OpenContractUpdatePullRequestHandler(UpdateContractToTrafficHandler update,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
-         ContractUpdateWording wording, PullRequestForge forge, DeliveryChecks checks) {
-      this(update, classify, access, languages, wording, forge, checks, PullRequestTrace.untraced());
-   }
-
-   public OpenContractUpdatePullRequestHandler(UpdateContractToTrafficHandler update,
-         ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
-         ContractUpdateWording wording, PullRequestForge forge, DeliveryChecks checks, PullRequestTrace trace) {
+         ContractUpdateWording wording, PullRequestForge forge, DeliveryChecks checks, ContractChangeTrace trace) {
       this.update = update;
       this.wording = wording;
       this.corrections = new ContractCorrections(classify, languages);
@@ -48,6 +43,6 @@ public final class OpenContractUpdatePullRequestHandler {
             update.handle(new UpdateContractToTraffic(command.teamSpaceId(), command.api())),
             (language, correction, compatibility) -> new PullRequestText(wording.title(language, correction.path()),
                   wording.body(language, command.author().name(), correction, compatibility))),
-            command.previewed(), command.author(), "contract update");
+            command.previewed(), command.author(), ContractChange.UPDATE);
    }
 }

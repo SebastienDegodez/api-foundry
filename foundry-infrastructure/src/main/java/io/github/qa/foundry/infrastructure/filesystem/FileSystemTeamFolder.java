@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
+import io.github.qa.foundry.domain.shared.DisabledAlgorithms;
 import io.github.qa.foundry.domain.shared.ExamplesMode;
 import io.github.qa.foundry.domain.shared.Seed;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -104,6 +105,28 @@ public final class FileSystemTeamFolder
       return new TeamConfiguration(text(configuration, "seed").map(Seed::new),
             PrLanguage.configured(text(configuration, "prLanguage").orElse(null)),
             ExamplesMode.configured(text(configuration, "examples").orElse(null)));
+   }
+
+   /**
+    * The algorithms its {@code config.yaml} switches off (E1.12): the list under
+    * {@code disabledAlgorithms}, in flow style ({@code [a, b]}) or block style,
+    * read by the same YAML reader as the rest of the file; nothing for a file that
+    * is absent, linked out of the team space, not YAML or not UTF-8 text, for a
+    * value that is not a list, and for an item that is not text.
+    */
+   @Override
+   public DisabledAlgorithms disabledAlgorithms(TeamSpaceId teamSpaceId) {
+      Path file = foundryFolder(teamSpaceId).resolve(CONFIGURATION_FILE);
+      if (!ownConfiguration(teamSpaceId, file)) {
+         return DisabledAlgorithms.none();
+      }
+      try {
+         JsonNode names = Optional.ofNullable(read(file)).map(configuration -> configuration.path("disabledAlgorithms"))
+               .orElse(MissingNode.getInstance());
+         return names.isArray() ? DisabledAlgorithms.of(texts(names)) : DisabledAlgorithms.none();
+      } catch (UncheckedIOException unreadable) {
+         return DisabledAlgorithms.none();
+      }
    }
 
    /**

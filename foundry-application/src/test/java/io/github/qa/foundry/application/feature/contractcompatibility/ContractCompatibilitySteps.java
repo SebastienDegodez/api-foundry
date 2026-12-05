@@ -27,7 +27,10 @@ import io.github.qa.foundry.application.feature.contractcompatibility.OrderShape
 import io.github.qa.foundry.application.feature.contractcorrection.CorrectionSources;
 import io.github.qa.foundry.application.feature.deliverypreview.ScriptedDeliveryChecks;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequest;
+import io.github.qa.foundry.application.feature.decisionjournal.InMemoryContractChangeJournal;
+import io.github.qa.foundry.application.proposal.command.ContractChangeTrace;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
+import java.time.Instant;
 import io.github.qa.foundry.application.proposal.port.ContractCorrectionWording;
 import io.github.qa.foundry.application.proposal.query.ContractCorrectionPreview;
 import io.github.qa.foundry.application.proposal.query.PreviewContractCorrection;
@@ -115,7 +118,8 @@ public class ContractCompatibilitySteps {
          new ScriptedDeliveryChecks());
    private final OpenContractCorrectionPullRequestHandler openPullRequest = new OpenContractCorrectionPullRequestHandler(
          correctContract, classify, AdminBindings.declaredAndBound(sources), teamSpace -> Language.ENGLISH, wording,
-         sources, new ScriptedDeliveryChecks());
+         sources, new ScriptedDeliveryChecks(),
+         new ContractChangeTrace(new InMemoryContractChangeJournal(), Instant::now));
 
    private String version;
    private String current;

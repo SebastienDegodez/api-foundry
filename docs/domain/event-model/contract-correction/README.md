@@ -12,7 +12,7 @@ timeline
     PreviewContractCorrection : Query, raises no event
     OpenContractCorrectionPullRequest : opens the pull request of the corrected contract
   section Event
-    none : the pull request is the record of the correction
+    ContractChangeDelivered : journaled in the team space's contract changes
   section Read Model
     ContractCorrection : the current and corrected text, one correction per finding
     ContractCorrectionPreview : the file, its diff, why each change, the pull request text
@@ -109,7 +109,7 @@ Rules:
 - The request must name a digest: else `PreviewDigestMissing` (HTTP 400), a malformed request. The contract is read and corrected again, and its digest, for the same repository, branch and path, must be the one the person previewed: else `ContractCorrectionOutdated` before the forge is asked, so the pull request always holds the patch she read, on the target she read.
 - The base must hold the contract as Foundry read it (the same Git blob at its path), else `TeamFolderOutdated` (HTTP 409) and nothing is written, so that lines merged since are never reverted.
 - One file, one commit on its own branch; forge rights, branch rules and refusals are those of [pull request delivery](../pull-request-delivery/README.md).
-- No event: Foundry remembers nothing of the correction; the pull request is its record, and its merge changes the contract the next audit reads.
+- Event `ContractChangeDelivered`: once the forge opened the pull request, Foundry journals it in the team space's contract changes journal, in the name of the person who opened it, with its address, the file and the change `correction` ([Contract changes](../decision-journal/README.md#record-a-contract-change)); a refused opening journals nothing, and a journal that cannot keep the entry is logged, the opening stands. The pull request stays the record of the correction itself, and its merge changes the contract the next audit reads.
 
 Refusals (none writes anything):
 

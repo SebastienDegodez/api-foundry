@@ -1,7 +1,5 @@
 package io.github.qa.foundry.domain.teamcontext;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,8 +23,6 @@ public record ConfigurationText(String value) {
    private static final Pattern AUTOMATIC_ACCEPTANCE = Pattern.compile("^autoAccept:(.*)$", Pattern.MULTILINE);
    private static final Pattern AUTOMATIC_MERGE = Pattern.compile("^autoMerge:(.*)$", Pattern.MULTILINE);
    private static final Pattern ALLOWED = Pattern.compile("[ \\t]+true[ \\t]*(?:#.*)?");
-   private static final Pattern DISABLED_ALGORITHMS = Pattern
-         .compile("^disabledAlgorithms:[ \\t]*\\[([^\\]\\r\\n]*)\\]", Pattern.MULTILINE);
    private static final Pattern DOCUMENT_MARKER = Pattern.compile("^(?:---|\\.\\.\\.)(?:[ \\t].*)?$",
          Pattern.MULTILINE);
    private static final Pattern CONTENT = Pattern.compile("^[ \\t]*[^\\s#]", Pattern.MULTILINE);
@@ -40,19 +36,6 @@ public record ConfigurationText(String value) {
          return ConfidenceThreshold.unset();
       }
       return ConfidenceThreshold.written(line.group(2).replaceAll("^[\"']|[\"']$", ""));
-   }
-
-   /**
-    * The identifiers of the algorithms the team switched off, in the order it
-    * writes them, by its last top-level {@code disabledAlgorithms} list (E1.12);
-    * none when it writes no such list. A name is taken without its quotes; an
-    * empty one is ignored.
-    */
-   public List<String> disabledAlgorithms() {
-      return last(DISABLED_ALGORITHMS)
-            .map(list -> Arrays.stream(list.split(",")).map(String::strip)
-                  .map(name -> name.replaceAll("^[\"']|[\"']$", "")).filter(name -> !name.isEmpty()).toList())
-            .orElse(List.of());
    }
 
    /**

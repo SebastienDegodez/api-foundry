@@ -45,22 +45,29 @@ class CatalogueRepositoriesDeliveriesJourneyIT {
          Page page = screen(karim, "en", "Context");
          Locator algorithms = page.locator("#algorithms");
          assertThat(algorithms.locator("h3")).hasText("Algorithms");
-         assertThat(algorithms.locator("tbody tr")).hasCount(2);
+         assertThat(algorithms.locator("tbody tr")).hasCount(8);
+         assertThat(algorithms.locator("tbody tr td:first-child code"))
+               .hasText(new String[]{"equivalence.partitions", "boundary.values", "state.transitions",
+                     "generators.format", "path.naming", "schema.inference", "diff.classifier", "traffic.dedup"});
+         Locator transitions = row(algorithms, "state.transitions");
+         assertThat(transitions.locator(".version")).hasText("v1");
+         assertThat(transitions.locator("input[type=checkbox]")).not().isChecked();
+         assertThat(transitions.locator(".state")).hasText("Off");
+         assertThat(transitions.locator("td").nth(1)).containsText("One example per state");
+         assertThat(row(algorithms, "path.naming").locator(".version")).hasText("v2");
          Locator boundary = row(algorithms, "boundary.values");
-         assertThat(boundary.locator(".version")).hasText("v1");
-         assertThat(boundary.locator("input[type=checkbox]")).not().isChecked();
-         assertThat(boundary.locator(".state")).hasText("Off");
-         assertThat(boundary.locator("td").nth(1)).containsText("Min, max and just outside");
-         Locator partitions = row(algorithms, "equivalence.partitions");
-         assertThat(partitions.locator(".version")).hasText("v1");
-         assertThat(partitions.locator("input[type=checkbox]")).isChecked();
-         assertThat(partitions.locator(".state")).hasText("On");
+         assertThat(boundary.locator("input[type=checkbox]")).isChecked();
+         assertThat(boundary.locator(".state")).hasText("On");
+         assertThat(row(algorithms, "traffic.dedup").locator(".state")).hasText("Always on");
+         assertThat(algorithms.locator("#algorithm-warnings li")).hasCount(2);
+         assertThat(algorithms.locator("#algorithm-warnings li").first()).containsText("boundary.vales");
+         assertThat(algorithms.locator("#algorithm-warnings li").last()).containsText("traffic.dedup");
          assertThat(page.locator("#audit-rules")).isVisible();
          screenshot(page, "catalogue-context");
 
          Page french = screen(karim, "fr", "Contexte");
          assertThat(french.locator("#algorithms h3")).hasText("Algorithmes");
-         assertThat(row(french.locator("#algorithms"), "boundary.values").locator(".state")).hasText("Inactif");
+         assertThat(row(french.locator("#algorithms"), "state.transitions").locator(".state")).hasText("Inactif");
          screenshot(french, "catalogue-context-fr");
       }
    }
@@ -76,7 +83,7 @@ class CatalogueRepositoriesDeliveriesJourneyIT {
          assertThat(repositories.locator("tbody tr")).hasCount(2);
          Locator github = repositories.locator("tbody tr").filter(new Locator.FilterOptions().setHasText("GitHub"));
          assertThat(github.locator("code")).hasText("payments/order-api");
-         assertThat(github.locator(".access")).containsText("Read and write");
+         assertThat(github.locator(".access")).containsText("Read contracts, open PRs");
          Locator azure = repositories.locator("tbody tr")
                .filter(new Locator.FilterOptions().setHasText("Azure DevOps"));
          assertThat(azure.locator("code")).hasText("contoso/Payments/order-api");
@@ -85,7 +92,7 @@ class CatalogueRepositoriesDeliveriesJourneyIT {
 
          Page french = screen(karim, "fr", "Sources");
          assertThat(french.locator("#repositories h3")).hasText("Dépôts");
-         assertThat(french.locator("#repositories .access").first()).containsText("Lecture et écriture");
+         assertThat(french.locator("#repositories .access").first()).containsText("Lit les contrats, ouvre des PR");
          screenshot(french, "catalogue-sources-fr");
       }
    }
@@ -97,6 +104,9 @@ class CatalogueRepositoriesDeliveriesJourneyIT {
          Page page = screen(karim, "en", "Overview");
          Locator delivered = page.locator("#delivered-pull-requests li");
          assertThat(delivered).hasCount(4);
+         // most recent first, by the time each was opened
+         assertThat(delivered.locator("a")).hasText(new String[]{"#43", "#42", "#44", "#45"});
+         assertThat(page.locator("#decision-log")).not().containsText("contract");
          Locator merged = delivered.filter(new Locator.FilterOptions().setHasText("#42"));
          assertThat(merged.locator("a")).hasAttribute("href", "https://github.com/payments/order-api/pull/42");
          assertThat(merged).containsText("GitHub");
@@ -104,6 +114,7 @@ class CatalogueRepositoriesDeliveriesJourneyIT {
          assertThat(merged).containsText("✓ Merged automatically");
          Locator correction = delivered.filter(new Locator.FilterOptions().setHasText("#43"));
          assertThat(correction).containsText("contract correction");
+         assertThat(correction).containsText("openapi.yaml");
          assertThat(correction).containsText("Opened");
          assertThat(delivered.filter(new Locator.FilterOptions().setHasText("#44"))).containsText("contract update");
          assertThat(delivered.filter(new Locator.FilterOptions().setHasText("#45"))).containsText("Opened");

@@ -30,6 +30,8 @@ import io.github.qa.foundry.domain.design.TeamDictionaries;
 import io.github.qa.foundry.domain.design.ValueLanguage;
 import io.github.qa.foundry.domain.design.ValueResolution;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
+import io.github.qa.foundry.domain.design.Technique;
+import io.github.qa.foundry.domain.shared.DisabledAlgorithms;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -112,7 +114,8 @@ public final class GenerateExamplesHandler {
       ApiIdentity api = contract.api();
       TeamDictionaries dictionaries = TeamDictionaryDrafts.dictionaries(settings, draws);
       ExampleDesign design = aiGapFilling
-            .design(command.teamSpaceId(), catalog.designerFor(command.techniques()), contract,
+            .design(command.teamSpaceId(), catalog.designerFor(enabled(command.techniques(), settings.disabled())),
+                  contract,
                   ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
                         .with(dictionaries).with(TeamDictionaryDrafts.memory(settings, draws)),
                   command.aiRegeneration());
@@ -124,6 +127,15 @@ public final class GenerateExamplesHandler {
             design.notices().stream().map(GenerateExamplesHandler::notice).toList(),
             TeamDictionaryDrafts.unusedIn(dictionaries, contract),
             Optional.of(new SubmittedFile(command.contract().name(), command.contract().content()))));
+   }
+
+   /**
+    * The techniques the team left on: one whose algorithm the team switched off is
+    * not run, and produces no example (E1.12).
+    */
+   private static List<Technique> enabled(List<Technique> techniques, DisabledAlgorithms disabled) {
+      return techniques.stream().filter(technique -> technique.algorithm().filter(disabled::disables).isEmpty())
+            .toList();
    }
 
    /**

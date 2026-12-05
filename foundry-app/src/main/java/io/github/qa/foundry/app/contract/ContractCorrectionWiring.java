@@ -10,9 +10,9 @@ import io.github.qa.foundry.application.design.api.RetrieveTeamContractHandler;
 import io.github.qa.foundry.application.design.port.MicrocksContracts;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.proposal.command.OpenContractCorrectionPullRequestHandler;
-import io.github.qa.foundry.application.proposal.command.PullRequestTrace;
+import io.github.qa.foundry.application.proposal.command.ContractChangeTrace;
 import io.github.qa.foundry.application.proposal.port.DecisionClock;
-import io.github.qa.foundry.application.proposal.port.DecisionJournal;
+import io.github.qa.foundry.application.proposal.port.ContractChangeJournal;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestLanguages;
 import io.github.qa.foundry.application.proposal.query.PreviewContractCorrectionHandler;
@@ -81,8 +81,8 @@ public class ContractCorrectionWiring {
    @Singleton
    OpenContractCorrectionPullRequestHandler openContractCorrectionPullRequest(CorrectContractHandler correct,
          ClassifyCompatibilityHandler classify, RepositoryAccess access, PullRequestLanguages languages,
-         PullRequestForge forge, DeliveryChecks checks, DecisionJournal journal, DecisionClock clock) {
+         PullRequestForge forge, DeliveryChecks checks, ContractChangeJournal journal, DecisionClock clock) {
       return new OpenContractCorrectionPullRequestHandler(correct, classify, access, languages,
-            new MessagesContractCorrectionWording(), forge, checks, new PullRequestTrace(journal, clock));
+            new MessagesContractCorrectionWording(), forge, checks, new ContractChangeTrace(journal, clock));
    }
 }

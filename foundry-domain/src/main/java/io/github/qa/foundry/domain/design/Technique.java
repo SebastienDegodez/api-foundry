@@ -62,6 +62,21 @@ public enum Technique {
       return text;
    }
 
+   /**
+    * Whether a team can switch the technique off by its algorithm: the techniques
+    * a person selects and that run one, boundary values, equivalence partitions
+    * and state transitions (E1.12). The traffic candidates are Foundry's reading
+    * of received exchanges, not a selection.
+    */
+   public boolean switchable() {
+      return algorithm != null && selectable();
+   }
+
+   /** The algorithms a team can switch off: those of the switchable techniques. */
+   public static List<AlgorithmRef> switchableAlgorithms() {
+      return Arrays.stream(values()).filter(Technique::switchable).map(technique -> technique.algorithm).toList();
+   }
+
    /** The catalogue algorithm the technique runs, when it runs one. */
    public Optional<AlgorithmRef> algorithm() {
       return Optional.ofNullable(algorithm);

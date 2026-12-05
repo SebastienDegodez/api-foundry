@@ -18,7 +18,7 @@
   // by the person onto a repository their team space allows. Foundry refuses
   // an edit a generation could not read; the screen shows its refusal.
   import { onMount } from 'svelte';
-  import { aiEngineRows, algorithmDescription, algorithmKey, algorithmVersion, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
+  import { aiEngineRows, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, engineName, forgeName, repositoryOption, thresholdText,
     valueCount, memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from '../lib/context.js';
   import { RULES, ruleTitle, settingMark } from '../lib/audit.js';
 
@@ -238,16 +238,14 @@
         </thead>
         <tbody>
           {#each algorithms.algorithms as row (algorithmKey(row))}
-            <tr class="algorithm" class:disabled={!row.enabled}>
+            <tr class="algorithm" class:disabled={row.state === 'OFF'}>
               <td class="rule-name"><code>{row.algorithm}</code></td>
               <td>{algorithmDescription(label, row.algorithm)}</td>
               <td class="version">{algorithmVersion(row)}</td>
               <td class="level">
-                <input type="checkbox" checked={row.enabled} disabled
-                  aria-label={label(row.enabled ? 'ui.context.algorithms.enabled' : 'ui.context.algorithms.disabled',
-                    `${row.algorithm} ${algorithmVersion(row)}`)} />
-                <span class="state {row.enabled ? 'on' : 'off'}">{label(row.enabled
-                  ? 'ui.context.algorithms.state.on' : 'ui.context.algorithms.state.off')}</span>
+                <input type="checkbox" checked={row.state !== 'OFF'} disabled
+                  aria-label={label(`ui.context.algorithms.aria.${row.state}`, `${row.algorithm} ${algorithmVersion(row)}`)} />
+                <span class="state {algorithmState(row)}">{label(`ui.context.algorithms.state.${row.state}`)}</span>
               </td>
             </tr>
           {:else}
@@ -255,6 +253,13 @@
           {/each}
         </tbody>
       </table>
+      {#if algorithms.ignored.length > 0}
+        <ul id="algorithm-warnings" class="warnings" role="status">
+          {#each algorithms.ignored as ignored (ignored.name)}
+            <li class="warning">{label(`ui.context.algorithms.ignored.${ignored.reason}`, ignored.name)}</li>
+          {/each}
+        </ul>
+      {/if}
     </section>
   {/if}
 
@@ -605,6 +610,22 @@
   }
   .state.on {
     color: var(--accepted);
+  }
+  .state.always {
+    color: var(--muted);
+  }
+  .warnings {
+    list-style: none;
+    margin: 0.75em 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4em;
+  }
+  .warning {
+    font-size: 0.9em;
+    color: var(--ai);
+    border-left: 0.2em solid var(--ai);
+    padding-left: 0.6em;
   }
   .state.off {
     color: var(--muted);
