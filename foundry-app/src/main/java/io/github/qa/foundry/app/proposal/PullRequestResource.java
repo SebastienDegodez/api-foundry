@@ -19,26 +19,30 @@ import org.jboss.resteasy.reactive.RestResponse;
 /**
  * Opens the pull request of a proposal onto a base branch of a repository
  * (E1.5): the approval first when nobody approved yet, then the branch, the
- * commit and the pull request with the reviewed title and description.
+ * commit and the pull request with the reviewed title and description; the
+ * person who opens it is journaled with its address (E1.13).
  */
 @Path("/api/proposals/{id}/pull-request")
 @Produces(MediaType.APPLICATION_JSON)
 public class PullRequestResource {
    private final OpenPullRequestHandler openPullRequest;
    private final CallerTeamSpace caller;
+   private final CallerReviewer reviewer;
 
-   public PullRequestResource(OpenPullRequestHandler openPullRequest, CallerTeamSpace caller) {
+   public PullRequestResource(OpenPullRequestHandler openPullRequest, CallerTeamSpace caller, CallerReviewer reviewer) {
       this.openPullRequest = openPullRequest;
       this.caller = caller;
+      this.reviewer = reviewer;
    }
 
    @POST
    @Consumes(MediaType.APPLICATION_JSON)
    public RestResponse<OpenedPullRequestView> open(@PathParam("id") String id, PullRequestTarget target) {
       PullRequestTarget onto = Optional.ofNullable(target).orElse(new PullRequestTarget(null, null, null));
-      OpenedPullRequest opened = openPullRequest
-            .handle(new OpenPullRequest(new ProposalId(id), caller.teamSpaceId(), RepositoryBranch.of(
-                  Forge.named(Optional.ofNullable(onto.forge()).orElse("github")), onto.repository(), onto.base())));
+      OpenedPullRequest opened = openPullRequest.handle(new OpenPullRequest(
+            new ProposalId(id), caller.teamSpaceId(), RepositoryBranch
+                  .of(Forge.named(Optional.ofNullable(onto.forge()).orElse("github")), onto.repository(), onto.base()),
+            reviewer.reviewer()));
       return RestResponse.ResponseBuilder.<OpenedPullRequestView>created(opened.address())
             .entity(new OpenedPullRequestView(opened.address().toString(), opened.branch().value())).build();
    }

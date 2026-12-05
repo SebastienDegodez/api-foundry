@@ -20,4 +20,8 @@ final class ProposalNotes {
    void describeTo(ProposalDescription description) {
       description.notes(notes);
    }
+
+   void recordTo(ProposalRecording recording) {
+      recording.notes(notes);
+   }
 }

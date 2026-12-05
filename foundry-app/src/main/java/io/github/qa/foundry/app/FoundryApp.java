@@ -40,6 +40,8 @@ import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
+import io.github.qa.foundry.application.design.query.CheckScenarioFileHandler;
+import io.github.qa.foundry.application.design.query.RetrieveChangeableImportedContractHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
 import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
@@ -78,6 +80,7 @@ import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.design.query.RetrieveRepositoryContractHandler;
 import io.github.qa.foundry.application.proposal.command.MergeAutomaticallyHandler;
 import io.github.qa.foundry.application.proposal.command.OpenPullRequestHandler;
+import io.github.qa.foundry.application.proposal.command.PullRequestTrace;
 import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
@@ -145,7 +148,7 @@ import io.github.qa.foundry.infrastructure.archive.ZipArchiveWriter;
 import io.github.qa.foundry.infrastructure.draws.DigestDrawSource;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamFolder;
 import io.github.qa.foundry.infrastructure.openapi.SwaggerContractReader;
-import io.github.qa.foundry.infrastructure.persistence.proposal.InMemoryProposalStore;
+import io.github.qa.foundry.infrastructure.persistence.proposal.FileProposalStore;
 import io.github.qa.foundry.infrastructure.persistence.proposal.RepositoryUnitOfWork;
 import io.github.qa.foundry.infrastructure.plugin.ServiceLoaderAlgorithmDeclarations;
 import io.github.qa.foundry.infrastructure.teamspace.TeamFolderPullRequestLanguages;
@@ -314,10 +317,16 @@ public class FoundryApp {
       return new ZipArchiveWriter();
    }
 
+   /**
+    * The proposals of every team space, one file each beside the decision journal
+    * in the directory set by {@code foundry.decisions.directory}, which replicas
+    * share (EP-008-S06, PRD §11 Scalability); also the {@code KeptProposals} the
+    * retention purges.
+    */
    @Produces
    @Singleton
-   ProposalRepository proposalRepository() {
-      return new InMemoryProposalStore();
+   FileProposalStore proposalRepository(@ConfigProperty(name = "foundry.decisions.directory") Path directory) {
+      return new FileProposalStore(directory, Clock.systemUTC());
    }
 
    @Produces
@@ -438,9 +447,9 @@ public class FoundryApp {
    @Singleton
    OpenPullRequestHandler openPullRequest(ProposalRepository proposals, UnitOfWork unitOfWork, DeliveryGate gate,
          PullRequestForge forge, RepositoryAccess access, IdentifyRepositoryOwnerHandler owners,
-         MergeAutomaticallyHandler mergeAutomatically) {
+         MergeAutomaticallyHandler mergeAutomatically, DecisionJournal journal, DecisionClock clock) {
       return new OpenPullRequestHandler(proposals, unitOfWork, gate, forge, access, owners,
-            mergeAutomatically::schedule);
+            mergeAutomatically::schedule, new PullRequestTrace(journal, clock));
    }
 
    @Produces
@@ -460,6 +469,13 @@ public class FoundryApp {
    @Singleton
    RetrieveImportedContractHandler retrieveImportedContract(MicrocksContracts microcks) {
       return new RetrieveImportedContractHandler(microcks);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveChangeableImportedContractHandler retrieveChangeableImportedContract(ApiOwnership ownership,
+         RetrieveImportedContractHandler contracts) {
+      return new RetrieveChangeableImportedContractHandler(ownership, contracts);
    }
 
    /**
@@ -624,6 +640,12 @@ public class FoundryApp {
    @Singleton
    TraceScenariosHandler traceScenarios(ContractReader contractReader, ScenarioLinks scenarioLinks) {
       return new TraceScenariosHandler(contractReader, scenarioLinks);
+   }
+
+   @Produces
+   @Singleton
+   CheckScenarioFileHandler checkScenarioFile(ContractReader contractReader, ScenarioLinks scenarioLinks) {
+      return new CheckScenarioFileHandler(contractReader, scenarioLinks);
    }
 
    @Produces

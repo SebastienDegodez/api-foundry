@@ -21,15 +21,15 @@ class AiPromptTest {
    private static final AiProvider COPILOT = new AiProvider("copilot-cli");
    private static final AskedField NUMBER = new AskedField("POST /contracts", "request.body.contractNumber",
          "contractNumber", "{\"type\":\"string\"}");
-   private static final AskedSkill AXA = new AskedSkill("axa-contract-numbers", "Contract numbers",
+   private static final AskedSkill ACME = new AskedSkill("acme-contract-numbers", "Contract numbers",
          "contractNumber: CT-AAAA-NNNNNN");
 
    @Test
    void foundrysInstructionsComeFirstThenTheSkillsThenTheGaps() {
-      String prompt = AiPrompt.of(new AiQuestion(COPILOT, List.of(NUMBER), List.of(AXA)));
+      String prompt = AiPrompt.of(new AiQuestion(COPILOT, List.of(NUMBER), List.of(ACME)));
 
       assertEquals(AiPrompt.INSTRUCTIONS + AiPrompt.SKILLS
-            + "<<< skill axa-contract-numbers: Contract numbers\ncontractNumber: CT-AAAA-NNNNNN\n>>>\n"
+            + "<<< skill acme-contract-numbers: Contract numbers\ncontractNumber: CT-AAAA-NNNNNN\n>>>\n"
             + AiPrompt.FIELDS
             + "1. POST /contracts request.body.contractNumber (contractNumber): {\"type\":\"string\"}\n", prompt);
    }

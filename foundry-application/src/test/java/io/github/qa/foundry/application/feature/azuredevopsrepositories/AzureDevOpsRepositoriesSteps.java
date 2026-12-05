@@ -183,8 +183,8 @@ public class AzureDevOpsRepositoriesSteps {
    @When("^Karim (?:ouvre|tente d'ouvrir) la PR Azure DevOps sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")
    public void karimOpensThePullRequest(String base, String repository) {
       try {
-         opened = openPullRequest.handle(
-               new OpenPullRequest(PROPOSAL, PAYMENTS, RepositoryBranch.of(Forge.AZURE_DEVOPS, repository, base)));
+         opened = openPullRequest.handle(new OpenPullRequest(PROPOSAL, PAYMENTS,
+               RepositoryBranch.of(Forge.AZURE_DEVOPS, repository, base), new Reviewer("Karim")));
       } catch (DeliveryBlocked | ForgePermissionMissing refused) {
          refusal = refused;
       }

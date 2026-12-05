@@ -73,7 +73,7 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state | Decision journal and team memory (append-only files), last contract audits (one file per team space), AI outputs written once (one file per provider and API version), on a directory every replica shares; proposals and traffic in memory |
+| Keep state | Decision journal and team memory (append-only files), proposals (one file each) and last contract audits (one file per team space), AI outputs written once (one file per provider and API version), on a directory every replica shares; traffic in memory |
 
 ## Entry points and Microcks integration
 

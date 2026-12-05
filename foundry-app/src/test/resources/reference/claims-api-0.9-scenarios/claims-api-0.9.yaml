@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: Claims API
+  version: "0.9"
+  description: "Claims API of the Generate screen's step 2: three operations, each one linked by a tagged scenario of features/claims.feature."
+paths:
+  /claims:
+    post:
+      operationId: declareClaim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Claim'
+      responses:
+        '201':
+          description: The claim declared
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+  /claims/{claimId}:
+    get:
+      operationId: getClaim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The claim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+  /claims/{claimId}/close:
+    post:
+      operationId: closeClaim
+      parameters:
+        - name: claimId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The claim closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+components:
+  schemas:
+    Claim:
+      type: object
+      required:
+        - id
+        - kind
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+            - car
+            - home

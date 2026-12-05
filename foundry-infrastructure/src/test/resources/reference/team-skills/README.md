@@ -3,7 +3,7 @@
 Skills and agents of a company and of two team spaces, as `FileSystemTeamSkillsTest` copies them under a team spaces
 directory (`company/` becomes the directory's own `.foundry/skills/`):
 
-- `axa-contract-numbers` (company): contract numbers in the house format `CT-2026-000123`;
+- `acme-contract-numbers` (company): contract numbers in the house format `CT-2026-000123`;
 - `payments-iban-rules` (payments-team): payment references;
 - `reviewer.agent.md` (payments-team): an agent, its `tools` key ignored;
 - `broken-skill` (payments-team): no description, refused `SkillDescriptionMissing`;

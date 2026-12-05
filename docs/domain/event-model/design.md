@@ -14,7 +14,7 @@ The detailed behaviour lives in one folder per feature:
 | [Boundary values and equivalence partitions](boundary-values-and-partitions/README.md) | `LoadAlgorithmCatalog` (Query, at start-up), `GenerateExamples` with `Techniques` | E1.2, E1.12, §8 |
 | [LLM simulation](llm-simulation/README.md) | `GenerateExamples` on an OpenAI-compatible contract | E1.2, E1.4 |
 | [Value resolution](value-resolution/README.md) | `GenerateExamples` with traced values | E1.7, E1.8, E1.16, §9 |
-| [Gherkin scenarios](gherkin-scenarios/README.md) | `GenerateExamplesFromScenarios`, `TraceScenarios` (Query) | E1.3, §9 rank 2 |
+| [Gherkin scenarios](gherkin-scenarios/README.md) | `GenerateExamplesFromScenarios` (bounded feature files, a file or a Microcks contract), `TraceScenarios` (Query), `CheckScenarioFile` (Query, step 2 of Generate); refusals `TooManyScenarioFiles`, `ScenarioFileTooLong`, `ScenarioFileWithoutScenario` | E1.3, §9 rank 2, §19 Générer |
 | [Team dictionaries](team-dictionaries/README.md) | `GenerateExamples` with rank 3 dictionaries | E1.1, E1.8 |
 | [Delivery preview and checks](delivery-preview/README.md) | `GenerateExamples`, `GenerateExamplesFromScenarios` submit the contract they read with the proposal, for the checks | E1.10 |
 | [Contracts imported in Microcks](microcks-contracts/README.md) | `ListImportedApis` (Query), `RetrieveImportedContract` (Query) | E1.1, §11 Tests |

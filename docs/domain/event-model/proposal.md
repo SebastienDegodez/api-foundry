@@ -7,11 +7,11 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Events | PRD |
 | --- | --- | --- | --- |
-| [Proposal review](proposal-review/README.md) | `SubmitProposal` (from Test design), `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue` (Query), `ApproveProposal`, `RetrieveProposal` (Query), `DownloadExamplesArchive` (Query) | `ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved` | E1.5, E1.10, E1.13, E5.1, E5.4, E5.5 |
+| [Proposal review](proposal-review/README.md) | `SubmitProposal` (from Test design), `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue` (Query), `ApproveProposal`, `RetrieveProposal` (Query), `DownloadExamplesArchive` (Query), `ForgetExpiredProposals` | `ProposalSubmitted`, `ProposalItemDecided`, `ProposalApproved` | E1.5, E1.10, E1.13, E5.1, E5.4, E5.5, §11 Scalability, H3 |
 | [Decision journal](decision-journal/README.md) | `AcceptItem`, `RejectItem`, `CorrectItem` (journaled), `ListDecisions` (Query) | `ProposalItemDecided` | E1.13, §11 Audit |
 | [Pull request description](pull-request-description/README.md) | `PreparePullRequestDescription` (Query), `EditPullRequestDescription` | `PullRequestDescriptionEdited` | E1.10, E1.20, E1.21, §11 Langues |
 | [Delivery preview and checks](delivery-preview/README.md) | `PreviewDelivery` (Query), `CheckDelivery` (Query, open host service); `ApproveProposal` refused with `DeliveryBlocked` | none | E1.10 |
-| [Pull request delivery](pull-request-delivery/README.md) | `OpenPullRequest` (approves first when needed, refused with `DeliveryBlocked`, `ForgePermissionMissing`) | `ProposalApproved` | E1.5, E1.10 |
+| [Pull request delivery](pull-request-delivery/README.md) | `OpenPullRequest` (approves first when needed, refused with `DeliveryBlocked`, `ForgePermissionMissing`) | `ProposalApproved`, `ProposalItemDecided` (`PullRequestOpened`) | E1.5, E1.10, E1.13 |
 | [Team folder editing](team-folder-editing/README.md) | `PreviewTeamFolderChange` (Query), `OpenTeamFolderPullRequest` (refused with `TeamFolderUnchanged` and the refusals of Team context and of the forge) | none | E5.3 |
 | [Contract compatibility](contract-compatibility/README.md) | `PreviewContractCorrection` (Query), which carries the compatibility of the corrected contract | none | E1.14 |
 | [Contract correction](contract-correction/README.md) | `PreviewContractCorrection` (Query), `OpenContractCorrectionPullRequest` (refused with `ContractNotInRepository`, `ContractCorrectionOutdated`, `ContractCorrectionEmpty` and the refusals of the forge) | none | E1.9, E1.15, E2.4 |

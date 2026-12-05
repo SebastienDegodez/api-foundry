@@ -31,4 +31,9 @@ final class ProducerReports {
    void describeNoticesTo(ProposalDescription description) {
       notices.describeTo(description);
    }
+
+   void recordTo(ProposalRecording recording) {
+      notes.recordTo(recording);
+      notices.recordTo(recording);
+   }
 }

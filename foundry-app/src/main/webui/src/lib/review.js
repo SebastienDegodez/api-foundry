@@ -84,7 +84,9 @@ export function techniqueSubtitle(item, status) {
 // What the team's rule of automatic merge journals on every item of a merged
 // pull request (E4.3): it decides nothing on the item, so the item still reads
 // the decision taken before.
-const MERGE_ENTRIES = ['automatically_merged', 'automatic_merge_stopped'];
+// The entries of a delivery, which decide no item: the merge by the team's
+// rule (E4.3) and the opening of the pull request by a person (E1.5).
+const MERGE_ENTRIES = ['automatically_merged', 'automatic_merge_stopped', 'pull_request_opened'];
 
 // The last decision of each item in the journal, which lists the most recent
 // first; the entries of an automatic merge are no decision on the item.
@@ -167,4 +169,15 @@ export function clockTime(instant, language) {
 // and the share of each origin; none for a Foundry that gives no score.
 export function confidenceOf(item) {
   return item.confidence ?? { score: null, belowThreshold: false, shares: [] };
+}
+
+// Zone 6, the delivery bar (E1.5): why the pull request cannot be opened, as
+// the key of its label, or null when it can. Without an accepted example only
+// the ZIP is offered; without a repository the team space reaches, there is
+// nowhere to open it.
+export function pullRequestUnavailable(counts, targets) {
+  if (counts.accepted === 0) {
+    return 'ui.review.pullRequest.noAccepted';
+  }
+  return targets.length ? null : 'ui.review.pullRequest.noRepository';
 }

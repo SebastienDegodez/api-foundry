@@ -8,7 +8,6 @@ import io.github.qa.foundry.application.design.command.ProposeScenarioExamplesHa
 import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
 import io.github.qa.foundry.application.design.query.TraceScenarios;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
-import io.github.qa.foundry.app.shared.FeatureUpload;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.FeatureDocument;
 import io.github.qa.foundry.domain.design.ScenarioCoverage;
@@ -75,6 +74,7 @@ public class ProposalResource {
    private final DeliveryHandlers delivery;
    private final CorrectItemHandler correctItem;
    private final CancelAutomaticAcceptanceHandler cancelAcceptance;
+   private final ScenarioContracts scenarioContracts;
 
    public ProposalResource(ProposeContractExamplesHandler generateExamples, RetrieveProposalHandler retrieveProposal,
          AcceptItemHandler acceptItem, ApproveProposalHandler approveProposal,
@@ -82,7 +82,9 @@ public class ProposalResource {
          PreparePullRequestDescriptionHandler preparePullRequestDescription, CallerTeamSpace caller,
          ProposeScenarioExamplesHandler generateFromScenarios, TraceScenariosHandler traceScenarios,
          RejectItemHandler rejectItem, CorrectItemHandler correctItem, CallerReviewer reviewer,
-         DeliveryHandlers delivery, HttpHeaders headers, CancelAutomaticAcceptanceHandler cancelAcceptance) {
+         DeliveryHandlers delivery, HttpHeaders headers, CancelAutomaticAcceptanceHandler cancelAcceptance,
+         ScenarioContracts scenarioContracts) {
+      this.scenarioContracts = scenarioContracts;
       this.cancelAcceptance = cancelAcceptance;
       this.delivery = delivery;
       this.correctItem = correctItem;
@@ -117,16 +119,21 @@ public class ProposalResource {
     * the team's {@code .foundry/mappings.yaml} or their tags (E1.3), and answers
     * the proposal with the coverage of the scenarios. Each feature is named by its
     * repository path: the {@code featurePaths} field of the same rank, else its
-    * file name. The caller works in a team space they belong to (PRD H12).
+    * file name. The contract is the uploaded file, else the API Microcks imported
+    * named by {@code name} and {@code version} (step 2 of Generate, PRD §19). At
+    * most 20 feature files of 256 Ki characters each
+    * ({@code TooManyScenarioFiles}, {@code ScenarioFileTooLong}, 413). The caller
+    * works in a team space they belong to (PRD H12).
     */
    @POST
    @Path("scenarios")
    @Consumes(MediaType.MULTIPART_FORM_DATA)
    public RestResponse<ScenarioProposalView> generateFromScenarios(@RestForm("contract") FileUpload contract,
+         @RestForm("name") String name, @RestForm("version") String version,
          @RestForm("features") List<FileUpload> features, @RestForm("featurePaths") List<String> featurePaths) {
       String proposalId = UUID.randomUUID().toString();
-      ContractDocument document = ContractUpload.document(contract);
-      List<FeatureDocument> featureDocuments = FeatureUpload.documents(features, featurePaths);
+      ContractDocument document = scenarioContracts.toChange(caller.teamSpaceId(), contract, name, version);
+      List<FeatureDocument> featureDocuments = ScenarioUploads.documents(features, featurePaths);
       generateFromScenarios
             .handle(new GenerateExamplesFromScenarios(proposalId, caller.teamSpaceId(), document, featureDocuments));
       ScenarioCoverage coverage = traceScenarios

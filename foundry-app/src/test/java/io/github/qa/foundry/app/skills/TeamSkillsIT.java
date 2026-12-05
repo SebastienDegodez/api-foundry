@@ -68,7 +68,7 @@ class TeamSkillsIT {
       JsonPath proposal = generate();
 
       assertEquals("\"CT-2026-000123\"", proposal.getString(value("contractNumber") + ".value"));
-      assertEquals("ai openai gpt-4o-mini skill axa-contract-numbers",
+      assertEquals("ai openai gpt-4o-mini skill acme-contract-numbers",
             proposal.getString(value("contractNumber") + ".origin"));
       assertEquals("\"PAY-FR-12345678\"", proposal.getString(value("paymentReference") + ".value"));
       assertEquals("ai openai gpt-4o-mini skill payments-iban-rules@0b1c2d3",
@@ -81,7 +81,7 @@ class TeamSkillsIT {
    @TestSecurity(user = "karim", roles = SkillsSimulation.SPACE)
    void S3_theMalformedSkillIsRefusedNamingItsFile() {
       given().accept(ContentType.JSON).get("/api/skills").then().statusCode(200)
-            .body("skills.name", equalTo(List.of("axa-contract-numbers", "payments-iban-rules")))
+            .body("skills.name", equalTo(List.of("acme-contract-numbers", "payments-iban-rules")))
             .body("skills.from", equalTo(List.of("company", "team"))).body("skills[0].commit", nullValue())
             .body("skills[1].commit", equalTo(SkillsSimulation.FIRST_COMMIT))
             .body("skills[0].description", equalTo("Contract numbers in the house format"))
@@ -120,9 +120,9 @@ class TeamSkillsIT {
             .jsonPath();
       List<Map<String, Object>> calls = usage.getList("latest.findAll { it.teamSpace == 'skills-team' }");
       assertFalse(calls.isEmpty(), usage.prettify());
-      assertEquals("axa-contract-numbers, payments-iban-rules@a41f9c2", calls.get(0).get("skill"));
+      assertEquals("acme-contract-numbers, payments-iban-rules@a41f9c2", calls.get(0).get("skill"));
       given().accept(ContentType.JSON).get("/api/admin/ai-usage").then().body("latest.skill",
-            hasItem("axa-contract-numbers, payments-iban-rules@0b1c2d3"));
+            hasItem("acme-contract-numbers, payments-iban-rules@0b1c2d3"));
    }
 
    // Zone 5 of the Context screen: the skills with where each comes from, its
@@ -138,7 +138,7 @@ class TeamSkillsIT {
          Locator zone = page.getByRole(AriaRole.REGION, new Page.GetByRoleOptions().setName("Skills and agents"));
          Locator rows = zone.locator("#team-skills tbody tr");
          assertThat(rows).hasCount(2);
-         assertThat(rows.nth(0)).containsText("axa-contract-numbers");
+         assertThat(rows.nth(0)).containsText("acme-contract-numbers");
          assertThat(rows.nth(0)).containsText("Company");
          assertThat(rows.nth(0)).containsText("Contract numbers in the house format");
          assertThat(rows.nth(1)).containsText("Team · .foundry/skills/");

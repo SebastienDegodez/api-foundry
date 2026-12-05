@@ -5,7 +5,7 @@ FROM eclipse-temurin:21.0.13_9-jre-ubi9-minimal
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="Foundry" \
       org.opencontainers.image.description="Builds API examples, contracts and workflows" \
-      org.opencontainers.image.source="https://github.com/SebastienDegodez/microcks-foundry" \
+      org.opencontainers.image.source="https://github.com/SebastienDegodez/api-foundry" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="Apache-2.0"
 

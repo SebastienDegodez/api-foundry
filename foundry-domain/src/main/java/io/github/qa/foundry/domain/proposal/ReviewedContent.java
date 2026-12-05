@@ -116,6 +116,10 @@ final class ReviewedContent {
       return material.keys();
    }
 
+   List<ReviewItemKey> delivered() {
+      return material.delivered();
+   }
+
    void approve(RejectionFilter filter, Supplier<PullRequestText> generated, DeliveryChecks checks) {
       int pending = material.pendingCount();
       if (pending > 0) {
@@ -151,5 +155,10 @@ final class ReviewedContent {
    void describeTo(ProposalDescription description) {
       approval.describeTo(description);
       material.describeTo(description);
+   }
+
+   void recordTo(ProposalRecording recording) {
+      approval.recordTo(recording);
+      material.recordTo(recording);
    }
 }

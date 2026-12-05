@@ -7,15 +7,18 @@
   // one as « foundry review accept | correct | reject » (E5.4). The editor of an
   // example asks Foundry at each keystroke what the contract says of the value
   // typed, shows the refusal under its field and blocks Accept while a value is
-  // refused; zone 4 follows the values typed (E5.5).
+  // refused; zone 4 follows the values typed (E5.5). In zone 6, « Open PR »
+  // leads to the preview, where the pull request opens (E1.5); without an
+  // accepted example or a repository it is disabled and says why.
   import { citation, techniqueLabel } from '../lib/labels.js';
-  import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, shown, tally,
+  import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, itemKey, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally,
     techniqueFilters, techniqueSubtitle, valuesByOrigin } from '../lib/review.js';
   import { editedSummary, exampleSummaries } from '../lib/examples.js';
   import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from '../lib/editor.js';
+  import { forgeName } from '../lib/context.js';
 
   let { proposal, decisions, label, labels, settings, language, focusItem, download, onDecide, onValidate,
-    onApprove, onPreview, merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
+    onApprove, onPreview, targets = null, targetsRefused = '', merge = null, withdrawal = null, onCancelAcceptance = () => {}, onOpenWithdrawal = () => {} } = $props();
 
   let technique = $state(null);
   let selectedKey = $state(null);
@@ -41,6 +44,11 @@
       : summaries.get(itemKey(selected)))
     : null);
   let editorBlocked = $derived(blocked(verdicts));
+  // Zone 6: the pull request is opened from the preview, onto the first
+  // repository the team space reaches unless the person picks another (E1.5).
+  // Until the repositories are known, the button waits without a reason.
+  let unavailable = $derived(targets ? pullRequestUnavailable(counts, targets) : null);
+  let forge = $derived(forgeName(targets?.[0]?.forge ?? 'github'));
   // Zone 1: whether the team's rule accepts examples on its own (E4.3).
   let autoAccept = $derived(automaticAcceptance(proposal));
   let autoAcceptText = $derived(autoAccept === 'on'
@@ -409,10 +417,17 @@
       {#if proposal.approved}
         <a id="download" class="button" href={download} data-download>{label('ui.download')}</a>
       {:else}
-        <button id="approve" type="button" class="primary" onclick={onApprove}>{label('ui.approve')}</button>
+        <button id="approve" type="button" onclick={onApprove}>{label('ui.approve')}</button>
       {/if}
-      <span class="later">{label('ui.review.pullRequest.later')}</span>
+      <button id="pull-request-open" type="button" class="primary" disabled={!targets || Boolean(targetsRefused) || Boolean(unavailable)}
+        aria-describedby={unavailable ? 'pull-request-unavailable' : undefined}
+        onclick={onPreview}>{label('ui.review.pullRequest.open', forge)}</button>
     </div>
+    {#if targetsRefused}
+      <p id="pull-request-unavailable" class="unavailable" role="alert">{targetsRefused}</p>
+    {:else if unavailable}
+      <p id="pull-request-unavailable" class="unavailable">{label(unavailable)}</p>
+    {/if}
   </footer>
 </section>
 
@@ -924,16 +939,18 @@
   .delivery strong {
     color: var(--ink);
   }
-  .delivery .primary, .delivery .button {
+  .delivery button, .delivery .button {
     padding: 0.55em 1.1em;
     font-size: 0.95em;
   }
-  .later {
+  .delivery button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .delivery .unavailable {
+    flex-basis: 100%;
+    text-align: right;
     font-size: 0.85em;
-    color: var(--muted);
-    border: 1px dashed var(--muted);
-    border-radius: 4px;
-    padding: 0.5em 1em;
   }
   .visually-hidden {
     position: absolute;

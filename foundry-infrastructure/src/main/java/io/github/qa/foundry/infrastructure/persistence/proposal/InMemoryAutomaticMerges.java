@@ -10,8 +10,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The automatic merges of the instance, in memory as the proposals are (E4.3):
- * one per proposal of a team space, the last one saved.
+ * The automatic merges of the replica, in its memory, which its retries follow
+ * (E4.3): one per proposal of a team space, the last one saved.
  */
 public final class InMemoryAutomaticMerges implements AutomaticMerges {
    private final Map<String, AutomaticMerge> merges = new ConcurrentHashMap<>();
