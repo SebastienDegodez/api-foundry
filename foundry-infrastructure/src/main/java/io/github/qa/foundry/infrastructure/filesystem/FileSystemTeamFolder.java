@@ -7,6 +7,8 @@ import io.github.qa.foundry.application.teamcontext.port.TeamAiChoices;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.MappingIterator;
+import io.github.qa.foundry.application.teamcontext.port.ConfiguredSettings;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
@@ -157,6 +159,30 @@ public final class FileSystemTeamFolder
             days.canConvertToLong() && days.isIntegralNumber() && days.asLong() >= 1
                   ? RetentionPeriod.ofDays(days.asLong())
                   : RetentionPeriod.defaultPeriod());
+   }
+
+   /**
+    * The settings of the Settings screen read from this {@code config.yaml} text
+    * exactly as {@link #configuration} and {@link #settingsOf} read them (PRD §19,
+    * §10): {@code prLanguage} as a scalar, {@code traffic.retentionDays} as
+    * written and, when it is a whole number from 1, as the days the reception
+    * keeps; whether the text is one YAML document. A text that is not YAML gives
+    * {@link ConfiguredSettings#unread()}.
+    */
+   @Override
+   public ConfiguredSettings readConfiguration(String text) {
+      try (MappingIterator<JsonNode> documents = yaml.readerFor(JsonNode.class).readValues(text)) {
+         List<JsonNode> read = documents.readAll();
+         JsonNode configuration = read.isEmpty() ? MissingNode.getInstance() : read.getFirst();
+         JsonNode days = configuration.path("traffic").path("retentionDays");
+         return new ConfiguredSettings(read.size() <= 1, text(configuration, "prLanguage"),
+               Optional.of(days).filter(node -> node.isValueNode() && !node.isNull()).map(JsonNode::asText),
+               Optional.of(days)
+                     .filter(node -> node.isIntegralNumber() && node.canConvertToLong() && node.asLong() >= 1)
+                     .map(JsonNode::asLong));
+      } catch (IOException | RuntimeException notYaml) {
+         return ConfiguredSettings.unread();
+      }
    }
 
    /**

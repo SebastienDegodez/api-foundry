@@ -21,6 +21,10 @@ import io.github.qa.foundry.domain.teamcontext.ConfigurationText;
 import io.github.qa.foundry.domain.teamcontext.DictionaryName;
 import io.github.qa.foundry.domain.teamcontext.DictionaryNotFound;
 import io.github.qa.foundry.domain.teamcontext.DictionaryText;
+import io.github.qa.foundry.domain.teamcontext.PrLanguage;
+import io.github.qa.foundry.domain.teamcontext.ConfigurationNotEditable;
+import io.github.qa.foundry.application.teamcontext.port.ConfiguredSettings;
+import io.github.qa.foundry.domain.teamcontext.RetentionDays;
 
 /**
  * Published query: a file of a team space's folder revised by an edit, a
@@ -31,7 +35,8 @@ import io.github.qa.foundry.domain.teamcontext.DictionaryText;
  * ({@code ConfidenceThresholdInvalid}); a dictionary the team space does not
  * have is {@code DictionaryNotFound} (§11 Isolation); a value observed in
  * traffic is added to a dictionary as its last line (E4.7), a threshold edit
- * without a configuration of its own is {@code ConfigurationNotFound}. An
+ * without a configuration of its own is {@code ConfigurationNotFound}; the
+ * settings of the Settings screen revise the configuration line by line. An
  * edited dictionary is written with the line endings of its file. It writes
  * nothing.
  */
@@ -122,6 +127,35 @@ public final class ReviseTeamFolder {
       DictionaryText revised = new DictionaryText(current).adding(name, added);
       files.readDictionary(name, revised.value());
       return new TeamFolderRevision(DICTIONARIES + name.value(), current, revised.value());
+   }
+
+   /**
+    * The configuration of the team space with the settings given (PRD §19, §10):
+    * its pull request language ({@code PrLanguageNotSupported} unless {@code fr}
+    * or {@code en}) and the retention of its traffic ({@code RetentionDaysInvalid}
+    * outside 1 to 30 days), only their lines changed; a setting left out keeps its
+    * line. The revised text is read back as Foundry reads it at run time: unless
+    * it is one YAML document whose language and retention are the ones intended
+    * (the given ones, the others as they were), it is
+    * {@code ConfigurationNotEditable} and nothing is prepared.
+    */
+   public TeamFolderRevision spaceSettings(TeamSpaceId teamSpaceId, Optional<String> language,
+         Optional<String> retentionDays) {
+      ConfigurationText current = new ConfigurationText(
+            files.configurationText(teamSpaceId).orElseThrow(ConfigurationNotFound::new));
+      Optional<PrLanguage> newLanguage = language.map(PrLanguage::new);
+      Optional<RetentionDays> newRetention = retentionDays.map(RetentionDays::written);
+      ConfigurationText languaged = newLanguage.map(current::withLanguage).orElse(current);
+      ConfigurationText revised = newRetention.map(languaged::withRetention).orElse(languaged);
+      ConfiguredSettings before = files.readConfiguration(current.value());
+      ConfiguredSettings after = files.readConfiguration(revised.value());
+      boolean intended = after.singleDocument()
+            && after.language().equals(newLanguage.map(PrLanguage::code).or(before::language))
+            && after.retentionWritten().equals(newRetention.map(RetentionDays::text).or(before::retentionWritten));
+      if (!intended) {
+         throw new ConfigurationNotEditable();
+      }
+      return new TeamFolderRevision(CONFIGURATION, current.value(), revised.value());
    }
 
    private void readable(DictionaryName name, String text) {

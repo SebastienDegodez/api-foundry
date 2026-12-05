@@ -47,4 +47,15 @@ public interface TeamFolderFiles {
    default Optional<String> memoryText(TeamSpaceId teamSpaceId, DictionaryName file) {
       return Optional.empty();
    }
+
+   /**
+    * This configuration text read as Foundry reads {@code config.yaml} at run time
+    * (PRD §19, §10): the settings of the Settings screen, so that what the screen
+    * shows and what a revision writes are what the reception and the pull requests
+    * apply. A folder that cannot read it gives
+    * {@link ConfiguredSettings#unread()}.
+    */
+   default ConfiguredSettings readConfiguration(String text) {
+      return ConfiguredSettings.unread();
+   }
 }
