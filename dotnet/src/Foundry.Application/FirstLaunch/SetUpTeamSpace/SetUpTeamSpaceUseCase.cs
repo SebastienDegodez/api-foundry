@@ -10,7 +10,7 @@ namespace Foundry.Application.FirstLaunch;
 /// repository, and with <see cref="RepositoryNotReachedException"/> for a repository outside those an administrator bound to the
 /// team space (§11 Isolation); nothing is recorded then. A team space set up by a first launch may run it again.
 /// </summary>
-public sealed class SetUpTeamSpaceUseCase(ITeamSetups setups, ITeamBindings bindings, ISetupJournal journal)
+public sealed class SetUpTeamSpaceUseCase(ITeamSetupsGateway setups, ITeamBindings bindings, ISetupJournalGateway journal)
 {
     public SetupOverviewViewModel SetUp(SetUpTeamSpaceCommand command)
     {

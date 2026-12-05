@@ -8,7 +8,7 @@ namespace Foundry.Application.Traffic;
 /// <see cref="RecordingNotReadableException"/>, one holding more entries than it reads with
 /// <see cref="RecordingTooLargeException"/>.
 /// </summary>
-public interface IRecordingReader
+public interface IRecordingReaderGateway
 {
     /// <summary>The recording these bytes hold: the caller bounds them.</summary>
     Recording Recording(ReadOnlyMemory<byte> file);

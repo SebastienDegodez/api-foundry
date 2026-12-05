@@ -8,7 +8,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// read again on every call, loaded as <see cref="TeamSkills"/>; a malformed file is refused naming it, never failing
 /// the query. The Java <c>RetrieveTeamSkills</c> query only carried the team space.
 /// </summary>
-public sealed class RetrieveTeamSkillsUseCase(ITeamSkillFiles files)
+public sealed class RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway files)
 {
     public TeamSkills Retrieve(TeamSpaceId teamSpaceId) => TeamSkills.Loaded(files.SkillsOf(teamSpaceId));
 }

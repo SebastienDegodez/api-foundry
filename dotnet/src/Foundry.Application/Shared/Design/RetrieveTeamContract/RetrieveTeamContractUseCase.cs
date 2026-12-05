@@ -14,10 +14,10 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class RetrieveTeamContractUseCase(
     ApiOwnership ownership,
-    IMicrocksContracts microcks,
+    IMicrocksContractsGateway microcks,
     RetrieveDeclaredContractFilesUseCase declaredFiles,
     RepositoryDeclaration declaration,
-    IRepositoryContracts repositories)
+    IRepositoryContractsGateway repositories)
 {
     public LocatedTeamContract? Retrieve(RetrieveTeamContractQuery query) =>
         query.Source switch

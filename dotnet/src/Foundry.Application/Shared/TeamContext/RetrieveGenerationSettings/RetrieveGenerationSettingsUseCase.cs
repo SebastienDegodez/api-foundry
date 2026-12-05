@@ -11,7 +11,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// <c>RetrieveGenerationSettings</c> query only carried the team space; the configuration is read once per call here,
 /// where Java read it twice.
 /// </summary>
-public sealed class RetrieveGenerationSettingsUseCase(ITeamFolder teamFolder)
+public sealed class RetrieveGenerationSettingsUseCase(ITeamFolderGateway teamFolder)
 {
     public GenerationSettings Retrieve(TeamSpaceId teamSpaceId)
     {

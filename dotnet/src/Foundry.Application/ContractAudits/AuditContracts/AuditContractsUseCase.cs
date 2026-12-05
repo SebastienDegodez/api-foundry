@@ -18,7 +18,7 @@ public sealed class AuditContractsUseCase(
     IContractOutlines outlines,
     TeamRulesets rulesets,
     TimeProvider clock,
-    IContractAudits audits,
+    IContractAuditsGateway audits,
     OwnedAudits owned,
     IContractAuditLog log)
 {

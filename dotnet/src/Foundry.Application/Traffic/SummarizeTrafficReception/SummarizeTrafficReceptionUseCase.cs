@@ -9,7 +9,7 @@ namespace Foundry.Application.Traffic;
 /// space's reception report over what its retention keeps, and how it reads its traffic; its token only masked (E2.7,
 /// §11 Isolation); whether its reception is switched off (E2.5).
 /// </summary>
-public sealed class SummarizeTrafficReceptionUseCase(IExchangeLog log, ITeamTrafficSettings settings, ITrafficTokens tokens, TimeProvider clock)
+public sealed class SummarizeTrafficReceptionUseCase(IExchangeLog log, ITeamTrafficSettingsGateway settings, ITrafficTokens tokens, TimeProvider clock)
 {
     public TrafficReceptionSummaryViewModel Summarize(TeamSpaceId teamSpaceId)
     {

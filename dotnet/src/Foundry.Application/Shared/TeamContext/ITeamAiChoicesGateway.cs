@@ -6,7 +6,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// Port: which AI provider a team space chose in its <c>.foundry/config.yaml</c> (key <c>ai</c>, E4.5); none when it
 /// allows no AI.
 /// </summary>
-public interface ITeamAiChoices
+public interface ITeamAiChoicesGateway
 {
     AiProvider? AiProviderOf(TeamSpaceId teamSpaceId);
 }

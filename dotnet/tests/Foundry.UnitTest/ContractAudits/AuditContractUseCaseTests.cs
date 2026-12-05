@@ -96,7 +96,7 @@ public sealed class AuditContractUseCaseTests
         return new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], repository);
     }
 
-    private static OwnedAudits Owned(IContractAudits audits, params TeamBinding[] bindings)
+    private static OwnedAudits Owned(IContractAuditsGateway audits, params TeamBinding[] bindings)
     {
         var declared = new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
         return new OwnedAudits(
@@ -113,7 +113,7 @@ public sealed class AuditContractUseCaseTests
         public ContractOutline Outline(string content) => outline;
     }
 
-    private sealed class KeptAudits(IReadOnlyList<ContractAudited> kept, RepositoryName? readFrom) : IContractAudits
+    private sealed class KeptAudits(IReadOnlyList<ContractAudited> kept, RepositoryName? readFrom) : IContractAuditsGateway
     {
         public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited) =>
             throw new NotSupportedException();
@@ -121,7 +121,7 @@ public sealed class AuditContractUseCaseTests
         public AuditsKept Kept(TeamSpaceId teamSpaceId) => new(kept, readFrom);
     }
 
-    private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContracts
+    private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway
     {
         public IReadOnlyList<ImportedApi> ImportedApis() => apis;
 
@@ -133,7 +133,7 @@ public sealed class AuditContractUseCaseTests
         public RepositoryOwners Owners() => new(bindings);
     }
 
-    private sealed class Setups(TeamSetup? setup) : ITeamSetups
+    private sealed class Setups(TeamSetup? setup) : ITeamSetupsGateway
     {
         public SetupState State(TeamSpaceId teamSpaceId) => throw new NotSupportedException();
 
@@ -142,7 +142,7 @@ public sealed class AuditContractUseCaseTests
         public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new NotSupportedException();
     }
 
-    private sealed class GitSource : ITeamContractSources
+    private sealed class GitSource : ITeamContractSourcesGateway
     {
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }

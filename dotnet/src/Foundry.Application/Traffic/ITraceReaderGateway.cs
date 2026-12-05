@@ -8,7 +8,7 @@ namespace Foundry.Application.Traffic;
 /// read in that encoding with <see cref="TracesNotReadableException"/>, one holding more than its bytes allow with
 /// <see cref="TracesTooLargeException"/>.
 /// </summary>
-public interface ITraceReader
+public interface ITraceReaderGateway
 {
     /// <summary>
     /// The spans of the export these bytes hold in this encoding: the caller bounds them (E2.1). The core reads no

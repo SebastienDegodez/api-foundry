@@ -24,7 +24,7 @@ internal static class TrafficComposition
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokens>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
-        services.TryAddSingleton<ITeamTrafficSettings>(provider => new StandardTeamTrafficSettings(
+        services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => new StandardTeamTrafficSettings(
             FoundrySettings.Text(configuration, StandardTeamTrafficSettings.TeamSpacesDirectory),
             provider.GetRequiredService<ILogger<StandardTeamTrafficSettings>>()));
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(
@@ -32,15 +32,15 @@ internal static class TrafficComposition
             FoundrySettings.Long(configuration, "foundry.traffic.characters-per-team-space", 8_388_608),
             FoundrySettings.Long(configuration, "foundry.traffic.characters-all-team-spaces", 33_554_432)));
         services.TryAddSingleton(_ => TrafficQueue(FoundrySettings.Int(configuration, QueueSpans, 4096)));
-        services.TryAddSingleton<ITraceReader, OtlpTraces>();
+        services.TryAddSingleton<ITraceReaderGateway, OtlpTraces>();
         services.TryAddSingleton(provider => new IngestTracesUseCase(
-            provider.GetRequiredService<ITrafficTokens>(), provider.GetRequiredService<ITeamTrafficSettings>(),
-            provider.GetRequiredService<ITraceReader>(), provider.GetRequiredService<ITrafficQueue>()));
+            provider.GetRequiredService<ITrafficTokens>(), provider.GetRequiredService<ITeamTrafficSettingsGateway>(),
+            provider.GetRequiredService<ITraceReaderGateway>(), provider.GetRequiredService<ITrafficQueue>()));
         services.TryAddSingleton(provider => new KeepQueuedTracesUseCase(
-            provider.GetRequiredService<ITrafficQueue>(), provider.GetRequiredService<ITeamTrafficSettings>(),
+            provider.GetRequiredService<ITrafficQueue>(), provider.GetRequiredService<ITeamTrafficSettingsGateway>(),
             provider.GetRequiredService<IExchangeLog>(), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(provider => new ForgetExpiredTrafficUseCase(
-            provider.GetRequiredService<ITeamTrafficSettings>(), provider.GetRequiredService<IExchangeLog>(),
+            provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IExchangeLog>(),
             provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(_ => OtlpLimits.From(configuration));
         services.TryAddSingleton(provider => new OtlpReceiver(

@@ -8,7 +8,7 @@ namespace Foundry.Application.Shared.Traffic;
 /// on its first day or once the log forgot a reception to stay within its bounds, the window is what was really
 /// observed.
 /// </summary>
-public sealed class RetrieveObservationWindowUseCase(ITeamTrafficSettings settings, IExchangeLog log, TimeProvider clock)
+public sealed class RetrieveObservationWindowUseCase(ITeamTrafficSettingsGateway settings, IExchangeLog log, TimeProvider clock)
 {
     public ObservationWindow Retrieve(TeamSpaceId teamSpaceId) =>
         new(settings.SettingsOf(teamSpaceId).Retention.Window(clock.GetUtcNow(), log.CompleteSince(teamSpaceId)));

@@ -7,7 +7,7 @@ namespace Foundry.Application.Shared.Traffic;
 /// Port: what the team's <c>.foundry/config.yaml</c> sets for its traffic: its body aliases (E2.2), its retention (§11
 /// Données) and whether it receives traffic at all (E2.5); the standard settings when it sets none.
 /// </summary>
-public interface ITeamTrafficSettings
+public interface ITeamTrafficSettingsGateway
 {
     TrafficSettings SettingsOf(TeamSpaceId teamSpaceId);
 

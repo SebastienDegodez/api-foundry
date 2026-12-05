@@ -8,7 +8,7 @@ namespace Foundry.Application.Shared.Traffic;
 /// (E2.3, E2.7, §11 Données): those of this team space only (§11 Isolation), those its retention still keeps, as plain
 /// records: no type of <c>Foundry.Domain.Traffic</c> leaves Traffic observation.
 /// </summary>
-public sealed class ListObservedExchangesUseCase(IExchangeLog log, ITeamTrafficSettings settings, TimeProvider clock)
+public sealed class ListObservedExchangesUseCase(IExchangeLog log, ITeamTrafficSettingsGateway settings, TimeProvider clock)
 {
     public IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId) =>
         [.. log.History(teamSpaceId)

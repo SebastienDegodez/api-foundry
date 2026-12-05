@@ -13,7 +13,7 @@ namespace Foundry.Application.Traffic;
 /// and nothing of it is kept (§11 Scalabilité). Answers the export queued, which <see cref="KeepQueuedTracesUseCase"/>
 /// keeps later.
 /// </summary>
-public sealed class IngestTracesUseCase(ITrafficTokens tokens, ITeamTrafficSettings settings, ITraceReader reader, ITrafficQueue queue)
+public sealed class IngestTracesUseCase(ITrafficTokens tokens, ITeamTrafficSettingsGateway settings, ITraceReaderGateway reader, ITrafficQueue queue)
 {
     /// <summary>
     /// Receives the export whose payload, in its encoding, these bytes hold: the receiver bounds them. As Java's

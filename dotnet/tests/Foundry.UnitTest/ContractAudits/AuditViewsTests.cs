@@ -85,7 +85,7 @@ public sealed class AuditViewsTests
         return new ContractAudited(audit, at);
     }
 
-    private ListTeamContractsUseCase Listing(IMicrocksContracts microcks, IRepositoryContractFiles files) =>
+    private ListTeamContractsUseCase Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
         new(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(sources)), microcks, new RetrieveDeclaredContractFilesUseCase(sources), new RepositoryDeclaration(sources), files, sources);
 
     private sealed class Outlined(ContractOutline outline) : IContractOutlines
@@ -93,14 +93,14 @@ public sealed class AuditViewsTests
         public ContractOutline Outline(string content) => outline;
     }
 
-    private sealed class NoMicrocks : IMicrocksContracts
+    private sealed class NoMicrocks : IMicrocksContractsGateway
     {
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 
-    private sealed class TwoApis(ApiIdentity supported, ApiIdentity unsupported) : IMicrocksContracts
+    private sealed class TwoApis(ApiIdentity supported, ApiIdentity unsupported) : IMicrocksContractsGateway
     {
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(unsupported, [], []), new ImportedApi(supported, [], [])];
 
@@ -108,7 +108,7 @@ public sealed class AuditViewsTests
             api == supported ? new ContractDocument("Order API-1.3.yaml", "order") : throw new ContractNotSupportedException(api.Name.Value);
     }
 
-    private sealed class Files(bool unavailable) : IRepositoryContractFiles
+    private sealed class Files(bool unavailable) : IRepositoryContractFilesGateway
     {
         public RepositoryFiles? FilesOn(RepositoryBranch branch) =>
             unavailable ? throw new RepositoryUnavailableException(branch.Repository.Forge) : null;

@@ -4,7 +4,7 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.Application.Shared.TeamContext;
 
 /// <summary>Port: the setup of each team space.</summary>
-public interface ITeamSetups
+public interface ITeamSetupsGateway
 {
     SetupState State(TeamSpaceId teamSpaceId);
 

@@ -7,7 +7,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// provider its <c>config.yaml</c> names, none when it allows no AI. The Java <c>RetrieveAiChoice</c> query only carried
 /// the team space.
 /// </summary>
-public sealed class RetrieveAiChoiceUseCase(ITeamAiChoices choices)
+public sealed class RetrieveAiChoiceUseCase(ITeamAiChoicesGateway choices)
 {
     public AiChoice Retrieve(TeamSpaceId teamSpaceId) => new(choices.AiProviderOf(teamSpaceId));
 }

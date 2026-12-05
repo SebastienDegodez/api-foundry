@@ -9,7 +9,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// dictionaries and their content, and its memory files (PRD §10). Read by the team space listing and by the open host
 /// service of generations, hence in <c>Shared</c>.
 /// </summary>
-public interface ITeamFolder
+public interface ITeamFolderGateway
 {
     TeamConfiguration Configuration(TeamSpaceId teamSpaceId);
 

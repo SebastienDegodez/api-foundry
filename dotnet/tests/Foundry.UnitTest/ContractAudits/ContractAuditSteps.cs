@@ -372,7 +372,7 @@ public sealed class ContractAuditSteps
         new(new ContractSource(repository, new ContractFilePattern("contracts/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
 
     /// <summary>Every team holds its repository as the primary source.</summary>
-    private sealed class GitIsPrimary : ITeamContractSources
+    private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }

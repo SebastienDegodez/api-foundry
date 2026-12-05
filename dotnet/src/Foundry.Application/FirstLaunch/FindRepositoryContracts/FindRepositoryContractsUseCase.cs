@@ -9,7 +9,7 @@ namespace Foundry.Application.FirstLaunch;
 /// binding is refused with <see cref="RepositoryNotReachedException"/> before the forge is asked, exactly as one the forge
 /// does not reach, so the answer never tells whether another team's repository exists (§11 Isolation).
 /// </summary>
-public sealed class FindRepositoryContractsUseCase(IRepositoryContractFiles files, RepositoryDeclaration declaration)
+public sealed class FindRepositoryContractsUseCase(IRepositoryContractFilesGateway files, RepositoryDeclaration declaration)
 {
     public FoundContractsViewModel Find(FindRepositoryContractsQuery query)
     {

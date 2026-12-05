@@ -9,14 +9,14 @@ namespace Foundry.Application.Shared.TeamContext;
 /// folder is at and what it says, or as not readable. Read again at each call, so that a skill a pull request changed is
 /// read at its new version.
 /// </summary>
-public interface ITeamSkillFiles
+public interface ITeamSkillFilesGateway
 {
     IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId);
 
     /// <summary>No skill anywhere: an instance that reads no skill file.</summary>
-    static ITeamSkillFiles None() => new NoSkillFiles();
+    static ITeamSkillFilesGateway None() => new NoSkillFiles();
 
-    private sealed class NoSkillFiles : ITeamSkillFiles
+    private sealed class NoSkillFiles : ITeamSkillFilesGateway
     {
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => [];
     }

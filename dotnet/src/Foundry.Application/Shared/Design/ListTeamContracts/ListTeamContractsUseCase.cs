@@ -11,11 +11,11 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class ListTeamContractsUseCase(
     ApiOwnership ownership,
-    IMicrocksContracts microcks,
+    IMicrocksContractsGateway microcks,
     RetrieveDeclaredContractFilesUseCase declaredFiles,
     RepositoryDeclaration declaration,
-    IRepositoryContractFiles files,
-    IRepositoryContracts repositories)
+    IRepositoryContractFilesGateway files,
+    IRepositoryContractsGateway repositories)
 {
     /// <summary>The branch the contracts are read on.</summary>
     public const string Main = "main";

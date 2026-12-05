@@ -47,7 +47,7 @@ public sealed class LeftOutContractsTests
             sources.Left);
     }
 
-    private sealed class ByDefault : ITeamContractSources
+    private sealed class ByDefault : ITeamContractSourcesGateway
     {
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }

@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>Port: the last audit of each contract of a team space (E1.9).</summary>
-public interface IContractAudits
+public interface IContractAuditsGateway
 {
     /// <summary>
     /// Replaces, at once, the audits of one source: those of a source that answered. <paramref name="readFrom"/> is the
