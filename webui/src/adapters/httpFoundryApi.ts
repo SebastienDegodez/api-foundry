@@ -1,15 +1,20 @@
 import {
   FoundryRefusal,
+  type AutomaticMerge,
+  type Cancellation,
   type ContractChange,
+  type Conformance,
   type ContractOverview,
   type ContractSource,
   type Decisions,
   type FoundryApi,
   type ImportedApi,
+  type ItemKey,
   type Messages,
   type OpenProposals,
   type Proposal,
   type ProposalCoverage,
+  type ReviewedProposal,
   type ScenarioFileSummary,
   type ScenarioProposal,
   type TeamSettings,
@@ -30,30 +35,45 @@ export type HttpFoundryApiOptions = {
 // (bearer token, PRD H12). A refusal is thrown as a FoundryRefusal with the message Foundry wrote for it, its reason
 // and the parameters of the reason.
 export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
-  // A GET, or a POST of a form (uploads): the browser writes the multipart boundary itself.
-  async function ask<T>(path: string, form?: FormData): Promise<T> {
-    const headers = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()) };
-    const response = await (fetcher ?? fetch)(`${base}${path}`, form ? { method: 'POST', headers, body: form } : { headers });
-    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself) or a POST of JSON.
+  async function ask<T>(path: string, body?: FormData | { json: unknown } | 'post'): Promise<T> {
+    const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()) };
+    let init: RequestInit = { headers };
+    if (body instanceof FormData) {
+      init = { method: 'POST', headers, body };
+    } else if (body === 'post') {
+      init = { method: 'POST', headers };
+    } else if (body) {
+      init = { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body.json) };
+    }
+    const response = await (fetcher ?? fetch)(`${base}${path}`, init);
+    const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
       throw new FoundryRefusal(
-        String(body.message || response.statusText),
-        body.reason as string | undefined,
-        (body.parameters as unknown[] | undefined) ?? []
+        String(answer.message || response.statusText),
+        answer.reason as string | undefined,
+        (answer.parameters as unknown[] | undefined) ?? []
       );
     }
-    return body as T;
+    return answer as T;
   }
+
+  // The item a decision is about, with what the decision adds.
+  const decide = (proposalId: string, kind: string, item: ItemKey, details: Record<string, string> = {}) =>
+    ask<ReviewedProposal>(`${proposalPath(proposalId)}/items/${kind}`, {
+      json: { operation: item.operation, itemName: item.itemName, ...details }
+    });
 
   return {
     url: path => `${base}${path}`,
     messages: () => ask<Messages>('/api/messages'),
-    decisions: () => ask<Decisions>('/api/decisions'),
+    decisions: proposalId =>
+      ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
     microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
-    proposalCoverage: proposalId => ask<ProposalCoverage>(`/api/proposals/${encodeURIComponent(proposalId)}/coverage`),
+    proposalCoverage: proposalId => ask<ProposalCoverage>(`${proposalPath(proposalId)}/coverage`),
     teamSpace: () => ask<TeamSettings>('/api/team-space'),
     inspectContractFile: file => ask<ContractOverview>('/api/contracts', formOf({ kind: 'file', file }, [])),
     inspectImportedContract: (name, version) =>
@@ -77,12 +97,29 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       });
       return ask<ScenarioProposal>('/api/proposals/scenarios', form);
     },
+    proposal: proposalId => ask<ReviewedProposal>(proposalPath(proposalId)),
+    automaticMerge: proposalId => ask<AutomaticMerge>(`${proposalPath(proposalId)}/automatic-merge`),
+    acceptItem: (proposalId, item) => decide(proposalId, 'accept', item),
+    rejectItem: (proposalId, item, reason) => decide(proposalId, 'reject', item, { reason }),
+    correctItem: (proposalId, item, path, value) => decide(proposalId, 'correct', item, { path, value }),
+    validateValue: (proposalId, item, path, value) =>
+      ask<Conformance>(`${proposalPath(proposalId)}/items/validation`, {
+        json: { operation: item.operation, itemName: item.itemName, path, value }
+      }),
+    cancelAcceptance: (proposalId, item) =>
+      ask<Cancellation>(`${proposalPath(proposalId)}/items/cancel-acceptance`, {
+        json: { operation: item.operation, itemName: item.itemName }
+      }),
+    approve: proposalId => ask<ReviewedProposal>(`${proposalPath(proposalId)}/approval`, 'post'),
+    archiveUrl: proposalId => `${base}${proposalPath(proposalId)}/archive`,
     trafficBindings: () => ask<TrafficBindings>('/api/traffic/bindings'),
     previewTrafficContract: flow => ask<TrafficContractPreview>(`/api/traffic/contracts?flow=${encodeURIComponent(flow)}`),
     trafficContractFile: (flow, digest) =>
       `${base}/api/traffic/contracts/file?flow=${encodeURIComponent(flow)}&previewed=${encodeURIComponent(digest)}`
   };
 }
+
+const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

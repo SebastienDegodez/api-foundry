@@ -91,7 +91,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers the Overview and Generate only, for now', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -105,23 +105,32 @@ describe('the navigation of the React front', () => {
   it('groups the entries standalone, the Overview first, marking the current screen', () => {
     const navigation = navigationEntries(named, 'generate', true);
 
-    expect(navigation.home).toEqual({ screen: 'overview', text: 'tab overview', current: false });
+    expect(navigation.home).toEqual({ screen: 'overview', text: 'tab overview', current: false, disabled: false, count: null });
     expect(navigation.groups).toEqual([{ key: 'build', heading: 'nav build',
-      entries: [{ screen: 'generate', text: 'tab generate', current: true }] }]);
+      entries: [{ screen: 'generate', text: 'tab generate', current: true, disabled: false, count: null },
+        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {
     const navigation = navigationEntries(named, 'overview', false);
 
     expect(navigation.groups).toEqual([{ key: 'all', heading: null,
-      entries: [{ screen: 'generate', text: 'tab generate', current: false }] }]);
+      entries: [{ screen: 'generate', text: 'tab generate', current: false, disabled: false, count: null },
+        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null }] }]);
     expect(navigation.home.current).toBe(true);
+  });
+
+  it('marks the screens disabled and the figure of each', () => {
+    const navigation = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, { review: true }, { review: 7 });
+
+    expect(navigation.groups[0]?.entries.map(entry => [entry.screen, entry.disabled, entry.count]))
+      .toEqual([['generate', false, null], ['review', true, 7]]);
   });
 
   it('keeps the Administration screen out of the row inside a host page, and offers it grouped once ported', () => {
     const all = [...AVAILABLE_SCREENS, 'admin'];
 
-    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate']);
+    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review']);
     expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['build', 'administration']);
   });
 });

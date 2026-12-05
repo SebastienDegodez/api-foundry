@@ -91,6 +91,8 @@ async function signIn(page: Page, calls: { path: string; authorization: string |
 
 test('keeps the review link through the sign-in and shows its coverage', async ({ page }) => {
   await signIn(page, [], `${PAGE}/?proposal=prop-0042`);
+  await expect(page.locator('#review-heading')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
   await expect(page.locator('#coverage-summary')).toBeVisible();
   const back = new URL(page.url());
   expect(back.searchParams.get('proposal')).toBe('prop-0042');

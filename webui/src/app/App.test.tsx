@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { aProposal, anItem } from '../testing/fakeFoundryApi';
 import { App } from './App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -7,7 +8,8 @@ import { App } from './App';
 const labels = {
   'ui.screens': 'Screens', 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build',
   'ui.generate.heading': 'Generate examples', 'ui.generate': 'Generate', 'ui.microcks.choose': 'Choose an API',
-  'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}'
+  'ui.overview.waiting': 'Waiting for your decision', 'ui.refusal.NotYours': 'Not yours: {0}',
+  'ui.tab.review': 'Review', 'ui.review.heading': 'Review of the examples'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string }[] = [];
@@ -19,6 +21,10 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
+  if (method === 'GET' && /\/api\/proposals\/prop-(9|0042)$/.test(url)) {
+    return { status: 200, body: aProposal({ proposalId: url.split('/').pop()!, items: [anItem()], pendingCount: 1 }) };
+  }
+  if (url.endsWith('/api/proposals/open')) return { status: 200, body: { openProposals: 2, pendingItems: 7 } };
   if (url.endsWith('/coverage')) {
     return { status: 200, body: { operationCount: 1, withNominal: 1, withError: 0, techniques: [], operations: [], scenarios: { traced: 0, total: 0 } } };
   }
@@ -40,7 +46,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const tab = (name: string) => within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name });
+const tab = (name: string) => within(screen.getByRole('navigation', { name: 'Screens' })).getByRole('button', { name: new RegExp(`^${name}\\d*$`) });
 
 const mount = async (host = '') => {
   const view = render(<App base="http://foundry" host={host} language="en" />);
@@ -88,22 +94,39 @@ describe('App', () => {
     expect(container.querySelector('#waiting-title')).not.toBeNull();
   });
 
-  it('opens the proposal Generate created on the Overview, whose coverage it asks', async () => {
+  it('opens the proposal Generate created on the Review, then its coverage on the Overview', async () => {
     const { container } = await mount();
     fireEvent.click(tab('Generate'));
     await waitFor(() => expect((container.querySelector('#microcks-api') as HTMLSelectElement).options).toHaveLength(2));
     fireEvent.change(container.querySelector('#microcks-api') as HTMLElement, { target: { value: '0' } });
     await waitFor(() => expect((container.querySelector('#generate') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(container.querySelector('#generate') as HTMLElement);
-    await waitFor(() => expect(container.querySelector('#waiting-title')).not.toBeNull());
-    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/proposals/prop-9/coverage'))).toBe(true));
+    await waitFor(() => expect(container.querySelector('#review-heading')?.textContent).toBe('Review of the examples'));
+    expect(tab('Review').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    expect(asked.some(call => call.url.endsWith('/api/proposals/prop-9'))).toBe(true);
     expect(asked.filter(call => call.method === 'POST').map(call => call.url)).toEqual(['http://foundry/api/proposals/microcks']);
+    fireEvent.click(tab('Overview'));
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/proposals/prop-9/coverage'))).toBe(true));
   });
 
-  it('keeps the review link of the page: ?proposal= fills the coverage of the Overview', async () => {
+  it('opens a review link, ?proposal=<id>#<operation item>, on the Review with that item selected, its coverage on the Overview', async () => {
+    window.history.replaceState(null, '', '/?proposal=prop-0042#POST%20%2Fpayments%20201%20created');
+    const { container } = await mount();
+    expect(container.querySelector('#review-heading')?.textContent).toBe('Review of the examples');
+    expect(container.querySelector('li.selected')?.id).toBe('POST /payments 201 created');
+    fireEvent.click(tab('Overview'));
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/proposals/prop-0042/coverage'))).toBe(true));
+  });
+
+  it('cannot open the Review without a proposal, and counts what waits for a decision beside it once there is one', async () => {
+    const { container } = await mount();
+    expect((tab('Review') as HTMLButtonElement).disabled).toBe(true);
     window.history.replaceState(null, '', '/?proposal=prop-0042');
+    cleanup();
     await mount();
-    expect(asked.some(call => call.url.endsWith('/api/proposals/prop-0042/coverage'))).toBe(true);
+    await waitFor(() => expect(tab('Review').querySelector('.count')?.textContent).toBe('7'));
+    expect(container).toBeDefined();
   });
 
   it('writes the refusal of a generation in the language of the page, on the refusal line', async () => {

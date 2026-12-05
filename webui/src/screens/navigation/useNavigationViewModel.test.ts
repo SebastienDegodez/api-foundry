@@ -7,8 +7,8 @@ const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', '
 describe('useNavigationViewModel', () => {
   it('writes the entries in the language of the labels, the screen shown current', () => {
     const { result } = renderHook(() => useNavigationViewModel({ labels, screen: 'generate', grouped: true, onScreen: vi.fn() }));
-    expect(result.current.home).toEqual({ screen: 'overview', text: 'Overview', current: false });
-    expect(result.current.groups).toEqual([{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true }] }]);
+    expect(result.current.home).toEqual({ screen: 'overview', text: 'Overview', current: false, disabled: false, count: null });
+    expect(result.current.groups).toEqual([{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true, disabled: false, count: null }, { screen: 'review', text: 'ui.tab.review', current: false, disabled: false, count: null }] }]);
     expect(result.current.label('ui.screens')).toBe('Screens');
   });
 
@@ -16,5 +16,14 @@ describe('useNavigationViewModel', () => {
     const { result } = renderHook(() => useNavigationViewModel({ labels, screen: 'overview', grouped: false, onScreen: vi.fn() }));
     expect(result.current.grouped).toBe(false);
     expect(result.current.groups.map(group => group.heading)).toEqual([null]);
+  });
+
+  it('disables the Review without a proposal and shows what waits for a decision beside it', () => {
+    const named = { ...labels, 'ui.tab.review': 'Review' };
+    const { result } = renderHook(() => useNavigationViewModel({
+      labels: named, screen: 'overview', grouped: true, onScreen: vi.fn(), disabled: { review: true }, counts: { review: 7 }
+    }));
+    expect(result.current.groups[0]?.entries.find(entry => entry.screen === 'review'))
+      .toEqual({ screen: 'review', text: 'Review', current: false, disabled: true, count: 7 });
   });
 });

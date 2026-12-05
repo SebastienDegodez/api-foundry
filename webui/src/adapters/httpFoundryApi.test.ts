@@ -188,3 +188,62 @@ describe('the session of the person', () => {
     expect(await bearerToken(undefined, 'microcks', { keycloak })).toBe('old');
   });
 });
+
+describe('the Review resources of the HTTP adapter', () => {
+  const item = { operation: 'POST /payments', itemName: '201 created' };
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>, body: unknown = {}) => {
+    const sent: (Sent & { json: unknown })[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string; headers: Record<string, string> }) => {
+      sent.push({ url, method: init?.method, body: undefined, headers: init?.headers ?? {}, json: init?.body ? JSON.parse(init.body) : undefined });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => body };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'fr', token: async () => 'abc', fetch: recording }));
+    return sent[0]!;
+  };
+
+  it('reads a proposal, the journal of one proposal and its automatic merge by their paths', async () => {
+    expect((await asked(api => api.proposal('a b/c'))).url).toBe('http://foundry/api/proposals/a%20b%2Fc');
+    expect((await asked(api => api.decisions('prop 1'))).url).toBe('http://foundry/api/decisions?proposal=prop%201');
+    expect((await asked(api => api.automaticMerge('p1'))).url).toBe('http://foundry/api/proposals/p1/automatic-merge');
+    expect((await asked(api => api.proposal('p1'))).method).toBeUndefined();
+  });
+
+  it('accepts an item with a POST of its operation and name as JSON', async () => {
+    const sent = await asked(api => api.acceptItem('p1', item));
+    expect(sent.url).toBe('http://foundry/api/proposals/p1/items/accept');
+    expect(sent.method).toBe('POST');
+    expect(sent.json).toEqual(item);
+    expect(sent.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/json' });
+  });
+
+  it('rejects an item with its reason', async () => {
+    const sent = await asked(api => api.rejectItem('p1', item, 'amounts are not realistic'));
+    expect(sent.url).toBe('http://foundry/api/proposals/p1/items/reject');
+    expect(sent.json).toEqual({ ...item, reason: 'amounts are not realistic' });
+  });
+
+  it('corrects one value of an item, its path and its new value as JSON text', async () => {
+    const sent = await asked(api => api.correctItem('p1', item, 'request.body.amount', '0.10'));
+    expect(sent.url).toBe('http://foundry/api/proposals/p1/items/correct');
+    expect(sent.json).toEqual({ ...item, path: 'request.body.amount', value: '0.10' });
+  });
+
+  it('asks what the contract says of a value typed, which changes nothing', async () => {
+    const sent = await asked(api => api.validateValue('p1', item, 'request.body.amount', ''));
+    expect(sent.url).toBe('http://foundry/api/proposals/p1/items/validation');
+    expect(sent.json).toEqual({ ...item, path: 'request.body.amount', value: '' });
+  });
+
+  it('cancels the automatic acceptance of an item', async () => {
+    const sent = await asked(api => api.cancelAcceptance('p1', item));
+    expect(sent.url).toBe('http://foundry/api/proposals/p1/items/cancel-acceptance');
+    expect(sent.json).toEqual(item);
+  });
+
+  it('approves a proposal with a POST without body, and tells where its archive is', async () => {
+    const sent = await asked(api => api.approve('p1'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/proposals/p1/approval', method: 'POST', json: undefined });
+    expect(sent.headers['Content-Type']).toBeUndefined();
+    expect(httpFoundryApi({ base: 'http://foundry', language: () => 'en' }).archiveUrl('p 1')).toBe('http://foundry/api/proposals/p%201/archive');
+  });
+});
