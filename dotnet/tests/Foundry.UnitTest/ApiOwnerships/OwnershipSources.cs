@@ -15,13 +15,13 @@ namespace Foundry.UnitTest.ApiOwnerships;
 /// integration tests (§11 Tests). Ported from OwnershipSources.java.
 /// </summary>
 internal sealed class OwnershipSources :
-    IMicrocksContracts,
+    IMicrocksContractsGateway,
     ITeamBindings,
     IInstanceBindings,
-    ITeamSetups,
-    IRepositoryContractFiles,
-    IRepositoryContracts,
-    IContractAudits
+    ITeamSetupsGateway,
+    IRepositoryContractFilesGateway,
+    IRepositoryContractsGateway,
+    IContractAuditsGateway
 {
     private readonly Dictionary<ApiIdentity, ImportedApi> imported = [];
     private readonly List<TeamBinding> bindings = [];

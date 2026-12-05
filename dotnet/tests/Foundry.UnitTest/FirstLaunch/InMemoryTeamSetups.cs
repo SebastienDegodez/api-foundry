@@ -5,7 +5,7 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.UnitTest.FirstLaunch;
 
 /// <summary>The team folders of the instance, in memory.</summary>
-internal sealed class InMemoryTeamSetups : ITeamSetups
+internal sealed class InMemoryTeamSetups : ITeamSetupsGateway
 {
     private readonly Dictionary<TeamSpaceId, TeamSetup> recorded = [];
 

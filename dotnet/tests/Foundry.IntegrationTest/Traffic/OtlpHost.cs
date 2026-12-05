@@ -28,7 +28,7 @@ public sealed class OtlpHost : FoundryHost
         builder.UseSetting("foundry:otlp:http:max-connections", "24");
         builder.UseSetting("foundry:otlp:http:max-connections-per-address", "24");
         builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
-        builder.ConfigureTestServices(services => services.AddSingleton<ITeamTrafficSettings, TestTeamFolders>());
+        builder.ConfigureTestServices(services => services.AddSingleton<ITeamTrafficSettingsGateway, TestTeamFolders>());
     }
 
     /// <summary>
@@ -37,7 +37,7 @@ public sealed class OtlpHost : FoundryHost
     /// switched its reception off, every other team space the standard settings. The adapter that reads those folders
     /// (Java's <c>FileSystemTeamFolder</c>) comes with the team context (M4).
     /// </summary>
-    private sealed class TestTeamFolders : ITeamTrafficSettings
+    private sealed class TestTeamFolders : ITeamTrafficSettingsGateway
     {
         public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => teamSpaceId.Value == "payments-team"
             ? new TrafficSettings(BodyAttributes.WithAliases([], ["response_body"]), RetentionPeriod.OfDays(7))

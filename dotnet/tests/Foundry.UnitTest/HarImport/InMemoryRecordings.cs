@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.HarImport;
 /// bounds and its refusals are proven by <see cref="HarRecordingsTests"/> on the reference HAR files (Java:
 /// InMemoryRecordings).
 /// </summary>
-internal sealed class InMemoryRecordings : IRecordingReader
+internal sealed class InMemoryRecordings : IRecordingReaderGateway
 {
     private readonly Dictionary<string, Recording> files = [];
 

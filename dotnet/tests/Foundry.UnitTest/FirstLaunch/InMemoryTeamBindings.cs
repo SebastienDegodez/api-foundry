@@ -6,7 +6,7 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.UnitTest.FirstLaunch;
 
 /// <summary>The instance's administrator settings, in memory: the repositories bound to each team space, and the journal of the first launches.</summary>
-internal sealed class InMemoryTeamBindings : ITeamBindings, ISetupJournal
+internal sealed class InMemoryTeamBindings : ITeamBindings, ISetupJournalGateway
 {
     private readonly Dictionary<TeamSpaceId, List<RepositoryScope>> scopes = [];
     private readonly List<string> journal = [];

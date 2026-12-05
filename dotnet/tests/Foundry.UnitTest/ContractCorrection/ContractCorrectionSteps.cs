@@ -121,12 +121,12 @@ public sealed class ContractCorrectionSteps
     }
 
     /// <summary>Every team holds its repository as the primary source.</summary>
-    private sealed class GitIsPrimary : ITeamContractSources
+    private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
 
-    private sealed class NoAuditRuleChoices : ITeamAuditRules
+    private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway
     {
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
     }

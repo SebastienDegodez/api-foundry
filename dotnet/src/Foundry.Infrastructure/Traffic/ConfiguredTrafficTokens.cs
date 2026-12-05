@@ -13,7 +13,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// token issued twice stops the start, never naming the token. Without the file, no token is issued: every export is
 /// refused. A token is compared in constant time, by its SHA-256 hash so that no length shows.
 /// </summary>
-public sealed class ConfiguredTrafficTokens : ITrafficTokens
+public sealed class ConfiguredTrafficTokens : ITrafficTokensGateway
 {
     private const string Setting = "foundry.traffic.tokens-path: ";
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
