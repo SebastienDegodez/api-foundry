@@ -34,6 +34,8 @@ What a host page gives the element, and what the element takes from it. Microcks
 | Language (NFR-008, PO 2026-12-04) | its page's `<html lang>` (Microcks v2 has no language setting of its own: `<html lang="en">`) | speaks its own `lang` attribute when a host sets one, else that language, else the browser's preferred one; follows a change of either without reload; never writes its own `lang` attribute (marks its content instead); offers no language choice, and a choice made standalone in the Foundry shell is ignored |
 | Colour choice (E5.6, PO 2026-12-04) | its theme (above) | offers no colour choice; a choice made standalone is ignored |
 
+Without a host (stand-alone, §19 « Foundry autonome », zones 1 and 2), the element also opens on the overview, once the first launch is done. Its top bar names the team space and holds a search that opens a screen or an API of Microcks (in Generate, chosen), reached with ⌘K or Ctrl+K; the Foundry shell's language and colour pickers sit at its right. Its screens are listed on its left, grouped as the mock-up groups them (Build, Check, Configure, Administration), each with the figure the page already read (examples to review, audit findings, divergences), above the Connections panel: Microcks connected, skipped (« Connect » reopens the first launch) or not answering; the repository the first launch recorded; whether traffic has come. A link `#<screen>` (`#generate`, `#sources`) opens that screen. Inside Microcks the same entries are tabs, without groups, search nor panel.
+
 Foundry's side of the contract:
 
 - The module and the Microcks extension are public static files (`/component/*`, code without data).

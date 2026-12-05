@@ -6,14 +6,16 @@
   // the filter shows the team's own first; another team's API is read only.
   // « Contract from traffic » (zone 1, E2.4) consolidates an OpenAPI from the
   // traffic of a flow without contract: previewed with its checks, then
-  // downloaded as previewed.
-  import { MINE, filtered, filters, ownership } from '../lib/ownership.js';
+  // downloaded as previewed. An API the search of the top bar found (picked)
+  // is chosen as soon as Microcks listed it, among all its APIs.
+  import { untrack } from 'svelte';
+  import { ALL, MINE, filtered, filters, ownership } from '../lib/ownership.js';
   import { BINDINGS } from '../lib/flows.js';
   import { checkRows, downloadable, filePath, operationRows, previewPath, toConfirmRows, unmatchedFlows, unreadRows }
     from '../lib/trafficContract.js';
   import { contractSummary } from '../lib/contractSummary.js';
 
-  let { api, label, labels, settings, onGenerated, onRefusal, onClear } = $props();
+  let { api, label, labels, settings, picked = null, onGenerated, onRefusal, onClear } = $props();
 
   const TECHNIQUES = [
     { code: 'nominal', checked: true },
@@ -103,7 +105,9 @@
       described = null;
       return;
     }
-    contractInput.value = '';
+    if (contractInput) {
+      contractInput.value = '';
+    }
     contractFile = null;
     try {
       describe(await api.ask(
@@ -164,6 +168,26 @@
     if (Object.keys(labels).length > 0) {
       listMicrocksApis();
     }
+  });
+
+  let handled = null;
+  $effect(() => {
+    const wanted = picked;
+    const listed = microcksApis;
+    if (!wanted || wanted === handled || listed.length === 0) {
+      return;
+    }
+    handled = wanted;
+    untrack(() => {
+      const index = filtered(listed, ALL)
+        .findIndex(found => found.name === wanted.name && found.version === wanted.version);
+      if (index >= 0) {
+        kind = 'contract-examples';
+        filter = ALL;
+        chosenIndex = String(index);
+        chooseMicrocksApi();
+      }
+    });
   });
 </script>
 

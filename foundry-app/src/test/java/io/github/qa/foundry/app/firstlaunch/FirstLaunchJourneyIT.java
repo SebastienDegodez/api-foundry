@@ -69,7 +69,10 @@ class FirstLaunchJourneyIT {
          assertThat(setUpRegion(page)).hasCount(0);
          assertThat(page.locator("#without-microcks")).hasCount(0);
          assertThat(page.locator("#team-space")).containsText("payments-team");
-         assertThat(page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))).isVisible();
+         // Set up, the space opens on its Overview (§19 « Foundry autonome »)
+         assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Overview").setExact(true)))
+               .hasAttribute("aria-current", "page");
+         assertThat(page.locator("#connection-repository")).hasText("✓ GitHub · payments/order-api");
          page.reload();
          assertThat(setUpRegion(page)).hasCount(0);
       }
@@ -98,6 +101,7 @@ class FirstLaunchJourneyIT {
                "Contracts come from git. Examples are delivered as PR or ZIP, ready to import in any Microcks.");
          assertThat(banner.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName("Connect Microcks")))
                .isVisible();
+         assertThat(page.locator("#connection-microcks")).hasText("Microcks · not connected Connect");
          assertTrue(TeamSpacesDirectory.read("payments-team", "mappings.yaml").contains("traffic:"),
                "flows reach their contract through .foundry/mappings.yaml");
          ReviewScreen.screenshot(page, "standalone");
@@ -120,6 +124,7 @@ class FirstLaunchJourneyIT {
 
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Finish setup")).click();
 
+         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate").setExact(true)).click();
          page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
                .setInputFiles(ReferenceDatasets.path(CONTRACT));
          page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();

@@ -37,18 +37,28 @@
     body { margin: 0; background: var(--foundry-page, #f5f7fb); color: var(--foundry-ink, #1b2533); }
     /* Deep Ink from the first paint, before the component's theme sheet arrives. */
     :root[data-theme='deep-ink'] body { background: var(--foundry-page, #263140); color: var(--foundry-ink, #e8edf4); }
+    /* The pickers sit at the right of the element's top bar, which leaves them this room (PRD §19 « Foundry
+       autonome », zone 1); on a narrow screen, above it. */
+    microcks-foundry { --shell-room: 21em; }
     .shell-bar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 1;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: flex-end;
       align-items: center;
       gap: 0.5em 0.75em;
-      max-width: 76em;
-      margin: 0 auto;
-      padding: 0.75em 1.5em 0;
+      height: 3.75em;
+      padding: 0 1.5em;
       box-sizing: border-box;
       font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
       font-size: 15px;
+    }
+    @media (max-width: 760px) {
+      microcks-foundry { --shell-room: 0em; }
+      .shell-bar { position: static; flex-wrap: wrap; height: auto; padding: 0.75em 1em 0; }
     }
     .shell-bar label {
       font-size: 0.75em;

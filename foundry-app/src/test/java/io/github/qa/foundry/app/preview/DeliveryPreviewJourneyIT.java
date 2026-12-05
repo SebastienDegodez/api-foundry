@@ -44,7 +44,7 @@ class DeliveryPreviewJourneyIT {
    }
 
    private void previewAndRewrite(Page page) {
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
             .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.PASTRY_CONTRACT));
       page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Generate examples")).click();

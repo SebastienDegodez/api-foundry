@@ -4,7 +4,9 @@
 <script>
   // The web component of Foundry (PRD E5.6): the Overview, Generate, Review,
   // Preview, Audit, Sources, Context and Administration screens of PRD §19, in the language its user chose
-  // (E1.21). Every decision is taken by the HTTP resources, through the same
+  // (E1.21). Standalone it opens on the Overview, its screens in a navigation
+  // on its left with the Connections panel, and a search in its top bar (§19
+  // « Foundry autonome », zones 1 and 2). Every decision is taken by the HTTP resources, through the same
   // use cases as the CLI (E5.4): the component holds no business rule. Inside a
   // host page (host "microcks") it opens on the overview, sends the host's
   // session and follows the host's theme and language. It offers no language
@@ -35,6 +37,11 @@
   import { saveWorkflow } from './lib/workflows.js';
   import Settings from './screens/Settings.svelte';
   import Admin from './screens/Admin.svelte';
+  import Navigation from './screens/shell/Navigation.svelte';
+  import Search from './screens/shell/Search.svelte';
+  import { HOME, connections, linkedScreen } from './lib/navigation.js';
+  import { COVERAGE } from './lib/contractCoverage.js';
+  import { FIELD_DIVERGENCES, divergenceRows } from './lib/divergences.js';
 
   let { base = '', host: hostPage = '', session = undefined } = $props();
 
@@ -46,7 +53,8 @@
   let language = $state('en');
   let labels = $state({});
   let settings = $state(null);
-  let screen = $state(administration ? 'admin' : hostPage === 'microcks' ? 'overview' : 'generate');
+  // Standalone, « #<screen> » opens that screen (« #generate »).
+  let screen = $state(administration ? 'admin' : hostPage === 'microcks' ? HOME : linkedScreen(window.location.hash));
   let proposal = $state(null);
   let open = $state(null);
   let decisions = $state([]);
@@ -55,11 +63,24 @@
   let focusItem = $state(null);
   let setup = $state(null);
   let audits = $state(null);
+  // What the navigation shows standalone: undefined until asked, null when
+  // the resource does not answer.
+  let microcks = $state(undefined);
+  let traffic = $state(undefined);
+  let divergences = $state(undefined);
+  let picked = $state(null);
+  const standalone = hostPage !== 'microcks';
+  let links = $derived(connections({ setup, microcks, traffic }));
   const api = foundry(base ?? '', () => language, () => bearerToken(session, hostPage));
   const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
   // The Review count is the team space's, the same figure as the overview's
   // « waiting for your decision »; the proposal's own until it is known.
   let pending = $derived(open?.pendingItems ?? (proposal ? tally(proposal.items).pending : 0));
+  let counts = $derived({
+    ...(proposal || open ? { review: pending } : {}),
+    ...(audits?.contracts.length ? { audit: auditCount(audits) } : {}),
+    ...(divergenceRows(divergences).length ? { divergences: divergenceRows(divergences).length } : {})
+  });
 
   const page = host.ownerDocument.documentElement;
 
@@ -200,8 +221,22 @@
   // without Microcks » when its first launch skipped Microcks.
   async function setUp(recorded) {
     setup = recorded;
-    screen = 'generate';
+    screen = HOME;
     await attempt(async () => (settings = await api.ask('/api/team-space')));
+  }
+
+  // An API found by the search opens Generate with it chosen.
+  function generateFrom(found) {
+    picked = { ...found };
+    screen = 'generate';
+  }
+
+  // What only the navigation standalone shows: whether Microcks answers,
+  // whether traffic comes, how many divergences it found.
+  function readConnections() {
+    api.ask('/api/microcks/apis').then(() => { microcks = true; }).catch(() => { microcks = null; });
+    api.ask(COVERAGE).then(body => { traffic = body; }).catch(() => { traffic = null; });
+    api.ask(FIELD_DIVERGENCES).then(body => { divergences = body; }).catch(() => { divergences = null; });
   }
 
   onMount(async () => {
@@ -224,51 +259,34 @@
       screen = setup.firstLaunch && hostPage !== 'microcks' ? 'onboarding' : screen;
     });
     await summarize();
+    if (standalone) {
+      readConnections();
+    }
     audits = await api.ask(AUDITS).catch(() => null);
     await openLinkedProposal();
   });
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="foundry" lang={language} onclick={download}>
+<div class="foundry" class:standalone lang={language} onclick={download}>
   <header class="top-bar">
-    <div class="title">
-      <h1 class="brand">Foundry</h1>
-      <p class="tagline">{label('ui.overview.tagline')}</p>
-      <p id="team-space" class="team-space" role="status">
-        {#if settings}{label('ui.teamSpace.settings', settings.teamSpace, settings.seed ?? '—',
-          label(`ui.examplesMode.${settings.examples}`))}{/if}
-      </p>
-    </div>
+    <h1 class="brand">{standalone ? 'Microcks Foundry' : 'Foundry'}</h1>
     <span class="space-label">{label('ui.overview.space')}</span>
     <span id="space" class="space">{settings?.teamSpace ?? '—'}</span>
+    {#if standalone && screen !== 'onboarding'}
+      <Search {api} {label} page={host.ownerDocument} onScreen={chosen => (screen = chosen)} onApi={generateFrom} />
+    {/if}
   </header>
+  <p id="team-space" class="team-space" role="status">
+    {#if settings}{label('ui.teamSpace.settings', settings.teamSpace, settings.seed ?? '—',
+      label(`ui.examplesMode.${settings.examples}`))}{/if}
+  </p>
 
-  {#if screen !== 'onboarding' && screen !== 'admin'}
-  <nav class="tabs" aria-label={label('ui.screens')}>
-    <button type="button" class="tab" aria-current={screen === 'overview' ? 'page' : undefined}
-      onclick={() => (screen = 'overview')}>{label('ui.tab.overview')}</button>
-    <button type="button" class="tab" aria-current={screen === 'generate' ? 'page' : undefined}
-      onclick={() => (screen = 'generate')}>{label('ui.tab.generate')}</button>
-    <button type="button" class="tab" aria-current={screen === 'review' || screen === 'preview' ? 'page' : undefined}
-      disabled={!proposal} onclick={() => (screen = 'review')}>
-      {label('ui.tab.review')}{#if proposal || open}<span class="count">{pending}</span>{/if}
-    </button>
-    <button type="button" class="tab" aria-current={screen === 'audit' ? 'page' : undefined}
-      onclick={() => (screen = 'audit')}>
-      {label('ui.tab.audit')}{#if audits?.contracts.length}<span class="count">{auditCount(audits)}</span>{/if}
-    </button>
-    <button type="button" class="tab" aria-current={screen === 'workflows' ? 'page' : undefined}
-      onclick={() => (screen = 'workflows')}>{label('ui.tab.workflows')}</button>
-    <button type="button" class="tab" aria-current={screen === 'sources' ? 'page' : undefined}
-      onclick={() => (screen = 'sources')}>{label('ui.tab.sources')}</button>
-    <button type="button" class="tab" aria-current={screen === 'divergences' ? 'page' : undefined}
-      onclick={() => (screen = 'divergences')}>{label('ui.tab.divergences')}</button>
-    <button type="button" class="tab" aria-current={screen === 'context' ? 'page' : undefined}
-      onclick={() => (screen = 'context')}>{label('ui.tab.context')}</button>
-    <button type="button" class="tab" aria-current={screen === 'settings' ? 'page' : undefined}
-      onclick={() => (screen = 'settings')}>{label('ui.tab.settings')}</button>
-  </nav>
+  {#if screen !== 'onboarding'}
+    <div class="sidebar">
+    <Navigation {label} {screen} {counts} {links} grouped={standalone} disabled={{ review: !proposal }}
+      onScreen={chosen => (screen = chosen)} onConnect={() => (screen = 'onboarding')} />
+    </div>
   {/if}
 
   <main>
@@ -281,14 +299,15 @@
       </p>
     {/if}
     {#if screen === 'onboarding'}
-      <Onboarding {api} {label} {setup} onFinished={setUp} onSkip={() => (screen = 'generate')}
+      <Onboarding {api} {label} {setup} onFinished={setUp} onSkip={() => (screen = HOME)}
         onRefusal={message => (refusal = message)} onClear={() => (refusal = '')} />
     {/if}
     <div hidden={screen !== 'generate'}>
-      <Generate {api} {label} {labels} {settings} onGenerated={generated} onRefusal={message => (refusal = message)}
+      <Generate {api} {label} {labels} {settings} {picked} onGenerated={generated} onRefusal={message => (refusal = message)}
         onClear={() => (refusal = '')} />
     </div>
     {#if screen === 'overview'}
+      <p class="tagline">{label('ui.overview.tagline')}</p>
       <Overview {api} {label} {labels} {proposal} {open} {language} onRefusal={message => (refusal = message)} />
     {/if}
     {#if proposal && screen === 'review'}
@@ -378,16 +397,6 @@
     gap: 0.75em;
     align-items: center;
   }
-  .title {
-    flex: 1 1 28em;
-    display: grid;
-    gap: 0.25em;
-  }
-  .tagline {
-    margin: 0;
-    max-width: 42em;
-    color: var(--ink);
-  }
   .space-label {
     font-size: 0.75em;
     font-weight: 600;
@@ -403,7 +412,7 @@
     background: var(--surface);
   }
   .brand {
-    margin: 0;
+    margin: 0 auto 0 0;
     font-weight: 700;
     font-size: 1.75em;
     font-variant: small-caps;
@@ -414,38 +423,57 @@
     text-transform: uppercase;
   }
   .team-space {
-    margin: 0;
+    margin: 0.25em 0 0;
     color: var(--muted);
     font-size: 0.85em;
   }
-  .tabs {
-    display: flex;
-    gap: 0.25em;
+  .tagline {
+    margin: 0 0 1em;
+    max-width: 42em;
+    color: var(--muted);
+  }
+  /* Standalone (§19 « Foundry autonome »): the top bar across the page, the
+     navigation on its left, the screen on its right. The shell's language and
+     colour pickers sit at the right of the top bar (--shell-room). */
+  .standalone {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 15.5em minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'top top' 'nav status' 'nav main';
+  }
+  .standalone .top-bar {
+    grid-area: top;
+    box-sizing: border-box;
+    min-height: 3.75em;
+    padding: 0.6em calc(1.5em + var(--shell-room, 0em)) 0.6em 1.5em;
     border-bottom: 1px solid var(--line);
-    margin: 1em 0 1.25em;
+    background: var(--surface);
+    flex-wrap: nowrap;
   }
-  .tab {
-    font: inherit;
-    color: var(--ink);
-    background: none;
-    border: none;
-    border-bottom: 3px solid transparent;
-    padding: 0.6em 1em;
-    cursor: pointer;
+  .standalone .brand {
+    margin: 0 0.5em 0 0;
+    font-size: 1.4em;
+    white-space: nowrap;
+    text-transform: none;
   }
-  .tab[aria-current='page'] {
-    font-weight: 600;
-    border-bottom-color: var(--primary);
+  .standalone .team-space {
+    grid-area: status;
+    margin: 0;
+    padding: 1em 1.5em 0;
   }
-  .tab:disabled {
-    color: var(--muted);
-    cursor: default;
+  .standalone .sidebar {
+    grid-area: nav;
+    border-right: 1px solid var(--line);
+    background: var(--surface);
   }
-  .count {
-    margin-left: 0.3em;
-    font-size: 0.8em;
-    color: var(--muted);
-    font-weight: 400;
+  .standalone main {
+    grid-area: main;
+    min-width: 0;
+    padding: 1em 1.5em 2em;
   }
   .banner {
     display: flex;
@@ -471,9 +499,29 @@
   .refusal:empty {
     display: none;
   }
-  @media (max-width: 640px) {
+  @media (max-width: 760px) {
     .foundry {
       padding: 1em;
+    }
+    .standalone {
+      padding: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      grid-template-areas: 'top' 'nav' 'status' 'main';
+      min-height: 0;
+    }
+    .standalone .top-bar {
+      flex-wrap: wrap;
+      padding: 0.6em 1em;
+    }
+    .standalone .sidebar {
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .standalone .team-space,
+    .standalone main {
+      padding-left: 1em;
+      padding-right: 1em;
     }
   }
 </style>

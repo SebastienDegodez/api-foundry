@@ -33,7 +33,7 @@ class TechniquesJourneyIT {
    @Test
    void boundaryValuesCiteTheirAlgorithmAndTheUncoveredFieldsAreListed() {
       Page page = context.newPage();
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       page.getByLabel("Contract", new Page.GetByLabelOptions().setExact(true))
             .setInputFiles(ReferenceDatasets.path(ReferenceDatasets.SHOP_CONTRACT));
       page.getByLabel("Nominal").uncheck();

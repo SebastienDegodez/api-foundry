@@ -115,7 +115,7 @@ class ApiOwnershipJourneyIT {
    private Page generateScreen(BrowserContext browser, String language) {
       Page page = browser.newPage();
       page.addInitScript("localStorage.setItem('foundry.language', '" + language + "')");
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       assertThat(page.locator("#microcks-filter")).isVisible();
       return page;
    }

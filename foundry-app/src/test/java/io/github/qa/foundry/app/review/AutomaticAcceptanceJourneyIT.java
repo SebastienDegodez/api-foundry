@@ -137,7 +137,7 @@ class AutomaticAcceptanceJourneyIT {
    }
 
    private Page reviewed(Page page, String language) {
-      page.navigate(index.toString());
+      page.navigate(index + "#generate");
       page.locator("#language").selectOption(language);
       page.locator("#contract").setInputFiles(ReferenceDatasets.path(ReviewScreenJourneyIT.CONTRACT));
       page.locator("input[name=technique][value=nominal]").uncheck();
