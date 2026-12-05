@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.TeamSpace;
