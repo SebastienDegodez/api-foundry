@@ -33,6 +33,11 @@ import io.github.qa.foundry.domain.shared.RepositoryOwnedByAnotherTeam;
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
 import java.util.stream.Collectors;
 import io.github.qa.foundry.application.design.port.ContractNotSupported;
+import io.github.qa.foundry.application.design.query.ScenarioFileTooLong;
+import io.github.qa.foundry.application.design.query.ScenarioFileWithoutScenario;
+import io.github.qa.foundry.application.design.query.TooManyScenarioFiles;
+import io.github.qa.foundry.app.proposal.ScenarioFileMissing;
+import io.github.qa.foundry.app.proposal.ScenarioFileNotText;
 import io.github.qa.foundry.application.design.port.ImportedApiNotFound;
 import io.github.qa.foundry.application.design.port.MicrocksUnavailable;
 import io.github.qa.foundry.domain.design.ContractWithoutOperation;
@@ -412,6 +417,42 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> previewDigestMissing(PreviewDigestMissing refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "PreviewDigestMissing"));
+   }
+
+   /**
+    * A generation sent more feature files than the bound allows (E1.3, §11
+    * Innocuité).
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> tooManyScenarioFiles(TooManyScenarioFiles refusal, HttpHeaders headers) {
+      return answer(413, Messages.refusal(headers, "TooManyScenarioFiles", refusal.most()));
+   }
+
+   /**
+    * A feature file longer than the bound allows, left unread (E1.3, §11
+    * Innocuité).
+    */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> scenarioFileTooLong(ScenarioFileTooLong refusal, HttpHeaders headers) {
+      return answer(413, Messages.refusal(headers, "ScenarioFileTooLong", refusal.path(), refusal.longest()));
+   }
+
+   /** A feature file holding no scenario the Gherkin reader can read (E1.3). */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> scenarioFileWithoutScenario(ScenarioFileWithoutScenario refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ScenarioFileWithoutScenario", refusal.path()));
+   }
+
+   /** A feature file that is not UTF-8 text (E1.3). */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> scenarioFileNotText(ScenarioFileNotText refusal, HttpHeaders headers) {
+      return answer(422, Messages.refusal(headers, "ScenarioFileNotText", refusal.path()));
+   }
+
+   /** A check of a feature file that carries none. */
+   @ServerExceptionMapper
+   public RestResponse<Refusal> scenarioFileMissing(ScenarioFileMissing refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "ScenarioFileMissing"));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

@@ -55,6 +55,13 @@ class GenerateScenariosJourneyIT {
          assertThat(attached.locator(".feature-summary")).hasText("3 scenarios · linked to 3 operations");
          assertThat(attached.locator("input[type=checkbox]")).isChecked();
          screenshot(page, "generate-scenarios-en-light");
+         page.locator("#theme").selectOption("deep-ink");
+         screenshot(page, "generate-scenarios-en-dark");
+         page.locator("#language").selectOption("fr");
+         assertThat(attached.locator(".feature-summary")).hasText("3 scénarios · reliés à 3 opérations");
+         screenshot(page, "generate-scenarios-fr-dark");
+         page.locator("#theme").selectOption("paper");
+         screenshot(page, "generate-scenarios-fr-light");
 
          Request sent = page.waitForRequest("**/api/proposals/scenarios", () -> page.locator("#generate").click());
          assertEquals("POST", sent.method());
@@ -107,12 +114,7 @@ class GenerateScenariosJourneyIT {
 
          page.locator("#language").selectOption("fr");
          assertThat(needs.locator("h3")).hasText("Ce que chaque génération demande");
-         assertThat(protocols.locator("h3")).hasText("Protocoles");
-         screenshot(page, "generate-zones-fr-light");
-         page.locator("#theme").selectOption("deep-ink");
-         screenshot(page, "generate-zones-fr-dark");
-         page.locator("#language").selectOption("en");
-         screenshot(page, "generate-zones-en-dark");
+         assertThat(protocols.locator("tbody tr").last().locator(".phase")).hasText("Plus tard");
       }
    }
 

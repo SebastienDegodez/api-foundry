@@ -2,7 +2,7 @@ import { authorization } from './session.js';
 
 // The HTTP resources of Foundry, asked in the person's language, with the
 // person's session when a host page gives one (bearer token, PRD H12). A
-// refusal is thrown with the message Foundry wrote for it.
+// refusal is thrown with the message Foundry wrote for it, and its reason.
 export function foundry(base, language, token = async () => null) {
   async function ask(path, options = {}) {
     const headers = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()),
@@ -10,7 +10,7 @@ export function foundry(base, language, token = async () => null) {
     const response = await fetch(`${base}${path}`, { ...options, headers });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(body.message || response.statusText);
+      throw Object.assign(new Error(body.message || response.statusText), { reason: body.reason });
     }
     return body;
   }
