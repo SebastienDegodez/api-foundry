@@ -192,6 +192,17 @@ describe('useWorkflowsViewModel', () => {
     expect(previewTrafficWorkflows).toHaveBeenLastCalledWith({ contract, correlation: { header: 'x-correlation-id', traceFallback: false } });
   });
 
+  it('keeps the workflow shown when traffic gives no journey', async () => {
+    const hook = setup({ previewTrafficWorkflows: async () => ({ ...journeys(), workflows: { workflows: [], unread: [] }, deliveries: [] }) });
+    await buildFromGherkin(hook);
+    act(() => hook.result.current.documents[1]!.choose());
+    const shown = hook.result.current.detail?.title;
+    await buildFromTraffic(hook);
+    expect(shown).toBeDefined();
+    expect(hook.result.current.detail?.title).toBe(shown);
+    expect(hook.result.current.traffic).toBeNull();
+  });
+
   it('flags a journey only trace_id correlates for review when chosen', async () => {
     const hook = setup();
     await buildFromTraffic(hook);
@@ -282,7 +293,7 @@ describe('useWorkflowsViewModel', () => {
       expect(built(hook).download.disabled).toBe(false);
     });
 
-    it('drops the refusal of a download when another workflow is shown by the time it is answered', async () => {
+    it('still shows the refusal of a download when another workflow is shown by the time it is answered', async () => {
       const answer = deferred<{ name: string; text: string }>();
       const hook = setup({ scenarioWorkflowFile: () => answer.promise });
       await buildFromGherkin(hook);
@@ -292,7 +303,7 @@ describe('useWorkflowsViewModel', () => {
       act(() => hook.result.current.documents[1]!.choose());
       hook.onRefusal.mockClear();
       await act(async () => answer.reject(new FoundryRefusal('outdated', 'ScenarioWorkflowOutdated', ['pay'])));
-      expect(hook.onRefusal).not.toHaveBeenCalled();
+      expect(hook.onRefusal).toHaveBeenLastCalledWith({ message: 'outdated', reason: 'ScenarioWorkflowOutdated', parameters: ['pay'] });
       act(() => hook.result.current.documents[0]!.choose());
       preview(hook);
       expect(built(hook).download.disabled).toBe(false);

@@ -217,7 +217,14 @@ export function useWorkflowsViewModel({ api, labels, onOpened, saveFile, onRefus
       setJourneys({ preview, sources });
       setCompletion(null);
       const first = preview.workflows.workflows[0]?.workflow.workflowId;
-      startAt(first ? trafficKey(first) : undefined);
+      if (first) {
+        startAt(trafficKey(first));
+      } else {
+        // No journey read: the workflow shown stays chosen, as in Svelte.
+        setPreviewed(false);
+        setPanel(null);
+        forgetFiles();
+      }
     });
   }
 
@@ -234,7 +241,8 @@ export function useWorkflowsViewModel({ api, labels, onOpened, saveFile, onRefus
   }
 
   // A file Foundry builds again from the uploads previewed; saved as it comes. Its refusal (a document that changed since)
-  // is shown only while the workflow it was asked for is still the one shown.
+  // names its workflow, so it is shown even after another workflow was chosen (as in Svelte); only the clearing waits for
+  // the same workflow to be shown.
   async function download(question: () => Promise<BuiltFile>) {
     if (running.current !== null) {
       return;
@@ -250,7 +258,7 @@ export function useWorkflowsViewModel({ api, labels, onOpened, saveFile, onRefus
         notify.current.onRefusal(null);
       }
     } catch (error) {
-      if (mine === scope.current && target === shown.current) {
+      if (mine === scope.current) {
         refuse(error);
       }
     } finally {

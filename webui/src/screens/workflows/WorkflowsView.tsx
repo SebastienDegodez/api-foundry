@@ -103,7 +103,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
               </table>
             </div>
           )}
-          {vm.unread.map(line => <p key={line} className="unread">{line}</p>)}
+          {vm.unread.map((line, index) => <p key={index} className="unread">{line}</p>)}
         </section>
 
         {detail ? (
