@@ -41,8 +41,8 @@ class TeamSkillsTest {
 
    @Test
    void aSkillOfAFolderThatIsNoCheckoutIsCitedByItsNameAlone() {
-      assertEquals("axa-contract-numbers",
-            TeamSkills.loaded(List.of(company("axa-contract-numbers"))).skills().getFirst().citation());
+      assertEquals("acme-contract-numbers",
+            TeamSkills.loaded(List.of(company("acme-contract-numbers"))).skills().getFirst().citation());
    }
 
    @Test
@@ -55,7 +55,7 @@ class TeamSkillsTest {
 
    @Test
    void aSkillWithoutDescriptionIsRefusedNamingItsFileAndTheOthersAreKept() {
-      TeamSkills skills = TeamSkills.loaded(List.of(company("axa-contract-numbers"), team("payments-iban-rules"),
+      TeamSkills skills = TeamSkills.loaded(List.of(company("acme-contract-numbers"), team("payments-iban-rules"),
             reading(SkillScope.TEAM, ".foundry/skills/broken-skill/SKILL.md", Optional.of("broken-skill"),
                   Optional.empty(), "Always broken values")));
 
@@ -157,11 +157,11 @@ class TeamSkillsTest {
 
    @Test
    void aCitedNameIsOneOfTheSkillsOrNone() {
-      TeamSkills skills = TeamSkills.loaded(List.of(company("axa-contract-numbers")));
+      TeamSkills skills = TeamSkills.loaded(List.of(company("acme-contract-numbers")));
 
-      assertEquals("axa-contract-numbers", skills.cited("axa-contract-numbers").orElseThrow().name().value());
+      assertEquals("acme-contract-numbers", skills.cited("acme-contract-numbers").orElseThrow().name().value());
       assertEquals(Optional.empty(), skills.cited("invented-skill"));
-      assertEquals(Optional.empty(), TeamSkills.none().cited("axa-contract-numbers"));
+      assertEquals(Optional.empty(), TeamSkills.none().cited("acme-contract-numbers"));
       assertTrue(TeamSkills.none().skills().isEmpty());
       assertTrue(TeamSkills.none().refusals().isEmpty());
    }

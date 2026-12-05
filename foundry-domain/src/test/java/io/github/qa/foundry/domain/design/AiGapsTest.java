@@ -162,7 +162,7 @@ class AiGapsTest {
       ValueField price = number("price", "0.50", null, "0.50");
       ValueField label = text("label");
       List.of(reference, price, label).forEach(RANKS_ONE_TO_FIVE.with(gaps)::resolve);
-      ValueOrigin skill = ValueOrigin.suggestedBy(new AiProvider("copilot-cli"), "gpt-4.1", "axa-contract-numbers");
+      ValueOrigin skill = ValueOrigin.suggestedBy(new AiProvider("copilot-cli"), "gpt-4.1", "acme-contract-numbers");
 
       AiValues values = gaps.filled(List.of(Optional.of(new GapAnswer("\"CT-2026-000123\"", skill)),
             Optional.of(new GapAnswer("12.25", COPILOT)), Optional.of(new GapAnswer("\"Eclair\"", COPILOT))));

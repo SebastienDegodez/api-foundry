@@ -1,5 +1,5 @@
 ---
-name: axa-contract-numbers
+name: acme-contract-numbers
 description: Contract numbers in the house format
 ---
 # Contract numbers
