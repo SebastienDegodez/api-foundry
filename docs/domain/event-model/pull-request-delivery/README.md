@@ -11,20 +11,22 @@ timeline
     OpenPullRequest : approves when not approved yet, then opens the pull request
   section Event
     ProposalApproved : when this approval froze the snapshot
+    ProposalItemDecided : PullRequestOpened, one per item that leaves, journaled
   section Read Model
     OpenedPullRequest : the pull request address and its branch
 ```
 
 ## Open the pull request of a reviewed proposal
 
-Trigger: a person opening the pull request from the preview or the review. The target repository (on its forge, `github` or `azure-devops`) and its base branch are the person's choice among the repositories their team space allows (the page proposes the repository and branch the contract was read from).
+Trigger: a person opening the pull request from the preview before delivery, reached from « Open PR » in the delivery bar of the Review screen (§19 Revue zone 6, Prévisualisation zones 1, 4 and 5). The target repository (on its forge, `github` or `azure-devops`) and its base branch are the person's choice among the repositories their team space's settings name (the page proposes the first one and `main`); the button names the forge (« Open PR on GitHub »).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Prior state | Domain Event | `ProposalSubmitted` | see [Submit a proposal](../proposal-review/README.md#submit-a-proposal) |
-| Trigger | Command | `OpenPullRequest` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Base: RepositoryBranch (Repository: RepositoryName (Forge, Name), Branch: BranchName)` |
+| Trigger | Command | `OpenPullRequest` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Base: RepositoryBranch (Repository: RepositoryName (Forge, Name), Branch: BranchName)`, `OpenedBy: Reviewer` |
 | State change | Domain Event | `ProposalApproved` | `ProposalId`, `TeamSpaceId`; only when the proposal was not approved yet |
 | Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
+| Then | Domain Event | `ProposalItemDecided` | one per item that leaves (neither rejected nor withdrawn): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `DecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName` |
 
 Rules:
@@ -36,7 +38,9 @@ Rules:
 - The pull request's title and body are the snapshot's `PullRequestText`, unchanged: already within GitHub's limits (P-I6). Azure DevOps keeps a description of at most 4,000 characters: a longer body is refused with `PullRequestBodyTooLong` (4000) before anything is written, never cut, since the pull request carries the reviewed text or nothing.
 - The forge's permissions are checked before anything is written. On GitHub, the GitHub App's installation on the repository is read first, and with a missing permission no token is asked for and no branch, commit or pull request is created; the token is then limited to the repository and to `contents:write` and `pull_requests:write` (least privilege). On Azure DevOps, a token the forge refuses (401, 403, or its sign-in page, 203, for an expired or revoked token; Foundry asks for no redirection, `X-TFS-FedAuthRedirect: Suppress`) is the missing right « Code (Read & Write) », the scope a token needs to push and open pull requests. Foundry then asks the forge to evaluate, for its own identity on that repository, the rights « Create branch » and « Contribute to pull requests »; one missing is that right too, and nothing is written. A token that may not ask that question (outside its scopes) leaves it to the writes: the creation of the branch, the first write, refused for the token is told alike and leaves nothing.
 - The branch is only ever created, never moved: on GitHub it is a new reference, on Azure DevOps the branch is first created at the base commit only where no branch of that name exists (from no commit; one held already is refused with `PullRequestBranchExists`), then one push moves it from the base commit to the commit of the files. Foundry never forces a reference, and deletes only the branch it created, from the commit it left it at: a branch moved by someone else is left. A deletion the forge refuses is logged (branch, repository, status; never the token).
-- Nothing is remembered by Foundry: a second opening of the same proposal finds its branch taken and is refused with `PullRequestBranchExists`, so one proposal never opens two pull requests.
+- The opening is journaled once the forge opened it, never before: a refusal journals nothing. An entry the journal cannot keep is logged and the opening stands (the pull request exists on the forge). `PullRequestOpened` changes no item's decision. The overview's Deliveries (zone 8) lists each pull request the journal keeps, once, with its number and address; its decision log (zone 9) shows who opened it.
+- On the page, the opening is offered only where it can succeed: the button is disabled, and says why, while no example is accepted (only the ZIP is offered), while the team space's settings name no repository, or while a check of zone 5 fails (the check named). Any refusal of the command is shown next to the button, as the entry point words it in the person's language (English or French).
+- Nothing is remembered by Foundry but the journal: a second opening of the same proposal finds its branch taken and is refused with `PullRequestBranchExists`, so one proposal never opens two pull requests.
 
 Refusals (none creates a branch):
 
@@ -52,10 +56,10 @@ Refusals (none creates a branch):
 
 A refusal after the approval leaves the proposal approved: the person's decision stands, the ZIP stays downloadable and the opening can be tried again.
 
-Observed: `OpenedPullRequest.Address` and `.Branch`; on GitHub the token's repository and permissions, the tree's files, the commit's tree, parents and message (the title), the branch, and the pull request's title, body, head and base the forge received; on Azure DevOps the rights evaluated, the branch created at the base commit, the push's branch, base commit, message and files, and the pull request's title, description, source and target; on `DeliveryBlocked`, `ForgePermissionMissing` and a repository the team space does not allow: no write sent to the forge; on a push or a pull request not opened: the branch Foundry created deleted, or its deletion logged when the forge refuses it.
+Observed: `OpenedPullRequest.Address` and `.Branch`; the journal's `PullRequestOpened` entries (count, `Reviewer`, `Reason`); none on a refusal; on GitHub the token's repository and permissions, the tree's files, the commit's tree, parents and message (the title), the branch, and the pull request's title, body, head and base the forge received; on Azure DevOps the rights evaluated, the branch created at the base commit, the push's branch, base commit, message and files, and the pull request's title, description, source and target; on `DeliveryBlocked`, `ForgePermissionMissing` and a repository the team space does not allow: no write sent to the forge; on a push or a pull request not opened: the branch Foundry created deleted, or its deletion logged when the forge refuses it.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Open the pull request of a reviewed proposal | #22 AC-02, AC-03, AC-04; #84 AC-02, AC-03, AC-04 (Azure DevOps) |
+| Open the pull request of a reviewed proposal | #22 AC-02, AC-03, AC-04; #84 AC-02, AC-03, AC-04 (Azure DevOps); #196 AC-01, AC-02, AC-03 (from the Review and Preview screens, journaled) |

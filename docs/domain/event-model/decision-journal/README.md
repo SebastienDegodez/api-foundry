@@ -21,6 +21,7 @@ timeline
 ## Rules
 
 - **Who decides.** The author of a decision is the person who took it, as the entry point knows them (the OIDC user); the core never decides alone (E1.13), except by the team's explicit rule, whose acceptances are journaled with the author `team rule` ([automatic acceptance](../automatic-acceptance/README.md), E4.3).
+- **Deliveries.** The opening of a pull request by a person is journaled as well, one `PullRequestOpened` entry per item it delivers, its address as reason ([Pull request delivery](../pull-request-delivery/README.md)); the screens read it apart from the decisions of an item.
 - **When.** The time of a decision comes from the `DecisionClock` gateway, read by the handler: the domain reads no clock.
 - **What is journaled.** One entry per decision taken through `AcceptItem`, `RejectItem` or `CorrectItem`, appended before the proposal is committed: a decision the journal could not keep is not committed either. A refused decision (`ProposalNotFound`, `ReviewItemNotFound`, `ProposalAlreadyApproved`, `CorrectedValueNotTraced`, `CorrectedPathNotWritable`) changes nothing and appends nothing.
 - **One journal whatever the entry point.** A decision taken from the Review screen or from `foundry review` of the CLI is the same entry: same item, decision, reason and reviewer (E5.4).
@@ -37,7 +38,7 @@ Trigger: a person reviewing a proposal accepts, rejects or corrects one of its i
 | Trigger | Command | `AcceptItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer` |
 | Trigger | Command | `RejectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Reason: DecisionReason` |
 | Trigger | Command | `CorrectItem` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Item: ReviewItemKey`, `Reviewer: Reviewer`, `Correction: Correction` |
-| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: VerdictKind, one of Accepted \| Rejected \| Corrected \| AutomaticallyAccepted \| AcceptanceCancelled`, `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
+| State change | Domain Event | `ProposalItemDecided` | `ProposalId: ProposalId`, `Item: ReviewItemKey`, `Decision: VerdictKind, one of Accepted \| Rejected \| Corrected \| AutomaticallyAccepted \| AcceptanceCancelled` (and, journaled by their own slices, `AutomaticallyMerged \| AutomaticMergeStopped \| PullRequestOpened`), `Reason: DecisionReason`, `Reviewer: Reviewer`, `DecidedAt: date and time` |
 | Outcome | Read Model | `DecisionHistory` | see [Read the journal](#read-the-journal) |
 
 Observed: `DecisionHistory.Entries[]` with its `Reviewer`, `Item`, `Decision`, `Reason` and `DecidedAt`.
@@ -50,7 +51,7 @@ Trigger: a member of a team space opens its journal, for the whole team space or
 | --- | --- | --- | --- |
 | Prior state | Domain Event | `ProposalItemDecided` | see [Record a decision](#record-a-decision) |
 | Trigger | Query | `ListDecisions` | `TeamSpaceId: TeamSpaceId`, `ProposalId: ProposalId?` |
-| Outcome | Read Model | `DecisionHistory` | `Entries: list of DecisionEntry (ProposalId: ProposalId, Item: ReviewItemKey, Decision: one of Accepted \| Rejected \| Corrected, Reason: DecisionReason, Reviewer: Reviewer, DecidedAt: date and time, Delivery: ArchiveName?)` |
+| Outcome | Read Model | `DecisionHistory` | `Entries: list of DecisionEntry (ProposalId: ProposalId, Item: ReviewItemKey, Decision: VerdictKind (see Record a decision), Reason: DecisionReason, Reviewer: Reviewer, DecidedAt: date and time, Delivery: ArchiveName?)` |
 
 `Entries` are the decisions of the team space, of the given proposal only when one is given, most recent first. `Delivery` is the examples archive of the proposal once it is approved ([Download the examples archive](../proposal-review/README.md#download-the-examples-archive)); absent before approval, or when Foundry no longer holds the proposal.
 
