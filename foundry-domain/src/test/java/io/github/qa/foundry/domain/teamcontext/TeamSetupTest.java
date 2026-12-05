@@ -29,6 +29,14 @@ class TeamSetupTest {
       assertEquals("zip", DeliveryChannel.ZIP.identifier());
    }
 
+   @Test
+   void pullRequestsOnAzureDevOpsNeedNoGitHubApp() {
+      ContractSource onAzure = new ContractSource(new RepositoryName(Forge.AZURE_DEVOPS, "contoso/Payments/order-api"),
+            new ContractFilePattern("**/openapi.yaml"));
+      assertFalse(new TeamSetup(onAzure, new DeliveryPlan(DeliveryChannel.PULL_REQUESTS, Optional.empty()))
+            .requiresGitHubApp());
+   }
+
    @ParameterizedTest
    @NullAndEmptySource
    @ValueSource(strings = {"email", "ZIP"})

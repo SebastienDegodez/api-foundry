@@ -74,6 +74,17 @@ class AzureDevOpsRepositoriesApiIT {
             equalTo("RepositoryLocationInvalid"));
    }
 
+   // The first launch counts the contract files of a declared Azure DevOps
+   // repository on main, as it does on GitHub (E5.6)
+   @Test
+   @TestSecurity(user = "karim", roles = "payments-team")
+   void theFirstLaunchCountsTheContractFilesOfAnAzureDevOpsRepository() {
+      given().accept(ContentType.JSON).queryParam("forge", FORGE).queryParam("repository", ORDER_API)
+            .queryParam("files", "**/openapi.{yaml,json}").when().get("/api/team-space/setup/contracts").then()
+            .statusCode(200).body("count", equalTo(2))
+            .body("paths", equalTo(List.of("openapi.yaml", "claims/openapi.json"))).body("truncated", equalTo(false));
+   }
+
    // AC-02 — PR ouverte après validation: a dedicated branch, the reviewed title
    // and description
    @Test

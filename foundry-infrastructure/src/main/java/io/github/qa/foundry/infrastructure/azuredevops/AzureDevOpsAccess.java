@@ -1,5 +1,6 @@
 package io.github.qa.foundry.infrastructure.azuredevops;
 
+import io.github.qa.foundry.application.design.port.RepositoryContractFiles;
 import io.github.qa.foundry.application.design.port.RepositoryContracts;
 import io.github.qa.foundry.application.proposal.port.PullRequestForge;
 import io.github.qa.foundry.application.proposal.port.PullRequestMerges;
@@ -14,12 +15,12 @@ import java.time.Duration;
  * unknown token kind) is refused here, so Foundry does not start with it.
  */
 public final class AzureDevOpsAccess {
-   private final RepositoryContracts contracts;
+   private final AzureDevOpsReads reads;
    private final PullRequestForge pullRequests;
    private final PullRequestMerges merges;
 
-   private AzureDevOpsAccess(RepositoryContracts contracts, PullRequestForge pullRequests, PullRequestMerges merges) {
-      this.contracts = contracts;
+   private AzureDevOpsAccess(AzureDevOpsReads reads, PullRequestForge pullRequests, PullRequestMerges merges) {
+      this.reads = reads;
       this.pullRequests = pullRequests;
       this.merges = merges;
    }
@@ -27,7 +28,7 @@ public final class AzureDevOpsAccess {
    /** No Azure DevOps token: every read and every pull request is unavailable. */
    public static AzureDevOpsAccess none() {
       NoAzureDevOps none = new NoAzureDevOps();
-      return new AzureDevOpsAccess(none, none, none);
+      return new AzureDevOpsAccess(new AzureDevOpsReads(none, none), none, none);
    }
 
    /**
@@ -36,12 +37,18 @@ public final class AzureDevOpsAccess {
     */
    public static AzureDevOpsAccess of(URI url, Duration timeout, AzureDevOpsToken token) {
       AzureDevOpsApi api = new AzureDevOpsApi(url, timeout, token);
-      return new AzureDevOpsAccess(new AzureDevOpsContracts(api), new AzureDevOpsPullRequests(api),
+      AzureDevOpsContracts contracts = new AzureDevOpsContracts(api);
+      return new AzureDevOpsAccess(new AzureDevOpsReads(contracts, contracts), new AzureDevOpsPullRequests(api),
             new AzureDevOpsPullRequestMerges(api));
    }
 
    public RepositoryContracts contracts() {
-      return contracts;
+      return reads.contracts();
+   }
+
+   /** The gateway that lists the files of a branch (E5.6). */
+   public RepositoryContractFiles files() {
+      return reads.files();
    }
 
    public PullRequestForge pullRequests() {

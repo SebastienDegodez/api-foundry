@@ -24,6 +24,7 @@ import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.infrastructure.clock.SystemAuditClock;
 import io.github.qa.foundry.infrastructure.filesystem.FileSystemTeamAuditRules;
 import io.github.qa.foundry.infrastructure.forge.ForgeRoutes;
+import io.github.qa.foundry.infrastructure.azuredevops.AzureDevOpsAccess;
 import io.github.qa.foundry.infrastructure.github.GitHubAccess;
 import io.github.qa.foundry.infrastructure.openapi.YamlContractOutlines;
 import io.github.qa.foundry.infrastructure.persistence.contract.InMemoryContractAudits;
@@ -69,10 +70,11 @@ public class AuditWiring {
    @Produces
    @Singleton
    ListTeamContractsHandler listTeamContracts(ApiOwnership ownership, MicrocksContracts microcks, TeamSetups setups,
-         TeamBindings bindings, GitHubAccess gitHub, RepositoryContracts repositories) {
+         TeamBindings bindings, GitHubAccess gitHub, AzureDevOpsAccess azureDevOps, RepositoryContracts repositories) {
       return new ListTeamContractsHandler(ownership, microcks, new RetrieveDeclaredContractFilesHandler(setups),
-            new RepositoryDeclaration(bindings),
-            new ForgeRoutes(Map.of(), Map.of(), Map.of(Forge.GITHUB, gitHub.files())), repositories);
+            new RepositoryDeclaration(bindings), new ForgeRoutes(Map.of(), Map.of(),
+                  Map.of(Forge.GITHUB, gitHub.files(), Forge.AZURE_DEVOPS, azureDevOps.files())),
+            repositories);
    }
 
    @Produces

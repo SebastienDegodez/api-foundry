@@ -72,6 +72,9 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
   it('names the repository the first launch recorded, none otherwise', () => {
     expect(connections({ setup: { repository: 'payments/payment-api' } }).repository).toBe('payments/payment-api');
     expect(connections({ setup: null }).repository).toBeNull();
+    expect(connections({ setup: null }).forge).toBe('github');
+    expect(connections({ setup: { forge: 'azure-devops', repository: 'contoso/Payments/order-api' } }).forge)
+      .toBe('azure-devops');
   });
 
   it('says traffic is received once a contract counted a call', () => {

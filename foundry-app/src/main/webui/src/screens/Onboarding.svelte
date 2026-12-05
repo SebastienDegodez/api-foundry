@@ -3,10 +3,11 @@
   // lancement): header (zone 1), space (2), contracts (3), delivery (4),
   // Microcks (5), traffic (6), AI (7), and what changes with and without
   // Microcks (8). Foundry records the choices; this screen holds no rule.
-  import { CAPABILITIES, CONTRACT_FILES, collectorConfig, contractsQuery, setupChoices } from '../lib/setup.js';
+  import { CAPABILITIES, CONTRACT_FILES, FORGES, collectorConfig, contractsQuery, setupChoices } from '../lib/setup.js';
 
   let { api, label, setup, onFinished, onSkip, onRefusal, onClear } = $props();
 
+  let forge = $state(setup?.forge ?? 'github');
   let repository = $state(setup?.repository ?? '');
   let contractFiles = $state(setup?.contractFiles ?? CONTRACT_FILES);
   let found = $state(null);
@@ -20,7 +21,7 @@
   let collector = $derived(collectorConfig(window.location, label('ui.setup.traffic.token')));
 
   async function countContracts() {
-    const query = contractsQuery(repository, contractFiles);
+    const query = contractsQuery(repository, contractFiles, forge);
     found = null;
     truncated = false;
     if (!query) {
@@ -45,7 +46,7 @@
   async function finish() {
     try {
       const recorded = await api.put('/api/team-space/setup',
-        setupChoices({ repository, contractFiles, delivery, microcks, microcksUrl, serviceAccount }));
+        setupChoices({ forge, repository, contractFiles, delivery, microcks, microcksUrl, serviceAccount }));
       onClear();
       onFinished(recorded);
     } catch (error) {
@@ -82,8 +83,13 @@
         <span class="number">2</span><h3 id="step-contracts">{label('ui.setup.contracts')}</h3>
         <span class="chip">{label('ui.setup.required')}</span>
       </header>
+      <label class="field" for="forge">{label('ui.setup.contracts.forge')}</label>
+      <select id="forge" bind:value={forge} onchange={countContracts}>
+        {#each FORGES as each (each)}<option value={each}>{label(`ui.setup.forge.${each}`)}</option>{/each}
+      </select>
       <label class="field" for="repository">{label('ui.setup.contracts.repository')}</label>
-      <input id="repository" class="mono" bind:value={repository} placeholder="payments/order-api"
+      <input id="repository" class="mono" bind:value={repository}
+        placeholder={forge === 'azure-devops' ? 'contoso/Payments/order-api' : 'payments/order-api'}
         onchange={countContracts} />
       <label class="field" for="contract-files">{label('ui.setup.contracts.files')}</label>
       <input id="contract-files" class="mono" bind:value={contractFiles} onchange={countContracts} />
@@ -93,7 +99,7 @@
         </p>
       {/if}
       {#if truncated}
-        <p id="contracts-truncated" class="hint">{label('ui.setup.contracts.truncated')}</p>
+        <p id="contracts-truncated" class="hint">{label('ui.setup.contracts.truncated', label(`ui.setup.forge.${forge}`))}</p>
       {/if}
     </section>
 
@@ -104,13 +110,16 @@
       </header>
       <label class="choice">
         <input type="radio" name="delivery" value="pull-requests" bind:group={delivery} />
-        <span>{label('ui.setup.delivery.pullRequests')}<small>{label('ui.setup.delivery.pullRequests.hint')}</small></span>
+        <span>{label('ui.setup.delivery.pullRequests', label(`ui.setup.forge.${forge}`))}<small>{label(
+          forge === 'github' ? 'ui.setup.delivery.pullRequests.hint' : 'ui.setup.delivery.pullRequests.token')}</small></span>
       </label>
       <label class="choice">
         <input type="radio" name="delivery" value="zip" bind:group={delivery} />
         <span>{label('ui.setup.delivery.zip')}<small>{label('ui.setup.delivery.zip.hint')}</small></span>
       </label>
-      {#if delivery === 'pull-requests' && setup?.gitHubAppInstallation}
+      {#if delivery === 'pull-requests' && forge !== 'github'}
+        <!-- Azure DevOps: Foundry opens pull requests with the token an administrator configured. -->
+      {:else if delivery === 'pull-requests' && setup?.gitHubAppInstallation}
         <a class="primary button" href={setup.gitHubAppInstallation} target="_blank" rel="noopener">
           {label('ui.setup.delivery.install')}</a>
       {:else if delivery === 'pull-requests'}

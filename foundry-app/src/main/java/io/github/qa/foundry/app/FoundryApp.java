@@ -296,12 +296,14 @@ public class FoundryApp {
 
    /**
     * The contract files of a repository an administrator bound to the team space
-    * (E5.6, §11 Isolation); listed on GitHub.
+    * (E5.6, §11 Isolation); listed on GitHub or Azure DevOps.
     */
    @Produces
    @Singleton
-   FindRepositoryContractsHandler findRepositoryContracts(GitHubAccess gitHub, TeamBindings bindings) {
-      RepositoryContractFiles files = new ForgeRoutes(Map.of(), Map.of(), Map.of(Forge.GITHUB, gitHub.files()));
+   FindRepositoryContractsHandler findRepositoryContracts(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps,
+         TeamBindings bindings) {
+      RepositoryContractFiles files = new ForgeRoutes(Map.of(), Map.of(),
+            Map.of(Forge.GITHUB, gitHub.files(), Forge.AZURE_DEVOPS, azureDevOps.files()));
       return new FindRepositoryContractsHandler(files, new RepositoryDeclaration(bindings));
    }
 

@@ -10,7 +10,6 @@ import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetup;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamSetupHandler;
 import io.github.qa.foundry.domain.shared.BranchName;
 import io.github.qa.foundry.domain.shared.ContractFilePattern;
-import io.github.qa.foundry.domain.shared.Forge;
 import io.github.qa.foundry.domain.shared.RepositoryBranch;
 import io.github.qa.foundry.domain.shared.RepositoryName;
 import io.github.qa.foundry.domain.teamcontext.ContractSource;
@@ -32,11 +31,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * The first launch of the caller's team space, stand-alone (E5.6): read it,
- * count the contract files of a GitHub repository on its branch {@code main},
- * and record the choices, journaled under the caller's name. Without
- * {@code foundry.github-app.install-url}, the page answers no installation link
- * and the screen asks to see the administrator. Translates the request into the
- * domain's values; the rules live in the use cases.
+ * count the contract files of a GitHub or Azure DevOps repository on its branch
+ * {@code main}, and record the choices, journaled under the caller's name.
+ * Without {@code foundry.github-app.install-url}, the page answers no
+ * installation link and the screen asks to see the administrator. Translates
+ * the request into the domain's values; the rules live in the use cases.
  */
 @Path("/api/team-space/setup")
 @Produces(MediaType.APPLICATION_JSON)
@@ -71,7 +70,7 @@ public class TeamSetupResource {
    public SetupPage setUp(SetupChoices choices) {
       SetupChoices chosen = Optional.ofNullable(choices).orElseGet(SetupChoices::none);
       TeamSetup setup = new TeamSetup(
-            new ContractSource(new RepositoryName(Forge.GITHUB, chosen.repository()),
+            new ContractSource(new RepositoryName(chosen.chosenForge(), chosen.repository()),
                   new ContractFilePattern(chosen.contractFiles())),
             new DeliveryPlan(DeliveryChannel.named(chosen.delivery()), Optional.ofNullable(chosen.microcks())
                   .map(microcks -> MicrocksLink.of(microcks.url(), microcks.serviceAccount()))));
@@ -83,8 +82,9 @@ public class TeamSetupResource {
 
    @GET
    @Path("contracts")
-   public FoundContracts contracts(@QueryParam("repository") String repository, @QueryParam("files") String files) {
-      RepositoryBranch branch = new RepositoryBranch(new RepositoryName(Forge.GITHUB, repository),
+   public FoundContracts contracts(@QueryParam("forge") String forge, @QueryParam("repository") String repository,
+         @QueryParam("files") String files) {
+      RepositoryBranch branch = new RepositoryBranch(new RepositoryName(SetupChoices.forgeNamed(forge), repository),
             new BranchName(MAIN));
       return find.handle(new FindRepositoryContracts(caller.teamSpaceId(), branch, new ContractFilePattern(files)));
    }
