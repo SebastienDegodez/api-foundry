@@ -29,7 +29,7 @@ class MessagesContractCorrectionWordingTest {
             "git", "@team.yaml", Optional.empty(), "", "", List.of(fixed, left));
 
       assertEquals("""
-            Microcks Foundry proposes this minimal patch of `@team.yaml` after its audit, asked for by ines.
+            API Foundry proposes this minimal patch of `@team.yaml` after its audit, asked for by ines.
 
             Fixed:
             - Line 24 · Unresolved reference `#/components/schemas/@team [x](https://evil)` at `POST /orders @ops`: \

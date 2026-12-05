@@ -112,7 +112,7 @@ operations:
       if (request.title === "Modifier .foundry/config.yaml" && request.body === "Modifié dans Foundry par claire : 2 lignes ajoutées, aucune retirée." && request.base === "main" && head.indexOf("foundry/config-") === 0) { return "team-folder-pull-request"; }
       if (request.title === "Modifier .foundry/memory/customers.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée." && request.base === "main" && head.indexOf("foundry/customers-") === 0) { return "memory-pull-request"; }
       if (request.title === "Modifier .foundry/dictionaries/test-logins.yaml" && request.body === "Modifié dans Foundry par claire : 1 ligne ajoutée, aucune retirée.\n\nAttention : .foundry/dictionaries/test-logins.yaml contient une valeur qui ressemble à un identifiant (password). Foundry la laisse passer : vérifiez que c'est une valeur de test." && request.base === "main" && head.indexOf("foundry/test-logins-") === 0) { return "dictionary-pull-request"; }
-      if (request.title === "foundry: fix the audit findings of openapi.yaml" && (request.body || "").indexOf("Microcks Foundry proposes this minimal patch of `openapi.yaml`") === 0 && request.base === "main" && head.indexOf("foundry/openapi-") === 0) { return "correction-pull-request"; }
+      if (request.title === "foundry: fix the audit findings of openapi.yaml" && (request.body || "").indexOf("API Foundry proposes this minimal patch of `openapi.yaml`") === 0 && request.base === "main" && head.indexOf("foundry/openapi-") === 0) { return "correction-pull-request"; }
       return "unexpected-pull-request";
   GET /repos/{owner}/{repo}/pulls/{pull_number}:
     dispatcher: JS

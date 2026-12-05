@@ -3,7 +3,7 @@ info:
   title: Order API
   version: "1.3"
   description: >-
-    Reference contract of Microcks Foundry for the examples of an existing Arazzo: the creation and the payment hold
+    Reference contract of API Foundry for the examples of an existing Arazzo: the creation and the payment hold
     their accepted examples, the two reads none, so Foundry designs them with the identifiers the workflow
     propagates.
 paths:

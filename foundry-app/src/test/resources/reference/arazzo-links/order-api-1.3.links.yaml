@@ -3,7 +3,7 @@ info:
   title: Order API
   version: "1.3"
   description: >-
-    Reference contract of Microcks Foundry for the links a workflow chains when the contract declares none: no
+    Reference contract of API Foundry for the links a workflow chains when the contract declares none: no
     operation has links; the creation answers a Location header in the traffic, the payment its paymentId.
 paths:
   /orders:

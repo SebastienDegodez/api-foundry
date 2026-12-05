@@ -1,6 +1,6 @@
 # Context map
 
-Strategic design of Microcks Foundry: the bounded contexts that exist, their subdomain type, and how they relate.
+Strategic design of API Foundry: the bounded contexts that exist, their subdomain type, and how they relate.
 A context is a package inside each layer module (`io.github.qa.foundry.<layer>.<context>`, [ARCHITECTURE.md](../../ARCHITECTURE.md)), never a Maven module.
 A context enters this map when a story makes it real; the other contexts of the [domain model proposal](../design/domain-model.md) stay proposals until then.
 Delivery is one of them: in story #23 the ZIP of an approved proposal is a read of that proposal, with no state of its own, so the download belongs to Proposal and decision. Delivery becomes a context only with a delivery channel whose state must be remembered (a pull request, idempotent per revision). The pull request (E1.5) remembers nothing either: Proposal and decision opens it from the approved snapshot through its `PullRequestForge` gateway, and the forge refuses a branch that already exists, so one proposal never opens two pull requests without Foundry keeping any state. Coverage too: in story #31 the coverage per operation the CLI prints is a read of one proposal (`ReportOperationCoverage`, Proposal and decision); Coverage becomes a context only with projections over the facts of several contexts (traffic, transitions, E2.18, E3.5).
