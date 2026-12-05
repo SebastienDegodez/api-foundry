@@ -7,13 +7,27 @@ import java.util.List;
  * (E2.10, E2.13): the contract, by its source and artifact, the team's update
  * mode, each divergence that departs with the values it names, and, in the
  * {@code add-new} mode, each operation its traffic uses and it does not
- * document.
+ * document, and those left out because their path pattern is only proposed.
  */
 public record ContractDepartures(String source, String artifact, String update, List<DepartureView> departures,
-      List<AdditionView> additions) {
+      Additions additions) {
+   /**
+    * The operations an {@code add-new} update adds, and those it leaves out until
+    * a person confirms or corrects their path pattern (E2.12).
+    */
+   public record Additions(List<AdditionView> added, List<AdditionView> awaitingPattern) {
+      public Additions {
+         added = List.copyOf(added);
+         awaitingPattern = List.copyOf(awaitingPattern);
+      }
+
+      public static Additions none() {
+         return new Additions(List.of(), List.of());
+      }
+   }
+
    public ContractDepartures {
       departures = List.copyOf(departures);
-      additions = List.copyOf(additions);
    }
 
    /**

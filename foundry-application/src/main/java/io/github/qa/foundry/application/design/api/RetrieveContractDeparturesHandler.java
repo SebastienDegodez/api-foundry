@@ -1,8 +1,10 @@
 package io.github.qa.foundry.application.design.api;
 
 import io.github.qa.foundry.application.design.api.ContractDepartures.AdditionView;
+import io.github.qa.foundry.application.design.api.ContractDepartures.Additions;
 import io.github.qa.foundry.application.design.api.ContractDepartures.DepartureView;
 import io.github.qa.foundry.application.design.port.DivergenceDecisionJournal;
+import io.github.qa.foundry.application.design.query.ContractCoverage.UndocumentedOperationView;
 import io.github.qa.foundry.application.design.port.TeamDivergenceSettings;
 import io.github.qa.foundry.application.design.query.DivergenceNotFound;
 import io.github.qa.foundry.application.design.query.FieldDivergenceList.ApiDivergences;
@@ -17,6 +19,7 @@ import io.github.qa.foundry.domain.design.PatternStatus;
 import io.github.qa.foundry.domain.shared.ApiIdentity;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * Handles {@link RetrieveContractDepartures} (E2.10, E2.13): the divergences of
@@ -30,8 +33,9 @@ import java.util.Locale;
  * {@link #ADDITIONS}, each with its path parameters and the status most of its
  * calls got (E2.13), and only along with a divergence that departs, and on a
  * path pattern a person confirmed or corrected (E2.12): an update nobody asked
- * for, or on a pattern only proposed, adds nothing. An API the team space sees
- * no divergence of is {@link DivergenceNotFound} (§11 Isolation). Reads only.
+ * for adds nothing, and an operation on a pattern only proposed is listed as
+ * left out, so that the preview says so. An API the team space sees no
+ * divergence of is {@link DivergenceNotFound} (§11 Isolation). Reads only.
  */
 public final class RetrieveContractDeparturesHandler {
    /** The operations an update adds at most. */
@@ -58,17 +62,21 @@ public final class RetrieveContractDeparturesHandler {
             .filter(divergence -> divergence.followUp().departs(divergence.choice()))
             .map(RetrieveContractDeparturesHandler::departure).toList();
       return new ContractDepartures(read.source(), read.artifact(), update.identifier(), departures,
-            update.addsOperations() && !departures.isEmpty() ? additions(query, read) : List.of());
+            update.addsOperations() && !departures.isEmpty() ? additions(query, read) : Additions.none());
    }
 
-   private List<AdditionView> additions(RetrieveContractDepartures query, ApiDivergences read) {
-      return coverage.handle(new MeasureContractCoverage(query.teamSpaceId())).apis().stream()
-            .filter(api -> api.apiName().equals(read.apiName()) && api.apiVersion().equals(read.apiVersion())
-                  && api.source().equals(read.source()))
-            .flatMap(api -> api.undocumented().stream()).filter(operation -> !PROPOSED.equals(operation.status()))
-            .limit(ADDITIONS).map(operation -> new AdditionView(operation.method(), operation.pattern(),
-                  operation.parameters(), operation.response()))
-            .toList();
+   private Additions additions(RetrieveContractDepartures query, ApiDivergences read) {
+      List<UndocumentedOperationView> undocumented = coverage.handle(new MeasureContractCoverage(query.teamSpaceId()))
+            .apis().stream().filter(api -> api.apiName().equals(read.apiName())
+                  && api.apiVersion().equals(read.apiVersion()) && api.source().equals(read.source()))
+            .flatMap(api -> api.undocumented().stream()).toList();
+      return new Additions(views(undocumented.stream().filter(operation -> !PROPOSED.equals(operation.status()))),
+            views(undocumented.stream().filter(operation -> PROPOSED.equals(operation.status()))));
+   }
+
+   private static List<AdditionView> views(Stream<UndocumentedOperationView> operations) {
+      return operations.limit(ADDITIONS).map(operation -> new AdditionView(operation.method(), operation.pattern(),
+            operation.parameters(), operation.response())).toList();
    }
 
    private static DepartureView departure(FollowedDivergence divergence) {

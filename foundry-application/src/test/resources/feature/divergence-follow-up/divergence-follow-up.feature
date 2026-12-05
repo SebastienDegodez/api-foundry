@@ -49,7 +49,7 @@ Feature: Donner une suite graduée à un écart
     Then le contrat d'Order API 1.3 reste inchangé : aucune modification n'est proposée
     When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     Then la prévisualisation de la PR d'Order API 1.3 ajoute « "SHIPPED" » à l'enum de « 201 · status » de « POST /orders »
-    And seule l'opération documentée « POST /orders » est modifiée : aucune opération n'est ajoutée
+    And aucune opération n'est ajoutée : la prévisualisation dit que « GET /orders/{orderId}/history » attend la confirmation de son motif de chemin
 
   @AC-04 @happy-path
   Scenario: S4_En mode par défaut, une alerte par écart non ignoré, aucune PR, aucun pipeline en échec
