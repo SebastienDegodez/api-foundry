@@ -122,6 +122,14 @@ class AiGapsTest {
    }
 
    @Test
+   void theLeadingZerosOfAnExponentDoNotMakeItLonger() {
+      ValueField price = number("price", "0.50", null, "0.50");
+
+      assertTrue(accepts(price, "1.5E+0002"));
+      assertTrue(accepts(price, "1E+000000999"));
+   }
+
+   @Test
    void aGapWithoutAnswerStaysAGap() {
       ValueGaps gaps = new ValueGaps();
       ValueField price = number("price", "0.50", null, "0.50");

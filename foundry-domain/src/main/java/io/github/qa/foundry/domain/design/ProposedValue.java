@@ -16,7 +16,7 @@ record ProposedValue(String json) {
    private static final int LONGEST = 512;
    private static final Pattern TEXT = Pattern.compile("\"([^\"\\\\\\p{Cntrl}]|\\\\.)*\"");
    private static final Set<String> BOOLEANS = Set.of("true", "false");
-   private static final Pattern LONG_EXPONENT = Pattern.compile("[eE][+-]?0*\\d{4,}");
+   private static final Pattern LONG_EXPONENT = Pattern.compile("[eE][+-]?+0*+\\d{4,}");
 
    ExampleValue value() {
       return new ExampleValue(json);
