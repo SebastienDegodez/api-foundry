@@ -175,17 +175,21 @@ internal static class OtlpExports
     /// <summary>A connection that sends nothing.</summary>
     public static Socket Idle(int port) => Connected(port);
 
-    /// <summary>Whether the receiver closes that connection within this delay.</summary>
+    /// <summary>
+    /// Whether the receiver closes that connection within this delay. Waits with <see cref="Socket.Poll(int, SelectMode)"/>
+    /// rather than <c>ReceiveTimeout</c>: macOS refuses <c>SO_RCVTIMEO</c> (EINVAL) on a socket the peer already closed,
+    /// where Linux accepts it.
+    /// </summary>
     public static bool ClosedWithin(Socket socket, int milliseconds)
     {
-        socket.ReceiveTimeout = Math.Max(1, milliseconds);
         try
         {
+            var microseconds = (int)Math.Min(int.MaxValue, Math.Max(1, milliseconds) * 1000L);
+            if (!socket.Poll(microseconds, SelectMode.SelectRead))
+            {
+                return false;
+            }
             return socket.Receive(new byte[1]) == 0;
-        }
-        catch (SocketException refused) when (refused.SocketErrorCode == SocketError.TimedOut)
-        {
-            return false;
         }
         catch (SocketException)
         {
