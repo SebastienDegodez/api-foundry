@@ -66,6 +66,8 @@ internal sealed partial class OtlpReceiver(
         builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel =>
         {
             kestrel.AddServerHeader = false;
+            // The gRPC calls an HTTP/2 connection carries by prior knowledge keep their :scheme http (Http2PriorKnowledge).
+            kestrel.AllowAlternateSchemes = true;
             kestrel.Limits.KeepAliveTimeout = 2 * limits.ReadTimeout;
             kestrel.Limits.MinRequestBodyDataRate = null;
             kestrel.Limits.MaxRequestHeadersTotalSize = MostHeaderBytes;
@@ -106,6 +108,11 @@ internal sealed partial class OtlpReceiver(
         {
             endpoint.Protocols = protocols;
             endpoint.Use(next => connection => connections.Opened(connection, next));
+            if (protocols == HttpProtocols.Http1AndHttp2)
+            {
+                endpoint.Use(next => connection => Http2PriorKnowledge.Detect(connection, next));
+            }
+
             bound = endpoint;
         });
         return bound!;
