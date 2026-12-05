@@ -64,34 +64,80 @@ public final class MicrocksImporters {
    }
 
    /**
+    * Creates an active importer of this repository URL that never ran: no service
+    * named, no import date, no error ({@code POST /api/jobs} does not import).
+    */
+   public static void create(String microcks, String repositoryUrl, String name) {
+      try {
+         String job = JSON.writeValueAsString(
+               Map.of("name", name, "repositoryUrl", repositoryUrl, "mainArtifact", true, "active", true));
+         HttpResponse<String> created = CLIENT.send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs"))
+               .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(job)).build(),
+               HttpResponse.BodyHandlers.ofString());
+         if (created.statusCode() != 201) {
+            throw new IllegalStateException("Microcks refused the importer: " + created.statusCode());
+         }
+      } catch (IOException failed) {
+         throw new IllegalStateException("create an importer in Microcks", failed);
+      } catch (InterruptedException interrupted) {
+         Thread.currentThread().interrupt();
+         throw new IllegalStateException(interrupted);
+      }
+   }
+
+   /**
     * Runs again the importer of this repository URL ({@code PUT
     * /api/jobs/{id}/start}), as Microcks' scheduled refresh does, and returns the
     * job as Microcks serves it afterwards.
     */
    public static JsonNode importAgain(String microcks, String repositoryUrl) {
+      return act(microcks, repositoryUrl, "start");
+   }
+
+   /**
+    * Switches off the importer of this repository URL ({@code PUT
+    * /api/jobs/{id}/stop}) and returns the job as Microcks serves it afterwards.
+    */
+   public static JsonNode switchOff(String microcks, String repositoryUrl) {
+      return act(microcks, repositoryUrl, "stop");
+   }
+
+   /** The importer of this repository URL, as Microcks serves it. */
+   public static JsonNode job(String microcks, String repositoryUrl) {
       try {
-         JsonNode jobs = JSON.readTree(
-               CLIENT.send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs?page=0&size=200")).GET().build(),
-                     HttpResponse.BodyHandlers.ofString()).body());
-         String id = StreamSupport.stream(jobs.spliterator(), false)
+         return StreamSupport.stream(jobs(microcks).spliterator(), false)
                .filter(job -> job.path("repositoryUrl").asText().equals(repositoryUrl)).findFirst()
-               .orElseThrow(() -> new IllegalStateException("no importer of " + repositoryUrl + " in Microcks"))
-               .path("id").asText();
-         HttpResponse<String> started = CLIENT
-               .send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs/" + id + "/start"))
-                     .PUT(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
-         if (started.statusCode() != 200) {
-            throw new IllegalStateException("Microcks did not run the importer: " + started.statusCode());
-         }
-         return JSON
-               .readTree(CLIENT.send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs/" + id)).GET().build(),
-                     HttpResponse.BodyHandlers.ofString()).body());
+               .orElseThrow(() -> new IllegalStateException("no importer of " + repositoryUrl + " in Microcks"));
       } catch (IOException failed) {
-         throw new IllegalStateException("run an importer of Microcks again", failed);
+         throw new IllegalStateException("read the importers of Microcks", failed);
       } catch (InterruptedException interrupted) {
          Thread.currentThread().interrupt();
          throw new IllegalStateException(interrupted);
       }
+   }
+
+   private static JsonNode act(String microcks, String repositoryUrl, String action) {
+      String id = job(microcks, repositoryUrl).path("id").asText();
+      try {
+         HttpResponse<String> done = CLIENT
+               .send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs/" + id + "/" + action))
+                     .PUT(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+         if (done.statusCode() != 200) {
+            throw new IllegalStateException("Microcks did not " + action + " the importer: " + done.statusCode());
+         }
+         return job(microcks, repositoryUrl);
+      } catch (IOException failed) {
+         throw new IllegalStateException(action + " an importer of Microcks", failed);
+      } catch (InterruptedException interrupted) {
+         Thread.currentThread().interrupt();
+         throw new IllegalStateException(interrupted);
+      }
+   }
+
+   private static JsonNode jobs(String microcks) throws IOException, InterruptedException {
+      return JSON.readTree(
+            CLIENT.send(HttpRequest.newBuilder(URI.create(microcks + "/api/jobs?page=0&size=200")).GET().build(),
+                  HttpResponse.BodyHandlers.ofString()).body());
    }
 
    /**

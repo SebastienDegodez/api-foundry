@@ -3,6 +3,7 @@ package io.github.qa.foundry.domain.shared;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The team spaces an API belongs to (API ownership rule, §11 Isolation): the
@@ -17,6 +18,10 @@ import java.util.List;
  */
 public record ApiOwner(List<TeamSpaceId> teams, OwnerKnowledge knowledge) {
    public ApiOwner {
+      Objects.requireNonNull(knowledge, "knowledge");
+      if (knowledge == OwnerKnowledge.UNKNOWN && !teams.isEmpty()) {
+         throw new IllegalArgumentException("an unknown owner names no team");
+      }
       teams = teams.stream().distinct().sorted(Comparator.comparing(TeamSpaceId::value)).toList();
    }
 

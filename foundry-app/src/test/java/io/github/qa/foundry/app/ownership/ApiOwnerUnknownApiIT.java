@@ -36,6 +36,17 @@ class ApiOwnerUnknownApiIT {
    }
 
    @Test
+   void aStoppedImporterOfAnotherTeamNeverTakesAnApiWhoseActiveImporterFailed() {
+      given().header(TEAM_SPACE, "shipping-team").get("/api/microcks/apis").then().statusCode(200)
+            .body("find { it.name == 'Handover API' }.owners", empty())
+            .body("find { it.name == 'Handover API' }.common", equalTo(false))
+            .body("find { it.name == 'Handover API' }.changeable", equalTo(false))
+            .body("find { it.name == 'Draft API' }.common", equalTo(true));
+      given().header(TEAM_SPACE, "shipping-team").formParam("name", "Handover API").formParam("version", "1.0")
+            .post("/api/proposals/microcks").then().statusCode(403).body("reason", equalTo("ApiOwnerUnknown"));
+   }
+
+   @Test
    void noTeamProposesTheExamplesOfAnApiOfUnknownOwnerWhileEveryTeamReadsIt() {
       given().header(TEAM_SPACE, "payments-team").header("Accept-Language", "fr").formParam("name", "Claims API")
             .formParam("version", "0.9").post("/api/proposals/microcks").then().statusCode(403)

@@ -52,4 +52,13 @@ class ApiOwnerTest {
       owned.requireChangeBy(PAYMENTS, ORDER_API);
       assertThrows(ApiOwnedByAnotherTeam.class, () -> owned.requireChangeBy(new TeamSpaceId("orders-team"), ORDER_API));
    }
+
+   @Test
+   void anOwnerAlwaysSaysWhetherItIsKnownAndAnUnknownOneNamesNoTeam() {
+      assertThrows(NullPointerException.class, () -> new ApiOwner(List.of(PAYMENTS), null));
+      IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
+            () -> new ApiOwner(List.of(PAYMENTS), OwnerKnowledge.UNKNOWN));
+      assertEquals("an unknown owner names no team", refusal.getMessage());
+      assertEquals(List.of(PAYMENTS), new ApiOwner(List.of(PAYMENTS), OwnerKnowledge.KNOWN).teams());
+   }
 }
