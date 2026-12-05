@@ -11,8 +11,12 @@ public record RecordedCall(HostName host, Exchange exchange) {
       return exchange.exposedCredentials();
    }
 
-   Stream<String> exposedQueryCredentials(CredentialQuery credentials) {
-      return exchange.exposedQueryCredentials(credentials);
+   Stream<String> exposedQueryCredentials(ServedHosts hosts) {
+      return exchange.exposedQueryCredentials(hosts.credentialsAt(host));
+   }
+
+   Exchange withoutCredentials(ServedHosts hosts) {
+      return exchange.withoutCredentials(hosts.credentialsAt(host));
    }
 
    boolean within(ServedHosts hosts) {

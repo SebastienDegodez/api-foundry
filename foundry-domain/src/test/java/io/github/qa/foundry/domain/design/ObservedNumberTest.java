@@ -17,7 +17,8 @@ class ObservedNumberTest {
             Arguments.of("1e1000", Optional.of(new BigDecimal("1e1000"))),
             Arguments.of("1e-1000", Optional.of(new BigDecimal("1e-1000"))), Arguments.of("1e1001", Optional.empty()),
             Arguments.of("1e-1001", Optional.empty()), Arguments.of("1e9999999999", Optional.empty()),
-            Arguments.of("1e-9999999999", Optional.empty()), Arguments.of("\"4.5\"", Optional.empty()));
+            Arguments.of("1e2147483648", Optional.empty()), Arguments.of("1e-9999999999", Optional.empty()),
+            Arguments.of("\"4.5\"", Optional.empty()));
    }
 
    @ParameterizedTest(name = "{0}")

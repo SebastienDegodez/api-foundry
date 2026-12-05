@@ -45,7 +45,7 @@ public final class ImportHarFileHandler {
    public HarImportReport handle(ImportHarFile command) {
       Recording recording = reader.recording(command.file());
       ServedHosts served = hosts.servedTo(command.teamSpaceId());
-      ExposedCredentials exposed = recording.exposedCredentials(served.credentials());
+      ExposedCredentials exposed = recording.exposedCredentials(served);
       if (exposed.any()) {
          throw new HarCarriesCredentials(exposed.headers(), exposed.queryParameters());
       }
