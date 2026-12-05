@@ -15,6 +15,18 @@ internal static class PendingScenarios
     [
         "S2_Karim obtient des fichiers identiques en générant deux fois avec la graine 4211",
         "S3_Karim est refusé quand il génère sans graine dans la configuration",
+
+        // api-ownership.feature: the scenarios that generate examples, send a contract file or ask for a correction
+        // wait for EP-011 (design/GenerateExamples) / proposal stack. S10 lists the APIs, then generates.
+        "S2_payments-team ne propose pas d'exemples pour l'API de shipping-team",
+        "S3_Une API commune se modifie par toutes les équipes",
+        "S5_Une API passée à une autre équipe depuis son audit ne se corrige plus",
+        "S7_Un fichier envoyé ou des scénarios d'une API d'une autre équipe ne donnent pas d'exemples",
+        "S8_Le fichier d'une API que Microcks ne connaît pas reste celui de l'équipe",
+        "S10_Une API importée d'un dépôt Azure DevOps appartient à l'équipe liée à son organisation",
+
+        // api-owner-unknown.feature: S1 generates examples and sends a file (waits for EP-011 / proposal stack).
+        "S1_L'API d'un importeur dont le dernier import a échoué a un propriétaire inconnu et ne se modifie pas",
     ];
 
     [BeforeScenario(Order = int.MinValue)]

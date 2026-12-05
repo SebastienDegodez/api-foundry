@@ -97,6 +97,23 @@ class GenerateFromSmallSources(unittest.TestCase):
         self.assertIn('[StepDefinition(@"another thing")]', self.code)
 
 
+class StackedAnnotations(unittest.TestCase):
+    def test_a_method_with_two_step_annotations_is_one_binding_with_two_attributes(self):
+        source = '''
+            public class StackedSteps {
+               @Given("{word} a audité")
+               @When("{word} audite")
+               public void audit(String team) { }
+            }
+        '''
+        name, steps = steps2reqnroll.parse_steps(source)
+        code = steps2reqnroll.render(name, steps, "Demo")
+
+        self.assertEqual(2, len(steps))
+        self.assertEqual(1, code.count("public void Audit("))
+        self.assertIn('[Given(@"{word} a audité")]\n    [When(@"{word} audite")]\n    public void Audit(string team)', code)
+
+
 class CommandLine(unittest.TestCase):
     def test_writes_one_file_per_class(self):
         with tempfile.TemporaryDirectory() as out:
