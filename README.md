@@ -59,7 +59,7 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
 - **Une CLI** pour les actions principales (`foundry generate`, `audit`, `divergences`, `workflows`, `review`, `pr`…),
   avec des codes de retour faits pour les pipelines et les agents.
 
-Prochaine étape : un portail de vos API, sous la même marque.
+Prochaine étape : [le portail de vos API](#ce-qui-arrive--le-portail-de-vos-api), sous la même marque.
 
 <table>
   <tr>
@@ -110,6 +110,37 @@ flowchart LR
   bloque la livraison ; le trafic brut n'est jamais commité.
 - **À côté de Microcks, jamais à sa place.** API Foundry ne sert aucun mock et ne teste aucune implémentation.
 - **Hors production.** API Foundry est conçu pour les environnements de recette et de pré-production.
+
+## Ce qui arrive : le portail de vos API
+
+> Les images de cette section sont des maquettes : le portail n'existe pas encore.
+
+Tout ce qu'API Foundry sait de vos API (contrats audités, écarts avec le trafic, exemples vérifiés, équipe
+responsable) deviendra un portail : un catalogue que les développeurs consultent, et que leurs agents IA interrogent.
+
+<img src="docs/readme/portal-catalogue.png" alt="Maquette du catalogue : chaque API avec son équipe, sa version, sa conformité au trafic, ses exemples vérifiés et son audit ; changements récents, cassants ou non" width="880">
+
+Un agent qui code contre une API qu'il ne connaît pas devine : un champ, une règle, une erreur. Le portail lui donne
+ce qu'il faut pour ne plus deviner.
+
+- **Un contexte fiable.** Le contrat en vigueur, confronté au trafic de recette, avec ses règles métier et l'équipe
+  qui en est responsable. Pas une page de wiki oubliée.
+- **Des exemples vérifiés.** Chaque exemple a été relu par l'équipe et rejoué dans Microcks : l'agent écrit ses tests
+  à partir de cas réels, erreurs comprises.
+- **Un mock tout de suite.** L'adresse du mock Microcks fait partie du contexte : l'agent code et teste sans attendre
+  que le service existe ou soit disponible.
+- **Les changements avant la casse.** Ce qui a changé depuis une version, cassant ou non, et qui consomme
+  l'opération touchée.
+- **Un serveur MCP.** Le catalogue exposé en outils pour les agents, en lecture, avec les droits de l'équipe. Une seule
+  écriture : proposer une évolution de contrat, que l'équipe propriétaire relit comme toute autre proposition. Le même
+  contexte existe en `llms.txt` et en Markdown par API.
+
+<img src="docs/readme/portal-api.png" alt="Maquette d'une opération : corps de la requête avec les appels vus dans le trafic, exemples vérifiés rejoués dans Microcks, fiche de l'API, adresse du mock et contexte à copier pour un agent" width="880">
+
+<img src="docs/readme/portal-agents.png" alt="Maquette « Connecter un agent IA » : adresse du serveur MCP, droits de l'équipe, outils exposés, et une session où l'agent trouve l'API, code contre le mock et propose un changement de contrat en revue" width="880">
+
+Dès aujourd'hui, les agents et les pipelines peuvent utiliser la CLI `foundry` (génération, audit, écarts, revue,
+pull request) et ses codes de retour.
 
 ## Démarrer
 
