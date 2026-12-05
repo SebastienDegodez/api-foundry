@@ -37,7 +37,8 @@ public static class PlainText
         || char.ToUpperInvariant(left) == char.ToUpperInvariant(right)
         || char.ToLowerInvariant(char.ToUpperInvariant(left)) == char.ToLowerInvariant(char.ToUpperInvariant(right));
 
-    private static bool IsSpace(char character) =>
+    /// <summary>Java <c>Character.isWhitespace</c>: what <see cref="IsBlank"/> and <see cref="Strip"/> skip.</summary>
+    public static bool IsSpace(char character) =>
         character is '\t' or '\n' or '\u000B' or '\f' or '\r' or (>= '\u001C' and <= '\u001F')
         || (IsSeparator(character) && character is not (' ' or ' ' or ' '));
 
