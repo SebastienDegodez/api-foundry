@@ -28,7 +28,7 @@ import java.util.List;
 public final class SarifReport {
    static final String TOOL = "Microcks Foundry";
    private static final String SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
-   private static final String INFORMATION = "https://github.com/SebastienDegodez/microcks-foundry";
+   private static final String INFORMATION = "https://github.com/SebastienDegodez/api-foundry";
    private static final String FILE_SCHEME = "file:";
 
    private final ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
