@@ -1,0 +1,328 @@
+using System.Net;
+using Foundry.Application.Traffic;
+using Foundry.Domain.SharedKernel;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+
+namespace Foundry.Api.Traffic;
+
+/// <summary>
+/// The OTLP receiver of Foundry (E2.1): a Kestrel server of its own, apart from the web page and its sign-in, with two
+/// endpoints. On <c>foundry.otlp.http.port</c> (4318), HTTP/1.1 only, <c>POST /v1/traces</c> in the protobuf encoding of
+/// OTLP (<c>application/x-protobuf</c>) or its JSON encoding (<c>application/json</c>), gzip or not, as any standard
+/// Collector's <c>otlphttp</c> exporter sends it; on <c>foundry.otlp.grpc.port</c> (4317), HTTP/2 without TLS (and
+/// HTTP/1.1, answered 415), the gRPC method <c>TraceService/Export</c>, as its <c>otlp</c> exporter calls it
+/// (<see cref="OtlpGrpc"/>). The <c>x-foundry-token</c> header designates the team space (E2.7). Its input is untrusted
+/// (<see cref="OtlpLimits"/>), the same bounds for both endpoints, which share them: before a byte of the body is read,
+/// another path, 404 (<c>UNIMPLEMENTED</c>); another media type or encoding, 415; no declared <c>Content-Length</c>, 411;
+/// one, or a gRPC message length, over the limit, 413 (<c>RESOURCE_EXHAUSTED</c>); no token or one no administrator
+/// issued, 401 (<c>UNAUTHENTICATED</c>); more exports at once than allowed, or more bytes than the in-flight budget, in all
+/// or for one team space (<see cref="OtlpSlots"/>), 429 with <c>Retry-After</c> (<c>UNAVAILABLE</c> with a
+/// <c>RetryInfo</c>), so that the Collector retries. Its connections are bounded in number, per remote address and in how
+/// long they may wait before a request (<see cref="OtlpConnections"/>). A body that does not arrive whole within the read
+/// timeout, 408, its slot freed; a gzip body that inflates past its limit, or an export of more spans or attributes than
+/// one may hold, 413; a payload that is not an OTLP export, 400. Its spans are queued (<see cref="IngestTracesUseCase"/>):
+/// a full queue, 429, a team space that switched its reception off, 503 (E2.5), each with its delay. It answers as soon
+/// as the export is queued, then keeps it off the request (<see cref="KeepQueuedTracesUseCase"/>), the export's bytes
+/// reserved until then. It never answers 500 on what a sender sent. Every ten minutes, each team space forgets the traffic
+/// its retention no longer keeps.
+/// </summary>
+internal sealed partial class OtlpReceiver(
+    IngestTracesUseCase ingestTraces,
+    KeepQueuedTracesUseCase keepQueuedTraces,
+    ForgetExpiredTrafficUseCase forgetExpiredTraffic,
+    ITrafficTokens tokens,
+    OtlpLimits limits,
+    TimeProvider clock,
+    ILoggerFactory loggers) : IHostedService, IAsyncDisposable
+{
+    private static readonly TimeSpan ForgetEvery = TimeSpan.FromMinutes(10);
+    private const int MostHeaderBytes = 16_384;
+
+    private readonly ILogger logger = loggers.CreateLogger<OtlpReceiver>();
+    private readonly OtlpSlots slots = new(limits);
+    private readonly OtlpConnections connections = new(limits, clock);
+    private ListenOptions? httpEndpoint;
+    private ListenOptions? grpcEndpoint;
+    private WebApplication? server;
+    private ITimer? housekeeping;
+
+    /// <summary>The port the HTTP receiver listens on, the one it was given unless it was 0.</summary>
+    public int Port => BoundPort(httpEndpoint);
+
+    /// <summary>The port the gRPC receiver listens on, the one it was given unless it was 0.</summary>
+    public int GrpcPort => BoundPort(grpcEndpoint);
+
+    /// <summary>The exports being read or queued now, for the tests of the slots.</summary>
+    public int Exporting() => slots.Exporting();
+
+    /// <summary>The connections open now, for the tests of the connections.</summary>
+    public int Connections() => connections.Open();
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        builder.Services.AddSingleton(loggers);
+        builder.Services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel =>
+        {
+            kestrel.AddServerHeader = false;
+            kestrel.Limits.KeepAliveTimeout = 2 * limits.ReadTimeout;
+            kestrel.Limits.MinRequestBodyDataRate = null;
+            kestrel.Limits.MaxRequestHeadersTotalSize = MostHeaderBytes;
+            kestrel.Limits.Http2.MaxStreamsPerConnection = limits.ConcurrentExports;
+            httpEndpoint = Listen(kestrel, limits.Port, HttpProtocols.Http1);
+            grpcEndpoint = Listen(kestrel, limits.GrpcPort, HttpProtocols.Http1AndHttp2);
+        });
+        var app = builder.Build();
+        app.Run(Handle);
+        await app.StartAsync(cancellationToken);
+        server = app;
+        housekeeping = clock.CreateTimer(_ => Forget(), null, ForgetEvery, ForgetEvery);
+        LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        housekeeping?.Dispose();
+        if (server is not null)
+        {
+            await server.StopAsync(cancellationToken);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        housekeeping?.Dispose();
+        if (server is not null)
+        {
+            await server.DisposeAsync();
+        }
+    }
+
+    private ListenOptions Listen(KestrelServerOptions kestrel, int port, HttpProtocols protocols)
+    {
+        ListenOptions? bound = null;
+        kestrel.Listen(new IPEndPoint(IPAddress.Parse(limits.Host), port), endpoint =>
+        {
+            endpoint.Protocols = protocols;
+            endpoint.Use(next => connection => connections.Opened(connection, next));
+            bound = endpoint;
+        });
+        return bound!;
+    }
+
+    private static int BoundPort(ListenOptions? endpoint) =>
+        endpoint?.EndPoint is IPEndPoint bound ? bound.Port : throw new InvalidOperationException("The OTLP receiver is not started");
+
+    private async Task Handle(HttpContext context)
+    {
+        connections.Requested(context);
+        try
+        {
+            if (context.Connection.LocalPort == GrpcPort)
+            {
+                await CallAsync(context);
+                return;
+            }
+
+            await ReceiveAsync(context);
+        }
+        finally
+        {
+            connections.Finished(context);
+        }
+    }
+
+    private async Task ReceiveAsync(HttpContext context)
+    {
+        var request = context.Request;
+        if (OtlpRequest.Refusal(request, limits, tokens) is { } refused)
+        {
+            await refused.SendAsync(context, unread: true);
+            return;
+        }
+
+        if (OtlpRequest.TeamSpace(request, tokens) is not { } teamSpace)
+        {
+            await OtlpAnswer.Unauthorized().SendAsync(context, unread: true);
+            return;
+        }
+
+        var reservation = OtlpRequest.Reservation(request, limits);
+        if (!slots.Take(teamSpace, reservation))
+        {
+            await OtlpAnswer.Busy().SendAsync(context, unread: true);
+            return;
+        }
+
+        var export = new Export(teamSpace, reservation, OtlpRequest.Header(request, OtlpRequest.TokenHeader), OtlpRequest.TraceEncodingOf(request)!.Value);
+        var gzip = OtlpRequest.IsGzip(request);
+        var inflationLimit = OtlpRequest.InflationLimit(request, limits);
+        var unread = true;
+        OtlpAnswer answer;
+        try
+        {
+            var body = await OtlpRequest.BodyAsync(context, limits);
+            unread = false;
+            answer = Ingest(export, body, gzip, inflationLimit);
+        }
+        catch (Exception failure)
+        {
+            answer = Answered(export, failure);
+        }
+
+        await answer.SendAsync(context, unread);
+    }
+
+    private async Task CallAsync(HttpContext context)
+    {
+        var request = context.Request;
+        if (!OtlpGrpc.Http2(request))
+        {
+            await OtlpAnswer.Unsupported().SendAsync(context, unread: true);
+            return;
+        }
+
+        if (OtlpGrpc.Refusal(request, tokens) is { } refused)
+        {
+            await refused.SendGrpcAsync(context);
+            return;
+        }
+
+        if (OtlpRequest.TeamSpace(request, tokens) is not { } teamSpace)
+        {
+            await OtlpAnswer.Unauthorized().SendGrpcAsync(context);
+            return;
+        }
+
+        var token = OtlpRequest.Header(request, OtlpRequest.TokenHeader);
+        OtlpGrpc.Frame frame;
+        try
+        {
+            frame = await OtlpGrpc.PrefixAsync(context, limits, clock);
+        }
+        catch (Exception failure)
+        {
+            await Answer(failure, logger).SendGrpcAsync(context);
+            return;
+        }
+
+        if (OtlpGrpc.Refusal(request, frame, limits) is { } refusedFrame)
+        {
+            await refusedFrame.SendGrpcAsync(context);
+            return;
+        }
+
+        var reservation = OtlpGrpc.Reservation(frame, limits);
+        if (!slots.Take(teamSpace, reservation))
+        {
+            await OtlpAnswer.Busy().SendGrpcAsync(context);
+            return;
+        }
+
+        var export = new Export(teamSpace, reservation, token, TraceEncoding.Protobuf);
+        OtlpAnswer answer;
+        try
+        {
+            var message = await OtlpGrpc.MessageAsync(context, frame, clock);
+            answer = Ingest(export, message, frame.Compressed, OtlpGrpc.InflationLimit(frame, limits));
+        }
+        catch (Exception failure)
+        {
+            answer = Answered(export, failure);
+        }
+
+        await answer.SendGrpcAsync(context);
+    }
+
+    /// <summary>One export admitted: its team space, the bytes it reserved, its token and encoding.</summary>
+    private sealed record Export(TeamSpaceId TeamSpace, long Reservation, string? Token, TraceEncoding Encoding);
+
+    /// <summary>The export's spans read and queued; once queued, kept off the request, its reservation freed then.</summary>
+    private OtlpAnswer Ingest(Export export, byte[] body, bool gzip, long inflationLimit)
+    {
+        ingestTraces.Ingest(export.Token, export.Encoding, OtlpRequest.Payload(body, gzip, inflationLimit));
+        Keep(export);
+        return OtlpAnswer.Accepted();
+    }
+
+    /// <summary>The answer to an export that was not queued, its reservation freed at once.</summary>
+    private OtlpAnswer Answered(Export export, Exception failure)
+    {
+        slots.Release(export.TeamSpace, export.Reservation);
+        return Answer(failure, logger);
+    }
+
+    /// <summary>
+    /// Keeps the oldest queued export, then frees this export's reservation: one keeping per export queued, so that every
+    /// reservation is freed once, failed or not.
+    /// </summary>
+    private void Keep(Export export) => _ = Task.Run(() =>
+    {
+        try
+        {
+            keepQueuedTraces.Keep();
+        }
+        catch (Exception failure)
+        {
+            slots.Release(export.TeamSpace, export.Reservation);
+            LogNotKept(logger, failure);
+            return;
+        }
+
+        slots.Release(export.TeamSpace, export.Reservation);
+    });
+
+    private void Forget()
+    {
+        try
+        {
+            forgetExpiredTraffic.Forget();
+        }
+        catch (Exception failure)
+        {
+            LogNotForgotten(logger, failure);
+        }
+    }
+
+    /// <summary>The answer to an export that failed: each refusal its status, an unexpected failure 503, never 500.</summary>
+    internal static OtlpAnswer Answer(Exception failure, ILogger logger) => failure switch
+    {
+        TrafficTokenRefusedException => OtlpAnswer.Unauthorized(),
+        TrafficQueueFullException => OtlpAnswer.Busy((long)TrafficQueueFullException.RetryAfter.TotalSeconds),
+        TrafficReceptionSwitchedOffException => OtlpAnswer.SwitchedOff((long)TrafficReceptionSwitchedOffException.RetryAfter.TotalSeconds),
+        PayloadTooLargeException or TracesTooLargeException => OtlpAnswer.TooLarge(),
+        ReadTimeoutException => OtlpAnswer.Timeout(),
+        ReadClosedException => Closed(failure, logger),
+        NotOneMessageException => OtlpAnswer.BadRequest("Not one whole OTLP export message"),
+        TracesNotReadableException or IOException or InvalidDataException => OtlpAnswer.BadRequest("Not an OTLP trace export"),
+        _ => Unexpected(failure, logger),
+    };
+
+    private static OtlpAnswer Closed(Exception failure, ILogger logger)
+    {
+        LogClosed(logger, failure);
+        return OtlpAnswer.Timeout();
+    }
+
+    private static OtlpAnswer Unexpected(Exception failure, ILogger logger)
+    {
+        LogNotReceived(logger, failure);
+        return OtlpAnswer.Unavailable();
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "OTLP receiver listening on {Host}:{Port}{Path} (HTTP) and port {GrpcPort} (gRPC)")]
+    private static partial void LogListening(ILogger logger, string host, int port, string path, int grpcPort);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A queued OTLP export was not kept")]
+    private static partial void LogNotKept(ILogger logger, Exception failure);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Expired traffic not forgotten")]
+    private static partial void LogNotForgotten(ILogger logger, Exception failure);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "OTLP export closed or reset by its sender")]
+    private static partial void LogClosed(ILogger logger, Exception failure);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "OTLP export not received")]
+    private static partial void LogNotReceived(ILogger logger, Exception failure);
+}
