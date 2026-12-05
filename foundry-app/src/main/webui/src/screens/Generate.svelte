@@ -75,11 +75,18 @@
     onClear();
     scenarioFiles = scenarioFiles.map(entry => (entry.reason === 'TooManyScenarioFiles' ? entry
       : { ...entry, state: 'checking' }));
+    startChecks();
+  }
+
+  // Each check carries its own number: only the answer of the latest check of
+  // a file replaces it, never one sent for an earlier contract.
+  let checks = 0;
+  function startChecks() {
+    scenarioFiles = scenarioFiles.map(entry => (entry.state === 'checking' ? { ...entry, check: ++checks } : entry));
     scenarioFiles.filter(entry => entry.state === 'checking').forEach(checkScenarioFile);
   }
 
-  // Each file read against the chosen contract; the answer replaces the
-  // entry of that same file, if it is still attached.
+  // Each file read against the chosen contract.
   async function checkScenarioFile(entry) {
     let checked;
     try {
@@ -87,13 +94,13 @@
     } catch (error) {
       checked = refused(entry, error);
     }
-    scenarioFiles = scenarioFiles.map(current => (current.file === entry.file ? checked : current));
+    scenarioFiles = scenarioFiles.map(current => (current.check === entry.check ? checked : current));
   }
 
   function attachScenarioFiles() {
     scenarioFiles = attach(scenarioFiles, featuresInput.files);
     featuresInput.value = '';
-    scenarioFiles.filter(entry => entry.state === 'checking').forEach(checkScenarioFile);
+    startChecks();
   }
 
   function refuse(error) {

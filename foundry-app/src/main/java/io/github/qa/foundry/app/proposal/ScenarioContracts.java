@@ -24,10 +24,10 @@ public class ScenarioContracts {
    }
 
    public ContractDocument of(FileUpload contract, String name, String version) {
-      if (contract != null || blank(name) || blank(version)) {
-         return ContractUpload.document(contract);
+      if (contract == null && !blank(name) && !blank(version)) {
+         return retrieveImportedContract.handle(new RetrieveImportedContract(ApiIdentity.of(name, version)));
       }
-      return retrieveImportedContract.handle(new RetrieveImportedContract(ApiIdentity.of(name, version)));
+      return ContractUpload.document(contract);
    }
 
    private static boolean blank(String text) {

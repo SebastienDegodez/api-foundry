@@ -50,7 +50,7 @@ class MicrocksScenariosApiIT {
    }
 
    @Test
-   void anApiMicrocksDoesNotHoldIsRefusedByName() {
+   void anApiMicrocksDoesNotHoldIsRefused() {
       given().accept(ContentType.JSON).multiPart("name", "Shipping API").multiPart("version", "4.0")
             .multiPart("feature", "orders.feature", FEATURE, "text/plain").when().post("/api/proposals/scenarios/check")
             .then().statusCode(404).body("reason", equalTo("ImportedApiNotFound"));
