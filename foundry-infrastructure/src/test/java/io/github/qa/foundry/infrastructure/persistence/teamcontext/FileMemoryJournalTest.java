@@ -1,6 +1,8 @@
 package io.github.qa.foundry.infrastructure.persistence.teamcontext;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.qa.foundry.domain.shared.TeamSpaceId;
@@ -8,6 +10,7 @@ import io.github.qa.foundry.domain.teamcontext.LearnedValue;
 import io.github.qa.foundry.domain.teamcontext.MemoryEntry;
 import io.github.qa.foundry.domain.teamcontext.TeamMemory;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -104,5 +107,29 @@ class FileMemoryJournalTest {
       }
 
       assertTrue(journal.memory(PAYMENTS).discards(CUSTOMER));
+   }
+
+   @Test
+   void aDiscardBeyondTheBoundIsRefusedAndOnlyTheFirstBytesOfAnOverlongFileAreRead() throws IOException {
+      FileMemoryJournal journal = new FileMemoryJournal(directory, NOON);
+      journal.record(PAYMENTS, MemoryEntry.discarded(CUSTOMER), "karim");
+      Path discards = directory.resolve("payments-qa-team").resolve("memory-discards.jsonl");
+      String line = "{\"field\":\"order.id\",\"value\":\"ORD-1\",\"verdict\":\"DISCARDED\",\"proposal\":\"\"}\n";
+      try (var out = Files.newBufferedWriter(discards, StandardCharsets.UTF_8, StandardOpenOption.APPEND)) {
+         for (long written = 0; written <= FileMemoryJournal.MOST_DISCARDS; written += line.length()) {
+            out.write(line);
+         }
+      }
+      LearnedValue late = LearnedValue.named("order.id", "ORD-2").orElseThrow();
+      long before = Files.size(discards);
+
+      assertThrows(UncheckedIOException.class, () -> journal.record(PAYMENTS, MemoryEntry.discarded(late), "karim"));
+      assertEquals(before, Files.size(discards));
+      Files.writeString(discards,
+            "{\"field\":\"order.id\",\"value\":\"ORD-2\",\"verdict\":\"DISCARDED\",\"proposal\":\"\"}\n",
+            StandardOpenOption.APPEND);
+      TeamMemory memory = journal.memory(PAYMENTS);
+      assertTrue(memory.discards(CUSTOMER));
+      assertFalse(memory.discards(late), "a line beyond the bound was read");
    }
 }
