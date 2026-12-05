@@ -18,6 +18,12 @@ namespace Foundry.IntegrationTest.Containers;
 /// </summary>
 public sealed class SharedInfrastructure : IAsyncLifetime
 {
+    /// <summary>
+    /// The xUnit collection of the tests that import into, or compare the state of, the one shared Microcks: they run one after
+    /// the other, since an import changes what another test reads (<c>lastUpdate</c> of the services, a refused concurrent import).
+    /// </summary>
+    public const string MicrocksCollection = "Shared Microcks";
+
     /// <summary>Microcks' JVM image, the one Java's SharedMicrocks uses (the native image crashes on JS dispatchers).</summary>
     private const string MicrocksImage = "microcks/microcks-uber:1.16.0";
 
