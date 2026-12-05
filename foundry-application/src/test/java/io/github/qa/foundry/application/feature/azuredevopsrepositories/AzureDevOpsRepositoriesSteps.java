@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.feature.azuredevopsrepositories;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -105,8 +106,8 @@ public class AzureDevOpsRepositoriesSteps {
    private final DeliveryGate gate = DeliveryGates.gate(DeliveryGates.KEEP_FILES, checks);
    private final Map<TeamSpaceId, AllowedRepositories> allowed = Map.of(PAYMENTS,
          new AllowedRepositories(List.of(new RepositoryName(Forge.AZURE_DEVOPS, "contoso/Payments/order-api"))));
-   private final RepositoryAccess access = new RepositoryAccess(
-         teamSpace -> allowed.getOrDefault(teamSpace, AllowedRepositories.none()));
+   private final RepositoryAccess access = AdminBindings
+         .declaredAndBound(teamSpace -> allowed.getOrDefault(teamSpace, AllowedRepositories.none()));
    private final RetrieveRepositoryContractHandler retrieveRepositoryContract = new RetrieveRepositoryContractHandler(
          repositories, access);
    private final InspectContractHandler inspectContract = new InspectContractHandler(contractReader);

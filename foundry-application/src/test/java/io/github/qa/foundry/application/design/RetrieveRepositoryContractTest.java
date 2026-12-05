@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.design;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -29,8 +30,9 @@ class RetrieveRepositoryContractTest {
    private static final ContractLocation OPENAPI = ContractLocation.of(Forge.GITHUB, "payments/order-api", "main",
          "openapi.yaml");
    private static final ContractDocument ORDER_CONTRACT = new ContractDocument("openapi.yaml", "openapi: 3.0.3");
-   private static final RepositoryAccess PAYMENTS_ONLY = new RepositoryAccess(teamSpace -> new AllowedRepositories(
-         PAYMENTS.equals(teamSpace) ? List.of(OPENAPI.branch().repository()) : List.of()));
+   private static final RepositoryAccess PAYMENTS_ONLY = AdminBindings
+         .declaredAndBound(teamSpace -> new AllowedRepositories(
+               PAYMENTS.equals(teamSpace) ? List.of(OPENAPI.branch().repository()) : List.of()));
    private static final RetrieveRepositoryContractHandler RETRIEVE = new RetrieveRepositoryContractHandler(
          location -> Optional.ofNullable(Map.of(OPENAPI, ORDER_CONTRACT).get(location)), PAYMENTS_ONLY);
 

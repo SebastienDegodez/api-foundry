@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -69,7 +70,7 @@ class RepositoryIsolationTest {
             DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()), delivery -> {
                sent.add(delivery);
                throw new AssertionError("nothing is sent to the forge");
-            }, new RepositoryAccess(teamSpace -> AllowedRepositories.none()),
+            }, AdminBindings.declaredAndBound(teamSpace -> AllowedRepositories.none()),
             new IdentifyRepositoryOwnerHandler(RepositoryOwners::none));
 
       ForgeRepositoryNotFound refusal = assertThrows(ForgeRepositoryNotFound.class,

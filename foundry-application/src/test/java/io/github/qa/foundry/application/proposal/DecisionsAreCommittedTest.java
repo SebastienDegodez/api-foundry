@@ -1,5 +1,6 @@
 package io.github.qa.foundry.application.proposal;
 
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
 import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.feature.deliverypreview.DeliveryGates;
@@ -94,7 +95,7 @@ class DecisionsAreCommittedTest {
                DeliveryGates.gate(DeliveryGates.KEEP_FILES, new ScriptedDeliveryChecks()),
                delivery -> new OpenedPullRequest(URI.create("https://github.com/payments/api-pastry/pull/1"),
                      delivery.branch()),
-               new RepositoryAccess(teamSpace -> new AllowedRepositories(
+               AdminBindings.declaredAndBound(teamSpace -> new AllowedRepositories(
                      List.of(new RepositoryName(Forge.GITHUB, "payments/api-pastry")))),
                new IdentifyRepositoryOwnerHandler(RepositoryOwners::none))
                .handle(new OpenPullRequest(PROPOSAL, TEAM_SPACE,

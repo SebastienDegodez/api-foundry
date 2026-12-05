@@ -22,6 +22,7 @@ import io.github.qa.foundry.domain.proposal.PullRequestDescriptionFrozen;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleMissing;
 import io.github.qa.foundry.domain.proposal.PullRequestTitleInvalid;
 import io.github.qa.foundry.domain.proposal.PullRequestBodyTooLong;
+import io.github.qa.foundry.app.proposal.PreviewDigestMissing;
 import io.github.qa.foundry.app.proposal.PullRequestTextMissing;
 import io.github.qa.foundry.app.proposal.ConformanceView;
 import io.github.qa.foundry.domain.shared.Language;
@@ -390,6 +391,11 @@ public class RefusalMappers {
    @ServerExceptionMapper
    public RestResponse<Refusal> pullRequestTextMissing(PullRequestTextMissing refusal, HttpHeaders headers) {
       return answer(400, Messages.refusal(headers, "PullRequestTextMissing"));
+   }
+
+   @ServerExceptionMapper
+   public RestResponse<Refusal> previewDigestMissing(PreviewDigestMissing refusal, HttpHeaders headers) {
+      return answer(400, Messages.refusal(headers, "PreviewDigestMissing"));
    }
 
    private static RestResponse<Refusal> answer(int status, Refusal refusal) {

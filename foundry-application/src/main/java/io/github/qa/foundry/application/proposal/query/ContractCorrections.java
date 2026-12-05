@@ -74,6 +74,17 @@ public final class ContractCorrections {
       }
    }
 
+   /**
+    * The digest of a prepared correction: of its corrected text and of the
+    * repository, branch and file path its pull request would target, so that a
+    * preview of the same text for another target never opens a pull request there.
+    */
+   public static String digest(PreparedCorrection prepared) {
+      String target = prepared.correction().branch().map(base -> base.repository().forge().identifier() + "\n"
+            + base.repository().value() + "\n" + base.branch().value()).orElse("");
+      return digest(target + "\n" + prepared.path().value() + "\n" + prepared.correction().revised());
+   }
+
    /** A contract correction ready for its preview or its pull request. */
    public record PreparedCorrection(ContractCorrection correction, ContractCompatibility compatibility,
          DocumentPath path, FileRevision revision, PullRequestText description) {

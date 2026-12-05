@@ -42,9 +42,8 @@ final class CorrectionPreviews {
             differences.stream().map(line -> new DiffLine(LineKind.valueOf(line.change().name()), line.text()))
                   .toList(),
             correction.corrections(), correction.corrected(), prepared.description().title().value(),
-            prepared.description().body().value(), correction.revised(),
-            ContractCorrections.digest(correction.revised()), prepared.compatibility(),
-            DeliveryVerdict.of(checks.check(prepared.candidate())));
+            prepared.description().body().value(), correction.revised(), ContractCorrections.digest(prepared),
+            prepared.compatibility(), DeliveryVerdict.of(checks.check(prepared.candidate())));
    }
 
    private boolean deliverable(TeamSpaceId teamSpaceId, ContractCorrection correction) {
