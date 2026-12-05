@@ -327,32 +327,29 @@ describe('useContextViewModel', () => {
       expect(hook.result.current.change?.pullRequest.refused).toBeNull();
     });
 
-    it('drops the answer of a pull request opened for a preview that is gone', async () => {
+    it('disables the editor, the slider and Preview while opening, and shows the answer of an opening whatever was tried meanwhile', async () => {
       const answer = deferred<OpenedPullRequest>();
       const hook = await previewed({ openTeamFolderChange: vi.fn(() => answer.promise) });
       act(() => hook.result.current.change?.pullRequest.target?.open());
+      expect(hook.result.current.zones?.dictionaries.editor?.disabled).toBe(true);
+      expect(hook.result.current.zones?.ai.threshold.disabled).toBe(true);
       act(() => hook.result.current.zones?.dictionaries.rows[1]?.edit());
-      expect(hook.result.current.change).toBeNull();
-      hook.onRefusal.mockClear();
+      act(() => hook.result.current.zones?.dictionaries.editor?.cancel());
+      expect(hook.result.current.change).not.toBeNull();
       await act(async () => answer.resolve(opened()));
-      expect(hook.result.current.change).toBeNull();
-      expect(hook.onRefusal).not.toHaveBeenCalled();
-      // The next preview can open, whatever happened to the one that is gone.
-      act(() => hook.result.current.zones?.dictionaries.editor?.preview());
-      await waitFor(() => expect(hook.result.current.change).not.toBeNull());
-      expect(hook.result.current.change?.pullRequest.opened).toBeNull();
-      expect(hook.result.current.change?.pullRequest.target?.disabled).toBe(false);
+      expect(hook.result.current.change?.pullRequest.opened).not.toBeNull();
+      expect(hook.result.current.zones?.dictionaries.editor?.disabled).toBe(false);
+      expect(hook.result.current.zones?.ai.threshold.disabled).toBe(false);
     });
 
-    it('drops the refusal of a pull request opened for a preview that is gone', async () => {
+    it('shows the refusal of an opening whatever was tried meanwhile', async () => {
       const answer = deferred<OpenedPullRequest>();
       const hook = await previewed({ openTeamFolderChange: vi.fn(() => answer.promise) });
       act(() => hook.result.current.change?.pullRequest.target?.open());
       act(() => hook.result.current.zones?.dictionaries.editor?.cancel());
-      hook.onRefusal.mockClear();
       await act(async () => answer.reject(new FoundryRefusal('Not yours', 'NotYours', ['acme'])));
-      expect(hook.onRefusal).not.toHaveBeenCalled();
-      expect(hook.result.current.zones?.dictionaries.editor).toBeNull();
+      expect(hook.onRefusal).toHaveBeenLastCalledWith(expect.objectContaining({ reason: 'NotYours' }));
+      expect(hook.result.current.zones?.dictionaries.editor).not.toBeNull();
     });
 
     it('offers no opening, and says so, when the team space allows no repository', async () => {

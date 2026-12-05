@@ -111,6 +111,13 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     dictionaryProposals: async () => ({ proposed: [], threshold: 5 }),
     discardObservedValue: async () => ({ proposed: [], threshold: 5 }),
     teamSkills: async () => ({ skills: [], refused: [] }),
+    spaceSettings: async () => ({
+      language: 'en', languageValid: true, retentionDays: '7', retentionValid: true, retentionMinimum: 1, retentionMaximum: 30
+    }),
+    microcksConnection: async () => ({ configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true }),
+    divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps: [], alerts: 0 }),
+    previewSpaceSettings: async () => aTeamFolderChange({ path: '.foundry/config.yaml', branch: 'foundry/settings' }),
+    openSpaceSettings: async () => ({ address: 'https://github.com/acme/payments/pull/11', branch: 'foundry/settings' }),
     previewTeamFolderChange: async () => aTeamFolderChange(),
     openTeamFolderChange: async () => ({ address: 'https://github.com/acme/payments/pull/9', branch: 'foundry/context' }),
     ...overrides

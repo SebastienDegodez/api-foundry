@@ -360,3 +360,34 @@ describe('the resources of the Sources screen', () => {
     expect(JSON.parse(corrected.body as string)).toEqual({ pattern: '/orders/{orderId}', corrected: '/orders/history' });
   });
 });
+
+describe('the resources of the Settings screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; json: unknown }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: string }) => {
+      sent.push({ url, method: init?.method, json: init?.body ? JSON.parse(init.body) : undefined });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: recording }));
+    return sent[0]!;
+  };
+
+  it('reads the settings of the space, the follow-up of divergences and the Microcks connection with a GET each', async () => {
+    const urls = await Promise.all([
+      asked(api => api.spaceSettings()), asked(api => api.divergenceFollowUps()), asked(api => api.microcksConnection())
+    ]);
+    expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/team-folder/settings',
+      'http://foundry/api/traffic/divergences/follow-ups', 'http://foundry/api/microcks/connection']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('previews the changed settings with a POST of only what changed, then opens the pull request onto the repository and base branch', async () => {
+    const previewed = await asked(api => api.previewSpaceSettings({ retentionDays: '14' }));
+    expect(previewed).toMatchObject({ url: 'http://foundry/api/team-folder/settings/preview', method: 'POST' });
+    expect(previewed.json).toEqual({ retentionDays: '14' });
+    const opened = await asked(api =>
+      api.openSpaceSettings({ language: 'fr', retentionDays: '14' }, { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' }));
+    expect(opened).toMatchObject({ url: 'http://foundry/api/team-folder/settings/pull-request', method: 'POST' });
+    expect(opened.json).toEqual({ language: 'fr', retentionDays: '14', forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
+  });
+});

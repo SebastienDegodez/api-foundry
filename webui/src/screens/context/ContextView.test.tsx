@@ -14,7 +14,7 @@ const zones = (overrides: Partial<Zones> = {}): Zones => ({
       { name: 'order-status.csv', field: 'order.status', values: '1 value', selected: true, pressed: true, ariaLabel: 'Edit order-status.csv', edit: noop },
       { name: 'currencies.csv', field: 'payment.currency', values: '3 values', selected: false, pressed: false, ariaLabel: 'Edit currencies.csv', edit: noop }
     ],
-    editor: { heading: 'Content of order-status.csv', text: 'PENDING', setText: noop, preview: noop, cancel: noop, refused: null, flags: [] }
+    editor: { heading: 'Content of order-status.csv', text: 'PENDING', setText: noop, preview: noop, disabled: false, cancel: noop, refused: null, flags: [] }
   },
   memory: {
     learned: {
@@ -43,7 +43,7 @@ const zones = (overrides: Partial<Zones> = {}): Zones => ({
       { key: 'copilot-cli', used: true, name: 'GitHub Copilot CLI', model: 'gpt-4.1', useText: 'Used', noneHint: false },
       { key: 'none', used: false, name: 'No AI', model: null, useText: 'Use', noneHint: true }
     ] },
-    threshold: { value: '0.8', setValue: noop, output: '0.80', invalid: '« high » is not a threshold', preview: noop, refused: 'Out of range' }
+    threshold: { value: '0.8', setValue: noop, output: '0.80', invalid: '« high » is not a threshold', preview: noop, disabled: false, refused: 'Out of range' }
   },
   ...overrides
 });

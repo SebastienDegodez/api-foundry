@@ -306,6 +306,56 @@ export type TeamFolderChange = {
   flags: { reason: string; path: string; detail: string; message: string }[];
 };
 
+// GET /api/team-folder/settings (E5.3, §11 Languages, §11 Données): the pull request language and the retention in days
+// of the team space, each given as written in config.yaml and marked not valid when it is not one, with the bounds of the
+// retention.
+export type SpaceSettings = {
+  language: string;
+  languageValid: boolean;
+  retentionDays: string;
+  retentionValid: boolean;
+  retentionMinimum: number;
+  retentionMaximum: number;
+};
+
+// The settings a person changed, each left out when unchanged (POST /api/team-folder/settings/preview and /pull-request).
+export type SettingsChange = { language?: string; retentionDays?: string };
+
+// GET /api/microcks/connection (NFR-003): the Microcks of the instance, its read-only service account and whether it
+// answers (null: Foundry cannot ask).
+export type MicrocksConnection = { configured: boolean; url: string | null; serviceAccount: string; reachable: boolean | null };
+
+// GET /api/traffic/divergences/follow-ups (E2.6, E2.10, E2.13): how the team follows its divergences up: its mode, how a
+// contract update is proposed, the treatment of each rule, the APIs whose mode it overrides and the follow-up of each
+// divergence.
+export type DivergenceReference = {
+  apiName: string;
+  apiVersion: string;
+  operation: string;
+  part: string;
+  location: string;
+  field: string;
+  rule: string;
+};
+export type FollowUp = {
+  divergence: DivergenceReference;
+  treatment: string;
+  alert: boolean;
+  pullRequest: string;
+  awaitsDecision: boolean;
+  choice: string;
+  decider?: string | null;
+  decidedAt?: string | null;
+};
+export type DivergenceFollowUps = {
+  mode: string;
+  update: string;
+  rules: { rule: string; treatment: string }[];
+  apis: { apiName: string; apiVersion: string; mode: string }[];
+  followUps: FollowUp[];
+  alerts: number;
+};
+
 // POST /api/proposals/{id}/pull-request (E1.5): the repository and base branch the pull request is opened onto, and
 // the pull request opened.
 export type PullRequestTarget = { forge: string; repository: string; base: string };
@@ -433,6 +483,13 @@ export interface FoundryApi {
   dictionaryProposals(): Promise<DictionaryProposals>;
   discardObservedValue(field: string, value: string): Promise<DictionaryProposals>;
   teamSkills(): Promise<TeamSkills>;
+  spaceSettings(): Promise<SpaceSettings>;
+  // Asked on its own: an unreachable Microcks is a state, never a refusal.
+  microcksConnection(): Promise<MicrocksConnection>;
+  divergenceFollowUps(): Promise<DivergenceFollowUps>;
+  // The pull request on .foundry/config.yaml the changed settings would open; nothing is written.
+  previewSpaceSettings(change: SettingsChange): Promise<TeamFolderChange>;
+  openSpaceSettings(change: SettingsChange, target: PullRequestTarget): Promise<OpenedPullRequest>;
   // The pull request a change of the team folder would open; nothing is written.
   previewTeamFolderChange(edit: TeamFolderEdit): Promise<TeamFolderChange>;
   // Opens that pull request onto the repository and base branch given.

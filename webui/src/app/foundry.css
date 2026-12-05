@@ -764,3 +764,72 @@ td.empty { padding: 1.25em 0; }
   #path-patterns thead { display: none; }
   #path-patterns .number, #path-patterns .actions { text-align: left; }
 }
+
+/* The Settings screen (PRD §19, Réglages): the Svelte rules, scoped to #settings (its class names, .card, .chip, .hint,
+   .status, .primary, .change..., mean something else on the other screens). Form controls set their own color: they do
+   not inherit it. */
+#settings h2, #settings h3, #settings h4 { margin: 0; }
+#settings .heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; margin-bottom: 1em; padding: 0; border: none; background: none; }
+#settings .heading h2 { font-size: 1.3em; }
+#settings .heading p { margin: 0.15em 0 0; }
+#settings .save { text-align: right; }
+#settings .save .hint { margin: 0.4em 0 0; font-size: 0.85em; }
+#settings .zones { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1em; align-items: start; }
+#settings .wide { grid-column: 1 / -1; }
+#settings .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1.25em 1.5em; min-width: 0; }
+#settings .card h3 { font-size: 1.15em; }
+#settings .intro, #settings .hint, #settings .muted { color: var(--muted); }
+#settings .intro { margin: 0.25em 0 0.75em; }
+#settings .small { font-size: 0.85em; margin: 0.75em 0 0; }
+#settings fieldset { border: 0; margin: 0 0 1em; padding: 0; display: grid; gap: 0.6em; }
+#settings .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#settings .mode, #settings .option { display: flex; gap: 0.6em; align-items: flex-start; font-size: inherit; letter-spacing: normal; text-transform: none; color: var(--ink); margin: 0; }
+#settings .option { margin-top: 0.75em; }
+#settings .mode .hint, #settings .option .hint { display: block; font-size: 0.9em; margin: 0; }
+#settings .option.off .name { color: var(--muted); }
+#settings input[type='radio'], #settings input[type='checkbox'] { margin-top: 0.25em; accent-color: var(--primary); }
+#settings .field { display: block; font-size: 0.75em; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 1em 0 0.35em; }
+#settings input[type='text'], #settings select, #settings textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); padding: 0.5em 0.75em; border: 1px solid var(--line); border-radius: 4px; background: var(--soft); }
+#settings .narrow { max-width: 16em; }
+#settings .mono, #settings code { font-family: var(--mono); }
+#settings code { font-size: 0.9em; }
+#settings .days { display: flex; align-items: center; gap: 0.5em; }
+#settings .days input { width: 6em; }
+#settings .chip { display: inline-block; margin-top: 0.5em; font-size: 0.8em; border: 1px dashed var(--ai); color: var(--ai); border-radius: 999px; padding: 0.1em 0.7em; background: none; }
+#settings .chips .chip { border-style: solid; border-color: var(--muted); color: var(--ink); margin: 0 0.4em 0 0; background: none; }
+#settings .title-line { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
+#settings .status { display: inline; font-size: 0.8em; font-weight: 600; border-radius: 999px; padding: 0.1em 0.7em; border: 1px solid var(--muted); color: var(--muted); }
+#settings .status.reachable { border-color: var(--accepted); color: var(--accepted); }
+#settings .status.unreachable, #settings .status.unknown { border-color: var(--rejected); color: var(--rejected); }
+#settings p.warning { margin: 0.75em 0 0; font-size: 0.9em; color: var(--rejected); }
+#settings button { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: 4px; padding: 0.5em 1.1em; cursor: pointer; }
+#settings button:disabled { cursor: not-allowed; opacity: 0.6; }
+#settings .primary { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+#settings .scroll { overflow-x: auto; }
+#settings table { width: 100%; border-collapse: collapse; margin: 0.5em 0 1em; }
+#settings th { text-align: left; font-size: 0.8em; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 0.4em 0.5em; }
+#settings td { border-bottom: 1px solid var(--line); padding: 0.5em; }
+#settings .key { font-weight: 600; margin-right: 0.5em; }
+#settings tr.ignore td { color: var(--muted); }
+#settings .read-only { margin: 0; font-size: 0.9em; }
+#settings .refused { font-size: 0.85em; color: var(--rejected); margin: 0.6em 0 0; }
+#settings .change { margin-top: 1.5em; }
+#settings .chips { display: block; margin: 0.5em 0 1em; }
+#settings .top { display: grid; grid-template-columns: minmax(14em, 1fr) minmax(0, 2.2fr); gap: 1em; align-items: start; }
+#settings .file { display: grid; gap: 0.3em; margin-top: 0.5em; padding: 0.6em 0.9em; border: 1px solid var(--primary); border-radius: 4px; background: var(--selected); overflow-wrap: anywhere; }
+#settings .file-line { display: flex; gap: 0.5em; font-size: 0.85em; }
+#settings .file-status { font-weight: 600; color: var(--ai); }
+#settings .lines { font-family: var(--mono); }
+#settings .added-count { color: var(--accepted); }
+#settings .removed-count { color: var(--rejected); }
+#settings #settings-diff { max-height: 28em; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0.5em 0; font-family: var(--mono); font-size: 0.8em; margin: 0.5em 0 0; }
+#settings #settings-diff div { padding: 0 0.75em; white-space: pre; }
+#settings #settings-diff .added { background: var(--added); color: var(--accepted); }
+#settings #settings-diff .removed { background: var(--removed); color: var(--rejected); }
+#settings .pull-request { margin-top: 1em; }
+#settings .target { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 0.75em; align-items: end; margin-top: 0.5em; }
+#settings .opened { margin: 0.75em 0 0; font-weight: 600; color: var(--accepted); }
+#settings .opened a { color: var(--primary); }
+@media (max-width: 960px) {
+  #settings .zones, #settings .top, #settings .target { grid-template-columns: 1fr; }
+}

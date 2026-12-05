@@ -14,6 +14,7 @@ const labels = {
   'ui.preview.open': 'Open preview',
   'ui.tab.context': 'Context', 'ui.nav.configure': 'Configure', 'ui.context': 'Team context', 'ui.context.algorithms.title': 'Algorithms',
   'ui.context.dictionaries': 'Dictionaries',
+  'ui.tab.settings': 'Settings', 'ui.settings.heading': 'Settings', 'ui.settings.intro': 'Settings of {0}', 'ui.settings.retention.hint': 'Between {0} and {1} days',
   'ui.tab.sources': 'Sources', 'ui.sources.title': 'Sources of traffic', 'ui.sources.openCandidatesOf': 'Open the candidates of {0}',
   'ui.sources.candidates.many': '{0} candidates on {1} operations', 'ui.sources.candidates.one': '{0} candidates on {1} operation',
   'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
@@ -46,6 +47,9 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/contracts/sources')) return { status: 200, body: { apis: [], unreached: [] } };
   if (url.endsWith('/api/traffic/bindings')) return { status: 200, body: { apis: [], unmatched: [], unlisted: 0, unreached: [] } };
   if (url.endsWith('/api/team-folder')) return teamFolder();
+  if (url.endsWith('/api/team-folder/settings')) return { status: 200, body: { language: 'fr', languageValid: true, retentionDays: '30', retentionValid: true, retentionMinimum: 1, retentionMaximum: 90 } };
+  if (url.endsWith('/api/microcks/connection')) return { status: 200, body: { configured: true, url: 'https://microcks.acme.test', serviceAccount: 'foundry-reader', reachable: true } };
+  if (url.endsWith('/api/traffic/divergences/follow-ups')) return { status: 200, body: { mode: 'pr-only', update: 'on-demand', rules: [], apis: [], followUps: [], alerts: 0 } };
   if (url.endsWith('/api/algorithms')) return { status: 200, body: { algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'ON' }], ignored: [] } };
   if (url.endsWith('/api/audits/rules')) return { status: 200, body: { ruleset: 'acme v2', rules: [] } };
   if (url.endsWith('/api/ai-engines')) return { status: 200, body: { engines: [], chosen: null } };
@@ -153,6 +157,39 @@ describe('App', () => {
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
     expect(container.querySelector('#context-heading')).not.toBeNull();
     expect(container.querySelector('.columns')).toBeNull();
+  });
+
+  it('opens the Settings from the navigation, names the team space and reads its zones, and leaves them when another screen opens', async () => {
+    const { container } = await mount();
+    expect(tab('Settings').getAttribute('aria-current')).toBeNull();
+    fireEvent.click(tab('Settings'));
+    expect(tab('Settings').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#settings-title')?.textContent).toBe('Settings');
+    await waitFor(() => expect((container.querySelector('#retention-days') as HTMLInputElement).value).toBe('30'));
+    expect(container.querySelector('.heading p')?.textContent).toBe('Settings of acme-payments');
+    expect((container.querySelector('#microcks-url') as HTMLInputElement).value).toBe('https://microcks.acme.test');
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(tab('Overview'));
+    expect(container.querySelector('#settings')).toBeNull();
+  });
+
+  it('opens on the Settings when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {
+    window.history.replaceState(null, '', '/#settings');
+    const standalone = await mount();
+    expect(standalone.container.querySelector('#settings-title')).not.toBeNull();
+    expect(tab('Settings').getAttribute('aria-current')).toBe('page');
+    cleanup();
+    const hosted = await mount('microcks');
+    expect(hosted.container.querySelector('#settings-title')).toBeNull();
+    expect(tab('Settings')).not.toBeNull();
+  });
+
+  it('shows a refusal of the Settings in the shell, in the language of the labels', async () => {
+    teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+    const { container } = await mount();
+    fireEvent.click(tab('Settings'));
+    await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
+    expect(container.querySelector('#settings-title')).not.toBeNull();
   });
 
   it('opens the Sources from the navigation, and the candidates of an API on the Review of the proposal they give', async () => {
