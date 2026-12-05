@@ -33,19 +33,28 @@ internal sealed class ImporterUrl
     public static ImporterUrl Parse(string text)
     {
         Check(text);
-        var rest = text;
+        var fragment = text.IndexOf('#');
+        if (fragment >= 0 && text.IndexOf('#', fragment + 1) >= 0)
+        {
+            throw new ArgumentException("Illegal character in the fragment of the URL");
+        }
+        var rest = fragment < 0 ? text : text[..fragment];
         var scheme = SchemeOf(rest);
         rest = scheme is null ? rest : rest[(scheme.Length + 1)..];
-        var end = rest.IndexOfAny(['?', '#']);
-        var hierarchy = end < 0 ? rest : rest[..end];
+        var query = rest.IndexOf('?');
+        var hierarchy = query < 0 ? rest : rest[..query];
         if (!hierarchy.StartsWith("//", StringComparison.Ordinal))
         {
+            // An opaque URI (a scheme, no slash) holds any URI character; a path holds no bracket.
+            CheckPath(hierarchy, opaque: scheme is not null && !hierarchy.StartsWith('/'));
             return new ImporterUrl(scheme, null, -1, Normalized(hierarchy));
         }
         var slash = hierarchy.IndexOf('/', 2);
         var authority = slash < 0 ? hierarchy[2..] : hierarchy[2..slash];
+        var path = slash < 0 ? string.Empty : hierarchy[slash..];
+        CheckPath(path, opaque: false);
         var (host, port) = Server(authority);
-        return new ImporterUrl(scheme, host, port, Normalized(slash < 0 ? string.Empty : hierarchy[slash..]));
+        return new ImporterUrl(scheme, host, port, Normalized(path));
     }
 
     /// <summary>The host in lower case, <c>www.github.com</c> read as <c>github.com</c>.</summary>
@@ -91,7 +100,7 @@ internal sealed class ImporterUrl
         for (var index = 0; index < text.Length; index++)
         {
             var character = text[index];
-            var broken = character <= ' ' || char.IsControl(character) || char.IsWhiteSpace(character) || Illegal.Contains(character, StringComparison.Ordinal)
+            var broken = character <= ' ' || char.IsControl(character) || char.GetUnicodeCategory(character) is UnicodeCategory.SpaceSeparator or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator || Illegal.Contains(character, StringComparison.Ordinal)
                 || (character == '%' && !(index + 2 < text.Length && Uri.IsHexDigit(text[index + 1]) && Uri.IsHexDigit(text[index + 2])));
             if (broken)
             {
@@ -107,16 +116,90 @@ internal sealed class ImporterUrl
         return named ? text[..colon] : null;
     }
 
+    /// <summary>
+    /// The host and port of an authority, as <c>java.net.URI</c> reads a server-based one; one that is not (a host name
+    /// Java refuses, a port that is not an <c>int</c>, a second <c>@</c>) has no host, unless it holds a bracket, which
+    /// no other kind of authority accepts: the URL is then not a URI.
+    /// </summary>
     private static (string? Host, int Port) Server(string authority)
     {
-        var server = authority[(authority.LastIndexOf('@') + 1)..];
-        var colon = server.LastIndexOf(':');
-        var named = colon >= 0 && !server.EndsWith(']');
-        var host = named ? server[..colon] : server;
-        var port = named ? server[(colon + 1)..] : string.Empty;
-        var valid = host.Length != 0 && host.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' || (host.StartsWith('[') && character is '[' or ']' or ':'));
-        var numbered = port.Length == 0 || port.All(char.IsAsciiDigit);
-        return valid && numbered ? (host, port.Length == 0 ? -1 : int.Parse(port, CultureInfo.InvariantCulture)) : (null, -1);
+        if (ServerOf(authority) is { } server)
+        {
+            return server;
+        }
+        return authority.AsSpan().ContainsAny('[', ']') ? throw new ArgumentException("Illegal character in the authority of the URL") : (null, -1);
+    }
+
+    private static (string Host, int Port)? ServerOf(string authority)
+    {
+        var at = authority.IndexOf('@');
+        var userInfo = at < 0 ? string.Empty : authority[..at];
+        var server = authority[(at + 1)..];
+        if (!userInfo.All(character => IsUnreserved(character) || character is '%' or ';' or ':' or '&' or '=' or '+' or '$' or ','))
+        {
+            return null;
+        }
+        var colon = server.StartsWith('[') ? server.IndexOf(']') + 1 : server.IndexOf(':') is var first and >= 0 ? first : server.Length;
+        var host = server[..colon];
+        var port = server[colon..];
+        var named = port.Length > 0 && port[0] == ':' ? port[1..] : port;
+        var valid = host.StartsWith('[') ? Literal(host) : Address(host) || Hostname(host);
+        var numbered = (port.Length == 0 || port[0] == ':') && named.All(char.IsAsciiDigit);
+        if (!valid || !numbered)
+        {
+            return null;
+        }
+        return named.Length == 0 ? (host, -1) : int.TryParse(named, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? (host, number) : null;
+    }
+
+    private static bool Literal(string host) =>
+        host.Length > 2 && host.EndsWith(']') && System.Net.IPAddress.TryParse(host[1..^1].Split('%')[0], out var address) && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+
+    private static bool Address(string host)
+    {
+        var parts = host.Split('.');
+        return parts.Length == 4 && parts.All(part => part.Length is >= 1 and <= 3 && part.All(char.IsAsciiDigit) && int.Parse(part, CultureInfo.InvariantCulture) <= 255);
+    }
+
+    /// <summary>A host name as <c>java.net.URI</c> reads it: labels of letters, digits and inner dashes, the last one starting with a letter when there are several.</summary>
+    private static bool Hostname(string host)
+    {
+        var position = 0;
+        var last = -1;
+        while (position < host.Length && char.IsAsciiLetterOrDigit(host[position]))
+        {
+            last = position;
+            while (position < host.Length && char.IsAsciiLetterOrDigit(host[position]))
+            {
+                position++;
+            }
+            var labelEnd = position;
+            while (position < host.Length && (char.IsAsciiLetterOrDigit(host[position]) || host[position] == '-'))
+            {
+                position++;
+            }
+            if (position > labelEnd && host[position - 1] == '-')
+            {
+                return false;
+            }
+            if (position >= host.Length || host[position] != '.')
+            {
+                break;
+            }
+            position++;
+        }
+        return position >= host.Length && last >= 0 && (last == 0 || char.IsAsciiLetter(host[last]));
+    }
+
+    private static bool IsUnreserved(char character) => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.' or '!' or '~' or '*' or '\'' or '(' or ')';
+
+    /// <summary>A path holds no bracket: only a host does.</summary>
+    private static void CheckPath(string path, bool opaque)
+    {
+        if (!opaque && path.AsSpan().ContainsAny('[', ']'))
+        {
+            throw new ArgumentException("Illegal character in the path of the URL");
+        }
     }
 
     /// <summary>The path without its <c>.</c> segments, each <c>..</c> taking the segment before it; a leading <c>..</c> stays.</summary>

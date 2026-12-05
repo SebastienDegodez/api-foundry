@@ -41,7 +41,20 @@ public sealed record MicrocksServiceAccount
 
     private static bool Secure(Uri endpoint) =>
         string.Equals(endpoint.Scheme, "https", StringComparison.OrdinalIgnoreCase)
-        || (string.Equals(endpoint.Scheme, "http", StringComparison.OrdinalIgnoreCase) && Loopback.Contains(endpoint.Host));
+        || (string.Equals(endpoint.Scheme, "http", StringComparison.OrdinalIgnoreCase) && Loopback.Contains(WrittenHost(endpoint)));
+
+    /// <summary>The host as written (<c>LOCALHOST</c> is not <c>localhost</c>, as in Java), empty when the URL names none.</summary>
+    private static string WrittenHost(Uri endpoint)
+    {
+        try
+        {
+            return ImporterUrl.Parse(endpoint.OriginalString).Host ?? string.Empty;
+        }
+        catch (ArgumentException)
+        {
+            return string.Empty;
+        }
+    }
 
     private static string Read(string file)
     {

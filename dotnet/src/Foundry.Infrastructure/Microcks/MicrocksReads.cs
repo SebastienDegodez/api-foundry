@@ -1,6 +1,5 @@
 using System.Net.Http.Headers;
 using System.Text;
-using System.Text.Json;
 using Foundry.Application.Shared.Design;
 
 namespace Foundry.Infrastructure.Microcks;
@@ -16,7 +15,8 @@ internal sealed class MicrocksReads
 {
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromSeconds(30);
 
-    private static readonly HttpClient Client = new() { Timeout = Timeout.InfiniteTimeSpan };
+    /// <summary>Redirects are not followed, as Java's <c>HttpClient</c> does not: a 3xx answer is an error status.</summary>
+    private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
     private readonly MicrocksAddress microcks;
     private readonly TimeSpan timeout;
@@ -59,13 +59,12 @@ internal sealed class MicrocksReads
         var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes(serviceAccount.ClientId + ":" + serviceAccount.ClientSecret));
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
-            Content = new StringContent("grant_type=client_credentials", Encoding.UTF8, "application/x-www-form-urlencoded"),
+            Content = new StringContent("grant_type=client_credentials", Encoding.UTF8),
         };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
         var answer = Send(request);
-        var lifetime = TimeSpan.FromSeconds(answer.Path("expires_in").AsLong(60));
-        var margin = lifetime / 2 < ExpiryMargin ? lifetime / 2 : ExpiryMargin;
-        return new Token(answer.Path("access_token").AsText(), DateTimeOffset.UtcNow + lifetime - margin);
+        return Token.Issued(answer.Path("access_token").AsText(), answer.Path("expires_in").AsLong(60), DateTimeOffset.UtcNow);
     }
 
     private MicrocksJson Send(HttpRequestMessage request)
@@ -78,21 +77,32 @@ internal sealed class MicrocksReads
             {
                 throw new MicrocksUnavailableException();
             }
-            using var body = response.Content.ReadAsStream(deadline.Token);
-            using var document = JsonDocument.Parse(body);
-            return new MicrocksJson(document.RootElement.Clone());
+            using var body = new MemoryStream();
+            response.Content.ReadAsStream(deadline.Token).CopyTo(body);
+            return MicrocksJson.Read(ResponseText.Of(body.ToArray(), response.Content.Headers.NonValidated.TryGetValues("Content-Type", out var type) ? type.ToString() : null));
         }
-        catch (Exception unreachable) when (unreachable is HttpRequestException or OperationCanceledException or JsonException or IOException)
+        catch (Exception unreachable) when (unreachable is HttpRequestException or OperationCanceledException or FormatException or IOException)
         {
             throw new MicrocksUnavailableException(unreachable);
         }
     }
 
     /// <summary>A bearer token and the instant from which it must be renewed.</summary>
-    private sealed record Token(string Value, DateTimeOffset RenewAt)
+    private sealed record Token(string Value, long RenewAtMilliseconds)
     {
-        public static Token Expired { get; } = new(string.Empty, DateTimeOffset.MinValue);
+        /// <summary>Beyond about 31 000 years a lifetime is as good as forever: clamped, so that no date overflows.</summary>
+        private const long LongestSeconds = 1_000_000_000_000;
 
-        public bool ValidAt(DateTimeOffset now) => now < RenewAt;
+        public static Token Expired { get; } = new(string.Empty, long.MinValue);
+
+        /// <summary>A token living this many seconds, to renew half-way when that is under the margin before its end.</summary>
+        public static Token Issued(string value, long lifetimeSeconds, DateTimeOffset now)
+        {
+            var lifetime = Math.Clamp(lifetimeSeconds, -LongestSeconds, LongestSeconds) * 1000;
+            var margin = Math.Min(lifetime / 2, (long)ExpiryMargin.TotalMilliseconds);
+            return new Token(value, now.ToUnixTimeMilliseconds() + lifetime - margin);
+        }
+
+        public bool ValidAt(DateTimeOffset now) => now.ToUnixTimeMilliseconds() < RenewAtMilliseconds;
     }
 }

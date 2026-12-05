@@ -64,7 +64,7 @@ public sealed class MicrocksRestContracts : IMicrocksContracts
 
     private ContractDocument Contract(MicrocksJson service, ApiIdentity api)
     {
-        var resources = reads.Get("/api/resources/service/" + Uri.EscapeDataString(service.Path("id").AsText())).Elements()
+        var resources = reads.Get("/api/resources/service/" + JavaUrlEncoder.Encode(service.Path("id").AsText())).Elements()
             .Where(resource => resource.Path("type").AsText() == OpenApi)
             .ToList();
         // The main artifact wins; among equals, the first.

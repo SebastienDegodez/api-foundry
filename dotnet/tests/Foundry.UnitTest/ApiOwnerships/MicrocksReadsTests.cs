@@ -1,0 +1,290 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Microcks;
+
+namespace Foundry.UnitTest.ApiOwnerships;
+
+/// <summary>
+/// What the reader of Microcks does with what a Microcks answers, as Java's <c>MicrocksReads</c> does: against a local
+/// server that answers exactly the bytes, status and headers the test says (no redirect followed, a body read as Jackson reads it,
+/// a token lifetime never an overflow).
+/// </summary>
+public sealed class MicrocksReadsTests
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
+    [Fact]
+    public void A_redirect_is_not_followed_it_is_Microcks_unavailable()
+    {
+        using var elsewhere = new Answers((_, _) => Json("[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"1\"}]"));
+        using var microcks = new Answers((_, _) => new Answer(302, [("Location", elsewhere.Url + "api/services")], []));
+
+        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+        Assert.Empty(elsewhere.Requests);
+    }
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(500)]
+    [InlineData(301)]
+    public void An_answer_that_is_not_2xx_is_Microcks_unavailable(int status)
+    {
+        using var microcks = new Answers((_, _) => new Answer(status, [], Encoding.UTF8.GetBytes("[]")));
+
+        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+    }
+
+    [Fact]
+    public void An_empty_answer_names_no_API()
+    {
+        using var microcks = new Answers((_, _) => Json(string.Empty));
+
+        Assert.Empty(Reader(microcks).ImportedApis());
+    }
+
+    [Fact]
+    public void What_follows_the_first_JSON_value_is_ignored()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\"}] <html>not json" : "[] }{"));
+
+        Assert.Equal([ApiIdentity.Of("Order API", "1.0")], Reader(microcks).ImportedApis().Select(api => api.Api));
+    }
+
+    [Fact]
+    public void A_document_nested_beyond_64_levels_is_read_as_Jackson_reads_it()
+    {
+        var deep = new string('[', 100) + new string(']', 100);
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"extra\":" + deep + "}]" : "[]"));
+
+        Assert.Single(Reader(microcks).ImportedApis());
+    }
+
+    [Fact]
+    public void A_document_nested_beyond_1000_levels_is_Microcks_unavailable()
+    {
+        var deep = "[" + new string('[', 1000) + new string(']', 1000) + "]";
+        using var microcks = new Answers((_, _) => Json(deep));
+
+        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+    }
+
+    [Fact]
+    public void A_text_that_is_not_JSON_is_Microcks_unavailable()
+    {
+        using var microcks = new Answers((_, _) => Json("<html>"));
+
+        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+    }
+
+    [Fact]
+    public void A_name_with_a_lone_surrogate_is_listed_not_a_crash()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal) ? "[{\"name\":\"\\uD800\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"\\uD800\"}]" : "[]"));
+
+        var imported = Reader(microcks).ImportedApis();
+
+        Assert.Equal(ApiIdentity.Of("\uD800", "1.0"), Assert.Single(imported).Api);
+    }
+
+    [Fact]
+    public void A_body_with_a_malformed_byte_is_decoded_with_a_replacement_character()
+    {
+        byte[] body = [.. "[{\"name\":\"Caf"u8.ToArray(), 0xE9, .. "\",\"version\":\"1.0\",\"type\":\"REST\"}]"u8.ToArray()];
+        using var microcks = new Answers((path, _) => path.StartsWith("/api/services", StringComparison.Ordinal) ? new Answer(200, [("Content-Type", "application/json")], body) : Json("[]"));
+
+        Assert.Equal(ApiIdentity.Of("Caf\uFFFD", "1.0"), Assert.Single(Reader(microcks).ImportedApis()).Api);
+    }
+
+    [Fact]
+    public void A_body_is_decoded_in_the_charset_of_its_content_type()
+    {
+        var body = Encoding.Latin1.GetBytes("[{\"name\":\"Caf\u00e9\",\"version\":\"1.0\",\"type\":\"REST\"}]");
+        using var microcks = new Answers((path, _) => path.StartsWith("/api/services", StringComparison.Ordinal) ? new Answer(200, [("Content-Type", "application/json; charset=ISO-8859-1")], body) : Json("[]"));
+
+        Assert.Equal(ApiIdentity.Of("Caf\u00e9", "1.0"), Assert.Single(Reader(microcks).ImportedApis()).Api);
+    }
+
+    [Fact]
+    public void A_charset_Java_does_not_know_is_read_as_UTF_8()
+    {
+        var body = Encoding.UTF8.GetBytes("[{\"name\":\"Caf\u00e9\",\"version\":\"1.0\",\"type\":\"REST\"}]");
+        using var microcks = new Answers((path, _) => path.StartsWith("/api/services", StringComparison.Ordinal) ? new Answer(200, [("Content-Type", "application/json; charset=nonsense-9")], body) : Json("[]"));
+
+        Assert.Equal(ApiIdentity.Of("Caf\u00e9", "1.0"), Assert.Single(Reader(microcks).ImportedApis()).Api);
+    }
+
+    [Fact]
+    public void An_object_where_an_array_is_expected_is_read_by_its_values()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
+            ? "{\"first\":{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"1\"}}"
+            : "{\"j\":{\"name\":\"Order importer\",\"repositoryUrl\":\"https://github.com/payments/order-api/raw/main/o.yaml\",\"active\":true,\"serviceRefs\":{\"r\":{\"name\":\"Order API\",\"version\":\"1.0\"}}}}"));
+
+        var imported = Assert.Single(Reader(microcks).ImportedApis());
+
+        Assert.Equal([new RepositoryName(Forge.GitHub, "payments/order-api")], imported.Repositories);
+    }
+
+    [Fact]
+    public void A_job_flag_written_as_text_or_number_is_read_as_Jackson_reads_it()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
+            ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\"}]"
+            : "[{\"name\":\"i\",\"repositoryUrl\":\"https://github.com/payments/order-api/raw/main/o.yaml\",\"active\":1,\"mainArtifact\":\"true\",\"serviceRefs\":[{\"name\":\"Order API\",\"version\":\"1.0\"}]},"
+              + "{\"name\":\"j\",\"repositoryUrl\":\"https://github.com/other/order-api/raw/main/o.yaml\",\"active\":\"TRUE\",\"serviceRefs\":[{\"name\":\"Order API\",\"version\":\"1.0\"}]}]"));
+
+        var imported = Assert.Single(Reader(microcks).ImportedApis());
+
+        // "TRUE" is not true in Jackson: the importer j is switched off, so only the active i names the API.
+        Assert.Equal([new RepositoryName(Forge.GitHub, "payments/order-api")], imported.Repositories);
+    }
+
+    [Theory]
+    [InlineData("9223372036854775807")]
+    [InlineData("4611686018427387904")]
+    [InlineData("1e30")]
+    [InlineData("\"99999999999999999999\"")]
+    [InlineData("-9223372036854775808")]
+    public void A_token_lifetime_never_overflows(string lifetime)
+    {
+        var tokens = 0;
+        using var microcks = new Answers((path, _) =>
+        {
+            if (path == "/token")
+            {
+                tokens++;
+                return Json("{\"access_token\":\"t\",\"expires_in\":" + lifetime + "}");
+            }
+            return Json("[]");
+        });
+        var reader = new MicrocksRestContracts(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret"));
+
+        reader.ImportedApis();
+        reader.ImportedApis();
+
+        // A lifetime beyond the clock never expires; a negative one is expired as soon as it is taken (four reads, a token each).
+        Assert.Equal(lifetime.StartsWith('-') ? 4 : 1, tokens);
+    }
+
+    [Fact]
+    public void The_token_is_requested_with_the_client_credentials_grant_and_sent_as_a_bearer()
+    {
+        using var microcks = new Answers((path, request) => path == "/token" ? Json("{\"access_token\":\"abc\",\"expires_in\":3600.0}") : Json("[]"));
+        var reader = new MicrocksRestContracts(microcks.Uri, Timeout, new MicrocksServiceAccount(new Uri(microcks.Url + "token"), "reader", "secret"));
+
+        reader.ImportedApis();
+
+        var token = microcks.Requests.First(request => request.Path == "/token");
+        Assert.Equal("POST", token.Method);
+        Assert.Equal("Basic " + Convert.ToBase64String("reader:secret"u8.ToArray()), token.Authorization);
+        Assert.Equal("grant_type=client_credentials", token.Body);
+        Assert.Equal("application/x-www-form-urlencoded", token.ContentType);
+        Assert.All(microcks.Requests.Where(request => request.Path != "/token"), request => Assert.Equal("Bearer abc", request.Authorization));
+        Assert.Equal(1, microcks.Requests.Count(request => request.Path == "/token"));
+    }
+
+    // System.Uri writes the unreserved %7E as ~ on the wire: the same address.
+    [Fact]
+    public void The_id_of_a_service_is_encoded_as_Java_URLEncoder_encodes_it()
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
+            ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"a b~*c/\u00e9\"}]"
+            : "[]"));
+
+        Assert.Throws<ContractNotSupportedException>(() => Reader(microcks).ContractOf(ApiIdentity.Of("Order API", "1.0")));
+
+        Assert.Contains(microcks.Requests, request => request.RawUrl == "/api/resources/service/a+b~*c%2F%C3%A9");
+    }
+
+    private static MicrocksRestContracts Reader(Answers microcks) => new(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+    private static Answer Json(string body) => new(200, [("Content-Type", "application/json")], Encoding.UTF8.GetBytes(body));
+
+    private sealed record Answer(int Status, (string Name, string Value)[] Headers, byte[] Body);
+
+    private sealed record Seen(string Method, string Path, string RawUrl, string? Authorization, string? ContentType, string Body);
+
+    /// <summary>A local HTTP server that answers each request as the test says.</summary>
+    private sealed class Answers : IDisposable
+    {
+        private readonly HttpListener listener = new();
+        private readonly Func<string, Seen, Answer> answer;
+        private readonly List<Seen> requests = [];
+
+        public Answers(Func<string, Seen, Answer> answer)
+        {
+            this.answer = answer;
+            using var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            Url = $"http://127.0.0.1:{port}/";
+            listener.Prefixes.Add(Url);
+            listener.Start();
+            _ = Task.Run(Serve);
+        }
+
+        public string Url { get; }
+
+        public Uri Uri => new(Url);
+
+        public IReadOnlyList<Seen> Requests
+        {
+            get
+            {
+                lock (requests)
+                {
+                    return [.. requests];
+                }
+            }
+        }
+
+        public void Dispose() => listener.Close();
+
+        private async Task Serve()
+        {
+            while (listener.IsListening)
+            {
+                try
+                {
+                    var context = await listener.GetContextAsync();
+                    Respond(context);
+                }
+                catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                {
+                    return;
+                }
+            }
+        }
+
+        private void Respond(HttpListenerContext context)
+        {
+            using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
+            var seen = new Seen(
+                context.Request.HttpMethod, context.Request.Url!.AbsolutePath, context.Request.RawUrl!, context.Request.Headers["Authorization"], context.Request.ContentType, reader.ReadToEnd());
+            lock (requests)
+            {
+                requests.Add(seen);
+            }
+            var reply = answer(seen.Path, seen);
+            context.Response.StatusCode = reply.Status;
+            foreach (var (name, value) in reply.Headers)
+            {
+                if (name == "Content-Type")
+                {
+                    context.Response.ContentType = value;
+                }
+                else
+                {
+                    context.Response.Headers[name] = value;
+                }
+            }
+            context.Response.ContentLength64 = reply.Body.Length;
+            context.Response.OutputStream.Write(reply.Body);
+            context.Response.Close();
+        }
+    }
+}

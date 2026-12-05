@@ -99,6 +99,166 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
         Assert.Empty(imported.UnlinkedRepositories);
     }
 
+    [Fact]
+    public async Task The_active_main_artifact_importers_name_the_repositories_of_each_forge_and_a_switched_off_one_still_does_alone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/shop-api-1.0.yaml"));
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"));
+        var importers = new MicrocksImporters(url);
+        await importers.DeclareAsync("https://raw.githubusercontent.com/shop/shop-api/main/shop-api-1.0.yaml", "Shop API", "1.0", cancellation: token);
+        await importers.DeclareAsync("https://github.com/Partners/Shop-API/raw/main/shop-api-1.0.yaml", "Shop API", "1.0", cancellation: token);
+        await importers.DeclareAsync(
+            "https://dev.azure.com/Contoso/Shop/_apis/git/repositories/Shop-API/items?path=/shop-api-1.0.yaml&versionDescriptor.version=main&api-version=7.1",
+            "Shop API", "1.0", cancellation: token);
+        await importers.DeclareAsync("https://github.com/other/shop-api/raw/main/shop-api-1.0.yaml", "Shop API", "1.0", active: false, cancellation: token);
+        await importers.DeclareAsync("https://github.com/extras/shop-api/raw/main/shop-api-metadata.yaml", "Shop API", "1.0", mainArtifact: false, cancellation: token);
+        await importers.DeclareAsync("https://raw.githubusercontent.com/payments/order-api/main/order-api.yaml", "Order API", "1.3", active: false, cancellation: token);
+
+        var imported = new MicrocksRestContracts(url, Timeout, MicrocksServiceAccount.Anonymous()).ImportedApis();
+        var shop = imported.Single(api => api.Api == ApiIdentity.Of("Shop API", "1.0"));
+        var order = imported.Single(api => api.Api == ApiIdentity.Of("Order API", "1.3"));
+
+        Assert.Equal(
+            new HashSet<RepositoryName>
+            {
+                new(Forge.GitHub, "shop/shop-api"),
+                new(Forge.GitHub, "partners/shop-api"),
+                new(Forge.AzureDevOps, "Contoso/Shop/Shop-API"),
+            },
+            shop.Repositories.ToHashSet());
+        Assert.Equal(3, shop.Repositories.Count);
+        Assert.Contains(new RepositoryName(Forge.GitHub, "payments/order-api"), order.Repositories);
+    }
+
+    [Fact]
+    public async Task A_failed_import_drops_the_service_refs_and_the_repository_is_kept_as_unlinked()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        var importer = GitHub + "/repos/payments/dropped-claims-api/contents/dropped-claims-api-0.9.yaml";
+        using var folder = new TemporaryFolder();
+        infrastructure.Microcks.ImportAsMainArtifact(folder.Contract("dropped-claims-api-0.9", "Dropped Claims API", "0.9"));
+        var importers = new MicrocksImporters(url);
+        await importers.DeclareAsync(importer, "Dropped Claims API", "0.9", cancellation: token);
+        await importers.ImportAgainAsync(importer, token);
+
+        var job = await importers.JobAsync(importer, token);
+
+        Assert.False(job.TryGetProperty("serviceRefs", out var refs) && refs.GetArrayLength() > 0);
+        Assert.Equal(importer + " cannot be downloaded", job.GetProperty("lastImportError").GetString());
+        Assert.True(job.GetProperty("mainArtifact").GetBoolean());
+        Assert.True(job.GetProperty("active").GetBoolean());
+        var imported = Reader(url).ImportedApis();
+        var claims = imported.Single(api => api.Api == ApiIdentity.Of("Dropped Claims API", "0.9"));
+        Assert.Empty(claims.Repositories);
+        Assert.Equal([new RepositoryName(Forge.GitHub, "payments/dropped-claims-api")], claims.UnlinkedRepositories);
+        Assert.DoesNotContain(imported.Where(api => api.Api != claims.Api), api => api.UnlinkedRepositories.Contains(new RepositoryName(Forge.GitHub, "payments/dropped-claims-api")));
+    }
+
+    [Fact]
+    public async Task An_importer_that_never_ran_has_no_service_refs_and_no_error()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        var importer = GitHub + "/repos/payments/idle-claims-api/contents/idle-claims-api.yaml";
+        using var folder = new TemporaryFolder();
+        infrastructure.Microcks.ImportAsMainArtifact(folder.Contract("idle-claims-api", "Idle Claims API"));
+        var importers = new MicrocksImporters(url);
+        await importers.CreateAsync(importer, "Idle Claims API importer", token);
+
+        var job = await importers.JobAsync(importer, token);
+
+        Assert.False(job.TryGetProperty("serviceRefs", out _));
+        Assert.False(job.TryGetProperty("lastImportError", out _));
+    }
+
+    [Fact]
+    public async Task A_failed_importer_whose_file_no_service_carries_unlinks_no_API()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        var importer = GitHub + "/repos/payments/ghost-api/contents/ghost-api.yaml";
+        var ghost = new RepositoryName(Forge.GitHub, "payments/ghost-api");
+        var importers = new MicrocksImporters(url);
+        await importers.CreateAsync(importer, "Ghost API importer", token);
+        await importers.ImportAgainAsync(importer, token);
+
+        Assert.False(string.IsNullOrWhiteSpace((await importers.JobAsync(importer, token)).GetProperty("lastImportError").GetString()));
+        Assert.DoesNotContain(Reader(url).ImportedApis(), api => api.UnlinkedRepositories.Contains(ghost));
+    }
+
+    // Fail closed (API ownership rule): stopping a failed importer does not make its API common.
+    [Fact]
+    public async Task A_failed_importer_switched_off_afterwards_still_unlinks_its_API()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        var importer = GitHub + "/repos/payments/paused-api/contents/paused-api.yaml";
+        using var folder = new TemporaryFolder();
+        infrastructure.Microcks.ImportAsMainArtifact(folder.Contract("paused-api", "Paused API"));
+        var importers = new MicrocksImporters(url);
+        await importers.DeclareAsync(importer, "Paused API", "1.0", cancellation: token);
+        await importers.ImportAgainAsync(importer, token);
+        await importers.SwitchOffAsync(importer, token);
+
+        var job = await importers.JobAsync(importer, token);
+
+        Assert.False(job.GetProperty("active").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(job.GetProperty("lastImportError").GetString()));
+        Assert.Equal(
+            [new RepositoryName(Forge.GitHub, "payments/paused-api")],
+            Reader(url).ImportedApis().Single(api => api.Api == ApiIdentity.Of("Paused API", "1.0")).UnlinkedRepositories);
+    }
+
+    [Fact]
+    public async Task A_failed_active_importer_keeps_a_switched_off_importer_of_another_repository_from_deciding_the_owner_but_keeps_its_repository()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        var stopped = GitHub + "/repos/shipping/handover-api/contents/handover-api.yaml";
+        var failed = GitHub + "/repos/payments/handover-api/contents/handover-api.yaml";
+        using var folder = new TemporaryFolder();
+        infrastructure.Microcks.ImportAsMainArtifact(folder.Contract("handover-api", "Handover API"));
+        var importers = new MicrocksImporters(url);
+        await importers.DeclareAsync(stopped, "Handover API", "1.0", active: false, cancellation: token);
+        await importers.DeclareAsync(failed, "Handover API", "1.0", cancellation: token);
+        await importers.ImportAgainAsync(failed, token);
+
+        var handover = Reader(url).ImportedApis().Single(api => api.Api == ApiIdentity.Of("Handover API", "1.0"));
+
+        Assert.Empty(handover.Repositories);
+        Assert.Equal(
+            [new RepositoryName(Forge.GitHub, "payments/handover-api"), new RepositoryName(Forge.GitHub, "shipping/handover-api")],
+            handover.UnlinkedRepositories);
+    }
+
+    [Fact]
+    public async Task A_failed_active_importer_of_an_unbound_repository_keeps_the_switched_off_importer_of_a_bound_one_as_unlinked()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var url = infrastructure.Microcks.GetHttpEndpoint();
+        var stopped = GitHub + "/repos/shipping/handoff-api/contents/handoff-api.yaml";
+        var failed = GitHub + "/repos/someone/handoff-api/contents/handoff-api.yaml";
+        using var folder = new TemporaryFolder();
+        infrastructure.Microcks.ImportAsMainArtifact(folder.Contract("handoff-api", "Handoff API"));
+        var importers = new MicrocksImporters(url);
+        await importers.DeclareAsync(stopped, "Handoff API", "1.0", active: false, cancellation: token);
+        await importers.DeclareAsync(failed, "Handoff API", "1.0", cancellation: token);
+        await importers.ImportAgainAsync(failed, token);
+
+        var handoff = Reader(url).ImportedApis().Single(api => api.Api == ApiIdentity.Of("Handoff API", "1.0"));
+
+        Assert.Empty(handoff.Repositories);
+        Assert.Equal(
+            [new RepositoryName(Forge.GitHub, "someone/handoff-api"), new RepositoryName(Forge.GitHub, "shipping/handoff-api")],
+            handoff.UnlinkedRepositories);
+    }
+
+    private static MicrocksRestContracts Reader(Uri url) =>
+        new(url, Timeout, MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new Warnings([]));
+
     private sealed class Warnings(List<string> said) : IImporterLog
     {
         public void Warn(string message) => said.Add(message);

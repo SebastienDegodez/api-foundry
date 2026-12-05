@@ -38,6 +38,13 @@ internal sealed class MicrocksImporters(Uri microcks)
     public Task CreateAsync(string repositoryUrl, string name, CancellationToken cancellation = default) =>
         CreateAsync(new JsonObject { ["name"] = name, ["repositoryUrl"] = repositoryUrl, ["mainArtifact"] = true, ["active"] = true }, cancellation);
 
+    /// <summary>The importer of this repository URL, as Microcks serves it.</summary>
+    public async Task<JsonElement> JobAsync(string repositoryUrl, CancellationToken cancellation = default)
+    {
+        using var jobs = JsonDocument.Parse(await Http.GetStringAsync(new Uri(microcks, "api/jobs?page=0&size=200"), cancellation));
+        return jobs.RootElement.EnumerateArray().First(job => job.GetProperty("repositoryUrl").GetString() == repositoryUrl).Clone();
+    }
+
     /// <summary>Runs again the importer of this repository URL (<c>PUT /api/jobs/{id}/start</c>), as Microcks' scheduled refresh does.</summary>
     public Task ImportAgainAsync(string repositoryUrl, CancellationToken cancellation = default) => ActAsync(repositoryUrl, "start", cancellation);
 
