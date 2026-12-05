@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contractSummary } from './contractSummary.js';
+import { labelOf } from './labels.js';
 
 const english = {
   'ui.generate.contract.one': '{0} {1}: {2} operation',
@@ -9,7 +10,7 @@ const french = {
   'ui.generate.contract.one': '{0} {1} : {2} opération',
   'ui.generate.contract.many': '{0} {1} : {2} opérations'
 };
-const labelIn = labels => (key, ...values) => values.reduce((text, value, index) => text.replace(`{${index}}`, value), labels[key]);
+const labelIn = labels => (key, ...values) => labelOf(labels, key, ...values);
 const contract = count => ({ apiName: 'Claims API', apiVersion: '0.9', operations: Array.from({ length: count }, (_, index) => index) });
 
 describe('the contract read on Generate', () => {

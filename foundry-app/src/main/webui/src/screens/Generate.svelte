@@ -26,7 +26,8 @@
   let contractInput = $state(null);
   let contractFile = $state(null);
   let microcksApis = $state([]);
-  let microcksStatus = $state('');
+  let microcksRefusal = $state(null);
+  let microcksStatus = $derived(microcksRefusal === null ? '' : (microcksRefusal || label('ui.microcks.unavailable')));
   let chosenApi = $state(null);
   let chosenIndex = $state('');
   let filter = $state(MINE);
@@ -88,9 +89,9 @@
   async function listMicrocksApis() {
     try {
       microcksApis = await api.ask('/api/microcks/apis');
-      microcksStatus = '';
+      microcksRefusal = null;
     } catch (unavailable) {
-      microcksStatus = unavailable.message || label('ui.microcks.unavailable');
+      microcksRefusal = unavailable.message ?? '';
     }
   }
 
