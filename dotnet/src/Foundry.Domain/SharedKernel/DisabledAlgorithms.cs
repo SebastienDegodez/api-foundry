@@ -20,7 +20,7 @@ public sealed class DisabledAlgorithms
 
     /// <summary>The identifiers as written; a blank one is ignored, a repeated one kept once.</summary>
     public static DisabledAlgorithms Of(IEnumerable<string?> written) =>
-        new([.. written.Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => new AlgorithmName(text!)).Distinct()]);
+        new([.. written.Where(text => !PlainText.IsBlank(text)).Select(text => new AlgorithmName(text!)).Distinct()]);
 
     /// <summary>Whether the team switched this algorithm off.</summary>
     public bool Disables(AlgorithmReference reference) => Names.Any(name => name.Names(reference));

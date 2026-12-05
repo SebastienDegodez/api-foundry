@@ -14,7 +14,7 @@ public sealed record AlgorithmReference
 
     public AlgorithmReference(string id, int version)
     {
-        Id = string.IsNullOrWhiteSpace(id) ? throw new ArgumentException(MissingIdentifier, nameof(id)) : id;
+        Id = PlainText.IsBlank(id) ? throw new ArgumentException(MissingIdentifier, nameof(id)) : id;
         Version = version < 1 ? throw new ArgumentOutOfRangeException(nameof(version), version, VersionBelowOne) : version;
     }
 

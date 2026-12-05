@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Contract;
 
 /// <summary>
@@ -12,7 +14,7 @@ public sealed record ContractOrigin
     public ContractOrigin(SourceKind source, string artifact)
     {
         Source = source;
-        Artifact = string.IsNullOrWhiteSpace(artifact) ? throw new ArgumentException(NeedsArtifact, nameof(artifact)) : artifact;
+        Artifact = PlainText.IsBlank(artifact) ? throw new ArgumentException(NeedsArtifact, nameof(artifact)) : artifact;
     }
 
     public SourceKind Source { get; }

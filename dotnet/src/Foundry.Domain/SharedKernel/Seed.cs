@@ -11,7 +11,7 @@ public sealed record Seed
 
     public Seed(string value)
     {
-        Value = string.IsNullOrWhiteSpace(value) ? throw new ArgumentException(Blank, nameof(value)) : value;
+        Value = PlainText.IsBlank(value) ? throw new ArgumentException(Blank, nameof(value)) : value;
     }
 
     public string Value { get; }

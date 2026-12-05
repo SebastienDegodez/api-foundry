@@ -28,6 +28,7 @@ public sealed class AiProviderTests
     [InlineData("copilot cli")]
     [InlineData("copilot;rm")]
     [InlineData("../openai")]
+    [InlineData("openai\n")]
     public void NamesNoProviderForNoneOrAnyOtherText(string text) => Assert.Null(AiProvider.Named(text));
 
     [Fact]

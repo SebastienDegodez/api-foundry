@@ -1,4 +1,24 @@
-import type { FoundryApi } from '../ports/FoundryApi';
+import type { FoundryApi, ReviewItem, ReviewedProposal } from '../ports/FoundryApi';
+
+// A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
+export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
+  return {
+    proposalId: 'prop-1', apiName: 'Acme Payments API', apiVersion: '1.0.0', files: [], items: [], uncovered: [],
+    pendingCount: 0, approved: false, notices: [], notes: [], threshold: '0.80', thresholdInvalid: false,
+    weights: 'confidence.origins v1', automaticAcceptance: false, ...overrides
+  };
+}
+
+// An item of that proposal: a nominal creation with one value of the contract, pending.
+export function anItem(overrides: Partial<ReviewItem> = {}): ReviewItem {
+  return {
+    operation: 'POST /payments', itemName: '201 created', technique: 'nominal', algorithm: 'schema.example v1',
+    decision: 'pending', values: [{ path: 'request.body.amount', value: '1250', origin: 'contract', originText: 'from the contract', kind: 'contract' }],
+    notes: [], scenario: null, observedCalls: null,
+    confidence: { score: '0.90', belowThreshold: false, shares: [{ kind: 'contract', values: 1, weight: '0.90', contribution: '0.90' }] },
+    ...overrides
+  };
+}
 
 // A hand-written FoundryApi for tests: each resource answers what the test gave, nothing else.
 export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi {
@@ -21,6 +41,15 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     generateFromScenarios: async () => ({
       proposal: { proposalId: 'prop-1', items: [] }, coverage: { links: [], orphanReferences: [], uncoveredScenarios: [] }
     }),
+    proposal: async () => aProposal({ items: [anItem()], pendingCount: 1 }),
+    automaticMerge: async () => ({ allowed: false, state: 'none', address: null, cause: null, detail: null }),
+    acceptItem: async () => aProposal(),
+    rejectItem: async () => aProposal(),
+    correctItem: async () => aProposal(),
+    validateValue: async () => ({ conforms: true, findings: [] }),
+    cancelAcceptance: async () => ({ proposal: aProposal(), withdrawalProposalId: null }),
+    approve: async () => aProposal({ approved: true }),
+    archiveUrl: proposalId => `http://foundry/api/proposals/${proposalId}/archive`,
     trafficBindings: async () => ({ apis: [], unmatched: [], unlisted: 0, unreached: [] }),
     previewTrafficContract: async flow => ({
       contract: { flow, algorithms: [], operations: [], toConfirm: [], leftOut: 0, unread: [], document: '' },

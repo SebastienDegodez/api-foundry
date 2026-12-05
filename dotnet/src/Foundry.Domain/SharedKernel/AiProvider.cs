@@ -29,6 +29,6 @@ public sealed partial record AiProvider
 
     private static bool IsProvider(string? text) => text is not null && IdentifierPattern().IsMatch(text);
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,39}$")]
+    [GeneratedRegex(@"\A[a-z0-9][a-z0-9-]{0,39}\z")]
     private static partial Regex IdentifierPattern();
 }

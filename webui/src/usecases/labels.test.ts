@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelOf, refusalText, techniqueLabel } from './labels';
+import { citation, labelOf, refusalText, techniqueLabel } from './labels';
 
 describe('labelOf', () => {
   it('writes the parameters in place of {0}, {1}', () => {
@@ -36,5 +36,13 @@ describe('techniqueLabel', () => {
 
   it('shows the code of a technique it does not know', () => {
     expect(techniqueLabel({}, 'mutation')).toBe('mutation');
+  });
+});
+
+describe('citation', () => {
+  it('cites the technique then its versioned algorithm', () => {
+    const labels = { 'ui.technique.boundary-values': 'Boundary values' };
+    expect(citation(labels, { technique: 'boundary-values', algorithm: 'boundary.values v1' })).toBe('Boundary values, boundary.values v1');
+    expect(citation(labels, { technique: 'boundary-values', algorithm: null })).toBe('Boundary values');
   });
 });
