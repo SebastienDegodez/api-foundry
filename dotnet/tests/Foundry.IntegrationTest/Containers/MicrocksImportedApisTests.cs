@@ -11,6 +11,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// and the importer tests of foundry-app (API ownership rule). Microcks never fetches a repository URL: the importer jobs
 /// are declared, and the one that "fails" reads the reserved host <c>github.invalid</c>, which never resolves.
 /// </summary>
+[Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructure)
 {
     private const string GitHub = "http://github.invalid";

@@ -41,6 +41,9 @@ public sealed class MessageBundle
     /// <summary>Every key of the bundle.</summary>
     public IEnumerable<string> Keys => texts.Keys;
 
+    /// <summary>The text of this key as the file writes it, without reading it as a <c>MessageFormat</c> pattern (a usage help shows the text as is); the key itself when the bundle has none.</summary>
+    public string Raw(string key) => texts.TryGetValue(key, out var text) ? text : key;
+
     /// <summary>The text of this key with its arguments; the key itself when the bundle has none.</summary>
     public string Text(string key, params object[] arguments) =>
         texts.TryGetValue(key, out var pattern) ? MessagePattern.Format(pattern, arguments) : key;

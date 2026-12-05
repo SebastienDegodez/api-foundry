@@ -1,6 +1,6 @@
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>The files the audit tests read: reference contracts, schema and golden outputs, copied beside the test assembly.</summary>
+/// <summary>The files the audit tests read: reference contracts and schema, copied beside the test assembly.</summary>
 internal static class Resources
 {
     public static string Read(string relative) =>

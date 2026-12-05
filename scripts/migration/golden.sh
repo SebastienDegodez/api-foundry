@@ -4,7 +4,7 @@
 #
 # Usage: scripts/migration/golden.sh [--no-build]
 # Builds the CLI (heavy: serialised by /home/user/wt/heavy.lock when present),
-# runs `generate` (files and zip) and `audit` on the reference contracts, and
+# runs `generate` (files and zip) and `audit` on the reference contracts (and the usage help of `audit`), and
 # normalises the output (no absolute path, ZIP reduced to entry names and sha256).
 set -euo pipefail
 
@@ -34,8 +34,8 @@ teamspace() {
   cp "$ROOT/foundry-cli/src/test/resources/team-spaces/payments-team/.foundry/config.yaml" "$dir/.foundry/"
 }
 
-rm -rf "$GOLDEN/generate" "$GOLDEN/audit"
-mkdir -p "$GOLDEN/generate" "$GOLDEN/audit"
+rm -rf "$GOLDEN/generate" "$GOLDEN/audit" "$GOLDEN/cli"
+mkdir -p "$GOLDEN/generate" "$GOLDEN/audit" "$GOLDEN/cli"
 
 for dataset in order-api-1.0 login-api-1.0 order-api-1.0-secret order-api-implementation; do
   space="$WORK/$dataset/payments-team"
@@ -84,4 +84,14 @@ audit() {
 }
 audit order-api-1.3 order-api-1.3-audit/order-api.yaml en_US.UTF-8
 audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
+
+# Usage help of `foundry audit` in English and in French (the JVM's language), and the refusal of a missing --contract
+# (stderr, with its usage): the .NET command line writes the same text (EP-015-S01).
+for language in en fr; do
+  JAVA_TOOL_OPTIONS="-Duser.language=$language -Duser.country=US" foundry audit --help \
+    > "$GOLDEN/cli/audit-help.$language.txt" 2> /dev/null
+done
+set +e
+JAVA_TOOL_OPTIONS="-Duser.language=en -Duser.country=US" foundry audit > /dev/null 2> "$GOLDEN/cli/audit-missing-contract.en.txt"
+set -e
 echo "golden outputs written to $GOLDEN"
