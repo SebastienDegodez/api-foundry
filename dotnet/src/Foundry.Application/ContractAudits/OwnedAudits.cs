@@ -10,7 +10,7 @@ namespace Foundry.Application.ContractAudits;
 /// binds that repository to it; those of the Microcks APIs it owns or that are common; never another team's.
 /// </summary>
 public sealed class OwnedAudits(
-    IContractAudits audits,
+    IContractAuditsGateway audits,
     ApiOwnership ownership,
     RetrieveDeclaredContractFilesUseCase declared,
     RetrievePrimarySourceUseCase primarySource)

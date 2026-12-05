@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// No Microcks configured (<c>foundry.microcks.url</c> unset): its APIs cannot be read, so every read is
 /// <see cref="MicrocksUnavailableException"/>; the other contract sources do not depend on it.
 /// </summary>
-public sealed class NoMicrocks : IMicrocksContracts
+public sealed class NoMicrocks : IMicrocksContractsGateway
 {
     public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
 

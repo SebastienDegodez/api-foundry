@@ -138,4 +138,46 @@ public sealed class CounterExampleTests
     [Fact]
     public void Abbreviation_rule_spares_a_clean_type() =>
         Assert.DoesNotContain(Fixtures + ".Domain.FormattingAText", Rules.UsesNoAbbreviation(Domain));
+
+    // ----- Layout and names -----
+
+    [Fact]
+    public void Exceptions_folder_rule_fails_on_an_exception_outside_it()
+    {
+        using var tree = new SourceTree("Order/OrderRefusedException.cs", "Order/Exceptions/OrderLostException.cs", "Order/Exceptions/Deep/StrayException.cs");
+
+        Assert.Equal(["Order/Exceptions/Deep/StrayException.cs", "Order/OrderRefusedException.cs"], Rules.DomainExceptionsOutsideExceptionsFolder(tree.Root));
+    }
+
+    [Fact]
+    public void Use_case_folder_rule_fails_on_a_use_case_outside_a_folder_named_after_it()
+    {
+        using var tree = new SourceTree(
+            "Orders/PlaceOrder/PlaceOrderUseCase.cs", "Orders/PlaceOrderUseCase.cs", "Orders/Cancel/CancelOrderUseCase.cs");
+
+        Assert.Equal(["Orders/Cancel/CancelOrderUseCase.cs", "Orders/PlaceOrderUseCase.cs"], Rules.UseCasesOutsideTheirFolder(tree.Root));
+    }
+
+    [Fact]
+    public void Gateway_rule_fails_on_a_port_implemented_by_an_adapter_that_reads_a_file() =>
+        Assert.Equal([Fixtures + ".Application.IFileReading"],
+            Rules.OutsidePortsWithoutGatewaySuffix(Infrastructure, Fixtures + ".Application"));
+
+    private sealed class SourceTree : IDisposable
+    {
+        public SourceTree(params string[] files)
+        {
+            Root = Directory.CreateTempSubdirectory("foundry-layout").FullName;
+            foreach (var file in files)
+            {
+                var path = Path.Combine(Root, file);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, string.Empty);
+            }
+        }
+
+        public string Root { get; }
+
+        public void Dispose() => Directory.Delete(Root, recursive: true);
+    }
 }

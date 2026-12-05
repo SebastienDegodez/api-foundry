@@ -50,6 +50,11 @@
     <!-- Also copied beside the tests for PendingScenariosTest (EP-010-S04, EP-013 deliver the preview and the pull request). -->
     <None Include="../../../foundry-application/src/test/resources/feature/contract-compatibility/contract-compatibility.feature"
           Link="ContractCompatibility/contract-compatibility.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-correction/contract-correction.feature"
+                          Link="ContractCorrection/contract-correction.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (the preview and the pull request wait for EP-011-S13 #312). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/contract-correction/contract-correction.feature"
+          Link="ContractCorrection/contract-correction.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-audit/contract-audit.feature"
                           Link="ContractAudits/contract-audit.feature" />
   </ItemGroup>
@@ -71,6 +76,16 @@
     <None Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"
           Link="ApiOwnerships/api-owner-unknown.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- har-import.feature: S6 and S11 wait in PendingScenarios (traffic candidates and proposal not ported yet); the HAR
+         reader is proven by HarImport/HarRecordingsTests on the Java reference HAR files. -->
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
+                          Link="HarImport/har-import.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
+          Link="HarImport/har-import.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/*.har"
+          Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The reference contracts, the SARIF schema and the golden outputs of the Java CLI and the compatibility, read where they are (never copied into the repository). -->
   <ItemGroup>
     <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.3-audit/*" Link="ContractAudits/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -86,6 +101,10 @@
           Link="Traffic/reference/pastry-session/pastry-session.otlp.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-app/src/test/resources/reference/shipping-api-1.3.0-compatibility/*.yaml"
           Link="ContractCompatibility/reference/shipping-api-1.3.0-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/first-launch/first-launch.feature"
+                          Link="FirstLaunch/first-launch.feature" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
