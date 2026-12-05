@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
 
@@ -33,8 +34,8 @@ internal static partial class ScalarText
         {
             var fraction = written.Groups["fraction"].Value;
             var exponent = written.Groups["exponent"].Success ? written.Groups["exponent"].Value : "0";
-            var digits = BigInteger.Parse(written.Groups["integer"].Value + fraction);
-            var scale = int.TryParse(exponent, out var power) ? fraction.Length - (long)power : long.MaxValue;
+            var digits = BigInteger.Parse(written.Groups["integer"].Value + fraction, NumberStyles.None, CultureInfo.InvariantCulture);
+            var scale = int.TryParse(exponent, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var power) ? fraction.Length - (long)power : long.MaxValue;
             return scale is >= int.MinValue and <= int.MaxValue
                 ? new ExactNumber(written.Groups["sign"].Value.Length == 0 ? digits : -digits, (int)scale)
                 : null;

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -21,7 +22,7 @@ public sealed partial record CorrelationHeader
     /// <summary>The header as written, lower-cased; <see cref="Standard"/> when blank.</summary>
     public static CorrelationHeader Of(string? written)
     {
-        var name = written is null ? "" : written.Trim().ToLowerInvariant();
+        var name = written is null ? "" : PlainText.LowerCaseRoot(PlainText.Strip(written));
         return new CorrelationHeader(name.Length == 0 ? Standard : name);
     }
 
