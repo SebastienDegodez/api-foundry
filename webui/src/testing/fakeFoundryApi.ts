@@ -1,4 +1,4 @@
-import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal } from '../ports/FoundryApi';
+import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange } from '../ports/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -28,6 +28,15 @@ export function aPreview(overrides: Partial<DeliveryPreview> = {}): DeliveryPrev
     changes: [{ operation: 'POST /payments', itemName: '201 created', reason: 'nominal', algorithm: 'schema.example v1', severity: 'COMPATIBLE' }],
     checks: { deliverable: true, checks: [{ check: 'operation-keys', name: 'Operation keys match the contract', outcome: 'passed', findings: [] }] },
     approved: false, ...overrides
+  };
+}
+
+// The pull request a change of the team folder would open: one line added to a dictionary.
+export function aTeamFolderChange(overrides: Partial<TeamFolderChange> = {}): TeamFolderChange {
+  return {
+    path: '.foundry/dictionaries/order-status.csv', branch: 'foundry/dictionary-order-status', addedLines: 1, removedLines: 0,
+    diff: [{ kind: 'UNCHANGED', text: 'PENDING' }, { kind: 'ADDED', text: 'SHIPPED' }],
+    title: 'foundry: update dictionary order-status.csv', body: 'Adds SHIPPED.', flags: [], ...overrides
   };
 }
 
@@ -75,6 +84,16 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true,
       repositories: [{ forge: 'github', name: 'acme/payments' }]
     }),
+    algorithms: async () => ({ algorithms: [], ignored: [] }),
+    auditRules: async () => ({ ruleset: 'foundry-default v1', rules: [] }),
+    aiEngines: async () => ({ engines: [], chosen: null }),
+    teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),
+    discardLearnedValue: async () => ({ proposed: [], promoted: [], threshold: 3 }),
+    dictionaryProposals: async () => ({ proposed: [], threshold: 5 }),
+    discardObservedValue: async () => ({ proposed: [], threshold: 5 }),
+    teamSkills: async () => ({ skills: [], refused: [] }),
+    previewTeamFolderChange: async () => aTeamFolderChange(),
+    openTeamFolderChange: async () => ({ address: 'https://github.com/acme/payments/pull/9', branch: 'foundry/context' }),
     ...overrides
   };
 }

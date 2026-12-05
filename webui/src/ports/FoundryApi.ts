@@ -245,6 +245,67 @@ export type TeamFolder = {
   repositories: Repository[];
 };
 
+// GET /api/algorithms (E1.12): the catalogue with the state the team gives each algorithm, and the names of
+// disabledAlgorithms that switch nothing off.
+export type AlgorithmRow = { algorithm: string; version: number; state: 'ON' | 'OFF' | 'ALWAYS_ON' };
+export type IgnoredSwitch = { name: string; reason: 'UNKNOWN' | 'ALWAYS_ON' };
+export type Algorithms = { algorithms: AlgorithmRow[]; ignored: IgnoredSwitch[] };
+
+// GET /api/audits/rules (E1.18): the team's ruleset, each rule with its setting (error, warning, disabled) and, for a
+// security rule, its OWASP category (empty for the others).
+export type AuditRule = { rule: string; version: number; family: string; setting: string; category: string };
+export type AuditRules = { ruleset: string; rules: AuditRule[] };
+
+// GET /api/ai-engines (E4.5): the engines the instance enables and the provider the space uses, if any.
+export type AiEngines = { engines: { provider: string; model: string }[]; chosen: string | null };
+
+// GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
+export type LearnedValue = { field: string; value: string; confirmations: number };
+export type TeamMemory = {
+  proposed: LearnedValue[];
+  promoted: { file: string; field: string; values: number }[];
+  threshold: number;
+};
+
+// GET /api/dictionary-proposals and POST /api/dictionary-proposals/discard (E4.7): values seen in traffic that a
+// dictionary lacks.
+export type ObservedValue = { field: string; value: string; observations: number; dictionary: string };
+export type DictionaryProposals = { proposed: ObservedValue[]; threshold: number };
+
+// GET /api/skills (E4.1): the skills and agents of the company and of the team, and the files refused with the code of
+// their reason.
+export type TeamSkill = {
+  name: string;
+  from: string;
+  kind: string;
+  file: string;
+  description: string;
+  commit: string | null;
+};
+export type RefusedSkill = { from: string; file: string; reason: string };
+export type TeamSkills = { skills: TeamSkill[]; refused: RefusedSkill[] };
+
+// A change of the team folder (E5.3), as the person asks it: a dictionary rewritten, the confidence threshold, a learned
+// value promoted into the memory (E4.2) or a value seen in traffic promoted into its dictionary (E4.7).
+export type TeamFolderEdit =
+  | { kind: 'dictionary'; name: string; text: string }
+  | { kind: 'threshold'; threshold: string }
+  | { kind: 'memory'; field: string; value: string }
+  | { kind: 'observed'; field: string; value: string };
+
+// POST /api/team-folder/.../preview (E5.3, E1.10): the pull request the change would open, its diff and the flags of
+// its no-secret check, in the language of the request.
+export type TeamFolderChange = {
+  path: string;
+  branch: string;
+  addedLines: number;
+  removedLines: number;
+  diff: { kind: 'ADDED' | 'REMOVED' | 'UNCHANGED'; text: string }[];
+  title: string;
+  body: string;
+  flags: { reason: string; path: string; detail: string; message: string }[];
+};
+
 // POST /api/proposals/{id}/pull-request (E1.5): the repository and base branch the pull request is opened onto, and
 // the pull request opened.
 export type PullRequestTarget = { forge: string; repository: string; base: string };
@@ -289,6 +350,19 @@ export interface FoundryApi {
   // Approves the proposal when nobody did, then opens the pull request with the reviewed text.
   openPullRequest(proposalId: string, target: PullRequestTarget): Promise<OpenedPullRequest>;
   teamFolder(): Promise<TeamFolder>;
+  algorithms(): Promise<Algorithms>;
+  auditRules(): Promise<AuditRules>;
+  aiEngines(): Promise<AiEngines>;
+  teamMemory(): Promise<TeamMemory>;
+  // Discards a learned value for good; answers the memory as it now reads.
+  discardLearnedValue(field: string, value: string): Promise<TeamMemory>;
+  dictionaryProposals(): Promise<DictionaryProposals>;
+  discardObservedValue(field: string, value: string): Promise<DictionaryProposals>;
+  teamSkills(): Promise<TeamSkills>;
+  // The pull request a change of the team folder would open; nothing is written.
+  previewTeamFolderChange(edit: TeamFolderEdit): Promise<TeamFolderChange>;
+  // Opens that pull request onto the repository and base branch given.
+  openTeamFolderChange(edit: TeamFolderEdit, target: PullRequestTarget): Promise<OpenedPullRequest>;
 }
 
 // A refusal of Foundry: the message it wrote, its reason and the parameters of the reason, to write the message again

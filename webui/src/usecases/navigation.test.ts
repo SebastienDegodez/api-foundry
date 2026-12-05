@@ -90,12 +90,14 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
 describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
-  it('offers the Overview and Generate only, for now', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review']);
+  it('offers the Overview, Generate, Review and Context only, for now', () => {
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'context']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
     expect(openingScreen('#generate', true)).toBe('generate');
+    expect(openingScreen('#context', true)).toBe('context');
+    expect(openingScreen('#context', false)).toBe('overview');
     expect(openingScreen('#sources', true)).toBe('overview');
     expect(openingScreen('#review', true)).toBe('overview');
     expect(openingScreen('', true)).toBe('overview');
@@ -108,7 +110,9 @@ describe('the navigation of the React front', () => {
     expect(navigation.home).toEqual({ screen: 'overview', text: 'tab overview', current: false, disabled: false, count: null });
     expect(navigation.groups).toEqual([{ key: 'build', heading: 'nav build',
       entries: [{ screen: 'generate', text: 'tab generate', current: true, disabled: false, count: null },
-        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null }] }]);
+        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null }] },
+      { key: 'configure', heading: 'nav configure',
+        entries: [{ screen: 'context', text: 'tab context', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {
@@ -116,7 +120,8 @@ describe('the navigation of the React front', () => {
 
     expect(navigation.groups).toEqual([{ key: 'all', heading: null,
       entries: [{ screen: 'generate', text: 'tab generate', current: false, disabled: false, count: null },
-        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null }] }]);
+        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null },
+        { screen: 'context', text: 'tab context', current: false, disabled: false, count: null }] }]);
     expect(navigation.home.current).toBe(true);
   });
 
@@ -125,12 +130,13 @@ describe('the navigation of the React front', () => {
 
     expect(navigation.groups[0]?.entries.map(entry => [entry.screen, entry.disabled, entry.count]))
       .toEqual([['generate', false, null], ['review', true, 7]]);
+    expect(navigation.groups[1]?.entries.map(entry => entry.screen)).toEqual(['context']);
   });
 
   it('keeps the Administration screen out of the row inside a host page, and offers it grouped once ported', () => {
     const all = [...AVAILABLE_SCREENS, 'admin'];
 
-    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review']);
-    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['build', 'administration']);
+    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'context']);
+    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['build', 'configure', 'administration']);
   });
 });

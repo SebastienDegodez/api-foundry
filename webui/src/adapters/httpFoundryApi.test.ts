@@ -266,4 +266,42 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent).toMatchObject({ url: 'http://foundry/api/proposals/p1/pull-request', method: 'POST' });
     expect(sent.json).toEqual({ forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'main' });
   });
+
+  it('reads the zones of the Context screen from their resources, with a GET each', async () => {
+    const urls = await Promise.all([
+      asked(api => api.algorithms()), asked(api => api.auditRules()), asked(api => api.aiEngines()),
+      asked(api => api.teamMemory()), asked(api => api.dictionaryProposals()), asked(api => api.teamSkills())
+    ]);
+    expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/algorithms', 'http://foundry/api/audits/rules',
+      'http://foundry/api/ai-engines', 'http://foundry/api/team-memory', 'http://foundry/api/dictionary-proposals',
+      'http://foundry/api/skills']);
+    expect(urls.map(sent => sent.method)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+  });
+
+  it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {
+    const learned = await asked(api => api.discardLearnedValue('customer.id', 'CUS-20931'));
+    expect(learned).toMatchObject({ url: 'http://foundry/api/team-memory/discard', method: 'POST' });
+    expect(learned.json).toEqual({ field: 'customer.id', value: 'CUS-20931' });
+    const observed = await asked(api => api.discardObservedValue('order.status', 'SHIPPED'));
+    expect(observed).toMatchObject({ url: 'http://foundry/api/dictionary-proposals/discard', method: 'POST' });
+    expect(observed.json).toEqual({ field: 'order.status', value: 'SHIPPED' });
+  });
+
+  it.each([
+    ['a dictionary', { kind: 'dictionary', name: 'order status.csv', text: 'PENDING\nSHIPPED' } as const,
+      '/api/team-folder/dictionaries/order%20status.csv', { text: 'PENDING\nSHIPPED' }],
+    ['the confidence threshold', { kind: 'threshold', threshold: '0.90' } as const,
+      '/api/team-folder/confidence-threshold', { threshold: '0.90' }],
+    ['a learned value', { kind: 'memory', field: 'customer.id', value: 'CUS-20931' } as const,
+      '/api/team-folder/memory', { field: 'customer.id', value: 'CUS-20931' }],
+    ['a value seen in traffic', { kind: 'observed', field: 'order.status', value: 'SHIPPED' } as const,
+      '/api/team-folder/dictionary-value', { field: 'order.status', value: 'SHIPPED' }]
+  ])('previews %s as the pull request it would open, then opens it onto the repository and base branch', async (_name, edit, path, body) => {
+    const previewed = await asked(api => api.previewTeamFolderChange(edit));
+    expect(previewed).toMatchObject({ url: `http://foundry${path}/preview`, method: 'POST' });
+    expect(previewed.json).toEqual(body);
+    const opened = await asked(api => api.openTeamFolderChange(edit, { forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' }));
+    expect(opened).toMatchObject({ url: `http://foundry${path}/pull-request`, method: 'POST' });
+    expect(opened.json).toEqual({ ...body, forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
+  });
 });
