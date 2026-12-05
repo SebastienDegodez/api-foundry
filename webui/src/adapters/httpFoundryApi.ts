@@ -11,12 +11,14 @@ import {
   type ContractOverview,
   type ContractSource,
   type DeliveryPreview,
+  type DivergenceFollowUps,
   type DictionaryProposals,
   type Decisions,
   type FoundryApi,
   type HarReport,
   type ImportedApi,
   type ItemKey,
+  type MicrocksConnection,
   type Messages,
   type OpenedPullRequest,
   type OpenProposals,
@@ -29,6 +31,8 @@ import {
   type ReviewedProposal,
   type ScenarioFileSummary,
   type ScenarioProposal,
+  type SettingsChange,
+  type SpaceSettings,
   type TeamFolder,
   type TeamFolderChange,
   type TeamFolderEdit,
@@ -169,6 +173,14 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     discardObservedValue: (field, value) =>
       ask<DictionaryProposals>('/api/dictionary-proposals/discard', { json: { field, value } }),
     teamSkills: () => ask<TeamSkills>('/api/skills'),
+    spaceSettings: () => ask<SpaceSettings>('/api/team-folder/settings'),
+    microcksConnection: () => ask<MicrocksConnection>('/api/microcks/connection'),
+    divergenceFollowUps: () => ask<DivergenceFollowUps>('/api/traffic/divergences/follow-ups'),
+    previewSpaceSettings: (change: SettingsChange) => ask<TeamFolderChange>('/api/team-folder/settings/preview', { json: change }),
+    openSpaceSettings: (change: SettingsChange, target: PullRequestTarget) =>
+      ask<OpenedPullRequest>('/api/team-folder/settings/pull-request', {
+        json: { ...change, forge: target.forge, repository: target.repository, base: target.base }
+      }),
     previewTeamFolderChange: edit => {
       const change = teamFolderChange(edit);
       return ask<TeamFolderChange>(`${change.path}/preview`, { json: change.body });

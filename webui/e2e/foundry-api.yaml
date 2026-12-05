@@ -4352,6 +4352,148 @@ paths:
                       "address": "https://github.com/acme-payments/payments-api/pull/15",
                       "branch": "foundry/dictionary-order-status"
                     }
+  /api/team-folder/settings:
+    get:
+      operationId: spaceSettings
+      summary: 'The pull request language and the retention of the team space, with the bounds of the retention (E5.3, §11).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceSettingsView'
+              examples:
+                settings:
+                  value:
+                    {
+                      "language": "fr",
+                      "languageValid": true,
+                      "retentionDays": "7",
+                      "retentionValid": true,
+                      "retentionMinimum": 1,
+                      "retentionMaximum": 30
+                    }
+  /api/team-folder/settings/preview:
+    post:
+      operationId: previewSettings
+      summary: 'The pull request on .foundry/config.yaml that the changed settings would open (E5.3).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language: {type: string}
+                retentionDays: {type: string}
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamFolderChangeView'
+              examples:
+                preview:
+                  value:
+                    {
+                      "path": ".foundry/config.yaml",
+                      "branch": "foundry/settings",
+                      "addedLines": 2,
+                      "removedLines": 2,
+                      "diff": [{"kind": "REMOVED", "text": "prLanguage: fr"}, {"kind": "ADDED", "text": "prLanguage: en"}, {"kind": "UNCHANGED", "text": "traffic:"}, {"kind": "REMOVED", "text": "  retentionDays: 7"}, {"kind": "ADDED", "text": "  retentionDays: 14"}],
+                      "title": "foundry: update the settings of the team space",
+                      "body": "Updates the Acme Payments team folder.\n\nOpened from the Settings screen after a review.",
+                      "flags": []
+                    }
+  /api/team-folder/settings/pull-request:
+    post:
+      operationId: openSettings
+      summary: 'Opens the pull request of the changed settings (E5.3).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language: {type: string}
+                retentionDays: {type: string}
+                forge: {type: string}
+                repository: {type: string}
+                base: {type: string}
+      responses:
+        '201':
+          description: The pull request opened
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenedPullRequestView'
+              examples:
+                opened:
+                  value:
+                    {
+                      "address": "https://github.com/acme-payments/payments-api/pull/16",
+                      "branch": "foundry/settings"
+                    }
+  /api/microcks/connection:
+    get:
+      operationId: microcksConnection
+      summary: 'The Microcks of the instance and whether it answers (NFR-003).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MicrocksConnectionView'
+              examples:
+                connection:
+                  value:
+                    {
+                      "configured": true,
+                      "url": "https://microcks.acme-payments.test",
+                      "serviceAccount": "foundry-reader",
+                      "reachable": true
+                    }
+  /api/traffic/divergences/follow-ups:
+    get:
+      operationId: divergenceFollowUps
+      summary: 'How the team space follows its divergences up: its mode, its rules and its APIs that override the mode (E2.6, E2.10, E2.13).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DivergenceFollowUpsView'
+              examples:
+                follow-ups:
+                  value:
+                    {
+                      "mode": "alert-and-pr",
+                      "update": "documented-only",
+                      "rules": [
+                        {"rule": "value-outside-enum", "treatment": "signal"},
+                        {"rule": "required-field-absent", "treatment": "require-decision"},
+                        {"rule": "undocumented-header", "treatment": "ignore"}
+                      ],
+                      "apis": [
+                        {"apiName": "Payments API", "apiVersion": "1.0.0", "mode": "pr-only"}
+                      ],
+                      "followUps": [
+                        {
+                          "divergence": {
+                            "apiName": "Payments API", "apiVersion": "1.0.0", "operation": "POST /payments",
+                            "part": "201", "location": "body", "field": "status", "rule": "value-outside-enum"
+                          },
+                          "treatment": "signal", "alert": true, "pullRequest": "with-alert", "awaitsDecision": false,
+                          "choice": "none", "decider": null, "decidedAt": null
+                        }
+                      ],
+                      "alerts": 1
+                    }
 components:
   schemas:
     AutomaticMergeView:
@@ -4641,6 +4783,72 @@ components:
         title: {type: string}
         body: {type: string}
         edited: {type: boolean}
+    SpaceSettingsView:
+      type: object
+      required: [language, languageValid, retentionDays, retentionValid, retentionMinimum, retentionMaximum]
+      properties:
+        language: {type: string}
+        languageValid: {type: boolean}
+        retentionDays: {type: string}
+        retentionValid: {type: boolean}
+        retentionMinimum: {type: integer}
+        retentionMaximum: {type: integer}
+    MicrocksConnectionView:
+      type: object
+      required: [configured, url, serviceAccount, reachable]
+      properties:
+        configured: {type: boolean}
+        url: {type: [string, 'null']}
+        serviceAccount: {type: string}
+        reachable: {type: [boolean, 'null']}
+    DivergenceFollowUpsView:
+      type: object
+      required: [mode, update, rules, apis, followUps, alerts]
+      properties:
+        mode: {type: string}
+        update: {type: string}
+        rules:
+          type: array
+          items:
+            type: object
+            required: [rule, treatment]
+            properties:
+              rule: {type: string}
+              treatment: {type: string}
+        apis:
+          type: array
+          items:
+            type: object
+            required: [apiName, apiVersion, mode]
+            properties:
+              apiName: {type: string}
+              apiVersion: {type: string}
+              mode: {type: string}
+        followUps:
+          type: array
+          items:
+            type: object
+            required: [divergence, treatment, alert, pullRequest, awaitsDecision, choice]
+            properties:
+              divergence:
+                type: object
+                required: [apiName, apiVersion, operation, part, location, field, rule]
+                properties:
+                  apiName: {type: string}
+                  apiVersion: {type: string}
+                  operation: {type: string}
+                  part: {type: string}
+                  location: {type: string}
+                  field: {type: string}
+                  rule: {type: string}
+              treatment: {type: string}
+              alert: {type: boolean}
+              pullRequest: {type: string}
+              awaitsDecision: {type: boolean}
+              choice: {type: string}
+              decider: {type: [string, 'null']}
+              decidedAt: {type: [string, 'null']}
+        alerts: {type: integer}
     OpenedPullRequestView:
       type: object
       required: [address, branch]

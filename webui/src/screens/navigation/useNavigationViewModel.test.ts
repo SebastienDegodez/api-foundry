@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useNavigationViewModel } from './useNavigationViewModel';
 
-const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build', 'ui.nav.configure': 'Configure', 'ui.tab.sources': 'Sources', 'ui.tab.context': 'Context', 'ui.screens': 'Screens' };
+const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build', 'ui.nav.configure': 'Configure', 'ui.tab.sources': 'Sources', 'ui.tab.context': 'Context', 'ui.tab.settings': 'Settings', 'ui.screens': 'Screens' };
 
 describe('useNavigationViewModel', () => {
   it('writes the entries in the language of the labels, the screen shown current', () => {
@@ -10,7 +10,8 @@ describe('useNavigationViewModel', () => {
     expect(result.current.home).toEqual({ screen: 'overview', text: 'Overview', current: false, disabled: false, count: null });
     expect(result.current.groups).toEqual([{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true, disabled: false, count: null }, { screen: 'review', text: 'ui.tab.review', current: false, disabled: false, count: null }] },
       { key: 'configure', heading: 'Configure', entries: [{ screen: 'sources', text: 'Sources', current: false, disabled: false, count: null },
-        { screen: 'context', text: 'Context', current: false, disabled: false, count: null }] }]);
+        { screen: 'context', text: 'Context', current: false, disabled: false, count: null },
+        { screen: 'settings', text: 'Settings', current: false, disabled: false, count: null }] }]);
     expect(result.current.label('ui.screens')).toBe('Screens');
   });
 
