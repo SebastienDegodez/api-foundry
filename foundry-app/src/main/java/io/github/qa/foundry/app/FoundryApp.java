@@ -40,6 +40,7 @@ import io.github.qa.foundry.application.design.port.ScenarioReader;
 import io.github.qa.foundry.application.design.query.ScenarioLinks;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
 import io.github.qa.foundry.application.design.query.CheckScenarioFileHandler;
+import io.github.qa.foundry.application.design.query.RetrieveChangeableImportedContractHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveGherkinMappingsHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamMappings;
 import io.github.qa.foundry.application.teamcontext.port.TeamContractSources;
@@ -460,6 +461,13 @@ public class FoundryApp {
    @Singleton
    RetrieveImportedContractHandler retrieveImportedContract(MicrocksContracts microcks) {
       return new RetrieveImportedContractHandler(microcks);
+   }
+
+   @Produces
+   @Singleton
+   RetrieveChangeableImportedContractHandler retrieveChangeableImportedContract(ApiOwnership ownership,
+         RetrieveImportedContractHandler contracts) {
+      return new RetrieveChangeableImportedContractHandler(ownership, contracts);
    }
 
    /**

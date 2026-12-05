@@ -8,7 +8,6 @@ import io.github.qa.foundry.application.design.command.ProposeScenarioExamplesHa
 import io.github.qa.foundry.application.design.command.ProposeContractExamplesHandler;
 import io.github.qa.foundry.application.design.query.TraceScenarios;
 import io.github.qa.foundry.application.design.query.TraceScenariosHandler;
-import io.github.qa.foundry.app.shared.FeatureUpload;
 import io.github.qa.foundry.domain.design.ContractDocument;
 import io.github.qa.foundry.domain.design.FeatureDocument;
 import io.github.qa.foundry.domain.design.ScenarioCoverage;
@@ -132,8 +131,8 @@ public class ProposalResource {
          @RestForm("name") String name, @RestForm("version") String version,
          @RestForm("features") List<FileUpload> features, @RestForm("featurePaths") List<String> featurePaths) {
       String proposalId = UUID.randomUUID().toString();
-      ContractDocument document = scenarioContracts.of(contract, name, version);
-      List<FeatureDocument> featureDocuments = FeatureUpload.documents(features, featurePaths);
+      ContractDocument document = scenarioContracts.toChange(caller.teamSpaceId(), contract, name, version);
+      List<FeatureDocument> featureDocuments = ScenarioUploads.documents(features, featurePaths);
       generateFromScenarios
             .handle(new GenerateExamplesFromScenarios(proposalId, caller.teamSpaceId(), document, featureDocuments));
       ScenarioCoverage coverage = traceScenarios

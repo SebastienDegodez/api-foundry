@@ -83,6 +83,26 @@ class GenerateScenariosApiIT {
    }
 
    @Test
+   void aFeatureFileWithAByteOrderMarkIsReadLikeAnyOther() {
+      byte[] feature = bytes(CLAIMS_FEATURE);
+      byte[] marked = new byte[feature.length + 3];
+      marked[0] = (byte) 0xEF;
+      marked[1] = (byte) 0xBB;
+      marked[2] = (byte) 0xBF;
+      System.arraycopy(feature, 0, marked, 3, feature.length);
+      check("claims.feature", marked).statusCode(200).body("scenarios", equalTo(3)).body("linkedOperations",
+            equalTo(3));
+   }
+
+   @Test
+   void aContractThatIsNotUtf8TextIsRefusedNeverAServerError() {
+      given().accept(ContentType.JSON)
+            .multiPart("contract", "claims.yaml", new byte[]{(byte) 0xC3, (byte) 0x28, (byte) 0xFF}, "application/yaml")
+            .multiPart("features", "claims.feature", bytes(CLAIMS_FEATURE), "text/plain").when()
+            .post("/api/proposals/scenarios").then().statusCode(422).body("reason", equalTo("ContractNotReadable"));
+   }
+
+   @Test
    void aCheckWithoutFileIsABadRequest() {
       given().accept(ContentType.JSON).multiPart("contract", ReferenceDatasets.path(CONTRACT).toFile()).when()
             .post("/api/proposals/scenarios/check").then().statusCode(400)

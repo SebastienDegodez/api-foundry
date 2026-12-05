@@ -66,7 +66,9 @@ export function generationForm(chosenApi, contractFile, entries) {
 }
 
 // « 3 scenarios · linked to 3 operations », « 1 scenario · not linked to this
-// contract », or the cause of a refusal.
+// contract », or the cause of a refusal. « linked » agrees with the scenarios
+// (« 1 scénario · relié », « 2 scénarios · reliés »), the noun with the
+// operations.
 export function describeFile(label, entry) {
   if (entry.state === 'checking') {
     return label('ui.generate.scenarios.checking');
@@ -76,11 +78,12 @@ export function describeFile(label, entry) {
       ? label(`ui.generate.scenarios.refused.${entry.reason}`, entry.path, MOST_FILES)
       : label('ui.generate.scenarios.refused', entry.path, entry.message);
   }
-  const scenarios = label(entry.scenarios === 1 ? 'ui.generate.scenarios.one' : 'ui.generate.scenarios.many',
-    entry.scenarios);
-  const linked = entry.operations === 0
-    ? label('ui.generate.scenarios.notLinked')
-    : label(entry.operations === 1 ? 'ui.generate.scenarios.linked.one' : 'ui.generate.scenarios.linked.many',
-      entry.operations);
-  return `${scenarios} · ${linked}`;
+  const count = entry.scenarios === 1 ? 'one' : 'many';
+  const scenarios = label(`ui.generate.scenarios.${count}`, entry.scenarios);
+  if (entry.operations === 0) {
+    return `${scenarios} · ${label(`ui.generate.scenarios.notLinked.${count}`)}`;
+  }
+  const operations = label(entry.operations === 1 ? 'ui.generate.scenarios.operations.one'
+    : 'ui.generate.scenarios.operations.many', entry.operations);
+  return `${scenarios} · ${label(`ui.generate.scenarios.linked.${count}`, operations)}`;
 }

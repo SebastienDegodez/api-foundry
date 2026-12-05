@@ -5,9 +5,12 @@ const LABELS = {
   'ui.generate.scenarios.checking': 'Reading…',
   'ui.generate.scenarios.one': '{0} scenario',
   'ui.generate.scenarios.many': '{0} scenarios',
-  'ui.generate.scenarios.linked.one': 'linked to {0} operation',
-  'ui.generate.scenarios.linked.many': 'linked to {0} operations',
-  'ui.generate.scenarios.notLinked': 'not linked to this contract',
+  'ui.generate.scenarios.linked.one': 'relié à {0}',
+  'ui.generate.scenarios.linked.many': 'reliés à {0}',
+  'ui.generate.scenarios.operations.one': '{0} operation',
+  'ui.generate.scenarios.operations.many': '{0} operations',
+  'ui.generate.scenarios.notLinked.one': 'non relié à ce contrat',
+  'ui.generate.scenarios.notLinked.many': 'non reliés à ce contrat',
   'ui.generate.scenarios.refused.ScenarioFileWithoutScenario': '{0} holds no readable Gherkin scenario',
   'ui.generate.scenarios.refused.TooManyScenarioFiles': '{0}: at most {1} files',
   'ui.generate.scenarios.refused': '{0}: {1}'
@@ -17,13 +20,17 @@ const label = (key, ...parameters) => parameters.reduce(
 const file = name => new File(['Feature: x'], name);
 
 describe('the feature files of step 2 of Generate', () => {
-  it('say what an accepted file gives, in the words of the current language', () => {
+  it('say what an accepted file gives, its participle agreeing with the scenarios (French)', () => {
     expect(describeFile(label, accepted({ path: 'claims.feature' }, { scenarios: 3, linkedOperations: 3 })))
-      .toBe('3 scenarios · linked to 3 operations');
+      .toBe('3 scenarios · reliés à 3 operations');
     expect(describeFile(label, accepted({ path: 'one.feature' }, { scenarios: 1, linkedOperations: 1 })))
-      .toBe('1 scenario · linked to 1 operation');
+      .toBe('1 scenario · relié à 1 operation');
+    expect(describeFile(label, accepted({ path: 'few.feature' }, { scenarios: 2, linkedOperations: 1 })))
+      .toBe('2 scenarios · reliés à 1 operation');
     expect(describeFile(label, accepted({ path: 'other.feature' }, { scenarios: 2, linkedOperations: 0 })))
-      .toBe('2 scenarios · not linked to this contract');
+      .toBe('2 scenarios · non reliés à ce contrat');
+    expect(describeFile(label, accepted({ path: 'lone.feature' }, { scenarios: 1, linkedOperations: 0 })))
+      .toBe('1 scenario · non relié à ce contrat');
     expect(describeFile(label, { state: 'checking' })).toBe('Reading…');
   });
 
