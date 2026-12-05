@@ -31,7 +31,7 @@ export const DivergencesScreen = ({ saveFile, ...input }: DivergencesScreenProps
         ) : null
       }
       coverage={<ContractCoverageScreen labels={labels} coverage={viewModel.coverage.data} />}
-      followUp={viewModel.detail ? <FollowUpScreen api={api} labels={labels} onRefusal={onRefusal} {...viewModel.detail.followUp} /> : null}
+      followUp={viewModel.detail ? <FollowUpScreen key={viewModel.detail.key} api={api} labels={labels} onRefusal={onRefusal} {...viewModel.detail.followUp} /> : null}
     />
   );
 };

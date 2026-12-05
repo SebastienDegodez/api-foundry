@@ -32,6 +32,7 @@ test.describe('standalone Contract vs traffic', () => {
     await expect(page.locator('#waiting-title')).toHaveCount(0);
     await expect(page).toHaveURL(/\/$/);
     await page.goto('/#divergences');
+    await page.reload();
     await expect(page.locator('#divergences')).toBeVisible();
     await nav(page).getByRole('button', { name: 'Overview' }).click();
     await expect(page.locator('#divergences')).toHaveCount(0);

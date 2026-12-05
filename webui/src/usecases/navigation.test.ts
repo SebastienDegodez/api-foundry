@@ -90,7 +90,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
 describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
-  it('offers the Overview, Generate, Review, Sources and Context only, for now', () => {
+  it('offers only the screens ported so far', () => {
     expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'divergences', 'audit', 'sources', 'context', 'settings']);
   });
 
