@@ -72,7 +72,8 @@ class ContractCorrectionApiIT {
       JsonPath preview = given().queryParam("contract", contract).get("/api/audits/correction").then().statusCode(200)
             .body("revised", equalTo(read("audit/openapi.corrected.yaml")))
             .body("digest",
-                  equalTo(sha256("github\npayments/order-api\nmain\n" + read("audit/openapi.corrected.yaml"))))
+                  equalTo(sha256(
+                        "github\npayments/order-api\nmain\nopenapi.yaml\n" + read("audit/openapi.corrected.yaml"))))
             .body("source", equalTo("git")).body("path", equalTo("openapi.yaml"))
             .body("target.repository", equalTo("payments/order-api")).body("target.base", equalTo("main"))
             .body("target.forge", equalTo("github")).body("deliverable", equalTo(true)).body("addedLines", equalTo(12))
@@ -114,8 +115,9 @@ class ContractCorrectionApiIT {
       }
    }
 
-   // E1.15: the digest binds the corrected text to the repository and branch
-   // its pull request targets: the digest of the text alone, as a preview for
+   // E1.15: the digest binds the corrected text to the repository, branch and
+   // file path its pull request targets: the digest of the text alone, as a
+   // preview for
    // another target would show it, opens nothing; a request naming no digest
    // is malformed
    @Test

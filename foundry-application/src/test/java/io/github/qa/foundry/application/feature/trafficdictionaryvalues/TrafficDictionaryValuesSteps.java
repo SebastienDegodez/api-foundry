@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.trafficdictionaryvalues;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -104,8 +106,9 @@ public class TrafficDictionaryValuesSteps {
    private final ReviseTeamFolder revise = new ReviseTeamFolder(folder, folder, journal);
    private final PreviewTeamFolderChangeHandler previewChange = new PreviewTeamFolderChangeHandler(revise,
          teamSpace -> Language.FRENCH, WORDING);
-   private final OpenTeamFolderPullRequestHandler openPullRequest = new OpenTeamFolderPullRequestHandler(access, revise,
-         teamSpace -> Language.FRENCH, WORDING, forge);
+   private final OpenTeamFolderPullRequestHandler openPullRequest = new OpenTeamFolderPullRequestHandler(access,
+         new IdentifyRepositoryOwnerHandler(RepositoryOwners::none), revise, teamSpace -> Language.FRENCH, WORDING,
+         forge);
 
    private DictionaryProposalList proposals;
    private TeamFolderChangePreview preview;

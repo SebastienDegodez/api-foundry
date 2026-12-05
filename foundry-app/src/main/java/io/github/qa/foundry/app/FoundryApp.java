@@ -841,8 +841,8 @@ public class FoundryApp {
    @Produces
    @Singleton
    RetrieveTeamFolderHandler retrieveTeamFolder(TeamFolder teamFolder, TeamFolderFiles files,
-         @ConfigProperty(name = "foundry.team-spaces.directory") Path directory) {
-      return new RetrieveTeamFolderHandler(teamFolder, files, new FileSystemTeamFolder(directory));
+         @ConfigProperty(name = "foundry.team-spaces.directory") Path directory, RepositoryAccess access) {
+      return new RetrieveTeamFolderHandler(teamFolder, files, new FileSystemTeamFolder(directory), access);
    }
 
    @Produces
@@ -853,8 +853,10 @@ public class FoundryApp {
 
    @Produces
    @Singleton
-   OpenTeamFolderPullRequestHandler openTeamFolderPullRequest(RepositoryAccess access, ReviseTeamFolder revise,
-         PullRequestLanguages languages, PullRequestForge forge) {
-      return new OpenTeamFolderPullRequestHandler(access, revise, languages, new MessagesTeamFolderWording(), forge);
+   OpenTeamFolderPullRequestHandler openTeamFolderPullRequest(RepositoryAccess access,
+         IdentifyRepositoryOwnerHandler owners, ReviseTeamFolder revise, PullRequestLanguages languages,
+         PullRequestForge forge) {
+      return new OpenTeamFolderPullRequestHandler(access, owners, revise, languages, new MessagesTeamFolderWording(),
+            forge);
    }
 }

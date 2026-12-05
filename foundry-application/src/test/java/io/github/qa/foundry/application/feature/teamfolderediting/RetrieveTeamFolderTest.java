@@ -1,5 +1,12 @@
 package io.github.qa.foundry.application.feature.teamfolderediting;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryScope;
+import io.github.qa.foundry.domain.teamcontext.BoundRepositories;
+import io.github.qa.foundry.domain.shared.RepositoryName;
+import io.github.qa.foundry.domain.shared.Forge;
+import io.github.qa.foundry.application.teamcontext.port.TeamRepositories;
+import io.github.qa.foundry.application.teamcontext.api.RepositoryAccess;
+import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -35,7 +42,8 @@ class RetrieveTeamFolderTest {
       assertEquals(
             List.of(new EditableDictionary("broken.csv", "", 0, "\n"),
                   new EditableDictionary("pastry-names.csv", "name", 1, "name\nEclair\n")),
-            new RetrieveTeamFolderHandler(folder, folder, teamSpace -> AllowedRepositories.none())
+            new RetrieveTeamFolderHandler(folder, folder, teamSpace -> AllowedRepositories.none(),
+                  AdminBindings.declaredAndBound(teamSpace -> AllowedRepositories.none()))
                   .handle(new RetrieveTeamFolder(TEAM)).dictionaries());
    }
 
@@ -60,7 +68,8 @@ class RetrieveTeamFolderTest {
       };
 
       assertEquals(List.of(new EditableDictionary("linked.csv", "", 0, "")),
-            new RetrieveTeamFolderHandler(folder, refusing, teamSpace -> AllowedRepositories.none())
+            new RetrieveTeamFolderHandler(folder, refusing, teamSpace -> AllowedRepositories.none(),
+                  AdminBindings.declaredAndBound(teamSpace -> AllowedRepositories.none()))
                   .handle(new RetrieveTeamFolder(TEAM)).dictionaries());
    }
 
@@ -69,10 +78,26 @@ class RetrieveTeamFolderTest {
       folder.configuration(TEAM, "confidenceThreshold: high\n");
 
       TeamFolderOverview overview = new RetrieveTeamFolderHandler(folder, folder,
-            teamSpace -> AllowedRepositories.none()).handle(new RetrieveTeamFolder(TEAM));
+            teamSpace -> AllowedRepositories.none(),
+            AdminBindings.declaredAndBound(teamSpace -> AllowedRepositories.none()))
+            .handle(new RetrieveTeamFolder(TEAM));
 
       assertEquals("high", overview.confidenceThreshold());
       assertFalse(overview.confidenceThresholdValid());
    }
 
+   @Test
+   void listsOnlyTheRepositoriesAnAdministratorBoundToTheTeamSpace() {
+      RepositoryName bound = new RepositoryName(Forge.GITHUB, "payments/order-api");
+      RepositoryName named = new RepositoryName(Forge.GITHUB, "claims/claims-api");
+      TeamRepositories settings = teamSpace -> new AllowedRepositories(List.of(bound, named));
+      RepositoryAccess access = new RepositoryAccess(settings,
+            teamSpace -> new BoundRepositories(List.of(new RepositoryScope(Forge.GITHUB, "payments/*"))));
+
+      TeamFolderOverview overview = new RetrieveTeamFolderHandler(folder, folder, settings, access)
+            .handle(new RetrieveTeamFolder(TEAM));
+
+      assertEquals(List.of("payments/order-api"),
+            overview.repositories().stream().map(repository -> repository.name()).toList());
+   }
 }

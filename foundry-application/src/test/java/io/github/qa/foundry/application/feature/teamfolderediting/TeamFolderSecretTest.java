@@ -1,5 +1,7 @@
 package io.github.qa.foundry.application.feature.teamfolderediting;
 
+import io.github.qa.foundry.domain.teamcontext.RepositoryOwners;
+import io.github.qa.foundry.application.teamcontext.api.IdentifyRepositoryOwnerHandler;
 import io.github.qa.foundry.application.teamcontext.AdminBindings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -90,7 +92,8 @@ class TeamFolderSecretTest {
       RecordingPullRequestForge forge = new RecordingPullRequestForge();
       OpenTeamFolderPullRequestHandler open = new OpenTeamFolderPullRequestHandler(
             AdminBindings.declaredAndBound(teamSpace -> new AllowedRepositories(List.of(ORDER_API))),
-            new ReviseTeamFolder(folder), teamSpace -> Language.FRENCH, wording("Modifier"), forge);
+            new IdentifyRepositoryOwnerHandler(RepositoryOwners::none), new ReviseTeamFolder(folder),
+            teamSpace -> Language.FRENCH, wording("Modifier"), forge);
 
       open.handle(
             new OpenTeamFolderPullRequest(TEAM, new DictionaryEdit("test-logins.yaml", LOGINS + "  - Test1234!\n"),
@@ -110,7 +113,8 @@ class TeamFolderSecretTest {
       RecordingPullRequestForge forge = new RecordingPullRequestForge();
       OpenTeamFolderPullRequestHandler open = new OpenTeamFolderPullRequestHandler(
             AdminBindings.declaredAndBound(teamSpace -> new AllowedRepositories(List.of(ORDER_API))),
-            new ReviseTeamFolder(folder), teamSpace -> Language.FRENCH, wording("Modifier"), forge);
+            new IdentifyRepositoryOwnerHandler(RepositoryOwners::none), new ReviseTeamFolder(folder),
+            teamSpace -> Language.FRENCH, wording("Modifier"), forge);
       DictionaryAddition fromTraffic = new DictionaryAddition("test-logins.yaml", "hunter2");
 
       DeliveryBlocked previewed = assertThrows(DeliveryBlocked.class, () -> preview(wording("Modifier"))
