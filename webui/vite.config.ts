@@ -1,0 +1,41 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+// Two builds (npm run build):
+//  1. the standalone shell: index.html and its bundle, in dist/;
+//  2. `--mode component`: the custom element <microcks-foundry> alone, one ES file with its CSS inlined, in
+//     dist/component/microcks-foundry.js, for a host page such as Microcks.
+export default defineConfig(({ mode }) => {
+  // /api goes to FOUNDRY_API (default http://localhost:8080). The Playwright run sets FOUNDRY_API_MOCK to the
+  // mock endpoint of Microcks (http://host:port/rest/<API>/<version>): /api/x then goes to <endpoint>/api/x.
+  const mock = process.env.FOUNDRY_API_MOCK;
+  const proxy = mock
+    ? {
+        '/api': {
+          target: new URL(mock).origin,
+          changeOrigin: true,
+          rewrite: (path: string) => `${new URL(mock).pathname.replace(/\/$/, '')}${path}`
+        }
+      }
+    : { '/api': process.env.FOUNDRY_API ?? 'http://localhost:8080' };
+  const component = mode === 'component';
+  return {
+    plugins: [react()],
+    publicDir: component ? false : 'public',
+    define: component ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {},
+    server: { proxy },
+    preview: { proxy },
+    build: component
+      ? {
+          outDir: 'dist/component',
+          emptyOutDir: true,
+          lib: { entry: 'src/element/main.ts', formats: ['es'], fileName: () => 'microcks-foundry.js' }
+        }
+      : { outDir: 'dist', emptyOutDir: true },
+    test: {
+      environment: 'jsdom',
+      css: true,
+      include: ['src/**/*.test.{ts,tsx}']
+    }
+  };
+});

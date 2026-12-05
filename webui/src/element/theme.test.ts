@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { elementCss, shadowTheme } from './theme';
+
+describe('shadowTheme', () => {
+  it('turns the element selectors into :host and leaves the page rules to the page', () => {
+    const css = shadowTheme(`:root { --foundry-ink: a; }
+:root[data-theme='deep-ink'], microcks-foundry[theme='deep-ink'], .dark { --foundry-ink: b; }
+.dark:has(microcks-foundry[host='microcks']) { --foundry-ink: c; }`);
+    expect(css).not.toContain(':root');
+    expect(css).not.toContain(':has');
+    expect(css).not.toContain('--foundry-ink: a');
+    expect(css).toContain(":host([theme='deep-ink'])");
+    expect(css).toContain('--foundry-ink: b');
+  });
+
+  it('keeps Deep Ink in the sheet of the element', () => {
+    expect(elementCss).toContain(":host([theme='deep-ink'])");
+    expect(elementCss).toContain('var(--foundry-ink');
+  });
+});

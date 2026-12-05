@@ -1,0 +1,44 @@
+import themeCss from '../theme/foundry-theme.css?inline';
+import foundryCss from '../app/foundry.css?inline';
+
+// The theme sheet written for a shadow root. The default `:root` block is dropped (the fallbacks of app/foundry.css
+// are Paper, and a page's own --foundry-* tokens, such as the shell's brand.css, then reach the element by
+// inheritance); the element's own selectors become `:host`; the rules that look at the host page
+// (`:has(microcks-foundry...)`) are left to the page, which gets the whole sheet from adoptPageTheme.
+export function shadowTheme(css: string): string {
+  return css
+    .replace(/:root\s*\{[^}]*\}/, '')
+    .replace(/[^{}]*:has\([^{}]*\{[^}]*\}/g, '')
+    .replace(/:root\[data-theme='deep-ink'\]/g, ":host([theme='deep-ink'])")
+    .replace(/microcks-foundry\[theme='deep-ink'\]/g, ":host([theme='deep-ink'])")
+    .replace(/:root/g, ':host');
+}
+
+export const elementCss = `${shadowTheme(themeCss)}\n${foundryCss}`;
+
+// Adopts the sheet into the shadow root; a browser without constructable sheets (or jsdom) gets a <style> element.
+export function adoptStyles(root: ShadowRoot, css: string = elementCss): void {
+  if ('adoptedStyleSheets' in root && typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    root.adoptedStyleSheets = [sheet];
+    return;
+  }
+  const style = root.ownerDocument.createElement('style');
+  style.textContent = css;
+  root.prepend(style);
+}
+
+const adopted = new WeakSet<Document>();
+
+// The theme tokens adopted once into the page that holds the element, so that a host's dark mode (Microcks) reaches the
+// shadow root through the inherited --foundry-* properties.
+export function adoptPageTheme(document: Document, css: string = themeCss): void {
+  if (adopted.has(document) || typeof CSSStyleSheet === 'undefined' || !('replaceSync' in CSSStyleSheet.prototype)) {
+    return;
+  }
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  adopted.add(document);
+}
