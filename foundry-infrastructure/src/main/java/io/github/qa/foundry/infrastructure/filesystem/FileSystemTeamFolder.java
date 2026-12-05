@@ -7,6 +7,8 @@ import io.github.qa.foundry.application.teamcontext.port.TeamAiChoices;
 import io.github.qa.foundry.domain.shared.AiProvider;
 import io.github.qa.foundry.domain.shared.PrimarySource;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.MappingIterator;
+import io.github.qa.foundry.application.teamcontext.port.ConfiguredSettings;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolder;
@@ -139,8 +141,9 @@ public final class FileSystemTeamFolder
     * What its {@code config.yaml} sets for the traffic it receives (E2.2, §11
     * Données): {@code traffic: {bodyAliases: {request: [request_body], response:
     * [response_body]}, retentionDays: 7}}. A missing key reads as OpenTelemetry's
-    * body attributes alone, kept 7 days; a retention that is not a whole number
-    * reads as 7 days, and so does one that is not a whole number of days from 1.
+    * body attributes alone, kept 7 days; a retention that is not a whole number of
+    * days from 1 to 30, the bound of the Settings screen, reads as 7 days. Its
+    * Settings screen shows such a retention as invalid.
     */
    @Override
    public TrafficSettings settingsOf(TeamSpaceId teamSpaceId) {
@@ -154,9 +157,33 @@ public final class FileSystemTeamFolder
       JsonNode days = traffic.path("retentionDays");
       return new TrafficSettings(
             BodyAttributes.withAliases(texts(aliases.path("request")), texts(aliases.path("response"))),
-            days.canConvertToLong() && days.isIntegralNumber() && days.asLong() >= 1
+            days.canConvertToLong() && days.isIntegralNumber() && RetentionPeriod.allows(days.asLong())
                   ? RetentionPeriod.ofDays(days.asLong())
                   : RetentionPeriod.defaultPeriod());
+   }
+
+   /**
+    * The settings of the Settings screen read from this {@code config.yaml} text
+    * exactly as {@link #configuration} and {@link #settingsOf} read them (PRD §19,
+    * §10): {@code prLanguage} as a scalar, {@code traffic.retentionDays} as
+    * written and, when it is a whole number, as that number of days, before the
+    * bound of 1 to 30 days is applied; whether the text is one YAML document. A
+    * text that is not YAML gives {@link ConfiguredSettings#unread()}.
+    */
+   @Override
+   public ConfiguredSettings readConfiguration(String text) {
+      try (MappingIterator<JsonNode> documents = yaml.readerFor(JsonNode.class).readValues(text)) {
+         List<JsonNode> read = documents.readAll();
+         JsonNode configuration = read.isEmpty() ? MissingNode.getInstance() : read.getFirst();
+         JsonNode days = configuration.path("traffic").path("retentionDays");
+         return new ConfiguredSettings(read.size() <= 1, text(configuration, "prLanguage"),
+               Optional.of(days).filter(node -> node.isValueNode() && !node.isNull()).map(JsonNode::asText),
+               Optional.of(days)
+                     .filter(node -> node.isIntegralNumber() && node.canConvertToLong() && node.asLong() >= 1)
+                     .map(JsonNode::asLong));
+      } catch (IOException | RuntimeException notYaml) {
+         return ConfiguredSettings.unread();
+      }
    }
 
    /**

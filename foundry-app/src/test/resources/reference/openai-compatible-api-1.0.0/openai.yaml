@@ -3,7 +3,7 @@ info:
   title: OpenAI-compatible API
   version: 1.0.0
   description: >-
-    Reference contract of Microcks Foundry, written for story #83: an OpenAI-compatible API (chat completions,
+    Reference contract of API Foundry, written for story #83: an OpenAI-compatible API (chat completions,
     embeddings, models) whose provider declares the 429 « quota dépassé » response. The chat completion request offers
     `stream`, but no response describes the event stream (`text/event-stream`).
 paths:

@@ -14,7 +14,7 @@ import io.github.qa.foundry.domain.shared.TeamSpaceId;
  * dictionary (E4.7). Team context revises it.
  */
 public sealed interface TeamFolderEdit
-      permits DictionaryEdit, ConfidenceThresholdEdit, MemoryPromotion, DictionaryAddition {
+      permits DictionaryEdit, ConfidenceThresholdEdit, MemoryPromotion, DictionaryAddition, SpaceSettingsEdit {
    TeamFolderRevision revisedBy(ReviseTeamFolder revise, TeamSpaceId teamSpaceId);
 
    /**

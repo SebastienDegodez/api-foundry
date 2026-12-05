@@ -133,7 +133,8 @@ class AiProviderAdministrationIT {
 
    // AC-03, §11 Audit: a call the journal cannot keep brings no AI value, and
    // the generation completes without it; a journal that cannot be read is
-   // named, never a 500
+   // named, never a 500. The AI is asked again on request: the price written
+   // by S4 would otherwise be taken again without any call (E1.7)
    @Test
    @Order(3)
    @TestSecurity(user = "omar", roles = {"openai-team", "foundry-admins"})
@@ -144,9 +145,9 @@ class AiProviderAdministrationIT {
       Files.createDirectories(journal);
       try {
          given().accept(ContentType.JSON)
-               .multiPart("contract", ReferenceDatasets.path(PASTRY).toFile(), "application/yaml").when()
-               .post("/api/proposals").then().statusCode(201).body(PRICE + ".value", notNullValue())
-               .body(PRICE + ".origin", not(startsWith("ai ")));
+               .multiPart("contract", ReferenceDatasets.path(PASTRY).toFile(), "application/yaml")
+               .multiPart("regenerateAi", "true").when().post("/api/proposals").then().statusCode(201)
+               .body(PRICE + ".value", notNullValue()).body(PRICE + ".origin", not(startsWith("ai ")));
          given().accept(ContentType.JSON).get("/api/admin/ai-usage").then().statusCode(200).body("unreadable",
                equalTo(List.of(OpenAiSimulation.SPACE)));
       } finally {

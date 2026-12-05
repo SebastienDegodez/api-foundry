@@ -11,8 +11,14 @@ import java.util.List;
  * E1.5), when the API is the team's own or common (API ownership rule).
  */
 public record ProposeImportedApiExamples(String proposalId, TeamSpaceId teamSpaceId, ApiIdentity api,
-      List<Technique> techniques) {
+      List<Technique> techniques, AiRegeneration aiRegeneration) {
    public ProposeImportedApiExamples {
       techniques = List.copyOf(techniques);
+   }
+
+   /** The written AI outputs taken again (E1.7). */
+   public ProposeImportedApiExamples(String proposalId, TeamSpaceId teamSpaceId, ApiIdentity api,
+         List<Technique> techniques) {
+      this(proposalId, teamSpaceId, api, techniques, AiRegeneration.NOT_REQUESTED);
    }
 }

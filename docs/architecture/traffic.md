@@ -18,7 +18,7 @@ Immutable records, equal by value, validated in their constructor (CONTRIBUTING.
 | `Exchange` (`ExchangeRequest`, `ExchangeResponse`, `RequestLine`, `HttpMethod`, `RequestTarget`, `StatusCode`, `HttpMessage`, `Headers`, `MessageBody`) | one HTTP call: its method, path and query, its status, the headers and body of each side | `complete()`: its response carries a body. Header names lower-cased, sorted; two that differ only by case keep the first in name order. | E2.2, E2.3 |
 | `Exchanges`, `IgnoredSpans`, `Reception` | what one export gave | Counts its exchanges and incomplete ones. | E2.1, E2.2 |
 | `ReceivedTraffic`, `TrafficHistory` | a `Reception` and the time it was received; the receptions a team space keeps | `keptSince(time)`: only what the retention keeps; the last reception's time. | E2.1, H3 |
-| `RetentionPeriod` | a number of days | From 1; 7 days by default (`RetentionPeriodInvalid`). | H3 |
+| `RetentionPeriod` | a number of days | From 1 to 30, the bound of the Settings screen; 7 days by default (`RetentionPeriodInvalid`). | H3 |
 | `TrafficSettings` | the `BodyAttributes` and `RetentionPeriod` of a team space | Standard names and 7 days when the team declares nothing. | E2.2, H3 |
 | `SpanCount` | a number of spans, from 0 | Added, taken away, halved; whether it stays within a bound. | E2.1, §11 Scalabilité |
 | `QueueCapacity` | the `SpanCount` the queue between reception and keeping holds at most | `admits(all, team, arriving)`: an empty queue takes any one export, however large; otherwise an export enters when its spans fit under the capacity with those queued in all, and under half of it with those its team space queued, its first export too. | E2.1, §11 Scalabilité, §11 Isolation |
@@ -70,7 +70,7 @@ The HAR import is another entry point (`app.traffic.HarImportResource`, `POST /a
 | `TracesNotReadable` | `TraceReader` | HTTP 400; gRPC `INVALID_ARGUMENT`. |
 | `TrafficQueueFull` | `IngestTraces`, when `QueueCapacity` does not admit the export | HTTP 429 with `Retry-After: 1`; gRPC `UNAVAILABLE` with a `RetryInfo` of 1 s. A Collector retries; nothing of the export is kept. |
 | `TrafficReceptionSwitchedOff` | `IngestTraces`, when the team space switched its reception off | HTTP 503 with `Retry-After: 3600`; gRPC `UNAVAILABLE` with a `RetryInfo` of 3 600 s, past a Collector's 300 s of retries by default, so that it drops the export rather than resend it. |
-| `RetentionPeriodInvalid` | `RetentionPeriod` | Under one day. The gateway never builds one: a `retentionDays` of `.foundry/config.yaml` that is not a whole number from 1 reads as the default, 7 days. |
+| `RetentionPeriodInvalid` | `RetentionPeriod` | Under one day or over thirty. The gateway never builds one: a `retentionDays` of `.foundry/config.yaml` that is not a whole number from 1 to 30 reads as the default, 7 days. |
 | `HarCarriesCredentials` | `ImportHarFile`, when a credential header or query parameter of the HAR is not masked | HTTP 422, its message naming each header and query parameter to mask, never its value; nothing of the file is kept. |
 | `ContractSourcesUnreachable` | `ApiHosts`, when Microcks or the team's repository did not answer | HTTP 503, `Retry-After: 30`, naming the source; nothing of the file is kept. |
 | `RecordingNotReadable` | `RecordingReader` | HTTP 400. |

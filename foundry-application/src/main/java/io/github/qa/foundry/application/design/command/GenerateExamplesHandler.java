@@ -1,6 +1,7 @@
 package io.github.qa.foundry.application.design.command;
 
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.port.AiOutputs;
 import io.github.qa.foundry.application.design.port.AiUsageJournal;
 import io.github.qa.foundry.application.design.port.ApiExamplesWriter;
 import io.github.qa.foundry.application.design.port.ContractReader;
@@ -77,19 +78,32 @@ public final class GenerateExamplesHandler {
 
    /**
     * The same handler whose AI applies the skills and agents of the company and of
-    * the team space (E4.1).
+    * the team space (E4.1), every generation asking the AI again: no output is
+    * kept.
     */
    public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
          ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
          DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine, AiUsageJournal journal,
          RetrieveTeamSkillsHandler retrieveSkills) {
+      this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice,
+            engine, journal, retrieveSkills, AiOutputs.none());
+   }
+
+   /**
+    * The same handler whose AI outputs, once written, are taken again until a
+    * person asks for new ones or the operation changes (E1.7).
+    */
+   public GenerateExamplesHandler(RetrieveGenerationSettingsHandler retrieveSettings, ContractReader contractReader,
+         ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal, AlgorithmCatalog catalog,
+         DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine, AiUsageJournal journal,
+         RetrieveTeamSkillsHandler retrieveSkills, AiOutputs aiOutputs) {
       this.retrieveSettings = retrieveSettings;
       this.contractReader = contractReader;
       this.apiExamplesWriter = apiExamplesWriter;
       this.submitProposal = submitProposal;
       this.catalog = catalog;
       this.draws = draws;
-      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine, journal, retrieveSkills);
+      this.aiGapFilling = new AiGapFilling(retrieveAiChoice, engine, journal, retrieveSkills, aiOutputs);
    }
 
    public void handle(GenerateExamples command) {
@@ -97,10 +111,11 @@ public final class GenerateExamplesHandler {
       RestContract contract = contractReader.read(command.contract());
       ApiIdentity api = contract.api();
       TeamDictionaries dictionaries = TeamDictionaryDrafts.dictionaries(settings, draws);
-      ExampleDesign design = aiGapFilling.design(command.teamSpaceId(), catalog.designerFor(command.techniques()),
-            contract,
-            ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
-                  .with(dictionaries).with(TeamDictionaryDrafts.memory(settings, draws)));
+      ExampleDesign design = aiGapFilling
+            .design(command.teamSpaceId(), catalog.designerFor(command.techniques()), contract,
+                  ValueResolution.of(settings.seed(), settings.examples(), ValueLanguage.of(settings.language()), draws)
+                        .with(dictionaries).with(TeamDictionaryDrafts.memory(settings, draws)),
+                  command.aiRegeneration());
       ApiSlug slug = ApiSlug.of(api);
       submitProposal.handle(new SubmitProposal(command.proposalId(), command.teamSpaceId(), api.name().value(),
             api.version().value(), slug.value(), files(api, slug, design.examples()),

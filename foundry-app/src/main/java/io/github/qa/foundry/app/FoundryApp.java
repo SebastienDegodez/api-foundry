@@ -26,9 +26,11 @@ import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresh
 import io.github.qa.foundry.application.teamcontext.api.RetrieveConfidenceThresholdHandler;
 import io.github.qa.foundry.application.teamcontext.port.TeamFolderFiles;
 import io.github.qa.foundry.application.teamcontext.query.RetrieveTeamFolderHandler;
+import io.github.qa.foundry.application.teamcontext.query.RetrieveSpaceSettingsHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesFromScenariosHandler;
 import io.github.qa.foundry.application.design.command.GenerateExamplesHandler;
 import io.github.qa.foundry.application.design.port.AiEngine;
+import io.github.qa.foundry.application.design.port.AiOutputs;
 import io.github.qa.foundry.application.design.query.ListAiEnginesHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveAiChoiceHandler;
 import io.github.qa.foundry.application.teamcontext.api.RetrieveTeamSkillsHandler;
@@ -524,9 +526,9 @@ public class FoundryApp {
    GenerateExamplesHandler generateExamples(RetrieveGenerationSettingsHandler retrieveSettings,
          ContractReader contractReader, ApiExamplesWriter apiExamplesWriter, SubmitProposalHandler submitProposal,
          AlgorithmCatalog catalog, DrawSource draws, RetrieveAiChoiceHandler retrieveAiChoice, AiEngine engine,
-         AiUsageJournal aiUsageJournal, RetrieveTeamSkillsHandler retrieveSkills) {
+         AiUsageJournal aiUsageJournal, RetrieveTeamSkillsHandler retrieveSkills, AiOutputs aiOutputs) {
       return new GenerateExamplesHandler(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog,
-            draws, retrieveAiChoice, engine, aiUsageJournal, retrieveSkills);
+            draws, retrieveAiChoice, engine, aiUsageJournal, retrieveSkills, aiOutputs);
    }
 
    /**
@@ -870,6 +872,16 @@ public class FoundryApp {
    @Singleton
    ReviseTeamFolder reviseTeamFolder(TeamFolderFiles files, TeamFolder teamFolder, MemoryJournal memory) {
       return new ReviseTeamFolder(files, teamFolder, memory);
+   }
+
+   /**
+    * The pull request language and the retention of a team space, read from its
+    * own config.yaml for the Settings screen (PRD §19, §10).
+    */
+   @Produces
+   @Singleton
+   RetrieveSpaceSettingsHandler retrieveSpaceSettings(TeamFolderFiles files) {
+      return new RetrieveSpaceSettingsHandler(files);
    }
 
    @Produces

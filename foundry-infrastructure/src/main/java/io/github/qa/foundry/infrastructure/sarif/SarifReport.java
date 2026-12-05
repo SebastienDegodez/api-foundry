@@ -26,7 +26,7 @@ import java.util.List;
  * without result. The same audit gives the same bytes.
  */
 public final class SarifReport {
-   static final String TOOL = "Microcks Foundry";
+   static final String TOOL = "API Foundry";
    private static final String SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json";
    private static final String INFORMATION = "https://github.com/SebastienDegodez/api-foundry";
    private static final String FILE_SCHEME = "file:";

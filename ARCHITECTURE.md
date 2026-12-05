@@ -1,6 +1,6 @@
 # Architecture
 
-Microcks Foundry builds, next to [Microcks](https://microcks.io), the examples and contracts Microcks consumes, from OpenAPI contracts, Gherkin scenarios and observed traffic, with named test techniques. Foundry proposes, a person decides ([PRD](docs/PRD.md)). It follows Clean Architecture and Domain-Driven Design: a Java-only core of domain and use cases, with adapters and entry points depending inward, never the other way around.
+API Foundry builds, next to [Microcks](https://microcks.io), the examples and contracts Microcks consumes, from OpenAPI contracts, Gherkin scenarios and observed traffic, with named test techniques. Foundry proposes, a person decides ([PRD](docs/PRD.md)). It follows Clean Architecture and Domain-Driven Design: a Java-only core of domain and use cases, with adapters and entry points depending inward, never the other way around.
 
 This page is the durable overview and describes only what is built. Details live next to what they describe:
 
@@ -73,7 +73,7 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state | Decision journal and team memory (append-only files), proposals (one file each) and last contract audits (one file per team space), on a directory every replica shares; traffic in memory |
+| Keep state | Decision journal and team memory (append-only files), proposals (one file each) and last contract audits (one file per team space), AI outputs written once (one file per provider and API version), on a directory every replica shares; traffic in memory |
 
 ## Entry points and Microcks integration
 

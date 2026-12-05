@@ -26,6 +26,7 @@ public final class ProposeImportedApiExamplesHandler {
    public void handle(ProposeImportedApiExamples command) {
       ownership.ofImported(command.api()).requireChangeBy(command.teamSpaceId(), command.api());
       generateExamples.handle(new GenerateExamples(command.proposalId(), command.teamSpaceId(),
-            contracts.handle(new RetrieveImportedContract(command.api())), command.techniques()));
+            contracts.handle(new RetrieveImportedContract(command.api())), command.techniques(),
+            command.aiRegeneration()));
    }
 }

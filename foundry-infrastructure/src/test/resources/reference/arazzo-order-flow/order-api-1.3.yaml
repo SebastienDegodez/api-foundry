@@ -3,7 +3,7 @@ info:
   title: Order API
   version: "1.3"
   description: >-
-    Reference contract of Microcks Foundry for the Arazzo workflows built from Gherkin scenarios: each operation has
+    Reference contract of API Foundry for the Arazzo workflows built from Gherkin scenarios: each operation has
     its operationId, named examples shared by its parameters and its success response, and the links that say which
     identifier the next operations consume.
 paths:

@@ -91,7 +91,7 @@ Trigger: the person downloads the report of the contract shown (zone 3), or the 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveContractAudit` (web page), `AuditContract` (CLI: `Origin: ContractOrigin` — the file and its path, or the Microcks contract —, `Content: text`) | |
-| Outcome | Read Model | SARIF 2.1.0 report | one run of the tool `Microcks Foundry`; one `result` per finding (`ruleId`, `level`, `message`, one location per `Location`: the artifact and the line, the site as logical location); one rule per rule cited, with its version and explanation |
+| Outcome | Read Model | SARIF 2.1.0 report | one run of the tool `API Foundry`; one `result` per finding (`ruleId`, `level`, `message`, one location per `Location`: the artifact and the line, the site as logical location); one rule per rule cited, with its version and explanation |
 
 Rules:
 
