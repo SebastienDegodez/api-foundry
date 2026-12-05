@@ -1,6 +1,6 @@
 # Architecture
 
-Microcks Foundry builds, next to [Microcks](https://microcks.io), the examples and contracts Microcks consumes, from OpenAPI contracts, Gherkin scenarios and observed traffic, with named test techniques. Foundry proposes, a person decides ([PRD](docs/PRD.md)). It follows Clean Architecture and Domain-Driven Design: a Java-only core of domain and use cases, with adapters and entry points depending inward, never the other way around.
+API Foundry builds, next to [Microcks](https://microcks.io), the examples and contracts Microcks consumes, from OpenAPI contracts, Gherkin scenarios and observed traffic, with named test techniques. Foundry proposes, a person decides ([PRD](docs/PRD.md)). It follows Clean Architecture and Domain-Driven Design: a Java-only core of domain and use cases, with adapters and entry points depending inward, never the other way around.
 
 This page is the durable overview and describes only what is built. Details live next to what they describe:
 

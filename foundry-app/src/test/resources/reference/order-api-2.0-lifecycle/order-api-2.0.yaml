@@ -3,7 +3,7 @@ info:
   title: Order API
   version: "2.0"
   description: >-
-    Reference contract of Microcks Foundry for the lifecycle of a resource: an order created PENDING, paid PAID and
+    Reference contract of API Foundry for the lifecycle of a resource: an order created PENDING, paid PAID and
     shipped SHIPPED, each operation answering the order, its named examples following the order ORD-104233 and the
     links saying which identifier the next operation consumes.
 paths:

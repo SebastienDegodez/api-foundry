@@ -1,6 +1,6 @@
 # Foundry Helm chart
 
-Deploys Microcks Foundry beside Microcks, without depending on it (PRD §11 Déploiement, NFR-005, NFR-003).
+Deploys API Foundry beside Microcks, without depending on it (PRD §11 Déploiement, NFR-005, NFR-003).
 
 ```shell
 kubectl -n foundry create secret generic foundry-oidc --from-file=client-secret=./client-secret

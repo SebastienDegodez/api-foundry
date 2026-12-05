@@ -3,7 +3,7 @@ info:
   title: API Pastry
   version: "2.0"
   description: >-
-    Reference contract of Microcks Foundry, written for story #23: three REST operations on pastries, each declaring
+    Reference contract of API Foundry, written for story #23: three REST operations on pastries, each declaring
     the examples its nominal example takes.
 paths:
   /pastry:

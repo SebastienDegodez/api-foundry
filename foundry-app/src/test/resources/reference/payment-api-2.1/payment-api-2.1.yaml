@@ -3,7 +3,7 @@ info:
   title: Payment API
   version: "2.1"
   description: >-
-    Reference contract of Microcks Foundry, written for story #10: deleting a payment declares no error response.
+    Reference contract of API Foundry, written for story #10: deleting a payment declares no error response.
 paths:
   /payments/{paymentId}:
     delete:

@@ -26,7 +26,7 @@
 # branch bare none. The correction of an audited contract (E1.15) is taken only as the one file openapi.yaml with a
 # response 400 added to each of its six operations and nothing else changed, onto main whose tree holds openapi.yaml
 # as Foundry read it (blob 0b92dd2), in a commit titled "foundry: fix the audit findings of openapi.yaml", on a branch
-# foundry/openapi-<hash>, with a body that starts "Microcks Foundry proposes this minimal patch of openapi.yaml". A
+# foundry/openapi-<hash>, with a body that starts "API Foundry proposes this minimal patch of openapi.yaml". A
 # push the tests send to main (PUT of the contents, kept in the store of the dispatchers for ten minutes) appends a
 # line to openapi.yaml (blob ad905f2), or moves only the tree of main as if a push landed while a pull request opens;
 # the tests give main back after. A pull request Foundry opened is read by its number and merged (E4.3): #42 (clean,
@@ -1080,7 +1080,7 @@ operations:
           repo: order-api
         body:
           title: 'foundry: fix the audit findings of openapi.yaml'
-          body: Microcks Foundry proposes this minimal patch of `openapi.yaml` after its audit, asked for by ines.
+          body: API Foundry proposes this minimal patch of `openapi.yaml` after its audit, asked for by ines.
           head: foundry/openapi-3bf059da
           base: main
       response:

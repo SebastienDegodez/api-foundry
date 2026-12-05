@@ -2,7 +2,7 @@ swagger: "2.0"
 info:
   title: API Pastry
   version: "1.0"
-  description: Reference contract of Microcks Foundry for story #23, a Swagger 2.0 contract the loading refuses.
+  description: Reference contract of API Foundry for story #23, a Swagger 2.0 contract the loading refuses.
 paths:
   /pastry:
     get:

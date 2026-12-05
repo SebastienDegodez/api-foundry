@@ -1,6 +1,6 @@
 /*
  * API Foundry's own colours (DESIGN.md), for Foundry's own page only: index.html links this sheet, a host page such
- * as Microcks does not, so inside Microcks Foundry keeps the host's theme. The selectors outrank the Paper and
+ * as Microcks does not, so inside Microcks, Foundry keeps the host's theme. The selectors outrank the Paper and
  * Deep Ink tokens of the component's theme sheet (theme/foundry-theme.css): light ones on the page, which the
  * element inherits; dark ones on the page and on the element, where the theme sheet also sets Deep Ink.
  */
