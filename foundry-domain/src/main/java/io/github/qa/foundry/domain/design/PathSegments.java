@@ -36,6 +36,13 @@ final class PathSegments {
             .collect(Collectors.joining(SEPARATOR));
    }
 
+   /** Its shape with the segment at that index also written {@code {}}. */
+   String shapeWith(int index) {
+      return IntStream.range(0, count())
+            .mapToObj(position -> position == index || at(position).variable() ? ANY : at(position).text())
+            .collect(Collectors.joining(SEPARATOR));
+   }
+
    /**
     * The segment at that index named after the nearest word before it
     * ({@code carts} → {@code cartId}), {@code id} with none.

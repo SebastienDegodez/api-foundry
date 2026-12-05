@@ -12,8 +12,9 @@ import java.util.stream.Collectors;
  * variable part named after the contract, else the team's dictionary, else the
  * word before it, never generically. A path a contract template fits takes that
  * template; the other paths of one shape (their variable segments, those
- * holding a digit and not a version, set aside) share one pattern. Pure and
- * deterministic.
+ * holding a digit and not a version, set aside) share one pattern; so do paths
+ * otherwise alike whose word at one place, never the last, takes at least three
+ * distinct words ({@link NamePlaces}). Pure and deterministic.
  */
 public final class PathNamingV1 {
    public static final AlgorithmRef REFERENCE = new AlgorithmRef("path.naming", 1);
@@ -28,14 +29,13 @@ public final class PathNamingV1 {
 
    /** The pattern proposed for each of these paths. */
    Function<ObservedPath, PathPattern> proposals(ObservedPaths paths) {
-      Map<String, PathPattern> shapes = paths.stream().filter(path -> templates.fitting(path).isEmpty())
-            .map(ObservedPath::segments)
-            .collect(Collectors.groupingBy(PathSegments::shape, LinkedHashMap::new, Collectors.toList())).entrySet()
-            .stream().collect(Collectors.toMap(Map.Entry::getKey, shape -> named(shape.getValue())));
-      return path -> templates.fitting(path).orElseGet(() -> shapes.get(path.segments().shape()));
-   }
-
-   private PathPattern named(List<PathSegments> similar) {
-      return new SimilarPaths(similar).named(dictionaries);
+      List<PathSegments> unnamed = paths.stream().filter(path -> templates.fitting(path).isEmpty())
+            .map(ObservedPath::segments).toList();
+      NamePlaces places = NamePlaces.of(unnamed);
+      Map<String, PathPattern> shapes = unnamed.stream()
+            .collect(Collectors.groupingBy(places::shape, LinkedHashMap::new, Collectors.toList())).entrySet().stream()
+            .collect(Collectors.toMap(Map.Entry::getKey,
+                  shape -> new SimilarPaths(shape.getValue(), places).named(dictionaries)));
+      return path -> templates.fitting(path).orElseGet(() -> shapes.get(places.shape(path.segments())));
    }
 }

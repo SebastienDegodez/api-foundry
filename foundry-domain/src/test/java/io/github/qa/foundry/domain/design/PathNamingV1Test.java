@@ -40,6 +40,24 @@ class PathNamingV1Test {
    }
 
    @Test
+   void aWordThatTakesThreeDistinctValuesAtOnePlaceIsAValueOfThePattern() {
+      List<PathPatternGroup> groups = groups(naming(), List.of(), "/users/alice/profile", "/users/bob/profile",
+            "/users/carol/profile", "/users/alice/profile", "/orders/history", "/orders/summary", "/orders/export");
+
+      assertEquals(List.of("/users/{userId}/profile", "/orders/history", "/orders/summary", "/orders/export"),
+            groups.stream().map(group -> group.decided().pattern().text()).toList());
+      assertEquals(4, groups.getFirst().calls());
+   }
+
+   @Test
+   void twoDistinctWordsAtOnePlaceStayFixedSegments() {
+      List<PathPatternGroup> groups = groups(naming(), List.of(), "/api/orders/list", "/api/carts/list");
+
+      assertEquals(List.of("/api/orders/list", "/api/carts/list"),
+            groups.stream().map(group -> group.decided().pattern().text()).toList());
+   }
+
+   @Test
    void eachNameSaysWhereItComesFrom() {
       List<NamedSegment> named = single(naming(), "/carts/7f3a/42").decided().pattern().namedSegments();
 

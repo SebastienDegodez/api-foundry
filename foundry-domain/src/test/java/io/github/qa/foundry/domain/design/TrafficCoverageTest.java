@@ -114,6 +114,15 @@ class TrafficCoverageTest {
    }
 
    @Test
+   void aNameInBracketsIsTheNameOfItsParameter() {
+      CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"), Stream
+            .of(unbound("GET", "/orders", "status[in]=PAID&filter%5Bkind%5D=a&filter[since]=b&ids[]=1&ids[]=2&[x]=1")));
+
+      assertEquals(List.of("GET /orders filter 1/1", "GET /orders ids 1/1"), parameters(report));
+      assertEquals(Map.of(CoverageOmission.WITHHELD_PARAMETER, 1), report.omissions().made());
+   }
+
+   @Test
    void aCredentialATooLongNameFreeTextOrANameThatReadsAsAValueIsWithheld() {
       CoverageReport report = measure(contract("GET /orders"), path -> proposed("/"),
             Stream.of(unbound("GET", "/orders", "API_KEY=1&" + "n".repeat(65) + "=1&" + "n".repeat(64)

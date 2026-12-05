@@ -61,6 +61,11 @@ Feature: Mesurer la couverture du contrat par le trafic
     Then la couverture de Order API 1.3 liste 100 opérations non documentées et compte 20 appels non listés
 
   @AC-01 @hostile-input
+  Scenario: S15_Au-delà de 100 contrats, les suivants sont comptés sans être mesurés
+    Given 104 autres API communes importées dans Microcks, chacune avec « GET /items »
+    Then la couverture de payments-team mesure 100 contrats et compte 5 contrats non mesurés
+
+  @AC-01 @hostile-input
   Scenario: S8_Au-delà de 64 noms dans une requête, les suivants sont comptés sans être lus
     When le Collector de payments-team exporte 1 appel « GET /orders » dont la requête porte 80 noms différents du service « order-api »
     Then la couverture de Order API 1.3 liste 64 paramètres non documentés et compte 16 noms non lus

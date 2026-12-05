@@ -19,7 +19,10 @@ const labels = {
   'ui.coverage.traffic.notReported': 'Not reported',
   'ui.coverage.traffic.omitted.withheld-parameter.one': '{1}: {0} parameter name withheld',
   'ui.coverage.traffic.omitted.withheld-parameter.many': '{1}: {0} parameter names withheld',
-  'ui.coverage.traffic.omitted.unmeasured.one': '{1} could not be measured'
+  'ui.coverage.traffic.omitted.unmeasured.one': '{1} could not be measured',
+  'ui.coverage.traffic.omitted.unread-call.many': '{1}: {0} calls that could not be read',
+  'ui.coverage.traffic.apisLeftOut.one': 'and {0} more contract, not measured',
+  'ui.coverage.traffic.apisLeftOut.many': 'and {0} more contracts, not measured'
 };
 const label = (key, ...parameters) => labelOf(labels, key, ...parameters);
 
@@ -95,6 +98,23 @@ describe('contract coverage', () => {
       'Order API 1.3: 1 parameter name withheld', 'Order API 1.3: 3 parameter names withheld',
       'Payment API 2.1 could not be measured']);
     expect(omittedLines(label, null)).toEqual([]);
+  });
+
+  it('never says no traffic was observed for a contract whose calls could not be read', () => {
+    const unread = { apiName: 'Stock API', apiVersion: '3.0', source: 'git', calls: 0,
+      unobserved: [{ operation: 'GET /stock', impact: 'not-reported' }], undocumented: [], parameters: [],
+      omitted: [{ kind: 'unread-call', count: 4 }] };
+    const read = { windowDays: 7, windowHours: 168, apis: [unread], unreached: [] };
+
+    expect(coverageRows(read)).toEqual([]);
+    expect(omittedLines(label, read, true).map(line => line.text)).toEqual(['Stock API 3.0: 4 calls that could not be read']);
+  });
+
+  it('counts the contracts past those one view measures', () => {
+    expect(omittedLines(label, { ...coverage, apis: [], apisLeftOut: 1 }).map(line => line.text))
+      .toEqual(['and 1 more contract, not measured']);
+    expect(omittedLines(label, { ...coverage, apis: [], apisLeftOut: 12 }).map(line => line.text))
+      .toEqual(['and 12 more contracts, not measured']);
   });
 
   it('shows the path item to add, each path parameter a required string, the status most calls got', () => {

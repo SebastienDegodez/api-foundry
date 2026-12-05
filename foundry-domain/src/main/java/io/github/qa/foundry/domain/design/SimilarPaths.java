@@ -10,9 +10,11 @@ import java.util.stream.IntStream;
  */
 final class SimilarPaths {
    private final List<PathSegments> paths;
+   private final NamePlaces places;
 
-   SimilarPaths(List<PathSegments> paths) {
+   SimilarPaths(List<PathSegments> paths, NamePlaces places) {
       this.paths = List.copyOf(paths);
+      this.places = places;
    }
 
    /**
@@ -28,8 +30,8 @@ final class SimilarPaths {
 
    private PatternSegment segmentAt(int index, NamingDictionaries dictionaries) {
       PathSegment segment = first().at(index);
-      return Optional.of(segment).filter(PathSegment::variable).map(variable -> parameterAt(index, dictionaries))
-            .orElseGet(() -> new FixedSegment(segment));
+      return Optional.of(segment).filter(variable -> places.variable(first(), index))
+            .map(variable -> parameterAt(index, dictionaries)).orElseGet(() -> new FixedSegment(segment));
    }
 
    private PatternSegment parameterAt(int index, NamingDictionaries dictionaries) {

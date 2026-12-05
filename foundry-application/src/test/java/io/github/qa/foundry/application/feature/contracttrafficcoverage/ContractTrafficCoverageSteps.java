@@ -141,6 +141,12 @@ public class ContractTrafficCoverageSteps {
       importApi(ApiIdentity.of("Payment API", "2.1"), Map.of("GET /payments", List.of()));
    }
 
+   @Given("^(\\d+) autres API communes importées dans Microcks, chacune avec « GET /items »$")
+   public void otherCommonApis(int count) {
+      IntStream.rangeClosed(1, count)
+            .forEach(index -> importApi(ApiIdentity.of("Item API " + index, "1.0"), Map.of("GET /items", List.of())));
+   }
+
    @Given("^le Collector de payments-team qui a exporté il y a (\\d+) jours (\\d+) appels? « (\\w+) ([^»]+) » du service « ([^»]+) »$")
    public void anOldExport(int days, int count, String method, String path, String service) {
       export(service, count, method, path.strip(), Optional.empty(), Duration.ofDays(days));
@@ -258,6 +264,12 @@ public class ContractTrafficCoverageSteps {
       ApiCoverage api = orderApi();
       assertEquals(List.of(listed, List.of(new OmittedView("query-name", unread))),
             List.of(api.parameters().size(), api.omitted()));
+   }
+
+   @Then("^la couverture de payments-team mesure (\\d+) contrats et compte (\\d+) contrats non mesurés$")
+   public void theCoverageMeasuresAtMost(int measured, int leftOut) {
+      ContractCoverage read = measure(PAYMENTS_TEAM);
+      assertEquals(List.of(measured, leftOut), List.of(read.apis().size(), read.apisLeftOut()));
    }
 
    @Then("^la couverture de payments-team mesure Order API 1\\.3 une seule fois, depuis le dépôt$")

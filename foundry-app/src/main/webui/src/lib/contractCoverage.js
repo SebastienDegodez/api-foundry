@@ -9,6 +9,7 @@ export const COVERAGE = '/api/traffic/coverage';
 export const OVERVIEW_ROWS = 10;
 
 const UNMEASURED = 'unmeasured';
+const UNREAD_CALL = 'unread-call';
 
 function apiName(api) {
   return `${api.apiName} ${api.apiVersion}`;
@@ -18,16 +19,21 @@ function unmeasured(api) {
   return api.omitted.some(omitted => omitted.kind === UNMEASURED);
 }
 
+function unread(api) {
+  return api.omitted.some(omitted => omitted.kind === UNREAD_CALL);
+}
+
 // The rows of every contract: its undocumented operations, then its
 // undocumented parameters, then the operations nobody called. A contract no
 // call counted for shows one row, no traffic observed, never one per
-// operation; compact, as the Overview shows it, it shows none. A contract that
-// could not be measured shows none: its omission says so.
+// operation, unless calls came that could not be read: their omission says so,
+// and no traffic is never claimed; compact, as the Overview shows it, it shows
+// none. A contract that could not be measured shows none: its omission says so.
 export function coverageRows(coverage, compact = false) {
   return (coverage?.apis ?? []).filter(api => !unmeasured(api)).flatMap(api => {
     const name = apiName(api);
     if (api.calls === 0) {
-      return compact ? [] : [{ kind: 'silent', api: name, operation: '' }];
+      return compact || unread(api) ? [] : [{ kind: 'silent', api: name, operation: '' }];
     }
     return [
       ...api.undocumented.map(operation => ({ kind: 'undocumented', api: name, apiName: api.apiName,
@@ -82,14 +88,19 @@ export function impactText(label, row) {
 }
 
 // What was not listed, one line per kind and API, singular or plural, the API
-// named; compact, only for the contracts it shows rows of, or could not measure.
+// named; compact, only for the contracts it shows rows of, could not measure or
+// could not read calls of. Then the contracts past those measured, counted.
 export function omittedLines(label, coverage, compact = false) {
-  return (coverage?.apis ?? []).filter(api => !compact || api.calls > 0 || unmeasured(api))
+  const lines = (coverage?.apis ?? []).filter(api => !compact || api.calls > 0 || unmeasured(api) || unread(api))
     .flatMap(api => api.omitted.map(omitted => ({
       key: `${apiName(api)} ${omitted.kind}`,
       text: label(`ui.coverage.traffic.omitted.${omitted.kind}.${omitted.count === 1 ? 'one' : 'many'}`,
         omitted.count, apiName(api))
     })));
+  const left = coverage?.apisLeftOut ?? 0;
+  return left > 0 ? [...lines, { key: 'apis-left-out',
+    text: label(left === 1 ? 'ui.coverage.traffic.apisLeftOut.one' : 'ui.coverage.traffic.apisLeftOut.many', left) }]
+    : lines;
 }
 
 // The OpenAPI path item to add for an undocumented operation: its path

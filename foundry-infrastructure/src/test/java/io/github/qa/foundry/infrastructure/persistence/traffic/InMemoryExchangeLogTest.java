@@ -141,6 +141,23 @@ class InMemoryExchangeLogTest {
       assertEquals(Optional.of(NOW.minusSeconds(20)), log.completeSince(PAYMENTS));
    }
 
+   @Test
+   void whenAnotherTeamSpaceMakesTheReplicaForgetAReceptionItsTrafficIsCompleteOnlySinceTheOldestKept() {
+      InMemoryExchangeLog log = new InMemoryExchangeLog(10, 10_000, 1_700);
+      log.append(PAYMENTS, received(NOW.minusSeconds(30), 0, List.of(exchange("{}"))));
+      log.append(PAYMENTS, received(NOW.minusSeconds(20), 0, List.of(exchange("{}"))));
+      log.append(CLAIMS, received(NOW.minusSeconds(10), 0, List.of(exchange("{}"))));
+      assertEquals(Optional.of(NOW.minusSeconds(30)), log.completeSince(PAYMENTS));
+
+      log.append(CLAIMS, received(NOW, 0, List.of(exchange("{}"))));
+
+      assertEquals(Optional.of(NOW.minusSeconds(20)), log.completeSince(PAYMENTS));
+      assertEquals(Optional.of(NOW.minusSeconds(10)), log.completeSince(CLAIMS));
+      log.append(CLAIMS, received(NOW.plusSeconds(10), 0, List.of(exchange("{}"))));
+      assertEquals(Set.of(CLAIMS), log.teamSpaces());
+      assertEquals(Optional.empty(), log.completeSince(PAYMENTS));
+   }
+
    private static Exchange exchange(String body) {
       return new Exchange(
             new ExchangeRequest(
