@@ -23,7 +23,7 @@ public sealed class DisabledAlgorithms
     /// <summary>The identifiers as written; a blank one is ignored, a repeated one kept once.</summary>
     public static DisabledAlgorithms Of(IReadOnlyList<string> written)
     {
-        return new DisabledAlgorithms(written.Where(text => text != null && !string.IsNullOrWhiteSpace(text))
+        return new DisabledAlgorithms(written.Where(text => text != null && !PlainText.IsBlank(text))
                 .Select(x => new AlgorithmName(x)).Distinct().ToList());
     }
 
