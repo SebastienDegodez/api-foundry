@@ -25,7 +25,7 @@ internal static class CallSideExtensions
     internal static ValuePath PathOf(this CallSide side, RequestField field) => side switch
     {
         CallSide.Request => field.ValuePath(),
-        CallSide.Response => field.Path().InResponseBody(),
+        CallSide.Response => field.Path.InResponseBody(),
         _ => throw new ArgumentOutOfRangeException(nameof(side), side, null),
     };
 

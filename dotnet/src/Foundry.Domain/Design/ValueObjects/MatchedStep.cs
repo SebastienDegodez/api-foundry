@@ -22,7 +22,7 @@ public sealed record MatchedStep
     public bool Equals(MatchedStep? other) =>
         other is not null && Operation.Equals(other.Operation) && SameCaptures(other);
 
-    public override int GetHashCode() => Captures.Aggregate(0, (sum, pair) => unchecked(sum + HashCode.Combine(pair.Key, pair.Value))) ^ Operation.GetHashCode();
+    public override int GetHashCode() => Captures.Sum(pair => HashCode.Combine(pair.Key, pair.Value)) ^ Operation.GetHashCode();
 
     private bool SameCaptures(MatchedStep other) =>
         Captures.Count == other.Captures.Count

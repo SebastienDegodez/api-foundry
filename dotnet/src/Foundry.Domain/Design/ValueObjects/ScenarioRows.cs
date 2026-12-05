@@ -17,7 +17,7 @@ public sealed record ScenarioRows
         other is not null && Rows.Count == other.Rows.Count && Rows.Zip(other.Rows).All(pair => SameRow(pair.First, pair.Second));
 
     public override int GetHashCode() =>
-        Rows.Aggregate(0, (hash, row) => HashCode.Combine(hash, row.Aggregate(0, (sum, pair) => unchecked(sum + HashCode.Combine(pair.Key, pair.Value)))));
+        Rows.Aggregate(0, (hash, row) => HashCode.Combine(hash, row.Sum(pair => HashCode.Combine(pair.Key, pair.Value))));
 
     private static bool SameRow(IReadOnlyDictionary<string, string> row, IReadOnlyDictionary<string, string> other) =>
         row.Count == other.Count && row.All(pair => other.TryGetValue(pair.Key, out var value) && value == pair.Value);

@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -6,10 +8,10 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class UnresolvedReferences
 {
-    private readonly IReadOnlyList<UnresolvedReference> references;
+    private readonly ValueList<UnresolvedReference> references;
 
-    public UnresolvedReferences(IReadOnlyList<UnresolvedReference> references)
+    public UnresolvedReferences(IEnumerable<UnresolvedReference> references)
     {
-        this.references = [.. references];
+        this.references = new ValueList<UnresolvedReference>(references);
     }
 }

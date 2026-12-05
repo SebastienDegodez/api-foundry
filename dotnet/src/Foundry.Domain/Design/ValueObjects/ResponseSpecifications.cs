@@ -52,11 +52,11 @@ public sealed class ResponseSpecifications
     /// The scalar fields of the object body the response of that status declares, in contract order; none when it declares
     /// no such body (E2.16).
     /// </summary>
-    internal ValueList<RequestField> BodyFields(string status) =>
+    internal IReadOnlyList<RequestField> BodyFields(string status) =>
         BodySchema(status)?.BodyFields(FieldPath.Root()) ?? [];
 
     /// <summary>The scalar fields the response body of that status always carries.</summary>
-    internal ValueList<RequestField> RequiredBodyFields(string status) =>
+    internal IReadOnlyList<RequestField> RequiredBodyFields(string status) =>
         BodySchema(status)?.RequiredBodyFields(FieldPath.Root()) ?? [];
 
     /// <summary>Whether one of them describes an event stream.</summary>

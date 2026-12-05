@@ -49,8 +49,8 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     internal RequestField? StateField() =>
         Responses.Nominal() is { } nominal
             ? Responses.BodyFields(nominal.Status)
-                .Where(field => field.Path().Names.Count == 1 && Design.StateField.Names(field.Path().Last()))
-                .FirstOrDefault(field => field.Schema.Enumeration().Enumerates())
+                .Where(field => field.Path.Names.Count == 1 && Design.StateField.Names(field.Path.Last()))
+                .FirstOrDefault(field => field.Schema.Enumeration.Enumerates())
             : null;
 
     internal bool DeclaresValidationError() => Responses.Validation() is not null;

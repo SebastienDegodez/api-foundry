@@ -11,8 +11,8 @@ internal sealed record ObservedField(CallSide Side, RequestField Field)
     /// <summary>The value the call carries for this field, if it carries one.</summary>
     internal FieldReading ReadIn(ObservedValues values) =>
         Field.IsInBody()
-            ? new FieldReading(this, values.Body(Side).At(Field.Path()))
-            : new FieldReading(this, values.Parameter(Field.Path().Text()));
+            ? new FieldReading(this, values.Body(Side).At(Field.Path))
+            : new FieldReading(this, values.Parameter(Field.Path.Text()));
 
     /// <summary>The partition of a value this field took, or of its absence.</summary>
     internal FieldPartition PartitionOf(ExampleValue? value) =>
@@ -40,12 +40,12 @@ internal sealed record ObservedField(CallSide Side, RequestField Field)
     /// What the value resolution of PRD §9 is asked about for this field of that operation: its path, its name and its
     /// schema (E2.15).
     /// </summary>
-    internal ValueField ValueField(OperationKey operation) => new(operation, Path(), Field.Path().Last(), Field.Schema, null);
+    internal ValueField ValueField(OperationKey operation) => new(operation, Path(), Field.Path.Last(), Field.Schema, null);
 
     /// <summary>
     /// The candidate with this field set to that value, traced to its origin, in place of the value and the notes it had
     /// (E2.14, E2.15).
     /// </summary>
     internal Example Rewritten(Example candidate, ResolvedValue value) =>
-        candidate.Rewritten(Side.Rewritten(candidate.Exchange(), Field.Path(), value.Value), new ValueTrace(Path(), value));
+        candidate.Rewritten(Side.Rewritten(candidate.Exchange(), Field.Path, value.Value), new ValueTrace(Path(), value));
 }

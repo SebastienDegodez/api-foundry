@@ -5,9 +5,9 @@ public sealed class ExampleParameters
 {
     private readonly OrderedDictionary<string, ExampleValue> parameters;
 
-    public ExampleParameters(OrderedDictionary<string, ExampleValue> parameters)
+    public ExampleParameters(IReadOnlyDictionary<string, ExampleValue> parameters)
     {
-        this.parameters = new OrderedDictionary<string, ExampleValue>(parameters);
+        this.parameters = OrderedMaps.Copy(parameters);
     }
 
     public bool IsEmpty() => parameters.Count == 0;

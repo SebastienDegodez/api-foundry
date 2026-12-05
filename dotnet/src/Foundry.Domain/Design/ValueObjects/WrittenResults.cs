@@ -21,7 +21,7 @@ public sealed record WrittenResults
         other is not null && Criteria.SequenceEqual(other.Criteria) && SameOutputs(other);
 
     public override int GetHashCode() =>
-        Criteria.Aggregate(Outputs.Aggregate(0, (sum, pair) => unchecked(sum + HashCode.Combine(pair.Key, pair.Value))), HashCode.Combine);
+        Criteria.Aggregate(Outputs.Sum(pair => HashCode.Combine(pair.Key, pair.Value)), HashCode.Combine);
 
     private bool SameOutputs(WrittenResults other) =>
         Outputs.Count == other.Outputs.Count

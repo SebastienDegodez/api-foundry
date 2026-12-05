@@ -41,10 +41,10 @@ public sealed record RequestSpecification(ParameterSpecifications Parameters, Sc
             ExampleParameters nominalParameters = Parameters.NominalValues(values);
             ExampleValue body = NominalBody(values) ?? ExampleValue.EmptyObject;
             return new ExampleRequest(nominalParameters,
-                body.Replaced(field.Path(), values.Designed(field.ValuePath(), designed)));
+                body.Replaced(field.Path, values.Designed(field.ValuePath(), designed)));
         }
 
-        return new ExampleRequest(Parameters.NominalValuesWith(field.Path(), designed, values), NominalBody(values));
+        return new ExampleRequest(Parameters.NominalValuesWith(field.Path, designed, values), NominalBody(values));
     }
 
     /// <summary>Its scalar parameters, then the scalar fields of its body.</summary>

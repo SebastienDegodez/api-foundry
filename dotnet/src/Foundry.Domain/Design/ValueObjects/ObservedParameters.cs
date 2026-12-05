@@ -5,10 +5,11 @@ internal sealed class ObservedParameters
 {
     private readonly OrderedDictionary<string, ExampleValue> values;
 
-    internal ObservedParameters(OrderedDictionary<string, ExampleValue> values)
+    internal ObservedParameters(IReadOnlyDictionary<string, ExampleValue> values)
     {
-        this.values = new OrderedDictionary<string, ExampleValue>(values);
+        this.values = OrderedMaps.Copy(values);
     }
 
+    /// <summary>The value of that parameter; null when the call has none.</summary>
     internal ExampleValue? Named(string name) => values.TryGetValue(name, out var value) ? value : null;
 }

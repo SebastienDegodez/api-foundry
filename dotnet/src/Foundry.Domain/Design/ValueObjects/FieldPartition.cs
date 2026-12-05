@@ -1,12 +1,12 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// The partition of one field's observed value, for <c>traffic.dedup v1</c> (E2.16): <c>absent</c> when the call does not
-/// carry the field; the value itself for a value the schema enumerates, or a boolean; <c>valid</c> for any other value
-/// the schema allows; <c>outside</c> for a value it does not allow: its type, its enumeration, its numeric bounds.
-/// Traffic is untrusted: a contract's pattern and format are never run on an observed value, and a number Foundry does
-/// not read safely (<see cref="ObservedNumber"/>) is outside any bound without being parsed. An enumerated number is the
-/// declared value it equals (<c>1.0</c> is <c>1</c>).
+/// The partition of one field's observed value, for <c>traffic.dedup v1</c> (E2.16): <c>absent</c> when the call does
+/// not carry the field; the value itself for a value the schema enumerates, or a boolean; <c>valid</c> for any other
+/// value the schema allows; <c>outside</c> for a value it does not allow: its type, its enumeration, its numeric
+/// bounds. Traffic is untrusted: a contract's pattern and format are never run on an observed value, and a number
+/// Foundry does not read safely (<see cref="ObservedNumber"/>) is outside any bound without being parsed. An enumerated
+/// number is the declared value it equals (<c>1.0</c> is <c>1</c>).
 /// </summary>
 internal sealed record FieldPartition(string Text)
 {
@@ -19,8 +19,8 @@ internal sealed record FieldPartition(string Text)
         observed is null ? Absent : Judged(schema, observed);
 
     /// <summary>
-    /// The partition of a path or query value, a JSON string, read as its parameter's type reads it (<c>42</c> a number
-    /// for an <c>integer</c>): a text that is no value of that type is outside.
+    /// The partition of a path or query value, a JSON string, read as its parameter's type reads it (<c>42</c> a
+    /// number for an <c>integer</c>): a text that is no value of that type is outside.
     /// </summary>
     internal static FieldPartition OfText(SchemaSpecification schema, ExampleValue? observed) =>
         observed is null ? Absent : Typed(schema, observed) is { } json ? Judged(schema, json) : Outside;
@@ -31,27 +31,24 @@ internal sealed record FieldPartition(string Text)
     /// </summary>
     internal static DivergenceRule? OutsideRule(SchemaSpecification schema, ExampleValue value)
     {
-        if (!schema.Type().Admits(value))
+        if (!schema.Type.Admits(value))
         {
             return DivergenceRule.ValueOutsideType;
         }
-
-        if (!WithinBounds(schema.Range(), value))
+        if (!WithinBounds(schema.Range, value))
         {
             return DivergenceRule.ValueOutsideBounds;
         }
-
-        if (schema.Enumeration().Enumerates() && schema.Enumeration().Declared(value) is null)
+        if (schema.Enumeration.Enumerates() && schema.Enumeration.Declared(value) is null)
         {
             return DivergenceRule.ValueOutsideEnum;
         }
-
         return null;
     }
 
     /// <summary>
-    /// Why a path or query value, a JSON string, is outside its schema, read as its parameter's type reads it: a text that
-    /// is no value of that type is outside its type.
+    /// Why a path or query value, a JSON string, is outside its schema, read as its parameter's type reads it: a text
+    /// that is no value of that type is outside its type.
     /// </summary>
     internal static DivergenceRule? OutsideTextRule(SchemaSpecification schema, ExampleValue text) =>
         Typed(schema, text) is { } json ? OutsideRule(schema, json) : DivergenceRule.ValueOutsideType;
@@ -64,8 +61,7 @@ internal sealed record FieldPartition(string Text)
         {
             return text;
         }
-
-        return schema.Type().Literal(text.Text()) is { } literal ? new ExampleValue(literal) : null;
+        return schema.Type.Literal(text.Text()) is { } json ? new ExampleValue(json) : null;
     }
 
     private static FieldPartition Judged(SchemaSpecification schema, ExampleValue value)
@@ -74,27 +70,21 @@ internal sealed record FieldPartition(string Text)
         {
             return Outside;
         }
-
-        if (schema.Enumeration().Enumerates())
+        if (schema.Enumeration.Enumerates())
         {
-            return new FieldPartition((schema.Enumeration().Declared(value) ?? throw new InvalidOperationException()).Json);
+            return schema.Enumeration.Declared(value) is { } declared
+                ? new FieldPartition(declared.Json)
+                : throw new InvalidOperationException("No value present");
         }
-
-        if (schema.IsBoolean())
-        {
-            return new FieldPartition(value.Json);
-        }
-
-        return Valid;
+        return schema.IsBoolean() ? new FieldPartition(value.Json) : Valid;
     }
 
     private static bool WithinBounds(NumericRange range, ExampleValue value)
     {
-        if (!value.IsNumber() || (range.Minimum() is null && range.Maximum() is null))
+        if (!value.IsNumber() || (range.Minimum is null && range.Maximum is null))
         {
             return true;
         }
-
         return ObservedNumber.Of(value) is { } number && range.Admits(number);
     }
 }

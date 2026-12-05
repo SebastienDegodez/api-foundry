@@ -1,0 +1,13 @@
+# Migration lessons: M2 Test design, part A (generation core)
+
+What porting the generation core of Test design (schema model, value resolution, techniques, example values) teaches. One line per lesson, newest last. The other files are listed in [README.md](README.md).
+
+| Where | Lesson |
+| --- | --- |
+| `scripts/migration/` | `closure.py` reaches classes by simple name, so it overcounts: it counts every homonym of another context (`CoverageGap`, `DocumentText`, `FindingDetail` exist in design and proposal) and doubled the closure of value-resolution (432 classes by name; 191 design classes when a name is resolved by package, same package plus imports). `domain.design` depends only on the shared kernel, never on proposal. |
+| `scripts/migration/` | Layering the closure (Tarjan SCC, then longest path) gives the order to port in waves: 35 levels for the core, one cycle of 12 classes (`SchemaSpec`, `Properties`, `SchemaMembers`, `FieldDeclaration`, `ValueField`, `ScenarioCell`…) that must be ported together. |
+| `Foundry.Domain` | `spec` is a forbidden abbreviation: `SchemaSpec` → `SchemaSpecification`, and `BodySpec`, `RequestSpec`, `ResponseSpec(s)`, `OperationSpec`, `ParameterSpecs` the same. CA1711 refuses a type ending in `Dictionary`: `ValueDictionary` → `DictionaryFile`, `UnusedDictionary` → `UnusedDictionaryTarget`. |
+| `Foundry.Domain` | Java `BigDecimal` has no .NET counterpart (`decimal` stops at 28 digits, Java keeps 64 characters and a scale of ±1000): `SharedKernel/BigDecimal` is an unscaled `BigInteger` + `int` scale with Java semantics (`Equals` compares the scale, `CompareTo` does not, `ToString` gives `1E+3` like Java, `ToPlainString`, `StripTrailingZeros`, `Divide(divisor, scale, RoundingMode)`). |
+| `Foundry.Domain` | Invariant globalization has no Unicode normalization: Java `Normalizer.normalize(NFD)` + `\p{M}` removal became `Unaccented.Of`, a table of the accented letters the dictionaries use. |
+| `Foundry.Domain` | A Java `IndexOutOfBoundsException` caught around substring/charAt (`JsonMembers` on a truncated text) is `IndexOutOfRangeException` (indexing) or `ArgumentOutOfRangeException` (slicing) in .NET: catch both. |
+| `Foundry.Domain` | Java enums with only a code (`Constraint`, `GapReason`, `ParameterPlace`…) became C# enums plus an extension class (`Text()`, `Code()`), keeping a `Values` list where infrastructure reads `values()`; enums with fields or factories (`Technique`, `DivergenceRule`, `ValueLanguage`) became sealed classes with static properties. The full list of names that differ from Java is in [m2-design-names.md](m2-design-names.md). |

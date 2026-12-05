@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -9,20 +7,19 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record StateField(EnumeratedField Field)
 {
-    private static readonly ValueList<string> Endings = new[] { "status", "state" }.ToValueList();
-
     private const string Pointer = "/";
+    private static readonly string[] Endings = ["status", "state"];
+
+    public string Name => Field.Name;
+
+    public IReadOnlyList<string> States => Field.Values;
 
     /// <summary>Whether a property of that name holds a state.</summary>
     internal static bool Names(string property)
     {
-        string normalized = ValueField.Normalized(property);
+        var normalized = ValueField.Normalized(property);
         return Endings.Any(ending => normalized.EndsWith(ending, StringComparison.Ordinal));
     }
-
-    public string Name() => Field.Name;
-
-    public ValueList<string> States() => Field.Values;
 
     /// <summary>Whether the success body of the operation holds it.</summary>
     internal bool HeldBy(WorkflowOperation operation) => operation.Fields().Contains(Field);

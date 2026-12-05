@@ -8,9 +8,8 @@ namespace Foundry.UnitTest.Design;
 /// </summary>
 public sealed class NullableTypeTests
 {
-    private const string Pending = "needs SchemaSpecification, SchemaType and ExampleValue from EP-011-S01";
 
-    [Theory(Skip = Pending)]
+    [Theory]
     [InlineData("string", true, "null", "valid")]
     [InlineData("string", false, "null", "outside")]
     [InlineData("integer", true, "null", "valid")]

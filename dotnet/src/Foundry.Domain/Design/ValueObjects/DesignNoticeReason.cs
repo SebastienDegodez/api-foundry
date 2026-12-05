@@ -1,19 +1,21 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>Why the design reports an operation.</summary>
-public sealed record DesignNoticeReason
+public enum DesignNoticeReason
 {
-    private DesignNoticeReason(string text) => Text = text;
-
     /// <summary>The operation declares no error response: no error example is invented (E1.2).</summary>
-    public static DesignNoticeReason NoDeclaredErrorResponse { get; } = new("NoDeclaredErrorResponse");
+    NoDeclaredErrorResponse,
 
     /// <summary>
     /// The operation's request offers a stream (<c>stream</c>) that no response describes (<c>text/event-stream</c>): no
     /// streaming example is invented (E1.4).
     /// </summary>
-    public static DesignNoticeReason StreamingNotDescribed { get; } = new("StreamingNotDescribed");
+    StreamingNotDescribed,
+}
 
+/// <summary>The written form of a <see cref="DesignNoticeReason"/>.</summary>
+public static class DesignNoticeReasonExtensions
+{
     /// <summary>The reason as the published language and the message files name it.</summary>
-    public string Text { get; }
+    public static string Text(this DesignNoticeReason reason) => reason.ToString();
 }

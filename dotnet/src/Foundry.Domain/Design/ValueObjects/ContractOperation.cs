@@ -61,7 +61,7 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     /// </summary>
     internal Example? ExampleWith(ExampleLabel label, RequestField field, DesignedValue value, ValueResolution resolution)
     {
-        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path(), value.CaseName));
+        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, value.CaseName));
         ExampleValues values = new(Operation, resolution);
         return Specification.ExchangeWith(field, value, value.SetBy(label), values) is { } exchange
             ? new Example(key, label, exchange, values.Traces())
@@ -81,13 +81,13 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
 
     /// <summary>The states of the field, each example name once, in contract order.</summary>
     private static IEnumerable<ExampleValue> Distinct(ExampleLabel label, RequestField field) =>
-        field.Schema.Enumeration().First(MostStates)
-            .GroupBy(state => ExampleName.Of(label, field.Path(), state.Text()))
+        field.Schema.Enumeration.First(MostStates)
+            .GroupBy(state => ExampleName.Of(label, field.Path, state.Text()))
             .Select(states => states.First());
 
     private Example? StateExample(ExampleLabel label, RequestField field, ExampleValue state, ValueResolution resolution)
     {
-        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path(), state.Text()));
+        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, state.Text()));
         ExampleValues values = new(Operation, resolution);
         ResolvedValue designed = new(state, ValueOrigin.SetBy(label));
         if (Specification.NominalExchange(values) is not { } nominal)
@@ -96,12 +96,12 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
         }
 
         ExampleExchange exchange = new(nominal.Request,
-            nominal.Response.WithBodyField(field.Path(), values.Designed(field.Path().InResponseBody(), designed)));
+            nominal.Response.WithBodyField(field.Path, values.Designed(field.Path.InResponseBody(), designed)));
         return new Example(key, label, exchange, values.Traces());
     }
 
     internal CoverageGap Gap(ExampleLabel label, RequestField field, GapReason reason) =>
-        new(Operation, field.Path().Text(), label, reason);
+        new(Operation, field.Path.Text(), label, reason);
 
     internal bool DeclaresValidationError() => Specification.DeclaresValidationError();
 

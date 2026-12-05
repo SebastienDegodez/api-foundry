@@ -6,28 +6,20 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record ExampleScalars
 {
-    private readonly OrderedDictionary<string, string> parameters;
-    private readonly OrderedDictionary<string, string> body;
-
-    public ExampleScalars(OrderedDictionary<string, string> parameters, OrderedDictionary<string, string> body)
+    public ExampleScalars(IReadOnlyDictionary<string, string> parameters, IReadOnlyDictionary<string, string> body)
     {
-        this.parameters = new OrderedDictionary<string, string>(parameters);
-        this.body = new OrderedDictionary<string, string>(body);
+        Parameters = OrderedMaps.Copy(parameters);
+        Body = OrderedMaps.Copy(body);
     }
 
-    public IReadOnlyDictionary<string, string> Parameters => parameters;
+    /// <summary>The values of the request parameters by name, in contract order.</summary>
+    public IReadOnlyDictionary<string, string> Parameters { get; }
 
-    public IReadOnlyDictionary<string, string> Body => body;
+    /// <summary>The values of the success body by JSON pointer, in contract order.</summary>
+    public IReadOnlyDictionary<string, string> Body { get; }
 
-    /// <summary>As a Java <c>Map</c> compares: the same entries, in whatever order.</summary>
     public bool Equals(ExampleScalars? other) =>
-        other is not null && SameEntries(parameters, other.parameters) && SameEntries(body, other.body);
+        other is not null && OrderedMaps.SameEntries(Parameters, other.Parameters) && OrderedMaps.SameEntries(Body, other.Body);
 
-    public override int GetHashCode() => HashCode.Combine(EntriesHash(parameters), EntriesHash(body));
-
-    private static bool SameEntries(OrderedDictionary<string, string> first, OrderedDictionary<string, string> second) =>
-        first.Count == second.Count && first.All(entry => second.TryGetValue(entry.Key, out var value) && value == entry.Value);
-
-    private static int EntriesHash(OrderedDictionary<string, string> entries) =>
-        entries.Aggregate(0, (sum, entry) => unchecked(sum + HashCode.Combine(entry.Key, entry.Value)));
+    public override int GetHashCode() => HashCode.Combine(OrderedMaps.EntriesHash(Parameters), OrderedMaps.EntriesHash(Body));
 }
