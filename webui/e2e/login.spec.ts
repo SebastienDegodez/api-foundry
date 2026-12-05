@@ -99,6 +99,13 @@ test('keeps the review link through the sign-in and shows its coverage', async (
   expect(back.searchParams.has('code')).toBe(false);
 });
 
+test('keeps the screen of a #sources link through the sign-in', async ({ page }) => {
+  await signIn(page, [], `${PAGE}/#sources`);
+  await expect(page.locator('#sources h2')).toHaveText('Sources');
+  await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Sources' })).toHaveAttribute('aria-current', 'page');
+  expect(new URL(page.url()).hash).toBe('#sources');
+});
+
 test('signs in on Keycloak with PKCE and sends the bearer token to the API', async ({ page }) => {
   const calls: { path: string; authorization: string | undefined }[] = [];
   page.on('request', request => {

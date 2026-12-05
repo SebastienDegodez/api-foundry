@@ -305,3 +305,58 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(opened.json).toEqual({ ...body, forge: 'azure-devops', repository: 'contoso/Payments/order-api', base: 'develop' });
   });
 });
+
+describe('the resources of the Sources screen', () => {
+  const asked = async (call: (api: ReturnType<typeof httpFoundryApi>) => Promise<unknown>) => {
+    const sent: { url: string; method: string | undefined; body: unknown; headers: Record<string, string> }[] = [];
+    const recording = (async (url: string, init?: { method?: string; body?: unknown; headers: Record<string, string> }) => {
+      sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    await call(httpFoundryApi({ base: 'http://foundry', language: () => 'fr', token: async () => 'abc', fetch: recording }));
+    return sent[0]!;
+  };
+
+  it('reads the listener, the candidates, the patterns and the contract sources with a GET each', async () => {
+    const urls: string[] = [];
+    const methods: (string | undefined)[] = [];
+    const reading = (async (url: string, init?: { method?: string }) => {
+      urls.push(url);
+      methods.push(init?.method);
+      return { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    const api = httpFoundryApi({ base: 'http://foundry', language: () => 'en', fetch: reading });
+    await api.trafficListener();
+    await api.trafficCandidates();
+    await api.pathPatterns();
+    await api.contractSources();
+    expect(urls).toEqual(['http://foundry/api/traffic', 'http://foundry/api/traffic/candidates',
+      'http://foundry/api/traffic/path-patterns', 'http://foundry/api/contracts/sources']);
+    expect(methods).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
+  it('opens the candidates of an API with a POST of its name and version as JSON', async () => {
+    const sent = await asked(api => api.openTrafficCandidates('Acme Payments API', '1.0.0'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/traffic/candidates', method: 'POST' });
+    expect(JSON.parse(sent.body as string)).toEqual({ apiName: 'Acme Payments API', apiVersion: '1.0.0' });
+    expect(sent.headers['Content-Type']).toBe('application/json');
+  });
+
+  it('posts a HAR file as it is, as a stream of bytes with the session (E2.17)', async () => {
+    const file = new Blob(['{"log":{"entries":[]}}']);
+    const sent = await asked(api => api.importHar(file));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/traffic/har', method: 'POST', body: file });
+    expect(sent.headers).toEqual({
+      Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/octet-stream'
+    });
+  });
+
+  it('confirms and corrects the pattern as listed with a POST of JSON', async () => {
+    const confirmed = await asked(api => api.confirmPathPattern('/carts/{cartId}'));
+    expect(confirmed).toMatchObject({ url: 'http://foundry/api/traffic/path-patterns/confirmation', method: 'POST' });
+    expect(JSON.parse(confirmed.body as string)).toEqual({ pattern: '/carts/{cartId}' });
+    const corrected = await asked(api => api.correctPathPattern('/orders/{orderId}', '/orders/history'));
+    expect(corrected).toMatchObject({ url: 'http://foundry/api/traffic/path-patterns/correction', method: 'POST' });
+    expect(JSON.parse(corrected.body as string)).toEqual({ pattern: '/orders/{orderId}', corrected: '/orders/history' });
+  });
+});

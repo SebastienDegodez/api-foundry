@@ -646,3 +646,121 @@ td.empty { padding: 1.25em 0; }
 #context .change .zone-header { margin-bottom: 1em; }
 #context input[type='range'] { color: inherit; }
 #context button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* The Sources screen (PRD §19, Sources): the Svelte rules of Sources, SourceContracts and PathPatterns, scoped to the
+   section of each zone (their class names, .card, .chip, .primary, .status, .intro, .muted..., mean something else on the
+   other screens and from one zone to the other). */
+#sources h2, #sources h3, #sources h4 { margin: 0; }
+#sources code, #sources pre { font-family: var(--mono); font-size: 0.9em; }
+#sources .heading { margin-bottom: 1em; padding: 0; border: none; background: none; }
+#sources .heading h2 { font-size: 1.3em; }
+#sources .heading p { margin: 0.15em 0 0; }
+#sources .card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25em 1.25em 1.5em; min-width: 0; }
+#sources .card h3 { font-size: 1.25em; }
+#sources .card h4 { margin: 1.25em 0 0.4em; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#sources ul { display: block; margin: 0; padding: 0; list-style: none; }
+#sources button { font: inherit; font-weight: 600; border-radius: 4px; cursor: pointer; }
+#sources .intro { margin: 0.35em 0 0.75em; color: var(--muted); font-size: 0.9em; }
+#sources .muted { color: var(--muted); font-size: inherit; }
+#sources .unreached { margin: 0; color: var(--muted); font-size: 0.9em; }
+#sources table { width: 100%; border-collapse: collapse; }
+#sources th { text-align: left; font-size: 0.75em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.6em 0.75em; border-bottom: 1px solid var(--line); }
+#sources td { padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+/* The contracts */
+#source-contracts { margin-bottom: 1em; }
+#source-contracts .scroll { overflow-x: auto; }
+#source-contracts th[scope='row'] { font-size: 1em; letter-spacing: normal; text-transform: none; color: var(--ink); padding: 0.7em 0.75em; border-bottom: 1px solid var(--line); text-align: left; font-weight: 600; }
+#source-contracts ul { display: grid; gap: 0.2em; }
+#source-contracts code { font-size: 0.85em; }
+#source-contracts .bound { margin-top: 0.35em; color: var(--muted); font-size: 0.9em; }
+#source-contracts .chip { display: inline-block; font-family: var(--mono); font-size: 0.8em; border: 1px solid var(--line); border-radius: 999px; padding: 0.1em 0.6em; white-space: nowrap; background: none; color: var(--ink); }
+#source-contracts .chip.primary { color: var(--primary); border-color: var(--primary); }
+#source-contracts .comparison { display: block; margin-top: 0.3em; font-size: 0.85em; }
+#source-contracts .comparison.differs { color: var(--ai); }
+#source-contracts .comparison.in-sync { color: var(--accepted); }
+#source-contracts .comparison.not-compared { color: var(--muted); }
+
+/* The path patterns */
+#path-patterns { margin-bottom: 1em; }
+#path-patterns .title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4em 0.9em; }
+#path-patterns .algorithm { font-family: var(--mono); font-size: 0.8em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.1em 0.6em; }
+#path-patterns .number { text-align: right; }
+#path-patterns .path { white-space: nowrap; }
+#path-patterns .stack { display: grid; gap: 0.2em; }
+#path-patterns .origin { font-size: 0.9em; }
+#path-patterns .observed code { color: var(--muted); }
+#path-patterns .status { display: inline-block; font-size: 0.8em; font-weight: 400; border-radius: 999px; padding: 0.1em 0.6em; white-space: nowrap; }
+#path-patterns .status.proposed { color: var(--ai); border: 1px dashed var(--ai); }
+#path-patterns .status.confirmed { color: var(--accepted); border: 1px solid var(--accepted); }
+#path-patterns .status.corrected { color: var(--primary); border: 1px solid var(--primary); }
+#path-patterns .actions { white-space: nowrap; text-align: right; }
+#path-patterns button { padding: 0.35em 0.8em; font-size: 0.85em; }
+#path-patterns .secondary { color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
+#path-patterns .primary { color: var(--primary-ink); background: var(--primary); border: 1px solid var(--primary); }
+#path-patterns .link { color: var(--primary); background: none; border: none; text-decoration: underline; }
+#path-patterns button:disabled { opacity: 0.7; cursor: default; }
+#path-patterns .correction form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 0.75em; }
+#path-patterns .correction label { font-size: 0.9em; }
+#path-patterns .correction input { font-family: var(--mono); font-size: 0.9em; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0.35em 0.5em; min-width: 18em; }
+#path-patterns .hint { flex-basis: 100%; margin: 0; font-size: 0.85em; color: var(--muted); }
+#path-patterns .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#path-patterns .unreached { margin: 0 0 0.75em; padding: 0.5em 0.75em; background: var(--banner); border: 1px solid var(--banner-line); border-radius: 6px; font-size: 0.9em; color: var(--ink); }
+#path-patterns .journal { display: grid; gap: 0.35em; font-size: 0.9em; }
+#path-patterns .journal li { display: flex; flex-wrap: wrap; gap: 0.3em 0.75em; }
+#path-patterns .journal time { color: var(--muted); }
+
+/* The listener, the Collector and the repositories */
+#sources .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1em; align-items: start; }
+#traffic-listener h3, #collector-configuration h3, #repositories h3 { margin-bottom: 0.5em; }
+#traffic-listener .status { margin: 0 0 0.75em; font-weight: 600; display: flex; align-items: center; gap: 0.5em; color: var(--ink); }
+#traffic-listener .status .dot { width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; }
+#traffic-listener .status.receiving { color: var(--rejected); }
+#traffic-listener .status.waiting, #traffic-listener .status.off { color: var(--muted); }
+#traffic-listener .status.off .dot { background: transparent; border: 0.125em solid currentColor; }
+#traffic-listener .protocols { display: grid; gap: 0.6em; }
+#traffic-listener .protocols label, #collector-configuration .guardrail { display: flex; align-items: center; gap: 0.6em; }
+#sources input[type='checkbox'] { width: 1em; height: 1em; margin: 0; accent-color: var(--primary); }
+#traffic-listener .address { display: block; margin-left: 1.6em; color: var(--muted); }
+#traffic-listener .token { display: flex; align-items: center; gap: 0.6em; margin: 0; }
+#traffic-listener button { padding: 0.4em 0.9em; }
+#traffic-listener .secondary { color: var(--ink); background: var(--surface); border: 1px solid var(--line); font-size: 0.85em; }
+#traffic-listener .secondary:disabled { color: var(--muted); cursor: default; }
+#traffic-listener .primary { color: var(--primary-ink); background: var(--primary); border: 1px solid var(--primary); font-size: 0.85em; }
+#traffic-listener .primary:disabled { opacity: 0.7; cursor: default; }
+#traffic-listener .attributes, #traffic-listener .aliases, #traffic-listener .report { margin: 0 0 0.3em; }
+#traffic-listener .aliases { font-size: 0.85em; color: var(--muted); }
+#traffic-listener .aliases code { color: var(--ink); }
+#traffic-listener .candidates { display: grid; gap: 0.6em; }
+#traffic-listener .candidate { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.75em; }
+#traffic-listener .candidate .count { color: var(--muted); font-size: 0.9em; }
+#traffic-listener .api-cell { white-space: nowrap; }
+#traffic-listener .chip { background: var(--rest); color: var(--on-chip); font-family: var(--mono); font-size: 0.8em; font-weight: 600; padding: 0.3em 0.45em; border-radius: 3px 0 0 3px; border: none; }
+#traffic-listener .api { background: var(--soft); font-family: var(--mono); font-size: 0.8em; padding: 0.3em 0.45em; border-radius: 0 3px 3px 0; }
+#traffic-listener .filter { display: block; margin: 0.3em 0 0.5em; font-size: 0.9em; }
+#traffic-listener select { color: var(--ink); background: var(--surface); margin-left: 0.5em; }
+#traffic-listener .other { font-size: 0.8em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.1em 0.6em; }
+#traffic-listener .common { font-size: 0.8em; color: var(--ai); border: 1px dashed var(--ai); border-radius: 999px; padding: 0.1em 0.6em; }
+#traffic-listener .empty { color: var(--muted); font-size: inherit; }
+#traffic-listener .har { display: grid; gap: 0.5em; justify-items: start; }
+#traffic-listener .har p { margin: 0; }
+#traffic-listener .har-intro { font-size: 0.9em; }
+#traffic-listener .masking { font-size: 0.85em; color: var(--ai); border-left: 0.2em solid var(--ai); padding-left: 0.6em; }
+#traffic-listener .har-file { font-size: 0.9em; }
+#traffic-listener .har-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; max-width: 100%; }
+#traffic-listener .pick { display: inline-block; font-weight: 600; border-radius: 4px; padding: 0.4em 0.9em; cursor: pointer; font-size: 0.85em; }
+#traffic-listener .pick:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+#traffic-listener .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+#traffic-listener #har-name { color: var(--muted); overflow-wrap: anywhere; }
+#collector-configuration .configuration { margin: 0.75em 0 0; padding: 0.9em 1em; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; line-height: 1.55; }
+#repositories { margin-top: 1em; }
+#repositories .intro { margin: 0 0 0.75em; color: var(--muted); font-size: 0.95em; }
+#repositories td { overflow-wrap: anywhere; }
+#repositories td.empty { color: var(--muted); font-size: inherit; padding: 0.7em 0.75em; }
+#repositories .granted { color: var(--accepted); font-weight: 600; }
+@media (max-width: 760px) {
+  #sources .columns { grid-template-columns: minmax(0, 1fr); }
+  #path-patterns table, #path-patterns thead, #path-patterns tbody, #path-patterns tr, #path-patterns th, #path-patterns td { display: block; }
+  #path-patterns thead { display: none; }
+  #path-patterns .number, #path-patterns .actions { text-align: left; }
+}

@@ -311,6 +311,69 @@ export type TeamFolderChange = {
 export type PullRequestTarget = { forge: string; repository: string; base: string };
 export type OpenedPullRequest = { address: string; branch: string };
 
+// GET /api/contracts/sources (E2.4): the primary and secondary source of each contract of the team space, the secondary
+// compared with its primary, and the contract sources that did not answer.
+export type ArtifactSource = { source: string; artifact: string; key: string };
+export type ApiSources = {
+  apiName: string;
+  apiVersion: string;
+  primary: ArtifactSource;
+  secondary: ArtifactSource | null;
+  comparison: string;
+  operations: number;
+};
+export type ContractSources = { apis: ApiSources[]; unreached: string[] };
+
+// GET /api/traffic (E2.1, E2.3, E2.7): the traffic listener of the team space, its reception report, the protocols it
+// receives, its team token masked, the body attributes it reads, and the endpoint a Collector exports to.
+export type TrafficProtocol = { name: string; address: string; received: boolean };
+export type TrafficListener = {
+  receiving: boolean;
+  switchedOff: boolean;
+  lastReceivedAt: string | null;
+  exchanges: number;
+  ignoredSpans: number;
+  incomplete: number;
+  maskedToken: string | null;
+  requestBodyAttributes: string[];
+  responseBodyAttributes: string[];
+  retentionDays: number;
+  endpoint: string;
+  protocols: TrafficProtocol[];
+};
+
+// GET /api/traffic/candidates (E2.3, E2.16): the APIs that received traffic, the candidate examples each gave, and
+// whether the caller's team may open them (API ownership rule).
+export type CandidateApi = {
+  apiName: string;
+  apiVersion: string;
+  source: string;
+  owners: string[];
+  common: boolean;
+  changeable: boolean;
+  candidates: number;
+  operations: number;
+  incomplete: number;
+  leftOut: number;
+};
+export type TrafficCandidates = { apis: CandidateApi[]; unreached: string[] };
+
+// POST /api/traffic/har (E2.17): what one HAR import added.
+export type HarReport = { exchanges: number; ignored: number; incomplete: number };
+
+// GET /api/traffic/path-patterns (E2.8, E2.12) and the decisions on it: the patterns of the traffic with the origin of
+// each parameter name, and the journal of the decisions, most recent first.
+export type PathParameter = { name: string; origin: string; detail: string | null };
+export type PathPattern = { pattern: string; status: string; calls: number; observed: string[]; parameters: PathParameter[] };
+export type PathDecision = { decision: string; pattern: string; corrected: string | null; decider: string; decidedAt: string };
+export type PathPatterns = {
+  algorithm: string;
+  patterns: PathPattern[];
+  hidden: number;
+  unreached: string[];
+  decisions: PathDecision[];
+};
+
 export interface FoundryApi {
   url(path: string): string;
   messages(): Promise<Messages>;
@@ -340,6 +403,17 @@ export interface FoundryApi {
   // Where the examples archive of an approved proposal is downloaded.
   archiveUrl(proposalId: string): string;
   trafficBindings(): Promise<TrafficBindings>;
+  contractSources(): Promise<ContractSources>;
+  trafficListener(): Promise<TrafficListener>;
+  trafficCandidates(): Promise<TrafficCandidates>;
+  // Opens the candidate examples of an API as a proposal to review.
+  openTrafficCandidates(apiName: string, apiVersion: string): Promise<ReviewedProposal>;
+  // Posts a HAR file as it is, its bytes unread by the page (E2.17).
+  importHar(file: Blob): Promise<HarReport>;
+  pathPatterns(): Promise<PathPatterns>;
+  // A person confirms or corrects a pattern as listed; both answer the patterns as they now read.
+  confirmPathPattern(pattern: string): Promise<PathPatterns>;
+  correctPathPattern(pattern: string, corrected: string): Promise<PathPatterns>;
   previewTrafficContract(flow: string): Promise<TrafficContractPreview>;
   // Where the consolidated file is downloaded, as previewed (its digest).
   trafficContractFile(flow: string, digest: string): string;

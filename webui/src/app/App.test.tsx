@@ -13,7 +13,10 @@ const labels = {
   'ui.preview': 'Preview before delivery', 'ui.review.pullRequest.open': 'Open PR on {0}', 'ui.review.pullRequest.noAccepted': 'Accept an example first',
   'ui.preview.open': 'Open preview',
   'ui.tab.context': 'Context', 'ui.nav.configure': 'Configure', 'ui.context': 'Team context', 'ui.context.algorithms.title': 'Algorithms',
-  'ui.context.dictionaries': 'Dictionaries'
+  'ui.context.dictionaries': 'Dictionaries',
+  'ui.tab.sources': 'Sources', 'ui.sources.title': 'Sources of traffic', 'ui.sources.openCandidatesOf': 'Open the candidates of {0}',
+  'ui.sources.candidates.many': '{0} candidates on {1} operations', 'ui.sources.candidates.one': '{0} candidates on {1} operation',
+  'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string; headers?: Record<string, string> | undefined }[] = [];
@@ -30,6 +33,18 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && /\/api\/proposals\/prop-(9|0042)$/.test(url)) {
     return { status: 200, body: aProposal({ proposalId: url.split('/').pop()!, items: [anItem({ decision: decided ? 'accepted' : 'pending' }), anItem({ operation: 'GET /payments', itemName: '200 ok' })], pendingCount: 2 }) };
   }
+  if (method === 'GET' && url.endsWith('/api/traffic')) {
+    return { status: 200, body: { receiving: true, switchedOff: false, lastReceivedAt: null, exchanges: 12, ignoredSpans: 0, incomplete: 0, maskedToken: null,
+      requestBodyAttributes: [], responseBodyAttributes: [], retentionDays: 7, endpoint: 'https://foundry.acme.test:4318', protocols: [] } };
+  }
+  if (method === 'GET' && url.endsWith('/api/traffic/candidates')) {
+    return { status: 200, body: { unreached: [], apis: [{ apiName: 'Order API', apiVersion: '1.3', source: 'microcks', owners: ['payments-team'], common: false, changeable: true,
+      candidates: 4, operations: 2, incomplete: 0, leftOut: 0 }] } };
+  }
+  if (method === 'POST' && url.endsWith('/api/traffic/candidates')) return { status: 201, body: aProposal({ proposalId: 'prop-9' }) };
+  if (url.endsWith('/api/traffic/path-patterns')) return { status: 200, body: { algorithm: 'path.naming v2', patterns: [], hidden: 0, unreached: [], decisions: [] } };
+  if (url.endsWith('/api/contracts/sources')) return { status: 200, body: { apis: [], unreached: [] } };
+  if (url.endsWith('/api/traffic/bindings')) return { status: 200, body: { apis: [], unmatched: [], unlisted: 0, unreached: [] } };
   if (url.endsWith('/api/team-folder')) return teamFolder();
   if (url.endsWith('/api/algorithms')) return { status: 200, body: { algorithms: [{ algorithm: 'boundary.values', version: 1, state: 'ON' }], ignored: [] } };
   if (url.endsWith('/api/audits/rules')) return { status: 200, body: { ruleset: 'acme v2', rules: [] } };
@@ -138,6 +153,31 @@ describe('App', () => {
     await waitFor(() => expect(container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
     expect(container.querySelector('#context-heading')).not.toBeNull();
     expect(container.querySelector('.columns')).toBeNull();
+  });
+
+  it('opens the Sources from the navigation, and the candidates of an API on the Review of the proposal they give', async () => {
+    const { container } = await mount();
+    fireEvent.click(tab('Sources'));
+    expect(tab('Sources').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('#sources h2')?.textContent).toBe('Sources of traffic');
+    await waitFor(() => expect(container.querySelector('#traffic-candidates .candidate .count')?.textContent).toBe('4 candidates on 2 operations'));
+    expect(container.querySelector('#waiting-title')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the candidates of Order API 1.3' }));
+    await waitFor(() => expect(tab('Review').getAttribute('aria-current')).toBe('page'));
+    expect(container.querySelector('#sources')).toBeNull();
+    expect(asked.find(call => call.method === 'POST' && call.url.endsWith('/api/traffic/candidates'))).toBeDefined();
+    await waitFor(() => expect(container.querySelector('#review-heading, .review')).not.toBeNull());
+  });
+
+  it('opens on the Sources when the link names it standalone, and leaves the address alone inside Microcks', async () => {
+    window.history.replaceState(null, '', '/#sources');
+    const standalone = await mount();
+    expect(standalone.container.querySelector('#sources')).not.toBeNull();
+    expect(tab('Sources').getAttribute('aria-current')).toBe('page');
+    cleanup();
+    const hosted = await mount('microcks');
+    expect(hosted.container.querySelector('#sources')).toBeNull();
+    expect(window.location.hash).toBe('#sources');
   });
 
   it('opens on the Overview inside Microcks, its entries one row of tabs', async () => {
