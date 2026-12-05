@@ -80,7 +80,7 @@ _none_
 - [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature) — read model ported in EP-010-S06 (listing, owner, audit, owner unknown; Microcks reader proven against a container): 10 of 17 scenarios run; the 7 that generate examples, send a file or ask for a correction wait for EP-011 (PendingScenarios)
 - [ ] `boundaries-partitions` (boundaries-partitions.feature)
 - [x] `contract-audit` (contract-audit.feature)
-- [ ] `contract-compatibility` (contract-compatibility.feature)
+- [x] `contract-compatibility` (contract-compatibility.feature)
 - [ ] `contract-correction` (contract-correction.feature)
 - [ ] `declared-errors` (declared-errors.feature)
 
@@ -104,11 +104,158 @@ _none_
 
 ### Domain classes (106)
 
-`AddedLink`, `AddedOperation`, `AddedResponse`, `AuditReport`, `AuditRule`, `AuditRulesInvalid`, `AuditedContract`, `AuditedRuleset`, `ChangeIndex`, `ChangeSign`, `ChangeVerdict`, `ClassifiedChange`, `ClassifiedChanges`, `Compatibility`, `CompatibilityClassifier`, `CompatibilityReport`, `ContractAudit`, `ContractAudited`, `ContractChange`, `ContractCorrector`, `ContractDeparture`, `ContractEdit`, `ContractMark`, `ContractMarks`, `ContractOrigin`, `ContractOutline`, `ContractReferences`, `ContractShape`, `ContractTerms`, `ContractVersion`, `CorrectionOutcome`, `CorrectionPlan`, `CorrectionVerdict`, `DeclaredResponse`, `DeclaredResponses`, `DepartedField`, `DepartureCause`, `DisabledRules`, `EnumExtension`, `ErrorResponsesRule`, `ExamplesRule`, `Facet`, `FacetKind`, `FactPlace`, `FieldPlace`, `FieldTrail`, `Finding`, `FindingArguments`, `FindingCorrection`, `Findings`, `ImplicitAlternatives`, `Line`, `LinkAddition`, `LinkCall`, `LinkHeading`, `LinkSite`, `Location`, `Locations`, `MarkKind`, `MessageFlow`, `NamingConflict`, `NamingRule`, `Observation`, `OperationAddition`, `OperationDeclaration`, `OperationOutline`, `OperationOutlines`, `OperationTrait`, `OperationTraits`, `OutlineBody`, `OutlineFacts`, `OwaspCategory`, `PropertyName`, `PropertyNames`, `Reference`, `ReferenceReplacement`, `ReferencesRule`, `RequiredRelease`, `ResponseAddition`, `ResponseBody`, `RuleChoices`, `RuleCitation`, `RuleDescriptor`, `RuleFamily`, `RuleGroup`, `RuleGroups`, `RuleIdentity`, `RuleLevel`, `RuleSetting`, `RuleSettings`, `Ruleset`, `SecurityRule`, `SettledRule`, `SettledRules`, `ShapeFact`, `ShapeFacts`, `SignVerdicts`, `Site`, `SiteKind`, `SourceKind`, `SpellingDistance`, `StatusDeclaration`, `TrafficCorrection`, `TrafficCorrectionPlan`, `TrafficCorrector`, `VersionBump`
+- [ ] `AddedLink`
+- [ ] `AddedOperation`
+- [ ] `AddedResponse`
+- [ ] `AuditReport`
+- [ ] `AuditRule`
+- [ ] `AuditRulesInvalid`
+- [ ] `AuditedContract`
+- [ ] `AuditedRuleset`
+- [x] `ChangeIndex`
+- [x] `ChangeSign`
+- [x] `ChangeVerdict`
+- [x] `ClassifiedChange`
+- [x] `ClassifiedChanges`
+- [x] `Compatibility`
+- [x] `CompatibilityClassifier`
+- [x] `CompatibilityReport`
+- [ ] `ContractAudit`
+- [ ] `ContractAudited`
+- [x] `ContractChange`
+- [ ] `ContractCorrector`
+- [ ] `ContractDeparture`
+- [ ] `ContractEdit`
+- [ ] `ContractMark`
+- [ ] `ContractMarks`
+- [ ] `ContractOrigin`
+- [ ] `ContractOutline`
+- [ ] `ContractReferences`
+- [x] `ContractShape`
+- [ ] `ContractTerms`
+- [x] `ContractVersion`
+- [ ] `CorrectionOutcome`
+- [ ] `CorrectionPlan`
+- [ ] `CorrectionVerdict`
+- [ ] `DeclaredResponse`
+- [ ] `DeclaredResponses`
+- [ ] `DepartedField`
+- [ ] `DepartureCause`
+- [ ] `DisabledRules`
+- [ ] `EnumExtension`
+- [ ] `ErrorResponsesRule`
+- [ ] `ExamplesRule`
+- [x] `Facet`
+- [x] `FacetKind`
+- [x] `FactPlace`
+- [ ] `FieldPlace`
+- [ ] `FieldTrail`
+- [ ] `Finding`
+- [ ] `FindingArguments`
+- [ ] `FindingCorrection`
+- [ ] `Findings`
+- [x] `ImplicitAlternatives`
+- [ ] `Line`
+- [ ] `LinkAddition`
+- [ ] `LinkCall`
+- [ ] `LinkHeading`
+- [ ] `LinkSite`
+- [ ] `Location`
+- [ ] `Locations`
+- [ ] `MarkKind`
+- [x] `MessageFlow`
+- [ ] `NamingConflict`
+- [ ] `NamingRule`
+- [ ] `Observation`
+- [ ] `OperationAddition`
+- [ ] `OperationDeclaration`
+- [ ] `OperationOutline`
+- [ ] `OperationOutlines`
+- [ ] `OperationTrait`
+- [ ] `OperationTraits`
+- [ ] `OutlineBody`
+- [ ] `OutlineFacts`
+- [ ] `OwaspCategory`
+- [ ] `PropertyName`
+- [ ] `PropertyNames`
+- [ ] `Reference`
+- [ ] `ReferenceReplacement`
+- [ ] `ReferencesRule`
+- [ ] `RequiredRelease`
+- [ ] `ResponseAddition`
+- [ ] `ResponseBody`
+- [ ] `RuleChoices`
+- [ ] `RuleCitation`
+- [ ] `RuleDescriptor`
+- [ ] `RuleFamily`
+- [ ] `RuleGroup`
+- [ ] `RuleGroups`
+- [ ] `RuleIdentity`
+- [ ] `RuleLevel`
+- [ ] `RuleSetting`
+- [ ] `RuleSettings`
+- [ ] `Ruleset`
+- [ ] `SecurityRule`
+- [ ] `SettledRule`
+- [ ] `SettledRules`
+- [x] `ShapeFact`
+- [x] `ShapeFacts`
+- [x] `SignVerdicts`
+- [ ] `Site`
+- [ ] `SiteKind`
+- [ ] `SourceKind`
+- [ ] `SpellingDistance`
+- [ ] `StatusDeclaration`
+- [ ] `TrafficCorrection`
+- [ ] `TrafficCorrectionPlan`
+- [ ] `TrafficCorrector`
+- [x] `VersionBump`
 
 ### Application classes (43)
 
-`AuditClock`, `AuditContract`, `AuditContractHandler`, `AuditContracts`, `AuditContractsHandler`, `AuditOverview`, `AuditRuleList`, `AuditsKept`, `ClassifyCompatibility`, `ClassifyCompatibilityHandler`, `CompatibilityChangeView`, `ContractAuditNotFound`, `ContractAudits`, `ContractCompatibility`, `ContractCorrection`, `ContractEditor`, `ContractIsSecondarySource`, `ContractLinksProposal`, `ContractNoLongerFound`, `ContractNotReadable`, `ContractOutlines`, `ContractShapes`, `ContractSourceList`, `CorrectContract`, `CorrectContractHandler`, `EditedContract`, `FindingCorrectionView`, `ListAuditRules`, `ListAuditRulesHandler`, `ListContractAudits`, `ListContractAuditsHandler`, `ListContractSources`, `ListContractSourcesHandler`, `OwnedAudits`, `ProposeContractLinks`, `ProposeContractLinksHandler`, `ProposedLinkView`, `RetrieveContractAudit`, `RetrieveContractAuditHandler`, `SourceRoles`, `TeamRulesets`, `UpdateContractToTraffic`, `UpdateContractToTrafficHandler`
+- [ ] `AuditClock`
+- [ ] `AuditContract`
+- [ ] `AuditContractHandler`
+- [ ] `AuditContracts`
+- [ ] `AuditContractsHandler`
+- [ ] `AuditOverview`
+- [ ] `AuditRuleList`
+- [ ] `AuditsKept`
+- [x] `ClassifyCompatibility`
+- [x] `ClassifyCompatibilityHandler`
+- [x] `CompatibilityChangeView`
+- [ ] `ContractAuditNotFound`
+- [ ] `ContractAudits`
+- [x] `ContractCompatibility`
+- [ ] `ContractCorrection`
+- [ ] `ContractEditor`
+- [ ] `ContractIsSecondarySource`
+- [ ] `ContractLinksProposal`
+- [ ] `ContractNoLongerFound`
+- [x] `ContractNotReadable`
+- [ ] `ContractOutlines`
+- [x] `ContractShapes`
+- [ ] `ContractSourceList`
+- [ ] `CorrectContract`
+- [ ] `CorrectContractHandler`
+- [ ] `EditedContract`
+- [ ] `FindingCorrectionView`
+- [ ] `ListAuditRules`
+- [ ] `ListAuditRulesHandler`
+- [ ] `ListContractAudits`
+- [ ] `ListContractAuditsHandler`
+- [ ] `ListContractSources`
+- [ ] `ListContractSourcesHandler`
+- [ ] `OwnedAudits`
+- [ ] `ProposeContractLinks`
+- [ ] `ProposeContractLinksHandler`
+- [ ] `ProposedLinkView`
+- [ ] `RetrieveContractAudit`
+- [ ] `RetrieveContractAuditHandler`
+- [ ] `SourceRoles`
+- [ ] `TeamRulesets`
+- [ ] `UpdateContractToTraffic`
+- [ ] `UpdateContractToTrafficHandler`
 
 ## design
 

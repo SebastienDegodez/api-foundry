@@ -1,4 +1,4 @@
-import type { FoundryApi, ReviewItem, ReviewedProposal } from '../ports/FoundryApi';
+import type { DeliveryPreview, FoundryApi, ReviewItem, ReviewedProposal } from '../ports/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -17,6 +17,17 @@ export function anItem(overrides: Partial<ReviewItem> = {}): ReviewItem {
     notes: [], scenario: null, observedCalls: null,
     confidence: { score: '0.90', belowThreshold: false, shares: [{ kind: 'contract', values: 1, weight: '0.90', contribution: '0.90' }] },
     ...overrides
+  };
+}
+
+// The preview of that proposal: one added file, one change, every check passed.
+export function aPreview(overrides: Partial<DeliveryPreview> = {}): DeliveryPreview {
+  return {
+    proposalId: 'prop-1', api: 'Acme Payments API',
+    files: [{ path: 'examples/acme-payments-api.examples.yaml', addedLines: 2, removedLines: 0, diff: [{ kind: 'added', text: 'operations:' }, { kind: 'added', text: '  POST /payments:' }] }],
+    changes: [{ operation: 'POST /payments', itemName: '201 created', reason: 'nominal', algorithm: 'schema.example v1', severity: 'COMPATIBLE' }],
+    checks: { deliverable: true, checks: [{ check: 'operation-keys', name: 'Operation keys match the contract', outcome: 'passed', findings: [] }] },
+    approved: false, ...overrides
   };
 }
 
@@ -56,6 +67,14 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
       file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }
     }),
     trafficContractFile: (flow, digest) => `http://foundry/api/traffic/contracts/file?flow=${flow}&previewed=${digest}`,
+    deliveryPreview: async proposalId => aPreview({ proposalId }),
+    pullRequestDescription: async () => ({ language: 'en', title: 'foundry: examples', body: 'Reviewed.', edited: false }),
+    editPullRequestDescription: async (_proposalId, text) => ({ language: 'en', ...text, edited: true }),
+    openPullRequest: async () => ({ address: 'https://github.com/acme/payments/pull/7', branch: 'foundry/examples-prop-1' }),
+    teamFolder: async () => ({
+      dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true,
+      repositories: [{ forge: 'github', name: 'acme/payments' }]
+    }),
     ...overrides
   };
 }

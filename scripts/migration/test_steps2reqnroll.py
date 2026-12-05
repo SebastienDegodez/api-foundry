@@ -111,7 +111,27 @@ class StackedAnnotations(unittest.TestCase):
 
         self.assertEqual(2, len(steps))
         self.assertEqual(1, code.count("public void Audit("))
-        self.assertIn('[Given(@"{word} a audité")]\n    [When(@"{word} audite")]\n    public void Audit(string team)', code)
+        self.assertIn('[Given(@"^(\\S+) a audité$")]\n    [When(@"^(\\S+) audite$")]\n    public void Audit(string team)', code)
+
+class CucumberExpressions(unittest.TestCase):
+    def test_parameters_and_escapes_become_an_anchored_regular_expression(self):
+        self.assertEqual(r"^Inès ouvre « (.*)»$", steps2reqnroll.reqnroll_expression("Inès ouvre « {}»"))
+        self.assertEqual(r"^la version (\S+) est suggérée à la place de (\S+)$",
+                         steps2reqnroll.reqnroll_expression("la version {word} est suggérée à la place de {word}"))
+        self.assertEqual(r"^(-?\d+) things\.$", steps2reqnroll.reqnroll_expression("{int} things."))
+
+    def test_the_text_of_an_escaped_expression_still_matches(self):
+        regex = steps2reqnroll.reqnroll_expression(r"retire l'opération GET \/orders\/\{orderId}")
+        self.assertIsNotNone(re.search(regex, "retire l'opération GET /orders/{orderId}"))
+        self.assertIsNone(re.search(regex, "retire l'opération GET /orders/x"))
+
+    def test_regular_expressions_and_plain_texts_are_kept(self):
+        self.assertEqual(r"^a (\d+) b$", steps2reqnroll.reqnroll_expression(r"^a (\d+) b$"))
+        self.assertEqual("plain text.", steps2reqnroll.reqnroll_expression("plain text."))
+
+    def test_a_rendered_binding_carries_the_regular_expression(self):
+        code = steps2reqnroll.render("S", [steps2reqnroll.Step("Then", "x {word}", "x", [("string", "w")])], "Demo")
+        self.assertIn(r'[Then(@"^x (\S+)$")]', code)
 
 
 class CommandLine(unittest.TestCase):

@@ -145,7 +145,7 @@ internal sealed class OutlineWalk(int allowance)
             Marks.Add(new ContractMark(MarkKind.PlainHttpServer, location));
         }
         var description = server is null ? null : Nodes.Scalar(Nodes.Value(server, "description"));
-        if (string.IsNullOrWhiteSpace(description))
+        if (PlainText.IsBlank(description))
         {
             Marks.Add(new ContractMark(MarkKind.UndescribedServer, location));
         }
@@ -219,7 +219,7 @@ internal sealed class OutlineWalk(int allowance)
     /// <summary>A name, and where a request takes it as an input (E1.18).</summary>
     private void Name(string spelling, Site site, YamlNode node, bool input)
     {
-        if (string.IsNullOrWhiteSpace(spelling))
+        if (PlainText.IsBlank(spelling))
         {
             return;
         }

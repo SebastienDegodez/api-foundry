@@ -118,6 +118,29 @@ def parse_steps(source):
     return class_match.group(1), steps
 
 
+CUCUMBER_PARAMETERS = {"int": r"(-?\d+)", "float": r"(-?\d+(?:\.\d+)?)", "word": r"(\S+)", "string": r'"([^"]*)"', "": r"(.*)"}
+CUCUMBER_SYNTAX = re.compile(r"\{\w*\}|\\.")
+
+
+def regex_escape(text):
+    return re.sub(r"[.^$*+?()\[\]{}|\\]", lambda match: "\\" + match.group(0), text)
+
+
+def reqnroll_expression(expression):
+    """A Cucumber expression with parameters (`{}`, `{word}`, `{int}`) or escapes (`\\/`) as the anchored regular
+    expression Reqnroll reads (it knows no cucumber parameter types); regular expressions and plain texts are kept."""
+    if expression.startswith("^") or expression.endswith("$") or not CUCUMBER_SYNTAX.search(expression):
+        return expression
+    out, index = [], 0
+    for token in CUCUMBER_SYNTAX.finditer(expression):
+        out.append(regex_escape(expression[index:token.start()]))
+        text = token.group(0)
+        out.append(regex_escape(text[1]) if text.startswith("\\") else CUCUMBER_PARAMETERS.get(text[1:-1], r"(.*)"))
+        index = token.end()
+    out.append(regex_escape(expression[index:]))
+    return "^" + "".join(out) + "$"
+
+
 def csharp_literal(text):
     return '@"' + text.replace('"', '""') + '"'
 
@@ -139,7 +162,7 @@ def render(class_name, steps, namespace):
         parameters = ", ".join(kind + " " + name for kind, name in step.parameters)
         for each in group:
             attribute = "StepDefinition" if each.keyword in ("And", "But") else each.keyword
-            lines.append("    [" + attribute + "(" + csharp_literal(each.expression) + ")]")
+            lines.append("    [" + attribute + "(" + csharp_literal(reqnroll_expression(each.expression)) + ")]")
         lines += ["    public void " + step.method + "(" + parameters + ")", "    {",
                   "        throw new PendingStepException();", "    }"]
         if position < len(methods) - 1:

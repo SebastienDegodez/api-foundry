@@ -10,7 +10,7 @@ public sealed record Site
 
     public Site(string name, SiteKind kind)
     {
-        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException(NeedsName, nameof(name)) : name;
+        Name = PlainText.IsBlank(name) ? throw new ArgumentException(NeedsName, nameof(name)) : name;
         Kind = kind;
     }
 

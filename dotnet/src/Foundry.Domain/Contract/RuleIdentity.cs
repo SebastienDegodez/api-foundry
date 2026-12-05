@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Contract;
 
 /// <summary>A rule, or a ruleset, and its version: <c>audit.references v1</c>, <c>payments-team v3</c> (E1.9, E1.18).</summary>
@@ -11,7 +13,7 @@ public sealed record RuleIdentity
 
     public RuleIdentity(string id, int version)
     {
-        Id = string.IsNullOrWhiteSpace(id) ? throw new ArgumentException(NeedsIdentifier, nameof(id)) : id;
+        Id = PlainText.IsBlank(id) ? throw new ArgumentException(NeedsIdentifier, nameof(id)) : id;
         Version = version >= 1 ? version : throw new ArgumentOutOfRangeException(nameof(version), VersionStartsAtOne);
     }
 

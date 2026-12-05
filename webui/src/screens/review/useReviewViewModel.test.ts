@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ReviewedProposal } from '../../ports/FoundryApi';
+import { FoundryRefusal, type Repository, type ReviewedProposal } from '../../ports/FoundryApi';
 import { aProposal, anItem, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { regeneration } from '../../usecases/aiRegeneration';
 import { WAIT, useReviewViewModel, type ReviewViewModelInput } from './useReviewViewModel';
@@ -26,6 +26,10 @@ const labels = {
   'ui.uncovered.count': '{0} uncovered',
   'ui.review.accepted': '{0} accepted',
   'ui.technique.nominal': 'Nominal',
+  'ui.review.pullRequest.open': 'Open PR on {0}',
+  'ui.review.pullRequest.noAccepted': 'Accept an example first',
+  'ui.review.pullRequest.noRepository': 'No repository',
+  'ui.refusal.TeamFolder': 'Team folder refused: {0}',
   'ui.refusal.NotYours': 'Not yours: {0}',
   'ui.origin.kind.contract': 'Contract',
   'ui.origin.kind.ai': 'AI'
@@ -59,12 +63,14 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Part
   const onRegenerated = vi.fn();
   const onOpened = vi.fn();
   const onUnavailable = vi.fn();
+  const onPreview = vi.fn();
   const api = fakeFoundryApi({ proposal: async id => created(id), ...overrides });
   const hook = renderHook((props: Partial<ReviewViewModelInput>) => useReviewViewModel({
     api, labels, language: 'en', settings: { teamSpace: 'acme-payments', seed: 'acme-seed' }, proposalId: 'p1', regeneration: null,
-    onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, ...input, ...props
+    onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview,
+    repositories: [{ forge: 'github', name: 'acme/payments' }], repositoriesRefused: null, ...input, ...props
   }), { initialProps: {} });
-  return { ...hook, api, onChanged, onRefusal, onRegenerated, onOpened, onUnavailable };
+  return { ...hook, api, onChanged, onRefusal, onRegenerated, onOpened, onUnavailable, onPreview };
 }
 
 const loaded = (hook: ReturnType<typeof setup>) => waitFor(() => expect(hook.result.current.loaded).toBe(true));
@@ -505,5 +511,54 @@ describe('useReviewViewModel', () => {
     expect(why?.confidence).toMatchObject({ below: false, none: false, heading: 'ui.review.score.heading', belowHeading: null, shares: [{ kind: 'contract', origin: 'Contract', contribution: '0.90' }] });
     expect(why?.allValues.values).toEqual([{ path: 'request.body.amount', text: 'request.body.amount = 1250 (from the contract)' }]);
     expect(hook.result.current.rows[0]?.outside).toBe('ui.review.outsideContract');
+  });
+
+  describe('the opening of the pull request (zone 6)', () => {
+    const accepted = created('p1', { items: [anItem({ decision: 'accepted' })], pendingCount: 0 });
+    const repositories: Repository[] = [{ forge: 'azure-devops', name: 'contoso/Payments/order-api' }];
+
+    it('opens the Preview from « Open preview », whatever was decided', async () => {
+      const hook = setup();
+      await loaded(hook);
+      act(() => hook.result.current.delivery.openPreview());
+      expect(hook.onPreview).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the Preview from « Open PR », named after the forge of the first repository, once an example is accepted', async () => {
+      const hook = setup({ proposal: async () => accepted }, { repositories });
+      await loaded(hook);
+      const { pullRequest, unavailable } = hook.result.current.delivery;
+      expect(pullRequest).toMatchObject({ text: 'Open PR on Azure DevOps', disabled: false, describedBy: undefined });
+      expect(unavailable).toBeNull();
+      act(() => pullRequest.open());
+      expect(hook.onPreview).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps « Open PR » closed, and says why under the bar, while no example is accepted', async () => {
+      const hook = setup();
+      await loaded(hook);
+      expect(hook.result.current.delivery.pullRequest).toMatchObject({ text: 'Open PR on GitHub', disabled: true, describedBy: 'pull-request-unavailable' });
+      expect(hook.result.current.delivery.unavailable).toEqual({ className: 'unavailable', alert: false, text: 'Accept an example first' });
+    });
+
+    it('keeps « Open PR » closed when the team space reaches no repository, or before it is known', async () => {
+      const none = setup({ proposal: async () => accepted }, { repositories: [] });
+      await loaded(none);
+      expect(none.result.current.delivery.pullRequest.disabled).toBe(true);
+      expect(none.result.current.delivery.unavailable?.text).toBe('No repository');
+      const unknown = setup({ proposal: async () => accepted }, { repositories: null });
+      await loaded(unknown);
+      expect(unknown.result.current.delivery.pullRequest.disabled).toBe(true);
+      expect(unknown.result.current.delivery.unavailable).toBeNull();
+    });
+
+    it('writes the refusal of the team folder in the language of the labels, as an alert', async () => {
+      const hook = setup({ proposal: async () => accepted }, {
+        repositories: [], repositoriesRefused: { message: 'Refused', reason: 'TeamFolder', parameters: ['git'] }
+      });
+      await loaded(hook);
+      expect(hook.result.current.delivery.pullRequest.disabled).toBe(true);
+      expect(hook.result.current.delivery.unavailable).toEqual({ className: 'unavailable', alert: true, text: 'Team folder refused: git' });
+    });
   });
 });

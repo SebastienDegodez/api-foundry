@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Contract;
 
 /// <summary>
@@ -13,7 +15,7 @@ public sealed partial record DeclaredResponse
 
     public DeclaredResponse(string status, ResponseBody body)
     {
-        Status = string.IsNullOrWhiteSpace(status) ? throw new ArgumentException(NeedsStatus, nameof(status)) : status;
+        Status = PlainText.IsBlank(status) ? throw new ArgumentException(NeedsStatus, nameof(status)) : status;
         Body = body;
     }
 
