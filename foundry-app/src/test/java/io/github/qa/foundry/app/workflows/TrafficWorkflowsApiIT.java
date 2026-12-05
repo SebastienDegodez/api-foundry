@@ -1,5 +1,12 @@
 package io.github.qa.foundry.app.workflows;
 
+import java.io.IOException;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.net.URL;
+import io.quarkus.test.common.http.TestHTTPResource;
+import io.github.qa.foundry.app.shared.FoundryCliRun;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +39,9 @@ import org.junit.jupiter.api.TestInstance;
 @TestSecurity(user = "claire", roles = "correlation-team")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TrafficWorkflowsApiIT {
+   @TestHTTPResource("/")
+   URL index;
+
    private static final String TOKEN = "fdy_c0rr3l4t10nc0rr3l4t10n";
    private static final int SESSIONS = 18;
    private static final String WORKFLOW = "workflows.workflows[0]";
@@ -99,6 +109,21 @@ class TrafficWorkflowsApiIT {
       return given().header("Accept-Language", "en")
             .multiPart("contract", CorrelatedExports.resource(CONTRACT).toFile(), "application/yaml")
             .multiPart("header", "x-correlation-id").multiPart("traceFallback", "true");
+   }
+
+   // E5.4: the CLI previews the same workflow with its checks and writes the
+   // previewed document
+   @Test
+   void theCliBuildsTheWorkflowOfTheTrafficAndWritesThePreviewedDocument(@TempDir Path workspace) throws IOException {
+      String document = build(upload()).then().statusCode(200).extract().path(WORKFLOW + ".workflow.document");
+
+      FoundryCliRun run = FoundryCliRun.of(index, "workflows", "--from-traffic", "--contract",
+            CorrelatedExports.resource(CONTRACT).toString(), "--output-directory", workspace.toString());
+
+      assertEquals(0, run.exitCode(), run.errors());
+      assertTrue(run.output().startsWith("traffic-createorder  (x-correlation-id, 18 sessions, "), run.output());
+      assertTrue(run.output().contains("Arazzo workflows valid : passed"), run.output());
+      assertEquals(document, Files.readString(workspace.resolve("arazzo/traffic-createorder.arazzo.yaml")));
    }
 
 }

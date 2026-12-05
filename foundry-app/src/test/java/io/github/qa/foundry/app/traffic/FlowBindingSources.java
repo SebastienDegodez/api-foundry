@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.traffic;
 
+import io.github.qa.foundry.app.shared.DecisionDirectories;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.app.shared.MicrocksImporters;
 import io.github.qa.foundry.app.shared.SharedContainers;
@@ -36,7 +37,8 @@ public final class FlowBindingSources implements QuarkusTestResourceLifecycleMan
    @Override
    public Map<String, String> start() {
       return Map.of("foundry.microcks.url", microcks().getHttpEndpoint(), "foundry.github.team-bindings",
-            "binding-team=payments/*,shop-team=shop/*");
+            "binding-team=payments/*,shop-team=shop/*", "foundry.decisions.directory",
+            DecisionDirectories.fresh("flow-binding"));
    }
 
    @Override

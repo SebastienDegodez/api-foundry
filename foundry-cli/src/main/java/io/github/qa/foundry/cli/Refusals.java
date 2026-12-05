@@ -20,8 +20,9 @@ import java.io.UncheckedIOException;
 
 /**
  * Turns what stopped a run into its message, in the person's language, and its
- * exit code: a usage error ({@code 64}), a check that failed ({@code 2}), any
- * other refusal of the core or of a file ({@code 1}).
+ * exit code: a usage error ({@code 64}), a check that failed ({@code 2}, also
+ * when the Foundry instance blocks a delivery on its checks), any other refusal
+ * of the core or of a file ({@code 1}).
  */
 record Refusals(Messages messages, PrintStream errors) {
    int exitCode(Exception refusal) {
@@ -30,6 +31,8 @@ record Refusals(Messages messages, PrintStream errors) {
          case TechniqueNotSupported technique ->
             print(ExitCode.USAGE, messages.text("TechniqueNotSupported", technique.technique()));
          case DeliveryBlocked blocked -> print(ExitCode.CHECK_FAILED, messages.text("DeliveryBlocked"));
+         case FoundryRefused refused when "DeliveryBlocked".equals(refused.reason()) ->
+            print(ExitCode.CHECK_FAILED, impossible(refused));
          default -> print(ExitCode.GENERATION_IMPOSSIBLE, impossible(refusal));
       };
    }

@@ -181,7 +181,7 @@ captures viennent de ces parcours ([docs/ui/screenshots](docs/ui/screenshots/REA
   Deep Ink) et la langue de l'hôte, ou autonome dans le shell de Foundry, qui choisit la langue et les couleurs, avec un
   parcours de premier lancement ([deux modes](#deux-modes--autonome-ou-intégré-à-microcks)).
 - **Revue** : accepter, corriger, rejeter chaque exemple ; **éditeur** avec validation du schéma en direct.
-- **Parité IHM / CLI** : chaque action de l'écran de revue a sa commande `foundry review`.
+- **Parité IHM / CLI** : chaque action de l'écran de revue a sa commande `foundry review` ; l'import HAR (`foundry traffic --har`), les écarts (`foundry divergences`), les workflows Arazzo (`foundry workflows`), la correction d'audit (`foundry correction`) et la pull request (`foundry pr`) ont aussi la leur, avec des codes de retour exploitables en pipeline et `--lang fr`.
 
 ### 6. Espaces d'équipe, propriété, français et anglais
 

@@ -12,10 +12,18 @@ import java.util.ResourceBundle;
 record Messages(Language language) {
    private static final String BUNDLE = "i18n.cli-messages";
 
+   /** The text of this key, or the fallback when the message files have none. */
+   String textOr(String key, String fallback) {
+      return bundle().containsKey(key) ? text(key) : fallback;
+   }
+
    String text(String key, Object... parameters) {
       Locale locale = Locale.forLanguageTag(language.tag());
-      ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE, locale,
+      return new MessageFormat(bundle().getString(key), locale).format(parameters);
+   }
+
+   private ResourceBundle bundle() {
+      return ResourceBundle.getBundle(BUNDLE, Locale.forLanguageTag(language.tag()),
             ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
-      return new MessageFormat(bundle.getString(key), locale).format(parameters);
    }
 }

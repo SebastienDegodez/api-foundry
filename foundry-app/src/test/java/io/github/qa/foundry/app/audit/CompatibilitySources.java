@@ -1,5 +1,6 @@
 package io.github.qa.foundry.app.audit;
 
+import io.github.qa.foundry.app.shared.DecisionDirectories;
 import io.github.microcks.testcontainers.MicrocksContainer;
 import io.github.qa.foundry.app.examples.ReferenceDatasets;
 import io.github.qa.foundry.app.shared.SharedMicrocks;
@@ -31,7 +32,8 @@ public final class CompatibilitySources implements QuarkusTestResourceLifecycleM
       } catch (Exception e) {
          throw new IllegalStateException("import the contract of the compatibility journey into Microcks", e);
       }
-      return Map.of("foundry.microcks.url", microcks.getHttpEndpoint(), "foundry.github.team-bindings", "");
+      return Map.of("foundry.microcks.url", microcks.getHttpEndpoint(), "foundry.github.team-bindings", "",
+            "foundry.decisions.directory", DecisionDirectories.fresh("compatibility"));
    }
 
    @Override
