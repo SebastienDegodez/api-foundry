@@ -90,21 +90,25 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
 describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
-  it('offers the Overview, Generate, Review, Sources and Context only, for now', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'audit', 'sources', 'context', 'settings']);
+  it('offers only the screens ported so far', () => {
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
     expect(openingScreen('#generate', true)).toBe('generate');
     expect(openingScreen('#context', true)).toBe('context');
+    expect(openingScreen('#workflows', true)).toBe('workflows');
     expect(openingScreen('#context', false)).toBe('overview');
+    expect(openingScreen('#divergences', true)).toBe('divergences');
+    expect(openingScreen('#divergences', false)).toBe('overview');
     expect(openingScreen('#audit', true)).toBe('audit');
     expect(openingScreen('#audit', false)).toBe('overview');
     expect(openingScreen('#sources', true)).toBe('sources');
     expect(openingScreen('#sources', false)).toBe('overview');
     expect(openingScreen('#settings', true)).toBe('settings');
     expect(openingScreen('#settings', false)).toBe('overview');
-    expect(openingScreen('#admin', true)).toBe('overview');
+    expect(openingScreen('#admin', true)).toBe('admin');
+    expect(openingScreen('#admin', false)).toBe('overview');
     expect(openingScreen('#review', true)).toBe('overview');
     expect(openingScreen('', true)).toBe('overview');
     expect(openingScreen('#generate', false)).toBe('overview');
@@ -116,13 +120,17 @@ describe('the navigation of the React front', () => {
     expect(navigation.home).toEqual({ screen: 'overview', text: 'tab overview', current: false, disabled: false, count: null });
     expect(navigation.groups).toEqual([{ key: 'build', heading: 'nav build',
       entries: [{ screen: 'generate', text: 'tab generate', current: true, disabled: false, count: null },
-        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null }] },
+        { screen: 'review', text: 'tab review', current: false, disabled: false, count: null },
+        { screen: 'workflows', text: 'tab workflows', current: false, disabled: false, count: null }] },
       { key: 'check', heading: 'nav check',
-        entries: [{ screen: 'audit', text: 'tab audit', current: false, disabled: false, count: null }] },
+        entries: [{ screen: 'divergences', text: 'tab divergences', current: false, disabled: false, count: null },
+          { screen: 'audit', text: 'tab audit', current: false, disabled: false, count: null }] },
       { key: 'configure', heading: 'nav configure',
         entries: [{ screen: 'sources', text: 'tab sources', current: false, disabled: false, count: null },
           { screen: 'context', text: 'tab context', current: false, disabled: false, count: null },
-          { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] }]);
+          { screen: 'settings', text: 'tab settings', current: false, disabled: false, count: null }] },
+      { key: 'administration', heading: 'nav administration',
+        entries: [{ screen: 'admin', text: 'tab admin', current: false, disabled: false, count: null }] }]);
   });
 
   it('lists the entries in one row inside a host page, without group headings', () => {
@@ -131,6 +139,8 @@ describe('the navigation of the React front', () => {
     expect(navigation.groups).toEqual([{ key: 'all', heading: null,
       entries: [{ screen: 'generate', text: 'tab generate', current: false, disabled: false, count: null },
         { screen: 'review', text: 'tab review', current: false, disabled: false, count: null },
+        { screen: 'workflows', text: 'tab workflows', current: false, disabled: false, count: null },
+        { screen: 'divergences', text: 'tab divergences', current: false, disabled: false, count: null },
         { screen: 'audit', text: 'tab audit', current: false, disabled: false, count: null },
         { screen: 'sources', text: 'tab sources', current: false, disabled: false, count: null },
         { screen: 'context', text: 'tab context', current: false, disabled: false, count: null },
@@ -142,16 +152,18 @@ describe('the navigation of the React front', () => {
     const navigation = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, { review: true }, { review: 7 });
 
     expect(navigation.groups[0]?.entries.map(entry => [entry.screen, entry.disabled, entry.count]))
-      .toEqual([['generate', false, null], ['review', true, 7]]);
-    expect(navigation.groups[1]?.entries.map(entry => [entry.screen, entry.count])).toEqual([['audit', null]]);
-    expect(navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, {}, { audit: 4 }).groups[1]?.entries[0]?.count).toBe(4);
+      .toEqual([['generate', false, null], ['review', true, 7], ['workflows', false, null]]);
+    expect(navigation.groups[1]?.entries.map(entry => [entry.screen, entry.count])).toEqual([['divergences', null], ['audit', null]]);
+    const counted = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, {}, { audit: 4, divergences: 12 }).groups[1]?.entries;
+    expect(counted?.map(entry => [entry.screen, entry.count])).toEqual([['divergences', 12], ['audit', 4]]);
     expect(navigation.groups[2]?.entries.map(entry => entry.screen)).toEqual(['sources', 'context', 'settings']);
   });
 
-  it('keeps the Administration screen out of the row inside a host page, and offers it grouped once ported', () => {
-    const all = [...AVAILABLE_SCREENS, 'admin'];
+  it('keeps the Administration screen out of the row inside a host page, and offers it grouped under its own heading', () => {
+    const all = AVAILABLE_SCREENS;
 
-    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'audit', 'sources', 'context', 'settings']);
+    expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings']);
     expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['build', 'check', 'configure', 'administration']);
+    expect(navigationEntries(named, 'admin', true, all).groups[3]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true]]);
   });
 });

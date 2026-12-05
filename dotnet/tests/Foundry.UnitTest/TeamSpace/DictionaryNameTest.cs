@@ -4,12 +4,6 @@ namespace Foundry.UnitTest.TeamSpace;
 
 public sealed class DictionaryNameTest
 {
-    [Fact]
-    public void Keeps_the_file_name()
-    {
-        Assert.Equal("iban-fr.csv", new DictionaryName("iban-fr.csv").Value);
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

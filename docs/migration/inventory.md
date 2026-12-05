@@ -573,7 +573,7 @@ _none_
 - [ ] `path-patterns` (path-patterns.feature)
 - [ ] `traffic-deduplication` (traffic-deduplication.feature)
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
-- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature)
+- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic)
 - [ ] `traffic-workflows` (traffic-workflows.feature)
 - [ ] `unstable-and-masked-fields` (unstable-and-masked-fields.feature)
 
@@ -607,9 +607,92 @@ _none_
 
 ### Domain classes (44)
 
-`AttributeNames`, `BodyAttributes`, `CredentialHeader`, `CredentialQuery`, `Exchange`, `ExchangeOrigin`, `ExchangeRequest`, `ExchangeResponse`, `Exchanges`, `ExposedCredentials`, `Flow`, `Headers`, `HostName`, `HttpCall`, `HttpMessage`, `HttpMethod`, `IgnoredEntries`, `IgnoredSpans`, `MessageBody`, `QueueCapacity`, `QueuedSpans`, `ReceivedTraffic`, `Reception`, `ReceptionSwitch`, `RecordedCall`, `Recording`, `RecordingImport`, `RequestLine`, `RequestTarget`, `RetentionPeriod`, `RetentionPeriodInvalid`, `ServedHosts`, `ServiceName`, `Span`, `SpanAttributes`, `SpanCount`, `SpanKind`, `Spans`, `StatusCode`, `TraceId`, `TrafficHistory`, `TrafficSettings`, `TrafficToken`, `TrafficTokenInvalid`
+- [x] `AttributeNames`
+- [x] `BodyAttributes`
+- [x] `CredentialHeader`
+- [x] `CredentialQuery`
+- [x] `Exchange`
+- [x] `ExchangeOrigin`
+- [x] `ExchangeRequest`
+- [x] `ExchangeResponse`
+- [x] `Exchanges`
+- [x] `ExposedCredentials`
+- [x] `Flow`
+- [x] `Headers`
+- [x] `HostName`
+- [x] `HttpCall`
+- [x] `HttpMessage`
+- [x] `HttpMethod`
+- [x] `IgnoredEntries`
+- [x] `IgnoredSpans`
+- [x] `MessageBody`
+- [x] `QueueCapacity`
+- [x] `QueuedSpans`
+- [x] `ReceivedTraffic`
+- [x] `Reception`
+- [x] `ReceptionSwitch`
+- [x] `RecordedCall`
+- [x] `Recording`
+- [x] `RecordingImport`
+- [x] `RequestLine`
+- [x] `RequestTarget`
+- [x] `RetentionPeriod`
+- [x] `RetentionPeriodInvalid`
+- [x] `ServedHosts`
+- [x] `ServiceName`
+- [x] `Span`
+- [x] `SpanAttributes`
+- [x] `SpanCount`
+- [x] `SpanKind`
+- [x] `Spans`
+- [x] `StatusCode`
+- [x] `TraceId`
+- [x] `TrafficHistory`
+- [x] `TrafficSettings`
+- [x] `TrafficToken`
+- [x] `TrafficTokenInvalid`
 
 ### Application classes (41)
 
-`ApiHosts`, `ContractSourcesUnreachable`, `CredentialParameters`, `ExchangeLog`, `ForgetExpiredTraffic`, `ForgetExpiredTrafficHandler`, `HarCarriesCredentials`, `HarImportReport`, `ImportHarFile`, `ImportHarFileHandler`, `IngestTraces`, `IngestTracesHandler`, `KeepQueuedTraces`, `KeepQueuedTracesHandler`, `KeptTraces`, `ListObservedExchanges`, `ListObservedExchangesHandler`, `ObservationWindow`, `ObservedExchange`, `QueuedTraces`, `ReceptionReport`, `RecordingFieldRepeated`, `RecordingNotReadable`, `RecordingReader`, `RecordingTooLarge`, `RetrieveObservationWindow`, `RetrieveObservationWindowHandler`, `SummarizeTrafficReception`, `SummarizeTrafficReceptionHandler`, `TeamTrafficSettings`, `TraceEncoding`, `TraceReader`, `TracesNotReadable`, `TracesTooLarge`, `TrafficClock`, `TrafficQueue`, `TrafficQueueFull`, `TrafficReceptionSummary`, `TrafficReceptionSwitchedOff`, `TrafficTokenRefused`, `TrafficTokens`
+- [x] `ApiHosts`
+- [x] `ContractSourcesUnreachable`
+- [x] `CredentialParameters`
+- [x] `ExchangeLog`
+- [x] `ForgetExpiredTraffic`
+- [x] `ForgetExpiredTrafficHandler`
+- [x] `HarCarriesCredentials`
+- [x] `HarImportReport`
+- [x] `ImportHarFile`
+- [x] `ImportHarFileHandler`
+- [x] `IngestTraces`
+- [x] `IngestTracesHandler`
+- [x] `KeepQueuedTraces`
+- [x] `KeepQueuedTracesHandler`
+- [x] `KeptTraces`
+- [x] `ListObservedExchanges`
+- [x] `ListObservedExchangesHandler`
+- [x] `ObservationWindow`
+- [x] `ObservedExchange`
+- [x] `QueuedTraces`
+- [x] `ReceptionReport`
+- [x] `RecordingFieldRepeated`
+- [x] `RecordingNotReadable`
+- [x] `RecordingReader`
+- [x] `RecordingTooLarge`
+- [x] `RetrieveObservationWindow`
+- [x] `RetrieveObservationWindowHandler`
+- [x] `SummarizeTrafficReception`
+- [x] `SummarizeTrafficReceptionHandler`
+- [x] `TeamTrafficSettings`
+- [x] `TraceEncoding`
+- [x] `TraceReader`
+- [x] `TracesNotReadable`
+- [x] `TracesTooLarge`
+- [x] `TrafficClock`
+- [x] `TrafficQueue`
+- [x] `TrafficQueueFull`
+- [x] `TrafficReceptionSummary`
+- [x] `TrafficReceptionSwitchedOff`
+- [x] `TrafficTokenRefused`
+- [x] `TrafficTokens`
 

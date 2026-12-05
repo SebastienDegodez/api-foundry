@@ -358,6 +358,29 @@ export type CorrectionPreview = {
 // GET /api/ai-engines (E4.5): the engines the instance enables and the provider the space uses, if any.
 export type AiEngines = { engines: { provider: string; model: string }[]; chosen: string | null };
 
+// GET /api/admin/ai-providers (E4.5, §11 Audit): the providers the instance enables, the spaces each serves and where its
+// secret comes from (an environment variable or a key file, never the secret).
+export type AiProvider = {
+  provider: string;
+  model: string;
+  endpoint: string;
+  credential: string;
+  everySpace: boolean;
+  spaces: string[];
+};
+export type AiProviders = { providers: AiProvider[] };
+
+// GET /api/admin/ai-usage: the AI calls of the last `days` days, per provider then the latest; the spaces whose journal could
+// not be read are left out, and `listed` says whether the journals could be listed at all.
+export type AiCall = { teamSpace: string; at: string; provider: string; model: string; skill: string; input: string; score: string };
+export type AiUsage = {
+  days: number;
+  providers: { provider: string; calls: number }[];
+  latest: AiCall[];
+  unreadable: string[];
+  listed: boolean;
+};
+
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };
 export type TeamMemory = {
@@ -455,6 +478,53 @@ export type DivergenceFollowUps = {
   alerts: number;
 };
 
+// GET /api/traffic/divergences (E2.9, E2.11): the field-level divergences between each contract and its traffic, each
+// with the rule that classified it, what the contract declares, the values the traffic shows and the traces that prove it.
+export type DeclaredField = { required: boolean; type: string; format: string; enumeration: string[] };
+export type DivergenceValue = { value: string; calls: number };
+export type FieldDivergence = {
+  part: string;
+  location: string;
+  field: string;
+  rule: string;
+  impact: string;
+  level: string;
+  calls: number;
+  of: number;
+  declared: DeclaredField | null;
+  values: DivergenceValue[];
+  otherValues: number;
+  withheldValues: number;
+  evidence: string[];
+  unlistedEvidence: number;
+};
+export type OperationDivergences = {
+  operation: string;
+  calls: number;
+  impact: string;
+  divergences: FieldDivergence[];
+  unlisted: number;
+  unreadCalls: number;
+  unnamedFields: number;
+};
+export type ApiDivergences = { apiName: string; apiVersion: string; source: string; artifact: string; operations: OperationDivergences[] };
+export type FieldDivergenceList = {
+  algorithm: string;
+  rules: { rule: string; impact: string; level: string }[];
+  apis: ApiDivergences[];
+  unreached: string[];
+};
+
+// GET /api/traffic/divergences/test-proposal (E2.10): the Microcks test of an operation, proposed and never run.
+export type MicrocksTestProposal = {
+  apiName: string;
+  apiVersion: string;
+  operation: string;
+  service: string;
+  address: string;
+  contractChanged: boolean;
+};
+
 // POST /api/proposals/{id}/pull-request (E1.5): the repository and base branch the pull request is opened onto, and
 // the pull request opened.
 export type PullRequestTarget = { forge: string; repository: string; base: string };
@@ -523,6 +593,84 @@ export type PathPatterns = {
   decisions: PathDecision[];
 };
 
+// POST /api/workflows/scenarios, /traffic and /arazzo-examples (E3.1 to E3.8): the Arazzo workflows Foundry builds, each
+// with its steps grounded in the contract or flagged, the checks of its file, and the links deduced from traffic.
+export type WorkflowStepInput = { parameter: string; in?: string; fromStep: string; output?: string; origin?: string | null };
+export type WorkflowStepOutput = { name: string; expression: string; origin?: string | null };
+export type WorkflowStep = {
+  position: number;
+  text: string;
+  stepId: string;
+  operation: string;
+  example: string;
+  inputs: WorkflowStepInput[];
+  outputs: WorkflowStepOutput[];
+  criteria: string[];
+  flag: string;
+  detail: string;
+};
+export type ScenarioWorkflow = {
+  scenario: string;
+  name: string;
+  feature: string;
+  workflowId: string;
+  built: boolean;
+  file: string;
+  steps: WorkflowStep[];
+  document: string;
+  builtFrom?: string;
+};
+export type UnreadCount = { kind: string; count: number };
+export type WorkflowDelivery = { scenario: string; workflowId: string; file: string; digest: string; checks: { deliverable: boolean; checks: CheckVerdict[] } };
+export type LinkParameter = { name: string; expression: string };
+export type DeducedLink = { operation: string; status: string; target: string; targetId: string; parameters: LinkParameter[]; calls: number };
+export type ContractLinksPreview = {
+  file: string;
+  links: DeducedLink[];
+  refused: DeducedLink[];
+  addedLines: number;
+  removedLines: number;
+  diff: CorrectionLine[];
+  digest: string;
+};
+export type ScenarioWorkflowsPreview = {
+  workflows: { workflows: ScenarioWorkflow[]; unread: UnreadCount[]; deducedLinks?: DeducedLink[] };
+  deliveries: WorkflowDelivery[];
+  links?: ContractLinksPreview | null;
+};
+export type JourneyVariant = { operations: string[]; sessions: number; traceSessions?: number };
+export type Journey = { correlation: string; review: boolean; sessions: number; traceSessions?: number; variants: JourneyVariant[] };
+export type TrafficWorkflow = { workflow: ScenarioWorkflow; journey: Journey };
+export type TrafficWorkflowsPreview = {
+  workflows: { workflows: TrafficWorkflow[]; unread: UnreadCount[] };
+  deliveries: WorkflowDelivery[];
+};
+export type Propagated = { parameter: string; expression: string; value: string };
+export type ArazzoStep = {
+  position: number;
+  stepId: string;
+  operation: string;
+  example: string;
+  reuse: string;
+  values: Propagated[];
+  flag: string;
+  detail: string;
+};
+export type ArazzoWorkflow = { workflowId: string; steps: ArazzoStep[] };
+// 201 with the proposal that holds the new examples, 200 and none when nothing is new.
+export type ArazzoCompletion = {
+  examples: { file: string; submitted: boolean; workflows: ArazzoWorkflow[]; unreadWorkflows: number };
+  proposal: ReviewedProposal | null;
+};
+// What the workflow resources are sent: the contract and the feature files (each with its path), or the contract and how
+// the traffic is correlated.
+export type GherkinWorkflowSources = { contract: File; features: FeatureUpload[] };
+export type Correlation = { header: string; traceFallback: boolean };
+export type TrafficWorkflowSources = { contract: File; correlation: Correlation };
+// A file Foundry built, under the name it gives it.
+export type BuiltFile = { name: string; text: string };
+
+
 export interface FoundryApi {
   url(path: string): string;
   messages(): Promise<Messages>;
@@ -586,6 +734,9 @@ export interface FoundryApi {
   contractCorrection(key: string): Promise<CorrectionPreview>;
   openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
   aiEngines(): Promise<AiEngines>;
+  // Only an administrator reads them.
+  aiProviders(): Promise<AiProviders>;
+  aiUsage(): Promise<AiUsage>;
   teamMemory(): Promise<TeamMemory>;
   // Discards a learned value for good; answers the memory as it now reads.
   discardLearnedValue(field: string, value: string): Promise<TeamMemory>;
@@ -596,6 +747,17 @@ export interface FoundryApi {
   // Asked on its own: an unreachable Microcks is a state, never a refusal.
   microcksConnection(): Promise<MicrocksConnection>;
   divergenceFollowUps(): Promise<DivergenceFollowUps>;
+  // The field-level divergences of the contracts (E2.9, E2.11).
+  fieldDivergences(): Promise<FieldDivergenceList>;
+  // The person's choice about one divergence, journaled under her name: « contract-outdated », « implementation-suspect » or
+  // « rule-ignored ». Answers the follow-up as it now reads.
+  decideDivergence(divergence: DivergenceReference, choice: string): Promise<FollowUp>;
+  // The Microcks test of an operation, proposed; nothing runs.
+  divergenceTestProposal(apiName: string, apiVersion: string, operation: string): Promise<MicrocksTestProposal>;
+  // The minimal update of a contract to its traffic as the pull request it would open, then that pull request opened holding
+  // the patch the preview showed (its digest).
+  divergenceContractUpdate(apiName: string, apiVersion: string): Promise<CorrectionPreview>;
+  openDivergenceContractUpdate(preview: Pick<CorrectionPreview, 'apiName' | 'apiVersion' | 'digest'>): Promise<OpenedPullRequest>;
   // The pull request on .foundry/config.yaml the changed settings would open; nothing is written.
   previewSpaceSettings(change: SettingsChange): Promise<TeamFolderChange>;
   openSpaceSettings(change: SettingsChange, target: PullRequestTarget): Promise<OpenedPullRequest>;
@@ -603,6 +765,16 @@ export interface FoundryApi {
   previewTeamFolderChange(edit: TeamFolderEdit): Promise<TeamFolderChange>;
   // Opens that pull request onto the repository and base branch given.
   openTeamFolderChange(edit: TeamFolderEdit, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  // The workflows Foundry builds from the contract and the feature files, from the traffic, or from an existing Arazzo
+  // document (E3.1 to E3.8); nothing is written. The last creates the proposal of the new examples when there are some.
+  previewScenarioWorkflows(sources: GherkinWorkflowSources): Promise<ScenarioWorkflowsPreview>;
+  previewTrafficWorkflows(sources: TrafficWorkflowSources): Promise<TrafficWorkflowsPreview>;
+  completeArazzo(contract: File, arazzo: File): Promise<ArazzoCompletion>;
+  // The file of a workflow, or the contract with its links, as previewed (its digest): Foundry builds it again and refuses
+  // one that changed.
+  scenarioWorkflowFile(sources: GherkinWorkflowSources, workflowId: string, digest: string): Promise<BuiltFile>;
+  contractLinksFile(sources: GherkinWorkflowSources, digest: string): Promise<BuiltFile>;
+  trafficWorkflowFile(sources: TrafficWorkflowSources, workflowId: string, digest: string): Promise<BuiltFile>;
 }
 
 // A refusal of Foundry: the message it wrote, its reason and the parameters of the reason, to write the message again
