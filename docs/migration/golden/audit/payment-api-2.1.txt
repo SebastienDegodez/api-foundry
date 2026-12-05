@@ -1,0 +1,4 @@
+Payment API 2.1, jeu de règles foundry v1
+0 constats : 0 erreurs, 0 avertissements
+Écrit : payment-api-2.1.sarif
+exit code: 0

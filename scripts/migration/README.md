@@ -1,9 +1,13 @@
-# Migration scripts
+# Migration scripts (Java to .NET + React)
 
-These scripts help migrate the product from Java to .NET and from Svelte to React; any pattern repeated twice becomes a script here. Run the tests with `node --test "scripts/migration/*.test.mjs"` (Node 22 reads a directory argument as a file).
+Every pattern repeated twice during the migration becomes a script here, with a test and a line in this table.
+Python scripts use the standard library only (`cd scripts/migration && python3 -m unittest`); Node scripts are tested with `node --test "scripts/migration/*.test.mjs"`.
 
-| Script | What it does |
-| --- | --- |
-| `i18n-sync.mjs` | Checks that the i18n dictionaries (`.properties`, `.json`, `.resx`) hold the same keys, and with `--used <dir>` that every literal `label('ui.…')` key of the front exists. |
-| `svelte2react.mjs` | Generates the React skeleton (View, ViewModel hook, tests) of a Svelte 5 screen, or with `--lib <module>` ports a `lib/<module>.js` use case and its test to TypeScript. |
-| `aot-check.sh` | Publishes `Foundry.Api` and `Foundry.Cli` with Native AOT; fails on any trimming or AOT warning. |
+| Script | Purpose | Output | Test |
+|---|---|---|---|
+| `inventory.py` | Per bounded context: domain/application classes, `.feature` folders, JAX-RS routes, Svelte screens, as a checklist with a summary table. Features and screens are attributed to a context by tables in the script (heuristic). | `docs/migration/inventory.md` | `test_inventory.py` |
+| `golden.sh` | Builds the CLI (under `/home/user/wt/heavy.lock`) and freezes the Java `generate` (files, zip entries) and `audit` outputs for the reference contracts; run twice, no diff. See `docs/migration/golden/README.md` for what is not frozen. | `docs/migration/golden/` | run twice and `diff -r` |
+| `routes2openapi.py` | Hand-generates an OpenAPI 3.0 skeleton from the JAX-RS resources (no smallrye-openapi in Java). Approximate: loose schemas with the Java DTO name in `x-java-type`, only `200` and `default` responses. Every route is listed. | `docs/migration/foundry-api-java.yaml` | `test_inventory.py` |
+| `i18n-sync.mjs` | Checks that the i18n dictionaries (`.properties`, `.json`, `.resx`) hold the same keys, and with `--used <dir>` that every literal `label('ui.…')` key of the front exists. | report | `i18n-sync.test.mjs` |
+| `svelte2react.mjs` | Generates the React skeleton (View, ViewModel hook, tests) of a Svelte 5 screen, or with `--lib <module>` ports a `lib/<module>.js` use case and its test to TypeScript. | `webui/src/…` | `svelte2react.test.mjs` |
+| `aot-check.sh` | Publishes `Foundry.Api` and `Foundry.Cli` with Native AOT; fails on any trimming or AOT warning. | publish folders | CI `dotnet` job |

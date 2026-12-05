@@ -1,0 +1,17 @@
+Order API 1.0
+GET /orders : nominal
+POST /orders : nominal, declared-error
+GET /orders/{id} : nominal, declared-error
+PUT /orders/{id} : nominal, declared-error
+DELETE /orders/{id} : nominal, declared-error
+POST /orders/{id}/cancel : nominal
+6/6 opérations avec un nominal, 4/6 avec une erreur
+Contrôles avant livraison
+  OpenAPI valide : réussi
+  APIExamples valides contre v1alpha1 : réussi
+  Clés d'opération conformes au contrat : réussi
+  Workflows Arazzo valides : réussi
+  Absence de secret : réussi
+  Fichier IA signalé : réussi
+Écrit : <work>/order-api-1.0/payments-team/out/examples/order-api-1.0.examples.yaml
+exit code: 0

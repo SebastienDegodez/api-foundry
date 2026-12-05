@@ -1,0 +1,12 @@
+Order API implementation 1.0
+GET /orders : nominal
+1/1 opérations avec un nominal, 0/1 avec une erreur
+Contrôles avant livraison
+  OpenAPI valide : réussi
+  APIExamples valides contre v1alpha1 : réussi
+  Clés d'opération conformes au contrat : réussi
+  Workflows Arazzo valides : réussi
+  Absence de secret : réussi
+  Fichier IA signalé : réussi
+Écrit : <work>/order-api-implementation/payments-team/out/examples/order-api-implementation-1.0.examples.yaml
+exit code: 0

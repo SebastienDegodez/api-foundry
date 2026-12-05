@@ -1,0 +1,24 @@
+# Golden outputs of the Java CLI
+
+Frozen by `scripts/migration/golden.sh` (EP-009-S05) from the reference contracts
+of `foundry-cli/src/test/resources/reference`, to be replayed later against the
+.NET CLI (same arguments, same team space `payments-team`: seed 4211, PR language `fr`).
+
+| Folder | Content |
+|---|---|
+| `generate/<dataset>/report.fr.txt` | console report of `foundry generate --language fr`, then the exit code |
+| `generate/<dataset>/files/` | the checked files written by `--out files` (`examples/*.examples.yaml`) |
+| `generate/order-api-1.0/zip-entries.txt` | `--out zip`: sha256 and name of each archive entry (the ZIP bytes carry timestamps, so they are not stored) |
+| `audit/<name>.txt` / `.sarif` | console report (LANG forced), SARIF report and exit code of `foundry audit` |
+
+Re-run: `scripts/migration/golden.sh` (add `--no-build` when `foundry-cli/target/foundry-cli.jar` is fresh);
+running it twice gives no diff. Paths are normalised (`<work>`, `<repo>`).
+
+## Not frozen
+
+- HTTP responses of the web app (`foundry-app`): they need a running Quarkus and, for the
+  imported contracts, Microcks (Testcontainers); the route list and the OpenAPI skeleton
+  (`../foundry-api-java.yaml`) are frozen instead. To be recorded in M5 against Microcks.
+- AI-gap-filling outputs and anything calling a forge or an LLM (simulated by Microcks later).
+- Commands needing the shared Foundry instance or Microcks (`review`, `pr`, `traffic`,
+  `divergences`, `workflows`, `correction`, `generate` with `microcks:` sources).
