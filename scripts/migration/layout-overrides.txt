@@ -1,0 +1,12 @@
+# Manual decisions for layout.py: `path -> target`, one per line, `#` starts a comment.
+# The path is the file as it is today or after the move (the sub-folder is ignored when matching).
+# The target is a folder relative to the context (`Entities`, `Services`, `ValueObjects`, `Exceptions`,
+# `.` for the context root) or a full repository path. Overrides win over every heuristic.
+
+# Typed id of the TeamSpace aggregate, shared by all contexts (no TeamSpace class exists in the kernel).
+dotnet/src/Foundry.Domain/SharedKernel/TeamSpaceId.cs -> .
+
+# Proposal aggregate internals: classes the aggregate owns and mutates through its children.
+dotnet/src/Foundry.Domain/Proposal/ReviewedContent.cs -> Entities
+dotnet/src/Foundry.Domain/Proposal/ReviewItems.cs -> Entities
+dotnet/src/Foundry.Domain/Proposal/ReviewMaterial.cs -> Entities
