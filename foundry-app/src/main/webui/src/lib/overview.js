@@ -3,13 +3,14 @@
 
 // Zone 5: the share of the open proposals' values set by algorithms and by
 // AI, in whole percents, as the resource counts them (E1.8, E4.4); null
-// without any value. A share above zero never rounds down to 0 % for the AI.
+// without any value. A share above zero never rounds to 0 %, for the AI or
+// the algorithms.
 export function builtBy(summary) {
   if (!summary?.values) {
     return null;
   }
   const exact = (100 * (summary.aiValues ?? 0)) / summary.values;
-  const ai = exact > 0 && exact < 1 ? 1 : Math.round(exact);
+  const ai = Math.min(Math.max(Math.round(exact), exact > 0 ? 1 : 0), exact < 100 ? 99 : 100);
   return { algorithms: 100 - ai, ai };
 }
 

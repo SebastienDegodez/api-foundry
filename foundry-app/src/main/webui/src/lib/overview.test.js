@@ -15,6 +15,11 @@ describe('the overview (PRD §19, Vue d\'ensemble)', () => {
     expect(builtBy({ openProposals: 1, pendingItems: 1, values: 400, aiValues: 1 })).toEqual({ algorithms: 99, ai: 1 });
   });
 
+  it('zone 5 never shows 0 % by algorithms when an algorithm set a value', () => {
+    expect(builtBy({ openProposals: 1, pendingItems: 1, values: 1000, aiValues: 999 })).toEqual({ algorithms: 1, ai: 99 });
+    expect(builtBy({ openProposals: 1, pendingItems: 1, values: 4, aiValues: 4 })).toEqual({ algorithms: 0, ai: 100 });
+  });
+
   it('zone 5 says nothing without a value', () => {
     expect(builtBy({ openProposals: 0, pendingItems: 0, values: 0 })).toBeNull();
     expect(builtBy(null)).toBeNull();
