@@ -515,6 +515,75 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Assert.Throws<ArgumentException>(() => new TeamSpaceId("/tmp"));
     }
 
+    [Theory]
+    [InlineData("7.50", "7.5")]
+    [InlineData("1e3", "1000.0")]
+    [InlineData("0.5", "0.5")]
+    [InlineData("7.0", "7.0")]
+    public void A_decimal_retention_is_written_back_as_its_normalized_text_and_is_no_whole_number(string written, string text)
+    {
+        var settings = Folder().ReadConfiguration("traffic:\n  retentionDays: " + written + "\n");
+
+        Assert.Equal(new ConfiguredSettings(true, null, text, null), settings);
+    }
+
+    [Fact]
+    public void A_decimal_seed_is_kept_as_its_normalized_text()
+    {
+        Write(Payments, "config.yaml", "seed: 7.50\n");
+
+        Assert.Equal(new Seed("7.5"), Folder().Configuration(Payments).Seed);
+    }
+
+    [Fact]
+    public void A_dictionary_or_a_memory_file_over_the_bound_is_refused()
+    {
+        Large("dictionaries/big.csv");
+        Large("memory/big.yaml");
+
+        Assert.Throws<DictionaryNotReadableException>(() => Folder().ReadDictionaries(Payments));
+        Assert.Throws<DictionaryNotReadableException>(() => Folder().DictionaryText(Payments, new DictionaryName("big.csv")));
+        Assert.Throws<MemoryFileNotReadableException>(() => Folder().ReadMemory(Payments));
+        Assert.Throws<MemoryFileNotReadableException>(() => Folder().MemoryText(Payments, new DictionaryName("big.yaml")));
+    }
+
+    [Fact]
+    public void A_named_pipe_in_the_dictionaries_or_the_memory_is_neither_listed_nor_read()
+    {
+        Write(Payments, "dictionaries/countries.csv", "country\nfr\n");
+        var dictionaries = Path.Combine(directory, "payments-team", ".foundry", "dictionaries");
+        var memory = Path.Combine(directory, "payments-team", ".foundry", "memory");
+        Directory.CreateDirectory(memory);
+        Assert.Equal(0, Mkfifo(Path.Combine(dictionaries, "pipe.csv")));
+        Assert.Equal(0, Mkfifo(Path.Combine(memory, "pipe.yaml")));
+
+        Assert.Equal(["countries.csv"], Folder().Dictionaries(Payments).Select(name => name.Value));
+        Assert.Equal(["fr"], Folder().ReadDictionaries(Payments).Single().Values);
+        Assert.Null(Folder().DictionaryText(Payments, new DictionaryName("pipe.csv")));
+        Assert.Empty(Folder().ReadMemory(Payments));
+        Assert.Null(Folder().MemoryText(Payments, new DictionaryName("pipe.yaml")));
+    }
+
+    [Fact]
+    public void A_dictionaries_folder_linked_outside_the_team_space_lists_its_names_but_refuses_to_read_them()
+    {
+        var outside = Directory.CreateTempSubdirectory("outside").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(outside, "secret.csv"), "secret\nvalue\n");
+            Directory.CreateDirectory(Path.Combine(directory, "payments-team", ".foundry"));
+            Directory.CreateSymbolicLink(Path.Combine(directory, "payments-team", ".foundry", "dictionaries"), outside);
+
+            Assert.Equal(["secret.csv"], Folder().Dictionaries(Payments).Select(name => name.Value));
+            Assert.Throws<DictionaryNotReadableException>(() => Folder().ReadDictionaries(Payments));
+            Assert.Throws<DictionaryNotReadableException>(() => Folder().DictionaryText(Payments, new DictionaryName("secret.csv")));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private static int Mkfifo(string path)
@@ -525,6 +594,14 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     private FileSystemTeamFolder Folder() => new(directory);
+
+    private void Large(string path)
+    {
+        var file = Path.Combine(directory, "payments-team", ".foundry", path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        using var large = File.Create(file);
+        large.SetLength(FileSystemTeamFolder.MaxTextBytes + 1L);
+    }
 
     private void WriteBytes(TeamSpaceId teamSpace, string path, byte[] content)
     {
