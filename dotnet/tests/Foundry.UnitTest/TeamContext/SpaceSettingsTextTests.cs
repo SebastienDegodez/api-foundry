@@ -17,6 +17,14 @@ public sealed class SpaceSettingsTextTests
         { "traffic:\r\n  retentionDays: \"30\" # team\r\n", "traffic:\r\n  retentionDays: 14 # team\r\n" },
         { "traffic:\n    enabled: true\nai: none\n", "traffic:\n    retentionDays: 14\n    enabled: true\nai: none\n" },
         { "traffic:\nai: none\n", "traffic:\n  retentionDays: 14\nai: none\n" },
+        {
+            "traffic:\n  enabled: true\nother:\n  retentionDays: 3\n",
+            "traffic:\n  retentionDays: 14\n  enabled: true\nother:\n  retentionDays: 3\n"
+        },
+        {
+            "monitoring:\n  traffic:\n    retentionDays: 3\n",
+            "monitoring:\n  traffic:\n    retentionDays: 3\ntraffic:\n  retentionDays: 14\n"
+        },
         { "seed: 1\n", "seed: 1\ntraffic:\n  retentionDays: 14\n" },
         { "seed: 1", "seed: 1\ntraffic:\n  retentionDays: 14\n" },
         { "seed: 1\r\n", "seed: 1\r\ntraffic:\r\n  retentionDays: 14\r\n" },

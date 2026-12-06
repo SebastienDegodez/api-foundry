@@ -53,30 +53,28 @@ public sealed class MergeAutomaticallyUseCase
     private readonly IDecisionJournalGateway journal;
     private readonly IDecisionClock clock;
     private readonly ProposalLocks locks;
-    private readonly TimeSpan maximumAge;
     private readonly IAutomaticMergeLog log;
 
     public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, MergeEligibility eligibility,
         IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock)
-        : this(proposals, merges, eligibility, forge, journal, clock, new ProposalLocks(), DefaultMaximumAge)
+        : this(proposals, merges, eligibility, forge, journal, clock, new ProposalLocks())
     {
     }
 
     /// <summary>
     /// Merges under these locks, shared with the cancellation of automatic acceptances, giving up a merge that awaited the
-    /// forge longer than that.
+    /// forge longer than <see cref="DefaultMaximumAge"/>.
     /// </summary>
     public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, MergeEligibility eligibility,
-        IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks,
-        TimeSpan maximumAge)
-        : this(proposals, merges, eligibility, forge, journal, clock, locks, maximumAge, new NoAutomaticMergeLog())
+        IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks)
+        : this(proposals, merges, eligibility, forge, journal, clock, locks, new NoAutomaticMergeLog())
     {
     }
 
     /// <summary>The same use case, which tells <paramref name="log"/> what it leaves to the next retry.</summary>
     public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, MergeEligibility eligibility,
         IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks,
-        TimeSpan maximumAge, IAutomaticMergeLog log)
+        IAutomaticMergeLog log)
     {
         this.proposals = proposals;
         this.merges = merges;
@@ -85,7 +83,6 @@ public sealed class MergeAutomaticallyUseCase
         this.journal = journal;
         this.clock = clock;
         this.locks = locks;
-        this.maximumAge = maximumAge;
         this.log = log;
     }
 
@@ -160,9 +157,9 @@ public sealed class MergeAutomaticallyUseCase
 
     private void TryMerge(AutomaticMerge merge, DomainProposal proposal)
     {
-        if (merge.AwaitedLongerThan(maximumAge, clock.Now()))
+        if (merge.AwaitedLongerThan(DefaultMaximumAge, clock.Now()))
         {
-            Stop(merge, proposal, MergeStopCause.Expired, DurationText(maximumAge));
+            Stop(merge, proposal, MergeStopCause.Expired, DurationText(DefaultMaximumAge));
             return;
         }
 
@@ -282,17 +279,10 @@ public sealed class MergeAutomaticallyUseCase
     }
 
     /// <summary>
-    /// A duration in ISO 8601 hours, minutes and seconds, which the journal keeps as the reason of an expired merge:
-    /// <c>PT168H</c> for seven days (the scenarios read it so), <c>PT1H30M</c>, <c>PT0.5S</c>, <c>PT0S</c>. A maximum age
-    /// is never negative. <c>XmlConvert.ToString(TimeSpan)</c> would write days (<c>P7D</c>).
+    /// The maximum age in ISO 8601 whole hours, which the journal keeps as the reason of an expired merge: <c>PT168H</c>
+    /// for the seven days of <see cref="DefaultMaximumAge"/> (the scenarios read it so). <c>XmlConvert.ToString(TimeSpan)</c>
+    /// would write days (<c>P7D</c>).
     /// </summary>
-    private static string DurationText(TimeSpan duration)
-    {
-        long hours = (long)duration.TotalHours;
-        decimal seconds = duration.Ticks % TimeSpan.TicksPerMinute / (decimal)TimeSpan.TicksPerSecond;
-        string text = (hours > 0 ? hours.ToString(CultureInfo.InvariantCulture) + "H" : "")
-            + (duration.Minutes > 0 ? duration.Minutes.ToString(CultureInfo.InvariantCulture) + "M" : "")
-            + (seconds > 0 ? seconds.ToString("0.#######", CultureInfo.InvariantCulture) + "S" : "");
-        return "PT" + (text.Length == 0 ? "0S" : text);
-    }
+    private static string DurationText(TimeSpan duration) =>
+        "PT" + ((long)duration.TotalHours).ToString(CultureInfo.InvariantCulture) + "H";
 }

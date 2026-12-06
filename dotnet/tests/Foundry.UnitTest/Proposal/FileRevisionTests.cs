@@ -12,6 +12,24 @@ public sealed class FileRevisionTests
         Assert.Equal([Removed("a"), Kept("b"), Removed("c"), Added("x"), Kept("d"), Added("y")], differences.Stream().ToList());
     }
 
+    // From its very first line, the common sequence decides whether a line is added or removed
+    [Fact]
+    public void ALineAddedBeforeTheCommonLinesKeepsThem()
+    {
+        LineDifferences differences = new FileRevision("a\nb\nc\n", "x\na\nb\ny\n").Differences();
+        Assert.Equal([Added("x"), Kept("a"), Kept("b"), Removed("c"), Added("y")], differences.Stream().ToList());
+    }
+
+    [Fact]
+    public void AChangeTooLargeForTheCommonSequenceKeepsNoLineInItsMiddle()
+    {
+        LineDifferences differences = new FileRevision(
+            "head\n" + Numbered("old", 1000) + "same\n" + Numbered("old", 1000) + "tail\n",
+            "head\n" + Numbered("new", 1000) + "same\n" + Numbered("new", 999) + "tail\n").Differences();
+        Assert.Equal([Kept("head"), Kept("tail")],
+            differences.Stream().Where(line => line.Change == LineChange.Unchanged).ToList());
+    }
+
     [Fact]
     public void RemovedLinesAtTheEndAreRemoved()
     {

@@ -270,6 +270,16 @@ public sealed class DeliveryChecksTests
     }
 
     [Fact]
+    public void ASecretOfTheContractIsFoundByTheSecretCheckAlone()
+    {
+        SourceContract contract = new("orders-svc.openapi.yaml",
+            "paths:\n  /orders:\n    get:\n      parameters:\n      - name: AKIAIOSFODNN7EXAMPLE\n");
+        CheckReport report = Report(new DeliveryCandidate(Delivered(), contract), CheckResult.Passed(DeliveryCheck.NoSecret));
+        Assert.All(report.ReadingItsContract().Results().Where(result => result.Check != DeliveryCheck.NoSecret),
+            result => Assert.Empty(result.Findings));
+    }
+
+    [Fact]
     public void AContractFoundryWroteLeavesOnlyOnceNoCheckFailedOnItsWholeText()
     {
         DeliveryContent content = Delivered();

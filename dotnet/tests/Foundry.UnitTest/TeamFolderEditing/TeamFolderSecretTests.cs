@@ -56,6 +56,20 @@ public sealed class TeamFolderSecretTests
     }
 
     [Fact]
+    public void EachFlagWarnsTheReviewersOnALineOfItsOwn()
+    {
+        folder.Dictionary(Team, "test-logins.yaml", Logins);
+
+        var preview = Preview(new Wording("Modifier")).Handle(new PreviewTeamFolderChangeQuery(Team,
+            new DictionaryEdit("test-logins.yaml", "user.password:\n  - Test1234!\nheader.authorization:\n  - Basic dXNlcjpwYXNz\n"),
+            new Reviewer("claire")));
+
+        Assert.Equal("Modifié dans Foundry par claire\n\n" + string.Join("\n",
+            preview.Flags.Select(flag => "Attention : " + flag.Path + " (" + flag.Detail + ")")), preview.Body);
+        Assert.Equal(2, preview.Flags.Count);
+    }
+
+    [Fact]
     public void ACleanChangeCarriesNoFlagAndItsBodyNoWarning()
     {
         folder.Dictionary(Team, "test-logins.yaml", Logins);
