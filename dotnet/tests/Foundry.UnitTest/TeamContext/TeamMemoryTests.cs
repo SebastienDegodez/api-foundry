@@ -49,6 +49,16 @@ public sealed class TeamMemoryTests
         Assert.Equal("p1", MemoryEntry.Confirmed(Customer, "p1").Proposal);
     }
 
+    /// <summary>.NET only: the memory decides what a correction adds, never its caller (check then act inside the aggregate).</summary>
+    [Fact]
+    public void ACorrectionConfirmsAValueUnlessItWasDiscarded()
+    {
+        var memory = Memory([MemoryEntry.Discarded(Other)]);
+
+        Assert.Equal(MemoryEntry.Confirmed(Customer, "p1"), memory.Confirm(Customer, "p1"));
+        Assert.Null(memory.Confirm(Other, "p1"));
+    }
+
     [Fact]
     public void TheMostConfirmedComeFirstThenByFieldAndValue()
     {

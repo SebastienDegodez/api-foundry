@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// <summary>What a correction teaches the memory of a team space (E4.2, §11 Données): the field and the value, or nothing. Port of LearnedValueTest.java.</summary>
 public sealed class LearnedValueTests
 {
-    private static readonly LearnedValue Customer = new(new MemoryField("customer.id"), new MemoryValue("CUS-20931"));
+    private static readonly LearnedValue Customer = LearnedValue.Named("customer.id", "CUS-20931")!;
 
     [Fact]
     public void ACorrectionTeachesItsFieldAndItsValue()
@@ -28,5 +28,14 @@ public sealed class LearnedValueTests
         Assert.Null(LearnedValue.Named("customer id", "CUS-20931"));
         Assert.Null(LearnedValue.Named("customer.id", null));
         Assert.Null(LearnedValue.Named(null, "CUS-20931"));
+    }
+
+    /// <summary>.NET only (§11 Données): a learned value that could never be taught cannot be built either, even by name.</summary>
+    [Fact]
+    public void ACredentialFieldOrAnUnsafeValueIsNeverALearnedValue()
+    {
+        Assert.Null(LearnedValue.Named("user.password", "Secret123"));
+        Assert.Null(LearnedValue.Named("customer.id", "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+        Assert.Null(LearnedValue.Named("customer.id", "***"));
     }
 }

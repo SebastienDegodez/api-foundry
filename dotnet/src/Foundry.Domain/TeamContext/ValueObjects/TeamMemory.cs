@@ -30,6 +30,12 @@ public sealed record TeamMemory(ValueList<MemoryEntry> Entries)
     public IReadOnlyList<LearnedValue> Discarded() =>
         [.. Entries.Where(entry => entry.Is(MemoryVerdict.Discarded)).Select(entry => entry.Value).Distinct()];
 
+    /// <summary>
+    /// The entry a correction to this value in this proposal adds to the memory: one more confirmation; none when the
+    /// team discarded the value for good (E4.2).
+    /// </summary>
+    public MemoryEntry? Confirm(LearnedValue value, string? proposal) => Discards(value) ? null : MemoryEntry.Confirmed(value, proposal);
+
     /// <summary>Whether this value was discarded for good.</summary>
     public bool Discards(LearnedValue value) =>
         Entries.Where(entry => entry.Is(MemoryVerdict.Discarded)).Select(entry => entry.Value).Any(value.Equals);
