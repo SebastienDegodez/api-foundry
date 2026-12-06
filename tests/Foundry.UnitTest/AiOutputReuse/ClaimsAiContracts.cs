@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.AiOutputReuse;
 /// <summary>
 /// The contract of ai-output-reuse.feature in business words: « Claims API 0.9 » where declaring a claim sends an amount
 /// without example nor maximum, and estimating a claim sends a motive without example, so that both are gaps the AI fills.
-/// The motive can be limited to a length, the change of contract of AC-03: still a gap, but asked differently. Port of
-/// ClaimsAiContracts.java.
+/// The motive can be limited to a length, the change of contract of AC-03: still a gap, but asked differently.
 /// </summary>
 public static class ClaimsAiContracts
 {

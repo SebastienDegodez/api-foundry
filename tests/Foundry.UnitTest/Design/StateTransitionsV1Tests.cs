@@ -5,8 +5,8 @@ using static Foundry.UnitTest.Design.LifecycleContracts;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The lifecycles <c>state.transitions v1</c> reads in a contract (E3.5, §8): their state field, their starts, the
-/// transitions the examples describe along the links, and the bounds on hostile contracts. Port of StateTransitionsV1Test.java.
+/// The lifecycles <c>state.transitions v1</c> reads in a contract (E3.5, §8): their state field, their starts, the transitions
+/// the examples describe along the links, and the bounds on hostile contracts.
 /// </summary>
 public sealed class StateTransitionsV1Tests
 {

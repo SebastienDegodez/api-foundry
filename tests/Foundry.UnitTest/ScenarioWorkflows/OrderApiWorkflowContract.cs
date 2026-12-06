@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// Order API 1.3 as the Background of scenario-workflows.feature describes it, in the shape the workflow contracts gateway
 /// answers: each operation with its operationId, its path parameters, its success status, its named examples and their
 /// scalar values, its links and the enumerated properties of its success body. The swagger-parser reading of the same
-/// contract is proven by the infrastructure tests and the walking skeleton. Port of OrderApiWorkflowContract.java.
+/// contract is proven by the infrastructure tests and the walking skeleton.
 /// </summary>
 internal sealed partial class OrderApiWorkflowContract
 {

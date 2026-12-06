@@ -2,7 +2,7 @@ using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
-/// <summary>The confidence threshold of <c>.foundry/config.yaml</c>, read and revised without touching any other line (E5.3). Port of ConfigurationTextTest.java.</summary>
+/// <summary>The confidence threshold of <c>.foundry/config.yaml</c>, read and revised without touching any other line (E5.3).</summary>
 public sealed class ConfigurationTextTests
 {
     private static readonly ConfidenceThreshold Ninety = ConfidenceThreshold.Written("0.90");

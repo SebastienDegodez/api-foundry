@@ -11,8 +11,8 @@ namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>
 /// What a team space sees of the saved audits (API ownership rule, §11 Isolation): the Microcks APIs it owns and the common
-/// ones, never another team's; which copy of an API is the primary one; which sources an audit asked for. Not in the Java unit
-/// tests: Java proves them by the scenarios of contract-audit and api-ownership.
+/// ones, never another team's; which copy of an API is the primary one; which sources an audit asked for. The scenarios of
+/// contract-audit and api-ownership prove them too.
 /// </summary>
 public sealed class OwnedAuditsTests
 {

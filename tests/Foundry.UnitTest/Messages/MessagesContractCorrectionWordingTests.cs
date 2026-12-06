@@ -5,8 +5,8 @@ using Foundry.Infrastructure.Messages;
 namespace Foundry.UnitTest.Messages;
 
 /// <summary>
-/// Ports MessagesContractCorrectionWordingTest.java: the pull request of a contract correction never lets the contract
-/// write Markdown or an <c>@mention</c>: every text read from it is code on one line.
+/// The pull request of a contract correction never lets the contract write Markdown or an <c>@mention</c>: every text
+/// read from it is code on one line.
 /// </summary>
 public sealed class MessagesContractCorrectionWordingTests
 {

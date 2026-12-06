@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>File-name stem of an API: the rule's separators and casing beyond the « API Pastry 2.0 » example of the scenarios. Port of ApiSlugTest.java.</summary>
+/// <summary>File-name stem of an API: the rule's separators and casing beyond the « API Pastry 2.0 » example of the scenarios.</summary>
 public sealed class ApiSlugTests
 {
     [Theory]

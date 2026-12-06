@@ -69,7 +69,7 @@ internal sealed class WorkflowLinkSources(RetrieveTeamLinksUseCase teamLinks, Li
         return HostOf(written) is { } named && host is not null && HostOf("//" + host) is { } reached && string.Equals(named, reached, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The host of a URI as Java's <c>URI.getHost</c> reads it; none when the text is no URI or names no host.</summary>
+    /// <summary>The host of a URI (<see cref="JavaUri"/>); none when the text is no URI or names no host.</summary>
     private static string? HostOf(string text) => JavaUri.Parse(text)?.Host;
 
     /// <summary>The links the team declares whose operation and target the contract holds, of origin <c>dictionary</c>.</summary>

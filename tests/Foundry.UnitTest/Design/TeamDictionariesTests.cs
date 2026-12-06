@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// Rank 3 of PRD §9 (story #55): the typing of a dictionary's text values by the field's schema type, the name match,
 /// the order of the dictionaries, the seeded draw and the unused dictionaries of a contract: combinatorial_economy and
-/// branch_unreachable_via_AC rows of the test plan. Port of TeamDictionariesTest.java.
+/// branch_unreachable_via_AC rows of the test plan.
 /// </summary>
 public sealed class TeamDictionariesTests
 {

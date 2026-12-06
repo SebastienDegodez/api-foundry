@@ -1,7 +1,7 @@
-// Bindings of boundaries-partitions.feature, from scripts/migration/steps2reqnroll.py on BoundariesPartitionsSteps.java: the
-// generation scenarios enter through GenerateExamplesUseCase with the catalogue Foundry loads at start-up
-// (LoadAlgorithmCatalogUseCase), and read the examples written and the proposal under review; the start-up scenario enters
-// through LoadAlgorithmCatalogUseCase. Scenario names start with their number (S1_…S6_).
+// Bindings of boundaries-partitions.feature: the generation scenarios enter through GenerateExamplesUseCase with the
+// catalogue Foundry loads at start-up (LoadAlgorithmCatalogUseCase), and read the examples written and the proposal under
+// review; the start-up scenario enters through LoadAlgorithmCatalogUseCase. Scenario names start with their number
+// (S1_…S6_).
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
@@ -74,8 +74,8 @@ public sealed class BoundariesPartitionsSteps
     [Then(@"^quatre exemples sont produits pour « ([^»]+) » :$")]
     public void FourExamplesAreProduced(string fieldName, Table expected)
     {
-        // Java compares two maps: the order of the examples is not asserted.
-        // LinkedHashMap.put: a value that comes twice keeps its last validity.
+        // The examples are compared as a map: their order is not asserted, and
+        // a value that comes twice keeps its last validity.
         var validityByValue = new Dictionary<string, string>();
         foreach (var row in expected.Rows)
         {

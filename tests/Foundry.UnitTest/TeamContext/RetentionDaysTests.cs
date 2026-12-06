@@ -2,7 +2,7 @@ using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
-/// <summary>The retention of a team space's traffic (§11 Données, H3): a whole number of days from 1 to 30, 7 by default, refused naming the bound it breaks. Port of RetentionDaysTest.java.</summary>
+/// <summary>The retention of a team space's traffic (§11 Données, H3): a whole number of days from 1 to 30, 7 by default, refused naming the bound it breaks.</summary>
 public sealed class RetentionDaysTests
 {
     [Theory]

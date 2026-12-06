@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// <summary>
 /// The first launch recorded in the team space's <c>.foundry/config.yaml</c> (E5.6, PRD §10): read back, other keys kept,
 /// the repository allowed and a seed written; a configuration written by hand, unreadable or reached through a link is
-/// never overwritten (§11 Isolation); concurrent runs leave one whole file. Java: <c>FileSystemTeamSetupsTest</c>.
+/// never overwritten (§11 Isolation); concurrent runs leave one whole file.
 /// </summary>
 public sealed class FileSystemTeamSetupsTest : IDisposable
 {

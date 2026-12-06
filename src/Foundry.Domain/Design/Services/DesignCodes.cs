@@ -2,12 +2,11 @@ using System.Text;
 
 namespace Foundry.Domain.Design;
 
-/// <summary>The written form of a Java enum constant of Test design: <c>RequireDecision</c> reads <c>require-decision</c>.</summary>
+/// <summary>The written form of an enum constant of Test design: <c>RequireDecision</c> reads <c>require-decision</c>.</summary>
 internal static class DesignCodes
 {
     /// <summary>
-    /// The constant in lower case, a <c>-</c> before each upper-case letter but the first, as Java's
-    /// <c>name().toLowerCase(Locale.ROOT).replace('_', '-')</c> writes it.
+    /// The constant in lower case, a <c>-</c> before each upper-case letter but the first.
     /// </summary>
     internal static string Kebab(string constant)
     {

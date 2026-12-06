@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The values a team space proposes for promotion (E4.2): confirmed at least 3 times, never discarded, not held yet by a
-/// file of <c>.foundry/memory/</c>, the most confirmed first. Port of TeamMemoryTest.java.
+/// file of <c>.foundry/memory/</c>, the most confirmed first.
 /// </summary>
 public sealed class TeamMemoryTests
 {

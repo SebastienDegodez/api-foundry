@@ -2,7 +2,7 @@ using Foundry.Infrastructure.Messages;
 
 namespace Foundry.UnitTest.Messages;
 
-/// <summary>The choice format behaves as java.text.ChoiceFormat.</summary>
+/// <summary>The choice format: the last limit the number reaches wins.</summary>
 public sealed class MessagePatternTests
 {
     [Theory]

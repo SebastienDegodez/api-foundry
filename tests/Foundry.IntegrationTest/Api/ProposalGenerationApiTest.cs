@@ -5,9 +5,8 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The generation routes (EP-014-S04), as Java's <c>ProposalResource</c>, <c>RepositoryProposalResource</c> and
-/// <c>MicrocksProposalResource</c> refuse what they cannot generate from, and a contract upload generated end to end on the
-/// host's own reader, APIExamples writer and seeded draws (201, the proposal and its items).
+/// The generation routes (EP-014-S04): what they cannot generate from is refused, and a contract upload generated end to
+/// end on the host's own reader, APIExamples writer and seeded draws (201, the proposal and its items).
 /// </summary>
 public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

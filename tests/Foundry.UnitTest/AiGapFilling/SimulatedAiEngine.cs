@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.AiGapFilling;
 /// <summary>
 /// The AI engine of the acceptance tests, simulated at the port (no provider is ever run): the instance enables one
 /// provider with its model; asked about a gap, it proposes the value the scenario scripts for the field of that name, and
-/// records every question so that a scenario can tell no call was made. The provider adapters are proven apart. Port of
-/// SimulatedAiEngine.java.
+/// records every question so that a scenario can tell no call was made. The provider adapters are proven apart.
 /// </summary>
 internal sealed class SimulatedAiEngine : IAiEngineGateway
 {

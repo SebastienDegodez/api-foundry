@@ -11,8 +11,7 @@ namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
 /// What contract-correction.feature does not reach (E1.13): a journal that cannot keep the opening of a correction's pull
-/// request never undoes it, so the person still gets its address (E1.5). Port of the Java PullRequestTraceTest, for the
-/// correction.
+/// request never undoes it, so the person still gets its address (E1.5).
 /// </summary>
 public sealed class OpenContractCorrectionPullRequestTests
 {

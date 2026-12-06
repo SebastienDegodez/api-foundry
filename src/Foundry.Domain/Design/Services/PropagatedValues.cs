@@ -73,7 +73,7 @@ internal sealed partial class PropagatedValues : IValueSource
         return last.Success ? last.Groups[1].Value : null;
     }
 
-    // Java's $ (no MULTILINE) also matches before one final line terminator: CRLF, LF, CR, NEL, LS or PS.
+    // The end anchor $ (no MULTILINE) also matches before one final line terminator: CRLF, LF, CR, NEL, LS or PS.
     [GeneratedRegex("/\\{([A-Za-z0-9]+(?:Id|ID|_id|-id|_ID|-ID))}(?:\\r\\n|[\\n\\r\\u0085\\u2028\\u2029])?\\z", RegexOptions.CultureInvariant)]
     private static partial Regex LastParameter();
 }

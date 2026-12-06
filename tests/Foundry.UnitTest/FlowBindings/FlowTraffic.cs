@@ -6,10 +6,10 @@ using Foundry.Domain.Traffic;
 namespace Foundry.UnitTest.FlowBindings;
 
 /// <summary>
-/// Ports FlowTraffic.java: in-memory exchange log, traffic settings and clock of the team spaces: an export is kept as the
-/// OTLP reception keeps it, its spans read by the domain into exchanges, each with the <c>service.name</c> the OTLP reader
-/// gives every span of its resource and the span's <c>server.address</c>. The OTLP readers are proven by the
-/// infrastructure tests, the reception by the integration tests.
+/// In-memory exchange log, traffic settings and clock of the team spaces: an export is kept as the OTLP reception keeps
+/// it, its spans read by the domain into exchanges, each with the <c>service.name</c> the OTLP reader gives every span of
+/// its resource and the span's <c>server.address</c>. The OTLP readers are proven by the infrastructure tests, the
+/// reception by the integration tests.
 /// </summary>
 internal sealed class FlowTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
 {

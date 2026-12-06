@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/sources.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from './sources';
 import { labelOf } from './labels';

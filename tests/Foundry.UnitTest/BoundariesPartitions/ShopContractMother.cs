@@ -6,9 +6,8 @@ namespace Foundry.UnitTest.BoundariesPartitions;
 
 /// <summary>
 /// Builds the contract of the scenarios, in business words: one operation that declares a success response and an error
-/// response, and whose request body holds the one field the scenario names, with the constraint it names. The API
-/// (« Shop API 1.0 »), the operation (<c>POST /orders</c>) and the media type decide no outcome the scenarios assert. Port of
-/// ShopContractMother.java.
+/// response, and whose request body holds the one field the scenario names, with the constraint it names. The API (« Shop API
+/// 1.0 »), the operation (<c>POST /orders</c>) and the media type decide no outcome the scenarios assert.
 /// </summary>
 internal static class ShopContractMother
 {

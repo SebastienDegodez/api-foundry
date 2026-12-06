@@ -1,7 +1,7 @@
-// Bindings of pull-request-from-review.feature, from scripts/migration/steps2reqnroll.py on PullRequestFromReviewSteps.java:
-// the scenarios enter through the use cases the Review and Preview screens call (AcceptItem, EditPullRequestDescription,
-// OpenPullRequest), with an in-memory proposal store and decision journal, a fixed clock, the scripted double of the
-// gateway IDeliveryChecks and an in-memory forge. Scenario names start with their number (S1_, S2_).
+// Bindings of pull-request-from-review.feature: the scenarios enter through the use cases the Review and Preview screens
+// call (AcceptItem, EditPullRequestDescription, OpenPullRequest), with an in-memory proposal store and decision journal, a
+// fixed clock, the scripted double of the gateway IDeliveryChecks and an in-memory forge. Scenario names start with their
+// number (S1_, S2_).
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;

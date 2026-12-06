@@ -5,8 +5,7 @@ namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
 /// The minimal edit each departure of the traffic calls for (E2.10, E2.13), and what the plan becomes once the editor
-/// refused some (from the Java TrafficCorrectorTest): the required field, the status and the refused edit are not reached
-/// by divergence-follow-up.feature.
+/// refused some: the required field, the status and the refused edit are not reached by divergence-follow-up.feature.
 /// </summary>
 public sealed class TrafficCorrectorTests
 {

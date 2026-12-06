@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// <summary>
 /// Writes a generated document as one line per scalar, its keys joined by <c> &gt; </c> and the index of a sequence element
 /// in brackets: <c>workflows[0] &gt; steps[2] &gt; stepId: getOrder</c>. What the scenarios read the document's structure
-/// from; the YAML writer is proven by the infrastructure tests and the walking skeleton. Port of FlatWorkflowDocuments.java.
+/// from; the YAML writer is proven by the infrastructure tests and the walking skeleton.
 /// </summary>
 internal sealed class FlatWorkflowDocuments : IGeneratedDocumentWriterGateway
 {

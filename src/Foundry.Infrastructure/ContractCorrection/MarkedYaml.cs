@@ -4,7 +4,7 @@ using YamlDotNet.Core.Events;
 
 namespace Foundry.Infrastructure.ContractCorrection;
 
-/// <summary>A place in a text as SnakeYAML's <c>Mark</c> counts it: the line and the column from 0, and the index of the character.</summary>
+/// <summary>A place in a text: the line and the column from 0, and the index of the character.</summary>
 internal readonly record struct Place(int Line, int Column, int Index);
 
 /// <summary>A node of the YAML tree the editor patches: it keeps where it starts and ends in the text.</summary>
@@ -41,20 +41,20 @@ internal sealed class MarkedSequence(bool flow, Place start, Place end) : Marked
     public List<MarkedNode> Items { get; } = [];
 }
 
-/// <summary>One key and its value in a mapping, as SnakeYAML's <c>NodeTuple</c>.</summary>
+/// <summary>One key and its value in a mapping.</summary>
 internal sealed record MarkedEntry(MarkedNode Key, MarkedNode Value)
 {
     /// <summary>
-    /// Whether this entry's value is written after its key: SnakeYAML gives an alias the node of its anchor, which
-    /// starts before.
+    /// Whether this entry's value is written after its key: an alias is the node of its anchor, which starts
+    /// before.
     /// </summary>
     public bool Written => Value.Start.Index >= Key.End.Index;
 }
 
 /// <summary>
-/// Composes the single YAML document of a text into a tree that keeps the marks of its nodes, as SnakeYAML's
-/// <c>compose</c> does: an alias is the very node its anchor named, and the number of aliases of collections is
-/// bounded. YAML errors surface as <see cref="YamlException"/>.
+/// Composes the single YAML document of a text into a tree that keeps the marks of its nodes: an alias is the
+/// very node its anchor named, and the number of aliases of collections is bounded. YAML errors surface as
+/// <see cref="YamlException"/>.
 /// </summary>
 internal sealed class MarkedYamlTree
 {
@@ -86,7 +86,7 @@ internal sealed class MarkedYamlTree
 
     /// <summary>
     /// Where a collection ends: a block collection where the next token starts, a flow one after its closing bracket
-    /// (YamlDotNet marks the bracket itself, SnakeYAML what follows it).
+    /// (YamlDotNet marks the bracket itself, this the place after it).
     /// </summary>
     private static Place Closed(Mark end, bool flow) =>
         flow ? new Place((int)end.Line - 1, (int)end.Column, (int)end.Index + 1) : Of(end);

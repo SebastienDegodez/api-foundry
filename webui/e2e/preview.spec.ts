@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // The Preview screen, against the Microcks mock of e2e/foundry-api.yaml. What the mock can answer: every endpoint has one
-// example served whatever the request, except GET /api/proposals/{id}, dispatched on its id: prop-0042 is the proposal
-// with nothing accepted, prop-0043 the one with its first example accepted (the one whose pull request can be opened).
-// The preview and the description are served for both ids, the opened pull request for prop-0043 only; the JSON bodies sent
-// are checked in the browser (page.waitForRequest), they are the ones the Java resources read.
+// example served whatever the request, except GET /api/proposals/{id}, dispatched on its id: prop-0042 is the proposal with
+// nothing accepted, prop-0043 the one with its first example accepted (the one whose pull request can be opened). The
+// preview and the description are served for both ids, the opened pull request for prop-0043 only; the JSON bodies sent are
+// checked in the browser (page.waitForRequest), they are the ones the HTTP API contract names.
 
 const PENDING = '/?proposal=prop-0042';
 const ACCEPTED = '/?proposal=prop-0043';

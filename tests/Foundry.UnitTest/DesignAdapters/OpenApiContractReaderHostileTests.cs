@@ -16,7 +16,7 @@ public sealed class HostileContracts
 
 /// <summary>
 /// A contract is hostile input (§11 Isolation): a reference to a URL or to a file of the server is never followed. A local
-/// server counts the connections it receives while the hostile contracts of the Java tests are read: it must receive none.
+/// server counts the connections it receives while the hostile contracts are read: it must receive none.
 /// </summary>
 [Collection(HostileContracts.Name)]
 public sealed class OpenApiContractReaderHostileTests : IDisposable

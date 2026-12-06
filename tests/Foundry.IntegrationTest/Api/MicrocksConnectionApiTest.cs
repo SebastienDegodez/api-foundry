@@ -5,8 +5,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// Zone 6 of the Settings screen (PRD §19, NFR-003), <c>GET /api/microcks/connection</c>, without a Microcks that answers:
 /// none configured, it says so and asks no address; configured but unreachable, it is a state, never a refusal; the
-/// request still works in one team space of the caller. Java: <c>MicrocksNotConfiguredApiIT</c>,
-/// <c>MicrocksConnectionApiIT</c> (example 3), <c>MicrocksConnectionResource</c>.
+/// request still works in one team space of the caller.
 /// </summary>
 public sealed class MicrocksConnectionApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

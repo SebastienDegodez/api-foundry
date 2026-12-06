@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The journal of an instance that enables no engine, such as the CLI (§11 Audit): a call is never refused, so a
-/// generation is never kept from its values, and nothing is ever read back. Port of NoAiUsageTest.java.
+/// generation is never kept from its values, and nothing is ever read back.
 /// </summary>
 public sealed class NoAiUsageTests
 {

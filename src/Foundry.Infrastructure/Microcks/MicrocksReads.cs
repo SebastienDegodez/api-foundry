@@ -16,7 +16,7 @@ internal sealed class MicrocksReads
 {
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromSeconds(30);
 
-    /// <summary>Redirects are not followed, as Java's <c>HttpClient</c> does not: a 3xx answer is an error status.</summary>
+    /// <summary>Redirects are not followed: a 3xx answer is an error status.</summary>
     private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
     private readonly MicrocksAddress microcks;

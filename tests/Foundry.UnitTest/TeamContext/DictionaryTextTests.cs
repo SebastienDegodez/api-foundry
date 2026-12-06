@@ -3,7 +3,7 @@ using Foundry.Domain.TeamSpace;
 
 namespace Foundry.UnitTest.TeamContext;
 
-/// <summary>A dictionary edited in Foundry holds no blank line (E5.3). Ported from DictionaryTextTest (Java).</summary>
+/// <summary>A dictionary edited in Foundry holds no blank line (E5.3).</summary>
 public sealed class DictionaryTextTests
 {
     /// <summary>

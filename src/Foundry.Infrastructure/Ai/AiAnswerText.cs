@@ -164,7 +164,7 @@ internal static class AiAnswerText
 
     /// <summary>
     /// Whether every number of the value is at most <see cref="LongestNumber"/> characters long and has an exponent an
-    /// <see cref="int"/> holds, as the JSON reader of the Java core refused the others.
+    /// <see cref="int"/> holds: the others are refused.
     /// </summary>
     private static bool NumbersWithinBounds(JsonElement element) => element.ValueKind switch
     {

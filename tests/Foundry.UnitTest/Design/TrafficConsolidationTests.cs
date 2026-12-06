@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The OpenAPI 3.1 document consolidated from the calls of a flow (E2.4), over the rules and bounds
 /// contract-from-traffic.feature does not reach: media types, statuses, query parameters, operations and methods. The
-/// document is read one line per scalar. Behaviour of TrafficConsolidationTest.java.
+/// document is read one line per scalar.
 /// </summary>
 public sealed class TrafficConsolidationTests
 {

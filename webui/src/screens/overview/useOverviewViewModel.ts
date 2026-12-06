@@ -90,7 +90,7 @@ export type OverviewViewModelInput = {
 };
 
 // The ViewModel of the Overview: reads the resources through the use case, then shapes what the view writes.
-// The traffic listener and divergences cards (zones 2 and 4) stay in their empty state, as in the Svelte front.
+// The traffic listener and divergences cards (zones 2 and 4) stay in their empty state.
 export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal }: OverviewViewModelInput): OverviewViewModel {
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);

@@ -3,7 +3,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>Schemas of the design unit tests, in a few words each. Port of Schemas.java.</summary>
+/// <summary>Schemas of the design unit tests, in a few words each.</summary>
 internal static class Schemas
 {
     internal static SchemaSpecification Scalar(string? type) =>

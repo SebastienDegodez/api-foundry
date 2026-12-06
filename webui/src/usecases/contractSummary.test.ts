@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/contractSummary.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { contractSummary } from './contractSummary';
 import { labelOf } from './labels';

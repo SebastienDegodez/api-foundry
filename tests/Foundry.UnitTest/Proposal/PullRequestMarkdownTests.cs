@@ -4,7 +4,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-/// <summary>Port of PullRequestMarkdownTest.java: what a producer named is escaped in the pull request text.</summary>
+/// <summary>What a producer named is escaped in the pull request text.</summary>
 public sealed class PullRequestMarkdownTests
 {
     [Theory]

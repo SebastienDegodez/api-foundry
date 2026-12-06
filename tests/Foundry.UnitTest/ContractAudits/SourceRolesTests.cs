@@ -5,7 +5,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>Ports SourceRolesTest.java: the part each source of an API plays in a team space (E1.9).</summary>
+/// <summary>The part each source of an API plays in a team space (E1.9).</summary>
 public sealed class SourceRolesTests
 {
     [Fact]

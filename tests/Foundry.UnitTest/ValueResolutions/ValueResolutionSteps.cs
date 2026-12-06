@@ -1,6 +1,6 @@
-// Bindings of value-resolution.feature, from scripts/migration/steps2reqnroll.py on ValueResolutionSteps.java: Karim's team
-// space with an in-memory team folder, generating through the GenerateExamplesUseCase and reading each example's values and
-// their origins in the proposal review (RetrieveProposalUseCase). Scenario names start with their number (S1_…S4_).
+// Bindings of value-resolution.feature: Karim's team space with an in-memory team folder, generating through the
+// GenerateExamplesUseCase and reading each example's values and their origins in the proposal review
+// (RetrieveProposalUseCase). Scenario names start with their number (S1_…S4_).
 using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;

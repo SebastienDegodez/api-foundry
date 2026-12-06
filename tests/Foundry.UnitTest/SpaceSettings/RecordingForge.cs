@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.SpaceSettings;
 
 /// <summary>
 /// In-memory delivery port of the acceptance tests: it records each pull request it opens. The GitHub and Azure DevOps
-/// adapters are proven against the forges simulated by Microcks. Port of RecordingForge.java.
+/// adapters are proven against the forges simulated by Microcks.
 /// </summary>
 internal sealed class RecordingForge : IPullRequestForgeGateway
 {

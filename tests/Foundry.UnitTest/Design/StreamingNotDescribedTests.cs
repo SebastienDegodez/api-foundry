@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// Story #83: an operation whose request offers a stream (<c>stream</c>, a boolean) that no response describes
 /// (<c>text/event-stream</c>) is reported <c>StreamingNotDescribed</c> and gets no example asking for the stream (E1.4,
-/// AC-03). Port of StreamingNotDescribedTest.java.
+/// AC-03).
 /// </summary>
 public sealed class StreamingNotDescribedTests
 {

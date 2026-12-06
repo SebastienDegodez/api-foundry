@@ -4,7 +4,7 @@ using static Foundry.UnitTest.ContractAudits.ContractFixtures;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>Ports AuditRulesTest.java: the families of rules, what they read of a contract, how a report counts.</summary>
+/// <summary>The families of rules, what they read of a contract, how a report counts.</summary>
 public sealed class AuditRulesTests
 {
     [Theory]

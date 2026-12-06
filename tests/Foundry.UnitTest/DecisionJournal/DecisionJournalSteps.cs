@@ -1,6 +1,6 @@
-// Bindings of decision-journal.feature, ported from DecisionJournalSteps.java: every scenario enters through the use cases of
-// Proposal and decision, with an in-memory proposal store and journal and a fixed clock. A proposal is named by its API and
-// version (API Pastry 2.0); its items are examples of one operation. Scenario names start with their number (S1_…S4_).
+// Bindings of decision-journal.feature: every scenario enters through the use cases of Proposal and decision, with an
+// in-memory proposal store and journal and a fixed clock. A proposal is named by its API and version (API Pastry 2.0); its
+// items are examples of one operation. Scenario names start with their number (S1_…S4_).
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Proposal;

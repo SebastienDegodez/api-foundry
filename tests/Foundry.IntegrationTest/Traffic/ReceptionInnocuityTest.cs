@@ -21,7 +21,7 @@ namespace Foundry.IntegrationTest.Traffic;
 /// instrumented with the OpenTelemetry SDK, as a team's service is, answers its requests while it exports its server spans
 /// in gRPC to Foundry. A short load measures its response times without Foundry, exporting to a team space that receives,
 /// and exporting to one that switched its reception off: they stay the same, the export of the switched-off team space is
-/// refused, and nothing of it is kept (Java: <c>ReceptionInnocuityIT</c>).
+/// refused, and nothing of it is kept.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class ReceptionInnocuityTest(OtlpHost host)

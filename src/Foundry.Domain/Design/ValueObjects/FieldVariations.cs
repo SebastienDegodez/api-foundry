@@ -77,7 +77,7 @@ internal sealed class FieldVariations
             (example, variation) => variation.Unmasked(example, Drawn(drawn, variation, example, resolution)));
     }
 
-    /// <summary>The value drawn for the place of that field, drawn the first time a field of that place asks (Java's computeIfAbsent).</summary>
+    /// <summary>The value drawn for the place of that field, drawn the first time a field of that place asks.</summary>
     private static ResolvedValue? Drawn(
         Dictionary<FieldPath, ResolvedValue?> drawn, FieldVariation variation, Example example, ValueResolution? resolution)
     {

@@ -11,12 +11,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Forges;
 
 /// <summary>
-/// Composition of the forges, the part of Java's <c>FoundryApp</c> that reaches GitHub and Azure DevOps: the GitHub App
-/// (<c>foundry.github-app.id</c>, <c>foundry.github-app.private-key-path</c>, <c>foundry.github.url</c>,
-/// <c>foundry.github.timeout</c>) and the Azure DevOps token (<c>foundry.azure-devops.token-path</c>,
-/// <c>foundry.azure-devops.token-kind</c>, <c>foundry.azure-devops.url</c>, <c>foundry.azure-devops.timeout</c>), each
-/// none when unset (every read and pull request of that forge then unavailable), routed by the forge of each repository.
-/// A bad setting stops the start. Registered with <c>TryAdd</c>: one composition, whichever feature asks first.
+/// Composition of the forges, GitHub and Azure DevOps: the GitHub App (<c>foundry.github-app.id</c>,
+/// <c>foundry.github-app.private-key-path</c>, <c>foundry.github.url</c>, <c>foundry.github.timeout</c>) and the Azure
+/// DevOps token (<c>foundry.azure-devops.token-path</c>, <c>foundry.azure-devops.token-kind</c>,
+/// <c>foundry.azure-devops.url</c>, <c>foundry.azure-devops.timeout</c>), each none when unset (every read and pull
+/// request of that forge then unavailable), routed by the forge of each repository. A bad setting stops the start.
+/// Registered with <c>TryAdd</c>: one composition, whichever feature asks first.
 /// </summary>
 public static class ForgeServices
 {

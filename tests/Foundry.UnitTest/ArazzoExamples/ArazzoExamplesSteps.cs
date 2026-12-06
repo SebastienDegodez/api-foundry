@@ -1,9 +1,9 @@
-// Bindings of arazzo-examples.feature, from scripts/migration/steps2reqnroll.py on ArazzoExamplesSteps.java: the generation
-// enters through GenerateArazzoExamplesUseCase, wired as the composition root wires it, with the team space's seed; Order
-// API 1.3 is in-memory, in the shapes the workflow contracts gateway (OrderApiWorkflowContract) and the contract reader of a
-// generation (OrderApiRestContract) answer; the existing Arazzo is the table of the scenario (PreparedArazzo). The reading of
-// a real Arazzo document, the swagger-parser reading of the contract and the APIExamples writer are proven by the
-// infrastructure and app tests. Scenario names start with their number (S1_, S2_).
+// Bindings of arazzo-examples.feature: the generation enters through GenerateArazzoExamplesUseCase, wired as the composition
+// root wires it, with the team space's seed; Order API 1.3 is in-memory, in the shapes the workflow contracts gateway
+// (OrderApiWorkflowContract) and the contract reader of a generation (OrderApiRestContract) answer; the existing Arazzo is
+// the table of the scenario (PreparedArazzo). The reading of a real Arazzo document, the swagger-parser reading of the
+// contract and the APIExamples writer are proven by the infrastructure and app tests. Scenario names start with their number
+// (S1_, S2_).
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

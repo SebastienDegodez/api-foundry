@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.DesignAdapters;
 
 /// <summary>
 /// What an Arazzo workflow reads of an OpenAPI contract (E3.2, E3.4), on the reference Order API 1.3 and on hostile
-/// contracts: the cases of SwaggerWorkflowContractsTest.java.
+/// contracts.
 /// </summary>
 public sealed class OpenApiWorkflowContractsTests
 {

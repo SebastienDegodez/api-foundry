@@ -4,7 +4,7 @@ using static Foundry.UnitTest.ContractAudits.ContractFixtures;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>Ports SecurityRulesTest.java: one rule per OWASP API Security Top 10 category (E1.18).</summary>
+/// <summary>One rule per OWASP API Security Top 10 category (E1.18).</summary>
 public sealed class SecurityRulesTests
 {
     private static readonly Site GetClaim = Site.Operation(new OperationKey("GET /claims/{claimId}"));

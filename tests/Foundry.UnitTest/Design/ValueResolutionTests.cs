@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The last rank of PRD §9: the generators answer a field no earlier rank values. The contract and dictionary ranks are
-/// proven by value-resolution.feature and dictionaries.feature. Port of ValueResolutionTest.java.
+/// proven by value-resolution.feature and dictionaries.feature.
 /// </summary>
 public sealed class ValueResolutionTests
 {

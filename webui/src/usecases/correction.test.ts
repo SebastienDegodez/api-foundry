@@ -1,4 +1,4 @@
-// Ported from foundry-app/src/main/webui/src/lib/correction.test.js ; the paths of the resources are tested with the HTTP adapter, diffLine is context.ts's diffLine
+// The paths of the resources are tested with the HTTP adapter, diffLine is context.ts's diffLine.
 import { describe, expect, it } from 'vitest';
 import { changedField, compatibilityChange, correctedFileName, correctionChecks, differenceField, differenceSides, fieldDifferences,
   fixSummary, hunks, proposedBy, reason, suggestedVersion, verdictMark } from './correction';

@@ -6,10 +6,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Proposals;
 
 /// <summary>
-/// The contract of a generation from scenarios, or of the check of one feature file (E1.1, E1.3), Java's
-/// <c>ScenarioContracts</c>: the uploaded file in the multipart field <c>contract</c>, else the API Microcks imported, named by
-/// the fields <c>name</c> and <c>version</c> (<c>ImportedApiNotFound</c> when Microcks holds none);
-/// <c>ContractFileMissing</c> when the request names neither.
+/// The contract of a generation from scenarios, or of the check of one feature file (E1.1, E1.3): the uploaded file in the
+/// multipart field <c>contract</c>, else the API Microcks imported, named by the fields <c>name</c> and <c>version</c>
+/// (<c>ImportedApiNotFound</c> when Microcks holds none); <c>ContractFileMissing</c> when the request names neither.
 /// </summary>
 internal static class ScenarioContracts
 {

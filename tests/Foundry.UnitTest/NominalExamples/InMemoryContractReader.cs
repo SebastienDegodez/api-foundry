@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.NominalExamples;
 
 /// <summary>
 /// In-memory double of the contract reader: answers the REST contract a scenario prepared for a document, or refuses a
-/// document the scenario declared non-REST. The real reader is proven by the infrastructure and integration tests. Port of
-/// InMemoryContractReader.java.
+/// document the scenario declared non-REST. The real reader is proven by the infrastructure and integration tests.
 /// </summary>
 internal sealed class InMemoryContractReader : IContractReaderGateway
 {
@@ -21,5 +20,5 @@ internal sealed class InMemoryContractReader : IContractReaderGateway
     public RestContract Read(ContractDocument document) =>
         nonRestDocuments.Contains(document.Name)
             ? throw new ContractNotSupportedException(document.Name)
-            : contracts.GetValueOrDefault(document.Name)!; // Java's map.get: null for an unprepared document, which the use case then dereferences
+            : contracts.GetValueOrDefault(document.Name)!; // null for an unprepared document, which the use case then dereferences
 }

@@ -10,8 +10,8 @@ namespace Foundry.IntegrationTest.Containers;
 /// <c>foundry-reader</c>, tokens of 5 seconds, every token issued or refused recorded as an event): the reader takes a
 /// client-credentials token at the configured token endpoint, sends it as a bearer to Microcks, which refuses any read
 /// without one, keeps it while it is valid and takes a new one once it has expired. A wrong secret, read from a mounted
-/// file as the Helm chart does it, leaves Microcks unavailable. Ported from MicrocksServiceAccountIT and the reader part
-/// of MicrocksWrongSecretIT (the HTTP answer of Foundry's API is wired in a later epic).
+/// file as the Helm chart does it, leaves Microcks unavailable. (The HTTP answer of Foundry's API is wired in a later
+/// epic.)
 /// </summary>
 public sealed class MicrocksServiceAccountTests(SharedInfrastructure infrastructure)
 {

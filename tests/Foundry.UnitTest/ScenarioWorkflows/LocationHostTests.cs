@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 
 /// <summary>
 /// A <c>Location</c> links two operations of the contract only when it names a resource of the host the exchange reached
-/// (E3.4): a path, or an absolute URL on that host. Port of LocationHostTest.java.
+/// (E3.4): a path, or an absolute URL on that host.
 /// </summary>
 public sealed class LocationHostTests
 {

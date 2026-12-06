@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// Rank 6 of PRD §9 (E4.5): which fields are gaps the AI is asked about, which of its answers a field accepts, and where
 /// its values and the generators' guesses stand in the chain. Outcomes through a whole generation are proven by
-/// ai-gap-filling.feature. Port of AiGapsTest.java.
+/// ai-gap-filling.feature.
 /// </summary>
 public sealed class AiGapsTests
 {

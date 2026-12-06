@@ -1,7 +1,7 @@
-// Ported from foundry-app/src/main/webui/src/lib/settings.js: the Settings screen (PRD §19), zones 3 to 6, as pure
-// functions: what the person reads of the outputs, the language, the retention and the Microcks of the space, and which
-// settings she changed. Every rule of a change (the languages, the bounds of the retention, the lines of config.yaml) is
-// Foundry's: the screen only shows its answers. The resources it reads are the HTTP adapter's.
+// The Settings screen (PRD §19), zones 3 to 6, as pure functions: what the person reads of the outputs, the language,
+// the retention and the Microcks of the space, and which settings she changed. Every rule of a change (the languages,
+// the bounds of the retention, the lines of config.yaml) is Foundry's: the screen only shows its answers. The resources
+// it reads are the HTTP adapter's.
 import type { MicrocksConnection, Repository, SettingsChange, SpaceSettings } from '../ports/FoundryApi';
 
 export const LANGUAGES = ['fr', 'en'];

@@ -4,8 +4,8 @@ using static Foundry.UnitTest.Design.LifecycleContracts;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The coverage of the lifecycles in transitions (E3.5, §14): possible, those the examples describe and those the team
-/// declares, each pair once; covered, the described ones; missing, the declared ones no example describes. Port of LifecycleCoverageTest.java.
+/// The coverage of the lifecycles in transitions (E3.5, §14): possible, those the examples describe and those the team declares, each pair
+/// once; covered, the described ones; missing, the declared ones no example describes.
 /// </summary>
 public sealed class LifecycleCoverageTests
 {

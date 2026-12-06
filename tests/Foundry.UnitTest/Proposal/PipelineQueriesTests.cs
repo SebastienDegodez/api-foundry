@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
 /// The coverage query of a pipeline generation on what a proposal would let out (E1.6, E1.13): it leaves out a rejected
-/// item and keeps an operation no item covers. Port of PipelineQueriesTest.java.
+/// item and keeps an operation no item covers.
 /// </summary>
 public sealed class PipelineQueriesTests
 {

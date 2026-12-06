@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The field a correction teaches (E4.2): the corrected path without its place in the example nor its array indexes,
-/// bounded, never a credential (§11 Données). Port of MemoryFieldTest.java.
+/// bounded, never a credential (§11 Données).
 /// </summary>
 public sealed class MemoryFieldTests
 {

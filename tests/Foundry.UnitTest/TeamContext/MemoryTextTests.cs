@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// A memory file revised by a promotion (E4.2): one more list item written like its last one, every other line kept
-/// byte for byte; a new file holding one key and one item. Ported from MemoryTextTest (Java).
+/// byte for byte; a new file holding one key and one item.
 /// </summary>
 public sealed class MemoryTextTests
 {

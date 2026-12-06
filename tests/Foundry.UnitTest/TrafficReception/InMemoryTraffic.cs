@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.TrafficReception;
 /// In-memory doubles of the gateways of the OTLP reception: the administrator's tokens, the teams' traffic settings, the
 /// exchange log and the clock; the trace reader answers the spans a scenario prepared for a payload, in the encoding it
 /// was prepared in, and counts the payloads it read. The OTLP protobuf reader, the reception on port 4318 and a standard
-/// Collector in a container are proven by the Infrastructure and integration tests (Java: InMemoryTraffic).
+/// Collector in a container are proven by the Infrastructure and integration tests.
 /// </summary>
 internal sealed class InMemoryTraffic : TimeProvider, ITrafficTokensGateway, ITeamTrafficSettingsGateway, ITraceReaderGateway, IExchangeLog
 {

@@ -111,7 +111,7 @@ internal sealed partial class OtlpReceiver(
 
     /// <summary>
     /// Waits, a few seconds at most, for the exports already answered to be kept, so that a stop does not lose what the
-    /// receiver accepted; what is still queued after that is lost, as Java's in-memory queue loses it.
+    /// receiver accepted; what is still queued after that is lost: the queue is in memory.
     /// </summary>
     private async Task DrainAsync(CancellationToken cancellationToken)
     {

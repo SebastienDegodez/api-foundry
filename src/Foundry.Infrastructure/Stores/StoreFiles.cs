@@ -5,8 +5,9 @@ namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
 /// What the stores of <c>foundry.decisions.directory</c> share: the file of a team space (never through a link), one
-/// <see cref="Lock"/> per file in the process, the file locks other replicas honour, and instants written as Java's
-/// <c>Instant.toString</c> wrote them (<c>2026-12-04T10:00:00Z</c>, <c>2026-12-05T09:30:00.123Z</c>).
+/// <see cref="Lock"/> per file in the process, the file locks other replicas honour, and instants written in
+/// ISO-8601, UTC, the fraction only when there is one (<c>2026-12-04T10:00:00Z</c>,
+/// <c>2026-12-05T09:30:00.123Z</c>).
 /// </summary>
 internal static class StoreFiles
 {
@@ -108,10 +109,10 @@ internal static class StoreFiles
     internal static DateTimeOffset Instant(string text) =>
         DateTimeOffset.ParseExact(text, InstantFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
-    /// <summary>The Java constant name of a kebab identifier: <c>error-responses</c> is <c>ERROR_RESPONSES</c>.</summary>
+    /// <summary>The constant name of a kebab identifier: <c>error-responses</c> is <c>ERROR_RESPONSES</c>.</summary>
     internal static string ConstantName(string identifier) => identifier.ToUpperInvariant().Replace('-', '_');
 
-    /// <summary>The value whose identifier has this Java constant name; refused with <see cref="FormatException"/> otherwise.</summary>
+    /// <summary>The value whose identifier has this constant name; refused with <see cref="FormatException"/> otherwise.</summary>
     // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
     internal static T Named<T>(string? name, IEnumerable<T> values, Func<T, string> identifier) =>
         values.FirstOrDefault(value => ConstantName(identifier(value)) == name)

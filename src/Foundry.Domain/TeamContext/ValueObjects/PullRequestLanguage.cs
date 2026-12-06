@@ -2,7 +2,7 @@ namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// The language of a team's pull requests: <c>fr</c> or <c>en</c> (PRD §11 Languages); <c>en</c> when the configuration
-/// names none. The Java <c>PrLanguage</c>: the domain names use no abbreviation.
+/// names none.
 /// </summary>
 public sealed record PullRequestLanguage
 {

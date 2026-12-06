@@ -3,8 +3,7 @@ using Foundry.Domain.Design;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// A value observed in traffic is bounded and never a secret, a masked or a synthetic value (E4.7, §11 Données). Port
-/// of TrafficValueTest.java.
+/// A value observed in traffic is bounded and never a secret, a masked or a synthetic value (E4.7, §11 Données).
 /// </summary>
 public sealed class TrafficValueTests
 {

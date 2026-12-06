@@ -10,8 +10,8 @@ using Foundry.UnitTest.NominalExamples;
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
-/// Port of CorrectionMemoryFailureTest.java: a correction is committed and journaled before the team memory learns it
-/// (E4.2); a memory journal that cannot be written never refuses the correction, and is logged.
+/// A correction is committed and journaled before the team memory learns it (E4.2); a memory journal that cannot be
+/// written never refuses the correction, and is logged.
 /// </summary>
 public sealed class CorrectItemTests
 {

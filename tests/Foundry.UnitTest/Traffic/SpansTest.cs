@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// What makes a span an exchange, how its attributes are read (E2.2, E2.7), the retention (§11 Données) and the team
-/// token (E2.7): technical cases the acceptance criteria do not decide one by one, swept here. Java: SpansTest.
+/// token (E2.7): technical cases the acceptance criteria do not decide one by one, swept here.
 /// </summary>
 public sealed class SpansTest
 {

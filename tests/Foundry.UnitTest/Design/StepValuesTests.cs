@@ -2,7 +2,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>The logic of the step values that the Java tests reach only through other classes (EP-011-B1).</summary>
+/// <summary>The logic of the step values that the other tests reach only through other classes (EP-011-B1).</summary>
 public sealed class StepValuesTests
 {
     [Fact]

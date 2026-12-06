@@ -8,21 +8,17 @@ using Foundry.Infrastructure.ContractAudits;
 namespace Foundry.Infrastructure.ContractCompatibility;
 
 /// <summary>
-/// Reads the shape of an OpenAPI 3.x contract (E1.14, anti-corruption layer): its <c>info.version</c>, and for each
-/// operation, its parameters, request body and responses, the facts <c>diff.classifier v1</c> compares. The text is read
-/// as a YAML tree composed from the parser events (<see cref="YamlTree"/>, which reads JSON too and refuses what SnakeYAML refuses: a nesting deeper than 50, aliases that loop or expand, several documents) and no reference is resolved by a library, so a
-/// contract never makes Foundry fetch a file or a URL: a local reference (<c>#/components/…</c>) is followed here, a
-/// reference to another file or one already being followed (a recursive schema) is left as it is, a local reference
-/// that names nothing is a fact of its own. A contract whose shape would hold more facts than four per character of its
-/// text, or than a limit whatever its length (a schema referenced again and again, a reference chain deeper than its
-/// budget), is refused as too large: its shape is never expanded without bound.
+/// Reads the shape of an OpenAPI 3.x contract (E1.14, anti-corruption layer): its <c>info.version</c>, and for each operation, its parameters, request body and responses, the facts <c>diff.classifier v1</c> compares. The text is read as a YAML tree
+/// composed from the parser events (<see cref="YamlTree"/>, which reads JSON too and refuses a nesting deeper than 50, aliases that loop or expand, several documents) and no reference is resolved by a library, so a contract never makes Foundry fetch a
+/// file or a URL: a local reference (<c>#/components/…</c>) is followed here, a reference to another file or one already being followed (a recursive schema) is left as it is, a local reference that names nothing is a fact of its own. A contract whose
+/// shape would hold more facts than four per character of its text, or than a limit whatever its length (a schema referenced again and again, a reference chain deeper than its budget), is refused as too large: its shape is never expanded without bound.
 /// </summary>
 public sealed class YamlContractShapes(long factLimit) : IContractShapes
 {
     /// <summary>The most facts a shape holds whatever the length of its text, so a contract padded with text cannot buy itself a shape larger than the heap.</summary>
     public const long FactLimit = 250_000;
 
-    /// <summary>The largest text compared, in code points: the Java reader reads no YAML beyond 3 MiB, so a larger contract is too large, never unreadable.</summary>
+    /// <summary>The largest text compared, in code points: no YAML beyond 3 MiB is read, so a larger contract is too large, never unreadable.</summary>
     private const int CodePointLimit = 3 * 1024 * 1024;
 
     private const int FactsPerCharacter = 4;

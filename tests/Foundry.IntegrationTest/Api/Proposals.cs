@@ -82,7 +82,7 @@ internal static class Proposals
     }
 
     /// <summary>
-    /// The format checks of E1.10, not ported to the host yet (it fails them closed), passing every candidate: the domain's
+    /// The format checks of E1.10, not built on the host yet (it fails them closed), passing every candidate: the domain's
     /// own checks on the files' text still run.
     /// </summary>
     public sealed class PassingFormatChecks : IDeliveryChecks

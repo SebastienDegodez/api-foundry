@@ -7,7 +7,7 @@ namespace Foundry.Application.Proposal;
 /// <summary>
 /// An edit of a team space's folder a person wants to open as a pull request (E5.3): a dictionary, the confidence
 /// threshold, or a learned value promoted into the memory (E4.2), or a value observed in traffic added to its dictionary
-/// (E4.7). Team context revises it. The Java sealed interface <c>TeamFolderEdit</c>, an abstract record here.
+/// (E4.7). Team context revises it. An abstract record: one case per edit.
 /// </summary>
 public abstract record TeamFolderEdit
 {

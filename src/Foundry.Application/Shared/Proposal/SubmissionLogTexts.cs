@@ -1,6 +1,6 @@
 namespace Foundry.Application.Shared.Proposal;
 
-/// <summary>The warning a submission writes, worded exactly as the Java <c>SubmitProposalHandler</c> worded it.</summary>
+/// <summary>The warning a submission writes.</summary>
 public static class SubmissionLogTexts
 {
     /// <summary>The team's rule of automatic acceptance failed after the commit of a proposal.</summary>

@@ -1,11 +1,10 @@
-// Bindings of unstable-and-masked-fields.feature (and of confidence-score.feature S11, which reuses them), from
-// UnstableAndMaskedFieldsSteps.java: the scenarios enter through Test design's ProposeTrafficExamplesUseCase, which reads
-// the candidates of TrafficCandidates and, for a masked value, the generation settings of Team context's
-// RetrieveGenerationSettingsUseCase, wired as the composition root wires them; they read the proposal back through
-// RetrieveProposalUseCase and the written examples through the IApiExamplesWriterGateway port (WrittenExamples). The
-// exchanges come from Traffic observation's ListObservedExchangesUseCase over an in-memory log, the contract from an
-// in-memory Microcks (PaymentsContract), the team's seed and dictionaries from an in-memory team folder. Scenario names
-// start with their number (S1_, S2_).
+// Bindings of unstable-and-masked-fields.feature (and of confidence-score.feature S11, which reuses them): the scenarios
+// enter through Test design's ProposeTrafficExamplesUseCase, which reads the candidates of TrafficCandidates and, for a
+// masked value, the generation settings of Team context's RetrieveGenerationSettingsUseCase, wired as the composition
+// root wires them; they read the proposal back through RetrieveProposalUseCase and the written examples through the
+// IApiExamplesWriterGateway port (WrittenExamples). The exchanges come from Traffic observation's
+// ListObservedExchangesUseCase over an in-memory log, the contract from an in-memory Microcks (PaymentsContract), the
+// team's seed and dictionaries from an in-memory team folder. Scenario names start with their number (S1_, S2_).
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;

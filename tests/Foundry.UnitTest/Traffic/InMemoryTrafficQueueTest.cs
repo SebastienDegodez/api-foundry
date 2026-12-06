@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// The replica's queue between reception and keeping (E2.1, §11 Scalabilité): first in first out, admitted by its
-/// capacity, its spans counted back out. Java: InMemoryTrafficQueueTest.
+/// capacity, its spans counted back out.
 /// </summary>
 public sealed class InMemoryTrafficQueueTest
 {

@@ -5,7 +5,6 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The repositories a team space may reach (E1.1, E1.5, §11 Isolation): only those its settings name, none by default.
-/// Port of AllowedRepositoriesTest.java.
 /// </summary>
 public sealed class AllowedRepositoriesTests
 {

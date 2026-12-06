@@ -1,7 +1,7 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>Why a step is not grounded in the contract.</summary>
-#pragma warning disable CA1711 // The Java name, kept: it is a reason a step is flagged, not a [Flags] enum.
+#pragma warning disable CA1711 // The business name: it is a reason a step is flagged, not a [Flags] enum.
 public enum StepFlag
 {
     /// <summary>No step pattern matches the step, or the contract has not its operation.</summary>

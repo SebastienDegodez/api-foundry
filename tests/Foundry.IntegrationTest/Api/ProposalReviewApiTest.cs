@@ -4,10 +4,8 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The review routes of a proposal (EP-014-S04), as Java's <c>ProposalResource</c>, <c>OpenProposalsResource</c>,
-/// <c>DecisionResource</c>, <c>CoverageResource</c> and <c>AutomaticMergeResource</c> answer them: the proposal JSON, each
-/// decision journaled, the refusals of the core with their status. The host's format checks are not ported yet: they fail
-/// closed, so that approval is refused.
+/// The review routes of a proposal (EP-014-S04): the proposal JSON, each decision journaled, the refusals of the core with
+/// their status. The host's format checks have no adapter yet: they fail closed, so that approval is refused.
 /// </summary>
 public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

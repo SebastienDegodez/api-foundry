@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/workflows.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { checkRows, completionRows, completionSteps, completionUnread, documentRows, linksProposal, stepRows, trafficKey, trafficRows,
   trafficWorkflow, unreadRows, validated, variantRows } from './workflows';

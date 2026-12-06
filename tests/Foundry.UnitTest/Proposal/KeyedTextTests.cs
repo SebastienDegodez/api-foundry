@@ -2,7 +2,6 @@ namespace Foundry.UnitTest.Proposal;
 
 using Foundry.Domain.Proposal;
 
-/// <summary>Port of KeyedTextTest.java.</summary>
 public sealed class KeyedTextTests
 {
     [Fact]

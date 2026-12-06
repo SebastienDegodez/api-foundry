@@ -8,8 +8,8 @@ namespace Foundry.Api.Traffic;
 /// inflate (<c>max-decompressed-size</c>, and no more than <c>max-inflation-ratio</c> times its size, at least 1 MiB); how
 /// many exports it reads at once and the bytes they may hold together (<c>in-flight-budget</c>, request and inflated bytes
 /// reserved before a byte is read), one team space holding at most half of each; how long a request's headers, then its
-/// body, may take to arrive (<c>read-timeout-seconds</c>); how many connections it keeps open, and from one remote
-/// address (<c>max-connections-per-address</c>). Settings <c>foundry.otlp.http.*</c>, the Java defaults; the gRPC port is
+/// body, may take to arrive (<c>read-timeout-seconds</c>); how many connections it keeps open, and from one remote address
+/// (<c>max-connections-per-address</c>). Settings <c>foundry.otlp.http.*</c>; the gRPC port is
 /// <c>foundry.otlp.grpc.port</c> (4317).
 /// </summary>
 internal sealed record OtlpLimits(

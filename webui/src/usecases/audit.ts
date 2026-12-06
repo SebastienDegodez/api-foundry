@@ -1,6 +1,5 @@
-// Ported from foundry-app/src/main/webui/src/lib/audit.js: what the Audit screen shows (PRD §19, Audit des contrats;
-// E1.9), read from the HTTP resources: the page writes the findings Foundry returns, it never judges a contract itself.
-// The paths of the resources are the HTTP adapter's.
+// What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
+// findings Foundry returns, it never judges a contract itself. The paths of the resources are the HTTP adapter's.
 import type { AuditFinding, AuditPlace, AuditOverview, AuditRule, AuditSummary } from '../ports/FoundryApi';
 import type { Label, Labels } from './labels';
 

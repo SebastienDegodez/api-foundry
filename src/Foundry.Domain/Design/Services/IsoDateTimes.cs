@@ -1,12 +1,11 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// Whether a text parses with Java's <c>LocalDate.parse</c> (<c>ISO_LOCAL_DATE</c>) or <c>OffsetDateTime.parse</c>
-/// (<c>ISO_OFFSET_DATE_TIME</c>), read by the JDK 21 grammar rather than .NET's, which accepts other forms: ASCII digits
-/// only, a four-digit year (a year of more digits needs a sign and a longer text than the callers read), months and
-/// days resolved strictly (no 30 February), <c>HH:mm[:ss[.f{0,9}]]</c> with hours 0-23, a case-insensitive <c>T</c> and
-/// <c>Z</c>, and an offset read leniently (<c>+HH</c>, <c>+HH:mm</c>, <c>+HH:mm:ss</c>; never without colons: <c>+0100</c> is refused)
-/// within ±18:00. The whole text must be read.
+/// Whether a text is an ISO-8601 local date (<c>ISO_LOCAL_DATE</c>) or offset date and time (<c>ISO_OFFSET_DATE_TIME</c>), read by
+/// this strict grammar rather than .NET's, which accepts other forms: ASCII digits only, a four-digit year (a year of more digits
+/// needs a sign and a longer text than the callers read), months and days resolved strictly (no 30 February),
+/// <c>HH:mm[:ss[.f{0,9}]]</c> with hours 0-23, a case-insensitive <c>T</c> and <c>Z</c>, and an offset read leniently (<c>+HH</c>,
+/// <c>+HH:mm</c>, <c>+HH:mm:ss</c>; never without colons: <c>+0100</c> is refused) within ±18:00. The whole text must be read.
 /// </summary>
 internal static class IsoDateTimes
 {

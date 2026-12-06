@@ -8,8 +8,7 @@ namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
 /// What the checks of E1.10 read before the pull request of a correction: the corrected text as the contract, no file,
-/// the pull request text; the subject is named by the file name without folders nor extension. Port of
-/// CorrectionCandidateTest.java.
+/// the pull request text; the subject is named by the file name without folders nor extension.
 /// </summary>
 public sealed class CorrectionCandidateTests
 {

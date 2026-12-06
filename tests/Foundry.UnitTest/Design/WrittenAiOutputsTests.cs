@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// E1.7, 2nd sentence: the AI outputs written once are taken again, and only an operation never answered, or changed
-/// since, is asked. Outcomes through a whole generation are proven by ai-output-reuse.feature. Port of
-/// WrittenAiOutputsTest.java.
+/// since, is asked. Outcomes through a whole generation are proven by ai-output-reuse.feature.
 /// </summary>
 public sealed class WrittenAiOutputsTests
 {

@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
 /// What contract-correction.feature does not reach (E1.13): an opening the contract changes journal cannot keep never
-/// undoes the pull request, and the line it logs is printable. Port of the contract of Java's ContractChangeTrace.
+/// undoes the pull request, and the line it logs is printable.
 /// </summary>
 public sealed class ContractChangeTraceTests
 {

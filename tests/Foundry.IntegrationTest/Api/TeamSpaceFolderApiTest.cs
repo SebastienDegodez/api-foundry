@@ -7,8 +7,7 @@ namespace Foundry.IntegrationTest.Api;
 /// The caller's team folder as the Context and Settings screens edit it (EP-014-S02, E5.3, E4.2, E4.7, PRD §19) through the
 /// host: <c>/api/team-folder</c>, read from <c>team-spaces/payments-qa-team</c> on disk, never written; each change only
 /// previewed, or opened as a pull request onto a repository the team space reaches. The real host reads the repositories a team
-/// folder allows but has no forge: the pull requests open on doubles. Java: <c>TeamFolderEditingApiIT</c>,
-/// <c>SpaceSettingsApiIT</c>.
+/// folder allows but has no forge: the pull requests open on doubles.
 /// </summary>
 public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles) : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>
 {

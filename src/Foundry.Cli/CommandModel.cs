@@ -116,7 +116,7 @@ internal sealed class CommandModel
     public CommandModel()
     {
         var root = new RootCommand("foundry");
-        // Foundry lays out its own help, version and errors (as the Java command line does): none of the defaults.
+        // Foundry lays out its own help, version and errors: none of the defaults.
         root.Options.Clear();
         root.Directives.Clear();
         Root = new CommandNode("foundry", null, "usage.description", root, []);

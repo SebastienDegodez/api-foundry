@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.ProposalAdapters;
 
 /// <summary>
 /// The decision journal kept on disk (E1.13, PRD §11 Audit): it survives a restart, keeps the order, reads only the team
-/// space's own file, skips a line it cannot read and keeps the format the Java host wrote.
+/// space's own file, skips a line it cannot read and keeps a stable format.
 /// </summary>
 public sealed class FileDecisionJournalTests : IDisposable
 {

@@ -4,8 +4,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The branches of the field comparison the Gherkin does not reach (from the Java ComparedCallsTest): path and query
-/// values, a status read by its range or <c>default</c>, a declared header, and the names counted beyond the bounds.
+/// The branches of the field comparison the Gherkin does not reach: path and query values, a status read by its
+/// range or <c>default</c>, a declared header, and the names counted beyond the bounds.
 /// </summary>
 public sealed class ComparedCallsTests
 {

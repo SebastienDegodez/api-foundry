@@ -15,7 +15,7 @@ namespace Foundry.Api.Proposals;
 /// <c>/api/proposals/&lt;id&gt;</c>: from an uploaded contract (<c>POST /api/proposals</c>), from <c>.feature</c> files and a
 /// contract uploaded or imported in Microcks (<c>/scenarios</c>), from a contract file on a branch of a repository
 /// (<c>/repository</c>) and from an API Microcks imported (<c>/microcks</c>). Each reads a form (multipart, or URL encoded
-/// where Java consumes it); another body is answered 415.
+/// where the route accepts it); another body is answered 415.
 /// </summary>
 internal static class GenerationEndpoints
 {
@@ -87,7 +87,7 @@ internal static class GenerationEndpoints
     private static async Task<IFormCollection?> FormOf(HttpRequest request) =>
         request.HasFormContentType ? await request.ReadFormAsync(request.HttpContext.RequestAborted) : null;
 
-    /// <summary>The multipart form of an upload (contract, features), as Java consumes it; a URL-encoded body is none.</summary>
+    /// <summary>The multipart form of an upload (contract, features); a URL-encoded body is none.</summary>
     private static async Task<IFormCollection?> MultipartFormOf(HttpRequest request) =>
         request.HasFormContentType && request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase)
             ? await request.ReadFormAsync(request.HttpContext.RequestAborted)

@@ -3,7 +3,7 @@ namespace Foundry.UnitTest.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-/// <summary>The functional interfaces of the proposal, as the Java tests wrote them: with lambdas.</summary>
+/// <summary>The functional interfaces of the proposal, as lambdas.</summary>
 internal sealed class Conformance(Func<ProposedDelivery, ReviewItemKey, ValueEdit, ConformanceFindings> judge) : IValueConformance
 {
     public ConformanceFindings Judge(ProposedDelivery delivery, ReviewItemKey key, ValueEdit edit) => judge(delivery, key, edit);
@@ -29,7 +29,7 @@ internal sealed class Checks(Func<DeliveryCandidate, CheckReport> check) : IDeli
     public CheckReport Check(DeliveryCandidate candidate) => check(candidate);
 }
 
-/// <summary>A description that tells only what the test listens to (the Java tests used anonymous subclasses).</summary>
+/// <summary>A description that tells only what the test listens to.</summary>
 internal sealed class Description : IProposalDescription
 {
     public Action<ProposalId>? OnIdentifiedBy { get; init; }

@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// A team space reaches a repository only when its settings name it and an administrator bound it to the team space (E1.5,
-/// E5.6, §11 Isolation). Port of RepositoryAccessTest.java.
+/// E5.6, §11 Isolation).
 /// </summary>
 public sealed class RepositoryAccessTests
 {

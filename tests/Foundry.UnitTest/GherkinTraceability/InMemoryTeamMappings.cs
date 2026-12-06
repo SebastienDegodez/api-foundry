@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.GherkinTraceability;
 
 /// <summary>
 /// In-memory <c>.foundry/mappings.yaml</c> of one team space (internal gateway, in-memory by policy). The file-system reader
-/// is proven by the integration tests. Port of InMemoryTeamMappings.java.
+/// is proven by the integration tests.
 /// </summary>
 internal sealed class InMemoryTeamMappings(TeamSpaceId teamSpaceId) : ITeamMappingsGateway
 {

@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// An import of a HAR file keeps the team space's log within its retention, as an OTLP export does (H3, §11 Données):
-/// har-import.feature has no scenario of it, and stays as the Java one.
+/// har-import.feature has no scenario of it.
 /// </summary>
 public sealed class HarImportRetentionTests
 {

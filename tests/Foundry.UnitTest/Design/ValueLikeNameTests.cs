@@ -2,7 +2,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>A name observed in traffic that reads as a value is never written (§11 Données). Port of ValueLikeNameTest.java.</summary>
+/// <summary>A name observed in traffic that reads as a value is never written (§11 Données).</summary>
 public sealed class ValueLikeNameTests
 {
     [Theory]

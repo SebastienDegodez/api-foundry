@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.Ai;
 /// The OpenAI-compatible engine against an endpoint simulated by a real Microcks (PRD §11 Tests): its answer, and every
 /// failure of a provider read as no answer, never an error (E4.5), a redirect included; the key sent as a Bearer token;
 /// the skills of the prompt. The request's model picks Microcks' answer, and the keyed service answers only the right key.
-/// Needs Docker (Testcontainers). Port of OpenAiCompatibleEngineIT.java.
+/// Needs Docker (Testcontainers).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastructure) : IDisposable

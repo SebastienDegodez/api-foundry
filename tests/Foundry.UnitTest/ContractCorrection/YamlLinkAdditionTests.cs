@@ -6,10 +6,9 @@ using Foundry.Infrastructure.ContractCorrection;
 namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
-/// Ports YamlLinkAdditionTest.java: a link deduced from traffic added to the contract (E3.7, E1.15): under the
-/// <c>links</c> of the response, created with its key when the response has none, with the indentation of the siblings
-/// and every other line as written; refused when the place is not block YAML, the name is taken or the response is not
-/// declared.
+/// A link deduced from traffic added to the contract (E3.7, E1.15): under the <c>links</c> of the response, created
+/// with its key when the response has none, with the indentation of the siblings and every other line as written;
+/// refused when the place is not block YAML, the name is taken or the response is not declared.
 /// </summary>
 public sealed class YamlLinkAdditionTests
 {

@@ -5,8 +5,7 @@ namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Handles <see cref="SummarizeOpenProposalsQuery"/>: reads every proposal of the team space, never another's (P-I4), and
-/// counts what the ones not yet approved still wait for, and how many of their values an AI set. Port of
-/// SummarizeOpenProposalsHandler.java.
+/// counts what the ones not yet approved still wait for, and how many of their values an AI set.
 /// </summary>
 public sealed class SummarizeOpenProposalsUseCase
 {

@@ -8,8 +8,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// space's own <c>config.yaml</c>, read again on every call (§11 Isolation): its key <c>confidenceThreshold</c>, the
 /// default 0.80 when the key or the file is absent. A value that is not a threshold, or a file that cannot be read (an I/O
 /// error, text that is not UTF-8, a link out of the team space), gives the default marked not valid: the Context screen
-/// shows it to be fixed (E5.3) and a review never fails on it. The Java <c>RetrieveConfidenceThreshold</c> query only
-/// carried the team space.
+/// shows it to be fixed (E5.3) and a review never fails on it.
 /// </summary>
 public sealed class RetrieveConfidenceThresholdUseCase(ITeamFolderFilesGateway files)
 {

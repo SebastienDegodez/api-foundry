@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.TrafficReception;
 
-/// <summary>A path decisions journal no person wrote in: the traffic candidates as observed (Java: NoPathDecisions).</summary>
+/// <summary>A path decisions journal no person wrote in: the traffic candidates as observed.</summary>
 internal sealed class NoPathDecisions : IPathDecisionJournalGateway
 {
     public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided) =>

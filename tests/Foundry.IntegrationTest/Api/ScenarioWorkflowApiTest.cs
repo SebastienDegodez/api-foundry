@@ -5,10 +5,10 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The Arazzo workflows built from Gherkin scenarios (EP-014-S03, E3.3, E3.7), as Java's <c>ScenarioWorkflowsApiIT</c>
-/// drives them with the real adapters: the Gherkin reader of the reference <c>order-flow.feature</c>, the
-/// <c>.foundry/mappings.yaml</c> of journeys-team, the reading of the reference Order API 1.3 and the checks of E1.10. A
-/// workflow leaves only as previewed; a file that is not UTF-8 is counted, not an error.
+/// The Arazzo workflows built from Gherkin scenarios (EP-014-S03, E3.3, E3.7), with the real adapters: the Gherkin
+/// reader of the reference <c>order-flow.feature</c>, the <c>.foundry/mappings.yaml</c> of journeys-team, the reading of
+/// the reference Order API 1.3 and the checks of E1.10. A workflow leaves only as previewed; a file that is not UTF-8 is
+/// counted, not an error.
 /// </summary>
 public sealed class ScenarioWorkflowApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.NominalExamples;
 /// <summary>
 /// Builds the contracts the scenarios name, in business words: a contract « API Pastry 2.0 » and its operations « lire une
 /// pâtisserie »… Each operation declares one success response with an object schema; no value of it decides an outcome the
-/// scenarios assert. Port of ContractMother.java.
+/// scenarios assert.
 /// </summary>
 internal static class ContractMother
 {

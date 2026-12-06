@@ -20,7 +20,7 @@ public sealed class PendingScenariosTest
     public void The_walking_skeleton_is_never_pending()
     {
         // contract-compatibility.feature is the exception: its whole story (audit, correction, preview, pull request)
-        // is not ported yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
+        // is not built yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
         // contract-correction.feature is the same: its walking skeleton reads the preview (EP-011-S13 #312).
         string[] excluded = ["contract-compatibility", "contract-correction"];
         var lines = Features.Where(feature => !excluded.Contains(Path.GetFileName(feature)[..^".feature.copy".Length], StringComparer.Ordinal))

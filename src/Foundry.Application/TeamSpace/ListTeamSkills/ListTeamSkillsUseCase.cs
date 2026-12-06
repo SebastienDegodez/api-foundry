@@ -6,8 +6,7 @@ namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Lists the skills and agents of the team space for the Context screen (zone 5, E4.1): the same reading as a generation's,
-/// the company's skill files and the caller's team space's only (§11 Isolation); the instructions are never listed. The
-/// Java <c>ListTeamSkills</c> query only carried the team space.
+/// the company's skill files and the caller's team space's only (§11 Isolation); the instructions are never listed.
 /// </summary>
 public sealed class ListTeamSkillsUseCase(ITeamSkillFilesGateway files)
 {

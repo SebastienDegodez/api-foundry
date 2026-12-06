@@ -1,10 +1,10 @@
-// Bindings of resource-lifecycle.feature, from scripts/migration/steps2reqnroll.py on ResourceLifecycleSteps.java: the
-// generation enters through GenerateExamplesUseCase with the catalogue Foundry loads at start-up, the workflows through Test
-// design's ComposeScenarioWorkflowsUseCase and the coverage through ReportTransitionCoverageUseCase, wired as the composition
-// root wires them. Order API 2.0 is in-memory, in the shapes the contract reader of a generation (OrderLifecycleContract) and
-// the workflow contracts gateway (OrderApiWorkflowContract) answer; Claire's declared transitions are ClaireTransitions. The
-// swagger-parser readers, the file-system reader of transitions.yaml and the YAML writer are proven by the infrastructure
-// and app tests. Scenario names start with their number (S1_, S2_).
+// Bindings of resource-lifecycle.feature: the generation enters through GenerateExamplesUseCase with the catalogue Foundry
+// loads at start-up, the workflows through Test design's ComposeScenarioWorkflowsUseCase and the coverage through
+// ReportTransitionCoverageUseCase, wired as the composition root wires them. Order API 2.0 is in-memory, in the shapes the
+// contract reader of a generation (OrderLifecycleContract) and the workflow contracts gateway (OrderApiWorkflowContract)
+// answer; Claire's declared transitions are ClaireTransitions. The swagger-parser readers, the file-system reader of
+// transitions.yaml and the YAML writer are proven by the infrastructure and app tests. Scenario names start with their number
+// (S1_, S2_).
 using Foundry.UnitTest.ContractCorrection;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -250,13 +250,13 @@ public sealed partial class ResourceLifecycleSteps
     [GeneratedRegex("\"status\":\"([^\"]+)\"")]
     private static partial Regex StatusMember();
 
-    /// <summary>The Java lambda <c>document -> lifecycle.contract()</c> given as the contract reader.</summary>
+    /// <summary>The contract reader: answers the lifecycle's contract.</summary>
     private sealed class LifecycleContractReader(OrderLifecycleContract contract) : IContractReaderGateway
     {
         public RestContract Read(ContractDocument document) => contract.Contract();
     }
 
-    /// <summary>The Java lambda that keeps the examples it is given and answers a text.</summary>
+    /// <summary>The examples writer: keeps the examples it is given and answers a text.</summary>
     private sealed class RecordingWriter(ResourceLifecycleSteps steps) : IApiExamplesWriterGateway
     {
         public string Write(ApiIdentity api, ExampleSet examples)

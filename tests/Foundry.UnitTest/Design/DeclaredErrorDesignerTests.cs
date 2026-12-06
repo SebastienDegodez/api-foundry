@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Story #10: the examples of the declared error responses and the negatives of the request body constraints (E1.2,
-/// E1.17), and the notice of an operation without error response. Port of DeclaredErrorDesignerTest.java.
+/// E1.17), and the notice of an operation without error response.
 /// </summary>
 public sealed class DeclaredErrorDesignerTests
 {

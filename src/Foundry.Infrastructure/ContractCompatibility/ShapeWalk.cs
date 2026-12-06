@@ -180,7 +180,7 @@ internal sealed class ShapeWalk(YamlNode root, long budget, ShapeNodes nodes)
         sequence.Items.ToList().ForEach(value => Add(new ShapeFact(place, new Facet(FacetKind.EnumValue, EnumText(value)))));
     }
 
-    /// <summary>An enum value as Java writes it (<c>String.valueOf</c>): a plain <c>~</c>, <c>null</c> or empty scalar is the null of YAML, written <c>null</c>.</summary>
+    /// <summary>An enum value as text: a plain <c>~</c>, <c>null</c> or empty scalar is the null of YAML, written <c>null</c>.</summary>
     private static string EnumText(YamlNode value) =>
         value is YamlScalar { Plain: true, Value: "" or "~" or "null" or "Null" or "NULL" } or not YamlScalar ? Null : ((YamlScalar)value).Value;
 

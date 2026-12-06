@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // The Settings screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request: the settings read are French pull requests kept 7 days, the preview and the pull request answer the change
 // of language and retention the tests make. The JSON bodies sent are checked in the browser (page.waitForRequest), they
-// are the ones the Java resources read.
+// are the ones the HTTP API contract names.
 
 const call = (page: Page, method: string, suffix: string) =>
   page.waitForRequest(request => request.method() === method && request.url().endsWith(suffix));

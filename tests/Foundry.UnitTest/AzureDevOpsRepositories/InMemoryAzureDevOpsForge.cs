@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.AzureDevOpsRepositories;
 /// In-memory delivery port of the Azure DevOps acceptance tests: it records each branch it pushes with its pull request.
 /// A token without « Code (Read &amp; Write) » refuses before recording anything, as the Azure DevOps adapter has the
 /// identity's rights evaluated before any push (proven against Azure DevOps simulated by Microcks by the entry point's
-/// integration tests). Port of InMemoryAzureDevOpsForge.java.
+/// integration tests).
 /// </summary>
 internal sealed class InMemoryAzureDevOpsForge : IPullRequestForgeGateway
 {

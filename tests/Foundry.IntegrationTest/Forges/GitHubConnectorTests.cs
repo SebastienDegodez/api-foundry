@@ -11,8 +11,8 @@ namespace Foundry.IntegrationTest.Forges;
 /// <summary>
 /// The GitHub connector (E1.1, E1.5) against GitHub simulated by a real Microcks in a container (PRD §11 Tests): the file
 /// read is the one the branch holds, the pull request is opened with the frozen title and body, and every refusal GitHub
-/// gives is told by its name. Ported 1:1 from GitHubConnectorIT.java, the simulation (GitHub's official description, its
-/// dispatchers and answers) linked from the Java tests.
+/// gives is told by its name. The simulation (GitHub's official description, its dispatchers and answers) is linked from
+/// tests/Resources.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : IAsyncLifetime
@@ -34,7 +34,7 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
 
     private static int mainGivenBack;
 
-    /// <summary>A class before this one may have pushed to main of the shared simulation (the Java <c>@BeforeAll</c>).</summary>
+    /// <summary>A class before this one may have pushed to main of the shared simulation.</summary>
     public async ValueTask InitializeAsync()
     {
         if (Interlocked.Exchange(ref mainGivenBack, 1) == 0)
@@ -189,7 +189,7 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
 
     /// <summary>
     /// Gives main its contract back, as the tests that push to it do when they end: the dispatchers' store of the shared
-    /// Microcks forgets what a test before this one pushed (the Java <c>GitHubSimulation.reset()</c>).
+    /// Microcks forgets what a test before this one pushed.
     /// </summary>
     private async Task GiveMainItsContractBackAsync()
     {

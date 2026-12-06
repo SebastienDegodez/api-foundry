@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/sources.js by scripts/migration/svelte2react.mjs
 import type { CandidateApi, HarReport, TrafficListener } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Sources screen shows of the traffic listener (PRD §19, Sources,

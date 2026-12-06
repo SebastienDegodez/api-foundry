@@ -9,9 +9,8 @@ namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>
 /// The acceptance criteria of the compatibility (E1.14, E1.12) on the reference pairs of
-/// <c>reference/order-api-1.3-compatibility/</c>, read by the real shape reader and classified by
-/// <c>diff.classifier v1</c>: the verdicts the Java <c>ContractCompatibilityReferenceTest</c> asserts on the same files,
-/// the same ones as contract-compatibility.feature. Ports that test.
+/// <c>reference/order-api-1.3-compatibility/</c>, read by the real shape reader and classified by <c>diff.classifier
+/// v1</c>: the same verdicts as contract-compatibility.feature.
 /// </summary>
 public sealed class ContractCompatibilityReferenceTests
 {
@@ -396,7 +395,7 @@ public sealed class ContractCompatibilityReferenceTests
             Assert.Throws<ContractNotReadableException>(() => new YamlContractShapes(10).Shape(Order("openapi.yaml"))).Reason);
     }
 
-    // The Java reader reads no YAML beyond 3 MiB: a larger contract is too large to compare, never unreadable
+    // No YAML beyond 3 MiB is read: a larger contract is too large to compare, never unreadable
     [Fact]
     public void A_contract_larger_than_the_reader_reads_is_too_large()
     {

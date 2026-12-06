@@ -5,10 +5,10 @@ using Foundry.Infrastructure.ContractCorrection;
 namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
-/// Ports ContractCorrectionReferenceTest.java: the acceptance criteria of the minimal patch (E1.9, E1.15), line by
-/// line, with the real outline reader, the ruleset <c>foundry v1</c>, the domain's corrections and the YAML editor, on
-/// the reference contract <c>reference/order-api-1.3-correction/openapi.yaml</c>: every line before and after the
-/// correction is compared. The expected text is the Java one, <c>openapi.corrected.yaml</c>.
+/// The acceptance criteria of the minimal patch (E1.9, E1.15), line by line, with the real outline reader, the ruleset
+/// <c>foundry v1</c>, the domain's corrections and the YAML editor, on the reference contract
+/// <c>reference/order-api-1.3-correction/openapi.yaml</c>: every line before and after the correction is compared. The
+/// expected text is <c>openapi.corrected.yaml</c>.
 /// </summary>
 public sealed class ContractCorrectionReferenceTests
 {

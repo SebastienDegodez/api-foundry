@@ -14,16 +14,15 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Composition of the input contracts of Test design (E1.1, E1.11), the part of Java's <c>FoundryApp</c> the HTTP host
-/// serves so far: the OpenAPI reader, the algorithm catalogue (the core's algorithms, then the plugins the host registers
-/// as <see cref="IDesignAlgorithm"/>) with each team's switches read from its folder, and Microcks' imported APIs read with the read-only service account
-/// (<c>foundry.microcks.url</c>, <c>client-id</c> default <c>foundry-reader</c>, <c>client-secret-path</c>,
-/// <c>token-url</c>, <c>timeout</c> default 2 s; the importers' repositories named on <c>foundry.github.url</c> and
-/// <c>foundry.azure-devops.url</c>). No Microcks address: every read of Microcks is unavailable.
+/// Composition of the input contracts of Test design (E1.1, E1.11): the OpenAPI reader, the algorithm catalogue (the core's algorithms, then the plugins
+/// the host registers as <see cref="IDesignAlgorithm"/>) with each team's switches read from its folder, and Microcks' imported APIs read with the
+/// read-only service account (<c>foundry.microcks.url</c>, <c>client-id</c> default <c>foundry-reader</c>, <c>client-secret-path</c>, <c>token-url</c>,
+/// <c>timeout</c> default 2 s; the importers' repositories named on <c>foundry.github.url</c> and <c>foundry.azure-devops.url</c>). No Microcks address:
+/// every read of Microcks is unavailable.
 /// </summary>
 public static class TestDesignServices
 {
-    /// <summary>The default timeout of a read of Microcks, Java's <c>foundry.microcks.timeout=2s</c>.</summary>
+    /// <summary>The default timeout of a read of Microcks: 2 s.</summary>
     public static readonly TimeSpan StandardMicrocksTimeout = TimeSpan.FromSeconds(2);
 
     public static IServiceCollection AddFoundryContracts(this IServiceCollection services, IConfiguration configuration)

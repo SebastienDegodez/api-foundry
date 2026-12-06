@@ -1,8 +1,8 @@
-// Bindings of field-divergences.feature (behaviour of FieldDivergencesSteps.java): the Collector's exports are kept in the
-// in-memory DivergenceTraffic as the OTLP reception keeps them; the scenarios enter through Test design's
-// ListFieldDivergencesUseCase, wired to the published queries of Traffic observation and Team context as the composition
-// root wires them. Microcks and the bindings are the in-memory CorrectionSources; the contracts are those OrderContracts
-// gives the in-memory contract reader; no person decided any path pattern.
+// Bindings of field-divergences.feature: the Collector's exports are kept in the in-memory DivergenceTraffic as the OTLP
+// reception keeps them; the scenarios enter through Test design's ListFieldDivergencesUseCase, wired to the published
+// queries of Traffic observation and Team context as the composition root wires them. Microcks and the bindings are the
+// in-memory CorrectionSources; the contracts are those OrderContracts gives the in-memory contract reader; no person
+// decided any path pattern.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;

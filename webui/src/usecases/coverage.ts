@@ -1,5 +1,5 @@
 // The coverage of a proposal (E5.2), as GET /api/proposals/{id}/coverage answers it: the page only lays the figures
-// out, it computes none of them. Port of lib/coverage.js of the Svelte front, same behaviour.
+// out, it computes none of them.
 import type { ProposalCoverage, TransitionCoverage } from '../ports/FoundryApi';
 
 // The share of a bar, between 0 and 1; an empty total fills nothing.

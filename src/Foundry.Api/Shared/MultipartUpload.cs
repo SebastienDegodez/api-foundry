@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace Foundry.Api.Shared;
 
 /// <summary>
-/// The multipart form of an upload, read in the handler (no form binding, hence no antiforgery) under the 10 MB request
-/// body Quarkus took by default: another body is none (the route answers 415), and past the limit the read is a 413.
+/// The multipart form of an upload, read in the handler (no form binding, hence no antiforgery) under a 10 MB request
+/// body: another body is none (the route answers 415), and past the limit the read is a 413.
 /// </summary>
 internal static class MultipartUpload
 {
-    /// <summary>The largest upload, the 10 MB request body Quarkus took by default.</summary>
+    /// <summary>The largest upload, a 10 MB request body.</summary>
     public const long Largest = 10 * 1024 * 1024;
 
     /// <summary>The request size and form limits of an upload route.</summary>

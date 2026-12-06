@@ -16,6 +16,6 @@ public sealed record ApiSlug(string Value)
         return new ApiSlug(string.Join('-', new string([.. words]).Split(Separator, StringSplitOptions.RemoveEmptyEntries)));
     }
 
-    /// <summary>A word is made of ASCII letters and digits and of <c>.</c> (Java's <c>\p{Alnum}</c> reads ASCII only).</summary>
+    /// <summary>A word is made of ASCII letters and digits and of <c>.</c> (ASCII only).</summary>
     private static bool IsWordCharacter(char character) => char.IsAsciiLetterOrDigit(character) || character == '.';
 }

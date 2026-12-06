@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.Traffic;
 /// <summary>
 /// What a Collector's <c>otlp</c> exporter sends Foundry's gRPC receiver in the integration tests (E2.1): the gRPC call
 /// <c>TraceService/Export</c> over HTTP/2 without TLS, its one message prefixed by its compressed flag and its length,
-/// with a team token (Java: <c>GrpcExports</c>).
+/// with a team token.
 /// </summary>
 internal static class GrpcExports
 {

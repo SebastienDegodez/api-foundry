@@ -1,6 +1,6 @@
-// Bindings of first-launch.feature, from scripts/migration/steps2reqnroll.py on FirstLaunchSteps.java: the scenarios enter
-// through the use cases of first launch (SetUpTeamSpaceUseCase, RetrieveTeamSetupUseCase, FindRepositoryContractsUseCase),
-// with in-memory team folders, administrator bindings, setup journal and repository.
+// Bindings of first-launch.feature: the scenarios enter through the use cases of first launch (SetUpTeamSpaceUseCase,
+// RetrieveTeamSetupUseCase, FindRepositoryContractsUseCase), with in-memory team folders, administrator bindings, setup
+// journal and repository.
 using Foundry.Application.FirstLaunch;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;

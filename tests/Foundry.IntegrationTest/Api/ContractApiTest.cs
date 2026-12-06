@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <c>POST /api/contracts</c> (E1.1, E1.11): an uploaded contract file, multipart field <c>contract</c>, shown as its API
 /// name, version and operation keys; no file is a bad request, a file that is not UTF-8 text is unreadable, a contract that
 /// is not OpenAPI 3.x is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
-/// stays usable. Java: <c>ContractResource</c>, <c>MicrocksContractsApiIT</c> (S2).
+/// stays usable.
 /// </summary>
 public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

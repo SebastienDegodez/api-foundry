@@ -24,7 +24,7 @@ internal sealed record OtlpAnswer(int Status, string Text, long RetryAfterSecond
         [200] = 0, [400] = 3, [401] = 16, [404] = 12, [408] = 4, [411] = 3, [413] = 8, [415] = 12, [429] = 14, [503] = 14,
     };
 
-    /// <summary>The reason phrases of the Java receiver (Netty's), so that a status line reads the same.</summary>
+    /// <summary>The reason phrases of the receiver's status lines.</summary>
     private static readonly Dictionary<int, string> ReasonPhrases = new()
     {
         [200] = "OK", [400] = "Bad Request", [401] = "Unauthorized", [404] = "Not Found", [408] = "Request Timeout",

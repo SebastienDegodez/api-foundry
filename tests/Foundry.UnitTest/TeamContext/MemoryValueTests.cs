@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The value a correction teaches (E4.2): the text the person wrote, a JSON string without its quotes, a scalar only,
-/// bounded, never masked nor shaped as a secret (§11 Données); written into a memory file as YAML reads it back. Port of
-/// MemoryValueTest.java.
+/// bounded, never masked nor shaped as a secret (§11 Données); written into a memory file as YAML reads it back.
 /// </summary>
 public sealed class MemoryValueTests
 {

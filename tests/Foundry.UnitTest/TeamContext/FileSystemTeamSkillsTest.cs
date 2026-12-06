@@ -10,8 +10,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// The skills and agents of the company and of a team space read from the team spaces directory (E4.1, §11 Isolation):
 /// the reference skills of <c>reference/team-skills/</c> copied under a temporary directory, the company's as the
 /// directory's own <c>.foundry/skills/</c>, each folder made a git checkout or not by the test. Team files are untrusted:
-/// links, sizes, encodings, front matters, named pipes and refs are each refused without an exception. Java:
-/// <c>FileSystemTeamSkillsTest</c>.
+/// links, sizes, encodings, front matters, named pipes and refs are each refused without an exception.
 /// </summary>
 public sealed class FileSystemTeamSkillsTest : IDisposable
 {

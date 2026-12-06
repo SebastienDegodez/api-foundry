@@ -1,7 +1,7 @@
-// Bindings of example-editor.feature, from scripts/migration/steps2reqnroll.py on ExampleEditorSteps.java: the editor asks
-// the query ValidateEditedValue at each keystroke, as the Review screen does (E5.5), and a correction goes through
-// CorrectItem; the contract's schema is the one the steps state (ContractRules), the examples are line-based files
-// (LineExamples); the team memory a correction teaches is the double RecordedMemoryJournal.
+// Bindings of example-editor.feature: the editor asks the query ValidateEditedValue at each keystroke, as the Review
+// screen does (E5.5), and a correction goes through CorrectItem; the contract's schema is the one the steps state
+// (ContractRules), the examples are line-based files (LineExamples); the team memory a correction teaches is the double
+// RecordedMemoryJournal.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;

@@ -3,8 +3,8 @@ using System.Text;
 namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
-/// The text of an answer as Java's <c>BodyHandlers.ofString()</c> reads it: in the charset of the <c>Content-Type</c> (UTF-8
-/// when there is none or Java does not know it), a malformed byte becoming U+FFFD.
+/// The text of an answer: in the charset of the <c>Content-Type</c> (UTF-8 when there is none or it is unknown), a malformed
+/// byte becoming U+FFFD.
 /// </summary>
 internal static class ResponseText
 {

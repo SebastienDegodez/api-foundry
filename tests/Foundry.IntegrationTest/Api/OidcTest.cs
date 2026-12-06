@@ -9,10 +9,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The OIDC sign-in of the HTTP API (PRD H12), against the <c>foundry</c> realm of the shared Keycloak, as the Quarkus
-/// host does: a bearer token whose issuer is <c>FOUNDRY_OIDC_AUTH_SERVER_URL</c> and whose audience is
-/// <c>FOUNDRY_OIDC_AUDIENCE</c> (<c>microcks-foundry</c> by default), the caller's team spaces read from its <c>groups</c>
-/// claim; the probes stay open. Nadia belongs to payments-team, Karim to claims-team.
+/// The OIDC sign-in of the HTTP API (PRD H12), against the <c>foundry</c> realm of the shared Keycloak: a bearer token
+/// whose issuer is <c>FOUNDRY_OIDC_AUTH_SERVER_URL</c> and whose audience is <c>FOUNDRY_OIDC_AUDIENCE</c>
+/// (<c>microcks-foundry</c> by default), the caller's team spaces read from its <c>groups</c> claim; the probes stay open.
+/// Nadia belongs to payments-team, Karim to claims-team.
 /// </summary>
 public sealed class OidcTest(SharedInfrastructure infrastructure)
 {

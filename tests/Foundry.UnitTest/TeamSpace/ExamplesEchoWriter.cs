@@ -6,8 +6,8 @@ namespace Foundry.UnitTest.TeamSpace;
 
 /// <summary>
 /// Double of the APIExamples writer that writes every designed example as text, so that two generations compare on what
-/// the designer produced. The bytes of the real YAML writer are compared by the integration tests. Port of
-/// ExamplesEchoWriter.java (the text of a record is C#'s, deterministic and value-based like Java's).
+/// the designer produced. The bytes of the real YAML writer are compared by the integration tests. The text of a record
+/// is C#'s, deterministic and value-based.
 /// </summary>
 internal sealed class ExamplesEchoWriter : IApiExamplesWriterGateway
 {

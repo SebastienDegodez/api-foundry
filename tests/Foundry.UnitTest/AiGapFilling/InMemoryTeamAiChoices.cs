@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.AiGapFilling;
 
 /// <summary>
 /// The AI each team space chose, in memory (internal gateway, in-memory by policy); the key <c>ai</c> of
-/// <c>config.yaml</c> is proven by the team folder tests. Port of InMemoryTeamAiChoices.java.
+/// <c>config.yaml</c> is proven by the team folder tests.
 /// </summary>
 internal sealed class InMemoryTeamAiChoices : ITeamAiChoicesGateway
 {

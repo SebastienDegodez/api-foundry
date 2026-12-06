@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// <summary>
 /// The team's audit rules, <c>.foundry/rules/audit.yaml</c> (E1.18, PRD §10): its version, its sets and its levels as
 /// written; no file reads as none; a file of another shape, or one that leaves the team space's folder, is refused
-/// (§11 Isolation). Java: <c>FileSystemTeamAuditRulesTest</c>.
+/// (§11 Isolation).
 /// </summary>
 public sealed class FileSystemTeamAuditRulesTest : IDisposable
 {

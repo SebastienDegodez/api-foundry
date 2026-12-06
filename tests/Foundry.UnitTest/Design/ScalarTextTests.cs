@@ -2,7 +2,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>Two scalars an example writes: a number only as JSON writes one (E3.8). Port of ScalarTextTest.java.</summary>
+/// <summary>Two scalars an example writes: a number only as JSON writes one (E3.8).</summary>
 public sealed class ScalarTextTests
 {
     [Theory]

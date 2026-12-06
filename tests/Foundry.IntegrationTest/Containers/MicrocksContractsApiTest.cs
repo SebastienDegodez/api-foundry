@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// The APIs Microcks has imported, through the .NET host and against the shared Microcks of the run (E1.1): the overview of
 /// the one a person picks (<c>GET /api/microcks/apis/{name}/{version}</c>), an API Microcks does not hold refused by name;
 /// and zone 6 of the Settings screen (<c>GET /api/microcks/connection</c>, NFR-003): the Microcks Foundry reads, its
-/// read-only service account and that it answers. Java: <c>MicrocksContractsApiIT</c>, <c>MicrocksConnectionApiIT</c>.
+/// read-only service account and that it answers.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksContractsApiTest(SharedInfrastructure infrastructure)

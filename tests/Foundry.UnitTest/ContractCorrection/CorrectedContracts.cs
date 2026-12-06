@@ -5,11 +5,11 @@ using Compatibility = Foundry.UnitTest.ContractCompatibility;
 namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
-/// Ports CorrectedContracts.java: the reference contract of the correction,
-/// <c>reference/order-api-1.3-correction/openapi.yaml</c> (75 commented lines, an extension <c>x-microcks-operation</c>,
-/// four <c>$ref</c> to <c>common.yaml</c>, the reference <c>#/components/schemas/Adress</c> at line 24 and
-/// <c>POST /orders</c> without 4xx response), and its outline as the <c>IContractOutlines</c> gateway reads it (the
-/// infrastructure tests prove the same operations and references at the same lines). Only what the bound steps use.
+/// The reference contract of the correction, <c>reference/order-api-1.3-correction/openapi.yaml</c> (75 commented lines,
+/// an extension <c>x-microcks-operation</c>, four <c>$ref</c> to <c>common.yaml</c>, the reference
+/// <c>#/components/schemas/Adress</c> at line 24 and <c>POST /orders</c> without 4xx response), and its outline as the
+/// <c>IContractOutlines</c> gateway reads it (the infrastructure tests prove the same operations and references at the
+/// same lines). Only what the bound steps use.
 /// </summary>
 internal static class CorrectedContracts
 {

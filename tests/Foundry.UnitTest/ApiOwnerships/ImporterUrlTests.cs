@@ -3,7 +3,7 @@ using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.UnitTest.ApiOwnerships;
 
-/// <summary>An importer URL read as <c>java.net.URI</c> reads it (host, port): each expectation was produced by a scratch Java program (JDK 21).</summary>
+/// <summary>An importer URL read by the rules of RFC 2396 (host, port).</summary>
 public sealed class ImporterUrlTests
 {
     private static readonly ImporterRepositories Repositories = new(new Uri("https://api.github.com"), new Uri("https://dev.azure.com"));

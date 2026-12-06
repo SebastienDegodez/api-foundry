@@ -7,8 +7,7 @@ namespace Foundry.IntegrationTest.Traffic;
 /// <summary>
 /// Walking skeleton of « Karim reçoit le trafic de sa préproduction et voit les échanges reçus » (E2.1, E2.7; FR-201): the
 /// recorded pastry session, exported in protobuf with the token of payments-team to Foundry's OTLP receiver on its own
-/// port, through the production wiring, then read back by the HTTP routes of the team space (Java:
-/// <c>TrafficReceptionWalkingSkeletonIT</c>).
+/// port, through the production wiring, then read back by the HTTP routes of the team space.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TrafficReceptionWalkingSkeletonTest(OtlpHost host)

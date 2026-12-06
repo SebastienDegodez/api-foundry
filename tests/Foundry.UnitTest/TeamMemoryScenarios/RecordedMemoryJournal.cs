@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.TeamMemoryScenarios;
 
 /// <summary>
 /// In-memory memory journal of the acceptance tests, one list of entries per team space. The journal kept on disk is proven
-/// by the infrastructure tests. Port of RecordedMemoryJournal.java.
+/// by the infrastructure tests.
 /// </summary>
 internal sealed class RecordedMemoryJournal : IMemoryJournalGateway
 {

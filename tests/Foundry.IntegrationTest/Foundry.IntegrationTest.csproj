@@ -20,7 +20,7 @@
     <!-- OTLP (EP-012-S04): the messages of the OpenTelemetry protos vendored in Foundry.UnitTest (linked) build the exports the receiver tests send. -->
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
-    <!-- ReceptionInnocuityTest: an application instrumented with the OpenTelemetry SDK exports its spans in gRPC, as Java's does. -->
+    <!-- ReceptionInnocuityTest: an application instrumented with the OpenTelemetry SDK exports its spans in gRPC, as a team's service does. -->
     <PackageReference Include="OpenTelemetry" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
@@ -60,11 +60,11 @@
     <None Include="../Resources/team-spaces/**/*"
           Link="Simulations/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- The CLI tests: the reference contracts and the golden outputs of the Java command line, from tests/Resources. -->
+  <!-- The CLI tests: the reference contracts and the golden outputs of the command line, from tests/Resources. -->
   <ItemGroup>
     <None Include="../Resources/cli/reference/order-api-1.3-audit/*" Link="Cli/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/payment-api-2.1-audit/*" Link="Cli/reference/payment-api-2.1-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <!-- foundry generate (EP-015): the reference datasets and Karim's team space of the Java command line tests. -->
+    <!-- foundry generate (EP-015): the reference datasets and Karim's team space of the command line tests. -->
     <None Include="../Resources/cli/reference/order-api-1.0/*" Link="Cli/reference/order-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/order-api-1.0-secret/*" Link="Cli/reference/order-api-1.0-secret/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/login-api-1.0/*" Link="Cli/reference/login-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -73,9 +73,9 @@
     <None Include="../../docs/migration/golden/audit/*" Link="Cli/golden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/migration/golden/cli/*" Link="Cli/golden/cli/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/migration/golden/cli/instance/**/*" Link="Cli/golden/cli/instance/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The paths of the Foundry HTTP API the simulation of an instance answers: checked against the contract of the Java API. -->
+    <!-- The paths of the Foundry HTTP API the simulation of an instance answers: checked against the HTTP API contract. -->
     <None Include="../../docs/migration/foundry-api-java.yaml" Link="Cli/golden/cli/instance/foundry-api-java.yaml" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The parity contract (EP-014): the Java API's OpenAPI, the requests Microcks sends and the operations ported so far. -->
+    <!-- The contract test of the HTTP API (EP-014): its OpenAPI, the requests Microcks sends and the operations the host serves. -->
     <None Include="../../docs/migration/foundry-api-java.yaml" Link="Migration/foundry-api-java.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/migration/parity/*" Link="Migration/parity/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -91,7 +91,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
-  <!-- EP-013-S04: the GitHub and Azure DevOps simulations of the Java forge connector tests, from tests/Resources. -->
+  <!-- EP-013-S04: the GitHub and Azure DevOps simulations of the forge connector tests, from tests/Resources. -->
   <ItemGroup>
     <None Include="../Resources/github/github-metadata.yaml"
           Link="Simulations/github/github-metadata.yaml" CopyToOutputDirectory="PreserveNewest" />
@@ -99,7 +99,7 @@
           Link="Simulations/azure-devops/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/order-api-1.3-microcks/order-api-1.3.yaml"
           Link="Simulations/reference/order-api-1.3-microcks/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
-    <!-- EP-014-S03: the workflows from scenarios and the examples of an existing Arazzo (Java's ScenarioWorkflowsApiIT, ArazzoExamplesApiIT). -->
+    <!-- EP-014-S03: the workflows from scenarios and the examples of an existing Arazzo (ScenarioWorkflowApiTest, ArazzoExamplesApiTest). -->
     <None Include="../Resources/reference/arazzo-order-flow/**/*"
           Link="Simulations/reference/arazzo-order-flow/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/claims-api-0.9-scenarios/**/*"

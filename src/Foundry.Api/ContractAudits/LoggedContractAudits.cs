@@ -4,8 +4,8 @@ using Foundry.Application.Proposal;
 namespace Foundry.Api.ContractAudits;
 
 /// <summary>
-/// The audit log of the HTTP host (the Java <c>System.Logger</c> of <c>AuditContractsHandler</c>): the contract left out
-/// and why, structured arguments of the entry; the key arrives with its control characters escaped.
+/// The audit log of the HTTP host (the contract audit's): the contract left out and why, structured arguments of the
+/// entry; the key arrives with its control characters escaped.
 /// </summary>
 internal sealed partial class LoggedContractAudit(ILogger<LoggedContractAudit> logger) : IContractAuditLog
 {
@@ -16,8 +16,8 @@ internal sealed partial class LoggedContractAudit(ILogger<LoggedContractAudit> l
 }
 
 /// <summary>
-/// The contract changes log of the HTTP host (the Java <c>System.Logger</c> of <c>ContractChangeTrace</c>): a pull request
-/// opened that the journal could not keep, worded by <see cref="ContractChangeLogTexts"/>.
+/// The contract changes log of the HTTP host: a pull request opened that the journal could not keep, worded by
+/// <see cref="ContractChangeLogTexts"/>.
 /// </summary>
 internal sealed partial class LoggedContractChanges(ILogger<LoggedContractChanges> logger) : IContractChangeLog
 {

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // example, served whatever the request. So the audits read are always the three Acme Payments contracts (the first one
 // has three findings, the others are read with the same findings), the correction is always the Payments one, and the
 // run answers two contracts with a newer ruleset. The requests are checked in the browser (page.waitForRequest): their
-// addresses are the ones the Java resources read.
+// addresses are the ones the HTTP API contract names.
 
 const KEY = 'git:contracts/payments.yaml';
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Screens' });

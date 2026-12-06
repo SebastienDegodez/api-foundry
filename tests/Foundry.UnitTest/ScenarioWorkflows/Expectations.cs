@@ -3,8 +3,7 @@ using Xunit.Sdk;
 namespace Foundry.UnitTest.ScenarioWorkflows;
 
 /// <summary>
-/// Assertions that keep the diagnostic message of the Java <c>assertEquals(expected, actual, message)</c>: xunit's own
-/// comparison, the message put in front of what it reports.
+/// Assertions with a diagnostic message: xunit's own comparison, the message put in front of what it reports.
 /// </summary>
 internal static class Expectations
 {

@@ -7,11 +7,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Api.Proposals;
 
 /// <summary>
-/// Composition root of the retention of proposals (EP-008-S06 AC-03, EP-015, PRD §11 Données, H3), Java's
-/// <c>ProposalRetentionWiring</c> and <c>ExpiredProposalsPurge</c>: the use case over the registered proposal store (the
-/// one that keeps the proposals, whichever it is) and the team folders' settings, run by <see cref="ExpiredProposalsPurge"/>
-/// every <c>foundry.proposals.purge-interval</c> (<c>FOUNDRY_PROPOSALS_PURGE_INTERVAL</c>): ISO-8601 (<c>PT10M</c>, the
-/// default) or <c>hh:mm:ss</c>; zero or negative, as <c>PT0S</c>, switches the purge off.
+/// Composition root of the retention of proposals (EP-008-S06 AC-03, EP-015, PRD §11 Données, H3): the use case over the
+/// registered proposal store (the one that keeps the proposals, whichever it is) and the team folders' settings, run by
+/// <see cref="ExpiredProposalsPurge"/> every <c>foundry.proposals.purge-interval</c>
+/// (<c>FOUNDRY_PROPOSALS_PURGE_INTERVAL</c>): ISO-8601 (<c>PT10M</c>, the default) or <c>hh:mm:ss</c>; zero or negative, as
+/// <c>PT0S</c>, switches the purge off.
 /// </summary>
 internal static class ProposalPurgeComposition
 {

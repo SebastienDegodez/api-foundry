@@ -5,10 +5,10 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.UnitTest.TeamSkillsScenarios;
 
 /// <summary>
-/// The skill files of the company and of each team space, in memory (internal gateway, in-memory by policy), each as the
-/// file system adapter reads it: a <c>&lt;name&gt;/SKILL.md</c> with its front matter and instructions at a commit. It counts
-/// its readings, so that a scenario sees a generation without AI read none. The files themselves (links, sizes, front
-/// matter, commit) are proven by the file system tests. Port of InMemoryTeamSkillFiles.java.
+/// The skill files of the company and of each team space, in memory (internal gateway, in-memory by policy), each as the file
+/// system adapter reads it: a <c>&lt;name&gt;/SKILL.md</c> with its front matter and instructions at a commit. It counts its
+/// readings, so that a scenario sees a generation without AI read none. The files themselves (links, sizes, front matter,
+/// commit) are proven by the file system tests.
 /// </summary>
 internal sealed class InMemoryTeamSkillFiles : ITeamSkillFilesGateway
 {

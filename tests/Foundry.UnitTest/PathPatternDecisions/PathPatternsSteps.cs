@@ -1,7 +1,7 @@
-// Bindings of path-patterns.feature (behaviour of PathPatternsSteps.java): the scenarios enter through Test design's
-// ListPathPatternsUseCase, ConfirmPathPatternUseCase and CorrectPathPatternUseCase, and read the candidates through
-// TrafficCandidates, wired to Traffic observation's ListObservedExchangesUseCase, ListTeamContractsUseCase and Team
-// context's RetrieveTeamDictionariesUseCase as the composition root wires them; every gateway is an in-memory double.
+// Bindings of path-patterns.feature: the scenarios enter through Test design's ListPathPatternsUseCase,
+// ConfirmPathPatternUseCase and CorrectPathPatternUseCase, and read the candidates through TrafficCandidates, wired
+// to Traffic observation's ListObservedExchangesUseCase, ListTeamContractsUseCase and Team context's
+// RetrieveTeamDictionariesUseCase as the composition root wires them; every gateway is an in-memory double.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;

@@ -3,7 +3,7 @@ using HttpMethod = Foundry.Domain.Traffic.HttpMethod;
 
 namespace Foundry.UnitTest.Traffic;
 
-/// <summary>The flow of an exchange (E2.4): the service.name and server.address of its span, untrusted text bounded (§11 Données). Java: FlowTest.</summary>
+/// <summary>The flow of an exchange (E2.4): the service.name and server.address of its span, untrusted text bounded (§11 Données).</summary>
 public sealed class FlowTest
 {
     [Fact]

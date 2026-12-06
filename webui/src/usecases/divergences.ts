@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/divergences.js by scripts/migration/svelte2react.mjs
 import type { ApiDivergences, DeclaredField, FieldDivergence, FieldDivergenceList, OperationDivergences } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Contract vs traffic screen (zones 2 and 3) and the divergence detail

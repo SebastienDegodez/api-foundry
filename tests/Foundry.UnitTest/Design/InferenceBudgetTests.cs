@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// What one operation may spend (§11 Données, cost): places, characters; what goes beyond is not added, never refused,
-/// and counted. And the parameters a consolidated document never names. Port of InferenceBudgetTest.java.
+/// and counted. And the parameters a consolidated document never names.
 /// </summary>
 public sealed class InferenceBudgetTests
 {

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // example, served whatever the request. So the proposal read is always the same Acme Payments proposal, three pending
 // examples, and each decision answers the proposal as that decision leaves it (accept: the first example accepted;
 // reject: the second one rejected; correct: the first one corrected). The requests are checked in the browser
-// (page.waitForRequest): their JSON bodies are the ones the Java resources read.
+// (page.waitForRequest): their JSON bodies are the ones the HTTP API contract names.
 
 const LINK = '/?proposal=prop-0042';
 const FIRST = 'POST /payments 201 created';

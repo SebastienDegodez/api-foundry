@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// In-memory double of the HAR reader: answers the recording a scenario prepared for a file. The HAR reader itself, its
-/// bounds and its refusals are proven by <see cref="HarRecordingsTests"/> on the reference HAR files (Java:
-/// InMemoryRecordings).
+/// bounds and its refusals are proven by <see cref="HarRecordingsTests"/> on the reference HAR files.
 /// </summary>
 internal sealed class InMemoryRecordings : IRecordingReaderGateway
 {

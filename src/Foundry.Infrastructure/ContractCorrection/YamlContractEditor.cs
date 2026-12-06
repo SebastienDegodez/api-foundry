@@ -14,8 +14,8 @@ namespace Foundry.Infrastructure.ContractCorrection;
 /// <c>x-*</c> extensions, and the line endings and final line ending of the file, stay byte for byte. An edit whose
 /// place is not written in block YAML (a JSON contract, a flow mapping <c>{…}</c>), written through an alias
 /// (<c>*name</c>, whose node is placed at its anchor) or no longer found is refused; the others are applied. Lines are
-/// cut where SnakeYAML cuts them (also at U+0085, U+2028 and U+2029), so that its line numbers name the same lines. A
-/// patch whose text could no longer be read is refused whole. A text the audit could not read is refused with
+/// cut at every YAML line break (also at U+0085, U+2028 and U+2029), so that the parser's line numbers name the same
+/// lines. A patch whose text could no longer be read is refused whole. A text the audit could not read is refused with
 /// <see cref="ContractNotReadableException"/>, with the same limits as <see cref="YamlContractOutlines"/>.
 /// </summary>
 public sealed class YamlContractEditor : IContractEditor

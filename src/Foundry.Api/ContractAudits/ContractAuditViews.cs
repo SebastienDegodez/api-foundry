@@ -9,9 +9,9 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Api.ContractAudits;
 
 /// <summary>
-/// The audits of a team space (Java's <c>AuditOverview</c>, zones 1 and 2 of the Audit screen, E1.9, E1.18): the ruleset
-/// of the latest audit and the rules disabled in it, each audited contract, the sources that did not answer and the
-/// contracts left out. Its times as Java's <c>Instant</c> writes them.
+/// The audits of a team space (zones 1 and 2 of the Audit screen, E1.9, E1.18): the ruleset of the latest audit and the
+/// rules disabled in it, each audited contract, the sources that did not answer and the contracts left out. Its times in
+/// ISO-8601, UTC.
 /// </summary>
 internal sealed record AuditOverviewView(
     string Ruleset,
@@ -43,7 +43,7 @@ internal sealed record AuditOverviewView(
         overview.Unreadable);
 }
 
-/// <summary>The audit of one contract (Java's <c>ContractAuditView</c>, zone 3 of the Audit screen, E1.9): the contract, and each finding with its rule, version, family, level, arguments and places.</summary>
+/// <summary>The audit of one contract (zone 3 of the Audit screen, E1.9): the contract, and each finding with its rule, version, family, level, arguments and places.</summary>
 internal sealed record ContractAuditView(
     string Key,
     string ApiName,
@@ -75,9 +75,9 @@ internal sealed record ContractAuditView(
 }
 
 /// <summary>
-/// The pull request a contract correction would open (Java's <c>ContractCorrectionPreview</c>, E1.9, E1.15): the contract,
-/// its file and target, whether it can be delivered, its diff, why each change, its title and body, the corrected text and
-/// its digest, its compatibility (E1.14) and the checks of E1.10, as the application's records (Jackson writes them as they are).
+/// The pull request a contract correction would open (E1.9, E1.15): the contract, its file and target, whether it can be
+/// delivered, its diff, why each change, its title and body, the corrected text and its digest, its compatibility (E1.14) and the
+/// checks of E1.10, as the application's records, written as they are.
 /// </summary>
 internal sealed record ContractCorrectionPreviewView(
     string Contract,
@@ -103,7 +103,7 @@ internal sealed record ContractCorrectionPreviewView(
     /// <summary>The repository and base branch the pull request opens onto; empty names for a contract read in Microcks.</summary>
     internal sealed record CorrectionTargetView(string Forge, string Repository, string Base);
 
-    /// <summary>A line of the diff: <c>ADDED</c>, <c>REMOVED</c> or <c>UNCHANGED</c>, as Jackson writes the Java enum.</summary>
+    /// <summary>A line of the diff: <c>ADDED</c>, <c>REMOVED</c> or <c>UNCHANGED</c>: the enumeration's name.</summary>
     internal sealed record CorrectionDiffLineView(string Kind, string Text);
 
     /// <summary>The checks of E1.10, as the application's <c>DeliveryVerdict</c> record.</summary>
@@ -134,7 +134,7 @@ internal sealed record ContractCorrectionPreviewView(
         new CorrectionChecksView(preview.Checks.Deliverable, [.. preview.Checks.Checks.Select(check => new CorrectionCheckView(check.Check, check.Outcome, check.Findings))]));
 }
 
-/// <summary>The pull requests a team space opened to correct or update a contract (Java's <c>ContractChangesView</c>, E1.13), most recent first.</summary>
+/// <summary>The pull requests a team space opened to correct or update a contract (E1.13), most recent first.</summary>
 internal sealed record ContractChangesView(IReadOnlyList<ContractChangesView.ContractChangeView> Changes)
 {
     /// <summary>One pull request: how it changes which file, where it is, who opened it and when.</summary>

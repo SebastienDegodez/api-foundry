@@ -14,7 +14,7 @@ public sealed partial record StepPattern
 {
     private static readonly HashSet<string> Types = ["", "int", "float", "word", "string"];
 
-    /// <summary>The characters Java's <c>String.trim()</c> removes: every one up to U+0020.</summary>
+    /// <summary>The characters a trim removes: every one up to U+0020.</summary>
     private static readonly char[] Trimmed = [.. Enumerable.Range(0, ' ' + 1).Select(character => (char)character)];
 
     /// <summary>The reason given when the expression is blank.</summary>

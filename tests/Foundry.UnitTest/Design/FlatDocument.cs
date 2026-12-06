@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// A generated document as one line per scalar, its keys joined by <c> &gt; </c>, the index of a sequence element in
-/// brackets. Port of FlatDocument.java.
+/// brackets.
 /// </summary>
 internal static class FlatDocument
 {

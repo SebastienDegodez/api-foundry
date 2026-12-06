@@ -1,8 +1,8 @@
-// Bindings of traffic-deduplication.feature, from TrafficDeduplicationSteps.java: the scenarios enter through Test design's
-// ProposeTrafficExamplesUseCase, which reads the candidates of ListTrafficCandidatesUseCase, and read the proposal back
-// through RetrieveProposalUseCase, wired as the composition root wires them; the exchanges come from Traffic observation's
-// ListObservedExchangesUseCase over an in-memory log (InMemoryObservedCalls), the contracts from an in-memory Microcks
-// (InMemoryContracts). Scenario names start with their number (S1_, S2_).
+// Bindings of traffic-deduplication.feature: the scenarios enter through Test design's ProposeTrafficExamplesUseCase, which
+// reads the candidates of ListTrafficCandidatesUseCase, and read the proposal back through RetrieveProposalUseCase, wired
+// as the composition root wires them; the exchanges come from Traffic observation's ListObservedExchangesUseCase over an
+// in-memory log (InMemoryObservedCalls), the contracts from an in-memory Microcks (InMemoryContracts). Scenario names start
+// with their number (S1_, S2_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

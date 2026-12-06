@@ -4,10 +4,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The designer of a catalogue technique on request shapes and responses no scenario of story #12 declares:
-/// parameters, nested properties, arrays, a missing validation error response, the 422 fallback. Each example is
-/// written <c>name | parameters | body | status</c>. Port of ConstraintExampleDesignerTest.java (the technique of a gap
-/// is written with its text, <c>boundary-values</c>, where Java wrote the enum name).
+/// The designer of a catalogue technique on request shapes and responses no scenario of story #12 declares: parameters,
+/// nested properties, arrays, a missing validation error response, the 422 fallback. Each example is written <c>name |
+/// parameters | body | status</c>. The technique of a gap is written with its text, <c>boundary-values</c>.
 /// </summary>
 public sealed class ConstraintExampleDesignerTests
 {

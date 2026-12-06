@@ -5,8 +5,8 @@ namespace Foundry.Api.Proposals;
 /// <summary>
 /// Forgets, at a fixed interval of the instance (<c>foundry.proposals.purge-interval</c>, ten minutes by default; zero or
 /// less switches it off), the proposals older than their team space's retention (EP-008-S06 AC-03, EP-015, PRD §11
-/// Données, H3): the Java <c>ExpiredProposalsPurge</c> as a hosted service. A round that fails is logged and the next one
-/// comes; the shutdown ends the wait. Every replica runs it; forgetting a forgotten proposal does nothing.
+/// Données, H3): a hosted service. A round that fails is logged and the next one comes; the shutdown ends the wait. Every
+/// replica runs it; forgetting a forgotten proposal does nothing.
 /// </summary>
 internal sealed partial class ExpiredProposalsPurge(Action round, TimeSpan interval, TimeProvider clock, ILogger<ExpiredProposalsPurge> logger) : BackgroundService
 {

@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The paths of a lifecycle (E3.5): from each start, the described transitions followed in order without visiting a state
-/// twice, and the bounds of the search. Port of LifecyclePathsTest.java.
+/// twice, and the bounds of the search.
 /// </summary>
 public sealed class LifecyclePathsTests
 {

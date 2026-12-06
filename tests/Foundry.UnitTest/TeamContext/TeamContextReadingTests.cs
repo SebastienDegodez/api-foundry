@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// What a generation reads of a team folder (E1.1, E1.7, E1.12, E1.16, E4.1, E4.2, E4.5): the settings, the AI choice and
-/// the skills, each read again on every call. The Java handlers had no unit test of their own: their scenarios arrive
-/// with the generation.
+/// the skills, each read again on every call. Their scenarios arrive with the generation.
 /// </summary>
 public sealed class TeamContextReadingTests
 {
@@ -113,7 +112,7 @@ public sealed class TeamContextReadingTests
         public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) => disabled;
     }
 
-    /// <summary>A folder that implements only what Java's <c>TeamFolder</c> requires: memory and switched off algorithms are the defaults.</summary>
+    /// <summary>A folder that implements only the required members: memory and switched off algorithms are the defaults.</summary>
     private sealed class BareFolder(TeamConfiguration configuration) : ITeamFolderGateway
     {
         public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => configuration;

@@ -8,14 +8,14 @@ namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
 /// A standard OpenTelemetry Collector, configured only, exports to Foundry (E2.1, E2.7; PRD §19, Sources, zone 4): the
-/// Collector of the OpenTelemetry project in a container receives the recorded pastry session in the JSON encoding of
-/// OTLP, drops the authorization header as the configuration of zone 4 says, and exports it three times, as each team's
-/// Collector may, in the three encodings of OTLP (E2.1, FR-201, AC-01): with its <c>otlphttp</c> exporter in protobuf and
-/// in JSON, gzip, and with its <c>otlp</c> exporter in gRPC, gzip, to Foundry's receiver with the token of payments-team
-/// read from its environment; its pastry Baba is renamed, to tell it from the exports the other tests send directly
-/// (Java: <c>CollectorExportIT</c>). The container reaches the receiver of the host through Docker's host gateway, under
-/// the name Testcontainers gives the host (<c>host.testcontainers.internal</c>), without the extra container Testcontainers'
-/// exposed host ports start. Needs Docker.
+/// Collector of the OpenTelemetry project in a container receives the recorded pastry session in the JSON encoding of OTLP,
+/// drops the authorization header as the configuration of zone 4 says, and exports it three times, as each team's Collector
+/// may, in the three encodings of OTLP (E2.1, FR-201, AC-01): with its <c>otlphttp</c> exporter in protobuf and in JSON,
+/// gzip, and with its <c>otlp</c> exporter in gRPC, gzip, to Foundry's receiver with the token of payments-team read from
+/// its environment; its pastry Baba is renamed, to tell it from the exports the other tests send directly. The container
+/// reaches the receiver of the host through Docker's host gateway, under the name Testcontainers gives the host
+/// (<c>host.testcontainers.internal</c>), without the extra container Testcontainers' exposed host ports start. Needs
+/// Docker.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class CollectorExportTest(OtlpHost host)

@@ -8,10 +8,10 @@ using Foundry.UnitTest.NominalExamples;
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
-/// Port of ScenarioTracesTest.java, the rules of the Gherkin coverage the acceptance scenario does not pin down
-/// (E1.3, E1.13, E5.2): a scenario whose only example is rejected is read but no longer traced, two rows of one scenario
-/// count once, a linked scenario that gives no example is read, a note of another reason counts no scenario; a proposal
-/// whose producer gave no contract tells none.
+/// The rules of the Gherkin coverage the acceptance scenario does not pin down (E1.3, E1.13, E5.2): a scenario whose
+/// only example is rejected is read but no longer traced, two rows of one scenario count once, a linked scenario that
+/// gives no example is read, a note of another reason counts no scenario; a proposal whose producer gave no contract
+/// tells none.
 /// </summary>
 public sealed class ScenarioTracesTests
 {

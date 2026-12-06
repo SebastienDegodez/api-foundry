@@ -1,7 +1,7 @@
-// Bindings of confidence-score.feature, from scripts/migration/steps2reqnroll.py on ConfidenceScoreSteps.java: every scenario
-// enters through RetrieveProposalUseCase, the query the Review screen and "foundry review list" both call (E5.4), with an
-// in-memory proposal store and the team folders' config.yaml texts in memory, read by Team context's
-// RetrieveConfidenceThresholdUseCase as in production. Every example is an example of GET /pastries/{name}.
+// Bindings of confidence-score.feature: every scenario enters through RetrieveProposalUseCase, the query the Review screen
+// and "foundry review list" both call (E5.4), with an in-memory proposal store and the team folders' config.yaml texts in
+// memory, read by Team context's RetrieveConfidenceThresholdUseCase as in production. Every example is an example of GET
+// /pastries/{name}.
 using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;

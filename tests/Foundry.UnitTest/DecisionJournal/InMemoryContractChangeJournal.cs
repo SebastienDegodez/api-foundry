@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.DecisionJournal;
 
 /// <summary>
 /// In-memory contract changes journal of the acceptance tests (internal gateway, in-memory by policy): one list per team
-/// space, in the order deliveries were kept. Port of InMemoryContractChangeJournal.java.
+/// space, in the order deliveries were kept.
 /// </summary>
 internal sealed class InMemoryContractChangeJournal : IContractChangeJournalGateway
 {

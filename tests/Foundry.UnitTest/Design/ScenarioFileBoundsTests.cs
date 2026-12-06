@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The bounds of the feature files a person sends (design: docs/architecture/design.md, Bounded feature files): 20 files,
-/// 256 Ki characters each, the limits themselves allowed. Port of ScenarioFileBoundsTest.java.
+/// 256 Ki characters each, the limits themselves allowed.
 /// </summary>
 public sealed class ScenarioFileBoundsTests
 {

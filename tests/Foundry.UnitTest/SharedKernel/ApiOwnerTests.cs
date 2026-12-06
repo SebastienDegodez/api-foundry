@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.SharedKernel;
 
 /// <summary>
 /// An owner Foundry cannot tell (API ownership rule, fail closed): it is neither common nor any team's, admits no team,
-/// refuses every change with its own refusal, while a known owner keeps its rules. Port of ApiOwnerTest.java.
+/// refuses every change with its own refusal, while a known owner keeps its rules.
 /// </summary>
 public sealed class ApiOwnerTests
 {

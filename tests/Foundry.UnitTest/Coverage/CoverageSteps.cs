@@ -1,8 +1,7 @@
-// Bindings of coverage.feature, from scripts/migration/steps2reqnroll.py on CoverageSteps.java: the producer's submission is
-// the given (the published records of SubmitProposal), then the queries the entry point chains when Claire opens the
-// coverage, as the CLI does: RetrieveSourceContract, the contract's operations, ReportOperationCoverage, ReportScenarioTraces.
-// The contract is read by Test design's InspectContract at the entry point; here the steps give its operations. Scenario
-// names start with their number (S1_…S4_).
+// Bindings of coverage.feature: the producer's submission is the given (the published records of SubmitProposal), then the
+// queries the entry point chains when Claire opens the coverage, as the CLI does: RetrieveSourceContract, the contract's
+// operations, ReportOperationCoverage, ReportScenarioTraces. The contract is read by Test design's InspectContract at the
+// entry point; here the steps give its operations. Scenario names start with their number (S1_…S4_).
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // the request: the contracts, the path patterns (a confirmation and a correction answer the list as it then reads), the
 // listener, the candidates (three APIs: the team's own, a common one, another team's) and a HAR import that always
 // reports 18 exchanges. The requests are checked in the browser (page.waitForRequest): their bodies are the ones the
-// Java resources read.
+// HTTP API contract names.
 
 const call = (page: Page, method: string, suffix: string) =>
   page.waitForRequest(request => request.method() === method && request.url().endsWith(suffix));

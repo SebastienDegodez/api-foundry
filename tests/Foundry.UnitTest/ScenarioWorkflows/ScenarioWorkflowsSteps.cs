@@ -1,11 +1,10 @@
-// Bindings of scenario-workflows.feature and workflow-links.feature, from scripts/migration/steps2reqnroll.py on
-// ScenarioWorkflowsSteps.java: the scenarios enter through Test design's ComposeScenarioWorkflowsUseCase and Proposal and
-// decision's PreviewScenarioWorkflowsUseCase and DownloadScenarioWorkflowUseCase, wired as the composition root wires them.
-// Claire's feature files, her team's mappings and Order API 1.3 are in-memory doubles (ClaireFeatures, ClaireMappings,
-// OrderApiWorkflowContract); Microcks, for the API ownership rule, is the in-memory InMemorySources; the document is written by
-// FlatWorkflowDocuments, one line per scalar; the format checks pass (ScriptedDeliveryChecks). The swagger-parser reader, the
-// YAML writer and the Arazzo schema check are proven by the infrastructure tests and the walking skeleton. Scenario names
-// start with their number (S1_, S2_).
+// Bindings of scenario-workflows.feature and workflow-links.feature: the scenarios enter through Test design's
+// ComposeScenarioWorkflowsUseCase and Proposal and decision's PreviewScenarioWorkflowsUseCase and
+// DownloadScenarioWorkflowUseCase, wired as the composition root wires them. Claire's feature files, her team's mappings and
+// Order API 1.3 are in-memory doubles (ClaireFeatures, ClaireMappings, OrderApiWorkflowContract); Microcks, for the API
+// ownership rule, is the in-memory InMemorySources; the document is written by FlatWorkflowDocuments, one line per scalar; the
+// format checks pass (ScriptedDeliveryChecks). The swagger-parser reader, the YAML writer and the Arazzo schema check are
+// proven by the infrastructure tests and the walking skeleton. Scenario names start with their number (S1_, S2_).
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using System.Globalization;

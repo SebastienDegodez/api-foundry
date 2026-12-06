@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.GherkinTraceability;
 /// <summary>
 /// Builds the contract of gherkin-traceability.feature in business words: « Pastry Orders 1.0 », reading a pastry by its
 /// name and ordering one whose size follows a pattern. No request field declares a value, so a scenario row's value is the
-/// one the example takes (rank 2 of PRD §9). Port of GherkinContracts.java.
+/// one the example takes (rank 2 of PRD §9).
 /// </summary>
 internal static class GherkinContracts
 {

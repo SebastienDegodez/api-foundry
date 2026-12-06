@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// The trace id an exchange keeps of its span (E2.9): 32 hexadecimal characters, not all zero; any other text reads as
-/// absent, never cut nor completed. Java: TraceIdTest.
+/// absent, never cut nor completed.
 /// </summary>
 public sealed class TraceIdTest
 {

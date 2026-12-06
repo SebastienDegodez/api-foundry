@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The links deduced from the <c>Location</c> header the traffic shows (E3.4): the target its path names among the
 /// <c>GET</c> operations, each parameter fed by the top-level member of the body that holds the identifier, the expression
-/// most calls agree on, and the bounds on hostile traffic. Port of LocationLinksTest.java.
+/// most calls agree on, and the bounds on hostile traffic.
 /// </summary>
 public sealed partial class LocationLinksTests
 {

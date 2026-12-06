@@ -3,7 +3,6 @@ namespace Foundry.UnitTest.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-/// <summary>Port of ProvenanceTest.java.</summary>
 public sealed class ProvenanceTests
 {
     [Fact]

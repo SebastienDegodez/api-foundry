@@ -13,8 +13,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The host of the audit routes (EP-014-S05) as it runs, the test team folders and their audit rules on disk, the audits
-/// and the contract changes journal on disk in a folder of its own, with doubles where the Java tests run containers:
-/// Microcks holds Order API 1.3 (four defects) and Payment API 2.1 (none), imported from <c>payments/order-api</c> and
+/// and the contract changes journal on disk in a folder of its own, with doubles for the outside services: Microcks
+/// holds Order API 1.3 (four defects) and Payment API 2.1 (none), imported from <c>payments/order-api</c> and
 /// <c>claims/claims-api</c>; GitHub's <c>payments/order-api</c> holds the same Order API at <c>openapi.yaml</c> on
 /// <c>main</c>, and every team space's settings allow it; the forge opens pull request 43.
 /// </summary>

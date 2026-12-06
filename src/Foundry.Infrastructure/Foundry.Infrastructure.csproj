@@ -10,14 +10,14 @@
     <ProjectReference Include="../Foundry.Application/Foundry.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/migration/aot-dependencies.md: Native AOT without warning). -->
+    <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/architecture/aot-dependencies.md: Native AOT without warning). -->
     <PackageReference Include="YamlDotNet" />
-    <!-- The OpenAPI 3.0 and 3.1 document model (M6 adapters): Native AOT safe, see docs/migration/aot-dependencies.md. -->
+    <!-- The OpenAPI 3.0 and 3.1 document model (M6 adapters): Native AOT safe, see docs/architecture/aot-dependencies.md. -->
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
-    <!-- The JSON schemas of the delivery checks (APIExamples v1alpha1, Arazzo): Native AOT safe through Evaluate on a JsonElement, see docs/migration/aot-dependencies.md. -->
+    <!-- The JSON schemas of the delivery checks (APIExamples v1alpha1, Arazzo): Native AOT safe through Evaluate on a JsonElement, see docs/architecture/aot-dependencies.md. -->
     <PackageReference Include="JsonSchema.Net" />
-    <!-- Cucumber's Gherkin parser, the scenarios of a feature document (EP-014-S03): Native AOT safe, see docs/migration/aot-dependencies.md. -->
+    <!-- Cucumber's Gherkin parser, the scenarios of a feature document (EP-014-S03): Native AOT safe, see docs/architecture/aot-dependencies.md. -->
     <PackageReference Include="Gherkin" />
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />

@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The examples of one operation hold together (E1.2, E1.8, PRD §5): a response field reuses the value its request gave
 /// the field of the same name, and each example of an operation takes its own path parameters, the key Microcks
-/// dispatches on, even where no source of PRD §9 gives one. Each value is written <c>path=json origin</c>. Port of
-/// ExampleCoherenceTest.java.
+/// dispatches on, even where no source of PRD §9 gives one. Each value is written <c>path=json origin</c>.
 /// </summary>
 public sealed class ExampleCoherenceTests
 {

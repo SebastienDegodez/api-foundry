@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The binding of a flow to its contract (E2.4, §14): by the API's name, else its Microcks label, else a line of the
-/// team's mappings; a rule that names two APIs binds nothing and the next decides. Port of CorrespondenceTableTest.java.
+/// team's mappings; a rule that names two APIs binds nothing and the next decides.
 /// </summary>
 public sealed class CorrespondenceTableTests
 {

@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// <summary>
 /// The addition of links proposed to the contract (E3.7, E1.15): each link deduced from traffic asked of the editor under
 /// its response, the links it cannot write refused, the diff and the digest of the patched contract, and the download only
-/// as previewed. Port of ContractLinksPatchTest.java.
+/// as previewed.
 /// </summary>
 public sealed class ContractLinksPatchTests
 {

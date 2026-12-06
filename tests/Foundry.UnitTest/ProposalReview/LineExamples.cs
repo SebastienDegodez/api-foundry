@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.ProposalReview;
 /// <summary>
 /// Examples files of the acceptance tests: one value of an example per line, written <c>&lt;operation&gt; &lt;item name&gt; |
 /// &lt;path&gt; = &lt;value&gt;</c>. The rejection filter drops the lines of the rejected items and the corrector rewrites the
-/// value of one line. The real gateways edit APIExamples YAML. Port of LineExamples.java.
+/// value of one line. The real gateways edit APIExamples YAML.
 /// </summary>
 internal sealed class LineExamples : IRejectionFilter, IExampleCorrector
 {

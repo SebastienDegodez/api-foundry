@@ -71,8 +71,7 @@ public sealed class ConfiguredTrafficTokens : ITrafficTokensGateway
     }
 
     /// <summary>
-    /// The lines of the file as Java's <c>Files.readAllLines</c> reads them: strict UTF-8, no byte order mark dropped, ended
-    /// by <c>\n</c>, <c>\r</c> or <c>\r\n</c>.
+    /// The lines of the file: strict UTF-8, no byte order mark dropped, ended by <c>\n</c>, <c>\r</c> or <c>\r\n</c>.
     /// </summary>
     private static string[] Lines(string file)
     {

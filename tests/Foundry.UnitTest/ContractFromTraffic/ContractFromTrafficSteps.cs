@@ -1,9 +1,9 @@
-// Bindings of contract-from-traffic.feature (behaviour of ContractFromTrafficSteps.java): the Collector's exports are kept
-// in the in-memory OrdersTraffic as the OTLP reception keeps them; the scenarios enter through Test design's
-// ConsolidateTrafficContractUseCase and ConfirmPathPatternUseCase, and Proposal and decision's
-// PreviewTrafficContractUseCase and DownloadTrafficContractUseCase, wired as the composition root wires them. Microcks is
-// the in-memory CorrectionSources; the document is written by the real YamlGeneratedDocuments and read back by FlatYaml;
-// the format checks pass (ScriptedDeliveryChecks), the domain's own checks run on the document.
+// Bindings of contract-from-traffic.feature: the Collector's exports are kept in the in-memory OrdersTraffic as the OTLP
+// reception keeps them; the scenarios enter through Test design's ConsolidateTrafficContractUseCase and
+// ConfirmPathPatternUseCase, and Proposal and decision's PreviewTrafficContractUseCase and DownloadTrafficContractUseCase,
+// wired as the composition root wires them. Microcks is the in-memory CorrectionSources; the document is written by the
+// real YamlGeneratedDocuments and read back by FlatYaml; the format checks pass (ScriptedDeliveryChecks), the domain's own
+// checks run on the document.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

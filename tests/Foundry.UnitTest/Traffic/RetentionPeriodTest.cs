@@ -5,9 +5,8 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// The window the traffic kept covers (E2.10, E2.18): never longer than what was observed, so that « not observed for 7
-/// days » is never claimed after a restart or on a team space's first day. Java: RetentionPeriodTest, but for
-/// <c>theReceptionKeepsWhatTheSettingsScreenProposesAndNothingElse</c>, which compares with Team context's
-/// <c>RetentionDays</c>, not ported yet: it comes with that class.
+/// days » is never claimed after a restart or on a team space's first day. The comparison with Team context's
+/// <c>RetentionDays</c> comes with that class.
 /// </summary>
 public sealed class RetentionPeriodTest
 {

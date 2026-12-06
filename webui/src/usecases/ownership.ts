@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/ownership.js by scripts/migration/svelte2react.mjs
 import type { Label } from './labels';
 // The API ownership rule as the lists show it (§11 Isolation): every team sees
 // every API; an API belongs to the team bound to the repository of its Microcks

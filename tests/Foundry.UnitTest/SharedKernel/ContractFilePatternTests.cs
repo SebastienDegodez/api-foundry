@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>The files of a repository that hold its contracts (E5.6). Port of ContractFilePatternTest.java.</summary>
+/// <summary>The files of a repository that hold its contracts (E5.6).</summary>
 public sealed class ContractFilePatternTests
 {
     private const int MaximumLength = 200;

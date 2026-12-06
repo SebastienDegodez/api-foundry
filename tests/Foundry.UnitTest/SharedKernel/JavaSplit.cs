@@ -1,6 +1,6 @@
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>Java <c>String.split(",")</c> followed by <c>trim</c>: the trailing empty entries are dropped, an unsplit text stays whole.</summary>
+/// <summary>A text split on commas, each part trimmed: the trailing empty entries are dropped, an unsplit text stays whole.</summary>
 internal static class JavaSplit
 {
     internal static List<string> CommaNames(string list)

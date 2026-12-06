@@ -3,9 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Port: where the AI gap filling says what it left out or could not keep (the Java <c>System.Logger</c> of
-/// <c>AiGapFilling</c>). It names a team space, a skill file already made printable and a reason code, never a skill's
-/// content nor a value.
+/// Port: where the AI gap filling says what it left out or could not keep. It names a team space, a skill file already
+/// made printable and a reason code, never a skill's content nor a value.
 /// </summary>
 public interface IGapFillingLog
 {

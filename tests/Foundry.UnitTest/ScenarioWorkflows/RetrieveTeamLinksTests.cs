@@ -6,7 +6,6 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// <summary>
 /// The links a team declares in <c>.foundry/dictionaries/links.yaml</c> (E3.4), within the bounds of a hostile file: 200
 /// entries, 20 parameters an entry, 300 characters a text; an entry over them or missing a part is skipped alone.
-/// Port of RetrieveTeamLinksTest.java.
 /// </summary>
 public sealed class RetrieveTeamLinksTests
 {
