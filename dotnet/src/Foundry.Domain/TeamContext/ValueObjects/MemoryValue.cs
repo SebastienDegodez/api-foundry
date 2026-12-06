@@ -11,24 +11,39 @@ namespace Foundry.Domain.TeamContext;
 /// a key or token (<c>ghp_…</c>, <c>AKIA…</c>, a JSON web token): such a value is never learned, so it never reaches a
 /// repository (§11 Données).
 /// </summary>
-public sealed record MemoryValue
+public sealed partial record MemoryValue
 {
     internal const int Longest = 128;
 
-    private static readonly Regex Structure = new(@"\A\s*(?:[\[{].*|null\s*)\z", RegexOptions.Singleline);
-    private static readonly Regex Quoted = new(@"\A""((?:[^""\\]|\\[""\\/])*)""\z");
-    private static readonly Regex Escaped = new(@"\\([""\\/])");
-    private static readonly Regex Control = new(@"[\p{Cc}\p{Zl}\p{Zp}]");
-    private static readonly Regex Masked = new(@"\A(?:(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\[<({]?(?:redacted|masked|hidden|removed|filtered)[\]>)}]?)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    private static readonly Regex Secret = new(
+    [GeneratedRegex(@"\A\s*(?:[\[{].*|null\s*)\z", RegexOptions.Singleline)]
+    private static partial Regex Structure { get; }
+
+    [GeneratedRegex(@"\A""((?:[^""\\]|\\[""\\/])*)""\z")]
+    private static partial Regex Quoted { get; }
+
+    [GeneratedRegex(@"\\([""\\/])")]
+    private static partial Regex Escaped { get; }
+
+    [GeneratedRegex(@"[\p{Cc}\p{Zl}\p{Zp}]")]
+    private static partial Regex Control { get; }
+
+    [GeneratedRegex(@"\A(?:(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\[<({]?(?:redacted|masked|hidden|removed|filtered)[\]>)}]?)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Masked { get; }
+
+    [GeneratedRegex(
         @"-----BEGIN [A-Z ]*PRIVATE KEY-----"
         + @"|\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{22,}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
         + @"|\bxox[abposr]-[A-Za-z0-9-]{10,}|\b[rs]k_live_[0-9A-Za-z]{16,}|\bAIza[0-9A-Za-z_-]{35}"
-        + @"|\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}");
-    private static readonly Regex Plain = new(
-        @"\A(?:(?!(?i:y|n|yes|no|true|false|on|off|null)\z)[A-Za-z][A-Za-z0-9._@+/-]*|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)\z");
+        + @"|\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")]
+    private static partial Regex Secret { get; }
+
+    [GeneratedRegex(
+        @"\A(?:(?!(?i:y|n|yes|no|true|false|on|off|null)\z)[A-Za-z][A-Za-z0-9._@+/-]*|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)\z")]
+    private static partial Regex Plain { get; }
+
     public MemoryValue(string text)
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         Text = Fits(text) ? text : throw new ArgumentException("A memory value has 1 to " + Longest + " characters, none a control one", nameof(text));
     }
 

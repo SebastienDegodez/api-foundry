@@ -1,0 +1,80 @@
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Design;
+
+namespace Foundry.UnitTest.TrafficAdapters;
+
+/// <summary>
+/// The divergence decisions kept on disk (E2.10, PRD §11 Audit): read back in their order after a restart, a team space's
+/// own only, refused when what the journal holds does not admit them, written as the Java host wrote them, a line it
+/// cannot read skipped.
+/// </summary>
+public sealed class FileDivergenceDecisionJournalTests : IDisposable
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly TeamSpaceId Claims = new("claims-team");
+    private static readonly DateTimeOffset Noon = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-divergences-").FullName;
+    private readonly List<string> skipped = [];
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    [Fact]
+    public void TheDecisionsAreReadBackInTheirOrderAfterARestart()
+    {
+        Assert.True(Journal().Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon), 10, _ => true));
+        Assert.True(Journal().Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon.AddMinutes(1)), 10, _ => true));
+
+        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, Noon), Decided("total", DivergenceChoice.RuleIgnored, Noon.AddMinutes(1))],
+            Journal().Decisions(Payments, 10));
+        Assert.Single(Journal().Decisions(Payments, 1));
+        Assert.Empty(Journal().Decisions(Claims, 10));
+    }
+
+    [Fact]
+    public void ADecisionTheJournalDoesNotAdmitIsNotKept()
+    {
+        Journal().Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon), 10, _ => true);
+
+        var kept = Journal().Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon), 10, held => held.Count < 1);
+
+        Assert.False(kept);
+        Assert.Single(Journal().Decisions(Payments, 10));
+    }
+
+    [Fact]
+    public void ALineIsWrittenAsTheJavaHostWroteIt()
+    {
+        Journal().Record(Payments, Decided("status", DivergenceChoice.ImplementationSuspect, Noon), 10, _ => true);
+
+        Assert.Equal(
+            """{"api":"order-api","version":"1.3","operation":"GET /orders/{id}","part":"response.200","location":"body","field":["status"],"rule":"value-outside-enum","choice":"implementation-suspect","decider":"Nadia","decidedAt":"2026-12-06T12:00:00Z"}""" + "\n",
+            File.ReadAllText(Path.Combine(directory, "payments-team", "divergence-decisions.jsonl")));
+    }
+
+    [Fact]
+    public void ALineItCannotReadIsSkippedAndTold()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "divergence-decisions.jsonl"),
+            "not json\n"
+            + """{"api":"order-api","version":"1.3","operation":"GET /orders/{id}","part":"response.200","location":"body","field":["status"],"rule":"value-outside-enum","choice":"contract-outdated","decider":"Nadia","decidedAt":"2026-12-06T12:00:00.250Z","later":"ignored"}""");
+
+        var decided = Assert.Single(Journal().Decisions(Payments, 10));
+
+        Assert.Equal(Noon.AddMilliseconds(250), decided.Stamp.DecidedAt);
+        Assert.Single(skipped);
+    }
+
+    private FileDivergenceDecisionJournal Journal() => new(directory, skipped.Add);
+
+    private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at) => new(
+        new DivergenceVerdict(
+            new DivergenceSubject(ApiIdentity.Of("order-api", "1.3"),
+                new DivergencePoint(new OperationKey("GET /orders/{id}"),
+                    new DivergenceKey(new DivergencePlace("response.200", new DivergenceField(DivergenceLocation.Body, new FieldPath(new ValueList<string>([field])))),
+                        DivergenceRule.ValueOutsideEnum))),
+            choice),
+        new DivergenceStamp(new Decider("Nadia"), at));
+}

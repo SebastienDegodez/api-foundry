@@ -7,9 +7,11 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Messages;
@@ -90,8 +92,8 @@ public static class ProposalServices
         services.TryAddSingleton<IExampleCorrector>(provider => provider.GetRequiredService<PendingYamlEditing>());
         services.TryAddSingleton<IValueConformance>(provider => provider.GetRequiredService<PendingYamlEditing>());
         services.TryAddSingleton<PendingGeneration>();
-        services.TryAddSingleton<IApiExamplesWriterGateway>(provider => provider.GetRequiredService<PendingGeneration>());
-        services.TryAddSingleton<IDrawSource>(provider => provider.GetRequiredService<PendingGeneration>());
+        services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
+        services.TryAddSingleton<IDrawSource, DigestDrawSource>();
         services.TryAddSingleton<IScenarioReaderGateway>(provider => provider.GetRequiredService<PendingGeneration>());
         services.TryAddSingleton<EmptyTeamFolder>();
         services.TryAddSingleton<ITeamMappingsGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
@@ -131,7 +133,7 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IAutomaticMerges>(), provider.GetRequiredService<MergeEligibility>(),
             provider.GetRequiredService<IPullRequestMergesGateway>(), provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
-            provider.GetRequiredService<ProposalLocks>(), MergeAutomaticallyUseCase.DefaultMaximumAge));
+            provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
             provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IdentifyRepositoryOwnerUseCase>(),

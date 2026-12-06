@@ -10,13 +10,18 @@ namespace Foundry.Domain.TeamContext;
 /// <c>[]</c>), on one line or several, the value added at the end of the list. A file created by a promotion is
 /// <c>&lt;field&gt;:</c> then <c>  - &lt;value&gt;</c>.
 /// </summary>
-public sealed record MemoryText(string Value)
+public sealed partial record MemoryText(string Value)
 {
     private const string FirstItem = "  - ";
 
-    private static readonly Regex Item = new(@"^([ \t]*-[ \t]+)", RegexOptions.Multiline);
-    private static readonly Regex Flow = new(@"^[^#\r\n]*:[ \t]*\[([^\]]*)][ \t]*\r?$", RegexOptions.Multiline);
-    private static readonly Regex LastComment = new(@"(?:^|[ \t])#[^\r\n]*\z", RegexOptions.Multiline);
+    [GeneratedRegex(@"^([ \t]*-[ \t]+)", RegexOptions.Multiline)]
+    private static partial Regex Item { get; }
+
+    [GeneratedRegex(@"^[^#\r\n]*:[ \t]*\[([^\]]*)][ \t]*\r?$", RegexOptions.Multiline)]
+    private static partial Regex Flow { get; }
+
+    [GeneratedRegex(@"(?:^|[ \t])#[^\r\n]*\z", RegexOptions.Multiline)]
+    private static partial Regex LastComment { get; }
 
     /// <summary>The file a first promotion of this value creates.</summary>
     public static MemoryText Created(LearnedValue learned) =>

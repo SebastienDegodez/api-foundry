@@ -42,5 +42,9 @@ public sealed record SkillContent
 
     private string Description() => Stripped(Heading.Description);
 
-    private static string Stripped(string? text) => text is null ? "" : text.Trim();
+    /// <summary>
+    /// A name or a description, read only once <see cref="SkillDefect.NameMissing"/> and
+    /// <see cref="SkillDefect.DescriptionMissing"/> found it there.
+    /// </summary>
+    private static string Stripped(string? text) => text!.Trim();
 }

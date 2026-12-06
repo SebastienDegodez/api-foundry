@@ -22,6 +22,7 @@ namespace Foundry.IntegrationTest.Containers;
 public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 {
     private const string Service = "Foundry HTTP API (Java, frozen):java-frozen";
+    private const string ParityOrder = """{"id":"42","status":"PAID"}""";
 
     /// <summary>The key of the Java contract audited in Microcks, as the examples of the audit routes name it.</summary>
     private const string AuditedContract = "microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml";
@@ -45,6 +46,9 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         Proposals.AcceptBoth(host.Services, "parity-approval");
         Proposals.AcceptBoth(host.Services, "parity-archive");
         host.Services.GetRequiredService<ApproveProposalUseCase>().Handle(new ApproveProposalCommand(new ProposalId("parity-archive"), new TeamSpaceId(Proposals.TeamSpace)));
+
+        // The traffic the examples of the traffic routes read: one flow without contract.
+        host.Export(Proposals.TeamSpace, "parity-orders", TrafficCall.Get("/orders/42", ParityOrder), TrafficCall.Get("/orders/43", ParityOrder));
 
         infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
         infrastructure.Microcks.ImportAsSecondaryArtifact(Migration("parity", "foundry-api-examples.yaml"));

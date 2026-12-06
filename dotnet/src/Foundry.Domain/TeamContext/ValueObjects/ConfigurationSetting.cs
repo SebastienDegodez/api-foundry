@@ -10,7 +10,7 @@ namespace Foundry.Domain.TeamContext;
 /// written inline, or a value line holding more than the value and a comment, cannot be changed line by line:
 /// <see cref="SettingNotEditableException"/>. What the file then reads is checked by the YAML reader of the runtime, not here.
 /// </summary>
-public abstract record ConfigurationSetting(string Key)
+public abstract partial record ConfigurationSetting(string Key)
 {
     private const string Indentation = "  ";
     private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
@@ -66,10 +66,13 @@ public abstract record ConfigurationSetting(string Key)
     }
 
     /// <summary>The lines a key is read from: the whole file, or the indented lines of a block, which always start after its header line.</summary>
-    private sealed record ConfigurationSection(string Text, SectionSpan Span)
+    private sealed partial record ConfigurationSection(string Text, SectionSpan Span)
     {
-        private static readonly Regex NextTopLevel = new(@"(?<=\A|[\r\n])[^\s#]", RegexOptions.Multiline);
-        private static readonly Regex Indented = new(@"(?<=\A|[\r\n])([ \t]+)[^\s#]", RegexOptions.Multiline);
+        [GeneratedRegex(@"(?<=\A|[\r\n])[^\s#]", RegexOptions.Multiline)]
+        private static partial Regex NextTopLevel { get; }
+
+        [GeneratedRegex(@"(?<=\A|[\r\n])([ \t]+)[^\s#]", RegexOptions.Multiline)]
+        private static partial Regex Indented { get; }
 
         internal static ConfigurationSection Whole(string text) => new(text, new SectionSpan(0, text.Length));
 

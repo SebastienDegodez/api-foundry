@@ -6,6 +6,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record CorrectedPath(string Text)
 {
+    // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
     public string Text { get; } = string.IsNullOrWhiteSpace(Text)
         ? throw new ArgumentException("A correction names the path of the value it replaces", nameof(Text))
         : Text;

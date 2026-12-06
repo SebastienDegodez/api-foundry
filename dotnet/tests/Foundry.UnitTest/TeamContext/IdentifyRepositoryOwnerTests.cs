@@ -1,0 +1,18 @@
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.UnitTest.TeamContext;
+
+/// <summary>Who owns a repository: no repository at all is common, and no administrator binding is read for it.</summary>
+public sealed class IdentifyRepositoryOwnerTests
+{
+    [Fact]
+    public void NoRepositoryIsCommonWithoutReadingTheBindings() =>
+        Assert.Equal(ApiOwner.Common(), new IdentifyRepositoryOwnerUseCase(new Unread()).Identify(null));
+
+    private sealed class Unread : IInstanceBindings
+    {
+        public RepositoryOwners Owners() => throw new InvalidOperationException("no binding is read without a repository");
+    }
+}

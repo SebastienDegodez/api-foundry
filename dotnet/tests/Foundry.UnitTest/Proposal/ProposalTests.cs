@@ -115,6 +115,25 @@ public sealed class ProposalTests
     }
 
     [Fact]
+    public void AnApprovedProposalRefusesACorrection()
+    {
+        Aggregate proposal = Submit(PricedAt("0.01"));
+        proposal.Decide(ReadPastry, ByClaire);
+        proposal.Approve(KeepFiles, PullRequestWriter, AllPassed);
+        Corrector untouched = new((files, key, corrected) => throw new InvalidOperationException("an approved proposal is never rewritten"));
+        Assert.Throws<ProposalAlreadyApprovedException>(() => proposal.Correct(ReadPastry, new Correction("request.body.price", "0.10"),
+            ClaireAt1042, new ExampleEditing(Conforming, untouched)));
+    }
+
+    // The item guards its own state: only an automatic acceptance is cancelled or withdrawn
+    [Fact]
+    public void OnlyAnItemAcceptedByTheRuleHasItsAcceptanceCancelledOrWithdrawn()
+    {
+        Assert.Throws<AutomaticAcceptanceNotFoundException>(() => ReviewItem.Pending(ReadPastry, new Provenance("nominal")).CancelAutomaticAcceptance());
+        Assert.Throws<AutomaticAcceptanceNotFoundException>(() => ReviewItem.Pending(ReadPastry, new Provenance("nominal")).Withdraw());
+    }
+
+    [Fact]
     public void ACorrectionRewritesTheExampleAndSendsTheItemBackToPending()
     {
         ReviewItem accepted = ReviewItem.Pending(ReadPastry, new Provenance("nominal", null,

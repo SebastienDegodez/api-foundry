@@ -119,6 +119,34 @@ public sealed class TeamSkillsTests
     }
 
     [Fact]
+    public void ASkillIsRefusedForItsOwnDefectBeforeItsTakenName()
+    {
+        var skills = TeamSkills.Loaded([
+            Company("pii-safe-names"),
+            Reading(SkillScope.Team, ".foundry/skills/pii-safe-names.agent.md", "pii-safe-names", "  ", "Use real names"),
+        ]);
+
+        Assert.Equal([SkillDefect.DescriptionMissing], skills.Refusals.Select(refusal => refusal.Defect));
+    }
+
+    [Fact]
+    public void ASkillWhoseNameIsTakenIsRefusedForItEvenBeyondTheBound()
+    {
+        var skills = TeamSkills.Loaded([.. Enumerable.Range(1, 20).Select(index => Company($"skill-{index:00}")), Team("skill-01")]);
+
+        Assert.Equal([SkillDefect.NameTaken], skills.Refusals.Select(refusal => refusal.Defect));
+    }
+
+    // The screen reads these codes to say why a skill is refused, in the person's language
+    [Fact]
+    public void EachRefusalIsNamedByTheCodeTheScreenReads() =>
+        Assert.Equal(
+            ["SkillFileNotReadable", "SkillNameMissing", "SkillNameInvalid", "SkillNameNotItsFile", "SkillDescriptionMissing",
+                "SkillDescriptionTooLong", "SkillInstructionsMissing", "SkillInstructionsTooLong", "SkillHoldsControlCharacter",
+                "SkillHoldsSecret", "SkillNameTaken", "SkillsBeyondBound"],
+            SkillDefect.All.Select(defect => defect.Reason));
+
+    [Fact]
     public void AtMostTwentySkillsAreKept()
     {
         var skills = TeamSkills.Loaded(Enumerable.Range(1, 21).Select(index => Team($"skill-{index:00}")));

@@ -12,7 +12,6 @@ public sealed class DiscardTeamValueUseCase(IMemoryJournalGateway journal)
 {
     public void Handle(DiscardTeamValueCommand command)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var discarded = LearnedValue.Named(command.Field, command.Value) ?? throw new LearnedValueNotFoundException(command.Field, command.Value);
         journal.Record(command.TeamSpaceId, MemoryEntry.Discarded(discarded), command.Author);
     }
