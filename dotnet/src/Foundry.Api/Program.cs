@@ -9,9 +9,11 @@ if (string.IsNullOrEmpty(builder.Configuration[WebHostDefaults.ServerUrlsKey]) &
 }
 builder.Services.AddFoundryProbes();
 builder.Services.AddFoundryTraffic(builder.Configuration);
+builder.Services.AddFoundryHttpApi(builder.Configuration);
 
 var app = builder.Build();
 app.MapFoundryProbes();
+app.MapFoundryHttpApi();
 app.Run();
 
 /// <summary>Entry point, visible to the host tests.</summary>

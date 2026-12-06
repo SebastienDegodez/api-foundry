@@ -1,0 +1,69 @@
+# The requests Microcks sends to the .NET host in the parity contract test (scripts/migration/parity-contract.sh):
+# foundry-api-java.yaml carries no example, and Microcks tests an operation through its examples. Imported as a
+# secondary artifact of the Java contract; the responses only feed Microcks' mocks, the test checks the real answer
+# against the contract's schema. One example per ported operation, at least.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIExamples
+metadata:
+  name: Foundry HTTP API (Java, frozen)
+  version: java-frozen
+operations:
+  GET /api/messages:
+    english:
+      request:
+        headers:
+          Accept-Language: en
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          language: en
+          messages:
+            ui.generate.regenerateAi: Regenerate AI
+    french:
+      request:
+        headers:
+          Accept-Language: fr-FR, en;q=0.5
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          language: fr
+          messages:
+            ui.generate.regenerateAi: Régénérer l'IA
+  GET /api/traffic:
+    listener:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          receiving: false
+          switchedOff: false
+          lastReceivedAt: null
+          exchanges: 0
+          ignoredSpans: 0
+          incomplete: 0
+          maskedToken: fdy_••••••••3f2a
+          requestBodyAttributes:
+            - http.request.body.content
+          responseBodyAttributes:
+            - http.response.body.content
+            - response_body
+          retentionDays: 7
+          endpoint: https://foundry.preprod.local:4318
+          protocols:
+            - name: grpc
+              address: ":4317"
+              received: true
+  GET /api/traffic/exchanges:
+    exchanges:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body: []

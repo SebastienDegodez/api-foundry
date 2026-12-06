@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
@@ -29,7 +30,7 @@ public sealed class EnumeratedValues
         values.Contains(value)
             ? value
             : ObservedNumber.Of(value) is { } number
-                ? values.FirstOrDefault(candidate => ObservedNumber.Of(candidate)?.CompareTo(number) == 0)
+                ? values.FirstOrDefault(candidate => ObservedNumber.Of(candidate) == number)
                 : null;
 
     /// <summary>Whether the schema enumerates its values.</summary>
@@ -66,8 +67,8 @@ public sealed class EnumeratedValues
         }
         if (values.All(value => value.IsNumber()))
         {
-            var largest = values.Select(value => new BigDecimal(value.Json)).Aggregate((left, right) => right.CompareTo(left) > 0 ? right : left);
-            return new ExampleValue(largest.Add(BigDecimal.One).ToPlainString());
+            var largest = values.Select(value => value.Number()).OfType<decimal>().DefaultIfEmpty().Max();
+            return new ExampleValue((largest + 1).ToString(CultureInfo.InvariantCulture));
         }
         return null;
     }

@@ -1,6 +1,4 @@
-using Foundry.Domain.SharedKernel;
 using System.Globalization;
-using System.Numerics;
 
 namespace Foundry.Domain.Design;
 
@@ -11,8 +9,8 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal static class NumberValues
 {
-    private static readonly BigDecimal Cent = new("0.01");
-    private static readonly BigInteger Span = new(99);
+    private const decimal Cent = 0.01m;
+    private const decimal Span = 99m;
 
     /// <summary>A value within the range as JSON; none for another type, an empty range or a step that is not positive.</summary>
     internal static string? Within(SchemaSpecification schema, IDraws draws)
@@ -24,47 +22,44 @@ internal static class NumberValues
         {
             return null;
         }
-        var step = range.MultipleOf ?? (integer ? BigDecimal.One : Cent);
-        if (step.Signum() <= 0 || (integer && step.StripTrailingZeros().Scale > 0))
+        var step = range.MultipleOf ?? (integer ? decimal.One : Cent);
+        if (step <= 0 || (integer && step % 1 != 0))
         {
             return null;
         }
-        BigInteger? lowest = range.Minimum is { } minimum ? Lowest(minimum, step) : null;
-        BigInteger? highest = range.Maximum is { } maximum ? Highest(maximum, step) : null;
-        var low = lowest ?? (highest is { } top ? top - Span : BigDecimal.One.Divide(step, 0, RoundingMode.Ceiling).ToBigInteger());
+        decimal? lowest = range.Minimum is { } minimum ? Lowest(minimum, step) : null;
+        decimal? highest = range.Maximum is { } maximum ? Highest(maximum, step) : null;
+        var low = lowest ?? (highest is { } top ? top - Span : decimal.Ceiling(decimal.One / step));
         var high = highest ?? low + Span;
         if (low > high)
         {
             return null;
         }
-        var count = high - low + BigInteger.One;
-        var multiple = low + Modulo(new BigInteger(draws.AnyLong()), count);
-        var value = step.Multiply(new BigDecimal(multiple, 0));
-        return integer
-            ? value.ToBigInteger().ToString(CultureInfo.InvariantCulture)
-            : value.SetScale(Math.Max(step.Scale, 0), RoundingMode.Unnecessary).ToPlainString();
+        var count = high - low + 1;
+        var value = step * (low + Modulo(draws.AnyLong(), count));
+        return (integer ? decimal.Truncate(value) : value).ToString(CultureInfo.InvariantCulture);
     }
 
-    /// <summary>The smallest multiple of the step the minimum allows.</summary>
-    private static BigInteger Lowest(NumericBound minimum, BigDecimal step)
+    /// <summary>The smallest multiple of the step the minimum allows, as a count of steps.</summary>
+    private static decimal Lowest(NumericBound minimum, decimal step)
     {
-        var onTheBound = minimum.Value.IsMultipleOf(step);
-        var multiple = minimum.Value.Divide(step, 0, RoundingMode.Ceiling).ToBigInteger();
-        return minimum.Exclusive && onTheBound ? multiple + BigInteger.One : multiple;
+        var onTheBound = minimum.Value % step == 0;
+        var multiple = decimal.Ceiling(minimum.Value / step);
+        return minimum.Exclusive && onTheBound ? multiple + 1 : multiple;
     }
 
-    /// <summary>The largest multiple of the step the maximum allows.</summary>
-    private static BigInteger Highest(NumericBound maximum, BigDecimal step)
+    /// <summary>The largest multiple of the step the maximum allows, as a count of steps.</summary>
+    private static decimal Highest(NumericBound maximum, decimal step)
     {
-        var onTheBound = maximum.Value.IsMultipleOf(step);
-        var multiple = maximum.Value.Divide(step, 0, RoundingMode.Floor).ToBigInteger();
-        return maximum.Exclusive && onTheBound ? multiple - BigInteger.One : multiple;
+        var onTheBound = maximum.Value % step == 0;
+        var multiple = decimal.Floor(maximum.Value / step);
+        return maximum.Exclusive && onTheBound ? multiple - 1 : multiple;
     }
 
-    /// <summary>Java <c>BigInteger.mod</c>: never negative.</summary>
-    private static BigInteger Modulo(BigInteger dividend, BigInteger modulus)
+    /// <summary>The remainder of the draw by the count, never negative.</summary>
+    private static decimal Modulo(long dividend, decimal modulus)
     {
-        var remainder = BigInteger.Remainder(dividend, modulus);
-        return remainder.Sign < 0 ? remainder + modulus : remainder;
+        var remainder = dividend % modulus;
+        return remainder < 0 ? remainder + modulus : remainder;
     }
 }
