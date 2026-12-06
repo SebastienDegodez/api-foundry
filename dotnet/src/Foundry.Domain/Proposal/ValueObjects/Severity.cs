@@ -16,6 +16,7 @@ public static class Severities
     /// <summary>The severity written this way (<c>breaking</c>); refused with <see cref="ArgumentException"/> otherwise.</summary>
     public static Severity Named(string text)
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         return Enum.GetValues<Severity>().Cast<Severity?>().FirstOrDefault(severity => severity!.Value.Text() == text)
             ?? throw new ArgumentException("Unknown severity: " + text);
     }

@@ -151,6 +151,7 @@ public sealed class MergeAutomaticallyUseCase
         catch (Exception unexpected) when (unexpected is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
+            // Stryker disable once Statement : operator log text, not mutated (Sebastien, 2026-12-06)
             log.AwaitsNextRetry(merge.ProposalId().Value, unexpected.Message);
         }
     }
