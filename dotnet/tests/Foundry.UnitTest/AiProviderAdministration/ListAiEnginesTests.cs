@@ -1,0 +1,44 @@
+using Foundry.Application.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.AiGapFilling;
+
+namespace Foundry.UnitTest.AiProviderAdministration;
+
+/// <summary>
+/// The engines a team space is offered (E4.5, story #57 AC-02): those the instance enables for it, and its choice only when
+/// it is one of them. Port of ListAiEnginesHandlerTest.java.
+/// </summary>
+public sealed class ListAiEnginesTests
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly TeamSpaceId Claims = new("claims-team");
+    private static readonly AiProvider Copilot = new("copilot-cli");
+    private static readonly AiProvider Openai = new("openai");
+
+    private readonly SimulatedAiEngine engine = new();
+    private readonly InMemoryTeamAiChoices choices = new();
+    private readonly ListAiEnginesUseCase useCase;
+
+    public ListAiEnginesTests()
+    {
+        useCase = new ListAiEnginesUseCase(engine, new RetrieveAiChoiceUseCase(choices));
+    }
+
+    [Fact]
+    public void ASpaceSeesItsChoiceWhenTheInstanceEnablesItForThatSpace()
+    {
+        engine.Enable(Copilot, "gpt-4.1");
+        engine.Enable(Openai, "gpt-4o-mini", EnabledSpaces.Only([Payments]));
+        choices.Choose(Payments, Openai);
+        choices.Choose(Claims, Openai);
+
+        var payments = useCase.List(Payments);
+        var claims = useCase.List(Claims);
+
+        Assert.Equal(Openai, payments.Chosen);
+        Assert.Equal([Copilot, Openai], payments.Engines.Select(enabled => enabled.Provider).ToList());
+        Assert.Null(claims.Chosen);
+        Assert.Equal([Copilot], claims.Engines.Select(enabled => enabled.Provider).ToList());
+    }
+}
