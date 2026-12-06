@@ -838,7 +838,7 @@ _none_
 - [ ] `decision-journal` (decision-journal.feature)
 - [ ] `open-proposals` (open-proposals.feature)
 - [ ] `proposal-review` (example-editor.feature, review-decisions.feature)
-- [ ] `pull-request-delivery` (pull-request-from-review.feature)
+- [x] `pull-request-delivery` (pull-request-from-review.feature)
 
 ### HTTP routes (23)
 
@@ -1070,7 +1070,7 @@ _none_
 
 ### Domain classes (69)
 
-- [ ] `AllowedRepositories`
+- [x] `AllowedRepositories`
 - [x] `BoundRepositories`
 - [x] `ConfidenceThreshold`
 - [ ] `ConfidenceThresholdInvalid`
@@ -1170,7 +1170,7 @@ _none_
 - [x] `MemoryJournal`
 - [x] `RememberCorrection`
 - [x] `RememberCorrectionHandler`
-- [ ] `RepositoryAccess`
+- [x] `RepositoryAccess`
 - [x] `RepositoryDeclaration`
 - [x] `RetrieveAiChoice`
 - [x] `RetrieveAiChoiceHandler`
@@ -1233,7 +1233,7 @@ _none_
 - [ ] `TeamMappings`
 - [ ] `TeamMemoryFull`
 - [ ] `TeamMemoryOverview`
-- [ ] `TeamRepositories`
+- [x] `TeamRepositories`
 - [ ] `TeamSettings`
 - [x] `TeamSetups`
 - [x] `TeamSkillFiles`

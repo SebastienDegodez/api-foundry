@@ -1,0 +1,245 @@
+// Bindings of delivery-preview.feature, from scripts/migration/steps2reqnroll.py on DeliveryPreviewSteps.java: every
+// scenario enters through the use cases of Proposal and decision (PreviewDelivery, ApproveProposal, CheckDelivery,
+// PreparePullRequestDescription, EditPullRequestDescription), with an in-memory proposal store (also the unit of work)
+// and the scripted double of the gateway IDeliveryChecks. S2 and S4 also download the examples archive
+// (DownloadExamplesArchive, not ported yet): they wait in PendingScenarios, and their two last steps, which read the
+// archive, are not bound until it is.
+using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.NominalExamples;
+using Reqnroll;
+
+namespace Foundry.UnitTest.DeliveryPreview;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class DeliveryPreviewSteps
+{
+    private const string ExamplesFile = "examples/api-pastry-2.0.examples.yaml";
+
+    private static readonly ProposalId Proposal = new("proposal-21");
+    private static readonly TeamSpaceId Payments = new("payments-team");
+
+    private static readonly SubmittedFile PastryContract = new("api-pastry-2.0.yaml",
+        "openapi: 3.0.3\ninfo:\n  title: API Pastry\n  version: \"2.0\"\npaths: {}\n");
+
+    private static readonly Dictionary<string, DeliveryCheck> Checks = new()
+    {
+        ["OpenAPI valide"] = DeliveryCheck.OpenapiValid,
+        ["APIExamples valides contre v1alpha1"] = DeliveryCheck.ApiExamplesValid,
+        ["clés d'opération conformes"] = DeliveryCheck.OperationKeysConform,
+        ["absence de secret"] = DeliveryCheck.NoSecret,
+        ["fichier IA signalé"] = DeliveryCheck.AiFileFlagged,
+    };
+
+    private static readonly Dictionary<string, Severity> Severities = new()
+    {
+        ["cassant"] = Severity.Breaking,
+        ["Cassant"] = Severity.Breaking,
+        ["compatible"] = Severity.Compatible,
+        ["Compatible"] = Severity.Compatible,
+    };
+
+    private static readonly Dictionary<Severity, string> SeverityTexts = new()
+    {
+        [Severity.Breaking] = "breaking",
+        [Severity.Compatible] = "compatible",
+    };
+
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly ScriptedDeliveryChecks checks = new();
+    private readonly SubmitProposalUseCase submitProposal;
+    private readonly AcceptItemUseCase acceptItem;
+    private readonly ApproveProposalUseCase approveProposal;
+    private readonly PreviewDeliveryUseCase previewDelivery;
+    private readonly CheckDeliveryUseCase checkDelivery;
+    private readonly PreparePullRequestDescriptionUseCase prepareDescription;
+    private readonly EditPullRequestDescriptionUseCase editDescription;
+
+    private List<string> fileLines = [];
+    private List<ReviewItemDraft> drafts = [];
+    private DeliveryPreviewViewModel? preview;
+    private DeliveryBlockedException? refusal;
+    private PullRequestDescription? description;
+
+    public DeliveryPreviewSteps()
+    {
+        submitProposal = new SubmitProposalUseCase(proposals);
+        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        // payments-team writes its pull requests in French (prLanguage: fr).
+        var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, Language.French, checks);
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, gate);
+        previewDelivery = new PreviewDeliveryUseCase(proposals, gate);
+        checkDelivery = new CheckDeliveryUseCase(proposals, gate);
+        prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Descriptions(new French()));
+        editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
+    }
+
+    // S1_Claire voit les fichiers, le diff, la raison et l'algorithme de chaque changement
+    [Given(@"^une génération terminée pour « ([^»]+) » qui ajoute le fichier « ([^»]+) » de (\d+) lignes avec les exemples :$")]
+    public void AFinishedGeneration(string api, string path, int lineCount, DataTable examples)
+    {
+        fileLines = [.. Enumerable.Range(1, lineCount).Select(line => "# ligne " + line + " de " + api)];
+        drafts = [.. examples.Rows.Select(row => new ReviewItemDraft(new OperationKey(row["opération"]), row["exemple"],
+            row["technique"], Algorithm(row["algorithme"])))];
+        Submit(path, string.Join("\n", fileLines) + "\n");
+    }
+
+    [When(@"Claire ouvre la prévisualisation")]
+    public void ClaireOpensThePreview() => preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
+
+    [Then(@"^elle voit le fichier « ([^»]+) » avec (\d+) lignes ajoutées et (\d+) ligne retirée$")]
+    public void SheSeesTheFile(string path, int added, int removed)
+    {
+        Assert.NotNull(preview);
+        Assert.Equal([path], preview.Files.Select(file => file.Path));
+        Assert.Equal(added, preview.Files[0].AddedLines);
+        Assert.Equal(removed, preview.Files[0].RemovedLines);
+    }
+
+    [Then(@"^le diff du fichier sélectionné montre ses (\d+) lignes ajoutées$")]
+    public void TheDiffShowsItsAddedLines(int added)
+    {
+        Assert.NotNull(preview);
+        var diff = preview.Files[0].Diff;
+        Assert.Equal(added, diff.Count);
+        Assert.All(diff, line => Assert.Equal(DeliveryPreviewViewModel.LineKind.Added, line.Kind));
+        Assert.Equal(fileLines, diff.Select(line => line.Text));
+    }
+
+    [Then(@"^chaque changement montre sa raison et l'algorithme qui l'a produit avec sa version :$")]
+    public void EachChangeShowsItsReasonAndAlgorithm(DataTable changes)
+    {
+        Assert.NotNull(preview);
+        var expected = changes.Rows.Select(row => row["opération"] + " · " + row["exemple"] + " · " + row["raison"] + " · " + row["algorithme"]);
+        Assert.Equal(expected, preview.Changes.Select(change => change.Item.Operation.Value + " · " + change.Item.ItemName.Value + " · "
+            + change.Reason + " · " + (change.Algorithm?.Text() ?? "—")));
+    }
+
+    // S2_Claire est bloquée quand un fichier APIExamples contient une propriété inconnue
+    [Given(@"^une proposition relue dont le fichier APIExamples « ([^»]+) » contient la propriété inconnue « ([^»]+) » à sa racine$")]
+    public void AReviewedProposalWithAnUnknownProperty(string path, string property)
+    {
+        var content = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n" + property
+            + ": relu par Claire\nmetadata:\n  name: API Pastry\n  version: \"2.0\"\noperations: {}\n";
+        // The schema check of the real gateway reports the property it does not know.
+        checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.UnknownProperty, path, property));
+        drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
+        Submit(path, content);
+        AcceptEveryItem();
+    }
+
+    [When(@"Claire tente de livrer")]
+    public void ClaireTriesToDeliver()
+    {
+        try
+        {
+            approveProposal.Handle(new ApproveProposalCommand(Proposal, Payments));
+        }
+        catch (DeliveryBlockedException blocked)
+        {
+            refusal = blocked;
+        }
+    }
+
+    [Then(@"^le contrôle en échec « ([^»]+) » est nommé avec la propriété fautive « ([^»]+) »$")]
+    public void TheFailedCheckIsNamedWithTheProperty(string check, string property)
+    {
+        Assert.NotNull(refusal);
+        Assert.Equal([Checks[check]], refusal.Failed().Select(result => result.Check));
+        Assert.Equal([property], refusal.Failed()[0].Findings.Select(finding => finding.Detail()));
+        var verdict = checkDelivery.Handle(new CheckDeliveryQuery(Proposal.Value, Payments));
+        var failed = verdict.Checks.Where(result => result.Outcome == "failed").ToList();
+        Assert.Equal([Checks[check].Code()], failed.Select(result => result.Check));
+        Assert.Equal([new CheckIssue("UnknownProperty", ExamplesFile, property)], failed[0].Findings);
+    }
+
+    // S3_Claire lit une description de PR groupée par gravité et la modifie
+    [Given(@"^une proposition avec un changement cassant et trois compatibles :$")]
+    public void AProposalWithOneBreakingAndThreeCompatibleChanges(DataTable changes)
+    {
+        drafts = [.. changes.Rows.Select(row => new ReviewItemDraft(new OperationKey(row["opération"]), row["exemple"], "nominal",
+            null, [], [], null, SeverityTexts[Severities[row["gravité"]]]))];
+        Submit(ExamplesFile, "kind: APIExamples\n");
+    }
+
+    [When(@"Claire ouvre la description de PR")]
+    public void ClaireOpensThePullRequestDescription() =>
+        description = prepareDescription.Handle(new PreparePullRequestDescriptionQuery(Proposal, Payments));
+
+    [Then(@"^les changements sont groupés en « (\w+) \((\d+)\) » et « (\w+) \((\d+)\) »$")]
+    public void TheChangesAreGroupedBySeverity(string first, int firstCount, string second, int secondCount)
+    {
+        Assert.NotNull(description);
+        Assert.Equal([Severities[first] + " " + firstCount, Severities[second] + " " + secondCount],
+            description.Groups.Select(group => group.Severity + " " + group.Changes.Count));
+        Assert.Contains("\n## " + first + " (" + firstCount + ")\n", description.Text.Body.Value, StringComparison.Ordinal);
+        Assert.Contains("\n## " + second + " (" + secondCount + ")\n", description.Text.Body.Value, StringComparison.Ordinal);
+    }
+
+    [Then(@"^le changement cassant « ([^»]+) » a son lien de revue$")]
+    public void TheBreakingChangeHasItsReviewLink(string operation)
+    {
+        Assert.NotNull(description);
+        ReviewItemKey breaking = new(new OperationKey(operation), new ItemName("nominal"));
+        Assert.Equal([breaking], description.Groups.Where(group => group.Severity == Severity.Breaking).SelectMany(group => group.Changes));
+        Assert.Contains("](" + DeliveryGates.ReviewPageOfTheTests.LinkTo(Proposal, breaking) + ")", description.Text.Body.Value,
+            StringComparison.Ordinal);
+    }
+
+    [Then(@"la description est modifiable avant validation")]
+    public void TheDescriptionCanBeEditedBeforeApproval()
+    {
+        editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, "foundry: exemples API Pastry 2.0",
+            "Relu par Claire : un changement cassant, trois compatibles."));
+
+        var edited = prepareDescription.Handle(new PreparePullRequestDescriptionQuery(Proposal, Payments));
+        Assert.Equal(new PullRequestText("foundry: exemples API Pastry 2.0", "Relu par Claire : un changement cassant, trois compatibles."),
+            edited.Text);
+        Assert.True(edited.Edited);
+    }
+
+    // S4_Claire quitte la prévisualisation sans valider et rien n'est produit
+    [Given(@"^une prévisualisation ouverte sur une proposition relue de « ([^»]+) »$")]
+    public void APreviewOpenOnAReviewedProposal(string api)
+    {
+        drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
+        Submit(ExamplesFile, "kind: APIExamples\nmetadata:\n  name: " + api + "\n");
+        AcceptEveryItem();
+        preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
+    }
+
+    [When(@"Claire quitte sans valider")]
+    public void ClaireLeavesWithoutApproving()
+    {
+        // Leaving the preview calls no use case: nothing is approved.
+    }
+
+    private void Submit(string path, string content) =>
+        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
+            [new SubmittedFile(path, content)], [.. drafts], [], [], [], PastryContract));
+
+    private void AcceptEveryItem()
+    {
+        foreach (var draft in drafts)
+        {
+            acceptItem.Handle(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(draft.Operation, new ItemName(draft.ItemName)),
+                new Reviewer("Claire")));
+        }
+    }
+
+    private static AlgorithmReference Algorithm(string text)
+    {
+        var identifierAndVersion = text.Split(" v");
+        return new AlgorithmReference(identifierAndVersion[0], int.Parse(identifierAndVersion[1], System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private sealed class French : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
+    }
+}
