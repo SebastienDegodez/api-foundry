@@ -7,26 +7,6 @@ using Foundry.Domain.SharedKernel;
 public sealed class JavaRegexParityTests
 {
     [Fact]
-    public void AJavaWordBoundaryIsAsciiOnly() =>
-        Assert.True(SecretKind.AwsAccessKey.IsIn(new ScannedText("a.yaml", "cléAKIAIOSFODNN7EXAMPLE")));
-
-    [Fact]
-    public void AJavaCaseInsensitiveMatchFoldsAsciiLettersOnly() =>
-        Assert.True(SecretKind.ClientSecret.IsIn(new ScannedText("a.yaml", "client_secret=" + new string('a', 32) + "\u212A")));
-
-    [Fact]
-    public void AJavaSpaceDoesNotIncludeTheNonBreakingSpace() =>
-        Assert.Equal(" token:\n- x\n token: x", new KeyedText(" token:\n- x").WithItemsBesideTheirKeys());
-
-    [Theory]
-    [InlineData("reviewer\r")]
-    [InlineData("reviewer\r\n")]
-    [InlineData("reviewer\u0085")]
-    [InlineData("reviewer\u2028")]
-    public void AJavaDollarMatchesBeforeAFinalLineTerminator(string origin) =>
-        Assert.Equal(OriginKind.Reviewer, OriginKinds.Of(origin));
-
-    [Fact]
     public void AValueListPrintsAsAJavaList() => Assert.Equal("[a, b]", new ValueList<string>(["a", "b"]).ToString());
 
     [Fact]

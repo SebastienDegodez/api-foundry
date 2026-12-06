@@ -45,7 +45,7 @@ public sealed record RetentionDays(long Days)
         _ => days,
     };
 
-    /// <summary>Java <c>-?\d+</c> with <c>\d</c> ASCII.</summary>
+    /// <summary>An optional minus sign, then ASCII digits only.</summary>
     private static bool IsWholeNumber(string typed)
     {
         var digits = typed.StartsWith('-') ? typed[1..] : typed;

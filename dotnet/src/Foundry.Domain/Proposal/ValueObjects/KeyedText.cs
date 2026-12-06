@@ -9,38 +9,21 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 internal sealed record KeyedText(string Text)
 {
-    private static readonly Regex Key = new(@"^[ \t\n\x0B\f\r]*([^ \t\n\x0B\f\r#\-\[{][^:#]*?)[ \t\n\x0B\f\r]*:[ \t\n\x0B\f\r]*(.*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex Item = new(@"^[ \t\n\x0B\f\r]*-[ \t\n\x0B\f\r]+(.*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex Flow = new(@"^\[(.*)][ \t\n\x0B\f\r]*$", RegexOptions.CultureInvariant);
+    private static readonly Regex Key = new(@"^\s*([^\s#\-\[{][^:#]*?)\s*:\s*(.*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex Item = new(@"^\s*-\s+(.*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex Flow = new(@"^\[(.*)]\s*$", RegexOptions.CultureInvariant);
 
     internal string WithItemsBesideTheirKeys()
     {
         List<string> keyed = [];
         string key = "";
-        foreach (string line in Split(Text))
+        foreach (string line in TextLines.Of(Text))
         {
             key = KeyOf(line) ?? key;
             keyed.AddRange(Items(key, line));
         }
 
         return Text + "\n" + string.Join("\n", keyed);
-    }
-
-    /// <summary>Java's <c>text.split("\\R")</c>: trailing empty parts are dropped.</summary>
-    private static List<string> Split(string text)
-    {
-        if (text.Length == 0)
-        {
-            return [""];
-        }
-
-        List<string> parts = [.. Regex.Split(text, @"\r\n|[\n\u000B\u000C\r\u0085\u2028\u2029]")];
-        while (parts.Count > 0 && parts[^1].Length == 0)
-        {
-            parts.RemoveAt(parts.Count - 1);
-        }
-
-        return parts;
     }
 
     private static string? KeyOf(string line)

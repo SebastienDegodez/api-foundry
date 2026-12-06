@@ -16,7 +16,7 @@ public sealed record MemoryField
 {
     internal const int Longest = 128;
 
-    private static readonly Regex Shape = JavaPattern.Matching(@"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*");
+    private static readonly Regex Shape = new(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z");
 
     public MemoryField(string name)
     {

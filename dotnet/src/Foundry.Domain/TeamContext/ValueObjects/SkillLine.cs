@@ -8,7 +8,7 @@ namespace Foundry.Domain.TeamContext;
 /// <c>- token = x</c>, <c>"password": "…"</c>, <c>**apiKey**: sk-…</c>, <c>API key: sk-…</c>,
 /// <c>export GITHUB_TOKEN=ghp_…</c>, or a table row <c>| token | abc |</c>. The value is on the same line. Untrusted
 /// text: only the 128 characters before the first <c>:</c> or <c>=</c> are matched, by patterns that never backtrack
-/// (Java's possessive quantifiers are atomic groups here), so a line of any length reads in linear time.
+/// (atomic groups), so a line of any length reads in linear time.
 /// </summary>
 internal sealed partial record SkillLine(string Text)
 {

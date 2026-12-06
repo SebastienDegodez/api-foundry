@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Foundry.Domain.Design;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -15,9 +14,9 @@ public sealed record MemoryText(string Value)
 {
     private const string FirstItem = "  - ";
 
-    private static readonly Regex Item = JavaPattern.Finding(@"(?m)^([ \t]*-[ \t]+)");
-    private static readonly Regex Flow = JavaPattern.Finding(@"(?m)^[^#\r\n]*:[ \t]*\[([^\]]*+)][ \t]*$");
-    private static readonly Regex LastComment = JavaPattern.Finding(@"(?m)(?:^|[ \t])#[^\r\n]*\z");
+    private static readonly Regex Item = new(@"^([ \t]*-[ \t]+)", RegexOptions.Multiline);
+    private static readonly Regex Flow = new(@"^[^#\r\n]*:[ \t]*\[([^\]]*)][ \t]*\r?$", RegexOptions.Multiline);
+    private static readonly Regex LastComment = new(@"(?:^|[ \t])#[^\r\n]*\z", RegexOptions.Multiline);
 
     /// <summary>The file a first promotion of this value creates.</summary>
     public static MemoryText Created(LearnedValue learned) =>
