@@ -18,7 +18,7 @@ public sealed record ProposalReviewViewModel(
     bool Approved,
     ValueList<ProposalReviewViewModel.Notice> Notices,
     ValueList<ProposalNote> Notes,
-    BigDecimal Threshold,
+    decimal Threshold,
     bool ThresholdInvalid,
     bool AutomaticAcceptance)
 {
