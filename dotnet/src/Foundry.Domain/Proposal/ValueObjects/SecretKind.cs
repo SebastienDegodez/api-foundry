@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.Design;
 
 namespace Foundry.Domain.Proposal;
 
@@ -56,7 +57,7 @@ internal static class SecretKinds
     internal static bool IsIn(this SecretKind kind, ScannedText text)
     {
         return Definitions[kind].Pattern.Matches(text.Text.Value)
-            .Any(match => !Placeholder.IsMatch(match.Groups["value"].Value));
+            .Any(match => !Placeholder.IsMatch(match.Groups[1].Value));
     }
 
     internal static CheckFinding FoundIn(this SecretKind kind, ScannedText text)
@@ -74,10 +75,10 @@ internal static class SecretKinds
         return kind.FoundIn(text);
     }
 
-    /// <summary>Java 21's <c>\b</c> is ASCII-only and its <c>\s</c> is <c>[ \t\n\x0B\f\r]</c>; .NET's are Unicode.</summary>
-    private static Regex Pattern(string pattern) => new(
-        pattern.Replace(@"\b", AsciiBoundary).Replace(@"[^\s""',]", @"[^ \t\n\x0B\f\r""',]"),
-        RegexOptions.CultureInvariant);
-
-    private const string AsciiBoundary = @"(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
+    /// <summary>
+    /// The patterns are Java's: <see cref="JavaPatternTranslation"/> keeps Java 21's ASCII-only
+    /// <c>\b</c>, <c>\s</c> and <c>(?i)</c> (.NET would fold the Kelvin sign into <c>k</c>). Named groups come back numbered,
+    /// so <c>value</c>, the only group of each pattern, is group 1.
+    /// </summary>
+    private static Regex Pattern(string pattern) => new(JavaPatternTranslation.Of(pattern), RegexOptions.CultureInvariant);
 }
