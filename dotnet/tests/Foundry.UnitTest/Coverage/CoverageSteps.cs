@@ -100,7 +100,8 @@ public sealed class CoverageSteps
     public void TheCoverageOfTheTechniqueReads(string technique, int covered, int total)
     {
         Assert.NotNull(coverage);
-        Assert.Equal(Contract.Content, contract!.Content.Value);
+        Assert.NotNull(contract);
+        Assert.Equal(Contract.Content, contract.Content.Value);
         Assert.Equal(covered, coverage.CoveredBy(new TechniqueCode(technique)));
         Assert.Equal(total, coverage.OperationCount());
     }

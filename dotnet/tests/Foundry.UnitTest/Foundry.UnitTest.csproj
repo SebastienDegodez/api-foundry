@@ -192,7 +192,7 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/azure-devops-repositories/azure-devops-repositories.feature"
                           Link="AzureDevOpsRepositories/azure-devops-repositories.feature" />
   </ItemGroup>
-  <!-- EP-011-S16 (#293), AC-01 coverage: the coverage feature, linked from the Java tree (never copied). -->
+  <!-- EP-013-S10 (#293), AC-01 coverage: the coverage feature, linked from the Java tree (never copied). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/coverage/coverage.feature"
                           Link="Coverage/coverage.feature" />
