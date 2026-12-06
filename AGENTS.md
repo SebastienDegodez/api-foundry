@@ -28,7 +28,7 @@ webui/                      ← React web component <microcks-foundry> and its s
 deploy/                     ← Native AOT chiseled image (Dockerfile) and Helm chart (helm/foundry)
 samples/                    ← runnable samples (docker-compose: Foundry with Keycloak, Microcks, web UI; kind: the chart on kind)
 spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/migration/aot-check.sh
-scripts/migration/          ← reusable scripts with their tests (AOT gate, mutation, i18n-sync, layout…)
+scripts/migration/          ← reusable scripts with their tests (AOT gate, mutation, i18n-sync)
 docs/PRD.md                 ← product requirements (locked)
 docs/design/                ← proposals not yet decided
 docs/domain/event-model/    ← one folder per feature, plus one index per bounded context

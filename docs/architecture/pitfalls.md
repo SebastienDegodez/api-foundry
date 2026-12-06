@@ -24,7 +24,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 
 ## Tests
 
-- The xUnit v3 test executable takes its own flags (`-namespace`, `-class`), not `--filter-namespace`. An `InlineData` string holding a lone surrogate arrives as U+FFFD, so build such strings in the test body.
+- Run directly, the xUnit v3 test executable (`bin/Release/net10.0/Foundry.UnitTest`) takes its own flags (`-namespace`, `-class`); through `dotnet test` (Microsoft Testing Platform) use `--filter-namespace` / `--filter-class`. An `InlineData` string holding a lone surrogate arrives as U+FFFD, so build such strings in the test body.
 - Reqnroll treats a step text containing `.`, `$`, `/` or `(` as a cucumber expression unless it is anchored `^…$`. An unanchored one fails every scenario of the assembly at binding time. An optional group that did not match gives "Parameter count mismatch", so bind both forms. An `And` after a `When` is a When, so put both `[Given]` and `[When]` on the step.
 - A test folder named like a domain type (`PathPatterns/`, `DivergenceFollowUp/`) creates a namespace that hides the type (CS0118/CS0104), so use the plural. Implicit usings bring in `System.Net.Http`, so alias the domain's `HttpMethod`.
 - Testcontainers adds `host.testcontainers.internal` when the container is built. Call `ExposeHostPortsAsync` before that, or use `WithExtraHost(..., "host-gateway")` with the host bound on `0.0.0.0`. For a real port use `UseKestrel(port)` + `StartServer()`; `TestServer` does not enforce `RequestSizeLimit`. `WebApplicationFactory` takes the first host built in its execution context, so the OTLP receiver builds a bare `KestrelServer`.
@@ -46,6 +46,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - The naming rules read type names: a fixed list of abbreviations (`spec`, `pr`, `ref`…), CA1711 (no `Dictionary`/`Flag` suffix), CA1710 (`…Exception`), CA1716 and CA1720 on public Infrastructure types. CA1859 refuses an interface-typed local, so call a default interface member through a generic `where T : IX`.
 - The core may not use `System.IO`, so `StringReader` is not available: split lines with `Split(["\r\n", "\r", "\n"])`. Take bytes as `ReadOnlyMemory<byte>`, or as `Func<ReadOnlyMemory<byte>>` to read lazily. Use `TimeProvider` as the clock.
 
+- FA001 (too many fields) counts `type.GetMembers()` only: it misses fields inherited from a source base class and primary-constructor parameters captured as state. Counting captures per operation would report `ValueComposer` and `GlobReader`, so the three tests of that gap in `TooManyFieldsAnalyzerTests` stay skipped until those types are split.
 ## Build
 
 - On a shared machine, a build run under `flock` passes the lock to the MSBuild nodes and to `VBCSCompiler`, which keep it for minutes. Export `MSBUILDDISABLENODEREUSE=1` and pass `-p:UseSharedCompilation=false`.

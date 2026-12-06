@@ -2,7 +2,7 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// A binary heap (sift up on offer, sift down on poll, iteration in array order): .NET's <c>PriorityQueue</c> is a
-/// 4-ary heap, so among calls of the same time it would keep and list others than the HTTP API contract expects.
+/// 4-ary heap, so among calls of the same time it would keep and list others than the expected outputs pin.
 /// </summary>
 internal sealed class JavaPriorityQueue<T>(IComparer<T> comparer)
 {

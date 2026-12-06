@@ -73,8 +73,6 @@
     <None Include="../Resources/cli/golden/audit/*" Link="Cli/golden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/golden/cli/*" Link="Cli/golden/cli/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/golden/cli/instance/**/*" Link="Cli/golden/cli/instance/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The paths of the Foundry HTTP API the simulation of an instance answers: checked against the HTTP API contract. -->
-    <None Include="../Resources/api/foundry-api.yaml" Link="Cli/golden/cli/instance/foundry-api.yaml" CopyToOutputDirectory="PreserveNewest" />
     <!-- The contract test of the HTTP API (EP-014): its OpenAPI, the requests Microcks sends and the operations the host serves. -->
     <None Include="../Resources/api/foundry-api.yaml" Link="ApiContract/foundry-api.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/api/foundry-api-examples.yaml;../Resources/api/served-operations.txt" Link="ApiContract/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

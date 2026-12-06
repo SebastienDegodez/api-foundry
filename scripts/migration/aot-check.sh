@@ -36,7 +36,7 @@ echo "Running the AotDependencies spike"
 "$out/AotDependencies/AotDependencies" "$root"
 
 # The command line must also work as a native binary: foundry audit on the golden contracts (EP-015-S01) gives the very
-# console report, SARIF report and exit code of the Java command line (tests/Resources/cli/golden/audit).
+# console report, SARIF report and exit code as the golden outputs (tests/Resources/cli/golden/audit).
 echo "Running foundry audit on the golden contracts"
 reference="$root/tests/Resources/cli/reference"
 golden="$root/tests/Resources/cli/golden/audit"
