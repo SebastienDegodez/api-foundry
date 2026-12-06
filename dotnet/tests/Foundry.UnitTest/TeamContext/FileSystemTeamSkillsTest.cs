@@ -187,6 +187,47 @@ public sealed class FileSystemTeamSkillsTest : IDisposable
         Assert.Null(Assert.Single(readings, reading => reading.Source.Place.File == ".foundry/skills/piped/SKILL.md").Content);
     }
 
+    [Fact]
+    public async Task A_named_pipe_opened_past_every_check_never_blocks_and_reads_as_none()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), "named pipes are opened without blocking on Linux and macOS");
+        var pipe = Path.Combine(directory, "SKILL.md");
+        Assert.SkipUnless(Mkfifo(pipe) == 0, "mkfifo is available");
+        var started = Stopwatch.StartNew();
+
+        var text = await Task.Run(() => PatientFile.Text(pipe, FileSystemTeamSkills.Largest), TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+
+        Assert.Null(text);
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public void A_file_opened_through_a_symbolic_link_past_every_check_reads_as_none()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux() || OperatingSystem.IsMacOS(), "links are never followed when opened on Linux and macOS");
+        var target = Path.Combine(directory, "claims-team/.foundry/skills/claims-only/SKILL.md");
+        var link = Path.Combine(directory, "swapped.md");
+        File.CreateSymbolicLink(link, target);
+
+        Assert.NotNull(PatientFile.Text(target, FileSystemTeamSkills.Largest));
+        Assert.Null(PatientFile.Text(link, FileSystemTeamSkills.Largest));
+        Assert.Null(PatientFile.Text(Path.Combine(directory, "claims-team"), FileSystemTeamSkills.Largest));
+        Assert.Null(PatientFile.Text(Path.Combine(directory, "missing.md"), FileSystemTeamSkills.Largest));
+    }
+
+    [Fact]
+    public void A_file_of_exactly_the_bound_is_read_and_an_empty_one_is_not()
+    {
+        var file = Path.Combine(directory, "bound.md");
+        File.WriteAllText(file, "abcd");
+
+        Assert.Equal("abcd", PatientFile.Text(file, 4));
+        Assert.Null(PatientFile.Text(file, 3));
+        File.WriteAllText(file, string.Empty);
+        Assert.Null(PatientFile.Text(file, 4));
+    }
+
     [Theory]
     [InlineData("name: plain\ndescription: No marker\n\nDo it")]
     [InlineData("---\nname: plain\ndescription: Never closed\nDo it")]

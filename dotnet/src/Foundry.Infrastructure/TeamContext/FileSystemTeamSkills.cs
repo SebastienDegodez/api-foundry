@@ -49,8 +49,9 @@ public sealed class FileSystemTeamSkills(string directory) : ITeamSkillFilesGate
                 .Select(entry => Reading(scope, version, entry))
                 .OfType<SkillReading>()];
         }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
         {
+            // Never fails (the class's promise): an unreadable folder, a path the system refuses, anything not fatal.
             return [];
         }
     }
