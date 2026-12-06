@@ -671,6 +671,63 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Assert.Same(PrimarySource.Microcks, Folder().PrimarySource(Claims));
     }
 
+    [Fact]
+    public void Allows_the_repositories_its_configuration_names_by_forge()
+    {
+        Write(Payments, "config.yaml", "seed: 4211\nrepositories:\n  github:\n    - payments/order-api\n    - payments/order-api-read-only\n");
+
+        var allowed = Folder().Repositories(Payments);
+
+        Assert.True(allowed.Allows(new RepositoryName(Forge.GitHub, "payments/order-api")));
+        Assert.False(allowed.Allows(new RepositoryName(Forge.GitHub, "payments/claims")));
+        Assert.Equal(["payments/order-api", "payments/order-api-read-only"], allowed.Names().Select(name => name.Value));
+    }
+
+    [Fact]
+    public void Allows_the_Azure_DevOps_repositories_its_configuration_names_on_Azure_DevOps_only()
+    {
+        Write(Payments, "config.yaml", "repositories:\n  azure-devops:\n    - contoso/Payments/order-api\n  github:\n    - payments/order-api\n");
+
+        var allowed = Folder().Repositories(Payments);
+
+        Assert.True(allowed.Allows(new RepositoryName(Forge.AzureDevOps, "contoso/Payments/order-api")));
+        Assert.False(allowed.Allows(new RepositoryName(Forge.GitHub, "contoso/order-api")));
+        Assert.True(allowed.Allows(new RepositoryName(Forge.GitHub, "Payments/Order-API")));
+        Assert.Equal([Forge.GitHub, Forge.AzureDevOps], allowed.Names().Select(name => name.Forge));
+    }
+
+    [Fact]
+    public void Allows_no_repository_unless_its_configuration_names_one_its_forge_knows()
+    {
+        Write(Payments, "config.yaml", "seed: 4211\n");
+        Write(Claims, "config.yaml", "repositories:\n  gitlab:\n    - payments/order-api\n  github:\n    - payments\n    - [payments/order-api]\n    - 42\n    - payments/../order-api\n");
+        var orderApi = new RepositoryName(Forge.GitHub, "payments/order-api");
+
+        Assert.Empty(Folder().Repositories(Payments).Names());
+        Assert.Empty(Folder().Repositories(Claims).Names());
+        Assert.False(Folder().Repositories(new TeamSpaceId("absent-team")).Allows(orderApi));
+    }
+
+    [Fact]
+    public void A_configuration_linked_to_another_teams_file_allows_none_of_its_repositories()
+    {
+        Write(Claims, "config.yaml", "repositories:\n  github:\n    - claims/claims-api\n");
+        var link = Path.Combine(directory, "payments-team", ".foundry", "config.yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        File.CreateSymbolicLink(link, Path.Combine(directory, "claims-team", ".foundry", "config.yaml"));
+
+        Assert.Empty(Folder().Repositories(Payments).Names());
+        Assert.Single(Folder().Repositories(Claims).Names());
+    }
+
+    [Fact]
+    public void A_configuration_that_is_not_YAML_is_refused_when_its_repositories_are_read()
+    {
+        Write(Payments, "config.yaml", "repositories: [github\n");
+
+        Assert.Throws<IOException>(() => Folder().Repositories(Payments));
+    }
+
     private FileSystemTeamFolder Folder() => new(directory);
 
     private void Large(string path)
