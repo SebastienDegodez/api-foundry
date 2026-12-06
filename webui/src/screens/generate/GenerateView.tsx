@@ -1,3 +1,4 @@
+import { FilePicker } from '../../app/FilePicker';
 import type { GenerateViewModel } from './useGenerateViewModel';
 
 export type GenerateViewProps = { viewModel: GenerateViewModel };
@@ -120,7 +121,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
           <section className="card">
             <h4>{label('ui.trafficContract.step.flow')}</h4>
             <label htmlFor="traffic-flow">{label('ui.trafficContract.flow')}</label>
-            {' '}<select id="traffic-flow" value={traffic.flow} onChange={event => traffic.selectFlow(event.target.value)}>
+            {' '}<select className="foundry-select" id="traffic-flow" value={traffic.flow} onChange={event => traffic.selectFlow(event.target.value)}>
               <option value="">{label('ui.trafficContract.chooseFlow')}</option>
               {traffic.flows.map(name => <option key={name} value={name}>{name}</option>)}
             </select>
@@ -221,14 +222,15 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
             <section className="card">
               <h4 id="step-contract">{label('ui.generate.step.contract')}</h4>
               <label htmlFor="contract">{label('ui.contract')}</label>
-              {' '}<input id="contract" key={contract.fileInputKey} type="file" accept=".yaml,.yml,.json"
-                onChange={event => contract.loadFile(event.target.files?.[0] ?? null)} />
+              {' '}<FilePicker id="contract" key={contract.fileInputKey} accept=".yaml,.yml,.json"
+                chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+                onChoose={files => contract.loadFile(files[0] ?? null)} />
               <label htmlFor="microcks-filter">{label('ui.ownership.filter')}</label>
-              {' '}<select id="microcks-filter" value={contract.filter} onChange={event => contract.chooseFilter(event.target.value)}>
+              {' '}<select className="foundry-select" id="microcks-filter" value={contract.filter} onChange={event => contract.chooseFilter(event.target.value)}>
                 {contract.filters.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
               </select>
               {' '}<label htmlFor="microcks-api">{label('ui.microcks.api')}</label>
-              {' '}<select id="microcks-api" value={contract.chosenIndex} onChange={event => contract.chooseApi(event.target.value)}>
+              {' '}<select className="foundry-select" id="microcks-api" value={contract.chosenIndex} onChange={event => contract.chooseApi(event.target.value)}>
                 <option value="">{label('ui.microcks.choose')}</option>
                 {contract.apis.map(option => <option key={option.text} value={option.value}>{option.text}</option>)}
               </select>

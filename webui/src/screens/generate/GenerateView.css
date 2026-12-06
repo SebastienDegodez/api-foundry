@@ -370,19 +370,6 @@
     font-weight: 600;
     margin: 0.75em 0 0.25em;
   }
-  input[type='file'],
-  select {
-    font: inherit;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  select {
-    padding: 0.35em;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    color: var(--ink);
-    background: var(--surface);
-  }
   fieldset {
     border: none;
     padding: 0;

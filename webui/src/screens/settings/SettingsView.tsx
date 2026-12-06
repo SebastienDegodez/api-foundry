@@ -106,7 +106,7 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
           <h3 id="space-language-title">{label('ui.settings.language')}</h3>
           <p className="intro">{label('ui.settings.language.intro')}</p>
           <label className="field" htmlFor="space-language-choice">{label('ui.settings.language.field')}</label>
-          {' '}<select id="space-language-choice" className="narrow" value={language.value} disabled={language.disabled}
+          {' '}<select id="space-language-choice" className="foundry-select narrow" value={language.value} disabled={language.disabled}
             onChange={event => language.setValue(event.target.value)}>
             {language.blankOption ? <option value="">—</option> : null}
             {language.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
@@ -179,7 +179,7 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
               <div className="target">
                 <div>
                   <label className="field" htmlFor="settings-target">{label('ui.context.target')}</label>
-                  {' '}<select id="settings-target" value={change.pullRequest.target.value}
+                  {' '}<select className="foundry-select" id="settings-target" value={change.pullRequest.target.value}
                     onChange={event => change.pullRequest.target?.choose(event.target.value)}>
                     {change.pullRequest.target.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                   </select>

@@ -345,7 +345,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
               <div className="target">
                 <div>
                   <label htmlFor="change-target">{label('ui.context.target')}</label>
-                  {' '}<select id="change-target" value={change.pullRequest.target.value}
+                  {' '}<select className="foundry-select" id="change-target" value={change.pullRequest.target.value}
                     onChange={event => change.pullRequest.target?.choose(event.target.value)}>
                     {change.pullRequest.target.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                   </select>

@@ -1,3 +1,4 @@
+import { FilePicker } from '../../app/FilePicker';
 import { Fragment } from 'react';
 import type { LinksSection, WorkflowsViewModel } from './useWorkflowsViewModel';
 
@@ -26,11 +27,13 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
           <h3 id="gherkin-sources-title">{label('ui.workflows.fromGherkin')}</h3>
           <p className="intro">{label('ui.workflows.sources.intro')}</p>
           <label htmlFor="workflow-contract">{label('ui.workflows.contract')}</label>
-          {' '}<input id="workflow-contract" type="file" accept=".yaml,.yml,.json" disabled={gherkin.contract.disabled}
-            onChange={event => gherkin.contract.choose(event.currentTarget.files?.[0] ?? null)} />
+          {' '}<FilePicker id="workflow-contract" accept=".yaml,.yml,.json" disabled={gherkin.contract.disabled}
+            chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+            onChoose={files => gherkin.contract.choose(files[0] ?? null)} />
           <label htmlFor="workflow-features">{label('ui.workflows.features')}</label>
-          {' '}<input id="workflow-features" type="file" accept=".feature" multiple disabled={gherkin.features.disabled}
-            onChange={event => gherkin.features.choose([...(event.currentTarget.files ?? [])])} />
+          {' '}<FilePicker id="workflow-features" accept=".feature" multiple disabled={gherkin.features.disabled}
+            chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+            onChoose={files => gherkin.features.choose(files)} />
           <p>
             <button type="button" id="build-workflows" className="primary" disabled={gherkin.build.disabled}
               onClick={gherkin.build.run}>{label('ui.workflows.build')}</button>
@@ -43,11 +46,13 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
           <h3 id="arazzo-sources-title">{label('ui.workflows.fromArazzo')}</h3>
           <p className="intro">{label('ui.workflows.arazzo.intro')}</p>
           <label htmlFor="arazzo-contract">{label('ui.workflows.contract')}</label>
-          {' '}<input id="arazzo-contract" type="file" accept=".yaml,.yml,.json" disabled={arazzo.contract.disabled}
-            onChange={event => arazzo.contract.choose(event.currentTarget.files?.[0] ?? null)} />
+          {' '}<FilePicker id="arazzo-contract" accept=".yaml,.yml,.json" disabled={arazzo.contract.disabled}
+            chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+            onChoose={files => arazzo.contract.choose(files[0] ?? null)} />
           <label htmlFor="arazzo-document">{label('ui.workflows.arazzo.file')}</label>
-          {' '}<input id="arazzo-document" type="file" accept=".yaml,.yml,.json" disabled={arazzo.document.disabled}
-            onChange={event => arazzo.document.choose(event.currentTarget.files?.[0] ?? null)} />
+          {' '}<FilePicker id="arazzo-document" accept=".yaml,.yml,.json" disabled={arazzo.document.disabled}
+            chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+            onChoose={files => arazzo.document.choose(files[0] ?? null)} />
           <p>
             <button type="button" id="complete-examples" className="primary" disabled={arazzo.complete.disabled}
               onClick={arazzo.complete.run}>{label('ui.workflows.arazzo.complete')}</button>
@@ -60,8 +65,9 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
           <h3 id="traffic-sources-title">{label('ui.workflows.fromTraffic')}</h3>
           <p className="intro">{label('ui.workflows.traffic.intro')}</p>
           <label htmlFor="traffic-contract">{label('ui.workflows.contract')}</label>
-          {' '}<input id="traffic-contract" type="file" accept=".yaml,.yml,.json" disabled={traffic.contract.disabled}
-            onChange={event => traffic.contract.choose(event.currentTarget.files?.[0] ?? null)} />
+          {' '}<FilePicker id="traffic-contract" accept=".yaml,.yml,.json" disabled={traffic.contract.disabled}
+            chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+            onChoose={files => traffic.contract.choose(files[0] ?? null)} />
           <p>
             <button type="button" id="build-traffic-workflows" className="primary" disabled={traffic.build.disabled}
               onClick={traffic.build.run}>{label('ui.workflows.traffic.build')}</button>

@@ -12,7 +12,7 @@ export const FollowUpView = ({ viewModel: vm }: FollowUpViewProps) => {
       <p className="intro">{label('ui.followUp.intro')}</p>
       <div className="divergence">
         <label htmlFor="follow-up-divergence">{label('ui.followUp.divergence')}</label>
-        {' '}<select id="follow-up-divergence" value={divergence.value} disabled={divergence.busy} onChange={event => divergence.choose(Number(event.target.value))}>
+        {' '}<select className="foundry-select" id="follow-up-divergence" value={divergence.value} disabled={divergence.busy} onChange={event => divergence.choose(Number(event.target.value))}>
           {divergence.options.map((option, index) => (
             <option key={option.key} value={index}>{option.text}</option>
           ))}
