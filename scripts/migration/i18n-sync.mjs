@@ -137,11 +137,10 @@ function walk(directory, accept, found = []) {
   return found;
 }
 
-// The .NET side has no dictionary yet; those that appear are picked up
-// without a change here.
+// Other dictionaries (.resx, i18n/*.json) under src/ are picked up without
+// a change here.
 function defaultFiles() {
-  const dotnet = join(root, 'dotnet');
-  const later = walk(dotnet, path => (/[\\/]Resources[\\/][^\\/]+\.resx$/.test(path)
+  const later = walk(join(root, 'src'), path => (/[\\/]Resources[\\/][^\\/]+\.resx$/.test(path)
     || /[\\/]i18n[\\/][^\\/]+\.json$/.test(path)));
   return [...JAVA_DICTIONARIES.map(file => join(root, file)), ...later];
 }

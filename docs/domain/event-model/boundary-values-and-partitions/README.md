@@ -19,7 +19,7 @@ timeline
 
 ## Load the algorithm catalogue at start-up
 
-Trigger: the application start (the composition root of `foundry-app`). A pure read of the declared algorithms: nothing is stored, no event is raised.
+Trigger: the application start (the composition root of `Foundry.Api`). A pure read of the declared algorithms: nothing is stored, no event is raised.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

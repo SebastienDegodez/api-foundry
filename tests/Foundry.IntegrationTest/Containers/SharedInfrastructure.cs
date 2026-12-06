@@ -99,7 +99,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
         }
     }
 
-    /// <summary>The path of a simulation artefact the Java tests import (linked from foundry-app/src/test/resources).</summary>
+    /// <summary>The path of a simulation artefact the tests import (linked from tests/Resources).</summary>
     public static string Simulation(string relativePath) => Path.Combine(Simulations, relativePath);
 
     public async ValueTask InitializeAsync()

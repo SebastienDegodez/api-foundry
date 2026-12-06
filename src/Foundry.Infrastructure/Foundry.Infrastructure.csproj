@@ -30,7 +30,7 @@
     <EmbeddedResource Include="Resources/schema/arazzo-1.0-schema-2024-08-01.json"
                       LogicalName="schema/arazzo-1.0-schema-2024-08-01.json" />
   </ItemGroup>
-  <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
+  <!-- The message files of the host and of the command line, embedded under i18n/. -->
   <ItemGroup>
     <EmbeddedResource Include="Resources/i18n/messages.properties"
                       LogicalName="i18n/messages.properties" />
