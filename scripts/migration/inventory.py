@@ -85,15 +85,28 @@ def classes(root, layer, module):
     return {context: sorted(names) for context, names in found.items()}
 
 
+# The Java folder a feature file lived in, when it is not the file's own name (the features moved into the .NET tree).
+FEATURE_FOLDER = {
+    "api-owner-unknown": "api-ownership",
+    "example-editor": "proposal-review",
+    "review-decisions": "proposal-review",
+    "nominal-examples-zip": "nominal-examples",
+    "pull-request-from-review": "pull-request-delivery",
+    "reception-without-hindrance": "traffic-reception",
+    "workflow-links": "scenario-workflows",
+}
+
+
 def features(root):
-    base = root / "foundry-application/src/test/resources/feature"
-    found = defaultdict(list)
-    if base.is_dir():
-        for folder in sorted(p for p in base.iterdir() if p.is_dir()):
-            files = sorted(f.name for f in folder.glob("*.feature"))
-            if files:
-                found[FEATURE_CONTEXT.get(folder.name, UNASSIGNED)].append((folder.name, files))
-    return dict(found)
+    """The features by context: those of the .NET test project and those still to port (dotnet/features-to-port/)."""
+    found = defaultdict(dict)
+    for base in (root / "dotnet/tests/Foundry.UnitTest", root / "dotnet/features-to-port"):
+        if base.is_dir():
+            for file in base.rglob("*.feature"):
+                folder = FEATURE_FOLDER.get(file.stem, file.stem)
+                found[FEATURE_CONTEXT.get(folder, UNASSIGNED)].setdefault(folder, []).append(file.name)
+    return {context: [(folder, sorted(files)) for folder, files in sorted(folders.items())]
+            for context, folders in found.items()}
 
 
 def media_types(arguments):
