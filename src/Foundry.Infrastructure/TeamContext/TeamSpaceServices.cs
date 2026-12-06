@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,8 @@ public static class TeamSpaceServices
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         services.AddFoundryTeamFolder(configuration);
+        services.TryAddSingleton<IMemoryJournalGateway>(provider =>
+            new FileMemoryJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
             FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
@@ -57,7 +60,6 @@ public static class TeamSpaceServices
     {
         services.TryAddSingleton<PendingTeamSetups>();
         services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
-        services.TryAddSingleton<IMemoryJournalGateway, PendingMemoryJournal>();
     }
 
     private static void AddUseCases(IServiceCollection services)

@@ -126,6 +126,35 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
 }
 
 /// <summary>
+/// The real host on a decisions directory of its own, in a temporary folder, where each team space's memory journal is
+/// written and read on disk (<c>memory.jsonl</c>, <c>memory-discards.jsonl</c>), so that a test can seed it.
+/// </summary>
+public sealed class TeamMemoryHost : TeamSpaceHost
+{
+    public string Decisions { get; } = Directory.CreateTempSubdirectory("foundry-team-memory").FullName;
+
+    protected override IReadOnlyDictionary<string, string> Settings =>
+        new Dictionary<string, string> { ["foundry.decisions.directory"] = Decisions };
+
+    /// <summary>The value confirmed in these proposals, as lines of the team space's journal.</summary>
+    public void Confirm(string teamSpace, string field, string value, params string[] proposals)
+    {
+        Directory.CreateDirectory(Path.Combine(Decisions, teamSpace));
+        File.AppendAllLines(Path.Combine(Decisions, teamSpace, "memory.jsonl"), proposals.Select(proposal =>
+            $$"""{"field":"{{field}}","value":"{{value}}","verdict":"CONFIRMED","proposal":"{{proposal}}","author":"claire","at":"2026-12-04T09:00:00Z"}"""));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            Directory.Delete(Decisions, recursive: true);
+        }
+    }
+}
+
+/// <summary>
 /// The real host on a team spaces directory of its own, in a temporary folder: the company's skill in the directory's own
 /// <c>.foundry/skills/</c>, and payments-qa-team's skill, malformed skill and agent in its folder, a git checkout at
 /// <see cref="Commit"/>, so that the skills route reads them from disk through <c>FileSystemTeamSkills</c>.
