@@ -50,6 +50,7 @@ Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's
 | Type check | `npm run typecheck` |
 | Tests | `npm test` |
 | Build | `npm run build` → `dist/` (shell) and `dist/component/microcks-foundry.js` (element) |
+| Visual diff against `origin/main` (Docker required) | `npm run visual` (options: `-- --base <ref> --only overview,review`) |
 
 ## How it mounts
 
@@ -100,3 +101,12 @@ Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's
 - `e2e/traffic.spec.ts`: the Traffic screen (navigation count, filters, detail, the three choices of « Who is right? » with the bodies and addresses sent, the coverage, the mapping) and the captures `e2e-captures/traffic-light.png` and `traffic-dark.png`. One example per endpoint: the decision, the test proposal and the contract update answer whichever divergence is asked.
 - `e2e/workflows.spec.ts`: the Workflows screen (navigation, build from Gherkin, steps and flags, preview, downloads, links proposed to the contract, refusal of a changed document, journeys from traffic, completion of an Arazzo and its review, inputs disabled while it runs) and the captures `e2e-captures/workflows-light.png` and `workflows-dark.png`. Every endpoint has one example; multipart bodies are not reported by Playwright, so forms are checked in the adapter tests.
 - `e2e/admin.spec.ts`: the Administration screen (navigation entry, the Context link and its link back, `#admin` alone without navigation, providers, data rules, usage with the unreadable journal, latest calls, no key shown) and the captures `e2e-captures/admin-light.png` and `admin-dark.png`. Every endpoint has one example: the instance enables OpenAI only, so Copilot CLI is « Not configured ».
+
+## Visual diff
+
+`npm run visual` builds the standalone page of `origin/main` (or `--base <ref>`) and of the working tree, serves both behind
+the mock of the e2e run, and compares every screen pixel by pixel in Paper and Deep ink, 1280 and 1440 pixels wide
+(`VIEWS` in `scripts/visual-diff.mjs` lists the screens and the clicks that open a state). A refactoring of the
+components must report every capture identical. It writes `.visual/report.md`, the working tree's captures in
+`.visual/head/` (for the pull request) and `.visual/diff/` (changed pixels in red). Where Playwright's own Chromium is
+missing, `CHROMIUM_PATH` names another Chrome binary.
