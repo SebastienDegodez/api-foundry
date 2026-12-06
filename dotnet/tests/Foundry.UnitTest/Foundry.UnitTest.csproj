@@ -121,4 +121,15 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/dictionaries/dictionaries.feature"
                           Link="Dictionaries/dictionaries.feature" />
   </ItemGroup>
+  <!-- EP-011-S12 (#311): the two features of the Gherkin scenarios and their traceability, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/generate-scenarios/generate-scenarios.feature"
+                          Link="GenerateScenarios/generate-scenarios.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/generate-scenarios/generate-scenarios.feature"
+          Link="GenerateScenarios/generate-scenarios.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/gherkin-traceability/gherkin-traceability.feature"
+                          Link="GherkinTraceability/gherkin-traceability.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/gherkin-traceability/gherkin-traceability.feature"
+          Link="GherkinTraceability/gherkin-traceability.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
