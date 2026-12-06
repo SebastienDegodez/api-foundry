@@ -40,6 +40,7 @@ public sealed class ContractFilePatternTests
     [InlineData("specs/[!a-c]*.yaml", "specs/order.yaml", true)]
     [InlineData("specs/?.yaml", "specs/a.yaml", true)]
     [InlineData("specs/?.yaml", "specs/ab.yaml", false)]
+    [InlineData("specs?a.yaml", "specs/a.yaml", false)]
     [InlineData("specs/\\*.yaml", "specs/*.yaml", true)]
     [InlineData("specs/\\*.yaml", "specs/a.yaml", false)]
     [InlineData("*/openapi.yaml", "a/b/openapi.yaml", false)]

@@ -10,6 +10,13 @@ public sealed class NullableTypeTests
 {
 
     [Theory]
+    [InlineData("string", "null", false)]
+    [InlineData("integer", "null", false)]
+    [InlineData("string", "\"tarte\"", true)]
+    public void ATypeDeclaredByItsNameAloneAdmitsNoNull(string type, string json, bool admitted) =>
+        Assert.Equal(admitted, new SchemaType(type, null).Admits(new ExampleValue(json)));
+
+    [Theory]
     [InlineData("string", true, "null", "valid")]
     [InlineData("string", false, "null", "outside")]
     [InlineData("integer", true, "null", "valid")]
