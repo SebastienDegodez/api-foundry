@@ -203,6 +203,18 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/coverage/coverage.feature"
                           Link="Coverage/coverage.feature" />
   </ItemGroup>
+
+  <!-- EP-013-S01 (#284) and EP-013-S02 (#285): the open proposals, the review decisions and the example editor, linked from
+       the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/open-proposals/open-proposals.feature"
+                          Link="OpenProposals/open-proposals.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/proposal-review/review-decisions.feature"
+                          Link="ProposalReview/review-decisions.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/proposal-review/example-editor.feature"
+                          Link="ProposalReview/example-editor.feature" />
+  </ItemGroup>
+
   <!-- EP-013-S07 (#290) and EP-013-S09 (#292): team-folder-editing, space-settings and team-memory, linked from the Java tree (never copied). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-folder-editing/team-folder-editing.feature"
