@@ -1,4 +1,4 @@
-@scope (section.zone.coverage) to (.bars > li) {
+@scope (section.overview section.zone.coverage) to (.bars > li) {
   .coverage,
   :scope.coverage {
     background: var(--surface);

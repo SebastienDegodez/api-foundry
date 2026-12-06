@@ -1,4 +1,4 @@
-@scope (section.zone.coverage .bars > li) {
+@scope (section.overview section.zone.coverage .bars > li) {
   :scope {
     display: grid;
     grid-template-columns: 1fr auto;
