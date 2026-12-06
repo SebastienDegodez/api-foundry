@@ -172,6 +172,18 @@ public sealed class CopilotCliEngineTests : IDisposable
         Assert.Empty(new CopilotCliEngine(plain, "gpt-4.1", Timeout).Enabled());
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(-0.001)]
+    [InlineData(7_200_000)]
+    public void ATimeoutThatEndsNoRunOrEveryRunStopsTheStartNamingTheSetting(double seconds)
+    {
+        var refused = Assert.Throws<ArgumentException>(() => new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", TimeSpan.FromSeconds(seconds)));
+
+        Assert.Contains("foundry.ai.copilot-cli.timeout", refused.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FindsABareExecutableNameOnThePath()
     {

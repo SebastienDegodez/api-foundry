@@ -61,10 +61,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             throw new ArgumentException("foundry.ai.openai.model must name a model: " + model, nameof(model));
         }
 
-        if (timeout <= TimeSpan.Zero)
-        {
-            throw new ArgumentException("foundry.ai.openai.timeout must be longer than zero: " + timeout, nameof(timeout));
-        }
+        AiTimeouts.Check(timeout, "foundry.ai.openai.timeout");
 
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
         this.keyFile = keyFile;

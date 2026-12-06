@@ -80,7 +80,8 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void ATimeoutThatIsNotLongerThanZeroStopsTheStartNamingTheSetting(int seconds)
+    [InlineData(3_000_000)]
+    public void ATimeoutThatEndsNoCallOrEveryCallStopsTheStartNamingTheSetting(int seconds)
     {
         var refused = Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", null, Payments, TimeSpan.FromSeconds(seconds), 1));
 

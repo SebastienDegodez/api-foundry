@@ -81,6 +81,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     public CopilotCliEngine(string? command, string? model, TimeSpan timeout, int concurrentRuns, IReadOnlyDictionary<string, string>? environment, EnabledSpaces spaces, Action<string>? warn = null)
     {
         ArgumentNullException.ThrowIfNull(spaces);
+        AiTimeouts.Check(timeout, "foundry.ai.copilot-cli.timeout");
         this.environment = Passed(environment ?? CurrentEnvironment());
         executable = command is not null && model is not null && ModelName().IsMatch(model) ? Executable(command, this.environment) : null;
         this.model = model ?? string.Empty;
