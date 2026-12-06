@@ -20,6 +20,7 @@ public sealed record MemoryField
 
     public MemoryField(string name)
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         Name = Fits(name) ? name : throw new ArgumentException("A memory field is a dotted name of at most " + Longest + " characters", nameof(name));
     }
 

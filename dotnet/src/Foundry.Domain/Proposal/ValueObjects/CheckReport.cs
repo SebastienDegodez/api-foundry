@@ -14,6 +14,7 @@ public sealed class CheckReport
     {
         if (!results.CoverTheCatalogue())
         {
+            // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
             throw new ArgumentException("A check report names every check once, in catalogue order: " + results);
         }
 
@@ -47,6 +48,7 @@ public sealed class CheckReport
     {
         if (!ReferenceEquals(candidate, verified))
         {
+            // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
             throw new ArgumentException("A check report answers for the candidate it was made from");
         }
 
@@ -56,6 +58,7 @@ public sealed class CheckReport
         }
     }
 
+    // Stryker disable once Block : ToString text, read by no behaviour (Sebastien, 2026-12-06)
     public override string ToString()
     {
         return results.ToString();
