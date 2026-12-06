@@ -722,3 +722,98 @@ operations:
           apisLeftOut: 0
           unreached:
             - git
+  # EP-014-S03, the AI engines and their administration (payments-team has no engine on the parity host; the administrator
+  # is named by the Test-Groups header of the test identity), the scenario file check, the workflows from scenarios and the
+  # examples of an existing Arazzo whose one step has no operation (200: nothing proposed).
+  GET /api/ai-engines:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          engines: []
+          chosen: null
+  GET /api/admin/ai-providers:
+    administrator:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          providers: []
+  GET /api/admin/ai-usage:
+    administrator:
+      request:
+        headers:
+          Accept: application/json
+          Test-Groups: foundry-admins
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          days: 30
+          providers: []
+          latest: []
+          unreadable: []
+          listed: true
+  POST /api/proposals/scenarios/check:
+    checked:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: multipart/form-data; boundary=foundry-parity
+        body: "--foundry-parity\r\nContent-Disposition: form-data; name=\"contract\"; filename=\"parity-api.yaml\"\r\nContent-Type: application/yaml\r\n\r\nopenapi: 3.0.3\ninfo:\n  title: Parity Workflow API\n  version: '1.0'\npaths:\n  /orders/{orderId}:\n    get:\n      operationId: getOrder\n      parameters:\n        - name: orderId\n          in: path\n          required: true\n          schema:\n            type: string\n      responses:\n        '200':\n          description: OK\n\r\n--foundry-parity\r\nContent-Disposition: form-data; name=\"feature\"; filename=\"orders.feature\"\r\nContent-Type: text/plain\r\n\r\nFeature: Orders\n  Scenario: Read an order\n    When Karim reads the order\n\r\n--foundry-parity\r\nContent-Disposition: form-data; name=\"featurePath\"\r\n\r\nfeatures/orders.feature\r\n--foundry-parity--\r\n"
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          path: features/orders.feature
+          scenarios: 1
+          linkedOperations: 0
+  POST /api/workflows/scenarios:
+    previewed:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: multipart/form-data; boundary=foundry-parity
+        body: "--foundry-parity\r\nContent-Disposition: form-data; name=\"contract\"; filename=\"parity-api.yaml\"\r\nContent-Type: application/yaml\r\n\r\nopenapi: 3.0.3\ninfo:\n  title: Parity Workflow API\n  version: '1.0'\npaths:\n  /orders/{orderId}:\n    get:\n      operationId: getOrder\n      parameters:\n        - name: orderId\n          in: path\n          required: true\n          schema:\n            type: string\n      responses:\n        '200':\n          description: OK\n\r\n--foundry-parity\r\nContent-Disposition: form-data; name=\"features\"; filename=\"orders.feature\"\r\nContent-Type: text/plain\r\n\r\nFeature: Orders\n  Scenario: Read an order\n    When Karim reads the order\n\r\n--foundry-parity\r\nContent-Disposition: form-data; name=\"featurePaths\"\r\n\r\nfeatures/orders.feature\r\n--foundry-parity--\r\n"
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          workflows:
+            workflows: []
+            unread: []
+            deducedLinks: []
+          deliveries: []
+          links:
+            file: ""
+            links: []
+            refused: []
+            addedLines: 0
+            removedLines: 0
+            diff: []
+            digest: ""
+  POST /api/workflows/arazzo-examples:
+    flagged:
+      request:
+        headers:
+          Accept: application/json
+          Content-Type: multipart/form-data; boundary=foundry-parity
+        body: "--foundry-parity\r\nContent-Disposition: form-data; name=\"contract\"; filename=\"parity-api.yaml\"\r\nContent-Type: application/yaml\r\n\r\nopenapi: 3.0.3\ninfo:\n  title: Parity Workflow API\n  version: '1.0'\npaths:\n  /orders/{orderId}:\n    get:\n      operationId: getOrder\n      parameters:\n        - name: orderId\n          in: path\n          required: true\n          schema:\n            type: string\n      responses:\n        '200':\n          description: OK\n\r\n--foundry-parity\r\nContent-Disposition: form-data; name=\"arazzo\"; filename=\"short-path.arazzo.yaml\"\r\nContent-Type: application/yaml\r\n\r\narazzo: 1.1.0\ninfo: {title: t, version: 1.0.0}\nsourceDescriptions: [{name: order-api, url: ../order-api.yaml}]\nworkflows:\n  - workflowId: w\n    steps:\n      - {stepId: s, operationPath: x}\n\r\n--foundry-parity--\r\n"
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          examples:
+            file: short-path.arazzo.yaml
+            submitted: false
+            workflows: []
+            unreadWorkflows: 0
+          proposal: null

@@ -44,7 +44,7 @@ internal static class GenerationEndpoints
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            var contract = await ScenarioContractAsync(form, asking.TeamSpace, imported, context.RequestAborted);
+            var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
             propose.Handle(new GenerateExamplesFromScenariosCommand(id, asking.TeamSpace, contract, [.. features]));
             var coverage = trace.Trace(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]));
@@ -99,16 +99,4 @@ internal static class GenerationEndpoints
 
     private static AiRegeneration Regeneration(IFormCollection form) =>
         bool.TryParse(form["regenerateAi"].ToString(), out var regenerate) && regenerate ? AiRegeneration.Requested : AiRegeneration.NotRequested;
-
-    /// <summary>
-    /// The contract of a generation from scenarios: the uploaded file, else the API Microcks imported named by
-    /// <c>name</c> and <c>version</c> (step 2 of Generate, PRD §19), once its owner admits the team.
-    /// </summary>
-    private static async Task<ContractDocument> ScenarioContractAsync(IFormCollection form, TeamSpaceId team, RetrieveChangeableImportedContractUseCase imported, CancellationToken cancellation)
-    {
-        var upload = form.Files.GetFile("contract");
-        return upload is null && Field(form, "name") is { } name && Field(form, "version") is { } version && !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(version)
-            ? imported.Retrieve(team, ApiIdentity.Of(name, version))
-            : await ContractUpload.DocumentAsync(upload, cancellation);
-    }
 }

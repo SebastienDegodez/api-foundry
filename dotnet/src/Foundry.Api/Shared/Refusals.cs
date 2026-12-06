@@ -2,6 +2,7 @@ using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Api.Traffic;
+using Foundry.Api.Workflows;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
@@ -206,6 +207,13 @@ internal static class Refusals
         TooManyScenarioFilesException refusal => (413, TooManyScenarioFilesException.Reason, [refusal.Most]),
         ScenarioFileTooLongException refusal => (413, ScenarioFileTooLongException.Reason, [refusal.Path, refusal.Longest]),
         ScenarioFileWithoutScenarioException refusal => (422, ScenarioFileWithoutScenarioException.Reason, [refusal.Path]),
+        ScenarioFileMissingException => (400, ScenarioFileMissingException.Reason, []),
+        ScenarioFileNotTextException refusal => (422, ScenarioFileNotTextException.Reason, [refusal.Path]),
+
+        // Workflows from scenarios and the examples of an existing Arazzo (E3.3, E3.7, E3.8).
+        ContractLinksOutdatedException refusal => (409, "ContractLinksOutdated", [refusal.Contract]),
+        ArazzoNotReadableException refusal => (422, ArazzoNotReadableException.Reason, [refusal.Document, string.Join(" · ", refusal.Findings)]),
+        ArazzoFileMissingException => (400, ArazzoFileMissingException.Reason, []),
         _ => null,
     };
 

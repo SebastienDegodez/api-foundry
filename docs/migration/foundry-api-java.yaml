@@ -16,6 +16,10 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ProvidersView"
+                required: ["providers"]
+                properties:
+                  providers:
+                    type: "array"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -32,6 +36,18 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "UsageView"
+                required: ["days", "providers", "latest", "unreadable", "listed"]
+                properties:
+                  days:
+                    type: "integer"
+                  providers:
+                    type: "array"
+                  latest:
+                    type: "array"
+                  unreadable:
+                    type: "array"
+                  listed:
+                    type: "boolean"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -48,6 +64,10 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AiEnginesView"
+                required: ["engines", "chosen"]
+                properties:
+                  engines:
+                    type: "array"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -929,6 +949,14 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ScenarioFileView"
+                required: ["path", "scenarios", "linkedOperations"]
+                properties:
+                  path:
+                    type: "string"
+                  scenarios:
+                    type: "integer"
+                  linkedOperations:
+                    type: "integer"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -2196,6 +2224,11 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ArazzoExamplesView"
+                required: ["examples", "proposal"]
+                properties:
+                  examples:
+                    type: "object"
+                    required: ["file", "submitted", "workflows", "unreadWorkflows"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -2230,6 +2263,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ScenarioWorkflowsPreview"
+                required: ["workflows", "deliveries", "links"]
+                properties:
+                  workflows:
+                    type: "object"
+                    required: ["workflows", "unread", "deducedLinks"]
+                  deliveries:
+                    type: "array"
+                  links:
+                    type: "object"
+                    required: ["file", "links", "refused", "addedLines", "removedLines", "diff", "digest"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:

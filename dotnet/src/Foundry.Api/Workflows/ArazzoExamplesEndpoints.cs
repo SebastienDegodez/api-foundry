@@ -1,0 +1,44 @@
+using Foundry.Api.Proposals;
+using Foundry.Api.Security;
+using Foundry.Api.Shared;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
+
+namespace Foundry.Api.Workflows;
+
+/// <summary>
+/// The examples of the steps of an existing Arazzo document of the caller's team space (E3.8; Workflows screen, « Complete
+/// the examples »): multipart <c>contract</c> and <c>arazzo</c> (<c>POST /api/workflows/arazzo-examples</c>). Answers
+/// <c>201</c> with what each step was given and the proposal of the new examples when one is submitted, <c>200</c> with what
+/// each step was given when none is new. Translates the request into the use case's input; the rules live in Test design.
+/// </summary>
+internal static class ArazzoExamplesEndpoints
+{
+    public static RouteGroupBuilder MapArazzoExamples(this RouteGroupBuilder api)
+    {
+        api.MapPost("/workflows/arazzo-examples", async (HttpContext context, CallerTeamSpace caller, GenerateArazzoExamplesUseCase generate, RetrieveProposalUseCase retrieve) =>
+        {
+            if (await MultipartUpload.FormOf(context.Request) is not { } form)
+            {
+                return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            var asking = ProposalCaller.Of(context, caller);
+            var id = Guid.NewGuid().ToString();
+            var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
+            var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
+            var examples = generate.Generate(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo));
+            return examples.Submitted
+                ? Results.Created("/api/proposals/" + id, new ArazzoExamplesView(examples, ProposalEndpoints.Review(retrieve, new ProposalId(id), asking)))
+                : Results.Ok(new ArazzoExamplesView(examples, null));
+        }).WithUploadLimits();
+        return api;
+    }
+}
+
+/// <summary>
+/// The examples given to the steps of an existing Arazzo: what each step was given and the proposal of the new examples under
+/// review, none when every step reused an example of the contract or was flagged.
+/// </summary>
+internal sealed record ArazzoExamplesView(ArazzoExamplesViewModel Examples, ProposalView? Proposal);

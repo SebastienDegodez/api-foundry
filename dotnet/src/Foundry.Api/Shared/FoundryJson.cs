@@ -7,6 +7,7 @@ using Foundry.Api.Settings;
 using Foundry.Api.Proposals;
 using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
+using Foundry.Api.Workflows;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
@@ -89,6 +90,14 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(PathPatternsView))]
 [JsonSerializable(typeof(PathPatternRequest))]
 [JsonSerializable(typeof(ContractCoverageViewModel))]
+// EP-014-S03: the AI engines and their administration, the scenario file check, the workflows from scenarios, the
+// examples of an existing Arazzo.
+[JsonSerializable(typeof(AiEnginesView))]
+[JsonSerializable(typeof(AiProvidersView))]
+[JsonSerializable(typeof(AiUsageView))]
+[JsonSerializable(typeof(ScenarioFileView))]
+[JsonSerializable(typeof(ScenarioWorkflowsPreview))]
+[JsonSerializable(typeof(ArazzoExamplesView))]
 // Nested types named as others of the API: their type infos named apart.
 [JsonSerializable(typeof(ConsolidatedContractViewModel.OperationView), TypeInfoPropertyName = "ConsolidatedOperationView")]
 [JsonSerializable(typeof(IReadOnlyList<ConsolidatedContractViewModel.OperationView>), TypeInfoPropertyName = "ConsolidatedOperationViews")]
@@ -107,5 +116,6 @@ internal static class FoundryJson
             // Jackson writes an enum by its Java name: ALWAYS_ON.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.AlgorithmState>(JsonNamingPolicy.SnakeCaseUpper));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.IgnoredReason>(JsonNamingPolicy.SnakeCaseUpper));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DeliveryPreviewViewModel.LineKind>(JsonNamingPolicy.SnakeCaseUpper));
         });
 }

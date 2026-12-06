@@ -10,6 +10,8 @@ It keeps the same layers as the Java code: `Foundry.Domain` (no package), `Found
 | Test | `dotnet test --solution dotnet/Foundry.slnx -c Release` (global.json at the root selects the test platform) |
 | Native AOT gate | `bash scripts/migration/aot-check.sh` |
 
+A runnable sample (Keycloak, Microcks, web page, smoke test) is in `samples/docker-compose/README.md`.
+
 Production projects are `IsAotCompatible` and every warning is an error, so a dependency that is not
 trim or AOT safe fails the build.
 

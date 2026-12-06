@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: API Pastry
+  version: "2.0"
+  description: >-
+    Reference contract of the AI gap filling (E4.4, E4.5): creating a pastry sends a name its contract declares and a price without example,
+    without maximum and without dictionary, a gap a team space that allows the AI asks it to fill (rank 6 of PRD §9).
+paths:
+  /pastry:
+    post:
+      operationId: createPastry
+      summary: Create one pastry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Pastry"
+      responses:
+        "201":
+          description: Created
+components:
+  schemas:
+    Pastry:
+      type: object
+      required:
+        - name
+        - price
+      properties:
+        name:
+          type: string
+          example: Millefeuille
+        price:
+          type: number
+          minimum: 0.50
+          multipleOf: 0.50
