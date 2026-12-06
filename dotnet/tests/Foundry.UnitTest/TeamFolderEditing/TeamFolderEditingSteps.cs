@@ -1,0 +1,227 @@
+// Bindings of team-folder-editing.feature, from scripts/migration/steps2reqnroll.py on TeamFolderEditingSteps.java: Claire's
+// team folder held as texts in memory, the edits entering through the use cases of Team context (RetrieveTeamFolder) and of
+// Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest), and an in-memory delivery port recording each
+// pull request. Scenario names start with their number (S1_, S2_).
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.TeamContext;
+using Reqnroll;
+using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
+
+namespace Foundry.UnitTest.TeamFolderEditing;
+
+[Binding]
+public sealed class TeamFolderEditingSteps
+{
+    private static readonly TeamSpaceId ClaireTeam = new("payments-team");
+    private static readonly Reviewer Claire = new("Claire");
+    private const string ConfigurationHead = "seed: 4211\nprLanguage: fr\nconfidenceThreshold: ";
+    private const string ConfigurationTail = "\nrepositories:\n  github:\n    - payments/order-api\n";
+
+    private readonly InMemoryTeamFolderTexts folder = new();
+    private readonly RecordingPullRequestForge forge = new();
+    private readonly List<TeamBinding> bindings = [new(ClaireTeam, new RepositoryScope(Forge.GitHub, "payments/order-api"))];
+    private readonly RetrieveTeamFolderUseCase retrieveTeamFolder;
+    private readonly PreviewTeamFolderChangeUseCase previewChange;
+    private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly List<Exception> refusals = [];
+
+    private string dictionary = "";
+    private string dictionaryText = "";
+    private string configuration = "";
+    private int valuesBefore;
+    private TeamFolderChangePreviewViewModel? preview;
+
+    public TeamFolderEditingSteps()
+    {
+        RepositoryAccess access = new(
+            AdminBindings.Settings(teamSpace => ClaireTeam.Equals(teamSpace)
+                ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
+                : AllowedRepositories.None()),
+            AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
+                .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
+        IdentifyRepositoryOwnerUseCase owners = new(new InstanceOwners(bindings));
+        ReviseTeamFolder revise = new(folder);
+        retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, AdminBindings.Settings(_ => AllowedRepositories.None()), access);
+        previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording());
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, owners, revise, new French(), new Wording(), forge);
+    }
+
+    [Given(@"^le dictionnaire « (.+) » de l'équipe de Claire, champ « (.+) », avec (\D.*)$")]
+    public void TheDictionaryWithTheseValues(string name, string field, string values) =>
+        Store(name, field, values.Split(", "));
+
+    [Given(@"^le dictionnaire « (.+) » de l'équipe de Claire, champ « (.+) », avec (\d+) valeurs$")]
+    public void TheDictionaryWithThisManyValues(string name, string field, int count) =>
+        Store(name, field, [.. Enumerable.Range(1, count).Select(value => "Valeur " + value)]);
+
+    [Given(@"^la configuration de l'équipe de Claire avec le seuil de confiance « (.+) »$")]
+    public void TheConfigurationWithTheThreshold(string threshold)
+    {
+        configuration = ConfigurationHead + threshold + ConfigurationTail;
+        folder.Configure(ClaireTeam, configuration);
+    }
+
+    [When(@"^Claire y ajoute la valeur « (.+) » et prévisualise la PR$")]
+    public void ClaireAddsTheValueAndPreviews(string value)
+    {
+        valuesBefore = retrieveTeamFolder.Handle(new RetrieveTeamFolderQuery(ClaireTeam)).Dictionaries
+            .Where(editable => editable.Name == dictionary).Select(editable => editable.Values).DefaultIfEmpty(-1).First();
+        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam,
+            new DictionaryEdit(dictionary, dictionaryText + value + "\n"), Claire)));
+    }
+
+    [When(@"^Claire y ajoute une ligne vide en (\d+) puis la valeur « (.+) » et valide$")]
+    public void ClaireAddsAnEmptyLineThenAValue(int line, string value)
+    {
+        Assert.Equal(line - 1, PlainText.Lines(dictionaryText).Count);
+        TeamFolderEdit edit = new DictionaryEdit(dictionary, dictionaryText + "\n" + value + "\n");
+        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, edit, Claire)));
+        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam, edit, Claire,
+            RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"))));
+    }
+
+    [Given(@"^l'administrateur a lié « (.+) » à l'équipe de Claire et « (.+) » à l'équipe « (.+) »$")]
+    public void TheAdministratorBoundOverlappingScopes(string claireScope, string otherScope, string otherTeam)
+    {
+        bindings.Clear();
+        bindings.Add(new TeamBinding(ClaireTeam, new RepositoryScope(Forge.GitHub, claireScope)));
+        bindings.Add(new TeamBinding(new TeamSpaceId(otherTeam), new RepositoryScope(Forge.GitHub, otherScope)));
+    }
+
+    [When(@"^Claire passe le seuil à « (.+) » et ouvre la PR sur la branche « (.+) » du dépôt « (.+) »$")]
+    public void ClaireRaisesTheThresholdAndOpens(string threshold, string branch, string repository) =>
+        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam,
+            new ConfidenceThresholdEdit(threshold), Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+
+    [Then(@"^la prévisualisation modifie le seul fichier « (.+) »$")]
+    public void ThePreviewChangesTheOnlyFile(string path)
+    {
+        Assert.True(preview is not null, "refused: " + string.Join(", ", refusals));
+        Assert.Equal(path, preview.Path);
+    }
+
+    [Then(@"^elle ajoute la seule ligne « (.+) » et n'en retire aucune$")]
+    public void ItAddsTheOnlyLine(string line)
+    {
+        Assert.Equal(1, preview!.AddedLines);
+        Assert.Equal(0, preview.RemovedLines);
+        Assert.Equal([line], Lines(LineKind.Added));
+        Assert.Empty(Lines(LineKind.Removed));
+    }
+
+    [Then(@"^le dictionnaire passe de (\d+) à (\d+) valeurs$")]
+    public void TheDictionaryGoesFromTo(int before, int after)
+    {
+        Assert.Equal(before, valuesBefore);
+        var revised = preview!.Diff.Where(line => line.Kind != LineKind.Removed).Select(line => line.Text).ToList();
+        Assert.Equal(after, revised.Count - 1);
+    }
+
+    [Then(@"^une PR est ouverte sur « (.+) » avec le seul fichier « (.+) »$")]
+    public void APullRequestIsOpenedWithTheOnlyFile(string repository, string path)
+    {
+        var delivery = OnlyDelivery();
+        Assert.Equal(new RepositoryName(Forge.GitHub, repository), delivery.Base().Repository);
+        Assert.Equal([path], delivery.Files().Paths());
+    }
+
+    [Then(@"^ce fichier porte « (.+) » à la place de « (.+) », ses autres lignes inchangées$")]
+    public void TheFileHoldsTheNewLineInPlaceOfTheOld(string revisedLine, string currentLine)
+    {
+        var file = OnlyDelivery().Files().First();
+        Assert.Contains(currentLine + "\n", configuration, StringComparison.Ordinal);
+        Assert.Equal(configuration.Replace(currentLine + "\n", revisedLine + "\n", StringComparison.Ordinal), file.Content);
+    }
+
+    [Then(@"^l'édition est refusée avec la ligne vide (\d+) de « (.+) »$")]
+    public void TheEditIsRefusedWithTheEmptyLine(int line, string name)
+    {
+        Assert.Equal(2, refusals.Count);
+        foreach (var refusal in refusals)
+        {
+            var empty = Assert.IsType<DictionaryLineEmptyException>(refusal);
+            Assert.Equal(name, empty.Name.Value);
+            Assert.Equal(line, empty.Line);
+        }
+    }
+
+    [Then(@"^aucune PR n'est préparée$")]
+    public void NoPullRequestIsPrepared()
+    {
+        Assert.Null(preview);
+        Assert.Empty(forge.Opened());
+    }
+
+    [Then(@"^le dépôt « (.+) » n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée$")]
+    public void TheRepositoryIsNotReached(string repository)
+    {
+        Assert.True(refusals.Count == 1, "refusals: " + string.Join(", ", refusals));
+        var notFound = Assert.IsType<ForgeRepositoryNotFoundException>(refusals[0]);
+        Assert.Equal(repository, notFound.Base.Repository.Value);
+    }
+
+    [Then(@"^le dépôt « (.+) » est refusé comme celui de l'équipe « (.+) »$")]
+    public void TheRepositoryIsAnotherTeams(string repository, string owner)
+    {
+        Assert.True(refusals.Count == 1, "refusals: " + string.Join(", ", refusals));
+        var refused = Assert.IsType<RepositoryOwnedByAnotherTeamException>(refusals[0]);
+        Assert.Equal(repository, refused.Repository.Value);
+        Assert.Equal([new TeamSpaceId(owner)], refused.Owner.Teams);
+    }
+
+    private void Store(string name, string field, IReadOnlyList<string> values)
+    {
+        dictionary = name;
+        dictionaryText = field + "\n" + string.Concat(values.Select(value => value + "\n"));
+        folder.Dictionary(ClaireTeam, name, dictionaryText);
+    }
+
+    private T? Attempt<T>(Func<T> action)
+        where T : class
+    {
+        try
+        {
+            return action();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refused);
+            return null;
+        }
+    }
+
+    private List<string> Lines(LineKind kind) =>
+        [.. preview!.Diff.Where(line => line.Kind == kind).Select(line => line.Text)];
+
+    private Domain.Proposal.PullRequestDelivery OnlyDelivery()
+    {
+        var deliveries = forge.Opened();
+        Assert.True(deliveries.Count == 1, "refusals: " + string.Join(", ", refusals));
+        return deliveries[0];
+    }
+
+    private sealed class InstanceOwners(List<TeamBinding> bindings) : IInstanceBindings
+    {
+        public RepositoryOwners Owners() => new(bindings);
+    }
+
+    private sealed class French : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
+    }
+
+    private sealed class Wording : ITeamFolderWording
+    {
+        public string Title(Language language, string path) => "Modifier " + path;
+
+        public string Body(Language language, string author, int addedLines, int removedLines) =>
+            "Modifié dans Foundry par " + author + " : +" + addedLines + " −" + removedLines;
+
+        public string Flagged(Language language, string path, string kind) => "Attention : " + path + " (" + kind + ")";
+    }
+}
