@@ -49,6 +49,9 @@ internal sealed class ArgumentScan
     /// <summary>The value of this option as written, none when it is not.</summary>
     public string? Value(OptionModel option) => levels.Select(level => level.Values.GetValueOrDefault(option)).LastOrDefault(value => value is not null);
 
+    /// <summary>Every value of an option that may be given several times, in the order written.</summary>
+    public IReadOnlyList<string> Values(OptionModel option) => [.. levels.SelectMany(level => level.Repeated.GetValueOrDefault(option) ?? [])];
+
     /// <summary>The number of this option, none when it is not written.</summary>
     public int? Number(OptionModel option) => Value(option) is { } text ? ParseInt(text) : null;
 
@@ -144,7 +147,7 @@ internal sealed class ArgumentScan
             return index;
         }
         var label = "'" + valued.Name + "'";
-        if (current.Values.ContainsKey(valued))
+        if (!valued.Repeatable && current.Values.ContainsKey(valued))
         {
             Refusal = "option " + label + " (" + valued.Parameter + ") should be specified only once";
             return index;
@@ -175,7 +178,14 @@ internal sealed class ArgumentScan
             Refusal = "Invalid value for option " + label + ": '" + given + "' is not an int";
             return index;
         }
+        if (valued.Choices is { } choices && !choices.Contains(given, StringComparer.OrdinalIgnoreCase))
+        {
+            Refusal = "Invalid value for option " + label + " (" + valued.Parameter + "): expected one of [" + string.Join(", ", choices) + "] (case-insensitive) but was '" + given + "'";
+            return index;
+        }
         current.Values[valued] = given;
+        current.Repeated.TryAdd(valued, []);
+        current.Repeated[valued].Add(given);
         return next;
     }
 
@@ -261,6 +271,8 @@ internal sealed class ArgumentScan
         public int Index { get; } = index;
 
         public Dictionary<OptionModel, string> Values { get; } = [];
+
+        public Dictionary<OptionModel, List<string>> Repeated { get; } = [];
 
         public Dictionary<OptionModel, bool> Flags { get; } = [];
 

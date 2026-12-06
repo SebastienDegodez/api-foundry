@@ -76,11 +76,11 @@ public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     }
 
     [Fact]
-    public async Task The_validation_of_an_edited_value_is_not_ported_yet_on_the_real_host()
+    public async Task The_validation_of_an_edited_value_of_an_unknown_proposal_is_not_found()
     {
         using var response = await host.SendAsync(HttpMethod.Post, "/api/proposals/p-1/items/validation", Claire,
             new { operation = "GET /orders/{id}", itemName = "nominal-1", path = "response.body.size", value = "XL" });
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

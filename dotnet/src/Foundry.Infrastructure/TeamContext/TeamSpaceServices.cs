@@ -7,6 +7,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Pending;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Traffic;
@@ -60,9 +61,6 @@ public static class TeamSpaceServices
         services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
         services.TryAddSingleton<IMemoryJournalGateway, PendingMemoryJournal>();
         services.TryAddSingleton<ITeamSkillFilesGateway, PendingTeamSkills>();
-        services.TryAddSingleton<PendingProposalReview>();
-        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<PendingProposalReview>());
-        services.TryAddSingleton<IValueConformance>(provider => provider.GetRequiredService<PendingProposalReview>());
     }
 
     private static void AddUseCases(IServiceCollection services)

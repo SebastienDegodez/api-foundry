@@ -49,6 +49,13 @@
     <None Include="../../../foundry-infrastructure/src/main/resources/schema/APIExamples-v1alpha1-schema.json"
           Link="DesignAdapters/schema/APIExamples-v1alpha1-schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The proposal adapters (delivery checks) read the reference files of the Java tree where they are. -->
+  <ItemGroup>
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/delivery-checks/**/*.yaml"
+          Link="ProposalAdapters/reference/delivery-checks/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml"
+          Link="ProposalAdapters/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/*.har"
           Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -1,0 +1,93 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
+using DomainProposal = Foundry.Domain.Proposal.Proposal;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The proposals the proposal route tests review: Order API 1.3, one APIExamples file, two pending items (the nominal read
+/// of an order, traced to the contract, and its declared 404), saved in the host's store as a generation would have
+/// submitted it. The generation itself waits for the contract reader of EP-015.
+/// </summary>
+internal static class Proposals
+{
+    public const string TeamSpace = "payments-team";
+    public const string Operation = "GET /orders/{id}";
+    public const string Nominal = "nominal-1";
+    public const string Declared = "declared-error-404";
+    public const string ExamplesPath = "examples/order-api-1.3.examples.yaml";
+
+    private const string Examples = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: Order API\n  version: '1.3'\noperations:\n"
+        + "  GET /orders/{id}:\n    nominal-1:\n      request:\n        parameters:\n          id: 42\n      response:\n        status: 200\n"
+        + "    declared-error-404:\n      request:\n        parameters:\n          id: 404\n      response:\n        status: 404\n";
+
+    /// <summary>A new proposal of payments-team in the host's store; its id.</summary>
+    public static string Seed(IServiceProvider services, string teamSpace = TeamSpace) => Seed(services, Guid.NewGuid().ToString(), teamSpace);
+
+    /// <summary>The same proposal under this id.</summary>
+    public static string Seed(IServiceProvider services, string proposalId, string teamSpace)
+    {
+        var id = new ProposalId(proposalId);
+        var content = new ProposedContent(
+            new ProposalSubject(ApiIdentity.Of("Order API", "1.3"), new FileStem("order-api-1.3")),
+            new ProposedFiles([new ProposedFile(ExamplesPath, Examples)]),
+            new CoverageReport([]));
+        var key = new OperationKey(Operation);
+        services.GetRequiredService<IProposalRepository>().Save(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, null),
+            [
+                ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Nominal)),
+                    new Provenance("nominal", null, new ItemValues([new ValueProvenance("request.parameters.id", "42", "contract")], []))),
+                ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Declared)), new Provenance("declared-error")),
+            ],
+            [], []));
+        return id.Value;
+    }
+
+    public static HttpRequestMessage Request(HttpMethod method, string route, string groups = TeamSpace, object? json = null)
+    {
+        var request = new HttpRequestMessage(method, route);
+        request.Headers.Add(TestIdentity.Header, groups);
+        request.Headers.Add("Accept-Language", "en");
+        if (json is not null)
+        {
+            request.Content = JsonContent.Create(json);
+        }
+
+        return request;
+    }
+
+    public static async Task<(System.Net.HttpStatusCode Status, JsonElement Body)> SendAsync(HttpClient client, HttpRequestMessage request)
+    {
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+    }
+
+    public static string Refusal(JsonElement body) => body.GetProperty("reason").GetString()!;
+
+    /// <summary>Both items of a seeded proposal accepted by Nadia, as the review routes would.</summary>
+    public static void AcceptBoth(IServiceProvider services, string proposalId)
+    {
+        var accept = services.GetRequiredService<AcceptItemUseCase>();
+        foreach (var item in new[] { Nominal, Declared })
+        {
+            accept.Handle(new AcceptItemCommand(new ProposalId(proposalId), new TeamSpaceId(TeamSpace),
+                new ReviewItemKey(new OperationKey(Operation), new ItemName(item)), new Reviewer("nadia")));
+        }
+    }
+
+    /// <summary>
+    /// The format checks of E1.10, not ported to the host yet (it fails them closed), passing every candidate: the domain's
+    /// own checks on the files' text still run.
+    /// </summary>
+    public sealed class PassingFormatChecks : IDeliveryChecks
+    {
+        public CheckReport Check(DeliveryCandidate candidate) => candidate.Report(
+            [.. new[] { DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.ArazzoValid }.Select(CheckResult.Passed)]);
+    }
+}

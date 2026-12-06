@@ -5,48 +5,58 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
-/// The repositories an administrator bound to each team space (E5.6, §11 Isolation): <c>foundry.github.team-bindings</c>
-/// and <c>foundry.azure-devops.team-bindings</c>, comma separated <c>&lt;team space&gt;=&lt;scope&gt;</c> entries
-/// (<c>payments-team=payments/*</c>, <c>claims-team=contoso/Claims/claims-api</c>). A team space without binding reaches no
-/// repository; the bindings also tell who owns each repository. A malformed entry stops the start, naming its setting.
+/// The repositories an administrator bound to each team space (E5.6, §11 Isolation), set by
+/// <c>foundry.github.team-bindings</c> (<c>&lt;team space&gt;=&lt;owner&gt;/*</c> or <c>&lt;owner&gt;/&lt;repository&gt;</c>)
+/// and <c>foundry.azure-devops.team-bindings</c> (<c>&lt;team space&gt;=&lt;organization&gt;/*</c>,
+/// <c>&lt;organization&gt;/&lt;project&gt;/*</c> or <c>&lt;organization&gt;/&lt;project&gt;/&lt;repository&gt;</c>), comma
+/// separated: a team space without binding reaches no repository. They also tell the team that owns each repository, hence
+/// each API (API ownership rule). A malformed entry stops the start, naming its setting.
 /// </summary>
 public sealed class ConfiguredTeamBindings : ITeamBindings, IInstanceBindings
 {
-    private const string GitHubSetting = "foundry.github.team-bindings";
-    private const string AzureDevOpsSetting = "foundry.azure-devops.team-bindings";
+    private readonly IReadOnlyList<TeamBinding> entries;
 
-    private readonly IReadOnlyList<TeamBinding> bindings;
-
-    private ConfiguredTeamBindings(IReadOnlyList<TeamBinding> bindings)
+    public ConfiguredTeamBindings(IEnumerable<string> gitHub, IEnumerable<string> azureDevOps)
     {
-        this.bindings = bindings;
+        entries = [.. Bindings(gitHub, Forge.GitHub), .. Bindings(azureDevOps, Forge.AzureDevOps)];
     }
 
-    /// <summary>The bindings of the two settings; a missing one binds nothing.</summary>
-    public static ConfiguredTeamBindings Of(string? gitHub, string? azureDevOps) =>
-        new([.. Read(gitHub, Forge.GitHub, GitHubSetting), .. Read(azureDevOps, Forge.AzureDevOps, AzureDevOpsSetting)]);
+    /// <summary>The bindings of two comma separated settings; a missing one binds nothing.</summary>
+    public static ConfiguredTeamBindings Of(string? gitHub, string? azureDevOps) => new(Entries(gitHub), Entries(azureDevOps));
 
     public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
-        new(bindings.Where(binding => binding.TeamSpace == teamSpaceId).Select(binding => binding.Scope));
+        new(entries.Where(entry => entry.TeamSpace == teamSpaceId).Select(entry => entry.Scope));
 
-    public RepositoryOwners Owners() => new(bindings);
+    /// <summary>The owner of each repository: the team the narrowest binding names.</summary>
+    public RepositoryOwners Owners() => new(entries);
 
-    private static IEnumerable<TeamBinding> Read(string? setting, Forge forge, string name) =>
-        (setting ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(entry => Binding(entry, forge, name));
+    private static string[] Entries(string? setting) =>
+        (setting ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-    private static TeamBinding Binding(string entry, Forge forge, string name)
+    private static IEnumerable<TeamBinding> Bindings(IEnumerable<string> entries, Forge forge) =>
+        entries.Select(entry => entry.Trim()).Where(entry => entry.Length > 0).Select(entry => Binding(entry, forge));
+
+    private static TeamBinding Binding(string entry, Forge forge)
     {
-        var parts = entry.Split('=', 2, StringSplitOptions.TrimEntries);
+        var equals = entry.IndexOf('=', StringComparison.Ordinal);
+        if (equals <= 0)
+        {
+            throw Malformed(entry, forge, null);
+        }
+
         try
         {
-            return parts is [{ Length: > 0 } teamSpace, var scope]
-                ? new TeamBinding(new TeamSpaceId(teamSpace), new RepositoryScope(forge, scope))
-                : throw new ArgumentException($"{name}: each entry is <team space>=<scope>, not {entry}", nameof(entry));
+            return new TeamBinding(new TeamSpaceId(entry[..equals].Trim()), new RepositoryScope(forge, entry[(equals + 1)..].Trim()));
         }
         catch (RepositoryLocationInvalidException invalid)
         {
-            throw new ArgumentException($"{name}: {entry} binds no repository", nameof(entry), invalid);
+            throw Malformed(entry, forge, invalid);
         }
     }
+
+    private static ArgumentException Malformed(string entry, Forge forge, Exception? cause) => new(
+        forge == Forge.GitHub
+            ? "foundry.github.team-bindings: each entry is <team space>=<owner>/* or <owner>/<repository>: " + entry
+            : "foundry.azure-devops.team-bindings: each entry is <team space>=<organization>/*, <organization>/<project>/* or <organization>/<project>/<repository>: " + entry,
+        cause);
 }

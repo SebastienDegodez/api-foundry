@@ -1,0 +1,49 @@
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.TeamContext;
+
+namespace Foundry.UnitTest.ProposalAdapters;
+
+/// <summary>The language of a team's pull requests, read from its own <c>.foundry/config.yaml</c> through the team folder (E1.21).</summary>
+public sealed class TeamFolderPullRequestLanguagesTests : IDisposable
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+
+    private readonly string directory = Directory.CreateTempSubdirectory("pr-languages").FullName;
+
+    [Theory]
+    [InlineData("prLanguage: fr\n", "fr")]
+    [InlineData("prLanguage: en\n", "en")]
+    [InlineData("seed: 42\nprLanguage: fr\n", "fr")]
+    public void TheConfiguredLanguageIsTheTeamsOwn(string configuration, string tag)
+    {
+        Write(configuration);
+
+        Assert.Equal(tag, Languages().Of(Payments).Tag);
+    }
+
+    [Theory]
+    [InlineData("seed: 42\n")]
+    [InlineData("")]
+    public void ATeamThatNamesNoLanguageWritesEnglish(string configuration)
+    {
+        Write(configuration);
+
+        Assert.Same(Language.English, Languages().Of(Payments));
+    }
+
+    [Fact]
+    public void ATeamWithoutFolderWritesEnglish() =>
+        Assert.Same(Language.English, Languages().Of(new TeamSpaceId("unknown-team")));
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    private TeamFolderPullRequestLanguages Languages() => new(new FileSystemTeamFolder(directory));
+
+    private void Write(string configuration)
+    {
+        var file = Path.Combine(directory, Payments.Value, ".foundry", "config.yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, configuration);
+    }
+}

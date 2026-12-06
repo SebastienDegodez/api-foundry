@@ -1,0 +1,29 @@
+using Foundry.Api.Security;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Api.Proposals;
+
+/// <summary>
+/// What follows the review of a proposal: opening its pull request onto a base branch of a repository (E1.5; the approval
+/// first when nobody approved yet, the person who opens it journaled) and reading where its automatic merge stands (E4.3,
+/// read only).
+/// </summary>
+internal static class DeliveryEndpoints
+{
+    public static RouteGroupBuilder MapProposalDelivery(this RouteGroupBuilder proposals)
+    {
+        proposals.MapPost("/{id}/pull-request", (string id, PullRequestTarget? target, HttpContext context, CallerTeamSpace caller, OpenPullRequestUseCase open) =>
+        {
+            var asking = ProposalCaller.Of(context, caller);
+            var onto = target ?? new PullRequestTarget(null, null, null);
+            var opened = open.Handle(new OpenPullRequestCommand(new ProposalId(id), asking.TeamSpace,
+                RepositoryBranch.Of(Forge.Named(onto.Forge ?? "github"), onto.Repository!, onto.Base!), asking.Reviewer));
+            return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
+        });
+        proposals.MapGet("/{id}/automatic-merge", (string id, HttpContext context, CallerTeamSpace caller, RetrieveAutomaticMergeUseCase retrieve) =>
+            AutomaticMergeView.Of(retrieve.Handle(new RetrieveAutomaticMergeQuery(new ProposalId(id), caller.Of(context)))));
+        return proposals;
+    }
+}
