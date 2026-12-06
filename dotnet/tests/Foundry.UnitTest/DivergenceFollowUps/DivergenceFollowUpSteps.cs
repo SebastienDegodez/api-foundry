@@ -1,0 +1,555 @@
+// Bindings of divergence-follow-up.feature (behaviour of DivergenceFollowUpSteps.java): the scenarios enter through Test
+// design's DecideDivergenceUseCase, ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and
+// decision's PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them
+// to the field divergences (ListFieldDivergencesUseCase), Contract governance's UpdateContractToTrafficUseCase (through Test
+// design's RetrieveContractDeparturesUseCase) and the published queries of Traffic observation and Team context. The
+// traffic is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the
+// YAML editor and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the
+// revised text a scenario registers and recording the edits it is given; the journal, its clock, the team settings and
+// Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.ContractTrafficCoverage;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.FieldDivergences;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.TeamContext;
+using Reqnroll;
+using static Foundry.UnitTest.FieldDivergences.DivergenceTraffic;
+using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+
+namespace Foundry.UnitTest.DivergenceFollowUps;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class DivergenceFollowUpSteps
+{
+    private const string File = "openapi.yaml";
+    private const string Contract = "the OpenAPI of Order API 1.3";
+    private const string Updated = "the OpenAPI of Order API 1.3\nwith what its traffic shows";
+    private const string Customer = "\"customer\":{\"id\":\"C-1042\",\"email\":\"lea.durand@example.com\"}";
+    private const string WithoutEmail = "\"customer\":{\"id\":\"C-1042\"}";
+    private const string Status = "status";
+    private const string Body = "body";
+    private const string Separator = " · ";
+
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private static readonly TeamSpaceId ShopTeam = new("shop-team");
+    private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
+    private static readonly ContractLocation Location = ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File);
+    private static readonly ApiIdentity OrderApi = OrderContracts.OrderApiIdentity;
+    private static readonly Decider Ines = new("ines");
+    private static readonly Decider Karim = new("karim");
+    private static readonly string LongStatus = "SHIPPED-" + string.Concat(Enumerable.Repeat("NORTH-", 12));
+    private static readonly Dictionary<string, string> NoHeader = [];
+
+    private readonly CorrectionSources sources = new();
+    private readonly FollowUpDoubles doubles = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly DivergenceTraffic traffic = new();
+    private readonly InMemoryContractChangeJournal contractChanges = new();
+    private readonly DecideDivergenceUseCase decide;
+    private readonly ListDivergenceFollowUpsUseCase followUps;
+    private readonly ProposeMicrocksTestUseCase proposeTest;
+    private readonly PreviewContractUpdateUseCase preview;
+    private readonly OpenContractUpdatePullRequestUseCase openPullRequest;
+
+    private DivergenceFollowUpsViewModel? listed;
+    private FollowUpViewModel? decided;
+    private MicrocksTestProposalViewModel? proposal;
+    private ContractCorrectionPreviewViewModel? previewed;
+    private OpenedPullRequest? openedPullRequest;
+    private Exception? refusal;
+    private int journaledBefore;
+
+    public DivergenceFollowUpSteps()
+    {
+        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
+        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new OrdersMapping()));
+        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
+        decide = new DecideDivergenceUseCase(divergences, doubles, doubles, doubles);
+        followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, doubles);
+        proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
+        var coverage = new MeasureContractCoverageUseCase(
+            flows,
+            observedExchanges,
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), doubles),
+            doubles,
+            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
+            new CoverageServers());
+        var update = new UpdateContractToTrafficUseCase(
+            new RetrieveContractDeparturesUseCase(divergences, doubles, doubles, coverage),
+            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            sources);
+        preview = new PreviewContractUpdateUseCase(
+            update, new ClassifyCompatibilityUseCase(sources), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());
+        openPullRequest = new OpenContractUpdatePullRequestUseCase(
+            update,
+            new ClassifyCompatibilityUseCase(sources),
+            AdminBindings.DeclaredAndBound(sources),
+            new EnglishLanguages(),
+            new PlainWording(),
+            sources,
+            new ScriptedDeliveryChecks(),
+            new ContractChangeTrace(contractChanges, new FixedDecisionClock()));
+    }
+
+    private ContractCorrectionPreviewViewModel Previewed => previewed ?? throw new Xunit.Sdk.XunitException("no preview: " + refusal);
+
+    private DivergenceFollowUpsViewModel Listed => listed ?? throw new InvalidOperationException("the follow-ups were not read");
+
+    [Given(@"^Order API 1\.3, dans le dépôt payments/order-api que l'administrateur lie à payments-team, dont « POST /orders » exige « customer » avec « customer\.id » et « customer\.email » et répond 201 avec « status » parmi PENDING et PAID, et dont « GET /orders/\{orderId\} » lit une commande$")]
+    public void OrderApiInTheRepository()
+    {
+        sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
+        sources.Allow(PaymentsTeam, OrderRepository);
+        sources.Commit(Location, Contract, new ContractOutline(
+            OrderApi, new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([])))));
+        sources.Revise(Contract, Updated);
+        contractReader.Prepare(File, OrderContracts.OrderApi());
+    }
+
+    [Given(@"^Microcks connaît le service d'Order API 1\.3 sous l'identifiant « ([^»]+) »$")]
+    public void MicrocksKnowsTheService(string identifier) => doubles.Service(OrderApi, identifier.Trim());
+
+    [Given(@"^le flux « orders-svc » rattaché à Order API 1\.3 par une ligne de \.foundry/mappings\.yaml$")]
+    public void TheFlowIsMapped()
+    {
+        // the mapping orders-svc → Order API 1.3 of every team folder, wired in the constructor (OrdersMapping)
+    }
+
+    [Given(@"^payments-team met à jour ses contrats en mode « ([^»]+) »$")]
+    public void TheUpdateMode(string mode) =>
+        doubles.Update(ContractUpdateModeExtensions.Named(mode.Trim()) ?? throw new ArgumentException(mode, nameof(mode)));
+
+    [Given(@"^Inès a confirmé le motif « ([^»]+) »$")]
+    public void InesConfirmedThePattern(string pattern) =>
+        doubles.Record(PaymentsTeam, new PathPatternDecided(
+            new PathConfirmation(PathPattern.Parse(pattern.Trim(), NamingOrigin.Person())),
+            new PathDecisionStamp(Ines, DateTimeOffset.Parse("2026-12-04T09:00:00Z", CultureInfo.InvariantCulture))));
+
+    [Given(@"^payments-team règle la règle « ([^»]+) » sur « ([^»]+) »$")]
+    public void ARuleTreatment(string rule, string treatment) =>
+        doubles.Treat(Rule(rule), RuleTreatmentExtensions.Named(treatment.Trim()) ?? throw new ArgumentException(treatment, nameof(treatment)));
+
+    [Given(@"^payments-team suit ses écarts en mode « ([^»]+) »$")]
+    public void TheTeamMode(string mode) =>
+        doubles.Mode(PaymentsTeam, DivergenceModeExtensions.Named(mode.Trim()) ?? throw new ArgumentException(mode, nameof(mode)));
+
+    [Given(@"^Order API 1\.3 suit ses écarts en mode « ([^»]+) »$")]
+    public void TheApiMode(string mode)
+    {
+        if (DivergenceModeExtensions.Named(mode.Trim()) is { } own)
+        {
+            doubles.Mode(OrderApi, own);
+        }
+    }
+
+    [Given(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « ([^»]+) », et 8 lectures de « ([^»]+) »$")]
+    public void CreationsAndHistoryReads(string status, string path)
+    {
+        Export(PaymentsTeam, Enumerable.Range(1, 40).Select(index => Creation(Customer, 201, Shipped(index, status))));
+        Export(PaymentsTeam, Enumerable.Range(1, 8).Select(_ => new ServerCall("GET", path.Trim(), "", 200, "", "{\"events\":[]}", NoHeader)));
+    }
+
+    [Given(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « ([^»]+) », les 28 autres avec « PAID »$")]
+    public void CreationsOfWhichTwelveAnswer(string status) =>
+        Export(PaymentsTeam, Enumerable.Range(1, 40).Select(index => Creation(Customer, 201, Shipped(index, status))));
+
+    [Given(@"^le Collector de shop-team exporte les mêmes créations de commande de « orders-svc »$")]
+    public void ShopTeamExportsTheSame() =>
+        Export(ShopTeam, Enumerable.Range(1, 40).Select(index => Creation(Customer, 201, Shipped(index, "SHIPPED"))));
+
+    [Given(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email »$")]
+    public void CreationsWithoutEmail() =>
+        Export(PaymentsTeam, Enumerable.Range(1, 40).Select(index => Creation(index <= 37 ? WithoutEmail : Customer, 201, "PAID")));
+
+    [Given(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email », 12 répondues avec le statut « ([^»]+) », 2 répondues 202, toutes avec l'en-tête « ([^»]+) »$")]
+    public void FourDivergences(string status, string header) =>
+        Export(PaymentsTeam, Enumerable.Range(1, 40).Select(index => new ServerCall(
+            "POST", "/orders", "", index > 38 ? 202 : 201,
+            "{" + (index <= 37 ? WithoutEmail : Customer) + "}",
+            "{\"id\":\"O-1\",\"status\":\"" + Shipped(index, status) + "\"}",
+            new Dictionary<string, string> { [header.Trim()] = "req-" + index })));
+
+    [Given(@"^le Collector de payments-team exporte 3 créations de commande de « orders-svc » répondues avec un statut de 80 caractères$")]
+    public void CreationsWithALongStatus()
+    {
+        Assert.Equal(80, LongStatus.Length);
+        Export(PaymentsTeam, Enumerable.Range(1, 3).Select(_ => Creation(Customer, 201, LongStatus)));
+    }
+
+    [Given(@"^le journal de payments-team tient déjà (\d+) décisions$")]
+    public void AFullJournal(int count)
+    {
+        var other = new DivergenceDecided(
+            new DivergenceVerdict(
+                new DivergenceSubject(ApiIdentity.Of("Claims API", "2.0"), new DivergencePoint(new OperationKey("POST /claims"), Key("201 · status", "value-outside-enum"))),
+                DivergenceChoice.ContractOutdated),
+            new DivergenceStamp(Ines, DateTimeOffset.Parse("2026-12-01T09:00:00Z", CultureInfo.InvariantCulture)));
+        doubles.Fill(PaymentsTeam, Enumerable.Repeat(other, count - doubles.Journal(PaymentsTeam).Count));
+        journaledBefore = doubles.Journal(PaymentsTeam).Count;
+    }
+
+    [When(@"^Inès juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
+    public void InesJudgesTheContractOutdated(string place, string operation)
+    {
+        Decide(PaymentsTeam, place, operation, "contract-outdated", Ines);
+        previewed = Refused(() => Preview(PaymentsTeam));
+    }
+
+    [When(@"^Inès juge l'implémentation suspecte sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
+    public void InesJudgesTheImplementationSuspect(string place, string operation)
+    {
+        Decide(PaymentsTeam, place, operation, "implementation-suspect", Ines);
+        proposal = Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(PaymentsTeam, OrderApi, new OperationKey(operation.Trim()))));
+    }
+
+    [When(@"^Inès ignore la règle de l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
+    public void InesIgnoresTheRule(string place, string operation) => Decide(PaymentsTeam, place, operation, "rule-ignored", Ines);
+
+    [When(@"^Karim, de shop-team, juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
+    public void KarimJudges(string place, string operation)
+    {
+        journaledBefore = doubles.Journal(ShopTeam).Count + doubles.Journal(PaymentsTeam).Count;
+        Decide(ShopTeam, place, operation, "contract-outdated", Karim);
+    }
+
+    [When(@"^Karim, de shop-team, demande le test Microcks de « ([^»]+) » d'Order API 1\.3$")]
+    public void KarimAsksTheTest(string operation) =>
+        Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(ShopTeam, OrderApi, new OperationKey(operation.Trim()))));
+
+    [When(@"^Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1\.3$")]
+    public void KarimAsksThePreview() => Refused(() => Preview(ShopTeam));
+
+    [When(@"^Foundry détecte les écarts de payments-team$")]
+    public void FoundryDetects() => listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+
+    [Then(@"^le journal de payments-team trace « ([^»]+) » sur « ([^»]+) » de « ([^»]+) », décidé par Inès$")]
+    public void TheJournalTraces(string choice, string place, string operation)
+    {
+        var journaled = doubles.Journal(PaymentsTeam);
+        Assert.NotEmpty(journaled);
+        var last = journaled[^1];
+        Assert.Equal(
+            new DivergenceSubject(OrderApi, new DivergencePoint(new OperationKey(operation.Trim()), Key(place, RuleAt(place).Identifier()))),
+            last.Verdict.Subject);
+        Assert.Equal(choice.Trim(), last.Verdict.Choice.Identifier());
+        Assert.Equal(Ines, last.Stamp.Decider);
+        Assert.NotNull(decided);
+        Assert.Equal((choice.Trim(), "ines", (DateTimeOffset?)last.Stamp.DecidedAt), (decided.Choice, decided.Decider, decided.DecidedAt));
+    }
+
+    [Then(@"^la prévisualisation de la PR d'Order API 1\.3 ajoute « ([^»]+) » à l'enum de « ([^»]+) » de « ([^»]+) »$")]
+    public void ThePreviewAddsToTheEnum(string value, string place, string operation)
+    {
+        Assert.Contains(new EnumExtension(Departed(operation, place), [value.Trim()]), Edits());
+        var correction = CorrectionAt(operation, "value-outside-enum");
+        Assert.Equal(FindingCorrectionViewModel.Corrected, correction.Outcome);
+        Assert.Equal("diff.classifier v1", correction.Citation);
+        Assert.Contains(Previewed.Diff, line => line.Text == "with what its traffic shows");
+    }
+
+    [Then(@"^seule l'opération documentée « ([^»]+) » est modifiée : aucune opération n'est ajoutée$")]
+    public void OnlyTheDocumentedOperationChanges(string operation)
+    {
+        Assert.DoesNotContain(Edits(), edit => edit is OperationAddition);
+        Assert.All(Previewed.Corrections, correction => Assert.Equal(operation.Trim(), correction.Site));
+    }
+
+    [Then(@"^aucune opération n'est ajoutée : la prévisualisation dit que « ([^»]+) » attend la confirmation de son motif de chemin$")]
+    public void TheOperationAwaitsItsPattern(string operation)
+    {
+        Assert.DoesNotContain(Edits(), edit => edit is OperationAddition);
+        var awaiting = CorrectionAt(operation, TrafficCorrector.OperationNotDocumented);
+        Assert.Equal(CorrectionOutcome.PatternNotConfirmed.Identifier(), awaiting.Outcome);
+        Assert.Equal(operation.Trim(), awaiting.Arguments[0]);
+    }
+
+    [Then(@"^la PR peut être ouverte sur payments/order-api, branche main$")]
+    public void ThePullRequestCanBeOpened()
+    {
+        Assert.True(Previewed.Deliverable, "deliverable: " + Previewed);
+        Assert.Equal(new ContractCorrectionPreviewViewModel.TargetViewModel("github", "payments/order-api", "main"), Previewed.Target);
+        openedPullRequest = openPullRequest.Handle(new OpenContractUpdatePullRequestCommand(PaymentsTeam, OrderApi, Previewed.Digest, new Reviewer("ines")));
+        Assert.Single(sources.Opened());
+        Assert.Contains("foundry: update", sources.Opened()[0].Description().Title.Value, StringComparison.Ordinal);
+    }
+
+    [Then(@"^la PR ouverte est tracée au journal des changements de contrat de payments-team, par Inès$")]
+    public void TheOpeningIsJournaled()
+    {
+        var opened = openedPullRequest ?? throw new InvalidOperationException("no pull request opened");
+        Assert.Equal(
+            ["update|" + opened.Address + "|ines"],
+            contractChanges.Deliveries(PaymentsTeam).Select(delivered =>
+                delivered.Changed.Change.Text() + "|" + delivered.Delivered.Address.Value + "|" + delivered.Delivered.Stamp.Reviewer.Name));
+    }
+
+    [Then(@"^elle ajoute l'opération « ([^»]+) », avec le paramètre de chemin « ([^»]+) » et la réponse (\d{3})$")]
+    public void ItAddsTheOperation(string operation, string parameter, string status)
+    {
+        Assert.Contains(
+            new OperationAddition(new OperationKey(operation.Trim()), new AddedOperation([parameter.Trim()], new AddedResponse(status, TrafficCorrector.ObservedResponse))),
+            Edits());
+        Assert.Equal(operation.Trim(), CorrectionAt(operation, TrafficCorrector.OperationNotDocumented).Arguments[0]);
+    }
+
+    [Then(@"^Foundry propose de lancer le test Microcks de « ([^»]+) » d'Order API 1\.3, service « ([^»]+) »$")]
+    public void FoundryProposesTheTest(string operation, string service)
+    {
+        var proposed = proposal ?? throw new Xunit.Sdk.XunitException("no test proposed: " + refusal);
+        Assert.Equal(
+            new MicrocksTestProposalViewModel("Order API", "1.3", operation.Trim(), service.Trim(), FollowUpDoubles.Microcks + "/tests/create?service=" + service.Trim(), false),
+            proposed);
+    }
+
+    [Then(@"^le contrat d'Order API 1\.3 reste inchangé : aucune modification n'est proposée$")]
+    public void TheContractStaysAsItIs()
+    {
+        previewed = Preview(PaymentsTeam);
+        TheContractIsNotChanged();
+    }
+
+    [Then(@"^aucune modification n'est proposée$")]
+    public void TheContractIsNotChanged()
+    {
+        Assert.Equal(0, Previewed.Corrected);
+        Assert.Empty(Edits());
+        Assert.Equal(Contract, Previewed.Revised);
+        Assert.False(Previewed.Deliverable);
+    }
+
+    [Then(@"^la suite des écarts de « ([^»]+) » d'Order API 1\.3 est :$")]
+    public void TheFollowUps(string operation, DataTable expected) =>
+        Assert.Equal(
+            expected.Rows.Select(row => string.Join(" | ", row["écart"], row["règle"], row["traitement"], row["alerte"], row["PR"])),
+            Listed.FollowUps
+                .Where(followUp => followUp.Divergence.Operation == operation.Trim())
+                .Select(followUp => string.Join(
+                    " | ", Place(followUp.Divergence), followUp.Divergence.Rule, followUp.Treatment, YesNo(followUp.Alert), followUp.PullRequest)));
+
+    [Then(@"^payments-team compte (\d+) alertes?$")]
+    public void TheAlerts(int alerts)
+    {
+        listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+        Assert.Equal(alerts, Listed.Alerts);
+        Assert.Equal(alerts, Listed.FollowUps.Count(followUp => followUp.Alert));
+    }
+
+    [Then(@"^aucune PR n'est ouverte et aucun pipeline n'échoue$")]
+    public void NoPullRequestNoFailure()
+    {
+        Assert.Empty(sources.Opened());
+        Assert.Empty(Edits());
+        Assert.All(Listed.FollowUps, followUp => Assert.True(followUp.Alert || followUp.PullRequest is "none" or "on-demand", "a follow-up is an alert or nothing"));
+        Assert.Equal("alert-pr-on-demand", Listed.Mode);
+    }
+
+    [Then(@"^l'écart « ([^»]+) » de « ([^»]+) » donne une alerte « (oui|non) » et une PR « ([^»]+) »$")]
+    public void TheFollowUpOf(string place, string operation, string alert, string pullRequest)
+    {
+        listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+        var followUp = Listed.FollowUps.FirstOrDefault(view => view.Divergence.Operation == operation.Trim() && Place(view.Divergence) == place.Trim())
+            ?? throw new Xunit.Sdk.XunitException("no follow-up of " + place + " in " + string.Join(", ", Listed.FollowUps));
+        Assert.Equal((alert, pullRequest.Trim()), (YesNo(followUp.Alert), followUp.PullRequest));
+    }
+
+    [Then(@"^la prévisualisation de la PR d'Order API 1\.3, sans que personne n'ait jugé, corrige (\d+) écarts?$")]
+    public void ThePreviewWithoutJudgement(int corrected)
+    {
+        Assert.Empty(doubles.Journal(PaymentsTeam));
+        previewed = Preview(PaymentsTeam);
+        Assert.Equal(corrected, Previewed.Corrected);
+    }
+
+    [Then(@"^le journal de payments-team tient (\d+) décisions?$")]
+    public void TheJournalHolds(int count)
+    {
+        Assert.Equal(count, doubles.Journal(PaymentsTeam).Count);
+        Assert.NotNull(decided);
+    }
+
+    [Then(@"^la décision est refusée : « ([^»]+) », rien n'est écrit$")]
+    public void TheDecisionIsRefused(string reason)
+    {
+        AssertRefused(reason);
+        Assert.Equal(journaledBefore, doubles.Journal(ShopTeam).Count + doubles.Journal(PaymentsTeam).Count);
+    }
+
+    [Then(@"^la demande est refusée : « ([^»]+) »$")]
+    public void TheRequestIsRefused(string reason) => AssertRefused(reason);
+
+    [Then(@"^la prévisualisation de la PR d'Order API 1\.3 laisse « ([^»]+) » en l'état : « ([^»]+) »$")]
+    public void ThePreviewLeavesIt(string place, string outcome)
+    {
+        var correction = CorrectionAt("POST /orders", "value-outside-enum");
+        Assert.Equal(outcome.Trim(), correction.Outcome);
+        Assert.Equal(place.Trim(), correction.Arguments[0]);
+    }
+
+    [Then(@"^le statut de 80 caractères ne figure ni dans le journal ni dans la prévisualisation$")]
+    public void TheLongStatusIsNowhere()
+    {
+        Assert.DoesNotContain(doubles.Journal(PaymentsTeam), decided => decided.ToString().Contains(LongStatus, StringComparison.Ordinal));
+        var shown = new[] { Previewed.ToString(), Previewed.Title, Previewed.Body, Previewed.Revised }
+            .Concat(Previewed.Diff.Select(line => line.Text))
+            .Concat(Previewed.Corrections.SelectMany(correction => correction.Arguments.Append(correction.Correction)));
+        Assert.DoesNotContain(shown, text => text.Contains(LongStatus, StringComparison.Ordinal));
+        Assert.DoesNotContain(Edits(), edit => edit.ToString()!.Contains(LongStatus, StringComparison.Ordinal));
+    }
+
+    private void Decide(TeamSpaceId teamSpaceId, string place, string operation, string choice, Decider decider)
+    {
+        refusal = null;
+        decided = null;
+        var (part, location, name) = Parsed(place);
+        var rule = Rule(location, part).Identifier();
+        try
+        {
+            decided = decide.Handle(new DecideDivergenceCommand(
+                teamSpaceId,
+                new DivergenceReference(OrderApi.Name.Value, OrderApi.Version.Value, operation.Trim(), part, location, name, rule),
+                choice,
+                decider));
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusal = refused;
+        }
+    }
+
+    /// <summary>« request · customer.email » → (request, body, customer.email); « 201 · header x-request-id » → (201, header, x-request-id); « 202 » → (202, status, "").</summary>
+    private static (string Part, string Location, string Name) Parsed(string place)
+    {
+        var parts = place.Trim().Split(Separator, 2);
+        if (parts.Length == 1)
+        {
+            return (parts[0], Status, string.Empty);
+        }
+        var field = parts[1].Split(' ', 2);
+        return field.Length > 1 ? (parts[0], field[0], field[1]) : (parts[0], Body, field[0]);
+    }
+
+    /// <summary>The rule a scenario's place speaks of: a status not declared, a header not declared, a required field left out, else a value outside its enumeration.</summary>
+    private static DivergenceRule Rule(string location, string part) =>
+        location switch
+        {
+            Status => DivergenceRule.StatusNotDeclared,
+            "header" => DivergenceRule.HeaderNotDeclared,
+            _ => part == "request" ? DivergenceRule.RequiredFieldAbsent : DivergenceRule.ValueOutsideEnum,
+        };
+
+    private static DivergenceRule RuleAt(string place)
+    {
+        var (part, location, _) = Parsed(place);
+        return Rule(location, part);
+    }
+
+    private static DivergenceRule Rule(string identifier) => DivergenceRule.Values.First(rule => rule.Identifier() == identifier.Trim());
+
+    private static DivergenceKey Key(string place, string rule)
+    {
+        var (part, location, names) = Parsed(place);
+        return new DivergenceKey(
+            new DivergencePlace(part, new DivergenceField(Enum.Parse<DivergenceLocation>(location, ignoreCase: true), new FieldPath([.. names.Length == 0 ? [] : names.Split('.')]))),
+            Rule(rule));
+    }
+
+    private static DepartedField Departed(string operation, string place)
+    {
+        var parts = place.Trim().Split(Separator, 2);
+        return new DepartedField(new OperationKey(operation.Trim()), new FieldPlace(parts[0], new FieldTrail(Body, [.. parts[1].Split('.')])));
+    }
+
+    /// <summary>« request · customer.email », « 201 · header x-request-id », « 202 ».</summary>
+    private static string Place(DivergenceReference divergence)
+    {
+        if (divergence.Location == Status)
+        {
+            return divergence.Part;
+        }
+        var field = divergence.Location == Body ? divergence.Field : divergence.Location + " " + divergence.Field;
+        return divergence.Part + Separator + field;
+    }
+
+    private static string YesNo(bool alert) => alert ? "oui" : "non";
+
+    private ContractCorrectionPreviewViewModel Preview(TeamSpaceId teamSpaceId) =>
+        preview.Preview(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")));
+
+    private T? Refused<T>(Func<T> asked)
+        where T : class
+    {
+        try
+        {
+            return asked();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusal = refused;
+            return null;
+        }
+    }
+
+    private void AssertRefused(string reason)
+    {
+        Assert.Equal(reason.Trim(), refusal?.Message ?? "none");
+        if (reason.Trim() == DivergenceDecisionsFullException.Reason)
+        {
+            Assert.Equal(10_000, Assert.IsType<DivergenceDecisionsFullException>(refusal).Limit);
+            return;
+        }
+        Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<DivergenceNotFoundException>(refusal).Divergence));
+    }
+
+    private FindingCorrectionViewModel CorrectionAt(string operation, string rule) =>
+        Previewed.Corrections.FirstOrDefault(correction => correction.Site == operation.Trim() && correction.Rule == rule)
+            ?? throw new Xunit.Sdk.XunitException("no " + rule + " at " + operation + " in " + string.Join(", ", Previewed.Corrections));
+
+    private IReadOnlyList<IContractEdit> Edits() => [.. sources.Edits().SelectMany(edits => edits)];
+
+    private void Export(TeamSpaceId teamSpaceId, IEnumerable<ServerCall> calls) => traffic.Export(teamSpaceId, "orders-svc", calls);
+
+    private static string Shipped(int index, string status) => index % 10 is >= 1 and <= 3 ? status : "PAID";
+
+    private static ServerCall Creation(string customer, int status, string answered) =>
+        new("POST", "/orders", "", status, "{" + customer + "}", "{\"id\":\"O-1\",\"status\":\"" + answered + "\"}", NoHeader);
+
+    /// <summary>The mapping orders-svc → Order API 1.3 of every team folder's <c>.foundry/mappings.yaml</c>.</summary>
+    private sealed class OrdersMapping : ITeamTrafficMappingsGateway
+    {
+        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([new TrafficMapping("orders-svc", OrderApi)]);
+    }
+
+    private sealed class EnglishLanguages : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+    }
+
+    /// <summary>The words of the pull request, as the entry point's message files give them.</summary>
+    private sealed class PlainWording : IContractUpdateWording
+    {
+        public string Title(Language language, string path) => "foundry: update " + path + " to its observed traffic";
+
+        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+            "Asked for by " + author + ": " + correction.Corrected() + " changes.";
+    }
+}
