@@ -69,10 +69,13 @@ internal static class Rules
     }
 
     /// <summary>The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature.</summary>
-    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared") =>
-        Names(InFeature(layer, root, shared)
+    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", params string[] knownGaps) =>
+    [
+        .. Names(InFeature(layer, root, shared)
             .Should().NotHaveDependencyOnAny([.. Features(layer, root).Where(feature => feature != shared).Select(feature => root + feature)])
-            .GetResult());
+            .GetResult())
+            .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal))),
+    ];
 
     private static IEnumerable<string> Features(Layer layer, string root) => layer.Assembly.GetTypes()
         .Select(type => type.Namespace)

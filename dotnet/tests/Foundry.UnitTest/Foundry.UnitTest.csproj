@@ -147,6 +147,20 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-skills/team-skills.feature"
                           Link="TeamSkillsScenarios/team-skills.feature" />
   </ItemGroup>
+  <!-- EP-011-S14 (#313): the Arazzo examples feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/arazzo-examples/arazzo-examples.feature"
+                          Link="ArazzoExamples/arazzo-examples.feature" />
+  </ItemGroup>
+  <!-- EP-011-S15 (#314): the features of the scenario workflows, their links and the resource lifecycle, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/scenario-workflows/scenario-workflows.feature"
+                          Link="ScenarioWorkflows/scenario-workflows.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/scenario-workflows/workflow-links.feature"
+                          Link="ScenarioWorkflows/workflow-links.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/resource-lifecycle/resource-lifecycle.feature"
+                          Link="ResourceLifecycle/resource-lifecycle.feature" />
+  </ItemGroup>
   <!-- EP-011-S10 (#309), proposal half: confidence-score, linked from the Java tree (never copied). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
@@ -155,19 +169,27 @@
     <None Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
           Link="ConfidenceScore/confidence-score.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- EP-011-S11 (#310), part A: the examples archive, the pipeline generation and the languages, linked from the Java tree (never copied). Also copied beside the tests for PendingScenariosTest: S2, S3 of nominal-examples-zip, the three of pipeline-generation and S1, S2 of languages wait for the proposal half (EP-011-S11, M4). -->
+  <!-- EP-011-S11 (#310), proposal half: delivery-preview and pull-request-from-review, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/delivery-preview/delivery-preview.feature"
+                          Link="DeliveryPreview/delivery-preview.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pull-request-delivery/pull-request-from-review.feature"
+                          Link="PullRequestDelivery/pull-request-from-review.feature" />
+  </ItemGroup>
+  <!-- EP-011-S11 (#310), part A: the examples archive, the pipeline generation and the languages, linked from the Java tree (never copied). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
                           Link="NominalExamples/nominal-examples-zip.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
-          Link="NominalExamples/nominal-examples-zip.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
                           Link="PipelineGeneration/pipeline-generation.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
-          Link="PipelineGeneration/pipeline-generation.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
                           Link="Languages/languages.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
-          Link="Languages/languages.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- EP-011-S11 (#310), proposal half (M4): the GitHub and Azure DevOps repositories, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/github-repositories/github-repositories.feature"
+                          Link="GitHubRepositories/github-repositories.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/azure-devops-repositories/azure-devops-repositories.feature"
+                          Link="AzureDevOpsRepositories/azure-devops-repositories.feature" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -39,7 +40,7 @@ internal static partial class PersonalValues
             return false;
         }
 
-        string compact = value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
+        string compact = PlainText.UpperCaseRoot(value.Replace(" ", "", StringComparison.Ordinal));
         return (compact[4..] + compact[..4]).Select(Base36Digit)
             .Aggregate(0, (rest, digit) => ((rest * (digit < 10 ? 10 : 100)) + digit) % Modulus) == 1;
     }

@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -10,7 +12,7 @@ public sealed record TrafficOperation
 
     public TrafficOperation(string method, PathPattern pattern)
     {
-        Method = method.ToUpperInvariant();
+        Method = PlainText.UpperCaseRoot(method);
         Pattern = pattern;
     }
 

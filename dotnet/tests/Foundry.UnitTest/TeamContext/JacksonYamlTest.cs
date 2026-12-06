@@ -193,4 +193,48 @@ public sealed class JacksonYamlTest
     private static JacksonNode Read(string text) => JacksonYaml.ReadTree(Encoding.UTF8.GetBytes(text));
 
     private static JacksonNode Traffic(string text) => Read(text).Path("traffic");
+    [Fact]
+    public void Reading_a_stream_reads_a_bounded_prefix_past_the_first_document()
+    {
+        var garbage = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("]: [ {\n", 32 * 1024 * 1024 / 7)));
+        using var stream = new CountingStream(new MemoryStream([.. "traffic:\n  enabled: false\n---\n"u8, .. garbage]));
+
+        var enabled = JacksonYaml.ReadTree(stream).Path("traffic").Path("enabled");
+
+        Assert.False(enabled.BooleanValue);
+        Assert.InRange(stream.BytesRead, 1, JacksonYaml.PrefixBytes + (4L * JacksonYaml.ReadChunk));
+    }
+
+    /// <summary>Counts what the reader takes, a clock-free proof that the bytes after the first document stay unread.</summary>
+    private sealed class CountingStream(Stream inner) : Stream
+    {
+        public long BytesRead { get; private set; }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+
+        public override int Read(byte[] buffer, int offset, int count) => Count(inner.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer) => Count(inner.Read(buffer));
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { inner.Dispose(); }
+            base.Dispose(disposing);
+        }
+
+        private int Count(int read)
+        {
+            BytesRead += read;
+            return read;
+        }
+    }
 }

@@ -2,14 +2,14 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
 /// The coverage query of a pipeline generation on what a proposal would let out (E1.6, E1.13): it leaves out a rejected
-/// item and keeps an operation no item covers. Port of PipelineQueriesTest.java; the item is rejected through the proposal
-/// itself, where Java went through <c>RejectItemHandler</c> (EP-011-S11 proposal half), which journals and commits it.
+/// item and keeps an operation no item covers. Port of PipelineQueriesTest.java.
 /// </summary>
 public sealed class PipelineQueriesTests
 {
@@ -56,9 +56,8 @@ public sealed class PipelineQueriesTests
                 new ReviewItemDraft(Create, "constraint-negative-quantity", "constraint-negative"),
                 new ReviewItemDraft(Delete, Rejected.ItemName.Value, "declared-error"),
             ]));
-        var proposal = proposals.Find(Pipeline, Payments)!;
-        proposal.Decide(Rejected, new Ruling(Verdict.Rejected(new DecisionReason("doublon")), new DecisionStamp(new Reviewer("Karim"), DateTimeOffset.Parse("2026-11-16T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture))));
-        proposals.Save(proposal);
+        new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock())
+            .Handle(new RejectItemCommand(Pipeline, Payments, Rejected, new Reviewer("Karim"), new DecisionReason("doublon")));
     }
 
     private static ValueList<TechniqueCode> Techniques(params string[] codes) => new(codes.Select(code => new TechniqueCode(code)));

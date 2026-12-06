@@ -117,7 +117,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
         {
             message.HeaderCount++;
             var header = message.HeaderCount <= MostHeaders ? Pair(ref json) : SkippedPair(ref json);
-            var name = PlainText.Strip(header.GetValueOrDefault("name", "")).ToLowerInvariant();
+            var name = PlainText.LowerCaseRoot(PlainText.Strip(header.GetValueOrDefault("name", "")));
             var value = header.GetValueOrDefault("value", "");
             message.HeaderCharacters += name.Length + (long)value.Length;
             if (message.HeaderCharacters > MostValueCharacters)
@@ -170,7 +170,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
     private static JavaUri? Url(string text)
     {
         var url = JavaUri.Parse(text);
-        return url is { Scheme: { } scheme, Host: not null } && scheme.ToLowerInvariant() is "http" or "https" ? url : null;
+        return url is { Scheme: { } scheme, Host: not null } && PlainText.LowerCaseRoot(scheme) is "http" or "https" ? url : null;
     }
 
     /// <summary>Java's <c>Integer.parseInt(text.strip())</c>, 0 where it throws.</summary>
@@ -409,7 +409,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
             var path = url.RawPath is { Length: > 0 } raw ? raw : "/";
             var exchange = new Exchange(
                 new ExchangeRequest(
-                    new RequestLine(new HttpMethod(method.ToUpperInvariant()), new RequestTarget(path, url.RawQuery)),
+                    new RequestLine(new HttpMethod(PlainText.UpperCaseRoot(method)), new RequestTarget(path, url.RawQuery)),
                     new HttpMessage(Request.JoinedHeaders(), Request.Body)),
                 new ExchangeResponse(new StatusCode(status), new HttpMessage(Response.JoinedHeaders(), Response.Body)));
             return new RecordedCall(new HostName(url.Host!), exchange);

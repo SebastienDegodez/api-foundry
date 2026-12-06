@@ -22,9 +22,7 @@ public sealed class PendingScenariosTest
         // contract-compatibility.feature is the exception: its whole story (audit, correction, preview, pull request)
         // is not ported yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
         // contract-correction.feature is the same: its walking skeleton reads the preview (EP-011-S13 #312).
-        // pipeline-generation.feature and languages.feature are the last: their walking skeletons chain CheckDelivery and
-        // PreparePullRequestDescription, use cases of the proposal half (EP-011-S11, M4).
-        string[] excluded = ["contract-compatibility", "contract-correction", "pipeline-generation", "languages"];
+        string[] excluded = ["contract-compatibility", "contract-correction"];
         var lines = Features.Where(feature => !excluded.Contains(Path.GetFileName(feature)[..^".feature.copy".Length], StringComparer.Ordinal))
             .SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())

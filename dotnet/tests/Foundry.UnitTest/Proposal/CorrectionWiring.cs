@@ -1,0 +1,91 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.ContractAudits;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.TeamContext;
+
+namespace Foundry.UnitTest.Proposal;
+
+/// <summary>
+/// The use cases of a contract correction wired on the in-memory CorrectionSources of payments-team, as the steps of
+/// contract-correction.feature wire them, once the team's contracts have been audited.
+/// </summary>
+internal sealed class CorrectionWiring
+{
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private readonly CorrectionSources sources;
+    private readonly CorrectContractUseCase correct;
+
+    public CorrectionWiring(CorrectionSources sources)
+    {
+        this.sources = sources;
+        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
+        var declaration = new RepositoryDeclaration(sources);
+        var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
+        new AuditContractsUseCase(
+            new ListTeamContractsUseCase(ownership, sources, declaredFiles, declaration, sources, sources),
+            sources,
+            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
+            new StoppedClock(),
+            sources,
+            owned,
+            sources).Audit(PaymentsTeam);
+        correct = new CorrectContractUseCase(
+            new RetrieveContractAuditUseCase(owned),
+            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, declaration, sources),
+            sources,
+            sources);
+    }
+
+    public ContractCorrectionPreviewViewModel Preview(string contract) =>
+        new PreviewContractCorrectionUseCase(
+            correct,
+            new ClassifyCompatibilityUseCase(sources),
+            AdminBindings.DeclaredAndBound(sources),
+            new EnglishLanguages(),
+            new PlainWording(),
+            new ScriptedDeliveryChecks()).Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract, new Reviewer("ines")));
+
+    public OpenContractCorrectionPullRequestUseCase OpenPullRequest(ContractChangeTrace trace) =>
+        new(
+            correct,
+            new ClassifyCompatibilityUseCase(sources),
+            AdminBindings.DeclaredAndBound(sources),
+            new EnglishLanguages(),
+            new PlainWording(),
+            sources,
+            new ScriptedDeliveryChecks(),
+            trace);
+
+    private sealed class GitIsPrimary : ITeamContractSourcesGateway
+    {
+        public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
+    }
+
+    private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway
+    {
+        public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
+    }
+
+    private sealed class EnglishLanguages : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+    }
+
+    private sealed class PlainWording : IContractCorrectionWording
+    {
+        public string Title(Language language, string path) => "foundry: correct " + path;
+
+        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+            correction.Corrected() + " findings corrected for " + author;
+    }
+}
