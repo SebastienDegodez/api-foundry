@@ -357,7 +357,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
                 throw new IOException($"Could not lock {lockFile} within {lockPatience}: another replica holds it");
             }
 
-            Task.Delay(LockRetry, time).Wait();
+            Task.Delay(LockRetry, time).GetAwaiter().GetResult();
         }
     }
 

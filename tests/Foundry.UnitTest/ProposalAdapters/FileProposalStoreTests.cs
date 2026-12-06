@@ -752,12 +752,13 @@ public sealed class FileProposalStoreTests : IDisposable
             var proposals = Path.Combine(directory, "payments-team", "proposals");
             File.Copy(Document(One), Path.Combine(outside, Path.GetFileName(Document(One))));
             using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-            var lockWait = new LockWait(Monday);
+            var lockWait = new LockWait(Monday, holdFirstWait: true);
             var forgetting = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
                 TestContext.Current.CancellationToken);
             await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             Directory.Move(proposals, proposals + ".moved");
             Directory.CreateSymbolicLink(proposals, outside);
+            lockWait.Resume();
             held.Dispose();
 
             await forgetting.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
@@ -863,19 +864,27 @@ public sealed class FileProposalStoreTests : IDisposable
 
     /// <summary>
     /// A fixed date whose waits are real, and which tells when the store first waits between two tries of a lock: the test
-    /// acts while the store is surely waiting, whatever the load of the machine, instead of after a fixed delay.
+    /// acts while the store is surely waiting, whatever the load of the machine, instead of after a fixed delay. With
+    /// <c>holdFirstWait</c>, that first wait lasts until <see cref="Resume"/>, so that nothing the store does races the test.
     /// </summary>
-    private sealed class LockWait(DateTimeOffset now) : TimeProvider
+    private sealed class LockWait(DateTimeOffset now, bool holdFirstWait = false) : TimeProvider
     {
         private readonly TaskCompletionSource began = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource resumed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task Began => began.Task;
+
+        public void Resume() => resumed.TrySetResult();
 
         public override DateTimeOffset GetUtcNow() => now;
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
-            began.TrySetResult();
+            if (began.TrySetResult() && holdFirstWait)
+            {
+                resumed.Task.Wait(TimeSpan.FromSeconds(15));
+            }
+
             return base.CreateTimer(callback, state, dueTime, period);
         }
     }
