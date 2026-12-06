@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Infrastructure.Settings;
@@ -22,6 +23,7 @@ public static class TeamFolderServices
         services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamDivergenceSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         return services;
     }
 

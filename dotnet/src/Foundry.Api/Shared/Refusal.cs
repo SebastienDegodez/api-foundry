@@ -7,5 +7,8 @@ namespace Foundry.Api.Shared;
 /// </summary>
 internal sealed record Refusal(string Reason, string Message, IReadOnlyList<string> Parameters);
 
-/// <summary>A refusal and the HTTP status it answers with.</summary>
-internal sealed record RefusalAnswer(int Status, Refusal Refusal);
+/// <summary>A refusal and the HTTP status it answers with; for a refusal the client retries, after how many seconds (<c>Retry-After</c>).</summary>
+internal sealed record RefusalAnswer(int Status, Refusal Refusal)
+{
+    public long? RetryAfterSeconds { get; init; }
+}

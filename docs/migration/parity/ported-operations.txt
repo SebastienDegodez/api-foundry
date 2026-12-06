@@ -35,3 +35,16 @@ POST /api/team-folder/dictionaries/{name}/preview
 POST /api/team-folder/settings/preview
 GET /api/team-memory
 GET /api/dictionary-proposals
+# EP-014-S06, the traffic: the routes whose parity host (payments-team, one flow without contract) answers 200.
+# Left out: the five exchanges, candidates and listener routes already above or answering 201 (POST candidates), the
+# contract and workflow files (application/yaml), the workflow preview (an upload whose API owner decides), the HAR import
+# (503 while the first-launch journal is a placeholder: the declared repository is a source that did not answer), the
+# divergence decision, test proposal and contract update (404: no divergence on this host), its pull request (201, 501
+# until the contract change journal), and the path pattern decisions (501 until the path decisions journal).
+GET /api/traffic/bindings
+GET /api/traffic/candidates
+GET /api/traffic/contracts
+GET /api/traffic/divergences
+GET /api/traffic/divergences/follow-ups
+GET /api/traffic/path-patterns
+GET /api/traffic/coverage

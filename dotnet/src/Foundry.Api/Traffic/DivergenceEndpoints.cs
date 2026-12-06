@@ -1,0 +1,129 @@
+using Foundry.Api.Proposals;
+using Foundry.Api.Security;
+using Foundry.Api.Shared;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Api.Traffic;
+
+/// <summary>
+/// The field-level divergences between each contract of the caller's team space and its traffic (E2.9, E2.11;
+/// <c>GET /api/traffic/divergences</c>) and their follow-up (E2.6, E2.10, E2.13; divergence detail zone 5 « Who is
+/// right? » and Settings zone 2): each divergence with its treatment, alert and pull request by the team's mode and rules;
+/// the caller's decision, journaled under their name; the Microcks test of an operation proposed, never run; and the pull
+/// request that updates a contract to its traffic, previewed then opened by the caller. Translates the request into the
+/// use cases' inputs; the rules live in Test design, Contract governance and Proposal and decision.
+/// </summary>
+internal static class DivergenceEndpoints
+{
+    public static RouteGroupBuilder MapDivergences(this RouteGroupBuilder api)
+    {
+        var divergences = api.MapGroup("/traffic/divergences");
+        divergences.MapGet("", (HttpContext context, CallerTeamSpace caller, ListFieldDivergencesUseCase list) =>
+            list.Handle(new ListFieldDivergencesQuery(caller.Of(context))));
+        divergences.MapGet("/follow-ups", (HttpContext context, CallerTeamSpace caller, ListDivergenceFollowUpsUseCase followUps) =>
+            FollowUpsView.Of(followUps.Handle(new ListDivergenceFollowUpsQuery(caller.Of(context)))));
+        divergences.MapPost("/decisions", (DivergenceDecisionRequest? request, HttpContext context, CallerTeamSpace caller, DecideDivergenceUseCase decide) =>
+        {
+            var named = request is { ApiName: not null, ApiVersion: not null, Operation: not null, Part: not null, Location: not null, Field: not null, Rule: not null, Choice: not null }
+                ? request
+                : throw new MalformedRequestException("apiName, apiVersion, operation, part, location, field, rule and choice are required");
+            var asking = ProposalCaller.Of(context, caller);
+            return FollowUpView.Of(decide.Handle(new DecideDivergenceCommand(asking.TeamSpace,
+                new DivergenceReference(named.ApiName!, named.ApiVersion!, named.Operation!, named.Part!, named.Location!, named.Field!, named.Rule!),
+                named.Choice!, new Decider(asking.Reviewer.Name))));
+        });
+        divergences.MapGet("/test-proposal", (string? api, string? version, string? operation, HttpContext context, CallerTeamSpace caller, ProposeMicrocksTestUseCase propose) =>
+            propose.Handle(new ProposeMicrocksTestQuery(caller.Of(context), Api(api, version), new OperationKey(operation ?? "null"))));
+        divergences.MapGet("/contract-update", (string? api, string? version, HttpContext context, CallerTeamSpace caller, PreviewContractUpdateUseCase preview) =>
+        {
+            var asking = ProposalCaller.Of(context, caller);
+            return ContractCorrectionPreviewView.Of(preview.Preview(new PreviewContractUpdateQuery(asking.TeamSpace, Api(api, version), asking.Reviewer)));
+        });
+        divergences.MapPost("/contract-update/pull-request", (string? api, string? version, string? digest, HttpContext context, CallerTeamSpace caller,
+            IServiceProvider services) =>
+        {
+            var asking = ProposalCaller.Of(context, caller);
+            var identity = Api(api, version);
+            var previewed = string.IsNullOrWhiteSpace(digest) ? throw new PreviewDigestMissingException() : digest;
+            var opened = services.GetRequiredService<OpenContractUpdatePullRequestUseCase>()
+                .Handle(new OpenContractUpdatePullRequestCommand(asking.TeamSpace, identity, previewed, asking.Reviewer));
+            return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
+        });
+        return api;
+    }
+
+    /// <summary>The API a query names: a bare 400 when it names no name or no version.</summary>
+    private static ApiIdentity Api(string? name, string? version) =>
+        !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(version)
+            ? ApiIdentity.Of(name, version)
+            : throw new MalformedRequestException("api and version are required");
+}
+
+/// <summary>
+/// A decision on one divergence, as the divergence detail sends it: the divergence as listed (its API, operation, part,
+/// location, field and rule) and the choice, <c>contract-outdated</c>, <c>implementation-suspect</c> or
+/// <c>rule-ignored</c> (E2.10).
+/// </summary>
+internal sealed record DivergenceDecisionRequest(
+    string? ApiName, string? ApiVersion, string? Operation, string? Part, string? Location, string? Field, string? Rule, string? Choice);
+
+/// <summary>
+/// One divergence's follow-up, as Java writes its <c>FollowUpView</c>: the divergence, its treatment, whether it alerts,
+/// its pull request, whether it awaits a decision, the choice, who decided and when (an <c>Instant</c>), or <c>null</c>.
+/// </summary>
+internal sealed record FollowUpView(
+    DivergenceReference Divergence, string Treatment, bool Alert, string PullRequest, bool AwaitsDecision, string Choice, string? Decider, string? DecidedAt)
+{
+    public static FollowUpView Of(FollowUpViewModel followUp) => new(followUp.Divergence, followUp.Treatment, followUp.Alert, followUp.PullRequest,
+        followUp.AwaitsDecision, followUp.Choice, followUp.Decider, followUp.DecidedAt is { } at ? DecisionHistoryView.InstantText(at) : null);
+}
+
+/// <summary>The follow-up of the team's divergences, as Java writes its <c>DivergenceFollowUps</c>.</summary>
+internal sealed record FollowUpsView(
+    string Mode,
+    string Update,
+    IReadOnlyList<DivergenceFollowUpsViewModel.RuleTreatmentView> Rules,
+    IReadOnlyList<DivergenceFollowUpsViewModel.ApiModeView> Apis,
+    IReadOnlyList<FollowUpView> FollowUps,
+    int Alerts)
+{
+    public static FollowUpsView Of(DivergenceFollowUpsViewModel followUps) => new(followUps.Mode, followUps.Update, followUps.Rules, followUps.Apis,
+        [.. followUps.FollowUps.Select(FollowUpView.Of)], followUps.Alerts);
+}
+
+/// <summary>
+/// The preview of a contract updated to its traffic, as Java writes its <c>ContractCorrectionPreview</c>: each diff line's
+/// kind by its Java name (<c>ADDED</c>, <c>REMOVED</c>, <c>UNCHANGED</c>).
+/// </summary>
+internal sealed record ContractCorrectionPreviewView(
+    string Contract,
+    string ApiName,
+    string ApiVersion,
+    string Source,
+    string Path,
+    ContractCorrectionPreviewViewModel.TargetViewModel Target,
+    bool Deliverable,
+    string Branch,
+    int AddedLines,
+    int RemovedLines,
+    IReadOnlyList<ContractCorrectionPreviewView.CorrectionLineView> Diff,
+    IReadOnlyList<Foundry.Application.Shared.Contract.FindingCorrectionViewModel> Corrections,
+    long Corrected,
+    string Title,
+    string Body,
+    string Revised,
+    string Digest,
+    Foundry.Application.Shared.Contract.ContractCompatibilityViewModel Compatibility,
+    DeliveryVerdict Checks)
+{
+    /// <summary>One line of the diff: its kind and its text.</summary>
+    internal sealed record CorrectionLineView(string Kind, string Text);
+
+    public static ContractCorrectionPreviewView Of(ContractCorrectionPreviewViewModel preview) => new(preview.Contract, preview.ApiName, preview.ApiVersion,
+        preview.Source, preview.Path, preview.Target, preview.Deliverable, preview.Branch, preview.AddedLines, preview.RemovedLines,
+        [.. preview.Diff.Select(line => new CorrectionLineView(EnumText.Upper(line.Kind), line.Text))], preview.Corrections, preview.Corrected, preview.Title,
+        preview.Body, preview.Revised, preview.Digest, preview.Compatibility, preview.Checks);
+}

@@ -1,6 +1,8 @@
 using System.Text;
+using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Domain.TeamSpace;
@@ -20,16 +22,17 @@ namespace Foundry.Infrastructure.TeamContext;
 /// </summary>
 /// <remarks>
 /// Port of Java's <c>FileSystemTeamFolder</c> for the team context (<see cref="ITeamFolderGateway"/>,
-/// <see cref="ITeamFolderFilesGateway"/>) and the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012).
+/// <see cref="ITeamFolderFilesGateway"/>), the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012) and the
+/// divergence settings (<see cref="ITeamDivergenceSettingsGateway"/>, EP-014).
 /// Dictionaries and memory files are read from disk on every call (a file changed in the repository is read again, story
 /// #55): <c>.foundry/dictionaries/</c> holds the <c>.csv</c>, <c>.yaml</c> and <c>.yml</c> files but <c>links.yaml</c> and
 /// <c>transitions.yaml</c>, <c>.foundry/memory/</c> the <c>.yaml</c> and <c>.yml</c> ones, each listed in ordinal file-name
 /// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real
 /// path leaves its team space's folder is refused with <see cref="DictionaryNotReadableException"/> or
-/// <see cref="MemoryFileNotReadableException"/>. The repositories, the contract sources, the divergence settings and the
+/// <see cref="MemoryFileNotReadableException"/>. The repositories, the contract sources and the
 /// AI choices Java's class also implements come with their own stories, on the same helpers (<see cref="OwnConfiguration"/>, <see cref="TeamYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway
+public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamDivergenceSettingsGateway
 {
     private const string FoundryFolderName = ".foundry";
     private const string ConfigurationFile = "config.yaml";
@@ -335,6 +338,19 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         }
 
         return TeamYaml.ReadFirstDocument(own).Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
+    }
+
+    /// <summary>
+    /// How the team follows its divergences up (E2.6, E2.10, E2.13): the block <c>divergences</c> of its own
+    /// <c>config.yaml</c> (<see cref="DivergenceSettingsBlock"/>); the defaults without one.
+    /// </summary>
+    public DivergenceHandling HandlingOf(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        return OwnConfiguration(teamSpaceId, file) is { } own
+            ? DivergenceSettingsBlock.Read(TeamYaml.ReadFirstDocument(own))
+            : DivergenceHandling.Standard();
     }
 
     /// <summary>The texts among the items of a list (or the values of a mapping), in their order.</summary>

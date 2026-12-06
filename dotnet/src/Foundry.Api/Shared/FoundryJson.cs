@@ -8,6 +8,8 @@ using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.TeamSpace;
 
@@ -61,6 +63,28 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(DictionaryProposalListViewModel))]
 [JsonSerializable(typeof(EditedValueInput))]
 [JsonSerializable(typeof(ConformanceView))]
+// EP-014-S06: the traffic.
+[JsonSerializable(typeof(TrafficFlowBindingsViewModel))]
+[JsonSerializable(typeof(TrafficCandidatesView))]
+[JsonSerializable(typeof(CandidatesRequest))]
+[JsonSerializable(typeof(TrafficContractPreviewView))]
+[JsonSerializable(typeof(TrafficWorkflowsPreview))]
+[JsonSerializable(typeof(HarImportView))]
+[JsonSerializable(typeof(FieldDivergenceListViewModel))]
+[JsonSerializable(typeof(FollowUpsView))]
+[JsonSerializable(typeof(FollowUpView))]
+[JsonSerializable(typeof(DivergenceDecisionRequest))]
+[JsonSerializable(typeof(MicrocksTestProposalViewModel))]
+[JsonSerializable(typeof(ContractCorrectionPreviewView))]
+[JsonSerializable(typeof(PathPatternsView))]
+[JsonSerializable(typeof(PathPatternRequest))]
+[JsonSerializable(typeof(ContractCoverageViewModel))]
+// Nested types named as others of the API: their type infos named apart.
+[JsonSerializable(typeof(ConsolidatedContractViewModel.OperationView), TypeInfoPropertyName = "ConsolidatedOperationView")]
+[JsonSerializable(typeof(IReadOnlyList<ConsolidatedContractViewModel.OperationView>), TypeInfoPropertyName = "ConsolidatedOperationViews")]
+[JsonSerializable(typeof(ConsolidatedContractViewModel.UnreadView), TypeInfoPropertyName = "ConsolidatedUnreadView")]
+[JsonSerializable(typeof(IReadOnlyList<ConsolidatedContractViewModel.UnreadView>), TypeInfoPropertyName = "ConsolidatedUnreadViews")]
+[JsonSerializable(typeof(FieldDivergenceListViewModel.ValueView), TypeInfoPropertyName = "DivergenceValueView")]
 internal sealed partial class FoundryJsonContext : JsonSerializerContext;
 
 internal static class FoundryJson
