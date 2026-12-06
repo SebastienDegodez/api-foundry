@@ -98,7 +98,6 @@ public sealed class ReviseTeamFolder
     {
         if (string.IsNullOrWhiteSpace(dictionary))
         {
-            // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
             throw new DictionaryNotFoundException(dictionary ?? "null");
         }
 
