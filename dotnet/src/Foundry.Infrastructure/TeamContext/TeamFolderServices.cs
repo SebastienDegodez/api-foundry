@@ -27,6 +27,7 @@ public static class TeamFolderServices
         services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamDivergenceSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamContractSourcesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamAiChoicesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamSetupsGateway>(_ => new FileSystemTeamSetups(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamAuditRulesGateway>(_ => new FileSystemTeamAuditRules(TeamSpacesDirectoryOf(configuration)));
         services.TryAddSingleton<ITeamTrafficMappingsGateway>(_ => new FileSystemTeamMappings(TeamSpacesDirectoryOf(configuration)));

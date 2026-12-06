@@ -79,6 +79,15 @@
     <None Include="../../../docs/migration/foundry-api-java.yaml" Link="Migration/foundry-api-java.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../docs/migration/parity/*" Link="Migration/parity/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- EP-014-S03: the other simulations of the OpenAI-compatible endpoint the AI engine tests ask (keyed, slow, skills), linked where the Java tests keep them. -->
+  <ItemGroup>
+    <None Include="../../../foundry-app/src/test/resources/openai/openai-ai-engine-keyed.yaml"
+          Link="Simulations/openai/openai-ai-engine-keyed.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/openai/openai-ai-engine-slow.yaml"
+          Link="Simulations/openai/openai-ai-engine-slow.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/openai/openai-ai-engine-skills.yaml"
+          Link="Simulations/openai/openai-ai-engine-skills.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

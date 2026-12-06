@@ -30,11 +30,12 @@ namespace Foundry.Infrastructure.TeamContext;
 /// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real
 /// path leaves its team space's folder is refused with <see cref="DictionaryNotReadableException"/> or
 /// <see cref="MemoryFileNotReadableException"/>. It also tells the primary source of the contracts
-/// (<see cref="ITeamContractSourcesGateway"/>) and how the team follows its divergences up
-/// (<see cref="ITeamDivergenceSettingsGateway"/>). The repositories and the
-/// AI choices Java's class also implements come with their own stories, on the same helpers (<see cref="OwnConfiguration"/>, <see cref="TeamYaml"/>).
+/// (<see cref="ITeamContractSourcesGateway"/>), how the team follows its divergences up
+/// (<see cref="ITeamDivergenceSettingsGateway"/>) and the AI provider it chose (<see cref="ITeamAiChoicesGateway"/>, key
+/// <c>ai</c>, E4.5). The repositories Java's class also implements come with their own story, on the same helpers
+/// (<see cref="OwnConfiguration"/>, <see cref="TeamYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamDivergenceSettingsGateway
+public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamDivergenceSettingsGateway, ITeamAiChoicesGateway
 {
     private const string ConfigurationFile = "config.yaml";
     private const string DictionariesFolder = "dictionaries";
@@ -103,6 +104,30 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         catch (IOException)
         {
             return Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+        }
+    }
+
+    /// <summary>
+    /// The AI provider its <c>config.yaml</c> names under <c>ai</c> (E4.5): none when the file is absent, linked out of the
+    /// team space, not YAML or not UTF-8 text, when the key is missing, <c>none</c>, or a value that is not a provider name:
+    /// the team space then allows no AI.
+    /// </summary>
+    public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return null;
+        }
+
+        try
+        {
+            return AiProvider.Named(Text(TeamYaml.ReadFirstDocument(own), "ai"));
+        }
+        catch (IOException)
+        {
+            return null;
         }
     }
 
