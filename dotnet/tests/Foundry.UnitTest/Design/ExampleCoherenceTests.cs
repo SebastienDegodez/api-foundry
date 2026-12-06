@@ -55,7 +55,7 @@ public sealed class ExampleCoherenceTests
         var change = Operation(Change, new RequestSpecification(Name(Millefeuille), Pastry));
         var boundaries = new ConstraintExampleDesigner(ExampleLabel.Of(Technique.BoundaryValues), new BoundaryValuesV1());
 
-        var examples = Run(boundaries, change, Resolution(["Eclair"])).Examples.Stream().ToList();
+        var examples = boundaries.Design(change, Resolution(["Eclair"])).Examples.Stream().ToList();
 
         Assert.Equal("response.body.price=0.01 technique boundary.values v1", Traces(examples[0])[^1]);
     }
