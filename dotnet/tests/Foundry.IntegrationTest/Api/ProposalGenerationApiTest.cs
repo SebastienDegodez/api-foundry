@@ -29,11 +29,11 @@ public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<
     }
 
     [Fact]
-    public async Task A_generation_from_a_contract_waits_for_the_contract_reader()
+    public async Task A_contract_without_API_title_is_not_supported()
     {
         var (status, refusal) = await Post("/api/proposals", Contract(Encoding.UTF8.GetBytes("openapi: 3.0.3\n")));
 
-        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotReadable"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotSupported"), (status, Proposals.Refusal(refusal)));
     }
 
     [Fact]

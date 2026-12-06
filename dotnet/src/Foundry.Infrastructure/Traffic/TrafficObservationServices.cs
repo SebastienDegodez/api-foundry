@@ -15,18 +15,17 @@ namespace Foundry.Infrastructure.Traffic;
 /// bounded queue between reception and keeping (<c>foundry.traffic.queue-spans</c>) and the exchange log, both kept in the
 /// replica's memory, the system clock. Each team's traffic settings (body aliases, retention, reception switched off) are
 /// read from its <c>.foundry/config.yaml</c> under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>,
-/// else <c>team-spaces</c>, Java's default) by <see cref="FileSystemTeamFolder"/>.
+/// else <c>team-spaces</c>, Java's default) by <see cref="FileSystemTeamFolder"/> (<see cref="TeamFolderServices"/>).
 /// </summary>
 public static class TrafficObservationServices
 {
     private const string QueueSpans = "foundry.traffic.queue-spans";
-    private const string TeamSpacesDirectory = "foundry.team-spaces.directory";
 
     public static IServiceCollection AddFoundryTrafficObservation(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ITrafficTokensGateway>(_ => ConfiguredTrafficTokens.Read(FoundrySettings.Text(configuration, "foundry.traffic.tokens-path")));
-        services.TryAddSingleton<ITeamTrafficSettingsGateway>(_ => new FileSystemTeamFolder(TeamSpacesDirectoryOf(configuration)));
+        services.AddFoundryTeamFolder(configuration);
         services.TryAddSingleton<IExchangeLog>(_ => new InMemoryExchangeLog(
             FoundrySettings.Number(configuration, "foundry.traffic.receptions-per-team-space", 1000),
             FoundrySettings.LargeNumber(configuration, "foundry.traffic.characters-per-team-space", 8_388_608),
@@ -40,13 +39,6 @@ public static class TrafficObservationServices
         services.TryAddSingleton<ListObservedExchangesUseCase>();
         return services;
     }
-
-    /// <summary>
-    /// The directory of the team spaces: <c>foundry.team-spaces.directory</c>, else <c>team-spaces</c>; an empty value is
-    /// a missing one, as SmallRye Config reads it.
-    /// </summary>
-    public static string TeamSpacesDirectoryOf(IConfiguration configuration) =>
-        FoundrySettings.Text(configuration, TeamSpacesDirectory) is { Length: > 0 } directory ? directory : "team-spaces";
 
     /// <summary>
     /// The queue between reception and keeping, of <c>foundry.traffic.queue-spans</c> spans: built when the receiver

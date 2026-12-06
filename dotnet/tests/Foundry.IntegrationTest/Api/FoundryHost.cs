@@ -17,6 +17,9 @@ public class FoundryHost : WebApplicationFactory<Program>
     /// <summary>The groups of the caller when a request names none; none, an anonymous caller.</summary>
     protected virtual string? Groups => null;
 
+    /// <summary>The settings a host of a test adds or overrides, as <c>key=value</c> of the Java configuration.</summary>
+    protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
+
     /// <summary>The proposals of this host, on disk as in production, in a folder of its own.</summary>
     private readonly string decisions = Path.Combine(Path.GetTempPath(), "foundry-decisions-" + Guid.NewGuid().ToString("N"));
 
@@ -29,6 +32,11 @@ public class FoundryHost : WebApplicationFactory<Program>
         builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
         builder.UseSetting("foundry:decisions:directory", decisions);
         builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
+        foreach (var (name, value) in Settings)
+        {
+            builder.UseSetting(name.Replace('.', ':'), value);
+        }
+
         builder.ConfigureTestServices(services => services
             .AddAuthentication(TestIdentity.Name)
             .AddScheme<TestIdentityOptions, TestIdentity>(TestIdentity.Name, options => options.Groups = Groups));

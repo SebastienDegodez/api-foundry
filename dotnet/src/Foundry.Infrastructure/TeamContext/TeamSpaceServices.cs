@@ -40,9 +40,7 @@ public static class TeamSpaceServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton(_ => new FileSystemTeamFolder(TrafficObservationServices.TeamSpacesDirectoryOf(configuration)));
-        services.AddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
-        services.AddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.AddFoundryTeamFolder(configuration);
         services.TryAddSingleton(_ => ConfiguredTeamBindings.Of(
             FoundrySettings.Text(configuration, "foundry.github.team-bindings"),
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));

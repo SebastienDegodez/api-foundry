@@ -12,6 +12,22 @@ internal static class ContractUpload
 {
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
+    /// <summary>
+    /// The contract of a multipart request, field <c>contract</c>. The form is read here, not bound by the host, so that a
+    /// body past the route's form limit is answered 413 by whichever server runs Foundry.
+    /// </summary>
+    public static async Task<ContractDocument> DocumentAsync(HttpRequest request, CancellationToken cancellation)
+    {
+        try
+        {
+            return await DocumentAsync((await request.ReadFormAsync(cancellation)).Files.GetFile("contract"), cancellation);
+        }
+        catch (InvalidDataException tooLarge)
+        {
+            throw new BadHttpRequestException("the contract file is larger than the upload limit", StatusCodes.Status413PayloadTooLarge, tooLarge);
+        }
+    }
+
     public static async Task<ContractDocument> DocumentAsync(IFormFile? upload, CancellationToken cancellation)
     {
         if (upload is null)

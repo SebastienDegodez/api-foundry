@@ -14,6 +14,7 @@ using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Rejections;
@@ -75,9 +76,10 @@ public static class ProposalServices
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Merges,
         }));
         services.TryAddSingleton(_ => MicrocksOf(configuration));
+        services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
+        services.AddFoundryTeamFolder(configuration);
 
         // Not ported yet: fail closed until their stories land.
-        services.TryAddSingleton<IContractReaderGateway, PendingContractReader>();
         services.TryAddSingleton<IWorkflowContractsGateway, PendingWorkflowContracts>();
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<PendingYamlEditing>();
@@ -89,7 +91,6 @@ public static class ProposalServices
         services.TryAddSingleton<IDrawSource>(provider => provider.GetRequiredService<PendingGeneration>());
         services.TryAddSingleton<IScenarioReaderGateway>(provider => provider.GetRequiredService<PendingGeneration>());
         services.TryAddSingleton<EmptyTeamFolder>();
-        services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
         services.TryAddSingleton<ITeamMappingsGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
         services.TryAddSingleton<ITeamRepositoriesGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
         services.TryAddSingleton<ITeamLinkFilesGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
