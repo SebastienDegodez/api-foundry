@@ -8,6 +8,7 @@ One file per epic or work stream, so that parallel pull requests do not edit the
 | --- | --- |
 | [m0-m1.md](m0-m1.md) | M0 scaffold, M1 shared kernel and contracts, M7 React screens |
 | [m2-mac.md](m2-mac.md) | M2 stories ported on the Mac (EP-011-S04 team settings…) |
+| [m2-design-a.md](m2-design-a.md) | M2 Test design part A, the generation core (EP-011), and its names ([m2-design-names.md](m2-design-names.md)) |
 | [m3-traffic.md](m3-traffic.md) | M3 traffic reception, OTLP and HAR (EP-012) |
 | [m6-cli.md](m6-cli.md) | EP-015 command line (`foundry audit`…) |
 
