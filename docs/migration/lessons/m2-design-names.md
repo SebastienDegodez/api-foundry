@@ -34,3 +34,9 @@ Read before porting a class that uses the generation core (Arazzo, scenarios, tr
 - Java ExampleValue.isNumber/isText/text -> internal IsNumber()/IsText()/Text(); ExampleValue.Json record property; EmptyObject static
 - ScenarioReference ctor/Parse refusals: ArgumentException with the reason code const ScenarioReference.NamesNoFeatureOrScenario / NotWritten (not the Java sentence)
 - ValueDictionary -> DictionaryFile (CA1711: a type name may not end in Dictionary); ctor (file, field, values), File, Entries, Field as in Java
+- ExampleTechnique -> IExampleTechnique (Design(operation, resolution) abstract, Design(contract, resolution) a default interface method: call it through the interface or a generic `where T : IExampleTechnique`, a record variable does not see it)
+- ConstraintExampleDesigner(label, algorithm) -> record ConstraintExampleDesigner(ExampleLabel Label, IDesignAlgorithm Algorithm); NominalExampleDesigner, DeclaredErrorDesigner, StateExampleDesigner -> parameterless sealed records (equal by type, so `Distinct()` in AlgorithmCatalog.DesignerFor behaves like Java record equality)
+- AlgorithmCatalog.algorithms() -> Algorithms(); designerFor -> DesignerFor; techniqueFor -> TechniqueFor (the Java switch over the Technique enum is an if-chain over the Technique instances)
+- TeamDictionaries.rank()/unusedIn -> Rank property / UnusedIn(contract) returning UnusedDictionaryTarget; ctor takes IReadOnlyList<DictionaryFile> and IDrawSource
+- ExampleDesigner.standard() -> ExampleDesigner.Standard()
+- Tests: where Java printed an enum name (`example.technique()` -> NOMINAL, BOUNDARY_VALUES) the .NET tests write Technique.Text (nominal, boundary-values)
