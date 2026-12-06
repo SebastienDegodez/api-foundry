@@ -32,7 +32,7 @@
         "format": "dotnet format Foundry.slnx --verify-no-changes",
         "test": "dotnet test --solution Foundry.slnx -c Release",
         "architecture": "dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace \"Foundry.IntegrationTest.Architecture\"",
-        "mutation": "bash scripts/mutation.sh since origin/main"
+        "mutation": "bash scripts/mutation/mutation.sh since origin/main"
       }
     }
   ]

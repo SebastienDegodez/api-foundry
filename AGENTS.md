@@ -28,6 +28,7 @@ webui/                      ← React web component <microcks-foundry> and its s
 deploy/                     ← Native AOT chiseled image (Dockerfile) and Helm chart (helm/foundry)
 samples/                    ← runnable samples (docker-compose: Foundry with Keycloak, Microcks, web UI; kind: the chart on kind)
 spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/migration/aot-check.sh
+scripts/mutation/           ← mutation pipeline: Stryker.NET run, memory branch, report merge and summary (with tests)
 scripts/migration/          ← reusable scripts with their tests (AOT gate, mutation, i18n-sync, layout…)
 docs/PRD.md                 ← product requirements (locked)
 docs/design/                ← proposals not yet decided
@@ -43,7 +44,7 @@ skraft-config.json          ← Skraft V2 component and gate commands
 | Run all .NET tests (Docker needed) | `dotnet test --solution Foundry.slnx -c Release` |
 | Format | `dotnet format Foundry.slnx` (check: `--verify-no-changes`) |
 | Architecture rules only (Docker needed: the shared containers start) | `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace "Foundry.IntegrationTest.Architecture"` |
-| Core mutation gate (Stryker.NET, 90 %): changed files / complete run | `bash scripts/mutation.sh since origin/main` / `bash scripts/mutation.sh full` |
+| Core mutation gate (Stryker.NET, 90 %): changed files / complete run | `bash scripts/mutation/mutation.sh since origin/main` / `bash scripts/mutation/mutation.sh full` |
 | Native AOT gate | `bash scripts/migration/aot-check.sh` |
 | Web UI: install, type check, unit tests, build | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` in `webui/` |
 | Web UI end-to-end (Playwright, Microcks-mocked API) | `npm run e2e` in `webui/` |

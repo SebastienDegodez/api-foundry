@@ -6,14 +6,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import mutation_merge  # noqa: E402
+import merge as mutation_merge  # noqa: E402
 
 MAIN_ROOT = "/home/runner/work/api-foundry/api-foundry/"
 PR_ROOT = "/tmp/checkout/"
 
 
 def mutants(*statuses):
-    return {"mutants": [{"status": status} for status in statuses]}
+    return {"mutants": [mutant(index, status) for index, status in enumerate(statuses)]}
+
+
+def mutant(line, status):
+    location = {"start": {"line": line, "column": 1}, "end": {"line": line, "column": 9}}
+    return {"mutatorName": "Equality", "replacement": "!=", "location": location, "status": status}
 
 
 class MutationMergeTest(unittest.TestCase):
@@ -23,7 +28,7 @@ class MutationMergeTest(unittest.TestCase):
             "files": {
                 MAIN_ROOT + "src/Foundry.Domain/Changed.cs": mutants("Survived"),
                 MAIN_ROOT + "src/Foundry.Domain/Kept.cs": mutants("Killed", "Killed"),
-                MAIN_ROOT + "src/Foundry.Domain/Covered.cs": mutants("Survived"),
+                MAIN_ROOT + "src/Foundry.Domain/Covered.cs": mutants("Survived", "Survived"),
                 MAIN_ROOT + "src/Foundry.Application/Deleted.cs": mutants("Killed"),
             },
             "testFiles": {MAIN_ROOT + "tests/Foundry.UnitTest/ATests.cs": {"tests": [{"id": "1", "name": "A"}]}},
@@ -32,7 +37,7 @@ class MutationMergeTest(unittest.TestCase):
             "files": {
                 PR_ROOT + "src/Foundry.Domain/Changed.cs": mutants("Killed"),
                 PR_ROOT + "src/Foundry.Domain/Kept.cs": mutants("Ignored", "Ignored"),
-                PR_ROOT + "src/Foundry.Domain/Covered.cs": mutants("Killed"),
+                PR_ROOT + "src/Foundry.Domain/Covered.cs": mutants("Killed", "Ignored"),
             },
             "testFiles": {PR_ROOT + "tests/Foundry.UnitTest/BTests.cs": {"tests": [{"id": "2", "name": "B"}]}},
         }
@@ -43,9 +48,9 @@ class MutationMergeTest(unittest.TestCase):
         self.assertEqual(mutants("Killed"), files["src/Foundry.Domain/Changed.cs"])
         self.assertEqual(mutants("Killed", "Killed"), files["src/Foundry.Domain/Kept.cs"])
 
-    def test_a_file_tested_again_by_a_changed_test_takes_the_pull_request(self):
+    def test_in_an_unchanged_file_only_the_mutants_tested_again_take_the_pull_request(self):
         files = mutation_merge.merge(self.main, [self.pull_request], self.changed)["files"]
-        self.assertEqual(mutants("Killed"), files["src/Foundry.Domain/Covered.cs"])
+        self.assertEqual(mutants("Killed", "Survived"), files["src/Foundry.Domain/Covered.cs"])
 
     def test_a_deleted_file_disappears(self):
         files = mutation_merge.merge(self.main, [self.pull_request], self.changed)["files"]

@@ -1,10 +1,12 @@
 """Builds the complete mutation report of a pull request from the last complete report of main and the --since run.
 
 Stryker.NET 5.2.0 cannot do it (its --with-baseline gives no result back for the files left unchanged), so: a source
-file the pull request changed, or whose mutants the --since run tested again (a changed test covers them), takes the
-result of the pull request; every other file keeps the result of main; a file deleted by the pull request disappears.
+file the pull request changed takes the result of the pull request; in a file left unchanged, a mutant the --since run
+tested again (a changed test covers it) replaces the mutant of main with the same mutator, replacement and location,
+and the others keep the result of main; a file deleted by the pull request disappears. The report of main must be the
+one of the pull request's base: the workflow checks it.
 File paths are made relative to the repository (from `src/` or `tests/`), so the two runs can come from different
-folders. Test files are united: they only tell `mutation_summary.py` which killers are Gherkin scenarios.
+folders. Test files are united: they only tell `summary.py` which killers are Gherkin scenarios.
 """
 import argparse
 import json
@@ -27,8 +29,20 @@ def files_of(report):
     return {relative(path): content for path, content in report.get("files", {}).items()}
 
 
-def retested(content):
-    return any(mutant.get("status") in TESTED for mutant in content.get("mutants", []))
+def identity(mutant):
+    location = mutant.get("location", {})
+    start, end = location.get("start", {}), location.get("end", {})
+    return (mutant.get("mutatorName"), mutant.get("replacement"),
+            start.get("line"), start.get("column"), end.get("line"), end.get("column"))
+
+
+def with_retested(base, content):
+    """The file of main, each mutant tested again by the pull request taking its new result."""
+    retested = {identity(mutant): mutant for mutant in content.get("mutants", []) if mutant.get("status") in TESTED}
+    if not retested:
+        return base
+    mutants = [retested.pop(identity(mutant), mutant) for mutant in base.get("mutants", [])]
+    return dict(base, mutants=mutants + list(retested.values()))
 
 
 def merge(main, pull_requests, changed):
@@ -37,8 +51,10 @@ def merge(main, pull_requests, changed):
     test_files = {relative(path): content for path, content in main.get("testFiles", {}).items()}
     for report in pull_requests:
         for path, content in files_of(report).items():
-            if path in changed or retested(content):
+            if path in changed:
                 files[path] = content
+            elif path in files:
+                files[path] = with_retested(files[path], content)
         test_files.update({relative(path): content for path, content in report.get("testFiles", {}).items()})
     merged = {key: value for key, value in main.items() if key not in ("files", "testFiles")}
     merged["files"] = dict(sorted(files.items()))
