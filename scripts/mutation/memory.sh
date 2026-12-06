@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Keeps the last complete mutation report of main on the `memory` branch, the store of the Mutation workflow.
 #
-#   scripts/mutation-memory.sh load <folder>          copies mutation/ of origin/memory into <folder> (nothing if the
+#   scripts/mutation/memory.sh load <folder>          copies mutation/ of origin/memory into <folder> (nothing if the
 #                                                     branch does not exist yet); exit 0 either way.
-#   scripts/mutation-memory.sh save <folder> <sha>    writes the files of <folder> as mutation/ in one new commit and
+#   scripts/mutation/memory.sh save <folder> <sha>    writes the files of <folder> as mutation/ in one new commit and
 #                                                     force-pushes it to memory: the branch holds one commit only, so the
 #                                                     repository does not grow with each run. Only the run on main saves.
 set -euo pipefail
 
-action="${1:?usage: scripts/mutation-memory.sh load|save <folder> [sha]}"
-folder="${2:?usage: scripts/mutation-memory.sh load|save <folder> [sha]}"
+action="${1:?usage: scripts/mutation/memory.sh load|save <folder> [sha]}"
+folder="${2:?usage: scripts/mutation/memory.sh load|save <folder> [sha]}"
 branch=memory
 
 case "$action" in
@@ -23,7 +23,7 @@ case "$action" in
     echo "Loaded from $branch: $(cat "$folder/sha.txt" 2>/dev/null || echo 'unknown commit')"
     ;;
   save)
-    sha="${3:?usage: scripts/mutation-memory.sh save <folder> <sha>}"
+    sha="${3:?usage: scripts/mutation/memory.sh save <folder> <sha>}"
     index="$(mktemp)"
     trap 'rm -f "$index"' EXIT
     export GIT_INDEX_FILE="$index"

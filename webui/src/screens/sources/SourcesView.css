@@ -216,35 +216,6 @@
   .har-file {
     font-size: 0.9em;
   }
-  .har-pick {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6em;
-    max-width: 100%;
-  }
-  .pick {
-    display: inline-block;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.4em 0.9em;
-    cursor: pointer;
-  }
-  .pick:focus-within {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
-  .pick input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    overflow: hidden;
-  }
-  #har-name {
-    color: var(--muted);
-    overflow-wrap: anywhere;
-  }
   .configuration {
     margin: 0.75em 0 0;
     padding: 0.9em 1em;

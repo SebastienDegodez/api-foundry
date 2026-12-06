@@ -28,7 +28,8 @@ webui/                      ← React web component <microcks-foundry> and its s
 deploy/                     ← Native AOT chiseled image (Dockerfile) and Helm chart (helm/foundry)
 samples/                    ← runnable samples (docker-compose: Foundry with Keycloak, Microcks, web UI; kind: the chart on kind)
 spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/aot-check.sh
-scripts/                    ← scripts with their tests (AOT gate, mutation, i18n-sync)
+scripts/                    ← scripts with their tests (AOT gate, i18n-sync)
+scripts/mutation/           ← mutation pipeline: Stryker.NET run, memory branch, report merge and summary (with tests)
 docs/PRD.md                 ← product requirements (locked)
 docs/design/                ← proposals not yet decided
 docs/domain/event-model/    ← one folder per feature, plus one index per bounded context
@@ -43,7 +44,7 @@ skraft-config.json          ← Skraft V2 component and gate commands
 | Run all .NET tests (Docker needed) | `dotnet test --solution Foundry.slnx -c Release` |
 | Format | `dotnet format Foundry.slnx` (check: `--verify-no-changes`) |
 | Architecture rules only (Docker needed: the shared containers start) | `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace "Foundry.IntegrationTest.Architecture"` |
-| Core mutation gate (Stryker.NET, 90 %): changed files / complete run | `bash scripts/mutation.sh since origin/main` / `bash scripts/mutation.sh full` |
+| Core mutation gate (Stryker.NET, 90 %): changed files / complete run | `bash scripts/mutation/mutation.sh since origin/main` / `bash scripts/mutation/mutation.sh full` |
 | Native AOT gate | `bash scripts/aot-check.sh` |
 | Web UI: install, type check, unit tests, build | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` in `webui/` |
 | Web UI end-to-end (Playwright, Microcks-mocked API) | `npm run e2e` in `webui/` |
@@ -89,3 +90,6 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Pin every action to a full commit SHA with the release tag in a trailing comment.
 - Never use releases older than `actions/checkout` v7, `actions/setup-dotnet` v6 or `actions/setup-node` v7.
 - Keep Dependabot enabled for NuGet, npm (`webui/`) and GitHub Actions.
+- Jobs run only when their zone changed (`.github/scripts/changed-zones.sh`): a job that starts reading a new path adds
+  it to its zone's pattern, with a case in `changed-zones.test.sh`. Every new job of `ci.yml` goes in the `needs` of
+  `CI ok`, the one check to require.

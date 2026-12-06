@@ -72,9 +72,9 @@ describe('SourcesView', () => {
     const { container } = draw({ har: { submit, choose, fileName: 'checkout.har', submitText: 'Import', submitDisabled: false, report: '18 exchanges added' } });
     expect(container.querySelector('form#har-import.har p.har-intro')?.textContent).toBe('[ui.sources.har.intro]');
     expect(container.querySelector('p#har-masking.masking[role="note"]')?.textContent).toBe('[ui.sources.har.masking]');
-    const file = container.querySelector<HTMLInputElement>('label.secondary.pick input#har-file[type="file"]')!;
+    const file = container.querySelector<HTMLInputElement>('label.secondary.file-picker-button input#har-file[type="file"]')!;
     expect(file.accept).toBe('.har,.json,.gz,application/json');
-    expect(container.querySelector('code#har-name')?.textContent).toBe('checkout.har');
+    expect(container.querySelector('#har-name')?.textContent).toBe('checkout.har');
     const picked = new File(['{}'], 'checkout.har');
     fireEvent.change(file, { target: { files: [picked] } });
     expect(choose).toHaveBeenCalledWith(picked);

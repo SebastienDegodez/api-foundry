@@ -34,7 +34,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 
 ## Mutation testing
 
-- Stryker.NET is pinned in `.config/dotnet-tools.json`: under the MTP runner, any other version maps no test to its mutants and reports a very low score. Run it through `scripts/mutation.sh` (`full` or `since <target>`). The pinned Stryker `--since` misreads every file as a test file in solution mode, so `since` runs project by project.
+- Stryker.NET is pinned in `.config/dotnet-tools.json`: under the MTP runner, any other version maps no test to its mutants and reports a very low score. Run it through `scripts/mutation/mutation.sh` (`full` or `since <target>`). The pinned Stryker `--since` misreads every file as a test file in solution mode, so `since` runs project by project.
 - A static initialiser runs once per test process, so Stryker never activates the mutants inside it. Build codes and small lists on read (a property or a `switch`) and regexes as `[GeneratedRegex]`.
 - Exception messages, log texts and `ToString` are excluded with `// Stryker disable once String : <reason>`. Never exclude behaviour.
 - Stryker and Coverlet add namespaces to the assembly. The architecture rules skip them (`Architecture/Layer.cs`).

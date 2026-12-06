@@ -209,7 +209,7 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
                             <tr className="mapping">
                               <td colSpan={4}>
                                 <label htmlFor="mapping-api">{flow.panel.label}</label>
-                                {' '}<select id="mapping-api" value={flow.panel.value} onChange={event => flow.panel?.choose(Number(event.target.value))}>
+                                {' '}<select className="foundry-select" id="mapping-api" value={flow.panel.value} onChange={event => flow.panel?.choose(Number(event.target.value))}>
                                   {flow.panel.options.map((option, index) => <option key={option.key} value={index}>{option.text}</option>)}
                                 </select>
                                 <pre id="mapping-snippet" tabIndex={-1} ref={flow.panel.snippetNode}><code>{flow.panel.snippet}</code></pre>

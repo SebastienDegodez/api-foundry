@@ -45,13 +45,13 @@ the files changed since `main`, as the `Mutation` workflow does on a pull reques
 does on `main` (hours):
 
 ```shell
-bash scripts/mutation.sh since origin/main
-bash scripts/mutation.sh full
+bash scripts/mutation/mutation.sh since origin/main
+bash scripts/mutation/mutation.sh full
 ```
 
 In CI (`.github/workflows/mutation.yml`), the complete run of `main` is kept on the `memory` branch
-(`scripts/mutation-memory.sh`, one commit, written by that job only); a pull request reads it and merges it with its
-`--since` run (`scripts/mutation_merge.py`) to show the complete score beside the 90 % gate on its changes.
+(`scripts/mutation/memory.sh`, one commit, written by that job only); a pull request reads it and merges it with its
+`--since` run (`scripts/mutation/merge.py`) to show the complete score beside the 90 % gate on its changes.
 
 Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.
 
