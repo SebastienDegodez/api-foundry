@@ -54,14 +54,16 @@ internal static class StoreFiles
 
     /// <summary>
     /// Writes the next content beside the file and moves it in place: a reader sees the former or the next file whole. The
-    /// caller holds the file's lock, so one fixed temporary name is enough, and a crash leaves at most that one behind.
+    /// next content goes to a temporary file of a random name, created exclusively (never through a link planted at a name
+    /// to guess), deleted when anything fails; a crash leaves at most that one behind.
     /// </summary>
     internal static void Replace(string file, byte[] content)
     {
-        var written = file + ".tmp";
+        // A name nobody can have planted, created exclusively (O_EXCL: it never follows a link nor reuses a file).
+        var written = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var stream = new FileStream(written, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(content);
                 stream.Flush(flushToDisk: true);
@@ -72,6 +74,28 @@ internal static class StoreFiles
         finally
         {
             File.Delete(written);
+        }
+    }
+
+    /// <summary>
+    /// Whether the path is, once its links are followed, an existing regular file (with content when <paramref name="withContent"/>),
+    /// told without opening it: opening a named pipe waits for a writer, and a device or a pipe held by a writer never ends.
+    /// .NET reports a pipe, a device and a regular file alike except by length: a pipe, a device and a socket have none
+    /// (<c>st_size</c> 0 on macOS and Linux, even for a pipe holding bytes), a folder is no file, a regular file keeping a key
+    /// or a document always has one.
+    /// </summary>
+    internal static bool IsRegularFile(string path, bool withContent = true)
+    {
+        try
+        {
+            var link = new FileInfo(path);
+            var target = link.LinkTarget is null ? link : link.ResolveLinkTarget(returnFinalTarget: true);
+            var file = target is null ? null : new FileInfo(target.FullName);
+            return file is { Exists: true } && (!withContent || file.Length > 0);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -92,6 +116,7 @@ internal static class StoreFiles
 
     internal static bool IsFatal(Exception error) => error is OutOfMemoryException or AccessViolationException;
 
-    private static bool IsLink(string path) =>
+    /// <summary>Whether the path is a link, to a file or to a folder.</summary>
+    internal static bool IsLink(string path) =>
         new FileInfo(path).LinkTarget is not null || new DirectoryInfo(path).LinkTarget is not null;
 }

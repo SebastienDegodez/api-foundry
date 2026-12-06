@@ -12,7 +12,7 @@ namespace Foundry.Infrastructure.Ai;
 /// <summary>
 /// Composition of the AI providers (E4.5, PRD §11 Audit), Java's <c>AiWiring</c>: the engines the instance's settings
 /// enable, each for the team spaces they name, behind the one <see cref="IAiEngineGateway"/>; the journal of their calls,
-/// one file per team space under <c>foundry.decisions.directory</c>; and the AI each team space chose in its
+/// one file per team space, and the AI outputs, one file per provider and API version, under <c>foundry.decisions.directory</c>; and the AI each team space chose in its
 /// <c>.foundry/config.yaml</c> (the team folder). Settings are Java's, and so are their environment variables
 /// (<c>FOUNDRY_AI_OPENAI_URL</c>…). Building touches no file and starts no process.
 /// </summary>
@@ -33,6 +33,7 @@ public static class AiServices
         services.TryAddSingleton<IAiEngineGateway>(_ => Engines(configuration));
         services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
             new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoreServices.DecisionsDirectoryOf(configuration)));
         services.AddFoundryTeamFolder(configuration);
         return services;
     }

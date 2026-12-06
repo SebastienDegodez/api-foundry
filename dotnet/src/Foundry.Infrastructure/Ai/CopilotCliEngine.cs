@@ -52,6 +52,9 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     /// </summary>
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long <see cref="Dispose"/> waits for the runs in flight to have killed their process.</summary>
+    private static readonly TimeSpan ShutdownPatience = TimeSpan.FromSeconds(5);
+
     private readonly string? executable;
     private readonly string model;
     private readonly TimeSpan timeout;
@@ -59,6 +62,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     private readonly IReadOnlyDictionary<string, string> environment;
     private readonly Action<string> warn;
     private readonly SemaphoreSlim runs;
+    private readonly int capacity;
+
+    // Cancelled by Dispose, never disposed: a run that began just before the shutdown must still be able to link to it and
+    // to release the cap, and it holds no resource (no wait handle is taken).
+    private readonly CancellationTokenSource shutdown = new();
 
     /// <summary>The engine of this executable and model, serving every team space, with <see cref="ConcurrentRuns"/> runs at once and the instance's environment.</summary>
     public CopilotCliEngine(string? command, string? model, TimeSpan timeout)
@@ -88,7 +96,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         this.timeout = timeout;
         this.spaces = spaces;
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
-        runs = new SemaphoreSlim(Math.Max(1, concurrentRuns));
+        capacity = Math.Max(1, concurrentRuns);
+        runs = new SemaphoreSlim(capacity);
     }
 
     public IReadOnlyList<EnabledEngine> Enabled() =>
@@ -97,7 +106,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     public AiAnswer? Fill(AiQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        if (executable is null || !Provider.Equals(question.Provider))
+        if (executable is null || !Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
         {
             return null;
         }
@@ -110,7 +119,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
         try
         {
-            return RunAsync(executable, question).GetAwaiter().GetResult();
+            // Disposed between the check above and the slot: nothing starts after Dispose returned.
+            return shutdown.IsCancellationRequested ? null : RunAsync(executable, question).GetAwaiter().GetResult();
         }
         finally
         {
@@ -118,7 +128,20 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
     }
 
-    public void Dispose() => runs.Dispose();
+    /// <summary>
+    /// Ends the runs in flight, which answer none, and waits up to <see cref="ShutdownPatience"/> for each to have killed its
+    /// process (a run frees its slot only after that), so that a host exiting right after leaves none behind; a question
+    /// asked afterwards answers none. The cap is not disposed: a run ending after the shutdown still releases it.
+    /// </summary>
+    public void Dispose()
+    {
+        shutdown.Cancel();
+        var waited = Stopwatch.StartNew();
+        while (runs.CurrentCount < capacity && waited.Elapsed < ShutdownPatience)
+        {
+            Thread.Sleep(10);
+        }
+    }
 
     private async Task<AiAnswer?> RunAsync(string path, AiQuestion question)
     {
@@ -181,7 +204,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         using (process)
         {
             using var reading = new CancellationTokenSource();
-            using var deadline = new CancellationTokenSource(timeout);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+            deadline.CancelAfter(timeout);
             var output = new Capture(process.StandardOutput.BaseStream, deadline, reading.Token);
             _ = Discard(process.StandardError.BaseStream, reading.Token);
             try
@@ -217,7 +241,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
         catch (OperationCanceledException)
         {
-            return Failed(process, output.Length > LongestOutput ? "gave too long an answer" : "did not answer in time");
+            return Failed(process, output.Length > LongestOutput ? "gave too long an answer" : shutdown.IsCancellationRequested ? "was stopped by the shutdown" : "did not answer in time");
         }
 
         if (process.ExitCode != 0 || output.Length > LongestOutput)
