@@ -61,13 +61,29 @@ public static class TrafficDesignServices
         return services;
     }
 
+    /// <summary>
+    /// The divergence decisions bound the host is set to (<see cref="MostDivergenceDecisions"/>), or the standard one.
+    /// Lowering it below what a journal already holds hides that journal's newer decisions and refuses every new one.
+    /// </summary>
+    internal static DivergenceDecisionsBound DivergenceDecisionsBoundOf(IConfiguration configuration)
+    {
+        if (FoundrySettings.Text(configuration, MostDivergenceDecisions)?.Trim() is not { } written)
+        {
+            return DivergenceDecisionsBound.Default;
+        }
+
+        return int.TryParse(written, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var most) && most >= 1
+            ? new DivergenceDecisionsBound(most)
+            : throw new InvalidOperationException($"{MostDivergenceDecisions} must be a whole number of 1 or more, not \"{written}\"");
+    }
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(decisions,
             reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
-        services.TryAddSingleton(_ => new DivergenceDecisionsBound(
-            FoundrySettings.Number(configuration, MostDivergenceDecisions, DivergenceDecisionsBound.Standard)));
+        // Read now, not at the first decision: a wrong setting stops the host at its start, naming the setting.
+        services.TryAddSingleton(DivergenceDecisionsBoundOf(configuration));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
             provider.GetRequiredService<IMicrocksContractsGateway>(), FoundrySettings.Text(configuration, "foundry.microcks.console-url")));
         services.TryAddSingleton<IPreviewedTrafficContractsGateway>(provider => new InMemoryPreviewedTrafficContracts(
