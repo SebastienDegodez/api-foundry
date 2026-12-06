@@ -20,7 +20,7 @@ GET /api/proposals/{id}/checks
 GET /api/proposals/{id}/coverage
 GET /api/proposals/{id}/automatic-merge
 # EP-014-S02, the team space: the routes whose parity host (payments-team, adapters not ported fail closed) answers 200.
-# Left out: the first launch, the skills, the edited value's validation (501, adapters not ported), setup/contracts (503,
+# Left out: the first launch, the skills, the edited value's validation (501 until the conformance is ported, 404 for an unknown proposal), setup/contracts (503,
 # no forge in the parity host), the five pull-request routes (201, and deny by default until the team folder's repositories
 # are read), the discards and the memory and dictionary-value previews (404: nothing to discard or promote on this host).
 GET /api/team-space
