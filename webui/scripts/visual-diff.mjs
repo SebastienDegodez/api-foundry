@@ -11,6 +11,7 @@
 // 2: the run itself failed.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -66,7 +67,7 @@ async function main({ base: baseRef, only }) {
   let browser;
   try {
     const mock = microcks.getRestMockEndpoint('FoundryApi', '1.0.0');
-    const pages = { head: serve('dist-head', 4183, mock, servers), base: serve('dist-base', 4184, mock, servers) };
+    const pages = { head: serve('dist-head', await freePort(), mock, servers), base: serve('dist-base', await freePort(), mock, servers) };
     await Promise.all(Object.values(pages).map(ready));
     browser = await chromium.launch({
       // CHROMIUM_PATH: a Chrome binary other than the one this Playwright downloaded (a cloud sandbox, for example).
@@ -154,6 +155,16 @@ function serve(dist, port, mock, servers) {
   server.process.on('exit', () => { server.exited = true; });
   servers.push(server);
   return server;
+}
+
+// A port nobody listens on, so that two runs (two worktrees) go side by side.
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createServer().once('error', reject).listen(0, () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
 }
 
 // Ready once the page answers through its own proxy to the mock: a server already on the port would not.
