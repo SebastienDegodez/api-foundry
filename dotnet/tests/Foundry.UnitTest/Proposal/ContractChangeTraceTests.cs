@@ -32,7 +32,7 @@ public sealed class ContractChangeTraceTests
     }
 
     [Fact]
-    public void AnOpeningTheJournalCannotKeepIsLoggedPrintableAndTheOpeningStands()
+    public void AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();
         ContractChangeTrace trace = new(new FullJournal("journal\nfull"), new FixedDecisionClock(), log);

@@ -81,7 +81,7 @@ _none_
 - [x] `boundaries-partitions` (boundaries-partitions.feature)
 - [x] `contract-audit` (contract-audit.feature)
 - [x] `contract-compatibility` (contract-compatibility.feature)
-- [x] `contract-correction` (contract-correction.feature) — EP-011-S13: the twelve scenarios run (the preview and the pull request side)
+- [x] `contract-correction` (contract-correction.feature) — EP-011-S13: the sixteen scenarios run (the preview and the pull request side)
 - [ ] `declared-errors` (declared-errors.feature)
 
 ### HTTP routes (8)

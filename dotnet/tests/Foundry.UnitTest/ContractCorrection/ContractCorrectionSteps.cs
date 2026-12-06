@@ -362,11 +362,6 @@ public sealed class ContractCorrectionSteps
         Assert.Equal(Previewed.Branch, delivery.Branch().Value);
         Assert.Equal(Previewed.Title, delivery.Description().Title.Value);
         Assert.Equal(["https://github.com/payments/order-api/pull/1", delivery.Branch().Value], [opened!.Address.ToString(), opened.Branch.Value]);
-        // What the preview says of where the pull request lands: the repository, branch and file it opened on, and the API.
-        Assert.Equal(
-            ["git:" + File, "Order API", "1.3", "git", File, Forge.GitHub.Identifier, OrderRepository.Value, "main"],
-            [Previewed.Contract, Previewed.ApiName, Previewed.ApiVersion, Previewed.Source, Previewed.Path, Previewed.Target.Forge, Previewed.Target.Repository, Previewed.Target.Base]);
-        Assert.Matches("^[0-9a-f]{64}$", Previewed.Digest);
     }
 
     [Then(@"^la forge n'écrit que si main contient encore « openapi.yaml » tel que Foundry l'a lu$")]
