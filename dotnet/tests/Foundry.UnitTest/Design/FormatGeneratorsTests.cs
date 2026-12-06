@@ -31,7 +31,10 @@ public sealed class FormatGeneratorsTests
         { "integer", "0", false, "100", false, "5.0" },
     };
 
-    /// <summary>The patterns of Java's test, as written (Java dialect: <c>b{2,}+</c> is possessive).</summary>
+    /// <summary>
+    /// The patterns of Java's test, as written (Java dialect: <c>b{2,}+</c> is possessive), then two .NET cases: a class
+    /// escape inside brackets and its negation.
+    /// </summary>
     private static string[] GeneratedPatterns { get; } =
     [
         "^ORD-[0-9]{6}$",
