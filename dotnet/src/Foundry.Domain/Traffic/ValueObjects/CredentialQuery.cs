@@ -13,9 +13,6 @@ public sealed record CredentialQuery
 {
     private const char And = '&';
 
-    private static readonly string[] Always =
-        ["access_token", "api_key", "apikey", "x-amz-signature", "x-amz-credential", "x-amz-security-token"];
-
     public CredentialQuery(IEnumerable<string> names)
     {
         Names = names.Select(name => name.Trim().ToLowerInvariant()).Where(name => name.Length > 0)
@@ -25,7 +22,8 @@ public sealed record CredentialQuery
     public IReadOnlySet<string> Names { get; }
 
     /// <summary>The names that are always a credential.</summary>
-    public static CredentialQuery Standard() => new(Always);
+    public static CredentialQuery Standard() =>
+        new(["access_token", "api_key", "apikey", "x-amz-signature", "x-amz-credential", "x-amz-security-token"]);
 
     /// <summary>These names too, as the contracts declare them.</summary>
     public CredentialQuery Declaring(IEnumerable<string> declared) => new(Names.Concat(declared));

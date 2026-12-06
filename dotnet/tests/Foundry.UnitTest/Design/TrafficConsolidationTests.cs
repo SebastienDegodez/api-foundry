@@ -160,6 +160,23 @@ public sealed class TrafficConsolidationTests
         Assert.Equal(3, consolidated.Report.Pending.LeftOut);
     }
 
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("PUT")]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    [InlineData("OPTIONS")]
+    [InlineData("HEAD")]
+    [InlineData("PATCH")]
+    [InlineData("TRACE")]
+    public void EachMethodOpenApiNamesIsAnOperationOfTheDocument(string method)
+    {
+        var consolidated = consolidation.Consolidate([Call(method, "/orders", PatternStatus.Confirmed, "/orders", "", null, "200", null)]);
+
+        Assert.Equal([method + " /orders"], consolidated.Report.Operations.Select(operation => operation.Operation.Key()));
+        Assert.Equal(0, consolidated.Report.Pending.LeftOut);
+    }
+
     [Fact]
     public void TheSameCallsGiveTheSameDocument()
     {

@@ -18,15 +18,18 @@ internal sealed class JsonMembers
         this.members = members;
     }
 
+    /// <summary>No member: what a text that is no object has.</summary>
+    internal static JsonMembers None() => new(new OrderedDictionary<string, string>());
+
     internal static JsonMembers Of(string json)
     {
-        var members = new OrderedDictionary<string, string>();
         var text = PlainText.Strip(json);
         if (!text.StartsWith('{'))
         {
-            return new JsonMembers(members);
+            return None();
         }
 
+        var members = new OrderedDictionary<string, string>();
         var at = SkipSpaces(text, 1);
         while (at < text.Length && text[at] == '"')
         {

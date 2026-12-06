@@ -124,6 +124,21 @@ public sealed class RecordingTest
         Assert.Equal(kept.Length == 0 ? null : kept, recording.Within(Pastry).Exchanges.All.First().Request.Line.Target.Query);
     }
 
+    [Theory]
+    [InlineData("access_token")]
+    [InlineData("api_key")]
+    [InlineData("apikey")]
+    [InlineData("X-Amz-Signature")]
+    [InlineData("X-Amz-Credential")]
+    [InlineData("X-Amz-Security-Token")]
+    public void A_standard_credential_query_parameter_is_one_at_any_host_and_never_kept(string name)
+    {
+        var recording = new Recording([Call("cdn.preprod.local", "/pastry?size=S&" + name + "=s3cr3t")], new IgnoredEntries(0));
+
+        Assert.Equal([name.ToLowerInvariant()], recording.ExposedCredentials().QueryParameters);
+        Assert.Equal("size=S", recording.Within(ServedHosts.Named(["cdn.preprod.local"])).Exchanges.All.First().Request.Line.Target.Query);
+    }
+
     [Fact]
     public void A_name_a_contract_declares_is_a_credential_only_for_that_team_space()
     {
