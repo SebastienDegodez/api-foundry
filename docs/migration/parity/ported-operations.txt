@@ -1,0 +1,5 @@
+# The operations of docs/migration/foundry-api-java.yaml the .NET host serves, as Microcks names them (VERB /path).
+# scripts/migration/parity-contract.sh tests exactly these: one line more with each story that ports a route.
+GET /api/messages
+GET /api/traffic
+GET /api/traffic/exchanges
