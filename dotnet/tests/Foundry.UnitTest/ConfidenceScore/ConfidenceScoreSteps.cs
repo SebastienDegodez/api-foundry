@@ -100,7 +100,7 @@ public sealed class ConfidenceScoreSteps
     }
 
     [Then(@"^le seuil de la revue est (\d\.\d{2})$")]
-    public void TheThresholdIs(string threshold) => Assert.Equal(threshold, review!.Threshold.ToString(CultureInfo.InvariantCulture));
+    public void TheThresholdIs(string threshold) => Assert.Equal(decimal.Parse(threshold, NumberStyles.Float, CultureInfo.InvariantCulture), review!.Threshold);
 
     [Then(@"^« ([^»]+) » est marqué sous le seuil$")]
     public void IsBelowTheThreshold(string example) => Assert.True(Item(example).BelowThreshold, example + " sous le seuil");

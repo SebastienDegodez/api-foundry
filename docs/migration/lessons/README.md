@@ -11,6 +11,7 @@ One file per epic or work stream, so that parallel pull requests do not edit the
 | [m2-design-a.md](m2-design-a.md) | M2 Test design part A, the generation core (EP-011), and its names ([m2-design-names.md](m2-design-names.md)) |
 | [m3-traffic.md](m3-traffic.md) | M3 traffic reception, OTLP and HAR (EP-012) |
 | [m4-dotnet-idioms.md](m4-dotnet-idioms.md) | M4 Team context, Proposal and forges rewritten in idiomatic .NET (no JDK emulation) |
+| [m5-host.md](m5-host.md) | M5 HTTP host, OIDC and the parity contract (EP-014) |
 | [m6-cli.md](m6-cli.md) | EP-015 command line (`foundry audit`…) |
 
 A new epic or work stream starts its own file (for example `m2-design-a.md`, `m3-traffic.md`, `m4-team-proposal.md`) with the same table (`| Where | Lesson |`, one line per lesson, newest last) and adds a row above.

@@ -5,8 +5,8 @@ using Foundry.Domain.Traffic;
 namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
-/// What the receiver kept for a team space, read from the exchange log of the host: the traffic routes
-/// (<c>/api/traffic</c>, <c>/api/traffic/exchanges</c>) the Java tests read it through come with M5.
+/// What the receiver kept for a team space, read from the exchange log of the host, where a test counts what one export
+/// changed (the routes <c>/api/traffic</c> and <c>/api/traffic/exchanges</c> show it to the caller).
 /// </summary>
 internal static class ReceivedTraffic
 {

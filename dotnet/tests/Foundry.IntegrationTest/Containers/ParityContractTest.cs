@@ -1,0 +1,72 @@
+using System.Text;
+using Foundry.IntegrationTest.Api;
+using Microcks.Testcontainers;
+using Microcks.Testcontainers.Model;
+
+namespace Foundry.IntegrationTest.Containers;
+
+/// <summary>
+/// The parity contract of the migration (EP-014, <c>scripts/migration/parity-contract.sh</c>): Microcks imports the OpenAPI
+/// of the Java HTTP API (<c>docs/migration/foundry-api-java.yaml</c>) with the requests of
+/// <c>docs/migration/parity/foundry-api-examples.yaml</c>, then tests the .NET host, started on a real port, with its
+/// OpenAPI schema runner, on the operations ported so far (<c>docs/migration/parity/ported-operations.txt</c>).
+/// </summary>
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class ParityContractTest(SharedInfrastructure infrastructure)
+{
+    private const string Service = "Foundry HTTP API (Java, frozen):java-frozen";
+
+    [Fact]
+    public async Task Microcks_finds_the_dotnet_host_true_to_the_contract_of_the_Java_API_on_every_ported_operation()
+    {
+        var operations = PortedOperations();
+        using var host = new ParityHost();
+        host.UseKestrel(infrastructure.HostPort);
+        host.StartServer();
+        infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Migration("parity", "foundry-api-examples.yaml"));
+
+        var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
+        {
+            ServiceId = Service,
+            RunnerType = TestRunnerType.OPEN_API_SCHEMA,
+            TestEndpoint = $"http://host.testcontainers.internal:{infrastructure.HostPort}",
+            FilteredOperations = operations,
+            Timeout = TimeSpan.FromSeconds(30),
+        }, TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success, Report(result));
+        Assert.Equal(operations.Order(StringComparer.Ordinal), result.TestCaseResults.Select(test => test.OperationName).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The ported operations, one per line, comments and blank lines left out.</summary>
+    internal static List<string> PortedOperations() =>
+        [.. File.ReadAllLines(Migration("parity", "ported-operations.txt"))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))];
+
+    private static string Migration(params string[] path) => Path.Combine([AppContext.BaseDirectory, "Migration", .. path]);
+
+    private static string Report(Microcks.Testcontainers.Model.TestResult result)
+    {
+        var report = new StringBuilder();
+        foreach (var test in result.TestCaseResults)
+        {
+            report.Append(test.OperationName).Append(": ").Append(test.Success ? "ok" : "failed");
+            foreach (var step in test.TestStepResults ?? [])
+            {
+                report.Append(" | ").Append(step.RequestName).Append(' ').Append(step.Message);
+            }
+
+            report.AppendLine();
+        }
+
+        return report.ToString();
+    }
+
+    /// <summary>The host as the parity test serves it: OIDC off, every request made by Karim of payments-team.</summary>
+    private sealed class ParityHost : FoundryHost
+    {
+        protected override string? Groups => "payments-team";
+    }
+}

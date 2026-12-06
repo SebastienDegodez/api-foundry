@@ -22,7 +22,7 @@ public sealed record ConfidenceScore(ValueList<OriginShare> Shares)
             .Where(share => share.Values > 0).ToValueList());
     }
 
-    /// <summary>The text of a decimal, its scale kept: <c>0.80</c>.</summary>
+    /// <summary>The text of a decimal, scale kept, without exponent (<c>0.80</c>).</summary>
     internal static string Plain(decimal value)
     {
         return value.ToString(CultureInfo.InvariantCulture);
