@@ -1,8 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <!-- TeamContext/TeamFiles: stat and realpath through the runtime's libSystem.Native (LibraryImport). -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.UnitTest" />
   </ItemGroup>
@@ -17,6 +13,9 @@
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
     <!-- The JSON schemas of the delivery checks (APIExamples v1alpha1, Arazzo): Native AOT safe through Evaluate on a JsonElement, see docs/migration/aot-dependencies.md. -->
     <PackageReference Include="JsonSchema.Net" />
+    <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
   </ItemGroup>
   <!-- The schemas the delivery checks read, where they are: Microcks' APIExamples v1alpha1 and the Arazzo 1.0 schema of the OpenAPI Initiative. -->
   <ItemGroup>

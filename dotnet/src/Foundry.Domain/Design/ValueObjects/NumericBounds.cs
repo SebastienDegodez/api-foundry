@@ -1,4 +1,3 @@
-using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -13,10 +12,17 @@ public sealed record NumericBounds(NumericBound? Minimum, NumericBound? Maximum)
     internal IReadOnlyList<DesignedValue> BoundaryValues() =>
     [
         .. (Minimum?.AsMinimum() ?? []).Concat(Maximum?.AsMaximum() ?? [])
-            .Where(value => !value.Valid() || Admits(new BigDecimal(value.Value().Json))),
+            .Where(value => !value.Valid() || Admits(value.Value())),
     ];
 
     /// <summary>Whether the number is within both bounds.</summary>
-    internal bool Admits(BigDecimal number) =>
+    internal bool Admits(decimal number) =>
         (Minimum?.AdmitsAsMinimum(number) ?? true) && (Maximum?.AdmitsAsMaximum(number) ?? true);
+
+    /// <summary>
+    /// Whether the JSON number is within both bounds; a number no <see cref="decimal"/> holds (<c>1e40</c>) is within
+    /// none, so only a range without bounds admits it.
+    /// </summary>
+    internal bool Admits(ExampleValue value) =>
+        value.Number() is { } number ? Admits(number) : Minimum is null && Maximum is null;
 }
