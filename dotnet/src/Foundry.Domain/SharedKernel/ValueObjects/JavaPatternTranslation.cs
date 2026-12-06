@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A Java regular expression (<c>java.util.regex.Pattern</c>, no flags) written as the .NET one that matches the same

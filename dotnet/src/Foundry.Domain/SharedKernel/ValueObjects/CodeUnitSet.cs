@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A set of UTF-16 code units, the meaning of a Java character class once read: unions, intersections and complements

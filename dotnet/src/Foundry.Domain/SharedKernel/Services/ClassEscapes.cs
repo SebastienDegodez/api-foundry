@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// The escapes that stand for a set of characters, with the meaning they have in Java without flags: <c>\d \w \s</c> and

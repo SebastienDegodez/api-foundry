@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
-using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamSpace;
 

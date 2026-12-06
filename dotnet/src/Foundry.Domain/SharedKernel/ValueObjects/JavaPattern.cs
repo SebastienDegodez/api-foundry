@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A user's pattern (an OpenAPI <c>pattern</c>) compiled with the meaning it has in Java: it is translated
@@ -55,7 +55,7 @@ public sealed class JavaPattern
 
     /// <summary>
     /// The .NET regex of a Java pattern text written verbatim, for Java's <c>find</c> (and <c>replaceAll</c>); compiled by
-    /// the caller once. The only door of the other contexts to the translation.
+    /// the caller once. The door of every context of the domain to the translation.
     /// </summary>
     public static Regex Finding(string java) => new(JavaPatternTranslation.Of(java), RegexOptions.CultureInvariant);
 

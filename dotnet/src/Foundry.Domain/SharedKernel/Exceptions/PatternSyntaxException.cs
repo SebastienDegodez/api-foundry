@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A pattern Java's <c>Pattern.compile</c> refuses, or that has no .NET translation: the user's text is not a pattern

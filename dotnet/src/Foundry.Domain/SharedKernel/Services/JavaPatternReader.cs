@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// The text of a Java pattern and the place reached in it while it is translated. In comments mode (<c>(?x)</c>) white

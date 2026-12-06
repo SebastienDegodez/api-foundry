@@ -52,21 +52,37 @@ internal static class Rules
     public static string[] UsesNoAbbreviation(Layer layer) =>
         Names(layer.Types().Should().MeetCustomRule(new NoAbbreviatedName()).GetResult());
 
-    /// <summary>A feature of the layer (a namespace under <paramref name="root"/>) uses no other feature but <c>Shared</c>.</summary>
-    public static string[] FeaturesAreIndependent(Layer layer, string root)
+    /// <summary>
+    /// A feature of the layer (a namespace under <paramref name="root"/>) uses no other feature but the shared one
+    /// (<paramref name="shared"/>); a pair of <paramref name="tolerated"/> (<c>feature</c>, <c>other</c>) is a known gap
+    /// the rule leaves out, named so that it stays visible.
+    /// </summary>
+    public static string[] FeaturesAreIndependent(Layer layer, string root, string shared = "Shared", params (string Feature, string Other)[] tolerated)
     {
-        var features = layer.Assembly.GetTypes()
-            .Select(type => type.Namespace)
-            .Where(name => name is not null && name.StartsWith(root, StringComparison.Ordinal))
-            .Select(name => name![root.Length..].Split('.')[0])
-            .Where(feature => feature != "Shared")
-            .Distinct()
-            .ToArray();
+        var features = Features(layer, root).Where(feature => feature != shared).ToArray();
         return [.. features.SelectMany(feature => Names(
-            NetArchTest.Rules.Types.InAssembly(layer.Assembly).That().ResideInNamespaceMatching($"^{System.Text.RegularExpressions.Regex.Escape(root + feature)}(\\.|$)")
-                .Should().NotHaveDependencyOnAny([.. features.Where(other => other != feature).Select(other => root + other)])
+            InFeature(layer, root, feature)
+                .Should().NotHaveDependencyOnAny([.. features
+                    .Where(other => other != feature && !tolerated.Contains((feature, other)))
+                    .Select(other => root + other)])
                 .GetResult()))];
     }
+
+    /// <summary>The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature.</summary>
+    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared") =>
+        Names(InFeature(layer, root, shared)
+            .Should().NotHaveDependencyOnAny([.. Features(layer, root).Where(feature => feature != shared).Select(feature => root + feature)])
+            .GetResult());
+
+    private static IEnumerable<string> Features(Layer layer, string root) => layer.Assembly.GetTypes()
+        .Select(type => type.Namespace)
+        .Where(name => name is not null && name.StartsWith(root, StringComparison.Ordinal))
+        .Select(name => name![root.Length..].Split('.')[0])
+        .Distinct();
+
+    private static PredicateList InFeature(Layer layer, string root, string feature) =>
+        NetArchTest.Rules.Types.InAssembly(layer.Assembly).That()
+            .ResideInNamespaceMatching($"^{System.Text.RegularExpressions.Regex.Escape(root + feature)}(\\.|$)");
 
     /// <summary>
     /// The project file references exactly the projects named (the dependency rule is the reference graph). A Roslyn

@@ -221,4 +221,10 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
 {
     internal sealed class SharedType;
+
+    /// <summary>Counter-example: the shared feature that uses a feature.</summary>
+    internal sealed class SharedUsingAlpha
+    {
+        public object Use() => new Alpha.UsesBeta();
+    }
 }

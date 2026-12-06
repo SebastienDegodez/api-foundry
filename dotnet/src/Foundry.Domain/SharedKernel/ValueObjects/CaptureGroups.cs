@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// The capturing groups opened so far in a Java pattern, by number and by name. .NET numbers named groups after the
