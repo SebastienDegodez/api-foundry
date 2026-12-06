@@ -32,15 +32,14 @@ public sealed class BodyCapture(RequestDelegate next)
         finally
         {
             response.Position = 0;
-            span.SetTag("http.response.body.content", await new StreamReader(response).ReadToEndAsync());
+            Tag(span, "http.response.body.content", await new StreamReader(response).ReadToEndAsync());
             response.Position = 0;
             await response.CopyToAsync(original);
             context.Response.Body = original;
+            Tag(span, "http.request.body.content", request);
+            Tag(span, "http.request.header.content-type", context.Request.ContentType);
+            Tag(span, "http.response.header.content-type", context.Response.ContentType);
         }
-
-        Tag(span, "http.request.body.content", request);
-        Tag(span, "http.request.header.content-type", context.Request.ContentType);
-        Tag(span, "http.response.header.content-type", context.Response.ContentType);
     }
 
     private static void Tag(Activity span, string name, string? value)

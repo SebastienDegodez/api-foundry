@@ -155,6 +155,7 @@ services:
     image: otel/opentelemetry-collector:0.166.0
     command: ["--config=/etc/otelcol/config.yaml"]
     environment:
+      # payments-team's token in traffic/tokens.properties: change both together, or Foundry refuses the exports (401).
       FOUNDRY_TEAM_TOKEN: fdy_5b0e9c71d4a2e83f2a
     volumes:
       - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro

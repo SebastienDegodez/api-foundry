@@ -1,6 +1,6 @@
 #!/bin/sh
 # Plays a short, repeatable session against Greenhouse: reads, plants, waterings and an unknown plant.
-# Run by the demo-traffic service; GREENHOUSE_URL points elsewhere.
+# Run by the demo-traffic service; set GREENHOUSE_URL to play it against another address.
 set -eu
 greenhouse="${GREENHOUSE_URL:-http://greenhouse:8080}"
 
