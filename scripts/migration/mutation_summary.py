@@ -47,6 +47,7 @@ def summarise(reports):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
+    parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
     parser.add_argument("reports", nargs="*")
     arguments = parser.parse_args(argv)
     reports = [json.load(open(path, encoding="utf-8")) for path in arguments.reports]
@@ -61,7 +62,7 @@ def main(argv=None):
         return 1
     score = 100.0 * detected / tested
     share = 100.0 * by_gherkin / detected if detected else 0.0
-    print(f"Domain + Application: {score:.1f} % ({detected}/{tested} mutants detected), threshold {arguments.threshold:g} %")
+    print(f"{arguments.label}: {score:.1f} % ({detected}/{tested} mutants detected), threshold {arguments.threshold:g} %")
     print(f"Killed by a Gherkin scenario: {share:.1f} % of detected mutants ({by_gherkin}/{detected})")
     return 0 if score >= arguments.threshold else 1
 

@@ -29,4 +29,4 @@ fi
 find "$out" -mindepth 1 -delete
 dotnet tool run dotnet-stryker --test-runner mtp --project Foundry.Infrastructure.csproj --output "$out" \
   --reporter cleartext --reporter json --reporter html "${mutate[@]}"
-python3 "$root/scripts/migration/mutation_summary.py" --threshold 90 "$(find "$out" -name mutation-report.json | head -1)"
+python3 "$root/scripts/migration/mutation_summary.py" --threshold 90 --label "M5 file adapters (Foundry.Infrastructure)" "$(find "$out" -name mutation-report.json | head -1)"

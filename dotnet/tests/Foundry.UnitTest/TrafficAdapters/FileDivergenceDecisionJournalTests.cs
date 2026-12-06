@@ -104,14 +104,50 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         Assert.Throws<IOException>(() => impatient.Decisions(Payments, 10));
     }
 
+    [Fact]
+    public void AnAccentedDeciderIsWrittenAsItIs()
+    {
+        Journal().Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon, "Zoé"), 10, _ => true);
+
+        Assert.Contains("\"decider\":\"Zoé\"", File.ReadAllText(Path.Combine(directory, "payments-team", "divergence-decisions.jsonl")), StringComparison.Ordinal);
+        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, Noon, "Zoé")], Journal().Decisions(Payments, 10));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileDivergenceDecisionJournal(blank));
+    }
+
+    [Theory]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "decided")]
+    [InlineData("Record", "admits")]
+    [InlineData("Decisions", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        var decided = Decided("status", DivergenceChoice.ContractOutdated, Noon);
+        Action call = (member, parameter) switch
+        {
+            ("Record", "teamSpaceId") => () => Journal().Record(null!, decided, 10, _ => true),
+            ("Record", "decided") => () => Journal().Record(Payments, null!, 10, _ => true),
+            ("Record", _) => () => Journal().Record(Payments, decided, 10, null!),
+            _ => () => Journal().Decisions(null!, 10),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     private FileDivergenceDecisionJournal Journal() => new(directory, skipped.Add);
 
-    private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at) => new(
+    private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at, string decider = "Nadia") => new(
         new DivergenceVerdict(
             new DivergenceSubject(ApiIdentity.Of("order-api", "1.3"),
                 new DivergencePoint(new OperationKey("GET /orders/{id}"),
                     new DivergenceKey(new DivergencePlace("response.200", new DivergenceField(DivergenceLocation.Body, new FieldPath(new ValueList<string>([field])))),
                         DivergenceRule.ValueOutsideEnum))),
             choice),
-        new DivergenceStamp(new Decider("Nadia"), at));
+        new DivergenceStamp(new Decider(decider), at));
 }
