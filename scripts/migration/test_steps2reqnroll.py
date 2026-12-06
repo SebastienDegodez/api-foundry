@@ -14,7 +14,7 @@ import steps2reqnroll  # noqa: E402
 
 ROOT = HERE.parent.parent
 TEAM_SPACE_STEPS = ROOT / "foundry-application/src/test/java/io/github/qa/foundry/application/feature/teamspace/TeamSpaceSteps.java"
-TEAM_SPACE_FEATURE = ROOT / "foundry-application/src/test/resources/feature/team-space/team-space.feature"
+TEAM_SPACE_FEATURE = ROOT / "dotnet/tests/Foundry.UnitTest/TeamSpace/team-space.feature"
 
 
 class GenerateFromTheRealSteps(unittest.TestCase):
