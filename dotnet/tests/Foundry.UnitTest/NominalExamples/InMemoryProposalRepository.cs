@@ -13,34 +13,17 @@ namespace Foundry.UnitTest.NominalExamples;
 internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfWork
 {
     private readonly List<Foundry.Domain.Proposal.Proposal> proposals = [];
-    private readonly Func<Foundry.Domain.Proposal.Proposal, Foundry.Domain.Proposal.Proposal> kept;
-
-    public InMemoryProposalRepository()
-        : this(Copy)
-    {
-    }
-
-    private InMemoryProposalRepository(Func<Foundry.Domain.Proposal.Proposal, Foundry.Domain.Proposal.Proposal> kept) =>
-        this.kept = kept;
-
-    /// <summary>
-    /// A store that keeps the proposal objects themselves, as <c>InMemoryProposalStore</c> does: a change is seen even
-    /// uncommitted. Only for automatic-acceptance.feature S18, whose acceptance kept before the journal fails is never
-    /// committed by <c>AcceptAutomaticallyUseCase</c>.
-    /// </summary>
-    public static InMemoryProposalRepository KeepingObjects() => new(proposal => proposal);
-
     public Foundry.Domain.Proposal.Proposal? Find(ProposalId id, TeamSpaceId teamSpaceId) =>
-        proposals.Where(proposal => proposal.IsIdentifiedBy(id, teamSpaceId)).Select(kept).FirstOrDefault();
+        proposals.Where(proposal => proposal.IsIdentifiedBy(id, teamSpaceId)).Select(Copy).FirstOrDefault();
 
     public void Save(Foundry.Domain.Proposal.Proposal proposal)
     {
         proposals.RemoveAll(stored => stored.SharesIdentityWith(proposal));
-        proposals.Add(kept(proposal));
+        proposals.Add(Copy(proposal));
     }
 
     public IReadOnlyList<Foundry.Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId) =>
-        [.. proposals.Where(proposal => proposal.BelongsTo(teamSpaceId)).Select(kept)];
+        [.. proposals.Where(proposal => proposal.BelongsTo(teamSpaceId)).Select(Copy)];
 
     public void Commit(Foundry.Domain.Proposal.Proposal proposal) => Save(proposal);
 
