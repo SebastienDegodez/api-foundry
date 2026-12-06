@@ -119,5 +119,5 @@ internal sealed class PullRequestMarkdown
         return LineBreak.Replace(text, " ");
     }
 
-    private static Regex Java(string pattern) => new(JavaPatternTranslation.Of(pattern), RegexOptions.CultureInvariant);
+    private static Regex Java(string pattern) => JavaPattern.Finding(pattern);
 }

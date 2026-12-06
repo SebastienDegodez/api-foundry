@@ -9,7 +9,7 @@ namespace Foundry.Domain.Design;
 /// end finds nothing instead of freezing the design. A pattern text is translated once: the result (or its refusal) is kept
 /// in a cache of at most <see cref="CacheLimit"/> entries, emptied when it is full.
 /// </summary>
-internal sealed class JavaPattern
+public sealed class JavaPattern
 {
     private const int CacheLimit = 1024;
 
@@ -57,10 +57,10 @@ internal sealed class JavaPattern
     /// The .NET regex of a Java pattern text written verbatim, for Java's <c>find</c> (and <c>replaceAll</c>); compiled by
     /// the caller once. The only door of the other contexts to the translation.
     /// </summary>
-    internal static Regex Finding(string java) => new(JavaPatternTranslation.Of(java), RegexOptions.CultureInvariant);
+    public static Regex Finding(string java) => new(JavaPatternTranslation.Of(java), RegexOptions.CultureInvariant);
 
     /// <summary>The same for Java's <c>Matcher.matches</c>: the pattern must read the whole text.</summary>
-    internal static Regex Matching(string java) => Finding(@"\A(?:" + java + @")\z");
+    public static Regex Matching(string java) => Finding(@"\A(?:" + java + @")\z");
 
     /// <summary>Java <c>Matcher.find</c>: whether the pattern matches somewhere in the text; false when the time limit is spent.</summary>
     internal bool Finds(string text)
