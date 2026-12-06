@@ -35,7 +35,7 @@ export function forgeOf(address: string): string {
     if (host.includes('github')) {
       return 'github';
     }
-    return host.endsWith('dev.azure.com') || host.endsWith('visualstudio.com') ? 'azure-devops' : host;
+    return host === 'dev.azure.com' || host.endsWith('.visualstudio.com') ? 'azure-devops' : host;
   } catch {
     return '';
   }
