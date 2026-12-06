@@ -7,6 +7,7 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 API="${FOUNDRY_API:-http://localhost:8088}"
+MICROCKS="${MICROCKS_URL:-http://localhost:8585}"
 KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8180}"
 OTLP="${FOUNDRY_OTLP_HTTP:-http://localhost:14318}"
 TEAM_TOKEN="${FOUNDRY_TEAM_TOKEN:-fdy_5b0e9c71d4a2e83f2a}"
@@ -100,6 +101,8 @@ if [[ -n "$proposal" ]]; then
   call "automatic merge status" 200\|404\|409 "$NADIA" GET "/api/proposals/$proposal/automatic-merge"
 fi
 call "generate from a Microcks API" 200\|201 "$NADIA" POST /api/proposals/microcks -F name="Order API" -F version=1.3
+ai_calls() { curl -s --max-time 10 "$MICROCKS/api/metrics/invocations/OpenAI-compatible%20AI%20engine/1.0.0" | jq -r '.dailyCount // 0' 2>/dev/null || echo 0; }
+calls_before=$(ai_calls)
 call "generate, the AI fills a gap" 201 "$NADIA" POST /api/proposals -F "contract=@$here/uploads/pastry-ai-gap.yaml" -F technique=nominal
 ai_values=$(jq '[.items[].values[]? | select(.kind == "ai")] | length' "$work/body")
 echo "values the AI engine filled: $ai_values"
@@ -107,6 +110,12 @@ if [[ "$ai_values" -gt 0 ]]; then verdict=OK
 elif [[ "${EXPECT_AI:-0}" == 1 ]]; then verdict=KO; ko=$((ko + 1)); echo "KO the AI engine filled no value (EXPECT_AI=1)" >> "$work/failures"
 else verdict="KNOWN-GAP"; fi
 printf '%s\t%s\t%s\t%s\n' "AI engine fills the price gap" "(value of kind ai in the proposal)" "-" "$verdict" >> "$rows"
+calls_after=$(ai_calls)
+echo "calls Microcks saw on the AI simulation: $calls_before -> $calls_after"
+if [[ "$calls_after" -gt "$calls_before" ]]; then verdict=OK
+elif [[ "${EXPECT_AI:-0}" == 1 ]]; then verdict=KO; ko=$((ko + 1)); echo "KO Microcks saw no call on the AI simulation (EXPECT_AI=1)" >> "$work/failures"
+else verdict="KNOWN-GAP"; fi
+printf '%s\t%s\t%s\t%s\n' "Microcks invoked by the AI engine" "(invocations of OpenAI-compatible AI engine)" "-" "$verdict" >> "$rows"
 
 echo "== traffic: OTLP in, observed exchanges, divergences, coverage"
 otlp=$(curl -s -o "$work/otlp" -w '%{http_code}' --max-time 30 -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' -H "x-foundry-token: $TEAM_TOKEN" \
@@ -142,15 +151,19 @@ call "audit findings" 200 "$NADIA" GET "/api/audits/findings" --get --data-urlen
 call "audit SARIF" 200 "$NADIA" GET "/api/audits/sarif" --get --data-urlencode "contract=$contract"
 call "contract changes" 200 "$NADIA" GET /api/contract-changes
 
-echo "== administration (ada) and the routes of EP-014-S03 not served yet"
-NOT_MAPPED=404  # routes of the Java API that Foundry.Api maps nowhere yet
-call "AI providers (admin)" "200|404|501" "$ADA" GET /api/admin/ai-providers
-call "AI usage (admin)" "200|404|501" "$ADA" GET /api/admin/ai-usage
-call "AI engines" "200|404|501" "$NADIA" GET /api/ai-engines
-call "Microcks APIs (Generate, Overview)" "200|404|501" "$NADIA" GET /api/microcks/apis
-call "contract sources (Sources screen)" "200|404|501" "$NADIA" GET /api/contracts/sources
-call "AI providers (not admin: 403 once mapped)" "403|404" "$NADIA" GET /api/admin/ai-providers
-NOT_MAPPED=none
+echo "== administration (ada), AI engines, Microcks lists"
+call "AI providers (admin)" 200 "$ADA" GET /api/admin/ai-providers
+call "AI usage (admin)" 200 "$ADA" GET /api/admin/ai-usage
+usage=$(jq '(.latest | length)' "$work/body" 2>/dev/null || echo 0)
+echo "calls in the AI usage journal: $usage"
+if [[ "$usage" -gt 0 ]]; then verdict=OK
+elif [[ "${EXPECT_AI:-0}" == 1 ]]; then verdict=KO; ko=$((ko + 1)); echo "KO the AI usage journal holds no call (EXPECT_AI=1)" >> "$work/failures"
+else verdict="KNOWN-GAP"; fi
+printf '%s\t%s\t%s\t%s\n' "AI usage journal has an entry" "(latest of /api/admin/ai-usage)" "-" "$verdict" >> "$rows"
+call "AI engines" 200 "$NADIA" GET /api/ai-engines
+call "Microcks APIs (Generate, Overview)" 200 "$NADIA" GET /api/microcks/apis
+call "contract sources (Sources screen)" 200 "$NADIA" GET /api/contracts/sources
+call "AI providers (not admin)" 403 "$NADIA" GET /api/admin/ai-providers
 
 echo "== refusals"
 call "no token" 401 "" GET /api/team-space
