@@ -3,12 +3,12 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// Whether a name observed in traffic reads as a value rather than as a name (§11 Données): a body keyed by emails, ids
-/// or keys, a query that carries a token as its name. Such a name is never written in a document. It reads as a value
-/// when it is an email, a UUID, a date, a number (<c>1042</c>, <c>C-1042</c>), an AWS access key, starts as a known key
-/// or token does (<c>sk_live_</c>, <c>ghp_</c>, <c>eyJ</c>…), is a long run of hexadecimal digits, or a long token of
-/// high entropy that changes between lower case, upper case and digits at most characters. A name of words and versions
-/// (<c>x509</c>, <c>h264</c>, <c>fy2024</c>, <c>iso3166Alpha2CountryCode</c>) stays a name. Read character by
+/// Whether a name observed in traffic reads as a value rather than as a name (§11 Données): a body keyed by emails,
+/// ids or keys, a query that carries a token as its name. Such a name is never written in a document. It reads as a
+/// value when it is an email, a UUID, a date, a number (<c>1042</c>, <c>C-1042</c>), an AWS access key, starts as a
+/// known key or token does (<c>sk_live_</c>, <c>ghp_</c>, <c>eyJ</c>…), is a long run of hexadecimal digits, or a long
+/// token of high entropy that changes between lower case, upper case and digits at most characters. A name of words and
+/// versions (<c>x509</c>, <c>h264</c>, <c>fy2024</c>, <c>iso3166Alpha2CountryCode</c>) stays a name. Read character by
 /// character, by Foundry's own rules: no pattern of a contract ever runs on it.
 /// </summary>
 internal static class ValueLikeName
@@ -35,6 +35,7 @@ internal static class ValueLikeName
 
     private static readonly string[] KeyPrefixes = ["AIza", "eyJ"];
     private static readonly string[] AwsPrefixes = ["AKIA", "ASIA"];
+    private static readonly IReadOnlyList<int> UuidDashes = Enumerable.Range(1, 4).Select(group => (group * 5) + 3).ToList();
 
     internal static bool Reads(string name) =>
         Email(name) || Uuid(name) || Date(name) || Number(name) || Secret(name) || Aws(name) || HexadecimalRun(name)
@@ -42,19 +43,16 @@ internal static class ValueLikeName
 
     private static bool Email(string name)
     {
-        int at = name.IndexOf('@', StringComparison.Ordinal);
+        var at = name.IndexOf('@', StringComparison.Ordinal);
         return at > 0 && name.IndexOf('.', at) > at + 1;
     }
 
     private static bool Uuid(string name)
     {
-        string lower = PlainText.LowerCaseRoot(name);
-        return name.Length == UuidLength && Enumerable.Range(0, UuidLength).Where(IsUuidDash).All(index => lower[index] == '-')
+        var lower = PlainText.LowerCaseRoot(name);
+        return name.Length == UuidLength && UuidDashes.All(index => lower[index] == '-')
             && lower.Where(character => character != '-').All(character => Hexadecimal.Contains(character, StringComparison.Ordinal));
     }
-
-    /// <summary>The places of the dashes of a UUID; a pattern, since a constant array lands in a nested compiler type.</summary>
-    private static bool IsUuidDash(int index) => index is 8 or 13 or 18 or 23;
 
     /// <summary><c>2024-01-31</c>, at its start.</summary>
     private static bool Date(string name) =>
@@ -62,7 +60,7 @@ internal static class ValueLikeName
 
     private static bool Digits(string text) => text.All(Digit);
 
-    private static bool Digit(char character) => character is >= '0' and <= '9';
+    private static bool Digit(char character) => character >= '0' && character <= '9';
 
     /// <summary>
     /// At least <see cref="NumberDigits"/> digits, more than half of its characters, and not a word followed by its
@@ -77,27 +75,28 @@ internal static class ValueLikeName
     /// <summary>Two letters or more, then only digits: <c>fy2024</c>, <c>abc1234</c>.</summary>
     private static bool WordThenDigits(string name)
     {
-        int letters = name.TakeWhile(char.IsLetter).Count();
+        var letters = name.TakeWhile(char.IsLetter).Count();
         return letters >= 2 && Digits(name[letters..]);
     }
 
     /// <summary><c>AKIA</c> or <c>ASIA</c>, then 16 upper case letters or digits.</summary>
     private static bool Aws(string name) =>
         name.Length == AwsLength && AwsPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal))
-        && name[AwsPrefixes[0].Length..].All(character => Digit(character) || character is >= 'A' and <= 'Z');
+        && name[AwsPrefixes[0].Length..].All(character => Digit(character) || (character >= 'A' && character <= 'Z'));
 
     private static bool Secret(string name)
     {
-        string lower = PlainText.LowerCaseRoot(name);
+        var lower = PlainText.LowerCaseRoot(name);
         return SecretPrefixes.Any(prefix => lower.StartsWith(prefix, StringComparison.Ordinal))
             || (name.Length >= KeyLength && KeyPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)));
     }
 
     private static bool HexadecimalRun(string name)
     {
-        string lower = PlainText.LowerCaseRoot(name);
+        var lower = PlainText.LowerCaseRoot(name);
         return name.Length >= HexadecimalLength
-            && lower.All(character => Hexadecimal.Contains(character, StringComparison.Ordinal)) && lower.Any(Digit);
+            && lower.All(character => Hexadecimal.Contains(character, StringComparison.Ordinal))
+            && lower.Any(Digit);
     }
 
     /// <summary>
@@ -106,8 +105,8 @@ internal static class ValueLikeName
     /// changes only between its words.
     /// </summary>
     private static bool Token(string name) =>
-        name.Length >= TokenLength && name.Count(Digit) >= TokenDigits && Entropy(name) >= TokenEntropy
-        && Changes(name) * 2 >= name.Length;
+        name.Length >= TokenLength && name.Count(Digit) >= TokenDigits
+        && Entropy(name) >= TokenEntropy && Changes(name) * 2 >= name.Length;
 
     /// <summary>
     /// At least <see cref="Base36Length"/> lower case letters and digits, at least <see cref="Base36Digits"/> of them
@@ -116,14 +115,16 @@ internal static class ValueLikeName
     /// (<c>sha256withrsaencryption</c>) runs longer words.
     /// </summary>
     private static bool Base36(string name) =>
-        name.Length >= Base36Length && name.All(character => Digit(character) || character is >= 'a' and <= 'z')
-        && name.Count(Digit) >= Base36Digits && LongestWord(name) <= Base36LongestWord && Entropy(name) >= Base36Entropy;
+        name.Length >= Base36Length
+        && name.All(character => Digit(character) || (character >= 'a' && character <= 'z'))
+        && name.Count(Digit) >= Base36Digits
+        && LongestWord(name) <= Base36LongestWord && Entropy(name) >= Base36Entropy;
 
     private static int LongestWord(string name)
     {
-        int longest = 0;
-        int run = 0;
-        foreach (char character in name)
+        var longest = 0;
+        var run = 0;
+        foreach (var character in name)
         {
             run = Digit(character) ? 0 : run + 1;
             longest = Math.Max(longest, run);
@@ -134,7 +135,7 @@ internal static class ValueLikeName
 
     /// <summary>How many times two characters in a row are of different classes.</summary>
     private static long Changes(string name) =>
-        Enumerable.Range(1, Math.Max(name.Length - 1, 0)).Count(index => Kind(name[index - 1]) != Kind(name[index]));
+        Enumerable.Range(1, Math.Max(0, name.Length - 1)).LongCount(index => Kind(name[index - 1]) != Kind(name[index]));
 
     /// <summary>Its class: 0 a digit, 1 a lower case letter, 2 an upper case one, 3 else.</summary>
     private static int Kind(char character)
@@ -144,52 +145,59 @@ internal static class ValueLikeName
             return 0;
         }
 
-        if (JavaCharacters.IsLowerCase(character))
+        if (char.IsLower(character) || OtherLowercase(character))
         {
             return 1;
         }
 
-        return JavaCharacters.IsUpperCase(character) ? 2 : 3;
+        return char.IsUpper(character) || OtherUppercase(character) ? 2 : 3;
     }
 
     /// <summary>
-    /// Shannon entropy, in bits per character, summed as Java sums it: over a <c>HashMap</c> of the counts, so in the
-    /// order of its buckets, with <c>DoubleStream.sum</c>'s compensated summation. The bucket order is reimplemented
-    /// without Java's treeify resize (it needs at least nine non-ASCII characters in one bucket); that could only change
-    /// the order of the summands, hence the floating sum by rounding.
+    /// Java's <c>Character.isLowerCase</c> also counts the Other_Lowercase property (<c>ª</c>, <c>º</c>, modifier letters,
+    /// small roman numerals, circled small letters), which .NET's <c>char.IsLower</c> (category Ll) does not.
+    /// </summary>
+    private static bool OtherLowercase(char character) =>
+        OtherLowercaseRanges().Any(range => character >= range[0] && character <= range[1]);
+
+    /// <summary>Java's <c>Character.isUpperCase</c> also counts Other_Uppercase: roman numerals, circled capital letters.</summary>
+    private static bool OtherUppercase(char character) =>
+        character is (>= '\u2160' and <= '\u216F') or (>= '\u24B6' and <= '\u24CF');
+
+    /// <summary>The Other_Lowercase ranges below U+10000, as Java 21 reads them; built at each read, never a static table.</summary>
+    private static string[] OtherLowercaseRanges() =>
+        "\u00AA\u00AA \u00BA\u00BA \u02B0\u02B8 \u02C0\u02C1 \u02E0\u02E4 \u0345\u0345 \u037A\u037A \u10FC\u10FC \u1D2C\u1D6A \u1D78\u1D78 \u1D9B\u1DBF \u2071\u2071 \u207F\u207F \u2090\u209C \u2170\u217F \u24D0\u24E9 \u2C7C\u2C7D \uA69C\uA69D \uA770\uA770 \uA7F8\uA7F9 \uAB5C\uAB5F"
+            .Split(' ');
+
+    /// <summary>
+    /// Shannon entropy, in bits per character. Java sums the shares of a <c>HashMap</c> of counts, in the order of its
+    /// buckets, with the compensated sum of <c>DoubleStream.sum</c>: both are kept, so that a name on the threshold
+    /// reads the same.
     /// </summary>
     private static double Entropy(string name)
     {
-        var counts = name.GroupBy(character => character).Select(group => (Key: group.Key, Count: group.Count())).ToList();
-        int capacity = 16;
-        while (counts.Count > capacity * 3 / 4)
-        {
-            capacity *= 2;
-        }
-
-        var shares = counts.Select((entry, rank) => (entry.Key, entry.Count, Rank: rank))
-            .OrderBy(entry => entry.Key & (capacity - 1)).ThenBy(entry => entry.Rank)
-            .Select(entry => (double)entry.Count / name.Length)
-            .Select(share => -share * Math.Log(share) / Math.Log(2));
-        return CompensatedSum(shares);
+        var counts = name.GroupBy(character => (int)character).ToList();
+        var buckets = Buckets(counts.Count);
+        return CompensatedSum(
+            counts.OrderBy(count => count.Key & (buckets - 1)).Select(count => (double)count.Count() / name.Length)
+                .Select(share => -share * Math.Log(share) / Math.Log(2)));
     }
 
-    /// <summary>The JDK 21 <c>Collectors.sumWithCompensation</c> and <c>computeFinalSum</c>.</summary>
+    /// <summary>The size of the table of a Java <c>HashMap</c> of that many entries: 16, doubled past three quarters full.</summary>
+    private static int Buckets(int entries) =>
+        Enumerable.Range(4, 28).Select(power => 1 << power).First(size => entries <= size * 3 / 4);
+
+    /// <summary>The Kahan sum of <c>DoubleStream.sum</c> (<c>Collectors.sumWithCompensation</c> and <c>computeFinalSum</c>).</summary>
     private static double CompensatedSum(IEnumerable<double> values)
     {
-        double sum = 0;
-        double compensation = 0;
-        double simpleSum = 0;
-        foreach (double value in values)
-        {
-            double corrected = value - compensation;
-            double next = sum + corrected;
-            compensation = (next - sum) - corrected;
-            sum = next;
-            simpleSum += value;
-        }
-
-        double total = sum - compensation;
-        return double.IsNaN(total) && double.IsInfinity(simpleSum) ? simpleSum : total;
+        var (sum, compensation) = values.Aggregate(
+            (Sum: 0.0, Compensation: 0.0),
+            (total, value) =>
+            {
+                var corrected = value - total.Compensation;
+                var next = total.Sum + corrected;
+                return (next, next - total.Sum - corrected);
+            });
+        return sum - compensation;
     }
 }

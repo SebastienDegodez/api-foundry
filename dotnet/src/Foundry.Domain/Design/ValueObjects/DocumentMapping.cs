@@ -8,7 +8,7 @@ public sealed record DocumentMapping : IDocumentNode
         Entries = OrderedMaps.Copy(entries);
     }
 
-    /// <summary>Its entries, keys in their order.</summary>
+    /// <summary>The entries, in their order.</summary>
     public IReadOnlyDictionary<string, IDocumentNode> Entries { get; }
 
     public bool Equals(DocumentMapping? other) => other is not null && OrderedMaps.SameEntries(Entries, other.Entries);

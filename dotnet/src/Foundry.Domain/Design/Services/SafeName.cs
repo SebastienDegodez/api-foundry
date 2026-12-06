@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
@@ -8,12 +9,12 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal static class SafeName
 {
+    /// <summary><c>\p{Cntrl}</c> is the ASCII control characters, found anywhere in the text.</summary>
+    private static readonly Regex Unwritable = new(@"[\x00-\x1F\x7F'""\\]", RegexOptions.CultureInvariant);
+
     internal static bool Writable(string text) => Writable(text, NamedValue.Longest);
 
     internal static bool Writable(string text, int longest) =>
-        !PlainText.IsBlank(text) && text.Length <= longest && !text.Any(Unwritable)
+        !PlainText.IsBlank(text) && text.Length <= longest && !Unwritable.IsMatch(text)
         && !SecretShapes.Shown(text) && !ValueLikeName.Reads(text);
-
-    /// <summary>Java <c>[\p{Cntrl}'"\\]</c>: an ASCII control character, a quote or a backslash.</summary>
-    private static bool Unwritable(char character) => character is < ' ' or '\u007F' or '\'' or '"' or '\\';
 }

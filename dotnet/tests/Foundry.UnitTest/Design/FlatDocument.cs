@@ -1,23 +1,22 @@
-using System.Globalization;
 using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// A generated document as one line per scalar, its keys joined by <c>' &gt; '</c>, the index of a sequence element in
-/// brackets. Port of FlatDocument.java (test helper).
+/// A generated document as one line per scalar, its keys joined by <c> &gt; </c>, the index of a sequence element in
+/// brackets. Port of FlatDocument.java.
 /// </summary>
 internal static class FlatDocument
 {
-    internal static IReadOnlyList<string> Lines(IDocumentNode document)
+    internal static List<string> Lines(IDocumentNode document)
     {
         var lines = new List<string>();
-        Flatten("", document, lines);
+        Flatten(string.Empty, document, lines);
         return lines;
     }
 
     /// <summary>The lines under that prefix, the prefix taken off.</summary>
-    internal static IReadOnlyList<string> Under(IDocumentNode document, string prefix) =>
+    internal static List<string> Under(IDocumentNode document, string prefix) =>
         [.. Lines(document).Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).Select(line => line[prefix.Length..])];
 
     private static void Flatten(string at, IDocumentNode node, List<string> lines)
@@ -37,9 +36,9 @@ internal static class FlatDocument
 
                 break;
             case DocumentSequence sequence:
-                for (int index = 0; index < sequence.Elements.Count; index++)
+                for (var index = 0; index < sequence.Elements.Count; index++)
                 {
-                    Flatten(at + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", sequence.Elements[index], lines);
+                    Flatten(at + "[" + index + "]", sequence.Elements[index], lines);
                 }
 
                 break;
@@ -47,11 +46,13 @@ internal static class FlatDocument
                 lines.Add(at + ": " + text.Value);
                 break;
             case DocumentNumber number:
-                lines.Add(at + ": " + number.Value.ToString(CultureInfo.InvariantCulture));
+                lines.Add(at + ": " + number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 break;
             case DocumentFlag flag:
                 lines.Add(at + ": " + (flag.Value ? "true" : "false"));
                 break;
+            default:
+                throw new InvalidOperationException("Not a node of a generated document: " + node.GetType().Name);
         }
     }
 }
