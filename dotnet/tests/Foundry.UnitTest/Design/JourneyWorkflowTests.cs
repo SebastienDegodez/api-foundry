@@ -6,13 +6,26 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The workflow of a journey (E3.1, E3.3): its proposed sequence grounded as a scenario's steps, its id and title from
 /// the operations, at most 20 steps, and its document marked with what correlates it, never a value of the traffic (§11
-/// Données). Port of JourneyWorkflowTest.java, without <c>theProposedSequenceIsGroundedItsIdAndTitleFromItsOperations</c>:
-/// it reads the document (<c>WorkflowDocument</c> needs <c>DocumentText</c>, which is not ported yet).
+/// Données). Port of JourneyWorkflowTest.java.
 /// </summary>
 public sealed class JourneyWorkflowTests
 {
     private static readonly WorkflowSource Source = new("order-api", "../order-api-1.3.yaml");
     private static readonly CorrelationRule Rule = new(CorrelationHeader.Of("x-tenant-journey"), TraceFallback.On);
+
+    [Fact]
+    public void TheProposedSequenceIsGroundedItsIdAndTitleFromItsOperations()
+    {
+        var journey = Single(Journeys(Journey(CorrelationSource.Header, "POST /orders", "GET /orders/{id}")));
+
+        var workflow = journey.Workflow;
+        Assert.True(workflow.Built());
+        Assert.Equal(["traffic-createorder", "createOrder → GET /orders/{id}"], [workflow.Heading.Id.Value, workflow.Heading.Title.Name]);
+        Assert.Equal(["POST /orders", "GET /orders/{id}"], workflow.Steps.Steps.Select(step => step.Heading.Text));
+        var document = Flat(WorkflowDocument.Of(workflow, Source, WorkflowMark.Journey(journey.Journey, Rule)));
+        Assert.True(document.Contains("x-foundry-correlation=x-tenant-journey", StringComparison.Ordinal), document);
+        Assert.False(document.Contains("x-foundry-scenario", StringComparison.Ordinal), document);
+    }
 
     [Fact]
     public void AJourneyOnlyTraceIdCorrelatesIsMarkedTraceId()
@@ -57,6 +70,17 @@ public sealed class JourneyWorkflowTests
         Assert.Single(workflows);
         return workflows[0];
     }
+
+    private static string Flat(WorkflowDocument document) => string.Join("\n", Flat(string.Empty, document.Mapping));
+
+    private static IEnumerable<string> Flat(string at, IDocumentNode node) =>
+        node switch
+        {
+            DocumentMapping mapping => mapping.Entries.SelectMany(entry => Flat(at + "/" + entry.Key, entry.Value)),
+            DocumentSequence sequence => sequence.Elements.SelectMany(element => Flat(at + "[]", element)),
+            DocumentText text => [at[(at.LastIndexOf('/') + 1)..] + "=" + text.Value],
+            _ => [at + "=" + node],
+        };
 
     private static Journeys Journeys(params Journey[] journeys) => new(journeys, new WorkflowOmissions([]));
 

@@ -7,10 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The composition of Arazzo workflows from Gherkin scenarios (E3.1 to E3.4): each step grounded in the contract or
 /// flagged, the links that chain the identifiers, the example chosen coherent with the earlier steps, the bounds on
-/// hostile inputs. Port of WorkflowComposerTest.java, without the three methods that read the document
-/// (<c>WorkflowDocument</c> needs <c>DocumentText</c>, which is not ported yet): theSameOperationTwiceGetsItsOwnStepIdAndAnIdentifierArazzoCannotTakeIsReplaced,
-/// workflowIdsAreAsciiAndUniqueAndTheTitleFallsBackToTheIdWhenTheNameCannotBeWritten and
-/// theDocumentWritesTheWorkflowWithItsSourceStepsCriteriaInputsAndOutputs.
+/// hostile inputs. Port of WorkflowComposerTest.java.
 /// </summary>
 public sealed partial class WorkflowComposerTests
 {
@@ -130,6 +127,46 @@ public sealed partial class WorkflowComposerTests
     }
 
     [Fact]
+    public void TheSameOperationTwiceGetsItsOwnStepIdAndAnIdentifierArazzoCannotTakeIsReplaced()
+    {
+        var contract = Contract(
+            Operation("GET /ping", "ping", 200, [Example("pong", [], [])], [], []),
+            Operation("GET /pong", "pong me!", 200, [Example("ping", [], [])], [], []));
+
+        var workflow = Single(Compose([Scenario("Ping", "ping", "ping", "pong")], Patterns(("ping", "GET /ping"), ("pong", "GET /pong")), contract));
+
+        Assert.Equal(["ping", "ping-2", "step-3"], Grounded(workflow).Select(step => step.Call.Id.Value));
+        var document = WorkflowDocument.Of(workflow, Source).Mapping;
+        var steps = ((DocumentSequence)((DocumentMapping)((DocumentSequence)document.Entries["workflows"]).Elements[0]).Entries["steps"]).Elements;
+        Assert.Equal(new DocumentText("ping"), ((DocumentMapping)steps[1]).Entries["operationId"]);
+        Assert.Equal(
+            new DocumentText("{$sourceDescriptions.order-api.url}#/paths/~1pong/get"),
+            ((DocumentMapping)steps[2]).Entries["operationPath"]);
+    }
+
+    [Fact]
+    public void WorkflowIdsAreAsciiAndUniqueAndTheTitleFallsBackToTheIdWhenTheNameCannotBeWritten()
+    {
+        var composed = Compose(
+            [
+                Scenario("Payer une commande", "ping"),
+                Scenario("Payer une commande", "ping"),
+                Scenario("日本", "ping"),
+                Scenario("Jeton ghp_" + new string('a', 36), "ping"),
+                Scenario(new string('x', 121), "ping"),
+            ],
+            Patterns(("ping", "GET /ping")),
+            Contract(Operation("GET /ping", "ping", 200, [Example("pong", [], [])], [], [])));
+
+        Assert.Equal(
+            ["payer-une-commande", "payer-une-commande-2", "workflow", "jeton-ghp-" + new string('a', 36), new string('x', 64)],
+            composed.Workflows.Select(workflow => workflow.Heading.Id.Value));
+        Assert.Equal(
+            ["Payer une commande", "日本", "jeton-ghp-" + new string('a', 36), new string('x', 64)],
+            composed.Workflows.Skip(1).Select(workflow => Title(WorkflowDocument.Of(workflow, Source))));
+    }
+
+    [Fact]
     public void HostileScenariosStepsAndPatternsAreBoundedAndCounted()
     {
         var mappings = new List<ScenarioMappings.PatternMapping>
@@ -185,6 +222,44 @@ public sealed partial class WorkflowComposerTests
         Assert.Equal(
             [["$statusCode == 201"], ["$statusCode == 200", "$response.body#/status == 'PAID'"]],
             steps.Select(step => step.Wiring.Criteria.Conditions()));
+    }
+
+    [Fact]
+    public void TheDocumentWritesTheWorkflowWithItsSourceStepsCriteriaInputsAndOutputs()
+    {
+        var workflow = Single(Compose(
+            [Scenario("Payer une commande", "Claire crée une commande", "Claire relit la commande au statut PAID")],
+            OrderPatterns(),
+            OrderApi()));
+
+        var flat = string.Join("\n", FlatDocument.Lines(WorkflowDocument.Of(workflow, Source).Mapping)) + "\n";
+
+        Assert.Equal(
+            """
+            arazzo: 1.1.0
+            info > title: Payer une commande
+            info > version: 1.0.0
+            sourceDescriptions[0] > name: order-api
+            sourceDescriptions[0] > url: ../order-api-1.3.yaml
+            sourceDescriptions[0] > type: openapi
+            workflows[0] > workflowId: payer-une-commande
+            workflows[0] > x-foundry-scenario: features/order-flow.feature#payer-une-commande
+            workflows[0] > steps[0] > stepId: createOrder
+            workflows[0] > steps[0] > operationId: createOrder
+            workflows[0] > steps[0] > x-foundry-example: commande-creee
+            workflows[0] > steps[0] > successCriteria[0] > condition: $statusCode == 201
+            workflows[0] > steps[0] > outputs > orderId: $response.body#/id
+            workflows[0] > steps[1] > stepId: getOrder
+            workflows[0] > steps[1] > operationId: getOrder
+            workflows[0] > steps[1] > x-foundry-example: commande-payee
+            workflows[0] > steps[1] > parameters[0] > name: orderId
+            workflows[0] > steps[1] > parameters[0] > in: path
+            workflows[0] > steps[1] > parameters[0] > value: $steps.createOrder.outputs.orderId
+            workflows[0] > steps[1] > successCriteria[0] > condition: $statusCode == 200
+            workflows[0] > steps[1] > successCriteria[1] > condition: $response.body#/status == 'PAID'
+
+            """,
+            flat);
     }
 
     [Fact]
@@ -325,6 +400,9 @@ public sealed partial class WorkflowComposerTests
 
     private static ComposedWorkflows Compose(IReadOnlyList<Scenario> scenarios, StepPatterns patterns, WorkflowContract contract) =>
         WorkflowComposer.Compose(scenarios, patterns, contract);
+
+    private static string Title(WorkflowDocument document) =>
+        ((DocumentText)((DocumentMapping)document.Mapping.Entries["info"]).Entries["title"]).Value;
 
     private static ScenarioWorkflow Single(ComposedWorkflows composed)
     {
