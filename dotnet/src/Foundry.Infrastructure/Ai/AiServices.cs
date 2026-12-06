@@ -1,4 +1,5 @@
 using Foundry.Application.Design;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -34,6 +35,19 @@ public static class AiServices
         services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
             new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddFoundryTeamFolder(configuration);
+        return services;
+    }
+
+    /// <summary>
+    /// The use cases of the AI engines (E4.5, §11 Audit): those a team space reads with the provider it chose, and the
+    /// providers and usage the administrator reads. The adapters come from <see cref="AddFoundryAi"/>.
+    /// </summary>
+    public static IServiceCollection AddFoundryAiUseCases(this IServiceCollection services)
+    {
+        services.TryAddSingleton<RetrieveAiChoiceUseCase>();
+        services.TryAddSingleton<ListAiEnginesUseCase>();
+        services.TryAddSingleton<ListAiProvidersUseCase>();
+        services.TryAddSingleton<ListAiUsageUseCase>();
         return services;
     }
 

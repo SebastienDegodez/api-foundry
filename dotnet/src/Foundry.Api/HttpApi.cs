@@ -6,8 +6,11 @@ using Foundry.Api.Settings;
 using Foundry.Api.Shared;
 using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
+using Foundry.Api.Workflows;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -34,6 +37,10 @@ internal static class HttpApi
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
         services.AddFoundryContractAudits(configuration);
         services.AddFoundryTrafficDesign(configuration);
+        // EP-014-S03: the AI engines (a setting that cannot be used stops the start) and the workflows from scenarios.
+        services.AddFoundryAi(configuration);
+        services.AddFoundryAiUseCases();
+        services.AddFoundryScenarioWorkflows();
         services.AddSingleton<HarImports>();
         // EP-014-S02: after any composition that registers real adapters for its placeholders (TryAdd).
         services.AddFoundryTeamSpace(configuration);
@@ -44,11 +51,16 @@ internal static class HttpApi
 
     public static WebApplication MapFoundryHttpApi(this WebApplication app)
     {
+        // An AI setting that cannot be used stops the start, naming it, rather than the first call to an engine.
+        _ = app.Services.GetRequiredService<IAiEngineGateway>();
         app.UseExceptionHandler();
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()
             .MapMessages()
             .MapContracts()
+            .MapAiEngines()
+            .MapScenarioWorkflows()
+            .MapArazzoExamples()
             .MapAlgorithms()
             .MapMicrocksConnection(app.Configuration)
             .MapTraffic(app.Configuration)
@@ -67,6 +79,7 @@ internal static class HttpApi
             .MapContractChanges();
         api.MapGroup("/proposals")
             .MapProposalGeneration()
+            .MapScenarioFileCheck()
             .MapProposalReview()
             .MapProposalDelivery();
         return app;
