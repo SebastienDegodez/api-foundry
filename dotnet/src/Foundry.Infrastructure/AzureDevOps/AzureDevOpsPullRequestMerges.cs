@@ -139,7 +139,7 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
                 return null;
             }
             var commit = pullRequest.Path("lastMergeCommit").Path("commitId").AsText();
-            return PlainText.IsBlank(commit) ? null : commit;
+            return string.IsNullOrWhiteSpace(commit) ? null : commit;
         }
     }
 }

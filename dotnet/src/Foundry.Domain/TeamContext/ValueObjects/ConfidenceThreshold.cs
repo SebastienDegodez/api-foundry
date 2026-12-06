@@ -48,7 +48,7 @@ public sealed record ConfidenceThreshold(BigDecimal Value)
     {
         try
         {
-            return new BigDecimal(PlainText.Strip(text));
+            return new BigDecimal(text.Trim());
         }
         catch (FormatException)
         {

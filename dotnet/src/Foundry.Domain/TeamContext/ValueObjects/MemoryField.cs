@@ -46,7 +46,7 @@ public sealed record MemoryField
     public bool NamesCredential() => new CredentialName(Name).IsCredential();
 
     /// <summary>Whether a memory file whose key is this text targets this field.</summary>
-    public bool IsNamed(string? key) => PlainText.EqualsIgnoringCase(Name, PlainText.Strip(key ?? ""));
+    public bool IsNamed(string? key) => string.Equals(Name, key?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The name of a file a promotion creates for it: <c>customer.id.yaml</c>, then numbered from the second one:

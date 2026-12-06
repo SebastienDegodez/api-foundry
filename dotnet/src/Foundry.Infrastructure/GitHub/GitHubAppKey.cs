@@ -3,7 +3,6 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.HarImport;
 
 namespace Foundry.Infrastructure.GitHub;
@@ -44,7 +43,7 @@ public sealed partial class GitHubAppKey
     /// </summary>
     public static GitHubAppKey FromFile(string? appId, string file)
     {
-        if (appId is null || !Digits().IsMatch(PlainText.Strip(appId)))
+        if (appId is null || !Digits().IsMatch(appId.Trim()))
         {
             throw new ArgumentException("The GitHub App ID must be a number: foundry.github-app.id");
         }
@@ -58,7 +57,7 @@ public sealed partial class GitHubAppKey
             // The path only: never the content.
             throw new IOException("Cannot read the GitHub App private key file " + file, unreadable);
         }
-        return new GitHubAppKey(PlainText.Strip(appId), PrivateKey(pem, file));
+        return new GitHubAppKey(appId.Trim(), PrivateKey(pem, file));
     }
 
     /// <summary>

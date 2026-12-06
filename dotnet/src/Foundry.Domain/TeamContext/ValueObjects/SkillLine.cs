@@ -22,7 +22,7 @@ internal sealed partial record SkillLine(string Text)
 
     /// <summary>The name a <c>:</c> or <c>=</c> gives a value to on this line.</summary>
     private string? Keyed() =>
-        Sign() is >= 0 and <= LongestKey and var sign && !PlainText.IsBlank(Text[(sign + 1)..]) ? Key(Text[..sign]) : null;
+        Sign() is >= 0 and <= LongestKey and var sign && !string.IsNullOrWhiteSpace(Text[(sign + 1)..]) ? Key(Text[..sign]) : null;
 
     private int Sign()
     {
@@ -40,13 +40,13 @@ internal sealed partial record SkillLine(string Text)
     /// <summary>The name in the first cell of a table row whose second cell holds a value.</summary>
     private string? Tabled() =>
         TableRow().IsMatch(Text) && Text.Split('|', ValueCell + 2) is { Length: > ValueCell } cells
-        && !PlainText.IsBlank(cells[ValueCell])
+        && !string.IsNullOrWhiteSpace(cells[ValueCell])
             ? FirstCell(cells)
             : null;
 
     private static string FirstCell(string[] cells)
     {
-        var key = PlainText.Strip(cells[KeyCell]);
+        var key = cells[KeyCell].Trim();
         return key[..Math.Min(key.Length, LongestKey)];
     }
 

@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -9,7 +7,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record PullRequestPin(string Number, MergeCommit Head)
 {
-    public string Number { get; } = PlainText.IsBlank(Number)
+    public string Number { get; } = string.IsNullOrWhiteSpace(Number)
         ? throw new ArgumentException("A pull request has a number", nameof(Number))
         : Number;
 

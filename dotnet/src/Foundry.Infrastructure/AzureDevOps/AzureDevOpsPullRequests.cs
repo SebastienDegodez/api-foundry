@@ -169,7 +169,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
 
         /// <summary>The id Azure DevOps gave the pull request and the commit Foundry pushed, when Azure DevOps named both (E4.3).</summary>
         private static PullRequestPin? Pin(string number, string commit) =>
-            PlainText.IsBlank(number) || PlainText.IsBlank(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
+            string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
 
         /// <summary>
         /// The commit at the head of this branch; none when the repository has no such branch. Azure DevOps lists the

@@ -47,7 +47,7 @@ public sealed record MemoryText(string Value)
     /// <summary>The items without the comments that end them, so that a value is never written inside a comment.</summary>
     private static string Uncommented(string items)
     {
-        var trimmed = StripTrailing(items);
+        var trimmed = items.TrimEnd();
         var comment = LastComment.Match(trimmed);
         return comment.Success ? Uncommented(trimmed[..comment.Index]) : trimmed;
     }
@@ -55,7 +55,7 @@ public sealed record MemoryText(string Value)
     /// <summary>Nothing in an empty list, a space after a last comma, else a comma.</summary>
     private static string Separator(string items)
     {
-        var listed = PlainText.Strip(items);
+        var listed = items.Trim();
         if (listed.Length == 0)
         {
             return "";
@@ -74,15 +74,4 @@ public sealed record MemoryText(string Value)
     private string LastItemPrefix() =>
         Item.Matches(Value).Select(found => found.Groups[1].Value).LastOrDefault() ?? FirstItem;
 
-    /// <summary><c>String.stripTrailing</c>: without the trailing characters Java reads as white space.</summary>
-    private static string StripTrailing(string text)
-    {
-        var end = text.Length;
-        while (end > 0 && PlainText.IsSpace(text[end - 1]))
-        {
-            end--;
-        }
-
-        return text[..end];
-    }
 }

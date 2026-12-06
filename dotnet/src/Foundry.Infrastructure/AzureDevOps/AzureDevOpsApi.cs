@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.JsonTrees;
 using Foundry.Infrastructure.Microcks;
@@ -70,7 +69,7 @@ internal sealed class AzureDevOpsApi
     {
         try
         {
-            return PlainText.IsBlank(text) ? JsonTree.Missing : JsonTree.Read(text);
+            return string.IsNullOrWhiteSpace(text) ? JsonTree.Missing : JsonTree.Read(text);
         }
         catch (FormatException)
         {

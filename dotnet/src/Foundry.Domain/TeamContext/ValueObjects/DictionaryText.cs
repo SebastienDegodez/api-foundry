@@ -1,4 +1,3 @@
-using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamSpace;
 
 namespace Foundry.Domain.TeamContext;
@@ -36,8 +35,8 @@ public sealed record DictionaryText(string Value)
     /// <summary>This text, refused at its first blank line.</summary>
     public DictionaryText CheckedFor(DictionaryName name)
     {
-        var lines = PlainText.Lines(Value);
-        var blank = Enumerable.Range(0, lines.Count).FirstOrDefault(index => PlainText.IsBlank(lines[index]), -1);
+        var lines = Lines();
+        var blank = Enumerable.Range(0, lines.Count).FirstOrDefault(index => string.IsNullOrWhiteSpace(lines[index]), -1);
         return blank < 0 ? this : throw new DictionaryLineEmptyException(name, blank + 1);
     }
 
@@ -49,8 +48,21 @@ public sealed record DictionaryText(string Value)
     {
         var ending = current.Contains(WindowsEnding, StringComparison.Ordinal) ? WindowsEnding : Ending;
         var last = current.Length == 0 || current.EndsWith(Ending, StringComparison.Ordinal) ? ending : "";
-        var written = string.Concat(PlainText.Lines(Value).Select(line => line + ending));
+        var written = string.Concat(Lines().Select(line => line + ending));
         return new DictionaryText(written.EndsWith(ending, StringComparison.Ordinal) ? written[..^ending.Length] + last : written);
+    }
+
+    /// <summary>Its lines, cut at <c>\n</c>, <c>\r</c> or <c>\r\n</c>; the end of the last line is not a line.</summary>
+    private List<string> Lines()
+    {
+        using StringReader reader = new(Value);
+        List<string> lines = [];
+        while (reader.ReadLine() is { } line)
+        {
+            lines.Add(line);
+        }
+
+        return lines;
     }
 
     /// <summary>The ending of its last ended line: <c>\r\n</c> or <c>\n</c>.</summary>
@@ -62,7 +74,7 @@ public sealed record DictionaryText(string Value)
 
     private static string Cell(string text)
     {
-        var quoted = text.Contains(',', StringComparison.Ordinal) || text.Contains(Quote, StringComparison.Ordinal) || text != PlainText.Strip(text);
+        var quoted = text.Contains(',', StringComparison.Ordinal) || text.Contains(Quote, StringComparison.Ordinal) || text != text.Trim();
         return quoted ? Quote + text.Replace(Quote, Quote + Quote, StringComparison.Ordinal) + Quote : text;
     }
 }

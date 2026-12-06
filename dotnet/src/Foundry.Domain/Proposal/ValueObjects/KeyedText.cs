@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Proposal;
 
@@ -55,7 +54,7 @@ internal sealed record KeyedText(string Text)
         IEnumerable<string> listed = Item.Matches(line).Select(item => item.Groups[1].Value);
         IEnumerable<string> flow = Key.Matches(line).Select(matched => Flow.Match(matched.Groups[2].Value))
             .Where(items => items.Success).SelectMany(items => items.Groups[1].Value.Split(','));
-        return [.. listed.Concat(flow).Select(PlainText.Strip).Where(item => item.Length > 0)
+        return [.. listed.Concat(flow).Select(text => text.Trim()).Where(item => item.Length > 0)
             .Select(item => key + ": " + item)];
     }
 }
