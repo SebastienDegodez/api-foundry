@@ -21,6 +21,7 @@ foundry-cli/             ← CLI composition root: foundry generate, for pipelin
 dotnet/                  ← .NET 10 solution being migrated to (see dotnet/README.md)
 webui/                   ← React web component and standalone shell (migration from Svelte)
 scripts/migration/       ← reusable migration scripts (svelte2react, i18n-sync…)
+samples/                 ← runnable samples (docker-compose: .NET Foundry with Keycloak, Microcks, web UI)
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
 docs/domain/event-model/ ← one folder per feature, plus one index per bounded context

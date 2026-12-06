@@ -1,0 +1,94 @@
+{
+  "realm": "foundry",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "groups": [
+    { "name": "payments-team" },
+    { "name": "claims-team" },
+    { "name": "foundry-admins" }
+  ],
+  "users": [
+    {
+      "username": "nadia",
+      "enabled": true,
+      "email": "nadia@example.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Platform",
+      "credentials": [{ "type": "password", "value": "nadia-password", "temporary": false }],
+      "groups": ["/payments-team"]
+    },
+    {
+      "username": "karim",
+      "enabled": true,
+      "email": "karim@example.test",
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Claims",
+      "credentials": [{ "type": "password", "value": "karim-password", "temporary": false }],
+      "groups": ["/claims-team"]
+    },
+    {
+      "username": "ada",
+      "enabled": true,
+      "email": "ada@example.test",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "credentials": [{ "type": "password", "value": "ada-password", "temporary": false }],
+      "groups": ["/foundry-admins"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "microcks-foundry",
+      "name": "API Foundry web page",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:8084/*"],
+      "webOrigins": ["+"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:8084/*" },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": { "claim.name": "groups", "full.path": "false", "access.token.claim": "true", "id.token.claim": "true", "userinfo.token.claim": "true" }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "microcks-foundry", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "foundry-smoke",
+      "name": "smoke.sh only: direct grant, never the web page",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": { "claim.name": "groups", "full.path": "false", "access.token.claim": "true", "id.token.claim": "true", "userinfo.token.claim": "true" }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "microcks-foundry", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ]
+}

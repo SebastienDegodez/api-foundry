@@ -1,0 +1,8 @@
+**
+!webui/**
+!samples/docker-compose/webui/**
+webui/node_modules
+webui/dist
+webui/e2e-captures
+webui/test-results
+webui/playwright-report

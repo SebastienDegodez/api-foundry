@@ -1,0 +1,140 @@
+# API Foundry on .NET with Keycloak, Microcks and its web page, on one machine.
+#   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml up -d --build
+# See README.md for the URLs, the demo users and the smoke test.
+name: foundry-sample
+
+services:
+  keycloak:
+    image: keycloak/keycloak:26.2.5
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # The page and the tests reach Keycloak as localhost:8180; Foundry reaches it as keycloak:8080 and still finds the
+      # same issuer in its discovery document, the token's one.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/foundry-realm.json:/opt/keycloak/data/import/foundry-realm.json:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      # The image ships no curl: a raw HTTP request on the management port.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  microcks:
+    image: microcks/microcks-uber:1.16.0
+    ports:
+      - "127.0.0.1:8585:8080"
+    # The image has no shell, curl nor compiler to check itself: microcks-seed is its health check.
+
+  microcks-seed:
+    image: mcr.microsoft.com/dotnet/sdk:10.0-noble
+    entrypoint: ["/seed/microcks/seed.sh"]
+    environment:
+      MICROCKS_URL: http://microcks:8080
+    volumes:
+      - ./microcks:/seed/microcks:ro
+      - ./contracts:/seed/contracts:ro
+    depends_on:
+      - microcks
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/seeded && curl -fs http://microcks:8080/api/services | grep -q 'OpenAI-compatible AI engine'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  foundry-api:
+    build:
+      context: ../..
+      dockerfile: samples/docker-compose/foundry.Dockerfile
+      target: api
+    environment:
+      # Sign-in (PRD H12): Keycloak's realm, the token's audience, the groups claim read as team spaces.
+      FOUNDRY_OIDC_AUTH_SERVER_URL: http://keycloak:8080/realms/foundry
+      FOUNDRY_OIDC_AUDIENCE: microcks-foundry
+      FOUNDRY_ADMIN_GROUP: foundry-admins
+      FOUNDRY_HOST_ORIGINS: http://localhost:8084
+      # Team spaces: one folder each with its .foundry/config.yaml; the decision journal and stores on a volume.
+      FOUNDRY_TEAM_SPACES_DIRECTORY: /data/team-spaces
+      FOUNDRY_DECISIONS_DIRECTORY: /data/decisions
+      FOUNDRY_REVIEW_PAGE_URL: http://localhost:8084/
+      # Microcks reads (Microcks runs without authentication here, so no service account).
+      FOUNDRY_MICROCKS_URL: http://microcks:8080
+      FOUNDRY_MICROCKS_CONSOLE_URL: http://localhost:8585
+      # AI engine: an OpenAI-compatible endpoint simulated by Microcks, for payments-team only. No key: HTTP is accepted.
+      FOUNDRY_AI_OPENAI_URL: http://microcks:8080/rest/OpenAI-compatible+AI+engine/1.0.0
+      FOUNDRY_AI_OPENAI_MODEL: gpt-4o-mini
+      FOUNDRY_AI_OPENAI_SPACES: payments-team
+      # Traffic: OTLP receivers on 4318 (HTTP) and 4317 (gRPC), the team tokens file.
+      FOUNDRY_TRAFFIC_TOKENS_PATH: /data/traffic/tokens.properties
+      FOUNDRY_OTLP_ENDPOINT: http://localhost:14318
+    volumes:
+      # Read only: the committed samples are never rewritten. The Settings save (a team folder change) then fails; to try it,
+      # replace this line with a named volume filled from ./team-spaces.
+      - ./team-spaces:/data/team-spaces:ro
+      - ./traffic:/data/traffic:ro
+      - foundry-decisions:/data/decisions
+    ports:
+      - "127.0.0.1:8088:8080"
+      - "127.0.0.1:14318:4318"
+      - "127.0.0.1:14317:4317"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      microcks-seed:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/q/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  webui:
+    build:
+      context: ../..
+      dockerfile: samples/docker-compose/webui/Dockerfile
+    environment:
+      FOUNDRY_API_HOST: foundry-api
+      FOUNDRY_OIDC_AUTHORITY: http://localhost:8180/realms/foundry
+      FOUNDRY_OIDC_CLIENT_ID: microcks-foundry
+    ports:
+      - "127.0.0.1:8084:80"
+    depends_on:
+      foundry-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # docker compose -p foundry-sample --profile cli run --rm foundry-cli generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
+  foundry-cli:
+    profiles: ["cli"]
+    # Runs as the caller so that ./out is writable on Linux: UID=$(id -u) GID=$(id -g) docker compose ... (bash does not export them).
+    user: "${UID:-1000}:${GID:-1000}"
+    build:
+      context: ../..
+      dockerfile: samples/docker-compose/foundry.Dockerfile
+      target: cli
+    volumes:
+      - ./contracts:/contracts:ro
+      - ./team-spaces/payments-team:/team:ro
+      - ./out:/out
+
+volumes:
+  foundry-decisions:

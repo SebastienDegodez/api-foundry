@@ -1,0 +1,11 @@
+**
+!global.json
+!dotnet/**
+!foundry-infrastructure/src/main/resources/schema/**
+!foundry-app/src/main/resources/i18n/**
+!foundry-cli/src/main/resources/i18n/**
+**/bin
+**/obj
+dotnet/artifacts
+dotnet/tests
+dotnet/spikes
