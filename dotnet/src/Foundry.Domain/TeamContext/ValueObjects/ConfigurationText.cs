@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -18,13 +17,13 @@ public sealed record ConfigurationText(string Value)
     private static readonly ConfigurationSetting Language = ConfigurationSetting.TopLevel("prLanguage");
     private static readonly ConfigurationSetting Retention = ConfigurationSetting.Under("traffic", "retentionDays");
 
-    private static readonly Regex AutomaticAcceptance = JavaPattern.Finding("(?m)^autoAccept:(.*)$");
-    private static readonly Regex AutomaticMerge = JavaPattern.Finding("(?m)^autoMerge:(.*)$");
-    private static readonly Regex Allowed = JavaPattern.Matching(@"[ \t]+true[ \t]*(?:#.*)?");
-    private static readonly Regex DocumentMarker = JavaPattern.Finding(@"(?m)^(?:---|\.\.\.)(?:[ \t].*)?$");
-    private static readonly Regex Content = JavaPattern.Finding(@"(?m)^[ \t]*[^\s#]");
-    private static readonly Regex ThresholdLine = JavaPattern.Finding(@"(?m)^(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)");
-    private static readonly Regex WithoutQuotes = JavaPattern.Finding(@"^[""']|[""']$");
+    private static readonly Regex AutomaticAcceptance = new(@"(?<=\A|[\r\n])autoAccept:([^\r\n]*)", RegexOptions.Multiline);
+    private static readonly Regex AutomaticMerge = new(@"(?<=\A|[\r\n])autoMerge:([^\r\n]*)", RegexOptions.Multiline);
+    private static readonly Regex Allowed = new(@"\A[ \t]+true[ \t]*(?:#.*)?\z");
+    private static readonly Regex DocumentMarker = new(@"(?<=\A|[\r\n])(?:---|\.\.\.)(?:[ \t][^\r\n]*)?\r?(?=[\r\n]|\z)", RegexOptions.Multiline);
+    private static readonly Regex Content = new(@"(?<=\A|[\r\n])[ \t]*[^\s#]", RegexOptions.Multiline);
+    private static readonly Regex ThresholdLine = new(@"(?<=\A|[\r\n])(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)", RegexOptions.Multiline);
+    private static readonly Regex WithoutQuotes = new(@"\A[""']|[""']\z");
 
     /// <summary>Its threshold; the default one when it names none.</summary>
     public ConfidenceThreshold Threshold()

@@ -169,7 +169,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
 
         /// <summary>The id Azure DevOps gave the pull request and the commit Foundry pushed, when Azure DevOps named both (E4.3).</summary>
         private static PullRequestPin? Pin(string number, string commit) =>
-            PlainText.IsBlank(number) || PlainText.IsBlank(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
+            string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
 
         /// <summary>
         /// The commit at the head of this branch; none when the repository has no such branch. Azure DevOps lists the
@@ -178,7 +178,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         private string? Head(BranchName branch)
         {
             var name = Heads + branch.Value;
-            var refs = RefusedWrite(Api.Get(Target.Path() + "/refs?filter=" + AzureDevOpsApi.Encoded("heads/" + branch.Value))).Path("value");
+            var refs = RefusedWrite(Api.Get(Target.Path() + "/refs?filter=" + Uri.EscapeDataString("heads/" + branch.Value))).Path("value");
             return refs.Elements().Where(found => found.Path("name").AsText() == name).Select(found => found.Path("objectId").AsText()).FirstOrDefault();
         }
 
@@ -280,7 +280,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         }
 
         private AzureDevOpsAnswer Item(string path, string @base) =>
-            Api.Get(Target.Path() + "/items?path=" + AzureDevOpsApi.Encoded(path)
+            Api.Get(Target.Path() + "/items?path=" + Uri.EscapeDataString(path)
                 + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + @base);
 
         /// <summary>Whether the base commit holds this file already.</summary>

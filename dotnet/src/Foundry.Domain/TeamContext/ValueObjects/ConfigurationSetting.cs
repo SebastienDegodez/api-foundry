@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -15,7 +14,7 @@ public abstract record ConfigurationSetting(string Key)
 {
     private const string Indentation = "  ";
     private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
-    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?$";
+    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?(?=[\r\n]|\z)";
 
     /// <summary>A key at the top level of the file.</summary>
     public static ConfigurationSetting TopLevel(string key) => new TopLevelSetting(key);
@@ -55,7 +54,7 @@ public abstract record ConfigurationSetting(string Key)
         }
 
         private Regex Header(string rest) =>
-            JavaPattern.Finding("(?m)^\\Q" + Block + "\\E:" + rest);
+            new(@"(?<=\A|[\r\n])" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline);
 
         /// <summary>The setting added at the end of the file, with its block.</summary>
         private string Appended(string text, string value)
@@ -69,8 +68,8 @@ public abstract record ConfigurationSetting(string Key)
     /// <summary>The lines a key is read from: the whole file, or the indented lines of a block, which always start after its header line.</summary>
     private sealed record ConfigurationSection(string Text, SectionSpan Span)
     {
-        private static readonly Regex NextTopLevel = JavaPattern.Finding(@"(?m)^[^\s#]");
-        private static readonly Regex Indented = JavaPattern.Finding(@"(?m)^([ \t]+)[^\s#]");
+        private static readonly Regex NextTopLevel = new(@"(?<=\A|[\r\n])[^\s#]", RegexOptions.Multiline);
+        private static readonly Regex Indented = new(@"(?<=\A|[\r\n])([ \t]+)[^\s#]", RegexOptions.Multiline);
 
         internal static ConfigurationSection Whole(string text) => new(text, new SectionSpan(0, text.Length));
 
@@ -101,7 +100,7 @@ public abstract record ConfigurationSetting(string Key)
 
         private Match? Found(string key, string rest)
         {
-            var line = JavaPattern.Finding("(?m)^(\\Q" + BlockIndentation() + key + "\\E:[ \\t]*)" + rest).Match(Text, Span.Start, Span.End - Span.Start);
+            var line = new Regex(@"(?<=\A|[\r\n])(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline).Match(Text, Span.Start, Span.End - Span.Start);
             return line.Success ? line : null;
         }
 
@@ -130,6 +129,6 @@ public abstract record ConfigurationSetting(string Key)
         private bool IsWhole() => Span.Start == 0;
     }
 
-    /// <summary>Where the lines of a section start and end in the text (Java <c>Span</c>).</summary>
+    /// <summary>Where the lines of a section start and end in the text.</summary>
     private readonly record struct SectionSpan(int Start, int End);
 }

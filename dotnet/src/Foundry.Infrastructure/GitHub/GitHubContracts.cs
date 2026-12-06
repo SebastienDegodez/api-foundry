@@ -3,7 +3,6 @@ using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Infrastructure.GitHub;
 
@@ -61,7 +60,7 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
     private RepositoryFiles? Tree(RepositoryBranch branch, InstallationToken token)
     {
         var answer = app.Api.Get("/repos/" + branch.Repository.Value + "/git/trees/"
-            + JavaUrlEncoder.Encode(branch.Branch.Value) + "?recursive=1", token.Value);
+            + Uri.EscapeDataString(branch.Branch.Value) + "?recursive=1", token.Value);
         if (answer.Is(404))
         {
             return null;
@@ -79,7 +78,7 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
     private ContractDocument? Read(ContractLocation location, InstallationToken token)
     {
         var file = app.Api.Get("/repos/" + location.Branch.Repository.Value + "/contents/" + location.Path.Value + "?ref="
-            + JavaUrlEncoder.Encode(location.Branch.Branch.Value), token.Value);
+            + Uri.EscapeDataString(location.Branch.Branch.Value), token.Value);
         if (file.Is(404))
         {
             return null;

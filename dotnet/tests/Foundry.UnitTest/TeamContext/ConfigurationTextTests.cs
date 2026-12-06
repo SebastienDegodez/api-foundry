@@ -84,13 +84,12 @@ public sealed class ConfigurationTextTests
         Assert.Equal(revised, new ConfigurationText(configuration).WithThreshold(Ninety).Value);
     }
 
-    // Java traps: the line terminators Pattern.MULTILINE knows beyond \n, and the quotes replaceAll removes.
-    [Theory]
-    [InlineData("confidenceThreshold: 0.90\rautoAccept: true\r", true)]
-    [InlineData("confidenceThreshold: 0.90\u0085autoAccept: true\u0085", true)]
-    [InlineData("confidenceThreshold: 0.90\u2028autoAccept: true\u2029", true)]
-    public void AllLineTerminatorsOfJavaEndALine(string configuration, bool allowed)
+    /// <summary>YAML ends a line at a lone carriage return too: a later line written after one is still read.</summary>
+    [Fact]
+    public void ALineAfterALoneCarriageReturnIsRead()
     {
-        Assert.Equal(allowed, new ConfigurationText(configuration).AllowsAutomaticAcceptance());
+        Assert.False(new ConfigurationText("confidenceThreshold: 0.9\rautoAccept: true\rautoAccept: false\r").AllowsAutomaticAcceptance());
+        Assert.False(new ConfigurationText("confidenceThreshold: 0.9\rautoAccept: true\r---\rautoAccept: true\r").AllowsAutomaticAcceptance());
+        Assert.True(new ConfigurationText("confidenceThreshold: 0.9\rautoAccept: true\r").AllowsAutomaticAcceptance());
     }
 }

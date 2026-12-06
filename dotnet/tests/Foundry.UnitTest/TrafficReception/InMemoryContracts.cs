@@ -29,6 +29,9 @@ internal sealed class InMemoryContracts :
 
     public void ImportApi(ApiIdentity api, ContractDocument document) => imported[api] = document;
 
+    /// <summary>The document is committed at that location of its repository.</summary>
+    public void Commit(ContractLocation location, ContractDocument document) => files[location] = document;
+
     public void Bind(TeamSpaceId teamSpaceId, RepositoryScope scope)
     {
         if (!bindings.TryGetValue(teamSpaceId, out var scopes))

@@ -50,7 +50,7 @@ internal static class FoundryCli
     private static int Execute(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory)
     {
         var files = new CommandFiles(workingDirectory);
-        var run = Of(command, model, scan, output, environment, files, workingDirectory);
+        var run = Of(command, model, scan, output, errors, environment, files, workingDirectory);
         try
         {
             return run.Run();
@@ -67,8 +67,9 @@ internal static class FoundryCli
         }
     }
 
-    private static ICommandRun Of(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, CliEnvironment environment, CommandFiles files, string workingDirectory) =>
-        command == model.Audit ? new AuditCommand(output, environment, workingDirectory, model, scan)
+    private static ICommandRun Of(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, CommandFiles files, string workingDirectory) =>
+        command == model.Generate ? new GenerateCommand(output, errors, environment, workingDirectory, model, scan)
+        : command == model.Audit ? new AuditCommand(output, environment, workingDirectory, model, scan)
         : command == model.Traffic ? new TrafficCommand(output, environment, files, model, scan)
         : command == model.Divergences ? new DivergencesCommand(output, environment, files, model, scan)
         : command == model.Workflows ? new WorkflowsCommand(output, environment, files, model, scan)

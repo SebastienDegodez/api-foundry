@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -14,7 +12,7 @@ public sealed record PullRequestTitle(string Value)
 
     private static string Checked(string? value)
     {
-        if (PlainText.IsBlank(value))
+        if (string.IsNullOrWhiteSpace(value))
         {
             throw new PullRequestTitleMissingException();
         }
