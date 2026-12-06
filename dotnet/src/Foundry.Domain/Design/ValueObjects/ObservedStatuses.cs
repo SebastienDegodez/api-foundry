@@ -5,7 +5,7 @@ namespace Foundry.Domain.Design;
 /// appeared: at most <see cref="Distinct"/> distinct statuses, a status that is not three digits from <c>100</c> to
 /// <c>599</c> never kept; every call counted (E2.18, §11 Données).
 /// </summary>
-public sealed record ObservedStatuses
+public sealed class ObservedStatuses
 {
     internal const int Distinct = 16;
     private const int Digits = 3;
@@ -38,11 +38,6 @@ public sealed record ObservedStatuses
     /// <summary>The status most calls got, the first to appear among equals.</summary>
     public string? MostFrequent() =>
         Counts.Count == 0 ? null : Counts.Aggregate((best, next) => next.Value > best.Value ? next : best).Key;
-
-    public bool Equals(ObservedStatuses? other) =>
-        other is not null && Calls == other.Calls && OrderedMaps.SameEntries(Counts, other.Counts);
-
-    public override int GetHashCode() => HashCode.Combine(OrderedMaps.EntriesHash(Counts), Calls);
 
     private static bool Readable(string status) =>
         status.Length == Digits && status[0] >= '1' && status[0] <= '5' && char.IsDigit(status[1]) && char.IsDigit(status[2]);

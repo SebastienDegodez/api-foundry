@@ -9,7 +9,7 @@ namespace Foundry.Domain.Traffic;
 /// refuses a credential parameter whose value, decoded, is not masked as a credential header's is, and keeps none of
 /// them.
 /// </summary>
-public sealed record CredentialQuery
+public sealed class CredentialQuery
 {
     private const char And = '&';
 
@@ -35,10 +35,6 @@ public sealed record CredentialQuery
     /// <summary>The same query without its credential parameters; none when nothing is left.</summary>
     internal string? WithoutCredentials(string? query) =>
         query is null ? null : Kept(string.Join(And, Parameters(query).Where(parameter => !Carries(parameter))));
-
-    public bool Equals(CredentialQuery? other) => other is not null && Names.SetEquals(other.Names);
-
-    public override int GetHashCode() => Names.Order(StringComparer.Ordinal).Aggregate(0, HashCode.Combine);
 
     private static string? Kept(string kept) => kept.Length == 0 ? null : kept;
 
