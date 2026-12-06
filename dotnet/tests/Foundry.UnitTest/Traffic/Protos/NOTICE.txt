@@ -1,7 +1,0 @@
-OpenTelemetry protocol (OTLP) definitions, v1.5.0
-https://github.com/open-telemetry/opentelemetry-proto/tree/v1.5.0
-Copyright The OpenTelemetry Authors, Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
-
-Vendored unchanged: the same four files the Java build compiles from
-foundry-infrastructure/src/main/proto (protobuf-maven-plugin), kept here so that they outlive the Java tree.
-Grpc.Tools generates their C# messages (namespace OpenTelemetry.Proto.*) at build time; see Foundry.Infrastructure.csproj.

@@ -1,0 +1,213 @@
+// Bindings of traffic-dictionary-values.feature: the traffic of Claire's team kept by an in-memory exchange log and read
+// through Traffic observation's ListObservedExchanges, her team's dictionaries in an in-memory team folder, the proposals
+// read and discarded through the use cases of Test design (ListDictionaryProposals, DiscardObservedValue, the discard kept
+// by Team context's memory journal), and an accepted value previewed and opened through those of Proposal and decision
+// (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, the edit built, as the web page builds it,
+// from the proposal Test design finds. Each observed value is the response body of one GET /orders/{id} call, the field
+// written as nested members. Scenario names start with their number (S1_, S2_).
+using System.Text.Json.Nodes;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
+using Foundry.UnitTest.TeamContext;
+using Foundry.UnitTest.TeamFolderEditing;
+using Foundry.UnitTest.TeamMemoryScenarios;
+using Foundry.UnitTest.TrafficDeduplication;
+using Reqnroll;
+using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
+
+namespace Foundry.UnitTest.TrafficDictionaryValues;
+
+[Binding]
+public sealed class TrafficDictionaryValuesSteps
+{
+    private static readonly TeamSpaceId ClaireTeam = new("payments-team");
+    private static readonly Reviewer Claire = new("Claire");
+
+    private readonly InMemoryObservedCalls traffic = new();
+    private readonly InMemoryTeamFolderTexts folder = new();
+    private readonly RecordedMemoryJournal journal = new();
+    private readonly RecordingForge forge = new();
+    private readonly Dictionary<TeamSpaceId, string> repositories = new() { [ClaireTeam] = "payments/order-api" };
+    private readonly ListDictionaryProposalsUseCase listProposals;
+    private readonly DiscardObservedValueUseCase discard;
+    private readonly PreviewTeamFolderChangeUseCase previewChange;
+    private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly List<Exception> refusals = [];
+
+    private DictionaryProposalListViewModel? proposals;
+    private TeamFolderChangePreviewViewModel? preview;
+    private int orders;
+
+    public TrafficDictionaryValuesSteps()
+    {
+        var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace =>
+            repositories.TryGetValue(teamSpace, out var repository)
+                ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
+                : AllowedRepositories.None()));
+        listProposals = new ListDictionaryProposalsUseCase(
+            new ListObservedExchangesUseCase(traffic, traffic, traffic),
+            new RetrieveTeamDictionariesUseCase(folder),
+            new RetrieveDiscardedValuesUseCase(journal));
+        discard = new DiscardObservedValueUseCase(listProposals, new DiscardTeamValueUseCase(journal));
+        ReviseTeamFolder revise = new(folder, folder, journal);
+        previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new IdentifyRepositoryOwnerUseCase(new NoOwners()), revise,
+            new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
+    }
+
+    [Given(@"^l'équipe de Claire tient le dictionnaire « ([^»]+) », champ « ([^»]+) », avec (.+)$")]
+    public void TheDictionaryOfClairesTeam(string name, string field, string values) =>
+        Dictionary(ClaireTeam, name, field, values.Split(", "));
+
+    [Given(@"^« ([^»]+) » tient le dictionnaire « ([^»]+) », champ « ([^»]+) », avec ([^ ]+) et a autorisé le dépôt « ([^»]+) »$")]
+    public void AnotherTeamHoldsTheDictionaryAndAllowsTheRepository(string teamSpace, string name, string field, string value, string repository)
+    {
+        Dictionary(new TeamSpaceId(teamSpace), name, field, [value]);
+        repositories[new TeamSpaceId(teamSpace)] = repository;
+    }
+
+    [Given(@"^le trafic de l'équipe de Claire montre (?:encore )?« ([^»]+) » à « ([^»]+) » dans (\d+) appels?$")]
+    [When(@"^le trafic de l'équipe de Claire montre (?:encore )?« ([^»]+) » à « ([^»]+) » dans (\d+) appels?$")]
+    public void TheTrafficOfClairesTeamShows(string field, string value, int calls)
+    {
+        for (var call = 0; call < calls; call++)
+        {
+            orders++;
+            traffic.Receive(ClaireTeam, 1, "GET /orders/" + orders, 200, "", Body(field, value));
+        }
+    }
+
+    [When(@"^Claire ouvre les propositions de dictionnaire$")]
+    public void ClaireOpensTheDictionaryProposals() =>
+        proposals = listProposals.List(ClaireTeam);
+
+    [When(@"^un membre de « ([^»]+) » ouvre les propositions de dictionnaire$")]
+    public void AMemberOfAnotherTeamOpensTheDictionaryProposals(string teamSpace) =>
+        proposals = listProposals.List(new TeamSpaceId(teamSpace));
+
+    [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
+    public void ClaireAcceptsAndPreviews(string value, string field) =>
+        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, Accepted(ClaireTeam, field, value), Claire)));
+
+    [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
+    public void ClaireAcceptsAndOpens(string value, string field, string branch, string repository) =>
+        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam, Accepted(ClaireTeam, field, value), Claire,
+            RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+
+    [When(@"^Claire écarte la valeur du trafic « ([^»]+) » de « ([^»]+) »$")]
+    public void ClaireDiscards(string value, string field) =>
+        discard.Handle(new DiscardObservedValueCommand(ClaireTeam, field, value, Claire.Name));
+
+    [Then(@"^« ([^»]+) » de « ([^»]+) » est proposé au dictionnaire « ([^»]+) » avec (\d+) observations$")]
+    public void TheValueIsProposedToTheDictionary(string value, string field, string dictionary, int observations) =>
+        Assert.Equal([new DictionaryProposalListViewModel.ProposedTrafficValue(field, value, observations, dictionary)], proposals!.Proposed);
+
+    [Then(@"^aucune valeur n'est proposée au dictionnaire$")]
+    public void NoValueIsProposed()
+    {
+        var read = proposals ?? listProposals.List(ClaireTeam);
+        Assert.Empty(read.Proposed);
+    }
+
+    [Then(@"^la prévisualisation modifie « ([^»]+) » en ajoutant la seule ligne « ([^»]+) »$")]
+    public void ThePreviewAddsTheOnlyLine(string path, string line)
+    {
+        Assert.True(preview is not null, "refused: " + string.Join(", ", refusals));
+        Assert.Equal(path, preview.Path);
+        Assert.Equal(1, preview.AddedLines);
+        Assert.Equal(0, preview.RemovedLines);
+        Assert.Equal([line], preview.Diff.Where(changed => changed.Kind == LineKind.Added).Select(changed => changed.Text));
+    }
+
+    [Then(@"^la PR est ouverte sur « ([^»]+) » avec le seul fichier « ([^»]+) »$")]
+    public void ThePullRequestIsOpenedWithTheOnlyFile(string repository, string path)
+    {
+        Assert.Empty(refusals);
+        var delivery = forge.Opened()[0];
+        Assert.Equal(repository, delivery.Base().Repository.Value);
+        Assert.Equal([path], delivery.Files().Select(file => file.Path));
+    }
+
+    [Then(@"^ce dictionnaire se termine par la ligne « ([^»]+) » et garde toutes les autres$")]
+    public void TheDictionaryEndsWithTheLine(string line)
+    {
+        var revised = forge.Opened()[0].Files().First().Content;
+        var current = folder.DictionaryText(ClaireTeam, new DictionaryName("order-status.csv"));
+        Assert.NotNull(current);
+        Assert.Equal(current + line + "\n", revised);
+    }
+
+    [Then(@"^l'acceptation de « ([^»]+) » de « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
+    public void TheAcceptanceIsRefused(string value, string field) => RefusedAcceptance(ClaireTeam, field, value);
+
+    [Then(@"^l'acceptation de « ([^»]+) » de « ([^»]+) » par « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
+    public void TheAcceptanceByAnotherTeamIsRefused(string value, string field, string teamSpace) =>
+        RefusedAcceptance(new TeamSpaceId(teamSpace), field, value);
+
+    private void RefusedAcceptance(TeamSpaceId teamSpaceId, string field, string value)
+    {
+        Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(teamSpaceId, Accepted(teamSpaceId, field, value), Claire)));
+        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(teamSpaceId, Accepted(teamSpaceId, field, value), Claire,
+            RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main"))));
+        Assert.True(refusals.Count == 2, string.Join(", ", refusals));
+        Assert.All(refusals, refusal => Assert.IsType<ObservedValueNotFoundException>(refusal));
+        Assert.Empty(forge.Opened());
+    }
+
+    /// <summary>The edit the web page builds from the proposal of a value.</summary>
+    private DictionaryAddition Accepted(TeamSpaceId teamSpaceId, string field, string value)
+    {
+        var proposed = listProposals.Proposed(teamSpaceId, field, value);
+        return new DictionaryAddition(proposed.Dictionary, proposed.Value);
+    }
+
+    /// <summary>A CSV dictionary of the team space: its field, then one value a line.</summary>
+    private void Dictionary(TeamSpaceId teamSpaceId, string name, string field, IEnumerable<string> values) =>
+        folder.Dictionary(teamSpaceId, name, string.Concat(values.Prepend(field).Select(line => line + "\n")));
+
+    /// <summary>A JSON body holding the value at the dotted field, as nested members.</summary>
+    private static string Body(string field, string value) =>
+        field.Split('.').Reverse().Aggregate((JsonNode)JsonValue.Create(value), (nested, name) => new JsonObject { [name] = nested })
+            .ToJsonString();
+
+    private T? Attempt<T>(Func<T> action)
+        where T : class
+    {
+        try
+        {
+            return action();
+        }
+        catch (Exception refusal) when (refusal is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refusal);
+            return null;
+        }
+    }
+
+    private sealed class NoOwners : IInstanceBindings
+    {
+        public RepositoryOwners Owners() => RepositoryOwners.None();
+    }
+
+    private sealed class FrenchPullRequests : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
+    }
+
+    private sealed class FrenchTeamFolderWording : ITeamFolderWording
+    {
+        public string Title(Language language, string path) => "Modifier " + path;
+
+        public string Body(Language language, string author, int addedLines, int removedLines) =>
+            "Modifié dans Foundry par " + author + " : +" + addedLines + " −" + removedLines;
+
+        public string Flagged(Language language, string path, string kind) => "Attention : " + path + " (" + kind + ")";
+    }
+}

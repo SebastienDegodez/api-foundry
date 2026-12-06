@@ -1,0 +1,36 @@
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Settings;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.Infrastructure.Stores;
+
+/// <summary>
+/// The stores kept beside the decision journal, in the folder of <c>foundry.decisions.directory</c> (Java's setting and
+/// default, <c>decisions</c>; <c>FOUNDRY_DECISIONS_DIRECTORY</c> in the environment), one folder per team space: the
+/// contract changes journal (<c>contract-changes.jsonl</c>), the path decisions journal (<c>path-decisions.jsonl</c>) and
+/// the last audits (<c>audits.json</c>). Building them touches no file.
+/// </summary>
+public static class StoreServices
+{
+    /// <summary>The setting naming the folder of the stores.</summary>
+    public const string DecisionsDirectory = "foundry.decisions.directory";
+
+    public static IServiceCollection AddFoundryStores(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton<IContractChangeJournalGateway>(_ => new FileContractChangeJournal(DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IPathDecisionJournalGateway>(_ => new FilePathDecisionJournal(DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IContractAuditsGateway>(_ => new FileContractAudits(DecisionsDirectoryOf(configuration)));
+        return services;
+    }
+
+    /// <summary>The folder of <c>foundry.decisions.directory</c>, <c>decisions</c> when unset.</summary>
+    public static string DecisionsDirectoryOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, DecisionsDirectory) is { Length: > 0 } directory ? directory : "decisions";
+}

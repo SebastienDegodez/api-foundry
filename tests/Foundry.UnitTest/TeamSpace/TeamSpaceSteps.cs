@@ -1,0 +1,161 @@
+// Bindings of team-space.feature, from scripts/migration/steps2reqnroll.py on TeamSpaceSteps.java: two team spaces on one
+// instance, each with its in-memory team folder, entering through the use cases of Team context and Test design. Scenario
+// names start with their number (S1_…S3_).
+using System.Globalization;
+using System.Text;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
+using Foundry.UnitTest.Design;
+using Foundry.UnitTest.NominalExamples;
+using Reqnroll;
+
+namespace Foundry.UnitTest.TeamSpace;
+
+[Binding]
+public sealed class TeamSpaceSteps
+{
+    private const string Pastry = "API Pastry 2.0";
+
+    private static readonly string[] PastryOperations = ["lister les pâtisseries", "lire une pâtisserie", "modifier une pâtisserie"];
+
+    private readonly InMemoryTeamFolder teamFolder = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly RetrieveGenerationSeedUseCase retrieveSeed;
+    private readonly ListDictionariesUseCase listDictionaries;
+    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly RetrieveProposalUseCase retrieveProposal;
+
+    private ListDictionariesViewModel? listed;
+    private TeamSpaceId? generatingSpace;
+    private List<string> firstFiles = [];
+    private List<string> secondFiles = [];
+    private Exception? generationRefusal;
+
+    public TeamSpaceSteps()
+    {
+        retrieveSeed = new RetrieveGenerationSeedUseCase(teamFolder);
+        listDictionaries = new ListDictionariesUseCase(teamFolder);
+        generateExamples = new GenerateExamplesUseCase(
+            new RetrieveGenerationSettingsUseCase(teamFolder),
+            contractReader,
+            new ExamplesEchoWriter(),
+            new SubmitProposalUseCase(proposals),
+            AlgorithmCatalog.Of([]),
+            new SeededDrawSource());
+        retrieveProposal = new RetrieveProposalUseCase(proposals);
+    }
+
+    // S1_Un membre de claims-team ne voit pas le dictionnaire de payments-team
+    [Given(@"^le dictionnaire « ([^»]+) » dans l'espace « ([^»]+) »$")]
+    public void ADictionaryInTeamSpace(string dictionary, string teamSpace)
+    {
+        teamFolder.AddDictionary(new TeamSpaceId(teamSpace), new DictionaryName(dictionary));
+    }
+
+    [Given(@"^l'espace « ([^»]+) » sur la même instance$")]
+    public void AnotherTeamSpaceOnTheSameInstance(string teamSpace)
+    {
+        teamFolder.OpenSpace(new TeamSpaceId(teamSpace));
+    }
+
+    [When(@"^un membre de « ([^»]+) » liste ses dictionnaires$")]
+    public void AMemberListsTheirDictionaries(string teamSpace)
+    {
+        listed = listDictionaries.List(new TeamSpaceId(teamSpace));
+    }
+
+    [Then(@"^le dictionnaire « ([^»]+) » n'apparaît pas$")]
+    public void TheDictionaryDoesNotAppear(string dictionary)
+    {
+        Assert.NotNull(listed);
+        Assert.DoesNotContain(dictionary, listed.Names);
+    }
+
+    [Then(@"^un membre de « ([^»]+) » voit le dictionnaire « ([^»]+) »$")]
+    public void AMemberSeesTheDictionary(string teamSpace, string dictionary)
+    {
+        var own = listDictionaries.List(new TeamSpaceId(teamSpace));
+        Assert.Equal([dictionary], own.Names);
+    }
+
+    // S2_Karim obtient des fichiers identiques en générant deux fois avec la graine 4211
+    [Given(@"^la graine (\d+) dans la configuration de « ([^»]+) »$")]
+    public void TheSeedInTheConfiguration(string seed, string teamSpace) => teamFolder.Configure(new TeamSpaceId(teamSpace), seed);
+
+    [When(@"^Karim génère deux fois les exemples d'API Pastry 2.0 dans « ([^»]+) »$")]
+    public void KarimGeneratesTwice(string teamSpace)
+    {
+        generatingSpace = new TeamSpaceId(teamSpace);
+        firstFiles = GeneratedFiles("generation-1");
+        secondFiles = GeneratedFiles("generation-2");
+    }
+
+    [Then(@"les deux jeux de fichiers sont identiques octet pour octet")]
+    public void BothFileSetsAreIdenticalByteForByte()
+    {
+        Assert.NotEmpty(firstFiles);
+        Assert.Equal(firstFiles.Count, secondFiles.Count);
+        for (var file = 0; file < firstFiles.Count; file++)
+        {
+            Assert.Equal(Encoding.UTF8.GetBytes(firstFiles[file]), Encoding.UTF8.GetBytes(secondFiles[file]));
+        }
+    }
+
+    [Then(@"^la graine retenue pour la génération est (\d+)$")]
+    public void TheSeedOfTheGenerationIs(string seed) => Assert.Equal(new Seed(seed), retrieveSeed.Retrieve(generatingSpace!).Seed);
+
+    // S3_Karim est refusé quand il génère sans graine dans la configuration
+    [Given(@"^une configuration de « ([^»]+) » sans graine$")]
+    public void AConfigurationWithoutSeed(string teamSpace) => teamFolder.ConfigureWithoutSeed(new TeamSpaceId(teamSpace));
+
+    [When(@"^Karim génère les exemples d'API Pastry 2.0 dans « ([^»]+) »$")]
+    public void KarimGenerates(string teamSpace)
+    {
+        generatingSpace = new TeamSpaceId(teamSpace);
+        try
+        {
+            Generate("generation-refused");
+        }
+        catch (SeedMissingException refusal)
+        {
+            generationRefusal = refusal;
+        }
+    }
+
+    [Then(@"la génération est refusée")]
+    public void TheGenerationIsRefused()
+    {
+        Assert.IsType<SeedMissingException>(generationRefusal);
+        Assert.Throws<ProposalNotFoundException>(() => retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId("generation-refused"), generatingSpace!)));
+    }
+
+    [Then(@"^le refus nomme le fichier « ([^»]+) » et la clé manquante « ([^»]+) »$")]
+    public void TheRefusalNamesTheFileAndKey(string file, string key)
+    {
+        var refusal = Assert.IsType<SeedMissingException>(generationRefusal);
+        Assert.Equal(file, refusal.File);
+        Assert.Equal(key, refusal.Key);
+    }
+
+    private List<string> GeneratedFiles(string proposalId)
+    {
+        Generate(proposalId);
+        return [.. retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), generatingSpace!)).Files.Select(file => file.Path + "\n" + file.Content)];
+    }
+
+    private void Generate(string proposalId)
+    {
+        var contract = ContractMother.Document(Pastry);
+        contractReader.Prepare(contract.Name, ContractMother.RestContract(Pastry, [.. PastryOperations.Select(ContractMother.Operation)]));
+        generateExamples.Generate(new GenerateExamplesCommand(proposalId, generatingSpace!, contract));
+    }
+}

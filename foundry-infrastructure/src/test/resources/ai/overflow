@@ -1,3 +1,0 @@
-#!/bin/sh
-# Stands in for a Copilot CLI whose answer holds a number whose exponent no integer holds.
-echo '{"1": 1e99999999999, "2": 12.50}'

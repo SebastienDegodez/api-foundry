@@ -1,0 +1,63 @@
+using Foundry.Application.PipelineGeneration;
+using Foundry.Application.Proposal;
+using Foundry.Infrastructure.Messages;
+
+namespace Foundry.Cli;
+
+/// <summary>
+/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, the
+/// verdict of each check with its findings, then what was written, or the failed checks on the error output. Codes, paths
+/// and operation keys are printed as they are.
+/// </summary>
+internal sealed class PipelineReport(MessageBundle messages, TextWriter output, TextWriter errors)
+{
+    public void Print(PipelineGenerationViewModel result)
+    {
+        var overview = result.Overview;
+        Out(messages.Text("report.api", overview.ApiName, overview.ApiVersion));
+        var coverage = result.Coverage;
+        coverage.Operations.ToList().ForEach(operation => Out(Line(operation)));
+        Out(messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()));
+        Out(messages.Text("checks.heading"));
+        result.Verdict.Checks.ToList().ForEach(Print);
+    }
+
+    /// <summary>What was written: exit code 0.</summary>
+    public int Written(IEnumerable<string> files)
+    {
+        files.ToList().ForEach(file => Out(messages.Text("report.written", file)));
+        return ExitCode.Valid;
+    }
+
+    /// <summary>The failed checks, named, and nothing written: exit code 2.</summary>
+    public int NotWritten(DeliveryVerdict verdict)
+    {
+        verdict.Checks.Where(check => check.HasFailed()).ToList().ForEach(PrintFailed);
+        errors.Write(messages.Text("report.nothing-written") + "\n");
+        return ExitCode.CheckFailed;
+    }
+
+    private void PrintFailed(CheckVerdict check)
+    {
+        errors.Write(messages.Text("report.check-failed", Label(check)) + "\n");
+        check.Findings.ToList().ForEach(finding => errors.Write("  " + Finding(finding) + "\n"));
+    }
+
+    private string Line(OperationCoverage operation)
+    {
+        var techniques = operation.Techniques.Count == 0 ? messages.Text("coverage.no-technique") : string.Join(", ", operation.Techniques.Select(technique => technique.Value));
+        return messages.Text("coverage.operation", operation.Operation.Value, techniques);
+    }
+
+    private void Print(CheckVerdict check)
+    {
+        Out("  " + messages.Text("check.line", Label(check), messages.Text("outcome." + check.Outcome)));
+        check.Findings.ToList().ForEach(finding => Out("    " + Finding(finding)));
+    }
+
+    private string Label(CheckVerdict check) => messages.Text("check." + check.Check);
+
+    private string Finding(CheckIssue finding) => messages.Text("finding." + finding.Reason, finding.Path, finding.Detail);
+
+    private void Out(string line) => output.Write(line + "\n");
+}

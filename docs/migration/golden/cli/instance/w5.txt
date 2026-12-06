@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+No traffic observed for this contract
+--- files
+--- exit code: 1

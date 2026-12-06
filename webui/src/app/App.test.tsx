@@ -24,7 +24,7 @@ const labels = {
   'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
   'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
   'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
-  'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
+  'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string; headers?: Record<string, string> | undefined }[] = [];
@@ -36,11 +36,14 @@ let divergences: () => { status: number; body: unknown } = () => ({ status: 200,
 let teamFolder: () => { status: number; body: unknown } = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
 let administrator: () => { status: number; body: unknown } = () => ({ status: 200, body: { providers: [] } });
 let teamSpace: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
+let setup: () => { status: number; body: unknown } = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
 let generation: () => { status: number; body: unknown } = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
 
 function answer(url: string, method: string): { status: number; body: unknown } {
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
   if (url.endsWith('/api/team-space')) return teamSpace();
+  if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
+  if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/contracts' } };
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
@@ -101,6 +104,7 @@ beforeEach(() => {
   teamFolder = () => ({ status: 200, body: { dictionaries: [], confidenceThreshold: '0.80', confidenceThresholdValid: true, repositories: [{ forge: 'github', name: 'acme/payments' }] } });
   administrator = () => ({ status: 200, body: { providers: [] } });
   teamSpace = () => ({ status: 200, body: { teamSpace: 'acme-payments', seed: 'seed-1' } });
+  setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/payments' } });
   generation = () => ({ status: 201, body: { proposalId: 'prop-9', items: [] } });
   window.history.replaceState(null, '', '/');
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; headers?: Record<string, string> }) => {
@@ -128,6 +132,65 @@ const mount = async (host = '', session?: () => string) => {
 };
 
 describe('App', () => {
+  describe('page frame', () => {
+    it('standalone, shows the API Foundry logo, the team space, its search and its connections', async () => {
+      const { container } = await mount();
+      expect(container.querySelector('h1.brand.logo svg[aria-label="API Foundry"]')).not.toBeNull();
+      expect(container.querySelector('#space')?.textContent).toBe('acme-payments');
+      expect(container.querySelector('#team-space')?.textContent).toContain('acme-payments');
+      expect(screen.getByRole('search')).not.toBeNull();
+      expect(container.querySelector('#connection-repository')?.textContent).toContain('acme/payments');
+    });
+
+    it('inside Microcks, names Foundry in text, without search nor connections, and reads no first launch', async () => {
+      const { container } = await mount('microcks');
+      expect(container.querySelector('h1.brand:not(.logo)')?.textContent).toBe('API Foundry');
+      expect(screen.queryByRole('search')).toBeNull();
+      expect(container.querySelector('#connections')).toBeNull();
+      expect(asked.some(call => call.url.endsWith('/api/team-space/setup'))).toBe(false);
+    });
+
+    it('opens a team space without configuration on its first launch, without navigation, and skipping it opens the Overview', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      const { container } = await mount();
+      expect(container.querySelector('section.onboarding')).not.toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      fireEvent.click(container.querySelector('section.onboarding button.secondary') as HTMLButtonElement);
+      await waitFor(() => expect(container.querySelector('#waiting-title')).not.toBeNull());
+    });
+
+    it('records the first launch, then shows the Overview with the connections and the divergences read again', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      const { container } = await mount();
+      const reads = (path: string) => asked.filter(call => call.method === 'GET' && call.url.endsWith(path)).length;
+      const before = { microcks: reads('/api/microcks/apis'), divergences: reads('/api/traffic/divergences') };
+      fireEvent.click(container.querySelector('section.onboarding button.primary') as HTMLButtonElement);
+      await waitFor(() => expect(container.querySelector('#waiting-title')).not.toBeNull());
+      expect(asked.some(call => call.method === 'PUT' && call.url.endsWith('/api/team-space/setup'))).toBe(true);
+      await waitFor(() => expect(reads('/api/microcks/apis')).toBeGreaterThan(before.microcks));
+      expect(reads('/api/traffic/divergences')).toBe(before.divergences + 1);
+      expect(container.querySelector('#connection-repository')?.textContent).toContain('acme/contracts');
+    });
+
+    it('opens the proposal of a review link even when the team space was never set up', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      window.history.replaceState(null, '', '/?proposal=prop-0042');
+      const { container } = await mount();
+      await waitFor(() => expect(tab('Review').getAttribute('aria-current')).toBe('page'));
+      expect(container.querySelector('section.onboarding')).toBeNull();
+    });
+
+    it('says the space works without Microcks, and its link opens the first launch', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: true } });
+      const { container } = await mount();
+      const banner = container.querySelector('#without-microcks');
+      expect(banner).not.toBeNull();
+      fireEvent.click(banner!.querySelector('a')!);
+      expect(container.querySelector('section.onboarding')).not.toBeNull();
+      expect(container.querySelector('#without-microcks')).toBeNull();
+    });
+  });
+
   it('shows the Overview first, with a navigation to Generate, standalone grouped on the left', async () => {
     const { container } = await mount();
     expect(container.querySelector('.foundry')?.classList.contains('standalone')).toBe(true);

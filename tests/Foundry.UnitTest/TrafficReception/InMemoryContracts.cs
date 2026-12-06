@@ -1,0 +1,71 @@
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.UnitTest.TrafficReception;
+
+/// <summary>
+/// In-memory doubles of the contract sources of a team space: Microcks, the forge, the team setups and the administrator's
+/// bindings. The real adapters are proven by the infrastructure tests and, against Microcks in a container, by the
+/// integration tests (§11 Tests). Java: InMemoryContracts (its <c>commit</c> and <c>setUp</c> come with the scenarios
+/// that read a repository).
+/// </summary>
+internal sealed class InMemoryContracts :
+    IMicrocksContractsGateway,
+    IRepositoryContractFilesGateway,
+    IRepositoryContractsGateway,
+    ITeamSetupsGateway,
+    ITeamBindings,
+    IInstanceBindings
+{
+    private readonly OrderedDictionary<ApiIdentity, ContractDocument> imported = [];
+    private readonly OrderedDictionary<ContractLocation, ContractDocument> files = [];
+    private readonly Dictionary<TeamSpaceId, TeamSetup> setups = [];
+    private readonly Dictionary<TeamSpaceId, List<RepositoryScope>> bindings = [];
+    private readonly Dictionary<ApiIdentity, RepositoryName> importers = [];
+    private bool microcksDown;
+
+    public void ImportApi(ApiIdentity api, ContractDocument document) => imported[api] = document;
+
+    /// <summary>The document is committed at that location of its repository.</summary>
+    public void Commit(ContractLocation location, ContractDocument document) => files[location] = document;
+
+    public void Bind(TeamSpaceId teamSpaceId, RepositoryScope scope)
+    {
+        if (!bindings.TryGetValue(teamSpaceId, out var scopes))
+        {
+            bindings[teamSpaceId] = scopes = [];
+        }
+        scopes.Add(scope);
+    }
+
+    /// <summary>Microcks no longer answers: every read of its APIs fails.</summary>
+    public void StopMicrocks() => microcksDown = true;
+
+    /// <summary>The API's main artifact is imported into Microcks from this repository.</summary>
+    public void ImportFrom(ApiIdentity api, RepositoryName repository) => importers[api] = repository;
+
+    public IReadOnlyList<ImportedApi> ImportedApis() => microcksDown
+        ? throw new MicrocksUnavailableException()
+        : [.. imported.Keys.Select(api => new ImportedApi(api, importers.TryGetValue(api, out var importer) ? [importer] : [], []))];
+
+    public ContractDocument? ContractOf(ApiIdentity api) => imported.GetValueOrDefault(api);
+
+    public RepositoryFiles? FilesOn(RepositoryBranch branch) =>
+        new([.. files.Keys.Where(location => location.Branch == branch).Select(location => location.Path.Value)], false);
+
+    public ContractDocument? ContractAt(ContractLocation location) => files.GetValueOrDefault(location);
+
+    public SetupState State(TeamSpaceId teamSpaceId) => setups.ContainsKey(teamSpaceId) ? SetupState.SetUp : SetupState.FirstLaunch;
+
+    public TeamSetup? Setup(TeamSpaceId teamSpaceId) => setups.GetValueOrDefault(teamSpaceId);
+
+    public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
+
+    public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => new(bindings.GetValueOrDefault(teamSpaceId) ?? []);
+
+    public RepositoryOwners Owners() =>
+        new(bindings.SelectMany(bound => bound.Value.Select(scope => new TeamBinding(bound.Key, scope))));
+}

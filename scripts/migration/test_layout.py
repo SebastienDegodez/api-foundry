@@ -8,8 +8,8 @@ import layout
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "testdata", "layout")
-D = "dotnet/src/Foundry.Domain/"
-A = "dotnet/src/Foundry.Application/"
+D = "src/Foundry.Domain/"
+A = "src/Foundry.Application/"
 
 
 def git(cwd, *args):
@@ -26,7 +26,7 @@ class LayoutTest(unittest.TestCase):
         git(self.root, "commit", "-q", "-m", "fixture")
 
     def plan(self, overrides=None):
-        return {it.name: it for it in layout.build_plan(self.root, "dotnet/src", overrides)}
+        return {it.name: it for it in layout.build_plan(self.root, "src", overrides)}
 
     def target(self, name, overrides=None):
         return self.plan(overrides)[name].target
@@ -85,7 +85,7 @@ class LayoutTest(unittest.TestCase):
             layout.load_overrides(path)
 
     def test_apply_moves_with_git_and_is_idempotent(self):
-        before = layout.build_plan(self.root, "dotnet/src")
+        before = layout.build_plan(self.root, "src")
         moved = layout.apply(self.root, before)
         self.assertGreater(moved, 0)
         self.assertTrue(os.path.exists(os.path.join(self.root, D, "Order/Entities/OrderLine.cs")))
@@ -94,7 +94,7 @@ class LayoutTest(unittest.TestCase):
         status = subprocess.run(["git", "status", "--porcelain"], cwd=self.root, capture_output=True, text=True).stdout
         self.assertNotIn("??", status)
         self.assertTrue(all(line.startswith("R") for line in status.splitlines()), status)
-        again = layout.build_plan(self.root, "dotnet/src")
+        again = layout.build_plan(self.root, "src")
         self.assertEqual([], layout.moves(again))
         self.assertEqual(0, layout.apply(self.root, again))
 
@@ -102,8 +102,8 @@ class LayoutTest(unittest.TestCase):
         path = os.path.join(self.root, "overrides.txt")
         with open(path, "w") as handle:
             handle.write(f"{D}Order/Lines.cs -> Entities\n")
-        layout.apply(self.root, layout.build_plan(self.root, "dotnet/src", path))
-        self.assertEqual([], layout.moves(layout.build_plan(self.root, "dotnet/src", path)))
+        layout.apply(self.root, layout.build_plan(self.root, "src", path))
+        self.assertEqual([], layout.moves(layout.build_plan(self.root, "src", path)))
 
     def test_cli_dry_run_prints_table_and_changes_nothing(self):
         result = subprocess.run(
@@ -113,7 +113,7 @@ class LayoutTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.root, D, "Order/OrderLine.cs")))
 
     def test_markdown_lists_low_confidence_section(self):
-        text = layout.render_markdown(layout.build_plan(self.root, "dotnet/src"))
+        text = layout.render_markdown(layout.build_plan(self.root, "src"))
         self.assertIn("## Foundry.Domain / Order", text)
         self.assertIn("## Summary", text)
 

@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: API Pastry
+  version: "2.0"
+  description: >-
+    Reference contract of API Foundry for the HAR import: API Pastry served on the preproduction host
+    api-pastry.preprod.local, whose recorded browser session pastry-session.har reads three pastries.
+servers:
+  - url: http://api-pastry.preprod.local:8080
+    description: Preproduction
+paths:
+  /pastry/{name}:
+    get:
+      operationId: getPastry
+      summary: Read a pastry
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+          example: Millefeuille
+      responses:
+        "200":
+          description: The pastry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pastry"
+              example:
+                name: Millefeuille
+                size: L
+                price: 4.4
+                status: available
+components:
+  securitySchemes:
+    subscription:
+      type: apiKey
+      in: query
+      name: subscription-key
+  schemas:
+    Pastry:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        size:
+          type: string
+          enum: [S, M, L]
+        price:
+          type: number
+        status:
+          type: string
+          enum: [available, unknown]

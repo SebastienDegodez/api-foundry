@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+The HAR file holds a credential in a header
+--- files
+--- exit code: 1

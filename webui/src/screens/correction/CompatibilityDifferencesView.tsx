@@ -26,13 +26,13 @@ export const CompatibilityDifferencesView = ({ viewModel: vm }: CompatibilityDif
         <article key={block.operation} className="operation" aria-label={block.operation}>
           <h3 className="title">
             <span className="api-chip"><span className="protocol">REST</span><span className="api">{vm.api}</span></span>
-            <code className="operation-name">{block.operation}</code>
-            <span className={`verdict-chip ${block.verdict}`}>{block.text}</span>
+            {' '}<code className="operation-name">{block.operation}</code>
+            {' '}<span className={`verdict-chip ${block.verdict}`}>{block.text}</span>
           </h3>
           <div className="chips">
             <span className="chip">{vm.chips.source} · <code>{vm.chips.path}</code></span>
-            <span className="chip">{vm.chips.compared}</span>
-            <span className="chip">{vm.chips.version}</span>
+            {' '}<span className="chip">{vm.chips.compared}</span>
+            {' '}<span className="chip">{vm.chips.version}</span>
           </div>
           <section className="card">
             <h4>{label('ui.differences.heading')}</h4>

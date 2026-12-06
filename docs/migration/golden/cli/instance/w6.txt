@@ -1,0 +1,8 @@
+--- stdout
+order-checkout
+  1. listOrders  GET /orders  listOrders-200  reused
+  2. createOrder  POST /orders  —  new
+Proposal p-7 submitted: foundry review list --proposal p-7
+--- stderr
+--- files
+--- exit code: 0

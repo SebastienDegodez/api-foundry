@@ -1,0 +1,7 @@
+--- stdout
+Written: p-1.zip
+--- stderr
+--- files
+== ./p-1.zip
+PK foundry archive of p-1
+--- exit code: 0

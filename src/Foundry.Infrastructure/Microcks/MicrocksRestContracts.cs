@@ -1,0 +1,204 @@
+using System.Collections.Concurrent;
+using Foundry.Application.Design;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.JsonTrees;
+
+namespace Foundry.Infrastructure.Microcks;
+
+/// <summary>
+/// Reads the APIs Microcks has imported through its REST API, with reads only (E1.1, PRD principle 5): the
+/// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
+/// a <see cref="ContractDocument"/>. Only REST services are offered: Foundry reads OpenAPI 3.x contracts only (E1.11). The
+/// repository of an API is the one the importer job of its main artifact reads (<c>GET /api/jobs</c>: its
+/// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
+/// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
+/// repository is kept as unlinked for the APIs whose source artifact is its file, which never become common nor another
+/// importer's that way; its labels are the service's <c>metadata.labels</c>, as <c>key=value</c> (API ownership rule).
+/// The service of an API gives the test Foundry proposes (E2.10): its identifier and the path of Microcks' test launcher
+/// for it, <c>/tests/create?service=&lt;id&gt;</c>, Foundry never launching it (principles 5 and 7).
+/// </summary>
+public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocksServicesGateway
+{
+    private const int PageSize = 100;
+    private const string Rest = "REST";
+    private const string OpenApi = "OPEN_API_SPEC";
+    private const string TestLauncher = "/tests/create?service=";
+
+    private static readonly Uri GitHubApi = new("https://api.github.com");
+    private static readonly Uri AzureDevOps = new("https://dev.azure.com");
+
+    private readonly MicrocksReads reads;
+    private readonly ImporterRepositories repositories;
+    private readonly IImporterLog log;
+    private readonly ConcurrentDictionary<string, byte> warned = new();
+
+    public MicrocksRestContracts(Uri microcks, TimeSpan timeout, MicrocksServiceAccount serviceAccount)
+        : this(microcks, timeout, serviceAccount, new ImporterRepositories(GitHubApi, AzureDevOps), new ConsoleImporterLog())
+    {
+    }
+
+    public MicrocksRestContracts(Uri microcks, TimeSpan timeout, MicrocksServiceAccount serviceAccount, ImporterRepositories repositories, IImporterLog log)
+    {
+        reads = new MicrocksReads(microcks, timeout, serviceAccount);
+        this.repositories = repositories;
+        this.log = log;
+    }
+
+    public IReadOnlyList<ImportedApi> ImportedApis()
+    {
+        var services = RestServices();
+        var jobs = All(number => $"/api/jobs?page={number}&size={PageSize}").Where(job => job.Path("mainArtifact").AsBoolean(true)).ToList();
+        var unlinked = UnlinkedRepositories(jobs, services);
+        var imported = ImporterRepositoriesOf(
+            jobs,
+            UnlinkedRepositories([.. jobs.Where(job => job.Path("active").AsBoolean(false))], services).Keys.ToHashSet(),
+            unlinked);
+        return [.. services.Select(service => Imported(service, imported, unlinked))];
+    }
+
+    public ContractDocument? ContractOf(ApiIdentity api) =>
+        RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service ? Contract(service, api) : null;
+
+    public MicrocksService? ServiceOf(ApiIdentity api) =>
+        RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service
+        && service.Path("id").AsText() is { Length: > 0 } identifier && !string.IsNullOrWhiteSpace(identifier)
+            ? new MicrocksService(identifier, new Uri(TestLauncher + JavaUrlEncoder.Encode(identifier), UriKind.Relative))
+            : null;
+
+    private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
+    {
+        var api = Identity(service);
+        return new ImportedApi(api, imported.GetValueOrDefault(api) ?? [], Labels(service), unlinked.GetValueOrDefault(api) ?? []);
+    }
+
+    private ContractDocument Contract(JsonTree service, ApiIdentity api)
+    {
+        var resources = reads.Get("/api/resources/service/" + JavaUrlEncoder.Encode(service.Path("id").AsText())).Elements()
+            .Where(resource => resource.Path("type").AsText() == OpenApi)
+            .ToList();
+        // The main artifact wins; among equals, the first.
+        var contract = resources.Count == 0
+            ? throw new ContractNotSupportedException(api.DisplayName())
+            : resources.FirstOrDefault(resource => resource.Path("mainArtifact").AsBoolean(false), resources[0]);
+        return new ContractDocument(contract.Path("name").AsText(), contract.Path("content").AsText());
+    }
+
+    private List<JsonTree> RestServices() =>
+        [.. All(number => $"/api/services?page={number}&size={PageSize}").Where(service => service.Path("type").AsText() == Rest)];
+
+    /// <summary>
+    /// The repositories of each API its main-artifact importers name: the active importers' when one names a repository,
+    /// all of them when several do; otherwise the switched-off importers', so that stopping the refresh of an importer
+    /// never makes its API common, unless an active importer whose last import failed may import it: the switched-off
+    /// importers' repositories are then added to its <paramref name="unlinked"/> ones instead, so that they never take the
+    /// API over nor let it become common (whether a repository is bound is decided by the application, not here). An
+    /// importer of a secondary artifact never decides an owner.
+    /// </summary>
+    private Dictionary<ApiIdentity, List<RepositoryName>> ImporterRepositoriesOf(
+        List<JsonTree> jobs,
+        HashSet<ApiIdentity> activelyUnlinked,
+        Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
+    {
+        var active = new Dictionary<ApiIdentity, List<RepositoryName>>();
+        var inactive = new Dictionary<ApiIdentity, List<RepositoryName>>();
+        foreach (var job in jobs)
+        {
+            var target = job.Path("active").AsBoolean(false) ? active : inactive;
+            if (Named(job) is { } repository)
+            {
+                job.Path("serviceRefs").Elements().Select(Identity).ToList().ForEach(api => Append(target, api, [repository]));
+            }
+        }
+        foreach (var entry in inactive.Where(entry => !active.ContainsKey(entry.Key)))
+        {
+            var target = activelyUnlinked.Contains(entry.Key) ? unlinked : active;
+            Append(target, entry.Key, entry.Value);
+        }
+        return active;
+    }
+
+    /// <summary>
+    /// The repositories of main-artifact importers that lost their link to the APIs they import, by the APIs they may
+    /// import (fail closed, API ownership rule). Before each import, Microcks forgets the services a job imported and
+    /// only names them again once the import succeeds: a failed import (the repository or its token unreachable) leaves
+    /// the job with its repository URL, an import error (<c>lastImportError</c>) and no <c>serviceRefs</c>, whether the
+    /// job is still active or switched off since. Only such a job is unlinked: one created and never run has no error and
+    /// unlinks nothing, so creating an importer never takes an API from anyone. It may import the services whose
+    /// <c>sourceArtifact</c> is the artifact name Microcks gives its URL (what follows its last <c>/</c>); when no service
+    /// has that name, it unlinks nothing, with a warning.
+    /// </summary>
+    private Dictionary<ApiIdentity, List<RepositoryName>> UnlinkedRepositories(List<JsonTree> jobs, List<JsonTree> services)
+    {
+        var unlinked = new Dictionary<ApiIdentity, List<RepositoryName>>();
+        var failed = jobs.Where(job => !job.Path("serviceRefs").Elements().Any() && !PlainText.IsBlank(job.Path("lastImportError").AsText()));
+        foreach (var job in failed)
+        {
+            if (Named(job) is { } repository)
+            {
+                MayImport(job, services).ToList().ForEach(service => Append(unlinked, Identity(service), [repository]));
+            }
+        }
+        return unlinked;
+    }
+
+    /// <summary>The services a failed job may import, with a warning once per importer (its name, never its URL nor Microcks' error, which may quote it).</summary>
+    private List<JsonTree> MayImport(JsonTree job, List<JsonTree> services)
+    {
+        var url = job.Path("repositoryUrl").AsText();
+        var artifact = url[(url.LastIndexOf('/') + 1)..];
+        var named = services.Where(service => service.Path("sourceArtifact").AsText() == artifact).ToList();
+        var importer = LoggedText.Printable(job.Path("name").AsText());
+        if (warned.TryAdd("unlinked\n" + job.Path("id").AsText(importer), 0))
+        {
+            log.Warn($"The Microcks importer {importer} failed its last import: {UnlinkedWarning(named.Count)} (API ownership rule).");
+        }
+        return named;
+    }
+
+    private static string UnlinkedWarning(int services) =>
+        services == 0
+            ? "no service carries its file name, so it gives no API an unknown owner"
+            : services + " API(s) it may import have no known owner until it imports again";
+
+    /// <summary>The repository this importer job names; when it names none, a warning once per importer (its name and why, never its URL), since its APIs are then common.</summary>
+    private RepositoryName? Named(JsonTree job)
+    {
+        var url = job.Path("repositoryUrl").AsText();
+        var named = repositories.Of(url);
+        var importer = LoggedText.Printable(job.Path("name").AsText());
+        if (named is null && !PlainText.IsBlank(url) && warned.TryAdd(job.Path("id").AsText(importer) + "\n" + url, 0))
+        {
+            log.Warn($"The Microcks importer {importer} names no repository: {repositories.UnnamedReason(url)}. The APIs it imports are common (API ownership rule).");
+        }
+        return named;
+    }
+
+    private List<JsonTree> All(Func<int, string> pages)
+    {
+        var all = new List<JsonTree>();
+        var page = reads.Get(pages(0)).Elements().ToList();
+        for (var number = 1; page.Count == PageSize; number++)
+        {
+            all.AddRange(page);
+            page = [.. reads.Get(pages(number)).Elements()];
+        }
+        all.AddRange(page);
+        return all;
+    }
+
+    private static void Append(Dictionary<ApiIdentity, List<RepositoryName>> target, ApiIdentity api, IEnumerable<RepositoryName> repositories)
+    {
+        if (!target.TryGetValue(api, out var known))
+        {
+            target[api] = known = [];
+        }
+        known.AddRange(repositories);
+    }
+
+    private static List<string> Labels(JsonTree service) =>
+        [.. service.Path("metadata").Path("labels").Properties().Select(label => label.Key + "=" + label.Value.AsText()).Order(StringComparer.Ordinal)];
+
+    private static ApiIdentity Identity(JsonTree service) => ApiIdentity.Of(service.Path("name").AsText(), service.Path("version").AsText());
+}

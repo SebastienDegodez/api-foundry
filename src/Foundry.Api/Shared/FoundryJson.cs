@@ -1,0 +1,121 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Foundry.Api.ContractAudits;
+using Foundry.Api.Design;
+using Foundry.Api.Settings;
+using Foundry.Api.Proposals;
+using Foundry.Api.TeamSpace;
+using Foundry.Api.Traffic;
+using Foundry.Api.Workflows;
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Design;
+using Foundry.Application.FirstLaunch;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Application.TeamSpace;
+
+namespace Foundry.Api.Shared;
+
+/// <summary>
+/// The JSON of the HTTP API, generated at build time (Native AOT, no reflection): the field names of the Java API
+/// (camel case, as Jackson writes the records), nulls written, and the text as it is (Jackson escapes neither accents
+/// nor quotes).
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(Refusal))]
+[JsonSerializable(typeof(UiMessages))]
+[JsonSerializable(typeof(AlgorithmListViewModel))]
+[JsonSerializable(typeof(ContractView))]
+[JsonSerializable(typeof(List<ImportedApiView>))]
+[JsonSerializable(typeof(ContractSourceListViewModel))]
+[JsonSerializable(typeof(MicrocksConnectionView))]
+[JsonSerializable(typeof(TrafficView))]
+[JsonSerializable(typeof(IReadOnlyList<ObservedExchange>))]
+[JsonSerializable(typeof(ProposalView))]
+[JsonSerializable(typeof(ScenarioProposalView))]
+[JsonSerializable(typeof(CancellationView))]
+[JsonSerializable(typeof(DeliveryPreviewView))]
+[JsonSerializable(typeof(DeliveryVerdictView))]
+[JsonSerializable(typeof(PullRequestDescriptionView))]
+[JsonSerializable(typeof(OpenedPullRequestView))]
+[JsonSerializable(typeof(AutomaticMergeView))]
+[JsonSerializable(typeof(CoverageView))]
+[JsonSerializable(typeof(DecisionHistoryView))]
+[JsonSerializable(typeof(OpenProposalsSummary))]
+[JsonSerializable(typeof(ItemDecision))]
+[JsonSerializable(typeof(ItemCorrection))]
+[JsonSerializable(typeof(PullRequestTextInput))]
+[JsonSerializable(typeof(PullRequestTarget))]
+// EP-014-S02: the team space.
+[JsonSerializable(typeof(TeamSettingsViewModel))]
+[JsonSerializable(typeof(ListDictionariesViewModel))]
+[JsonSerializable(typeof(SetupPage))]
+[JsonSerializable(typeof(SetupChoices))]
+[JsonSerializable(typeof(FoundContractsViewModel))]
+[JsonSerializable(typeof(TeamFolderOverviewViewModel))]
+[JsonSerializable(typeof(SpaceSettingsViewModel))]
+[JsonSerializable(typeof(TeamFolderChangeView))]
+[JsonSerializable(typeof(TeamFolderPullRequestView))]
+[JsonSerializable(typeof(DictionaryInput))]
+[JsonSerializable(typeof(ThresholdInput))]
+[JsonSerializable(typeof(MemoryInput))]
+[JsonSerializable(typeof(SettingsInput))]
+[JsonSerializable(typeof(FieldValueInput))]
+[JsonSerializable(typeof(TeamMemoryOverviewViewModel))]
+[JsonSerializable(typeof(TeamSkillListViewModel))]
+[JsonSerializable(typeof(DictionaryProposalListViewModel))]
+[JsonSerializable(typeof(EditedValueInput))]
+[JsonSerializable(typeof(ConformanceView))]
+// EP-014-S05: the contract audits, their correction and the contract changes.
+[JsonSerializable(typeof(AuditOverviewView))]
+[JsonSerializable(typeof(AuditRuleListViewModel))]
+[JsonSerializable(typeof(ContractAuditView))]
+[JsonSerializable(typeof(ContractCorrectionPreviewView))]
+[JsonSerializable(typeof(ContractChangesView))]
+// EP-014-S06: the traffic.
+[JsonSerializable(typeof(TrafficFlowBindingsViewModel))]
+[JsonSerializable(typeof(TrafficCandidatesView))]
+[JsonSerializable(typeof(CandidatesRequest))]
+[JsonSerializable(typeof(TrafficContractPreviewView))]
+[JsonSerializable(typeof(TrafficWorkflowsPreview))]
+[JsonSerializable(typeof(HarImportView))]
+[JsonSerializable(typeof(FieldDivergenceListViewModel))]
+[JsonSerializable(typeof(FollowUpsView))]
+[JsonSerializable(typeof(FollowUpView))]
+[JsonSerializable(typeof(DivergenceDecisionRequest))]
+[JsonSerializable(typeof(MicrocksTestProposalViewModel))]
+[JsonSerializable(typeof(ContractUpdatePreviewView))]
+[JsonSerializable(typeof(PathPatternsView))]
+[JsonSerializable(typeof(PathPatternRequest))]
+[JsonSerializable(typeof(ContractCoverageViewModel))]
+// EP-014-S03: the AI engines and their administration, the scenario file check, the workflows from scenarios, the
+// examples of an existing Arazzo.
+[JsonSerializable(typeof(AiEnginesView))]
+[JsonSerializable(typeof(AiProvidersView))]
+[JsonSerializable(typeof(AiUsageView))]
+[JsonSerializable(typeof(ScenarioFileView))]
+[JsonSerializable(typeof(ScenarioWorkflowsPreview))]
+[JsonSerializable(typeof(ArazzoExamplesView))]
+// Nested types named as others of the API: their type infos named apart.
+[JsonSerializable(typeof(ConsolidatedContractViewModel.OperationView), TypeInfoPropertyName = "ConsolidatedOperationView")]
+[JsonSerializable(typeof(IReadOnlyList<ConsolidatedContractViewModel.OperationView>), TypeInfoPropertyName = "ConsolidatedOperationViews")]
+[JsonSerializable(typeof(ConsolidatedContractViewModel.UnreadView), TypeInfoPropertyName = "ConsolidatedUnreadView")]
+[JsonSerializable(typeof(IReadOnlyList<ConsolidatedContractViewModel.UnreadView>), TypeInfoPropertyName = "ConsolidatedUnreadViews")]
+[JsonSerializable(typeof(FieldDivergenceListViewModel.ValueView), TypeInfoPropertyName = "DivergenceValueView")]
+internal sealed partial class FoundryJsonContext : JsonSerializerContext;
+
+internal static class FoundryJson
+{
+    public static IServiceCollection AddFoundryJson(this IServiceCollection services) =>
+        services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, FoundryJsonContext.Default);
+            // Jackson writes an enum by its Java name: ALWAYS_ON.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.AlgorithmState>(JsonNamingPolicy.SnakeCaseUpper));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.IgnoredReason>(JsonNamingPolicy.SnakeCaseUpper));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DeliveryPreviewViewModel.LineKind>(JsonNamingPolicy.SnakeCaseUpper));
+        });
+}

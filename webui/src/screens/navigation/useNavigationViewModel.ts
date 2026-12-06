@@ -1,5 +1,5 @@
 import { labelOf, type Labels } from '../../usecases/labels';
-import { navigationEntries } from '../../usecases/navigation';
+import { navigationEntries, type connections } from '../../usecases/navigation';
 
 export type NavigationViewModelInput = {
   labels: Labels;
@@ -10,15 +10,24 @@ export type NavigationViewModelInput = {
   // The Review cannot open without a proposal; its entry shows what waits for a decision.
   disabled?: Record<string, boolean>;
   counts?: Record<string, number>;
+  // Standalone, the Connections panel under the entries: what the page read of Microcks, the repository and the traffic.
+  links?: ReturnType<typeof connections> | undefined;
+  onConnect?: () => void;
 };
 
 export type NavigationViewModel = ReturnType<typeof navigationEntries> & {
   label: (key: string, ...parameters: unknown[]) => string;
   grouped: boolean;
   onScreen: (screen: string) => void;
+  links: ReturnType<typeof connections> | null;
+  onConnect: () => void;
 };
 
-export function useNavigationViewModel({ labels, screen, grouped, onScreen, disabled, counts }: NavigationViewModelInput): NavigationViewModel {
+export function useNavigationViewModel({ labels, screen, grouped, onScreen, disabled, counts, links, onConnect }: NavigationViewModelInput): NavigationViewModel {
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
-  return { ...navigationEntries(label, screen, grouped, undefined, disabled, counts), label, grouped, onScreen };
+  return {
+    ...navigationEntries(label, screen, grouped, undefined, disabled, counts), label, grouped, onScreen,
+    links: grouped ? links ?? null : null,
+    onConnect: onConnect ?? (() => undefined)
+  };
 }

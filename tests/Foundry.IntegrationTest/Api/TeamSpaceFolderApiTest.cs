@@ -1,0 +1,180 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The caller's team folder as the Context and Settings screens edit it (EP-014-S02, E5.3, E4.2, E4.7, PRD §19) through the
+/// host: <c>/api/team-folder</c>, read from <c>team-spaces/payments-qa-team</c> on disk, never written; each change only
+/// previewed, or opened as a pull request onto a repository the team space reaches. The real host reads the repositories a team
+/// folder allows but has no forge: the pull requests open on doubles. Java: <c>TeamFolderEditingApiIT</c>,
+/// <c>SpaceSettingsApiIT</c>.
+/// </summary>
+public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles) : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>
+{
+    private const string Claire = "payments-qa-team";
+    private const string PastryNames = "name\nMillefeuille\nEclair\nReligieuse\n";
+
+    [Fact]
+    public async Task The_team_folder_is_listed_as_it_is_on_disk()
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/team-folder", Claire);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var folder = await response.JsonAsync();
+        Assert.Equal(["iban-fr.csv", "pastry-names.csv", "postal-codes-fr.csv", "test-logins.yaml"], folder.GetProperty("dictionaries").Strings("name"));
+        var pastries = folder.GetProperty("dictionaries")[1];
+        Assert.Equal(("name", 3, PastryNames), (pastries.GetProperty("field").GetString(), pastries.GetProperty("values").GetInt32(), pastries.GetProperty("text").GetString()));
+        Assert.Equal(("0.80", true), (folder.GetProperty("confidenceThreshold").GetString(), folder.GetProperty("confidenceThresholdValid").GetBoolean()));
+        Assert.Equal("""[{"forge":"github","name":"payments/order-api"}]""", folder.GetProperty("repositories").GetRawText());
+    }
+
+    [Fact]
+    public async Task The_repositories_a_team_folder_allows_and_an_administrator_bound_are_listed()
+    {
+        using var response = await doubles.SendAsync(HttpMethod.Get, "/api/team-folder", Claire);
+
+        Assert.Equal("""[{"forge":"github","name":"payments/order-api"}]""", (await response.JsonAsync()).GetProperty("repositories").GetRawText());
+    }
+
+    [Fact]
+    public async Task Adding_Paris_Brest_previews_a_pull_request_that_adds_that_line_only()
+    {
+        using var response = await Preview("dictionaries/pastry-names.csv", new { text = PastryNames + "Paris-Brest\n" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var preview = await response.JsonAsync();
+        Assert.Equal((".foundry/dictionaries/pastry-names.csv", 1, 0), (preview.GetProperty("path").GetString(), preview.GetProperty("addedLines").GetInt32(), preview.GetProperty("removedLines").GetInt32()));
+        Assert.Equal(
+            """[{"kind":"UNCHANGED","text":"name"},{"kind":"UNCHANGED","text":"Millefeuille"},{"kind":"UNCHANGED","text":"Eclair"},{"kind":"UNCHANGED","text":"Religieuse"},{"kind":"ADDED","text":"Paris-Brest"}]""",
+            preview.GetProperty("diff").GetRawText());
+        Assert.Equal("Modifier .foundry/dictionaries/pastry-names.csv", preview.GetProperty("title").GetString());
+        Assert.Equal("Modifié dans Foundry par nadia : 1 ligne ajoutée, aucune retirée.", preview.GetProperty("body").GetString());
+        Assert.StartsWith("foundry/pastry-names-", preview.GetProperty("branch").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_test_password_in_a_team_dictionary_is_flagged_in_the_language_of_the_request()
+    {
+        using var response = await Preview("dictionaries/test-logins.yaml", new { text = "user.password:\n  - <password>\n  - Test1234!\n" }, "en");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var flag = (await response.JsonAsync()).GetProperty("flags")[0];
+        Assert.Equal(("SecretSuspected", ".foundry/dictionaries/test-logins.yaml", "password"),
+            (flag.GetProperty("reason").GetString(), flag.GetProperty("path").GetString(), flag.GetProperty("detail").GetString()));
+        Assert.StartsWith(".foundry/dictionaries/test-logins.yaml holds a value", flag.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Another_teams_dictionary_is_not_found_like_an_absent_one()
+    {
+        using var other = await Preview("dictionaries/vat-numbers.yaml", new { text = "vatNumber:\n  - FR40303265045\n" });
+        using var climbing = await Preview("dictionaries/..%2F..%2Fpayments-team%2F.foundry%2Fdictionaries%2Fpastry-names.csv", new { text = PastryNames });
+        using var blank = await Preview("dictionaries/%20", new { text = PastryNames });
+
+        var refusal = await other.AssertRefusedAsync(HttpStatusCode.NotFound, "DictionaryNotFound");
+        Assert.Equal("dictionnaire vat-numbers.yaml introuvable dans .foundry/dictionaries", refusal.GetProperty("message").GetString());
+        await climbing.AssertRefusedAsync(HttpStatusCode.NotFound, "DictionaryNotFound");
+        await blank.AssertRefusedAsync(HttpStatusCode.NotFound, "DictionaryNotFound");
+    }
+
+    [Fact]
+    public async Task Raising_the_threshold_to_0_90_previews_one_line_changed_of_the_configuration()
+    {
+        using var response = await Preview("confidence-threshold", new { threshold = "0.90" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var preview = await response.JsonAsync();
+        Assert.Equal(".foundry/config.yaml", preview.GetProperty("path").GetString());
+        Assert.Equal(["confidenceThreshold: 0.80", "confidenceThreshold: 0.90"],
+            [.. preview.GetProperty("diff").EnumerateArray().Where(line => line.GetProperty("kind").GetString() != "UNCHANGED").Select(line => line.GetProperty("text").GetString())]);
+    }
+
+    [Fact]
+    public async Task Edits_a_generation_could_not_read_are_refused()
+    {
+        using var outOfRange = await Preview("confidence-threshold", new { threshold = "1.5" });
+        using var unchanged = await Preview("confidence-threshold", new { threshold = "0.8" });
+        using var emptyLine = await Preview("dictionaries/postal-codes-fr.csv", new { text = "address.zip\n75001\n\n75002\n" });
+
+        var refusal = await outOfRange.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "ConfidenceThresholdInvalid");
+        Assert.Equal("seuil de confiance 1.5 invalide : un nombre décimal de 0 à 1, avec au plus deux décimales", refusal.GetProperty("message").GetString());
+        await unchanged.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "TeamFolderUnchanged");
+        await emptyLine.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "DictionaryLineEmpty");
+    }
+
+    [Fact]
+    public async Task A_pull_request_opens_onto_a_repository_the_team_space_reaches_with_its_address_as_location()
+    {
+        using var response = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request", Claire,
+            new { threshold = "0.90", repository = "payments/order-api", @base = "main" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(new Uri("https://github.com/payments/order-api/pull/43"), response.Headers.Location);
+        var opened = await response.JsonAsync();
+        Assert.Equal("https://github.com/payments/order-api/pull/43", opened.GetProperty("address").GetString());
+        Assert.StartsWith("foundry/config-", opened.GetProperty("branch").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_repository_the_team_space_does_not_reach_opens_nothing()
+    {
+        using var unbound = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/pastry-names.csv/pull-request", "squatter-team",
+            new { text = PastryNames + "Paris-Brest\n", repository = "payments/order-api", @base = "main" });
+        using var real = await host.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request", "squatter-team",
+            new { threshold = "0.90", repository = "payments/order-api", @base = "main" });
+
+        await unbound.AssertRefusedAsync(HttpStatusCode.NotFound, "ForgeRepositoryNotFound");
+        await real.AssertRefusedAsync(HttpStatusCode.NotFound, "ForgeRepositoryNotFound");
+    }
+
+    [Fact]
+    public async Task The_settings_of_the_Settings_screen_are_read_and_previewed()
+    {
+        using var settings = await host.SendAsync(HttpMethod.Get, "/api/team-folder/settings", Claire);
+        using var preview = await Preview("settings", new { language = "en" });
+        using var invalid = await Preview("settings", new { language = "xx" });
+
+        Assert.Equal("""{"language":"fr","languageValid":true,"retentionDays":"7","retentionValid":true,"retentionMinimum":1,"retentionMaximum":30}""", await settings.TextAsync());
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.Equal(".foundry/config.yaml", (await preview.JsonAsync()).GetProperty("path").GetString());
+        await invalid.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "PrLanguageNotSupported");
+    }
+
+    [Fact]
+    public async Task A_learned_value_the_memory_proposes_is_previewed_as_its_memory_file_and_any_other_is_not_found()
+    {
+        doubles.Memory.Confirm("payments-qa-team", "customer.id", "CUS-20002", "proposal-1", "proposal-2", "proposal-3");
+
+        using var promoted = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/memory/preview", Claire, new { field = "customer.id", value = "CUS-20002" }, "fr");
+        using var unknown = await Preview("memory", new { field = "customer.id", value = "CUS-99999" });
+
+        Assert.Equal(HttpStatusCode.OK, promoted.StatusCode);
+        Assert.Equal(".foundry/memory/customers.yaml", (await promoted.JsonAsync()).GetProperty("path").GetString());
+        await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "LearnedValueNotFound");
+    }
+
+    [Fact]
+    public async Task A_value_the_traffic_does_not_propose_is_not_found_before_any_pull_request_is_prepared()
+    {
+        using var preview = await Preview("dictionary-value", new { field = "order.status", value = "SHIPPED" });
+        using var open = await host.SendAsync(HttpMethod.Post, "/api/team-folder/dictionary-value/pull-request", Claire,
+            new { field = "order.status", value = "SHIPPED", repository = "payments/order-api", @base = "main" });
+
+        await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
+        await open.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
+    }
+
+    [Fact]
+    public async Task A_value_asked_without_field_nor_value_is_not_found_naming_neither()
+    {
+        using var preview = await Preview("dictionary-value", new { }, "en");
+
+        var refusal = await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
+        Assert.Equal(["", ""], refusal.GetProperty("parameters").Strings());
+        Assert.DoesNotContain("null", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    private Task<HttpResponseMessage> Preview(string change, object body, string language = "fr") =>
+        host.SendAsync(HttpMethod.Post, "/api/team-folder/" + change + "/preview", Claire, body, language);
+}

@@ -1,6 +1,6 @@
 # Native AOT dependencies (EP-009-S02)
 
-The spike `dotnet/spikes/AotDependencies` exercises each risky dependency on reference files of this repository,
+The spike `spikes/AotDependencies` exercises each risky dependency on reference files of this repository,
 published Native AOT for linux-x64 with `TreatWarningsAsErrors`, `IlcTreatWarningsAsErrors` and `IsAotCompatible`.
 It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero on any failure.
 `bash scripts/migration/aot-check.sh` publishes it and runs the binary (CI job `dotnet`). No warning is suppressed.
@@ -22,4 +22,4 @@ It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero
   the script fails on those too. The runtime checks above add the proof that the code paths Foundry needs survive trimming. Each production project that adds one of
   these packages keeps `IsAotCompatible` on, so a new warning fails the build.
 - Not covered by the spike: large 3.1 documents with external `$ref` resolution, JSON Schema `$ref` across files, gRPC streaming. They arrive with their epics.
-- Versions are pinned centrally in `dotnet/Directory.Packages.props`.
+- Versions are pinned centrally in `Directory.Packages.props`.

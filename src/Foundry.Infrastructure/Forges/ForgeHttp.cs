@@ -1,0 +1,91 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Foundry.Infrastructure.Forges;
+
+/// <summary>
+/// The HTTP exchanges of a forge gateway: no redirect followed, the connection and each exchange, body included, bounded
+/// by the timeout, no lock held while waiting; the answer read in the charset of its <c>Content-Type</c> (UTF-8 when it
+/// names none or an unknown one). A JSON body is sent compact, non-ASCII text unescaped, with
+/// <c>Content-Type: application/json</c>. Native AOT: the body is written from a <see cref="JsonNode"/>, no reflection.
+/// </summary>
+internal sealed class ForgeHttp
+{
+    /// <summary>
+    /// Redirects are not followed: a token is never sent elsewhere. Shared by every gateway: the connection, like the
+    /// whole exchange, is bounded by the timeout of each <see cref="Send"/>.
+    /// </summary>
+    private static readonly HttpClient Client = new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+
+    private readonly TimeSpan timeout;
+
+    public ForgeHttp(TimeSpan timeout) => this.timeout = timeout;
+
+    /// <summary>
+    /// Whether a token may travel to this URL: <c>https</c>, or <c>http</c> on the loopback interface only (a simulated
+    /// forge in a test container).
+    /// </summary>
+    public static bool Secure(Uri api) =>
+        api.IsAbsoluteUri && (api.Scheme == Uri.UriSchemeHttps || api.Scheme == Uri.UriSchemeHttp && api.IsLoopback);
+
+    /// <summary>The configured base URL as written, its trailing slashes removed.</summary>
+    public static string Base(Uri api) => api.OriginalString.TrimEnd('/');
+
+    /// <summary>A request to this address with these headers, and this JSON body when there is one.</summary>
+    public static HttpRequestMessage Request(HttpMethod method, string address, IEnumerable<KeyValuePair<string, string>> headers, JsonNode? body)
+    {
+        var request = new HttpRequestMessage(method, new Uri(address, UriKind.Absolute));
+        foreach (var header in headers)
+        {
+            request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        }
+        if (body is not null)
+        {
+            request.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(Text(body)));
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        }
+        return request;
+    }
+
+    /// <summary>
+    /// The status and the text of the answer; <see cref="HttpRequestException"/>, <see cref="OperationCanceledException"/>
+    /// (no answer within the timeout) or <see cref="IOException"/> when there is none.
+    /// </summary>
+    public (int Status, string Text) Send(HttpRequestMessage request)
+    {
+        using var deadline = new CancellationTokenSource(timeout);
+        using var response = Client.Send(request, HttpCompletionOption.ResponseContentRead, deadline.Token);
+        using var reader = new StreamReader(response.Content.ReadAsStream(deadline.Token), Charset(response.Content.Headers.ContentType));
+        return ((int)response.StatusCode, reader.ReadToEnd());
+    }
+
+    /// <summary>The charset the answer names; UTF-8 when it names none, or one .NET does not know.</summary>
+    private static Encoding Charset(MediaTypeHeaderValue? contentType)
+    {
+        try
+        {
+            return contentType?.CharSet is { Length: > 0 } name ? Encoding.GetEncoding(name.Trim('"')) : Encoding.UTF8;
+        }
+        catch (ArgumentException)
+        {
+            return Encoding.UTF8;
+        }
+    }
+
+    /// <summary>Whether this exception tells a forge that did not answer.</summary>
+    public static bool Unanswered(Exception exception) => exception is HttpRequestException or OperationCanceledException or IOException;
+
+    /// <summary>The body compact, without HTML escaping.</summary>
+    public static string Text(JsonNode node)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            node.WriteTo(writer);
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+}

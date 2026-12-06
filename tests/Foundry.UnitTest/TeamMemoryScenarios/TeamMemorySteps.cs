@@ -1,0 +1,253 @@
+// Bindings of team-memory.feature, from scripts/migration/steps2reqnroll.py on TeamMemorySteps.java: Claire's corrections
+// entering Team context through its published RememberCorrection, her team's memory read and discarded through the use cases
+// of Team context, the promotion previewed and opened through those of Proposal and decision (PreviewTeamFolderChange,
+// OpenTeamFolderPullRequest) onto an in-memory forge, and a generation through GenerateExamples. Scenario names start with
+// their number (S1_, S2_).
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
+using Foundry.UnitTest.Design;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.TeamContext;
+using Reqnroll;
+using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
+
+namespace Foundry.UnitTest.TeamMemoryScenarios;
+
+[Binding]
+public sealed class TeamMemorySteps
+{
+    private static readonly TeamSpaceId ClaireTeam = new("payments-team");
+    private static readonly Reviewer Claire = new("Claire");
+
+    private readonly RecordedMemoryJournal journal = new();
+    private readonly MemoryTeamFolder folder = new();
+    private readonly RecordingForge forge = new();
+    private readonly Dictionary<TeamSpaceId, string> repositories = new() { [ClaireTeam] = "payments/order-api" };
+    private readonly RememberCorrectionUseCase remember;
+    private readonly RetrieveTeamMemoryUseCase retrieveMemory;
+    private readonly DiscardLearnedValueUseCase discard;
+    private readonly PreviewTeamFolderChangeUseCase previewChange;
+    private readonly OpenTeamFolderPullRequestUseCase openPullRequest;
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly List<Exception> refusals = [];
+
+    private TeamMemoryOverviewViewModel? memory;
+    private TeamFolderChangePreviewViewModel? preview;
+    private ProposalReviewViewModel? review;
+    private int correctedProposals;
+
+    public TeamMemorySteps()
+    {
+        var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace =>
+            repositories.TryGetValue(teamSpace, out var repository)
+                ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
+                : AllowedRepositories.None()));
+        remember = new RememberCorrectionUseCase(journal);
+        retrieveMemory = new RetrieveTeamMemoryUseCase(journal, folder);
+        discard = new DiscardLearnedValueUseCase(journal, folder);
+        ReviseTeamFolder revise = new(folder, folder, journal);
+        previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new IdentifyRepositoryOwnerUseCase(new NoOwners()), revise,
+            new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
+        generateExamples = new GenerateExamplesUseCase(
+            new RetrieveGenerationSettingsUseCase(folder),
+            contractReader,
+            new NameWriter(),
+            new SubmitProposalUseCase(proposals),
+            AlgorithmCatalog.Of([]),
+            new SeededDrawSource());
+    }
+
+    [Given(@"^Claire a corrigé « ([^»]+) » en « ([^»]+) » dans (\d+) propositions?$")]
+    public void ClaireCorrectedTheFieldInProposals(string field, string value, int proposalCount)
+    {
+        for (var proposal = 0; proposal < proposalCount; proposal++)
+        {
+            Correct(field, value);
+        }
+    }
+
+    [Given(@"^Claire a corrigé « ([^»]+) » en « ([^»]+) » (\d+) fois dans la même proposition$")]
+    public void ClaireCorrectedTheFieldTimesInOneProposal(string field, string value, int times)
+    {
+        var proposal = NextProposal();
+        for (var time = 0; time < times; time++)
+        {
+            remember.Remember(new RememberCorrectionCommand(ClaireTeam, proposal, "request.body." + field, value, Claire.Name));
+        }
+    }
+
+    [Given(@"^« ([^»]+) » a autorisé le dépôt « ([^»]+) »$")]
+    public void TheTeamAllowedTheRepository(string teamSpace, string repository) =>
+        repositories[new TeamSpaceId(teamSpace)] = repository;
+
+    [Given(@"^le fichier « \.foundry/memory/([^»]+) » de l'équipe de Claire, champ « ([^»]+) », avec ([^»]+)$")]
+    public void TheMemoryFileOfClairesTeam(string file, string field, string values) =>
+        folder.Store(ClaireTeam, file, field, values.Split(", "));
+
+    [Given(@"^une API Customers dont « créer un client » reçoit un « customer.id » sans exemple$")]
+    public void AnApiCustomersWhoseCustomerIdDeclaresNoExample() =>
+        contractReader.Prepare(CustomerContracts.Document(CustomerContracts.Customers()).Name, CustomerContracts.Customers());
+
+    [When(@"^Claire ouvre la mémoire de son équipe$")]
+    public void ClaireOpensHerTeamsMemory() => memory = retrieveMemory.Handle(new RetrieveTeamMemoryQuery(ClaireTeam));
+
+    [When(@"^un membre de « ([^»]+) » ouvre la mémoire de son équipe$")]
+    public void AMemberOfAnotherTeamOpensItsMemory(string teamSpace) =>
+        memory = retrieveMemory.Handle(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace)));
+
+    [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
+    public void ClairePromotesAndOpens(string value, string field, string branch, string repository) =>
+        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(ClaireTeam, new MemoryPromotion(field, value),
+            Claire, RepositoryBranch.Of(Forge.GitHub, repository, branch))));
+
+    [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
+    public void ClairePromotesAndPreviews(string value, string field) =>
+        preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, new MemoryPromotion(field, value), Claire)));
+
+    [When(@"^Claire rejette « ([^»]+) » de « ([^»]+) »$")]
+    public void ClaireDiscards(string value, string field) =>
+        discard.Handle(new DiscardLearnedValueCommand(ClaireTeam, field, value, Claire.Name));
+
+    [When(@"^Claire corrige encore « ([^»]+) » en « ([^»]+) »$")]
+    public void ClaireCorrectsAgain(string field, string value) => Correct(field, value);
+
+    [When(@"^Claire génère les exemples de l'API Customers$")]
+    public void ClaireGeneratesTheExamplesOfApiCustomers()
+    {
+        generateExamples.Generate(new GenerateExamplesCommand("memory-1", ClaireTeam, CustomerContracts.Document(CustomerContracts.Customers())));
+        review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId("memory-1"), ClaireTeam));
+    }
+
+    [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » est proposée à la promotion avec (\d+) confirmations$")]
+    public void TheValueIsProposedWithConfirmations(string value, string field, int confirmations) =>
+        Assert.Equal([new TeamMemoryOverviewViewModel.ProposedValue(field, value, confirmations)], memory!.Proposed);
+
+    [Then(@"^aucune valeur n'est proposée à la promotion$")]
+    public void NoValueIsProposed()
+    {
+        var read = memory ?? retrieveMemory.Handle(new RetrieveTeamMemoryQuery(ClaireTeam));
+        Assert.Empty(read.Proposed);
+    }
+
+    [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » n'est plus proposée à la promotion$")]
+    public void TheValueIsNoLongerProposed(string value, string field) =>
+        Assert.DoesNotContain(retrieveMemory.Handle(new RetrieveTeamMemoryQuery(ClaireTeam)).Proposed,
+            proposed => proposed.Field == field && proposed.Value == value);
+
+    [Then(@"^la PR de promotion est ouverte sur « ([^»]+) » avec le seul fichier « ([^»]+) »$")]
+    public void ThePromotionPullRequestIsOpenedWithTheOnlyFile(string repository, string path)
+    {
+        Assert.Empty(refusals);
+        var delivery = forge.Opened()[0];
+        Assert.Equal(repository, delivery.Base().Repository.Value);
+        Assert.Equal([path], delivery.Files().Select(file => file.Path));
+    }
+
+    [Then(@"^ce fichier de mémoire ajoute la seule ligne « ([^»]+) » et n'en retire aucune$")]
+    public void TheMemoryFileAddsTheOnlyLine(string line)
+    {
+        var revised = forge.Opened()[0].Files().First().Content;
+        var current = folder.MemoryText(ClaireTeam, new DictionaryName("customers.yaml"));
+        Assert.NotNull(current);
+        Assert.Equal(current + "  " + line + "\n", revised);
+    }
+
+    [Then(@"^la prévisualisation crée le fichier « ([^»]+) » avec les lignes « ([^»]+) » et « ([^»]+) »$")]
+    public void ThePreviewCreatesTheFile(string path, string first, string second)
+    {
+        Assert.True(preview is not null, "refused: " + string.Join(", ", refusals));
+        Assert.Equal(path, preview.Path);
+        Assert.Equal(0, preview.RemovedLines);
+        Assert.All(preview.Diff, line => Assert.Equal(LineKind.Added, line.Kind));
+        Assert.Equal([first, second], preview.Diff.Select(line => PlainText.Strip(line.Text)));
+    }
+
+    [Then(@"^« customer.id » vaut « ([^»]+) » avec l'origine « ([^»]+) »$")]
+    public void TheCustomerIdIsWithTheOrigin(string value, string origin)
+    {
+        var traced = review!.Items
+            .Where(item => item.Key.Operation == CustomerContracts.CreateCustomer)
+            .SelectMany(item => item.Values)
+            .FirstOrDefault(candidate => candidate.Path == "request.body.customer.id")
+            ?? throw new Xunit.Sdk.XunitException("aucune valeur de customer.id : " + review.Items);
+        Assert.Equal("\"" + value + "\"", traced.Value());
+        Assert.Equal(origin, traced.Origin());
+    }
+
+    [Then(@"^la promotion de « ([^»]+) » de « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
+    public void ThePromotionIsRefused(string value, string field) => RefusedPromotion(ClaireTeam, field, value);
+
+    [Then(@"^la promotion de « ([^»]+) » de « ([^»]+) » par « ([^»]+) » est refusée sans qu'aucune PR ne soit préparée$")]
+    public void ThePromotionByAnotherTeamIsRefused(string value, string field, string teamSpace) =>
+        RefusedPromotion(new TeamSpaceId(teamSpace), field, value);
+
+    private void RefusedPromotion(TeamSpaceId teamSpaceId, string field, string value)
+    {
+        Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(teamSpaceId, new MemoryPromotion(field, value), Claire)));
+        Attempt(() => openPullRequest.Handle(new OpenTeamFolderPullRequestCommand(teamSpaceId, new MemoryPromotion(field, value),
+            Claire, RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main"))));
+        Assert.True(refusals.Count == 2, string.Join(", ", refusals));
+        Assert.All(refusals, refusal => Assert.IsType<LearnedValueNotFoundException>(refusal));
+        Assert.Empty(forge.Opened());
+    }
+
+    private void Correct(string field, string value) =>
+        remember.Remember(new RememberCorrectionCommand(ClaireTeam, NextProposal(), "request.body." + field, value, Claire.Name));
+
+    private string NextProposal()
+    {
+        correctedProposals++;
+        return "proposal-" + correctedProposals;
+    }
+
+    private T? Attempt<T>(Func<T> action)
+        where T : class
+    {
+        try
+        {
+            return action();
+        }
+        catch (Exception refusal) when (refusal is not Xunit.Sdk.XunitException)
+        {
+            refusals.Add(refusal);
+            return null;
+        }
+    }
+
+    private sealed class NoOwners : IInstanceBindings
+    {
+        public RepositoryOwners Owners() => RepositoryOwners.None();
+    }
+
+    private sealed class FrenchPullRequests : IPullRequestLanguagesGateway
+    {
+        public Language Of(TeamSpaceId teamSpaceId) => Language.French;
+    }
+
+    private sealed class FrenchTeamFolderWording : ITeamFolderWording
+    {
+        public string Title(Language language, string path) => "Modifier " + path;
+
+        public string Body(Language language, string author, int addedLines, int removedLines) =>
+            "Modifié dans Foundry par " + author + " : +" + addedLines + " −" + removedLines;
+
+        public string Flagged(Language language, string path, string kind) => "Attention : " + path + " (" + kind + ")";
+    }
+
+    /// <summary>The Java scenario wrote <c>api.displayName()</c> as the content of the examples file.</summary>
+    private sealed class NameWriter : IApiExamplesWriterGateway
+    {
+        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
+    }
+}

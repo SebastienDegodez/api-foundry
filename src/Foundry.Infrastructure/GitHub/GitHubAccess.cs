@@ -1,0 +1,50 @@
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Infrastructure.Forges;
+
+namespace Foundry.Infrastructure.GitHub;
+
+/// <summary>
+/// Foundry's access to GitHub, built once when it starts: as one GitHub App at an explicit API URL, or none. It hands out
+/// the gateway that reads contracts (Test design) and the one that opens pull requests (Proposal and decision). A bad
+/// configuration (an API URL that is not HTTPS, a key file without an RSA key) is refused here, so Foundry does not start
+/// with it.
+/// </summary>
+public sealed class GitHubAccess
+{
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges)
+    {
+        Contracts = contracts;
+        Files = files;
+        PullRequests = pullRequests;
+        Merges = merges;
+    }
+
+    public IRepositoryContractsGateway Contracts { get; }
+
+    /// <summary>The gateway that lists the files of a branch (E5.6).</summary>
+    public IRepositoryContractFilesGateway Files { get; }
+
+    public IPullRequestForgeGateway PullRequests { get; }
+
+    /// <summary>The gateway that reads and merges a pull request Foundry opened (E4.3).</summary>
+    public IPullRequestMergesGateway Merges { get; }
+
+    /// <summary>No GitHub App: every read and every pull request is unavailable.</summary>
+    public static GitHubAccess None()
+    {
+        var none = new NoGitHub();
+        return new GitHubAccess(none, none, none, none);
+    }
+
+    /// <summary>The GitHub App of this key, at this API URL (<c>https://api.github.com</c>), every exchange bounded by the timeout.</summary>
+    public static GitHubAccess Of(Uri api, TimeSpan timeout, GitHubAppKey key) => Of(api, timeout, key, new ConsoleForgeLog());
+
+    /// <summary>The same, telling what it leaves behind to this log.</summary>
+    public static GitHubAccess Of(Uri api, TimeSpan timeout, GitHubAppKey key, IForgeLog log)
+    {
+        var app = new GitHubApp(new GitHubApi(api, timeout), key, TimeProvider.System);
+        var contracts = new GitHubContracts(app);
+        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log));
+    }
+}

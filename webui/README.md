@@ -1,7 +1,6 @@
-# API Foundry web UI (React skeleton)
+# API Foundry web UI
 
-React 19 + TypeScript front of API Foundry (story #227), built beside the Svelte front of `foundry-app/src/main/webui/`
-(the reference until the migration ends). It ships as the custom element `<microcks-foundry>` and as a standalone shell.
+React 19 + TypeScript front of API Foundry. It ships as the custom element `<microcks-foundry>` and as a standalone shell.
 
 ## Layout
 
@@ -42,7 +41,7 @@ The Administration screen (`screens/admin/`, #277, `#admin` opens it alone witho
 
 ## Commands
 
-Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set otherwise).
+Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set otherwise).
 
 | Goal | Command |
 | --- | --- |
@@ -68,7 +67,7 @@ Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set o
 `npx playwright install chromium`).
 
 - `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview and Generate read, with fictitious
-  examples. Its `/api/messages` example is generated from `foundry-app`'s `messages.properties` (English):
+  examples. Its `/api/messages` example is generated from `src/Foundry.Infrastructure/Resources/i18n/messages.properties` (English):
   `node e2e/messages-example.mjs`.
 - `e2e/global-setup.ts` starts one Microcks uber container (`quay.io/microcks/microcks-uber:1.16.0-native`) that
   imports the contract, then `vite preview` of `dist/` with `/api` proxied to the mock (`FOUNDRY_API_MOCK`, read by

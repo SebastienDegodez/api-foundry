@@ -1,0 +1,109 @@
+using Foundry.Api.Proposals;
+using Microsoft.Extensions.Logging;
+
+namespace Foundry.IntegrationTest.ProposalPurge;
+
+/// <summary>The scheduled purge of expired proposals as a hosted service (EP-015, Java <c>ExpiredProposalsPurge</c>).</summary>
+public sealed class ExpiredProposalsPurgeTest : IDisposable
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private readonly SteppedTime time = new();
+    private readonly CollectedLogger<ExpiredProposalsPurge> logger = new();
+    private readonly SemaphoreSlim rounds = new(0);
+    private int count;
+    private Action failing = () => { };
+
+    public void Dispose() => rounds.Dispose();
+
+    /// <summary>Starts the service and waits until it waits on its timer: the host starts it without waiting for its first line.</summary>
+    private async Task<ExpiredProposalsPurge> Started(TimeSpan interval)
+    {
+        var purge = Purge(interval);
+        await purge.StartAsync(TestContext.Current.CancellationToken);
+        var deadline = DateTime.UtcNow + Patience;
+        while (time.TimersCreated == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        return purge;
+    }
+
+    private ExpiredProposalsPurge Purge(TimeSpan interval) => new(() =>
+    {
+        Interlocked.Increment(ref count);
+        try
+        {
+            failing();
+        }
+        finally
+        {
+            rounds.Release();
+        }
+    }, interval, time, logger);
+
+    [Fact]
+    public async Task Runs_a_round_at_each_interval_and_not_before()
+    {
+        using var purge = await Started(Interval);
+
+        time.Advance(Interval - TimeSpan.FromSeconds(1));
+        Assert.Equal(0, count);
+        for (var round = 1; round <= 3; round++)
+        {
+            time.Advance(round == 1 ? TimeSpan.FromSeconds(1) : Interval);
+            Assert.True(await rounds.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal(3, count);
+        await purge.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    public async Task Does_nothing_when_the_interval_is_zero_or_negative(int minutes)
+    {
+        using var purge = Purge(TimeSpan.FromMinutes(minutes));
+
+        await purge.StartAsync(TestContext.Current.CancellationToken);
+        await purge.ExecuteTask!.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        time.Advance(TimeSpan.FromDays(1));
+
+        Assert.Equal((0, 0), (count, time.TimersCreated));
+    }
+
+    [Fact]
+    public async Task A_failing_round_is_logged_and_the_next_one_comes()
+    {
+        failing = () => throw new InvalidOperationException("the disk is full");
+        using var purge = await Started(Interval);
+
+        time.Advance(Interval);
+        Assert.True(await rounds.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        failing = () => { };
+        time.Advance(Interval);
+        Assert.True(await rounds.WaitAsync(Patience, TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, count);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("InvalidOperationException: the disk is full", entry.Message);
+        Assert.False(purge.ExecuteTask!.IsCompleted);
+        await purge.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Stops_on_cancellation_without_a_last_round()
+    {
+        using var purge = await Started(Interval);
+
+        await purge.StopAsync(TestContext.Current.CancellationToken);
+        time.Advance(Interval * 2);
+
+        Assert.True(purge.ExecuteTask!.IsCompletedSuccessfully);
+        Assert.Equal(0, count);
+    }
+}

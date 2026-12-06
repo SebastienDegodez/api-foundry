@@ -1,0 +1,335 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Forges;
+using Foundry.Infrastructure.JsonTrees;
+
+namespace Foundry.Infrastructure.AzureDevOps;
+
+/// <summary>
+/// Opens a pull request on Azure DevOps with Foundry's token (E1.5): the Anti-Corruption Layer between a
+/// <see cref="PullRequestDelivery"/> and the Azure DevOps REST API. A repository of another forge is not reached. A
+/// description longer than Azure DevOps keeps (4,000 characters) is refused before anything is sent
+/// (<see cref="PullRequestBodyTooLongException"/>): the reviewed text is never cut. Then the repository is found (its id,
+/// its project's id and its web address); a token Azure DevOps refuses there (401, 403, or its sign-in page, 203) is the
+/// missing right « Code (Read &amp; Write) ». Azure DevOps then evaluates, for Foundry's identity on it, the rights « Create
+/// branch » and « Contribute to pull requests »: one missing is that right too, and nothing is written
+/// (<see cref="ForgePermissionMissingException"/>); a token that may not ask (outside its scopes) leaves the question to the
+/// writes themselves, each refused for the same right. Then the head of the base branch is read; for a team folder change,
+/// the file at the base commit must be the one the change was computed from, else nothing is written
+/// (<see cref="TeamFolderOutdatedException"/>); and the proposal's branch must not exist. The branch is created at the base
+/// commit, only if no one holds that name (create only, never forced); one push then moves it from the base commit to one
+/// commit of every file (added, or edited when the base holds it) whose message is the pull request title; then the pull
+/// request with the frozen title and description. A push or a pull request Azure DevOps refuses has the branch Foundry
+/// created deleted, from the commit Foundry left it at only: a branch moved by someone else is left, and a deletion Azure
+/// DevOps refuses is logged, without the token.
+/// </summary>
+internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log) : IPullRequestForgeGateway
+{
+    /// <summary>The longest description Azure DevOps keeps.</summary>
+    public const int DescriptionLimit = 4_000;
+
+    /// <summary>The right a token needs to push and open pull requests, as Azure DevOps names it.</summary>
+    public const string CodeWrite = "Code (Read & Write)";
+
+    /// <summary>The security namespace of Git repositories.</summary>
+    private const string GitRepositories = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87";
+
+    private const string NoCommit = "0000000000000000000000000000000000000000";
+    private const string Heads = "refs/heads/";
+
+    /// <summary>« Create branch », « Contribute to pull requests ».</summary>
+    private static readonly int[] WriteRights = [16, 16384];
+
+    /// <summary>
+    /// The blob a base holds at a path where it holds no file: the empty text's, so that a file a team folder change
+    /// creates (E4.2) is expected absent, and a file created there since is never overwritten.
+    /// </summary>
+    private static readonly string Absent = BlobId.Of(string.Empty).Value;
+
+    /// <summary>A branch someone holds already: the creation found it there.</summary>
+    private static readonly string[] Held = ["staleOldObjectId", "refNameConflict"];
+
+    /// <summary>A branch Foundry's identity may not create.</summary>
+    private static readonly string[] NotAllowed = ["createBranchPermissionRequired", "writePermissionRequired"];
+
+    /// <summary>A branch the repository's policies refuse.</summary>
+    private static readonly string[] RuledOut = ["rejectedByPolicy", "rejectedByPlugin", "locked"];
+
+    /// <summary>
+    /// A pull request Azure DevOps does not open for a reason of its own: an active one exists from that branch already,
+    /// or the branch is gone.
+    /// </summary>
+    private static readonly string[] PullRequestRefusals = ["TF401179", "TF401398"];
+
+    public OpenedPullRequest Open(PullRequestDelivery delivery)
+    {
+        var repository = AzureDevOpsRepository.Of(delivery.Base().Repository) ?? throw new ForgeRepositoryNotFoundException(delivery.Base());
+        if (delivery.Description().Body.Value.Length > DescriptionLimit)
+        {
+            throw new PullRequestBodyTooLongException(DescriptionLimit);
+        }
+        try
+        {
+            var target = TargetOf(repository, delivery);
+            target.CheckRights(api);
+            return new Writing(api, target, delivery, log).Open();
+        }
+        catch (AzureDevOpsUnreachableException unreachable)
+        {
+            throw new ForgeUnavailableException(Forge.AzureDevOps, unreachable);
+        }
+    }
+
+    private Target TargetOf(AzureDevOpsRepository repository, PullRequestDelivery delivery)
+    {
+        var found = api.Get(repository.Path());
+        if (found.Is(404))
+        {
+            throw new ForgeRepositoryNotFoundException(delivery.Base());
+        }
+        var body = RefusedWrite(found);
+        return new Target(repository, body.Path("id").AsText(), body.Path("project").Path("id").AsText(), body.Path("webUrl").AsText());
+    }
+
+    /// <summary>
+    /// The body of an accepted exchange; one where Azure DevOps refuses the token or its identity (401, 403, or its
+    /// sign-in page) names the right it needs.
+    /// </summary>
+    private static JsonTree RefusedWrite(AzureDevOpsAnswer answer) =>
+        answer.Forbidden() ? throw new ForgePermissionMissingException(CodeWrite) : answer.SucceededBody();
+
+    /// <summary>The repository the pull request is opened in, as Azure DevOps knows it.</summary>
+    private sealed record Target(AzureDevOpsRepository Repository, string Id, string Project, string Web)
+    {
+        public string Path() => Repository.Path(Id);
+
+        /// <summary>
+        /// Refuses, before any write, when Foundry's identity may not create the branch or contribute to the pull request.
+        /// A token that may not ask (401, 403) leaves the question to the writes.
+        /// </summary>
+        public void CheckRights(AzureDevOpsApi api)
+        {
+            var evaluations = new JsonArray([.. WriteRights.Select(right => new JsonObject
+            {
+                ["securityNamespaceId"] = GitRepositories,
+                ["token"] = "repoV2/" + Project + "/" + Id,
+                ["permissions"] = right,
+            })]);
+            var request = new JsonObject { ["alwaysAllowAdministrators"] = false, ["evaluations"] = evaluations };
+            var evaluated = api.Post(Repository.PermissionEvaluation(), request);
+            if (evaluated.Forbidden())
+            {
+                return;
+            }
+            var values = evaluated.SucceededBody().Path("evaluations");
+            var granted = values.Count == WriteRights.Length && values.Elements().All(value => value.Path("value").AsBoolean(false));
+            if (!granted)
+            {
+                throw new ForgePermissionMissingException(CodeWrite);
+            }
+        }
+    }
+
+    /// <summary>The writes of one delivery, in order, on one repository.</summary>
+    private sealed record Writing(AzureDevOpsApi Api, Target Target, PullRequestDelivery Delivery, IForgeLog Log)
+    {
+        public OpenedPullRequest Open()
+        {
+            var @base = Head(Delivery.Base().Branch) ?? throw new ForgeRepositoryNotFoundException(Delivery.Base());
+            foreach (var file in Delivery.Expected())
+            {
+                Expect(file, @base);
+            }
+            if (Head(Delivery.Branch()) is not null)
+            {
+                throw new PullRequestBranchExistsException(Delivery.Branch());
+            }
+            var push = Push(@base);
+            CreateBranch(@base);
+            var commit = Pushed(push, @base);
+            try
+            {
+                var opened = Api.Post(Target.Path() + "/pullrequests", PullRequest());
+                if (PullRequestRefusals.Any(opened.RefusedWith))
+                {
+                    throw new PullRequestRefusedException(Forge.AzureDevOps, Delivery.Branch());
+                }
+                var number = RefusedWrite(opened).Path("pullRequestId").AsText();
+                return new OpenedPullRequest(new Uri(Target.Web + "/pullrequest/" + number, UriKind.RelativeOrAbsolute), Delivery.Branch(), Pin(number, commit));
+            }
+            catch (Exception)
+            {
+                DeleteBranch(commit);
+                throw;
+            }
+        }
+
+        /// <summary>The id Azure DevOps gave the pull request and the commit Foundry pushed, when Azure DevOps named both (E4.3).</summary>
+        private static PullRequestPin? Pin(string number, string commit) =>
+            string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
+
+        /// <summary>
+        /// The commit at the head of this branch; none when the repository has no such branch. Azure DevOps lists the
+        /// branches whose name starts with the filter: only the one of exactly this name counts.
+        /// </summary>
+        private string? Head(BranchName branch)
+        {
+            var name = Heads + branch.Value;
+            var refs = RefusedWrite(Api.Get(Target.Path() + "/refs?filter=" + Uri.EscapeDataString("heads/" + branch.Value))).Path("value");
+            return refs.Elements().Where(found => found.Path("name").AsText() == name).Select(found => found.Path("objectId").AsText()).FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Creates the branch at the base commit, only where no branch of that name exists (from no commit): a branch
+        /// someone holds is never moved.
+        /// </summary>
+        private void CreateBranch(string @base)
+        {
+            var created = Api.Post(Target.Path() + "/refs", Update(NoCommit, @base));
+            if (created.Forbidden())
+            {
+                throw new ForgePermissionMissingException(CodeWrite);
+            }
+            var result = created.Body.Path("value").Path(0);
+            if (created.Succeeded() && result.Path("success").AsBoolean(false))
+            {
+                return;
+            }
+            var status = result.Path("updateStatus").AsText(created.Status.ToString(CultureInfo.InvariantCulture));
+            if (Held.Contains(status))
+            {
+                throw new PullRequestBranchExistsException(Delivery.Branch());
+            }
+            if (NotAllowed.Contains(status))
+            {
+                throw new ForgePermissionMissingException(CodeWrite);
+            }
+            if (RuledOut.Contains(status))
+            {
+                throw new ForgeRulesRefusedException(Delivery.Branch());
+            }
+            throw new AzureDevOpsUnreachableException("Azure DevOps did not create the branch: " + status);
+        }
+
+        /// <summary>
+        /// The push of one commit of every file onto the created branch, from the base commit. Which files the base holds
+        /// is read before the branch is created.
+        /// </summary>
+        private JsonObject Push(string @base)
+        {
+            var changes = new JsonArray([.. Delivery.Files().Select(file => Change(file, @base))]);
+            return new JsonObject
+            {
+                ["refUpdates"] = new JsonArray(new JsonObject { ["name"] = Heads + Delivery.Branch().Value, ["oldObjectId"] = @base }),
+                ["commits"] = new JsonArray(new JsonObject { ["comment"] = Delivery.Description().Title.Value, ["changes"] = changes }),
+            };
+        }
+
+        /// <summary>
+        /// The commit the push left the branch at. Azure DevOps refuses a branch moved meanwhile (TF401028) and a push its
+        /// policies forbid (TF402455); the branch is then deleted, from the base commit.
+        /// </summary>
+        private string Pushed(JsonObject push, string @base)
+        {
+            try
+            {
+                var pushed = Api.Post(Target.Path() + "/pushes", push);
+                if (pushed.RefusedWith("TF401028"))
+                {
+                    throw new PullRequestBranchExistsException(Delivery.Branch());
+                }
+                if (pushed.RefusedWith("TF402455"))
+                {
+                    throw new ForgeRulesRefusedException(Delivery.Branch());
+                }
+                return RefusedWrite(pushed).Path("commits").Path(0).Path("commitId").AsText();
+            }
+            catch (Exception)
+            {
+                DeleteBranch(@base);
+                throw;
+            }
+        }
+
+        private JsonObject Change(ProposedFile file, string @base)
+        {
+            var path = "/" + file.Path;
+            return new JsonObject
+            {
+                ["changeType"] = HeldAt(path, @base) ? "edit" : "add",
+                ["item"] = new JsonObject { ["path"] = path },
+                ["newContent"] = new JsonObject { ["content"] = file.Content, ["contentType"] = "rawtext" },
+            };
+        }
+
+        /// <summary>
+        /// Refuses, before any write, a base commit that does not hold this file with this content: the change was computed
+        /// from a copy the base has moved away from.
+        /// </summary>
+        private void Expect(BaseFile file, string @base)
+        {
+            var item = Item("/" + file.Path, @base);
+            var held = item.Is(404) ? Absent : RefusedWrite(item).Path("objectId").AsText();
+            if (file.Blob.Value != held)
+            {
+                throw new TeamFolderOutdatedException(Delivery.Base(), file.Path);
+            }
+        }
+
+        private AzureDevOpsAnswer Item(string path, string @base) =>
+            Api.Get(Target.Path() + "/items?path=" + Uri.EscapeDataString(path)
+                + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + @base);
+
+        /// <summary>Whether the base commit holds this file already.</summary>
+        private bool HeldAt(string path, string @base)
+        {
+            var item = Item(path, @base);
+            if (item.Is(404))
+            {
+                return false;
+            }
+            RefusedWrite(item);
+            return true;
+        }
+
+        /// <summary>
+        /// Best effort, from the commit Foundry left the branch at only: the refusal of the push or of the pull request is
+        /// what the person is told. A deletion Azure DevOps refuses is logged with its status, never with the token.
+        /// </summary>
+        private void DeleteBranch(string commit)
+        {
+            var name = Heads + Delivery.Branch().Value;
+            string status;
+            try
+            {
+                var deleted = Api.Post(Target.Path() + "/refs", Update(commit, NoCommit));
+                var result = deleted.Body.Path("value").Path(0);
+                if (deleted.Succeeded() && result.Path("success").AsBoolean(false))
+                {
+                    return;
+                }
+                status = result.Path("updateStatus").AsText(deleted.Status.ToString(CultureInfo.InvariantCulture));
+            }
+            catch (AzureDevOpsUnreachableException)
+            {
+                status = "unreachable";
+            }
+            Log.Warn("The branch " + name + " was left in " + Target.Repository.Named() + ": Azure DevOps did not delete it (" + status + ")");
+        }
+
+        /// <summary>The update of the proposal's branch from one commit to another.</summary>
+        private JsonArray Update(string from, string to) =>
+            new(new JsonObject { ["name"] = Heads + Delivery.Branch().Value, ["oldObjectId"] = from, ["newObjectId"] = to });
+
+        private JsonObject PullRequest() => new()
+        {
+            ["sourceRefName"] = Heads + Delivery.Branch().Value,
+            ["targetRefName"] = Heads + Delivery.Base().Branch.Value,
+            ["title"] = Delivery.Description().Title.Value,
+            ["description"] = Delivery.Description().Body.Value,
+        };
+    }
+}

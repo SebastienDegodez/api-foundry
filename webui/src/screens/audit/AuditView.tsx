@@ -15,7 +15,7 @@ export const AuditView = ({ viewModel: vm }: AuditViewProps) => {
         </div>
         <div className="actions">
           <span id="ruleset" className="ruleset">{vm.ruleset}</span>
-          {vm.disabled ? <span id="disabled-rules" className="disabled-rules" title={vm.disabled.title}>{vm.disabled.text}</span> : null}
+          {' '}{vm.disabled ? <span id="disabled-rules" className="disabled-rules" title={vm.disabled.title}>{vm.disabled.text}</span> : null}
           <button type="button" className="primary" onClick={vm.run.run} disabled={vm.run.disabled}>{vm.run.text}</button>
         </div>
       </header>
@@ -86,7 +86,7 @@ export const AuditView = ({ viewModel: vm }: AuditViewProps) => {
                           <Fragment key={part.key}>{part.code ? <code>{part.text}</code> : part.text}</Fragment>
                         ))}
                       </span>
-                      <span className="why">{finding.why}</span>
+                      {' '}<span className="why">{finding.why}</span>
                     </td>
                     <td className="where">{finding.where.code ? <code>{finding.where.text}</code> : finding.where.text}</td>
                     <td className="level"><span className={`tally ${finding.level.kind}`}>{finding.level.text}</span></td>
@@ -105,11 +105,11 @@ export const AuditView = ({ viewModel: vm }: AuditViewProps) => {
                 <legend className="hidden">{label('ui.correction.title')}</legend>
                 <label className="option">
                   <input type="radio" name="fix" value="propose" defaultChecked />
-                  <span><span className="choice">{label('ui.correction.propose')}</span> <span className="detail">{fix.summary}</span></span>
+                  {' '}<span><span className="choice">{label('ui.correction.propose')}</span> <span className="detail">{fix.summary}</span></span>
                 </label>
-                <label className="option unavailable">
+                {' '}<label className="option unavailable">
                   <input type="radio" name="fix" value="recreate" disabled />
-                  <span><span className="choice">{label('ui.correction.recreate')}</span> <span className="detail">{label('ui.correction.recreate.detail')}</span></span>
+                  {' '}<span><span className="choice">{label('ui.correction.recreate')}</span> <span className="detail">{label('ui.correction.recreate.detail')}</span></span>
                 </label>
               </fieldset>
               <button type="button" className="primary" disabled={fix.preview.disabled} onClick={fix.preview.open}>{label('ui.correction.preview')}</button>

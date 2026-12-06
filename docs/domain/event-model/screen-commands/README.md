@@ -10,7 +10,7 @@ Everything a screen does, the CLI does too (E5.4, « L'IHM ne fait rien que la C
 
 Each command calls the HTTP resource the screen calls, so it runs the same use case, with the same isolation and the same journal. No new command, event or read model is added. Every command's exit code can be used in a pipeline, and `--lang fr` (or `--language`, else `LANG`) puts its messages and Foundry's refusals in French.
 
-Contexts: those of the features below, unchanged. Entry point: `foundry-cli`. Instance: `--foundry-url`, else `FOUNDRY_URL`. Token: `FOUNDRY_TOKEN`, sent over HTTPS only, except on the loopback interface. Team space: `--team-space-id`, else `FOUNDRY_TEAM_SPACE`.
+Contexts: those of the features below, unchanged. Entry point: `Foundry.Cli`. Instance: `--foundry-url`, else `FOUNDRY_URL`. Token: `FOUNDRY_TOKEN`, sent over HTTPS only, except on the loopback interface. Team space: `--team-space-id`, else `FOUNDRY_TEAM_SPACE`.
 
 ## Run a screen's action from the CLI
 

@@ -16,6 +16,10 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ProvidersView"
+                required: ["providers"]
+                properties:
+                  providers:
+                    type: "array"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -32,6 +36,18 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "UsageView"
+                required: ["days", "providers", "latest", "unreadable", "listed"]
+                properties:
+                  days:
+                    type: "integer"
+                  providers:
+                    type: "array"
+                  latest:
+                    type: "array"
+                  unreadable:
+                    type: "array"
+                  listed:
+                    type: "boolean"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -48,6 +64,10 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AiEnginesView"
+                required: ["engines", "chosen"]
+                properties:
+                  engines:
+                    type: "array"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -64,6 +84,32 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AlgorithmList"
+                required: ["algorithms", "ignored"]
+                properties:
+                  algorithms:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["algorithm", "version", "state"]
+                      properties:
+                        algorithm:
+                          type: "string"
+                        version:
+                          type: "integer"
+                        state:
+                          type: "string"
+                          enum: ["ON", "OFF", "ALWAYS_ON"]
+                  ignored:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["name", "reason"]
+                      properties:
+                        name:
+                          type: "string"
+                        reason:
+                          type: "string"
+                          enum: ["UNKNOWN", "ALWAYS_ON"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -80,6 +126,50 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AuditOverview"
+                required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable"]
+                properties:
+                  ruleset:
+                    type: "string"
+                  disabledRules:
+                    type: "array"
+                    items:
+                      type: "string"
+                  contracts:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "common", "role"]
+                      properties:
+                        key:
+                          type: "string"
+                        apiName:
+                          type: "string"
+                        apiVersion:
+                          type: "string"
+                        source:
+                          type: "string"
+                        artifact:
+                          type: "string"
+                        ruleset:
+                          type: "string"
+                        errors:
+                          type: "integer"
+                        warnings:
+                          type: "integer"
+                        auditedAt:
+                          type: "string"
+                        common:
+                          type: "boolean"
+                        role:
+                          type: "string"
+                  unreached:
+                    type: "array"
+                    items:
+                      type: "string"
+                  unreadable:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -95,6 +185,50 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AuditOverview"
+                required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable"]
+                properties:
+                  ruleset:
+                    type: "string"
+                  disabledRules:
+                    type: "array"
+                    items:
+                      type: "string"
+                  contracts:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["key", "apiName", "apiVersion", "source", "artifact", "ruleset", "errors", "warnings", "auditedAt", "common", "role"]
+                      properties:
+                        key:
+                          type: "string"
+                        apiName:
+                          type: "string"
+                        apiVersion:
+                          type: "string"
+                        source:
+                          type: "string"
+                        artifact:
+                          type: "string"
+                        ruleset:
+                          type: "string"
+                        errors:
+                          type: "integer"
+                        warnings:
+                          type: "integer"
+                        auditedAt:
+                          type: "string"
+                        common:
+                          type: "boolean"
+                        role:
+                          type: "string"
+                  unreached:
+                    type: "array"
+                    items:
+                      type: "string"
+                  unreadable:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -117,6 +251,61 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractCorrectionPreview"
+                required: ["contract", "apiName", "apiVersion", "source", "path", "target", "deliverable", "branch", "addedLines", "removedLines", "diff", "corrections", "corrected", "title", "body", "revised", "digest", "compatibility", "checks"]
+                properties:
+                  contract:
+                    type: "string"
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  source:
+                    type: "string"
+                  path:
+                    type: "string"
+                  target:
+                    type: "object"
+                    required: ["forge", "repository", "base"]
+                  deliverable:
+                    type: "boolean"
+                  branch:
+                    type: "string"
+                  addedLines:
+                    type: "integer"
+                  removedLines:
+                    type: "integer"
+                  diff:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["kind", "text"]
+                      properties:
+                        kind:
+                          type: "string"
+                          enum: ["ADDED", "REMOVED", "UNCHANGED"]
+                        text:
+                          type: "string"
+                  corrections:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["rule", "citation", "arguments", "site", "line", "places", "outcome", "correction"]
+                  corrected:
+                    type: "integer"
+                  title:
+                    type: "string"
+                  body:
+                    type: "string"
+                  revised:
+                    type: "string"
+                  digest:
+                    type: "string"
+                  compatibility:
+                    type: "object"
+                    required: ["algorithm", "compatibility", "currentVersion", "suggestedVersion", "changes"]
+                  checks:
+                    type: "object"
+                    required: ["deliverable", "checks"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -166,6 +355,52 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractAuditView"
+                required: ["key", "apiName", "apiVersion", "source", "artifact", "auditedAt", "findings"]
+                properties:
+                  key:
+                    type: "string"
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  source:
+                    type: "string"
+                  artifact:
+                    type: "string"
+                  auditedAt:
+                    type: "string"
+                  findings:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["rule", "version", "citation", "family", "level", "arguments", "places"]
+                      properties:
+                        rule:
+                          type: "string"
+                        version:
+                          type: "integer"
+                        citation:
+                          type: "string"
+                        family:
+                          type: "string"
+                        level:
+                          type: "string"
+                        arguments:
+                          type: "array"
+                          items:
+                            type: "string"
+                        places:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["site", "kind", "line"]
+                            properties:
+                              site:
+                                type: "string"
+                              kind:
+                                type: "string"
+                              line:
+                                type: "integer"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -182,6 +417,26 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AuditRuleList"
+                required: ["ruleset", "rules"]
+                properties:
+                  ruleset:
+                    type: "string"
+                  rules:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["rule", "version", "family", "setting", "category"]
+                      properties:
+                        rule:
+                          type: "string"
+                        version:
+                          type: "integer"
+                        family:
+                          type: "string"
+                        setting:
+                          type: "string"
+                        category:
+                          type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -202,8 +457,18 @@ paths:
           content:
             "application/sarif+json":
               schema:
-                type: "string"
+                type: "object"
                 x-java-type: "String"
+                required: ["$schema", "version", "runs"]
+                properties:
+                  version:
+                    type: "string"
+                    enum: ["2.1.0"]
+                  runs:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["tool", "results"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -220,6 +485,24 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractChangesView"
+                required: ["changes"]
+                properties:
+                  changes:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["change", "file", "address", "reviewer", "openedAt"]
+                      properties:
+                        change:
+                          type: "string"
+                        file:
+                          type: "string"
+                        address:
+                          type: "string"
+                        reviewer:
+                          type: "string"
+                        openedAt:
+                          type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -245,6 +528,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractView"
+                required: ["apiName", "apiVersion", "operations"]
+                properties:
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -261,6 +554,33 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractSourceList"
+                required: ["apis", "unreached"]
+                properties:
+                  apis:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["apiName", "apiVersion", "primary", "secondary", "comparison", "operations"]
+                      properties:
+                        apiName:
+                          type: "string"
+                        apiVersion:
+                          type: "string"
+                        primary:
+                          type: "object"
+                          required: ["source", "artifact", "key"]
+                        secondary:
+                          type: "object"
+                          nullable: true
+                        comparison:
+                          type: "string"
+                          enum: ["in-sync", "differs", "not-compared"]
+                        operations:
+                          type: "integer"
+                  unreached:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -330,13 +650,6 @@ paths:
     get:
       operationId: "MessagesResource_messages"
       x-java-resource: "MessagesResource.java"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: "object"
-              x-java-type: "HttpHeaders"
       responses:
         "200":
           description: "OK"
@@ -359,8 +672,30 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "array"
                 x-java-type: "List<ImportedApiView>"
+                items:
+                  type: "object"
+                  required: ["name", "version", "owners", "common", "mine", "changeable", "labels"]
+                  properties:
+                    name:
+                      type: "string"
+                    version:
+                      type: "string"
+                    owners:
+                      type: "array"
+                      items:
+                        type: "string"
+                    common:
+                      type: "boolean"
+                    mine:
+                      type: "boolean"
+                    changeable:
+                      type: "boolean"
+                    labels:
+                      type: "array"
+                      items:
+                        type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -388,6 +723,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractView"
+                required: ["apiName", "apiVersion", "operations"]
+                properties:
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -404,6 +749,19 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "MicrocksConnection"
+                required: ["configured", "url", "serviceAccount", "reachable"]
+                properties:
+                  configured:
+                    type: "boolean"
+                  url:
+                    type: "string"
+                    nullable: true
+                  serviceAccount:
+                    type: "string"
+                    nullable: true
+                  reachable:
+                    type: "boolean"
+                    nullable: true
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -591,6 +949,14 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ScenarioFileView"
+                required: ["path", "scenarios", "linkedOperations"]
+                properties:
+                  path:
+                    type: "string"
+                  scenarios:
+                    type: "integer"
+                  linkedOperations:
+                    type: "integer"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -1007,6 +1373,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractView"
+                required: ["apiName", "apiVersion", "operations"]
+                properties:
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -1053,7 +1429,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "ThresholdInput"
       responses:
         "200":
           description: "OK"
@@ -1105,7 +1481,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "DictionaryInput"
       responses:
         "200":
           description: "OK"
@@ -1157,7 +1533,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1203,7 +1579,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1265,7 +1641,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "SettingsInput"
       responses:
         "200":
           description: "OK"
@@ -1733,7 +2109,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "array"
                 x-java-type: "List<ObservedExchange>"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -1848,6 +2224,11 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ArazzoExamplesView"
+                required: ["examples", "proposal"]
+                properties:
+                  examples:
+                    type: "object"
+                    required: ["file", "submitted", "workflows", "unreadWorkflows"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -1882,6 +2263,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ScenarioWorkflowsPreview"
+                required: ["workflows", "deliveries", "links"]
+                properties:
+                  workflows:
+                    type: "object"
+                    required: ["workflows", "unread", "deducedLinks"]
+                  deliveries:
+                    type: "array"
+                  links:
+                    type: "object"
+                    required: ["file", "links", "refused", "addedLines", "removedLines", "diff", "digest"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:

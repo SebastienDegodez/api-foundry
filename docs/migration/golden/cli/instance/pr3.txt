@@ -1,0 +1,5 @@
+--- stdout
+Pull request opened: https://github.com/payments/order-api/pull/42 (branch foundry/p-1)
+--- stderr
+--- files
+--- exit code: 0

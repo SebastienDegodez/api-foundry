@@ -1,4 +1,0 @@
-#!/bin/sh
-# Stands in for a Copilot CLI that fails (for instance, a token refused).
-echo '{"1": 12.50}'
-exit 3

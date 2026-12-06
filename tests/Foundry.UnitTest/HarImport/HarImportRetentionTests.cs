@@ -1,0 +1,42 @@
+using Foundry.Application.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Foundry.UnitTest.TrafficReception;
+
+namespace Foundry.UnitTest.HarImport;
+
+/// <summary>
+/// An import of a HAR file keeps the team space's log within its retention, as an OTLP export does (H3, §11 Données):
+/// har-import.feature has no scenario of it, and stays as the Java one.
+/// </summary>
+public sealed class HarImportRetentionTests
+{
+    private const string Host = "api-pastry.preprod.local";
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+
+    private readonly InMemoryTraffic traffic = new();
+    private readonly InMemoryRecordings recordings = new();
+    private readonly ImportHarFileUseCase importHarFile;
+
+    public HarImportRetentionTests()
+    {
+        importHarFile = new ImportHarFileUseCase(recordings, new PastryHosts(), traffic, traffic, traffic);
+    }
+
+    [Fact]
+    public void AnImportForgetsTheExchangesTheRetentionOfTheTeamSpaceNoLongerKeeps()
+    {
+        traffic.TravelTo(InMemoryTraffic.Now - TimeSpan.FromDays(8));
+        importHarFile.Import(PaymentsTeam, recordings.File("monday.har", RecordedSession.Of(Host, 200, "{}", 3).Recording()));
+        traffic.TravelTo(InMemoryTraffic.Now);
+
+        importHarFile.Import(PaymentsTeam, recordings.File("today.har", RecordedSession.Of(Host, 200, "{}", 2).Recording()));
+
+        Assert.Equal(2, traffic.History(PaymentsTeam).Exchanges().Count);
+    }
+
+    private sealed class PastryHosts : IApiHosts
+    {
+        public ServedHosts ServedTo(TeamSpaceId teamSpaceId) => ServedHosts.Named([Host]);
+    }
+}

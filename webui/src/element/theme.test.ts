@@ -17,4 +17,10 @@ describe('shadowTheme', () => {
     expect(elementCss).toContain(":host([theme='deep-ink'])");
     expect(elementCss).toContain('var(--foundry-ink');
   });
+
+  it('holds the sheet of every component, each scoped to its root, the page frame first', () => {
+    const scopes = [...elementCss.matchAll(/@scope \(([^)]*)\)/g)].map(found => found[1]);
+    expect(scopes[0]).toBe('.foundry');
+    expect(scopes).toEqual(expect.arrayContaining(['section.review', '#settings', 'nav.navigation', 'div.search', 'section.onboarding']));
+  });
 });

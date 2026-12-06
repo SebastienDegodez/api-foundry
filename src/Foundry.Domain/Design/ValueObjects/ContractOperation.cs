@@ -1,0 +1,134 @@
+using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Design;
+
+/// <summary>One operation of a REST contract: its key and what it exchanges, its request and every response it declares.</summary>
+public sealed partial record ContractOperation(OperationKey Operation, OperationSpecification Specification)
+{
+    internal const int MostStates = 100;
+
+    private const string Read = "GET ";
+
+    /// <summary>
+    /// The <c>nominal</c> example of the operation: its request's values and its first declared success response, each
+    /// value resolved in the order of PRD §9 and traced to its origin; none without a success response.
+    /// </summary>
+    public Example? NominalExample(ValueResolution resolution)
+    {
+        ExampleLabel label = ExampleLabel.Of(Technique.Nominal);
+        ExampleKey key = new(Operation, ExampleName.Of(label));
+        ExampleValues values = new(Operation, resolution);
+        return Specification.NominalExchange(values) is { } exchange
+            ? new Example(key, label, exchange, values.Traces())
+            : null;
+    }
+
+    /// <summary>
+    /// The examples of its declared error responses and their negatives, their values resolved in the order of PRD §9; none
+    /// when it declares no error response (E1.2, E1.17).
+    /// </summary>
+    public IEnumerable<Example> ErrorExamples(ValueResolution resolution) =>
+        Specification.ErrorExamples(new ExampleContext(Operation, resolution), PathParameters());
+
+    /// <summary>What the design reports about it: no declared error response (E1.2).</summary>
+    internal DesignNotice? Notice() =>
+        Specification.DeclaresError()
+            ? null
+            : new DesignNotice(Operation, DesignNoticeReason.NoDeclaredErrorResponse);
+
+    /// <summary>
+    /// What the techniques designed for it, less any example whose request asks for a stream it does not describe,
+    /// followed by the <c>StreamingNotDescribed</c> notice when it offers such a stream (E1.4).
+    /// </summary>
+    internal ExampleDesign WithoutUndescribedStream(ExampleDesign design)
+    {
+        ValueList<DesignNotice> notices = Specification.StreamNotDescribed()
+            ? new[] { new DesignNotice(Operation, DesignNoticeReason.StreamingNotDescribed) }.ToValueList()
+            : [];
+        return design.Keeping(Admits).Plus(new ExampleDesign(new ExampleSet([]), [], notices));
+    }
+
+    /// <summary>
+    /// Whether an example a technique designed for it may be kept: not when its request asks for a stream the operation
+    /// does not describe (E1.4).
+    /// </summary>
+    private bool Admits(Example example) => !(Specification.StreamNotDescribed() && example.Request().AsksForStream());
+
+    /// <summary>
+    /// The example of a designed value of one field, labelled and named after it, the value traced to the label's
+    /// technique, its other values resolved in the order of PRD §9; none when the operation declares no response for it.
+    /// </summary>
+    internal Example? ExampleWith(ExampleLabel label, RequestField field, DesignedValue value, ValueResolution resolution)
+    {
+        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, value.CaseName));
+        ExampleValues values = new(Operation, resolution);
+        return Specification.ExchangeWith(field, value, value.SetBy(label), values) is { } exchange
+            ? new Example(key, label, exchange, values.Traces())
+            : null;
+    }
+
+    /// <summary>
+    /// One example per state of the resource it reads (E3.5, §8): for a <c>GET</c> whose first success body has a top-level
+    /// enumerated state field (<see cref="StateField.Names"/>), the nominal example with that field set to each enumerated
+    /// value, at most <see cref="MostStates"/>, traced to the label's technique and named
+    /// <c>&lt;algorithm&gt; &lt;field&gt; &lt;state&gt;</c>, a value the enumeration repeats once; none otherwise.
+    /// </summary>
+    internal IEnumerable<Example> StateExamples(ExampleLabel label, ValueResolution resolution) =>
+        Specification.StateField() is { } field && Operation.Value.StartsWith(Read, StringComparison.Ordinal)
+            ? Distinct(label, field).Select(state => StateExample(label, field, state, resolution)).OfType<Example>()
+            : [];
+
+    /// <summary>The states of the field, each example name once, in contract order.</summary>
+    private static IEnumerable<ExampleValue> Distinct(ExampleLabel label, RequestField field) =>
+        field.Schema.Enumeration.First(MostStates)
+            .GroupBy(state => ExampleName.Of(label, field.Path, state.Text()))
+            .Select(states => states.First());
+
+    private Example? StateExample(ExampleLabel label, RequestField field, ExampleValue state, ValueResolution resolution)
+    {
+        ExampleKey key = new(Operation, ExampleName.Of(label, field.Path, state.Text()));
+        ExampleValues values = new(Operation, resolution);
+        ResolvedValue designed = new(state, ValueOrigin.SetBy(label));
+        if (Specification.NominalExchange(values) is not { } nominal)
+        {
+            return null;
+        }
+
+        ExampleExchange exchange = new(nominal.Request,
+            nominal.Response.WithBodyField(field.Path, values.Designed(field.Path.InResponseBody(), designed)));
+        return new Example(key, label, exchange, values.Traces());
+    }
+
+    internal CoverageGap Gap(ExampleLabel label, RequestField field, GapReason reason) =>
+        new(Operation, field.Path.Text(), label, reason);
+
+    internal bool DeclaresValidationError() => Specification.DeclaresValidationError();
+
+    internal ValueList<RequestField> Fields() => Specification.Fields();
+
+    /// <summary>The scalar fields a call of this operation answered <c>status</c> is read on (E2.16).</summary>
+    internal ObservedFields ObservedFields(string status) => Specification.ObservedFields(status);
+
+    /// <summary>The parameters its path template names: <c>name</c> in <c>/pastry/{name}</c>.</summary>
+    private HashSet<string> PathParameters() =>
+        PathParameter().Matches(Operation.Value).Select(match => match.Groups[1].Value).ToHashSet();
+
+    /// <summary>
+    /// The example a scenario produces (E1.3), named <c>name</c>: the nominal exchange with the scenario's values added at
+    /// rank 2 of the resolution (PRD §9), each value the request schema rejects noted <c>OutsideContract</c>; none without
+    /// a success response.
+    /// </summary>
+    internal Example? ScenarioExample(string name, ScenarioTrace scenario, OrderedDictionary<string, string> cells, ValueResolution resolution)
+    {
+        ExampleKey key = new(Operation, new ExampleName(name));
+        ExampleValues values = new(Operation, resolution.With(new GherkinValues(scenario.Reference, cells)));
+        ValueList<ValueNote> rejected = Specification.Request.Rejected(cells);
+        return Specification.NominalExchange(values) is { } exchange
+            ? new Example(key, ExampleLabel.Of(scenario), exchange, values.Traces().Noted(rejected))
+            : null;
+    }
+
+    [GeneratedRegex("\\{([^}]+)\\}")]
+    private static partial Regex PathParameter();
+}

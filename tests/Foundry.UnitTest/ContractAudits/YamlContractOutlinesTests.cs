@@ -1,0 +1,220 @@
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractAudits;
+
+namespace Foundry.UnitTest.ContractAudits;
+
+/// <summary>
+/// Ports YamlContractOutlinesTest.java. The outline of the audit's reference contract (E1.9): the operations, responses,
+/// references and names the Gherkin bindings of the audit give the rules, at the same lines; never a name or a reference
+/// inside an example.
+/// </summary>
+public sealed class YamlContractOutlinesTests
+{
+    private const string OrderApi = "reference/order-api-1.3-audit/order-api.yaml";
+    private const string ClaimsApi = "reference/claims-api-0.9-security/claims-api.yaml";
+    private const string Head = "openapi: 3.0.3\ninfo: {title: Bomb API, version: '1'}\n";
+
+    private readonly YamlContractOutlines outlines = new();
+
+    [Fact]
+    public void ReadsTheApiItsOperationsAndTheirResponsesAtTheirLines()
+    {
+        var outline = outlines.Outline(Resources.Read(OrderApi));
+
+        Assert.Equal(ApiIdentity.Of("Order API", "1.3"), outline.Api);
+        Assert.Equal(
+            ["POST /orders 8 [201 WithExample]", "GET /orders/{orderId} 35 [200 WithoutExample, 404 None]", "GET /shipments 53 [200 WithExample, 400 None]"],
+            outline.Operations().Values.Select(Operation));
+    }
+
+    [Fact]
+    public void ReadsEveryReferenceAtItsLineAndTheDeclaredPointers()
+    {
+        var outline = outlines.Outline(Resources.Read(OrderApi));
+
+        Assert.Equal(
+            [
+                "#/components/schemas/Adress POST /orders 20",
+                "#/components/schemas/Order POST /orders 27",
+                "#/components/schemas/Order GET /orders/{orderId} 49",
+                "#/components/schemas/Shipment GET /shipments 69",
+            ],
+            outline.References().Written.Select(reference => reference.Target + " " + Place(reference.Location)));
+        Assert.Equal(["#/components/schemas/Adress"], outline.References().Unresolved().Select(reference => reference.Target));
+        Assert.Equal("#/components/schemas/Address", outline.References().ClosestDeclared("#/components/schemas/Adress"));
+    }
+
+    [Fact]
+    public void ReadsTheNamesOfParametersAndPropertiesButNeverOfAnExample()
+    {
+        var outline = outlines.Outline(Resources.Read(OrderApi));
+
+        Assert.Equal(
+            [
+                "customerId POST /orders 17",
+                "shippingAddress POST /orders 19",
+                "orderId GET /orders/{orderId} 38",
+                "order_id GET /shipments 56",
+                "street #/components/schemas/Address 82",
+                "city #/components/schemas/Address 84",
+                "orderId #/components/schemas/Order 89",
+                "customerId #/components/schemas/Order 91",
+                "status #/components/schemas/Order 93",
+                "carrier #/components/schemas/Shipment 98",
+                "trackingCode #/components/schemas/Shipment 100",
+            ],
+            outline.Names().Values.Select(name => name.Spelling + " " + Place(name.Location)));
+    }
+
+    [Fact]
+    public void ReadsAJsonContractIndentedWithTabs()
+    {
+        const string Json = "{\n\t\"openapi\": \"3.0.3\",\n\t\"info\": {\"title\": \"Tabbed API\", \"version\": \"1.0\"},\n"
+            + "\t\"paths\": {\"/items\": {\"get\": {\"parameters\": [{\"name\": \"X-Trace\", \"in\": \"header\"}],"
+            + " \"responses\": {\"4XX\": {\"description\": \"no\"}}}}}\n}\n";
+
+        var outline = outlines.Outline(Json);
+
+        Assert.Equal(["GET /items 4 [4XX None]"], outline.Operations().Values.Select(Operation));
+        Assert.Empty(outline.Names().Values);
+    }
+
+    [Theory]
+    [InlineData("swagger: '2.0'\ninfo: {title: Old API, version: '1'}\n")]
+    [InlineData("openapi: 3.0.3\npaths: {}\n")]
+    [InlineData("openapi: 3.0.3\ninfo: {title: Untitled}\n")]
+    [InlineData("[a, b]\n")]
+    [InlineData("openapi: [3\n")]
+    [InlineData("")]
+    public void RefusesWhatIsNotAnOpenApi3Document(string content)
+    {
+        Assert.Throws<ContractNotReadableException>(() => outlines.Outline(content));
+    }
+
+    [Fact]
+    public void RefusesARecursiveAnchorInsteadOfWalkingItForever()
+    {
+        Assert.Equal(ContractNotReadableReason.Aliases, Reason(Recursive));
+    }
+
+    [Fact]
+    public void RefusesAnAliasBombOfFiftyAliases()
+    {
+        Assert.Equal(ContractNotReadableReason.Aliases, Reason(Bomb(25, "{x: 1}")));
+    }
+
+    [Fact]
+    public void RefusesAliasesThatExpandBeyondTheDocumentsText()
+    {
+        var wide = string.Concat(Enumerable.Range(0, 1000).Select(key => "k" + key + ": " + key + ", ")) + "z: 0}";
+
+        Assert.Equal(ContractNotReadableReason.Aliases, Reason(Bomb(5, "{" + wide)));
+    }
+
+    [Fact]
+    public void ReadsAContractThatSharesAResponseThroughAnAnchor()
+    {
+        const string Shared = Head + "paths:\n  /orders:\n    get:\n      responses:\n        '400': &problem\n"
+            + "          description: Bad\n    post:\n      responses:\n        '400': *problem\n";
+
+        Assert.Equal(["GET /orders 5 [400 None]", "POST /orders 9 [400 None]"], outlines.Outline(Shared).Operations().Values.Select(Operation));
+    }
+
+    [Fact]
+    public void RefusesAnOperationWrittenTwiceInOnePath()
+    {
+        const string Twice = Head + "paths:\n  /orders:\n    post:\n      responses: {'201': {description: A}}\n"
+            + "    post:\n      responses: {'400': {description: B}}\n";
+
+        Assert.Equal(ContractNotReadableReason.DuplicateKey, Reason(Twice));
+    }
+
+    [Fact]
+    public void ReadsWhatTheSecurityRulesNeedAndGivesOneFindingPerOwaspCategory()
+    {
+        var outline = outlines.Outline(Resources.Read(ClaimsApi));
+        var security = Ruleset.Of(new RuleIdentity("claims-team", 1), RuleChoices.Of(["security"], new Dictionary<string, string>()));
+
+        Assert.Equal(
+            [
+                "API1:2023 GET /claims/{claimId} 20",
+                "API1:2023 DELETE /claims/{claimId} 29",
+                "API2:2023 GET /claims/{claimId} 20",
+                "API3:2023 POST /claims 43",
+                "API4:2023 POST /claims 53",
+                "API5:2023 DELETE /claims/{claimId} 29",
+                "API6:2023 DELETE /claims/{claimId} 29",
+                "API6:2023 POST /claims 36",
+                "API7:2023 callbackUrl POST /claims 46",
+                "API8:2023 #/servers/0 7",
+                "API9:2023 #/servers/0 7",
+                "API10:2023 HTTP://schemas.example.com/policy.yaml #/components/schemas/Claim 89",
+            ],
+            security.Audit(outline).Findings.Values
+                .Where(finding => finding.Citation.Rule.Family == RuleFamily.Security)
+                .Select(finding => string.Join(' ', finding.Observation.Arguments.Values) + " " + string.Join(", ", finding.Observation.Locations.Values.Select(Place))));
+    }
+
+    [Fact]
+    public void AKeyRepeatedInAnExamplePayloadIsNotAContractDefect()
+    {
+        Assert.Equal(ApiIdentity.Of("Claims API", "0.9"), outlines.Outline(Resources.Read(ClaimsApi)).Api);
+    }
+
+    [Fact]
+    public void APropertyOrAPathNamedExamplesIsStillCheckedForKeysWrittenTwice()
+    {
+        const string Property = Head + "components:\n  schemas:\n    Box:\n      properties:\n        examples:\n"
+            + "          type: string\n          type: integer\n";
+        const string Path = Head + "paths:\n  /examples:\n    get: {}\n    get: {}\n";
+        const string ParameterExample = Head + "paths:\n  /boxes:\n    get:\n      parameters:\n        - name: q\n"
+            + "          in: query\n          examples:\n            two:\n              value: {a: 1, a: 2}\n"
+            + "      responses: {'200': {description: A}}\n";
+
+        Assert.Equal([ContractNotReadableReason.DuplicateKey, ContractNotReadableReason.DuplicateKey], [Reason(Property), Reason(Path)]);
+        Assert.Equal(["GET /boxes"], outlines.Outline(ParameterExample).Operations().Values.Select(operation => operation.Location.Site.Name));
+    }
+
+    [Theory]
+    [InlineData("swagger: '2.0'")]
+    [InlineData("[a, b]")]
+    public void NamesWhyADocumentIsNotReadable(string content)
+    {
+        Assert.Equal(ContractNotReadableReason.NotOpenApi, Reason(content));
+    }
+
+    [Fact]
+    public void NamesAliasesDuplicateKeysAndSizeAsTheirOwnReasons()
+    {
+        const string Twice = Head + "paths:\n  /orders:\n    post: {}\n    post: {}\n";
+
+        Assert.Equal(
+            [ContractNotReadableReason.Aliases, ContractNotReadableReason.Aliases, ContractNotReadableReason.DuplicateKey, ContractNotReadableReason.TooLarge],
+            [Reason(Bomb(25, "{x: 1}")), Reason(Recursive), Reason(Twice), Reason(Head + "x: '" + new string('a', 8 * 1024 * 1024) + "'\n")]);
+    }
+
+    [Fact]
+    public void RefusesAStreamOfSeveralDocumentsAsSnakeYamlDoes()
+    {
+        Assert.Equal(
+            ContractNotReadableReason.NotOpenApi,
+            Reason(Head + "paths: {}\n---\n" + Head + "paths: {}\n"));
+    }
+
+    private const string Recursive = Head + "components:\n  schemas:\n    A: &a\n      properties:\n        b: *a\n";
+
+    /// <summary><c>levels</c> mappings, each holding the previous one twice: 2^levels copies of the leaf for 2 x levels aliases.</summary>
+    private static string Bomb(int levels, string leaf) =>
+        Head + "components:\n  schemas:\n    l0: &a0 " + leaf + "\n"
+        + string.Concat(Enumerable.Range(1, levels).Select(level => "    l" + level + ": &a" + level + " {x: *a" + (level - 1) + ", y: *a" + (level - 1) + "}\n"));
+
+    private ContractNotReadableReason Reason(string content) =>
+        Assert.Throws<ContractNotReadableException>(() => outlines.Outline(content)).Reason;
+
+    private static string Operation(OperationOutline operation) =>
+        Place(operation.Location) + " [" + string.Join(", ", operation.Responses().Values.Select(response => response.Status + " " + response.Body)) + "]";
+
+    private static string Place(Location location) => location.Site.Name + " " + location.Line.Number;
+}

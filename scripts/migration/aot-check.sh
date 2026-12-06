@@ -7,13 +7,13 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-out="${1:-$root/dotnet/artifacts/aot}"
+out="${1:-$root/artifacts/aot}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 rid="${FOUNDRY_AOT_RID:-linux-x64}"
 entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj spikes/AotDependencies/AotDependencies.csproj)
 
-cd "$root/dotnet"
+cd "$root"
 for project in "${entry_points[@]}"; do
   name="$(basename "$project" .csproj)"
   log="$(mktemp)"
@@ -38,7 +38,7 @@ echo "Running the AotDependencies spike"
 # The command line must also work as a native binary: foundry audit on the golden contracts (EP-015-S01) gives the very
 # console report, SARIF report and exit code of the Java command line (docs/migration/golden/audit).
 echo "Running foundry audit on the golden contracts"
-reference="$root/foundry-cli/src/test/resources/reference"
+reference="$root/tests/Resources/cli/reference"
 golden="$root/docs/migration/golden/audit"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -58,3 +58,39 @@ audit order-api-1.3 order-api-1.3-audit/order-api.yaml en_US.UTF-8
 audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
 LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/docs/migration/golden/cli/audit-help.en.txt" -
 echo "Native foundry audit: golden console, SARIF and help identical"
+
+# The commands of the Foundry instance (EP-015-S02) must work natively too: their help and a usage refusal are those of the
+# Java command line, and a Foundry instance nobody listens to is refused with exit code 1, through the native HTTP client.
+echo "Running the Foundry instance commands"
+cli="$out/Foundry.Cli/foundry"
+for command in "review" "review accept" "traffic" "divergences" "workflows" "correction" "pr"; do
+  golden_name="$(echo "$command" | tr ' ' '-')-help.en.txt"
+  # shellcheck disable=SC2086
+  LC_ALL= LANG=en_US.UTF-8 "$cli" $command --help | diff "$root/docs/migration/golden/cli/$golden_name" -
+done
+set +e
+LC_ALL= LANG=en_US.UTF-8 "$cli" review accept --foundry-url http://127.0.0.1:9 --proposal p-1 --item 1 >/dev/null 2>&1
+code=$?
+set -e
+[ "$code" -eq 1 ] || { echo "Unexpected exit code $code for an unreachable Foundry instance"; exit 1; }
+echo "Native Foundry instance commands: help identical, unreachable instance refused"
+
+# foundry generate (EP-015) must run natively too: the pipeline on the reference Order API 1.0 prints its coverage report and
+# writes the checked examples file (exit code 0), and a secret copied from the contract fails the checks (exit code 2) and
+# writes nothing. This is the whole generation: the OpenAPI reader, the algorithms, the YAML writer and the schema checks.
+echo "Running foundry generate on the reference contracts"
+team="$work/generate/payments-team"
+mkdir -p "$team/.foundry"
+cp "$root/tests/Resources/cli/team-spaces/payments-team/.foundry/config.yaml" "$team/.foundry/config.yaml"
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --output-directory build > "$work/generate/out.txt")
+grep -qF "6/6 operations with a nominal, 4/6 with an error" "$work/generate/out.txt" || { cat "$work/generate/out.txt"; echo "Unexpected coverage report"; exit 1; }
+grep -q "kind: APIExamples" "$team/build/examples/order-api-1.0.examples.yaml" || { echo "No examples file written"; exit 1; }
+set +e
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0-secret/openapi.yaml" --output-directory refused >/dev/null 2>&1)
+code=$?
+set -e
+[ "$code" -eq 2 ] || { echo "Unexpected exit code $code for a secret in the examples"; exit 1; }
+[ ! -e "$team/refused" ] || { echo "Files written despite a failed check"; exit 1; }
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --out zip --output-directory archive >/dev/null)
+[ -s "$team/archive/order-api-1.0-examples.zip" ] || { echo "No archive written by --out zip"; exit 1; }
+echo "Native foundry generate: coverage report, examples file and failed check as the tests"

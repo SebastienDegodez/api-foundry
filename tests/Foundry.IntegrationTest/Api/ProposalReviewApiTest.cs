@@ -1,0 +1,330 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The review routes of a proposal (EP-014-S04), as Java's <c>ProposalResource</c>, <c>OpenProposalsResource</c>,
+/// <c>DecisionResource</c>, <c>CoverageResource</c> and <c>AutomaticMergeResource</c> answer them: the proposal JSON, each
+/// decision journaled, the refusals of the core with their status. The host's format checks are not ported yet: they fail
+/// closed, so that approval is refused.
+/// </summary>
+public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<FoundryHost>
+{
+    [Fact]
+    public async Task A_proposal_reads_as_the_review_page_shows_it()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(id, proposal.GetProperty("proposalId").GetString());
+        Assert.Equal("Order API", proposal.GetProperty("apiName").GetString());
+        Assert.Equal("1.3", proposal.GetProperty("apiVersion").GetString());
+        Assert.Equal(Proposals.ExamplesPath, proposal.GetProperty("files")[0].GetProperty("path").GetString());
+        Assert.Equal(2, proposal.GetProperty("pendingCount").GetInt32());
+        Assert.False(proposal.GetProperty("approved").GetBoolean());
+        Assert.Equal("confidence.origins v1", proposal.GetProperty("weights").GetString());
+        var item = proposal.GetProperty("items")[0];
+        Assert.Equal(("GET /orders/{id}", "nominal-1", "nominal", "pending"),
+            (item.GetProperty("operation").GetString(), item.GetProperty("itemName").GetString(), item.GetProperty("technique").GetString(), item.GetProperty("decision").GetString()));
+        var value = item.GetProperty("values")[0];
+        Assert.Equal(("request.parameters.id", "42", "contract", "contract", "contract"),
+            (value.GetProperty("path").GetString(), value.GetProperty("value").GetString(), value.GetProperty("origin").GetString(),
+                value.GetProperty("originText").GetString(), value.GetProperty("kind").GetString()));
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("scenario").ValueKind);
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("observedCalls").ValueKind);
+        Assert.Equal("contract", item.GetProperty("confidence").GetProperty("shares")[0].GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public async Task A_proposal_of_another_team_space_is_not_found()
+    {
+        var id = Proposals.Seed(host.Services, "claims-team");
+
+        var (status, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task An_accepted_item_is_journaled_and_no_longer_pending()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, proposal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = Proposals.Nominal });
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(1, proposal.GetProperty("pendingCount").GetInt32());
+        Assert.Equal("accepted", proposal.GetProperty("items")[0].GetProperty("decision").GetString());
+        var entry = Assert.Single(journal.GetProperty("entries").EnumerateArray());
+        Assert.Equal((id, "nominal-1", "accepted", "nadia"),
+            (entry.GetProperty("proposalId").GetString(), entry.GetProperty("itemName").GetString(), entry.GetProperty("decision").GetString(), entry.GetProperty("reviewer").GetString()));
+        Assert.EndsWith("Z", entry.GetProperty("decidedAt").GetString(), StringComparison.Ordinal);
+        Assert.False(journal.GetProperty("automaticAcceptance").GetBoolean());
+        Assert.False(journal.GetProperty("automaticMerge").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_decision_without_its_item_is_a_bad_request()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation });
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+    }
+
+    [Fact]
+    public async Task An_unknown_item_is_not_found()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = "nominal-9" });
+
+        Assert.Equal((HttpStatusCode.NotFound, "ReviewItemNotFound"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_rejected_item_keeps_its_reason_in_the_journal()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, proposal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/reject",
+            new { operation = Proposals.Operation, itemName = Proposals.Declared, reason = "the 404 is not ours" });
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("rejected", proposal.GetProperty("items")[1].GetProperty("decision").GetString());
+        Assert.Equal("the 404 is not ours", Assert.Single(journal.GetProperty("entries").EnumerateArray()).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task Cancelling_an_acceptance_no_team_rule_made_is_refused()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/cancel-acceptance", new { operation = Proposals.Operation, itemName = Proposals.Nominal });
+
+        Assert.Equal((HttpStatusCode.Conflict, "AutomaticAcceptanceNotFound"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_correction_without_value_is_a_bad_request()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
+            new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = " " });
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+    }
+
+    [Fact]
+    public async Task A_correction_is_refused_until_the_examples_can_be_edited_on_this_host()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
+            new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "43" });
+
+        // The corrected value's conformance to the contract is not judged yet: never taken as conforming.
+        Assert.Equal(HttpStatusCode.NotImplemented, status);
+    }
+
+    [Fact]
+    public async Task An_approval_with_pending_items_is_refused_naming_how_many()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
+
+        Assert.Equal((HttpStatusCode.Conflict, "ApprovalRefused"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["2"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+    }
+
+    [Fact]
+    public async Task An_approval_the_checks_block_is_refused_naming_the_failed_check()
+    {
+        var id = Proposals.Seed(host.Services);
+        await AcceptBoth(id);
+
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
+
+        Assert.Equal((HttpStatusCode.Conflict, "DeliveryBlocked"), (status, Proposals.Refusal(refusal)));
+        Assert.StartsWith("delivery blocked: OpenAPI valid — no contract to check against", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_archive_of_a_proposal_not_approved_is_unavailable()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}/archive");
+
+        Assert.Equal((HttpStatusCode.Conflict, "ArchiveUnavailable"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task The_pull_request_description_reads_and_is_rewritten()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (read, prepared) = await Send(HttpMethod.Get, $"/api/proposals/{id}/pull-request-description");
+        var (written, edited) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = "Order API examples", body = "Reviewed." });
+
+        Assert.Equal(HttpStatusCode.OK, read);
+        Assert.Equal("fr", prepared.GetProperty("language").GetString()); // payments-team's prLanguage, read from its team folder
+        Assert.False(prepared.GetProperty("edited").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, written);
+        Assert.Equal(("Order API examples", "Reviewed.", true),
+            (edited.GetProperty("title").GetString(), edited.GetProperty("body").GetString(), edited.GetProperty("edited").GetBoolean()));
+    }
+
+    [Fact]
+    public async Task A_pull_request_title_left_blank_is_refused()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, refusal) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = " ", body = "Reviewed." });
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "PullRequestTitleMissing"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task The_preview_shows_each_file_and_change_with_the_checks()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, preview) = await Send(HttpMethod.Get, $"/api/proposals/{id}/preview");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(("Order API 1.3", false), (preview.GetProperty("api").GetString(), preview.GetProperty("approved").GetBoolean()));
+        Assert.Equal(Proposals.ExamplesPath, preview.GetProperty("files")[0].GetProperty("path").GetString());
+        Assert.Equal("added", preview.GetProperty("files")[0].GetProperty("diff")[0].GetProperty("kind").GetString());
+        Assert.Equal("COMPATIBLE", preview.GetProperty("changes")[0].GetProperty("severity").GetString());
+        Assert.False(preview.GetProperty("checks").GetProperty("deliverable").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_checks_name_each_check_in_the_request_s_language()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, verdict) = await Send(HttpMethod.Get, $"/api/proposals/{id}/checks");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var checks = verdict.GetProperty("checks").EnumerateArray().ToList();
+        Assert.Equal(["openapi-valid", "api-examples-v1alpha1", "operation-keys", "arazzo-1.1", "no-secret", "ai-file-flagged"],
+            checks.Select(check => check.GetProperty("check").GetString()));
+        Assert.Equal(("OpenAPI valid", "failed"), (checks[0].GetProperty("name").GetString(), checks[0].GetProperty("outcome").GetString()));
+        Assert.True(checks[0].GetProperty("findings")[0].GetProperty("fails").GetBoolean());
+        Assert.Equal("passed", checks[4].GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task The_checks_of_an_unknown_proposal_are_not_found()
+    {
+        var (status, refusal) = await Send(HttpMethod.Get, "/api/proposals/no-such-proposal/checks");
+
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task The_open_proposals_count_what_waits_for_a_decision()
+    {
+        using var isolated = new FoundryHost();
+        Proposals.Seed(isolated.Services);
+        Proposals.Seed(isolated.Services);
+        Proposals.Seed(isolated.Services, "claims-team");
+
+        using var client = isolated.CreateClient();
+        var (status, summary) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/proposals/open"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal((2, 4, 2, 0), (summary.GetProperty("openProposals").GetInt32(), summary.GetProperty("pendingItems").GetInt32(),
+            summary.GetProperty("values").GetInt32(), summary.GetProperty("aiValues").GetInt32()));
+    }
+
+    [Fact]
+    public async Task The_open_proposals_need_a_team_space()
+    {
+        using var client = host.CreateClient();
+        var (status, refusal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/proposals/open", "payments-team, claims-team"));
+
+        Assert.Equal((HttpStatusCode.BadRequest, "TeamSpaceNotChosen"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task The_journal_of_the_team_space_lists_every_proposal_s_decisions_the_latest_first()
+    {
+        using var isolated = new FoundryHost();
+        var first = Proposals.Seed(isolated.Services);
+        var second = Proposals.Seed(isolated.Services);
+        using var client = isolated.CreateClient();
+        await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, $"/api/proposals/{first}/items/accept", json: new { operation = Proposals.Operation, itemName = Proposals.Nominal }));
+        await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, $"/api/proposals/{second}/items/accept", json: new { operation = Proposals.Operation, itemName = Proposals.Nominal }));
+
+        var (status, journal) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/decisions"));
+        var (_, others) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/decisions", "claims-team"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([second, first], journal.GetProperty("entries").EnumerateArray().Select(entry => entry.GetProperty("proposalId").GetString()));
+        Assert.Empty(others.GetProperty("entries").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task The_coverage_counts_the_operations_techniques_and_scenarios_of_a_proposal()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, coverage) = await Send(HttpMethod.Get, $"/api/proposals/{id}/coverage");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(["equivalence-partitions", "boundary-values", "nominal", "declared-error", "constraint-negative"],
+            coverage.GetProperty("techniques").EnumerateArray().Select(technique => technique.GetProperty("technique").GetString()));
+        Assert.Equal(0, coverage.GetProperty("scenarios").GetProperty("total").GetInt32());
+        Assert.Equal(0, coverage.GetProperty("transitions").GetProperty("possible").GetInt32());
+    }
+
+    [Fact]
+    public async Task The_coverage_of_an_unknown_proposal_is_not_found()
+    {
+        var (status, refusal) = await Send(HttpMethod.Get, "/api/proposals/no-such-proposal/coverage");
+
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task No_automatic_merge_while_the_team_does_not_allow_it()
+    {
+        var id = Proposals.Seed(host.Services);
+
+        var (status, merge) = await Send(HttpMethod.Get, $"/api/proposals/{id}/automatic-merge");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("""{"allowed":false,"state":"none","address":null,"cause":null,"detail":null}""", merge.GetRawText());
+    }
+
+    [Fact]
+    public async Task The_automatic_merge_of_an_unknown_proposal_is_not_found()
+    {
+        var (status, refusal) = await Send(HttpMethod.Get, "/api/proposals/no-such-proposal/automatic-merge");
+
+        Assert.Equal((HttpStatusCode.NotFound, "ProposalNotFound"), (status, Proposals.Refusal(refusal)));
+    }
+
+    private async Task AcceptBoth(string id)
+    {
+        await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = Proposals.Nominal });
+        await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = Proposals.Declared });
+    }
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> Send(HttpMethod method, string route, object? json = null)
+    {
+        using var client = host.CreateClient();
+        return await Proposals.SendAsync(client, Proposals.Request(method, route, json: json));
+    }
+}

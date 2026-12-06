@@ -1,0 +1,19 @@
+Usage: foundry review describe [-hV] [--body-file=<file>] [--foundry-url=<url>]
+                               [--lang=fr|en] --proposal=<id>
+                               [--team-space-id=<id>] [--title=<text>]
+Show the pull request description, or save the description given.
+      --body-file=<file>     The file holding the body of the pull request
+                               description, in Markdown.
+      --foundry-url=<url>    The address of the shared Foundry instance
+                               (FOUNDRY_URL); your bearer token is read from
+                               FOUNDRY_TOKEN.
+  -h, --help                 Show this help message and exit.
+      --lang, --language=fr|en
+                             The language of the messages, Foundry's refusals
+                               included: fr or en (LANG by default).
+      --proposal=<id>        The proposal, by its id (as the Review screen
+                               shows it).
+      --team-space-id=<id>   The team space you work in (FOUNDRY_TEAM_SPACE);
+                               your only one by default.
+      --title=<text>         The title of the pull request description.
+  -V, --version              Print version information and exit.

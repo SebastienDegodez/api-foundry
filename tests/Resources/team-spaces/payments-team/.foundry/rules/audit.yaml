@@ -1,0 +1,9 @@
+# The audit rules of payments-team (E1.18): version 3 of its ruleset, the rules
+# inspired by the OWASP API Top 10 turned on, a missing 4xx response an error,
+# inconsistent naming not checked.
+version: 3
+sets:
+  - security
+levels:
+  audit.error-responses: error
+  audit.naming: disabled

@@ -1,0 +1,63 @@
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.FieldDivergences;
+
+/// <summary>
+/// The contracts of the scenarios as the contract reader gives them to Test design: Order API 1.3, whose
+/// <c>POST /orders</c> requires <c>customer</c> with <c>customer.id</c> and <c>customer.email</c> (an email), bounds
+/// <c>total</c> between 0 and 100000 and answers 201 with a <c>status</c> among PENDING and PAID, declaring no response
+/// header; whose <c>GET /orders/{orderId}</c> reads an order. Shop API 1.0, whose <c>POST /baskets</c> answers 201. The
+/// OpenAPI reader is proven by the infrastructure tests.
+/// </summary>
+internal static class OrderContracts
+{
+    public static readonly ApiIdentity OrderApiIdentity = ApiIdentity.Of("Order API", "1.3");
+    public static readonly ApiIdentity ShopApiIdentity = ApiIdentity.Of("Shop API", "1.0");
+
+    public static RestContract OrderApi()
+    {
+        var customer = Object([new("id", Scalar("string", null)), new("email", Scalar("string", "email"))], ["id", "email"]);
+        var total = new SchemaSpecification(
+            DeclaredValues.None(),
+            new SchemaStructure(SchemaType.Of("number"), SchemaMembers.None()),
+            new SchemaConstraints(new NumericRange(NumericBound.Inclusive(0m), NumericBound.Inclusive(100000m)), (string?)null));
+        var order = Object([new("customer", customer), new("total", total)], ["customer"]);
+        var status = new SchemaSpecification(
+            new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"PENDING\""), new ExampleValue("\"PAID\"")])),
+            new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
+        var answered = Object([new("id", Scalar("string", null)), new("status", status)], ["id"]);
+        var create = new ContractOperation(
+            new OperationKey("POST /orders"),
+            new OperationSpecification(
+                new RequestSpecification(ParameterSpecifications.None(), order),
+                new ResponseSpecifications([Json("201", answered), new ResponseSpecification("400", (DeclaredContent?)null)])));
+        var read = new ContractOperation(
+            new OperationKey("GET /orders/{orderId}"),
+            new OperationSpecification(
+                new RequestSpecification(
+                    new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["orderId"] = Scalar("string", null) }),
+                    (SchemaSpecification?)null),
+                new ResponseSpecifications([Json("200", answered)])));
+        return Contract(OrderApiIdentity, [create, read]);
+    }
+
+    public static RestContract ShopApi() =>
+        Contract(ShopApiIdentity, [new ContractOperation(
+            new OperationKey("POST /baskets"),
+            new OperationSpecification(
+                new RequestSpecification(ParameterSpecifications.None(), (SchemaSpecification?)null),
+                new ResponseSpecifications([Json("201", Object([], []))])))]);
+
+    private static RestContract Contract(ApiIdentity api, ContractOperation[] operations) =>
+        new(api, new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
+
+    private static ResponseSpecification Json(string status, SchemaSpecification schema) =>
+        new(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(schema, DeclaredExamples.None())));
+
+    private static SchemaSpecification Scalar(string type, string? format) =>
+        new(DeclaredValues.None(), new SchemaStructure(new SchemaType(type, format), SchemaMembers.None()));
+
+    private static SchemaSpecification Object(KeyValuePair<string, SchemaSpecification>[] properties, string[] required) =>
+        new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(properties, required), null)));
+}

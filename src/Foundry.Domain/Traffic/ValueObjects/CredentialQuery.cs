@@ -1,0 +1,52 @@
+namespace Foundry.Domain.Traffic;
+
+/// <summary>
+/// The query parameters that carry a credential (§11 Données, E2.17), by their name without case, once percent-decoded:
+/// the names that are always one, <c>access_token</c>, <c>api_key</c>, <c>apikey</c>, <c>X-Amz-Signature</c>,
+/// <c>X-Amz-Credential</c> and <c>X-Amz-Security-Token</c>, and those the contracts of the team space declare as an
+/// <c>apiKey</c> security scheme <c>in: query</c>. A name as common as <c>code</c>, <c>key</c> or <c>token</c> is not one
+/// unless a contract declares it, so that an ordinary query does not refuse a file browsers never mask. A recording
+/// refuses a credential parameter whose value, decoded, is not masked as a credential header's is, and keeps none of
+/// them.
+/// </summary>
+public sealed class CredentialQuery
+{
+    private const char And = '&';
+
+    public CredentialQuery(IEnumerable<string> names)
+    {
+        Names = names.Select(name => name.Trim().ToLowerInvariant()).Where(name => name.Length > 0)
+            .ToHashSet(StringComparer.Ordinal);
+    }
+
+    public IReadOnlySet<string> Names { get; }
+
+    /// <summary>The names that are always a credential.</summary>
+    public static CredentialQuery Standard() =>
+        new(["access_token", "api_key", "apikey", "x-amz-signature", "x-amz-credential", "x-amz-security-token"]);
+
+    /// <summary>These names too, as the contracts declare them.</summary>
+    public CredentialQuery Declaring(IEnumerable<string> declared) => new(Names.Concat(declared));
+
+    /// <summary>The names of the credential parameters of the query whose value is not masked.</summary>
+    internal IEnumerable<string> Exposed(string? query) =>
+        Parameters(query).Where(Carries).Where(parameter => !CredentialHeader.IsMasked(Decoded(Value(parameter)))).Select(Name);
+
+    /// <summary>The same query without its credential parameters; none when nothing is left.</summary>
+    internal string? WithoutCredentials(string? query) =>
+        query is null ? null : Kept(string.Join(And, Parameters(query).Where(parameter => !Carries(parameter))));
+
+    private static string? Kept(string kept) => kept.Length == 0 ? null : kept;
+
+    private static IEnumerable<string> Parameters(string? query) =>
+        (query ?? string.Empty).Split(And).Where(parameter => parameter.Length > 0);
+
+    private bool Carries(string parameter) => Names.Contains(Name(parameter));
+
+    private static string Name(string parameter) => Decoded(parameter.Split('=', 2)[0]).Trim().ToLowerInvariant();
+
+    private static string Value(string parameter) => parameter.Split('=', 2) is [_, var value] ? value : string.Empty;
+
+    /// <summary>Percent-decoded as UTF-8, <c>+</c> a space, leniently: a bad escape is kept as written.</summary>
+    private static string Decoded(string text) => Uri.UnescapeDataString(text.Replace('+', ' '));
+}

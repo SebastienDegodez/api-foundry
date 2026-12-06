@@ -62,32 +62,31 @@ jobs:
             cat "$RUNNER_TEMP/release-notes.md"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
+          global-json-file: global.json
 
-      - name: Set the release version
+      - name: Build and test
+        run: |
+          dotnet build Foundry.slnx --configuration Release
+          dotnet test --solution Foundry.slnx --configuration Release --no-build
+
+      - name: Build the Native AOT executables
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: mvn --batch-mode --no-transfer-progress versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false -DprocessAllModules
-
-      - name: Build and test all modules
-        run: mvn --batch-mode --no-transfer-progress verify
-
-      - name: Build native executable
-        run: mvn --batch-mode --no-transfer-progress -pl foundry-app -am package -DskipTests -Dnative -Dquarkus.native.container-build=true
+        run: |
+          docker build --file deploy/Dockerfile --target binaries --build-arg VERSION="$VERSION" \
+            --output "type=local,dest=$RUNNER_TEMP/binaries" .
 
       - name: Prepare release assets
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir -p "$RUNNER_TEMP/assets"
-          binary="$RUNNER_TEMP/assets/foundry-app-${VERSION}-linux-amd64"
-          cp foundry-app/target/*-runner "$binary"
-          (cd "$RUNNER_TEMP/assets" && sha256sum "$(basename "$binary")" > "$(basename "$binary").sha256")
+          cp "$RUNNER_TEMP/binaries/foundry-api" "$RUNNER_TEMP/assets/foundry-api-${VERSION}-linux-amd64"
+          cp "$RUNNER_TEMP/binaries/foundry" "$RUNNER_TEMP/assets/foundry-cli-${VERSION}-linux-amd64"
+          (cd "$RUNNER_TEMP/assets" && for binary in *-linux-amd64; do sha256sum "$binary" > "$binary.sha256"; done)
 
       - name: Build container image
         id: image
@@ -95,13 +94,18 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # The .NET host (Foundry.Api, Native AOT, chiseled base), the image the chart deploy/helm/foundry runs.
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
           docker build \
-            --file foundry-app/src/main/docker/Dockerfile.native-micro \
+            --file deploy/Dockerfile \
+            --target api \
             --build-arg VERSION="$VERSION" \
+            --label org.opencontainers.image.source="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --tag "${image}:${VERSION}" \
             --tag "${image}:latest" \
-            foundry-app
+            .
           echo "name=${image}" >> "$GITHUB_OUTPUT"
 
       - name: Publish container image

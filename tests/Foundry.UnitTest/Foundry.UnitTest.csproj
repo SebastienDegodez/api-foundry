@@ -1,0 +1,93 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The fast suite (clean-architecture-testing): Gherkin scenarios and their bindings on the use cases, plus the tests of
+    the Roslyn analyzers the domain is compiled with. No container, no application host.
+  -->
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <!-- Test code is never published: the AOT analyzers the production props switch on do not apply. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <OutputType>Exe</OutputType>
+    <!-- Reqnroll resolves its feature language by culture name: invariant globalization refuses it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Reqnroll.xunit.v3" />
+    <PackageReference Include="JsonSchema.Net" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
+    <!-- The testing package floors Roslyn at 1.0.1 and Pkcs at a vulnerable 9.0.6: pin newer ones. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- OTLP (EP-012-S03): the messages of the vendored OpenTelemetry protos (Traffic/Protos, v1.5.0, as the Java build) build the test payloads only. -->
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="Traffic/Protos" GrpcServices="None" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Foundry.Application/Foundry.Application.csproj" />
+    <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
+    <ProjectReference Include="../../src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
+  </ItemGroup>
+  <!-- The design adapters (OpenAPI reader, APIExamples writer) read the reference and hostile contracts of tests/Resources. -->
+  <ItemGroup>
+    <None Include="../Resources/openapi/**/*"
+          Link="DesignAdapters/openapi/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/delivery-checks/api-pastry-2.0.yaml"
+          Link="DesignAdapters/reference/delivery-checks/api-pastry-2.0.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/delivery-checks/valid/api-pastry-2.0.examples.yaml"
+          Link="DesignAdapters/reference/delivery-checks/valid/api-pastry-2.0.examples.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/arazzo-order-flow/order-api-1.3.yaml"
+          Link="DesignAdapters/reference/arazzo-order-flow/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml"
+          Link="DesignAdapters/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/pastry-session-har/api-pastry-har.yaml"
+          Link="DesignAdapters/reference/pastry-session-har/api-pastry-har.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../src/Foundry.Infrastructure/Resources/schema/APIExamples-v1alpha1-schema.json"
+          Link="DesignAdapters/schema/APIExamples-v1alpha1-schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The proposal adapters (delivery checks) read the reference files of tests/Resources. -->
+  <ItemGroup>
+    <None Include="../Resources/reference/delivery-checks/**/*.yaml"
+          Link="ProposalAdapters/reference/delivery-checks/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml"
+          Link="ProposalAdapters/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../Resources/reference/pastry-session-har/*.har"
+          Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The reference contracts, the SARIF schema of the Java CLI and the compatibility, from tests/Resources. -->
+  <ItemGroup>
+    <None Include="../Resources/cli/reference/order-api-1.3-audit/*" Link="ContractAudits/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/cli/reference/payment-api-2.1-audit/*" Link="ContractAudits/reference/payment-api-2.1-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/claims-api-0.9-security/*" Link="ContractAudits/reference/claims-api-0.9-security/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/schema/sarif-schema-2.1.0.json" Link="ContractAudits/schema/sarif-schema-2.1.0.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/order-api-1.3-compatibility/*.yaml"
+          Link="ContractCompatibility/reference/order-api-1.3-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/order-api-1.3-correction/*.yaml"
+          Link="ContractCompatibility/reference/order-api-1.3-correction/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/pastry-session/pastry-session.otlp.json"
+          Link="Traffic/reference/pastry-session/pastry-session.otlp.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/shipping-api-1.3.0-compatibility/*.yaml"
+          Link="ContractCompatibility/reference/shipping-api-1.3.0-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The reference skills and agents of a company and two team spaces (FileSystemTeamSkillsTest), kept beside the test. -->
+  <ItemGroup>
+    <None Remove="TeamContext/reference/team-skills/**/*" />
+    <None Include="TeamContext/reference/team-skills/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The Gherkin features live beside their bindings; Reqnroll picks them up in place. Each is also copied beside the
+       tests for PendingScenariosTest, under another extension so that Reqnroll never generates a second test class. -->
+  <ItemGroup>
+    <None Update="**/*.feature" Link="%(RecursiveDir)%(Filename).feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,36 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Infrastructure.AzureDevOps;
+
+/// <summary>
+/// A repository as Azure DevOps addresses it: its organization (the collection on Azure DevOps Server), its project and its
+/// name, from a repository of the forge <c>azure-devops</c> (<c>contoso/Payments/order-api</c>).
+/// </summary>
+internal sealed record AzureDevOpsRepository(string Organization, string Project, string Name)
+{
+    /// <summary>This repository, when it lives on Azure DevOps; none on another forge.</summary>
+    public static AzureDevOpsRepository? Of(RepositoryName repository)
+    {
+        if (repository.Forge != Forge.AzureDevOps)
+        {
+            return null;
+        }
+        var segments = repository.Value.Split('/');
+        return new AzureDevOpsRepository(segments[0], segments[1], segments[2]);
+    }
+
+    /// <summary><c>/{organization}/{project}/_apis/git/repositories/{repository}</c>.</summary>
+    public string Path(string repository) => "/" + Organization + "/" + Project + "/_apis/git/repositories/" + repository;
+
+    /// <summary><c>/{organization}/{project}/_apis/git/repositories/{name}</c>.</summary>
+    public string Path() => Path(Name);
+
+    /// <summary><c>organization/project/repository</c>, as a person names it.</summary>
+    public string Named() => Organization + "/" + Project + "/" + Name;
+
+    /// <summary><c>/{organization}/{project}/_apis/policy/evaluations</c>.</summary>
+    public string PolicyEvaluations() => "/" + Organization + "/" + Project + "/_apis/policy/evaluations";
+
+    /// <summary><c>/{organization}/_apis/security/permissionevaluationbatch</c>.</summary>
+    public string PermissionEvaluation() => "/" + Organization + "/_apis/security/permissionevaluationbatch";
+}

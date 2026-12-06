@@ -15,29 +15,24 @@
     {
       "name": "foundry",
       "root": ".",
-      "stack": "java",
+      "stack": "dotnet",
       "paths": {
         "src": [
-          "foundry-domain",
-          "foundry-application",
-          "foundry-infrastructure",
-          "foundry-app",
-          "foundry-cli",
+          "src",
+          "webui/src",
           ".github/workflows"
         ],
         "tests": [
-          "foundry-domain/src/test",
-          "foundry-application/src/test",
-          "foundry-infrastructure/src/test",
-          "foundry-app/src/test"
+          "tests",
+          "webui/e2e"
         ]
       },
       "commands": {
-        "build": "mvn -B -q -DskipTests package",
-        "format": "mvn -B -q spotless:check",
-        "test": "mvn -B -q verify",
-        "architecture": "mvn -B -q -pl foundry-app -am -Dtest=ArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false test",
-        "mutation": "bash scripts/mutation.sh"
+        "build": "dotnet build Foundry.slnx -c Release",
+        "format": "dotnet format Foundry.slnx --verify-no-changes",
+        "test": "dotnet test --solution Foundry.slnx -c Release",
+        "architecture": "dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace \"Foundry.IntegrationTest.Architecture\"",
+        "mutation": "bash scripts/mutation/mutation.sh since origin/main"
       }
     }
   ]

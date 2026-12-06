@@ -1,0 +1,89 @@
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.UnitTest.ApiOwnerships;
+
+/// <summary>
+/// In-memory doubles of what the ownership rule reads: Microcks' imported APIs with the repository of their main
+/// artifact's importer and their labels, the administrator's bindings, and the audit store; no team space has a
+/// repository of contracts here. The real Microcks importers are read against a Microcks in a container by the
+/// integration tests (§11 Tests). Ported from OwnershipSources.java.
+/// </summary>
+internal sealed class OwnershipSources :
+    IMicrocksContractsGateway,
+    ITeamBindings,
+    IInstanceBindings,
+    ITeamSetupsGateway,
+    IRepositoryContractFilesGateway,
+    IRepositoryContractsGateway,
+    IContractAuditsGateway
+{
+    private readonly Dictionary<ApiIdentity, ImportedApi> imported = [];
+    private readonly List<TeamBinding> bindings = [];
+    private readonly Dictionary<TeamSpaceId, Dictionary<string, ContractAudited>> audits = [];
+    private readonly Dictionary<TeamSpaceId, RepositoryName> repositoriesRead = [];
+
+    public void ImportApi(ImportedApi api) => imported[api.Api] = api;
+
+    public void Bind(TeamBinding binding) => bindings.Add(binding);
+
+    public static string Content(ApiIdentity api) => "contrat " + api.DisplayName();
+
+    public static string Artifact(ApiIdentity api) => api.Name.Value + "-" + api.Version.Value + ".yaml";
+
+    /// <summary>The repository an API's importer reads, as a step names it.</summary>
+    public static RepositoryName? Repository(string? named) =>
+        PlainText.IsBlank(named) ? null : new RepositoryName(Forge.GitHub, named);
+
+    public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported.Values];
+
+    public ContractDocument? ContractOf(ApiIdentity api) =>
+        imported.TryGetValue(api, out var found) ? new ContractDocument(Artifact(found.Api), Content(found.Api)) : null;
+
+    public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) =>
+        new(bindings.Where(binding => binding.TeamSpace == teamSpaceId).Select(binding => binding.Scope));
+
+    public RepositoryOwners Owners() => new(bindings);
+
+    public SetupState State(TeamSpaceId teamSpaceId) => SetupState.FirstLaunch;
+
+    public TeamSetup? Setup(TeamSpaceId teamSpaceId) => null;
+
+    public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new NotSupportedException("no team space is set up in these scenarios");
+
+    public RepositoryFiles? FilesOn(RepositoryBranch branch) => null;
+
+    public ContractDocument? ContractAt(ContractLocation location) => null;
+
+    public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
+    {
+        if (source == SourceKind.Git)
+        {
+            Remember(teamSpaceId, readFrom);
+        }
+        if (!audits.TryGetValue(teamSpaceId, out var space))
+        {
+            audits[teamSpaceId] = space = [];
+        }
+        space.Where(previous => previous.Value.Source() == source).Select(previous => previous.Key).ToList().ForEach(key => space.Remove(key));
+        audited.ToList().ForEach(audit => space[audit.Key()] = audit);
+    }
+
+    public AuditsKept Kept(TeamSpaceId teamSpaceId) =>
+        new(audits.TryGetValue(teamSpaceId, out var space) ? [.. space.Values] : [], repositoriesRead.GetValueOrDefault(teamSpaceId));
+
+    private void Remember(TeamSpaceId teamSpaceId, RepositoryName? readFrom)
+    {
+        if (readFrom is null)
+        {
+            repositoriesRead.Remove(teamSpaceId);
+            return;
+        }
+        repositoriesRead[teamSpaceId] = readFrom;
+    }
+}

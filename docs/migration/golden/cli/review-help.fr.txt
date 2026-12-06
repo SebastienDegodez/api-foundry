@@ -1,0 +1,15 @@
+Usage: foundry review [-hV] [COMMAND]
+Décider sur une proposition de l'instance Foundry partagée, comme sur l'écran
+Revue.
+  -h, --help      Show this help message and exit.
+  -V, --version   Print version information and exit.
+Commands:
+  accept    Accepter un élément.
+  approve   Approuver la proposition une fois chaque élément décidé.
+  correct   Corriger une valeur d'un élément : il repasse en attente.
+  describe  Montrer la description de la pull request, ou enregistrer celle
+              donnée.
+  download  Télécharger l'archive ZIP de la proposition approuvée.
+  list      Lister les éléments de la proposition, leur numéro et leur décision.
+  preview   Prévisualiser la livraison : fichiers, changements et contrôles.
+  reject    Rejeter un élément, avec sa raison.

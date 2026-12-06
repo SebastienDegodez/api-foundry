@@ -1,0 +1,5 @@
+--- stdout
+#3  rejected  GET /orders/{id}  getOrder-404  (declared-error)  0.41 below the threshold
+--- stderr
+--- files
+--- exit code: 0

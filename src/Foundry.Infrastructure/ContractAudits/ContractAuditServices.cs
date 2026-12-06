@@ -1,0 +1,67 @@
+using Foundry.Application.ContractAudits;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.ContractCorrection;
+using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Stores;
+using Foundry.Infrastructure.TeamContext;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.Infrastructure.ContractAudits;
+
+/// <summary>
+/// Composition of the contract audit and its correction (EP-014-S05), Java's <c>ContractAuditWiring</c> and
+/// <c>ContractCorrectionWiring</c>: the audits kept on disk (<see cref="StoreServices"/>), the team folder's setups,
+/// contract sources and audit rules, the YAML outline reader and editor, the shape reader of the compatibility
+/// (<c>foundry.compatibility.max-facts</c>, 250000 by default) and the words of the correction's pull request. It runs
+/// after <c>AddFoundryProposals</c>, which composes Microcks, the forges, the team bindings, the checks of E1.10 and the
+/// pull request languages it reads; the host registers the two logs (<see cref="IContractAuditLog"/>,
+/// <see cref="IContractChangeLog"/>) before it.
+/// </summary>
+public static class ContractAuditServices
+{
+    public static IServiceCollection AddFoundryContractAudits(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddFoundryStores(configuration);
+        services.AddFoundryTeamFolder(configuration);
+        services.TryAddSingleton<IContractOutlines, YamlContractOutlines>();
+        services.TryAddSingleton<IContractEditor, YamlContractEditor>();
+        services.TryAddSingleton<IContractShapes>(_ => new YamlContractShapes(
+            FoundrySettings.LargeNumber(configuration, "foundry.compatibility.max-facts", YamlContractShapes.FactLimit)));
+        services.TryAddSingleton<IContractCorrectionWording, MessagesContractCorrectionWording>();
+
+        services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
+        services.TryAddSingleton<RetrievePrimarySourceUseCase>();
+        services.TryAddSingleton<RetrieveAuditRuleChoicesUseCase>();
+        services.TryAddSingleton<RepositoryDeclaration>();
+        services.TryAddSingleton<TeamRulesets>();
+        services.TryAddSingleton<OwnedAudits>();
+        services.TryAddSingleton<ListTeamContractsUseCase>();
+        services.TryAddSingleton<RetrieveTeamContractUseCase>();
+        services.TryAddSingleton<AuditContractsUseCase>();
+        services.TryAddSingleton<ListContractAuditsUseCase>();
+        services.TryAddSingleton<RetrieveContractAuditUseCase>();
+        services.TryAddSingleton<ListAuditRulesUseCase>();
+
+        services.TryAddSingleton<CorrectContractUseCase>();
+        services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton(provider => new ContractChangeTrace(
+            provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
+            provider.GetRequiredService<IContractChangeLog>()));
+        services.TryAddSingleton<PreviewContractCorrectionUseCase>();
+        services.TryAddSingleton<OpenContractCorrectionPullRequestUseCase>();
+        services.TryAddSingleton<ListContractChangesUseCase>();
+
+        // EP-014-S03: the primary and secondary source of each contract (E2.4).
+        services.TryAddSingleton<ListContractSourcesUseCase>();
+        return services;
+    }
+}

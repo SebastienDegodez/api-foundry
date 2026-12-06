@@ -1,0 +1,21 @@
+using Foundry.Domain.Proposal;
+
+namespace Foundry.Application.Proposal;
+
+/// <summary>
+/// Handles <see cref="PreviewDeliveryQuery"/>: what approving the proposal would let out (without the examples of
+/// rejected items, E1.13), why, and the checks of E1.10 run now; or <see cref="ProposalNotFoundException"/>. Nothing is
+/// stored, packed or raised.
+/// </summary>
+public sealed class PreviewDeliveryUseCase(IProposalRepository proposals, DeliveryGate gate)
+{
+    public DeliveryPreviewViewModel Handle(PreviewDeliveryQuery query)
+    {
+        var proposal = proposals.Find(query.ProposalId, query.TeamSpaceId)
+            ?? throw new ProposalNotFoundException(query.ProposalId);
+        DeliveryPreviewBuilder preview = new();
+        proposal.DescribeTo(preview);
+        DeliveryCandidate candidate = gate.Candidate(proposal, query.TeamSpaceId);
+        return preview.Build(candidate.Files(), DeliveryVerdict.Of(gate.Check(proposal, query.TeamSpaceId)));
+    }
+}

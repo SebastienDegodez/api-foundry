@@ -1,0 +1,124 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using Foundry.Application.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Ai;
+using Foundry.Infrastructure.Design;
+
+namespace AotDependencies;
+
+/// <summary>
+/// The production AI adapters, natively (EP-014-S03): the OpenAI-compatible engine over HTTP against a local listener
+/// (source-written JSON, the answer read as a bounded JSON document), Copilot CLI as a process of a script, the usage
+/// journal (source-generated JSON, file locks) and the AI outputs store (source-generated JSON, file locks, atomic move).
+/// </summary>
+internal static class AiAdapterChecks
+{
+    private static readonly AiProvider OpenAi = new("openai");
+    private static readonly ValueList<AskedField> Price = [new AskedField("POST /pastry", "request.body.price", "price", "{\"type\":\"number\"}")];
+
+    public static async Task Run()
+    {
+        await OpenAiEngine();
+        CopilotEngine();
+        Journal();
+        Outputs();
+    }
+
+    private static async Task OpenAiEngine()
+    {
+        var port = FreePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/v1/");
+        listener.Start();
+        var served = Task.Run(async () =>
+        {
+            var context = await listener.GetContextAsync();
+            using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
+            var body = await reader.ReadToEndAsync();
+            Assert.That(context.Request.Url!.AbsolutePath == "/v1/chat/completions" && body.Contains("\"model\":\"gpt-4o-mini\"", StringComparison.Ordinal), "unexpected request: " + body);
+            var completion = """{"model":"gpt-4o-mini","choices":[{"message":{"role":"assistant","content":"Here: {\"1\": 12.50}"}}]}"""u8.ToArray();
+            context.Response.ContentType = "application/json";
+            await context.Response.OutputStream.WriteAsync(completion);
+            context.Response.Close();
+        });
+
+        using var engine = new OpenAiCompatibleEngine(new Uri($"http://127.0.0.1:{port}/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(10), 1);
+        var answer = engine.Fill(new AiQuestion(OpenAi, Price));
+        await served;
+        Assert.That(answer is { Model: "gpt-4o-mini" } && answer.Replies.Single() == new AiReply("12.50", null), "the OpenAI-compatible answer was not read");
+    }
+
+    private static void CopilotEngine()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var folder = Directory.CreateTempSubdirectory("foundry-copilot-aot-").FullName;
+        try
+        {
+            var script = Path.Combine(folder, "copilot");
+            File.WriteAllText(script, "#!/bin/sh\necho 'Sure:'\necho '{\"1\": 12.50}'\n");
+#pragma warning disable CA1416 // Not Windows, checked above.
+            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+#pragma warning restore CA1416
+            using var engine = new CopilotCliEngine(script, "gpt-4.1", TimeSpan.FromSeconds(10));
+            var answer = engine.Fill(new AiQuestion(new AiProvider("copilot-cli"), Price));
+            Assert.That(answer is { Model: "gpt-4.1" } && answer.Replies.Single() == new AiReply("12.50", null), "the Copilot CLI answer was not read");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static void Journal()
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-ai-journal-aot-").FullName;
+        try
+        {
+            var journal = new FileAiUsageJournal(directory);
+            var team = new TeamSpaceId("payments-team");
+            var call = new AiCalled(OpenAi, "gpt-4o-mini", "gap-filling", "POST /pastry request.body.price (price)", new AiScore(1, 1));
+            Assert.That(journal.Record(team, call), "the call was not kept");
+            var read = new List<AiCallEntry>();
+            Assert.That(journal.Read(team, DateTimeOffset.MinValue, read.Add) && read.Single().Call == call && journal.TeamSpaces().Single() == team, "the call was not read back");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static void Outputs()
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-ai-outputs-aot-").FullName;
+        try
+        {
+            var team = new TeamSpaceId("payments-team");
+            var api = ApiIdentity.Of("API Pastry", "2.0");
+            var outputs = new FileAiOutputs(directory);
+            var operation = new AnsweredOperation(
+                new OperationPrint(new OperationKey("POST /pastry"), new string('a', 64)),
+                new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new("12.50", ValueOrigin.SuggestedBy(OpenAi, "gpt-4o-mini")) });
+            outputs.Update(team, OpenAi, api, _ => new WrittenAiOutputs([operation]));
+            var read = new FileAiOutputs(directory).Written(team, OpenAi, api).Operations.Single();
+            Assert.That(read.Print == operation.Print && read.Answers.Single().Value.Json == "12.50", "the AI outputs were not read back");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static int FreePort()
+    {
+        using var socket = new TcpListener(IPAddress.Loopback, 0);
+        socket.Start();
+        return ((IPEndPoint)socket.LocalEndpoint).Port;
+    }
+}

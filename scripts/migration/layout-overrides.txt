@@ -4,22 +4,22 @@
 # `.` for the context root) or a full repository path. Overrides win over every heuristic.
 
 # Typed id of the TeamSpace aggregate, shared by all contexts (no TeamSpace class exists in the kernel).
-dotnet/src/Foundry.Domain/SharedKernel/TeamSpaceId.cs -> .
+src/Foundry.Domain/SharedKernel/TeamSpaceId.cs -> .
 
 # Proposal aggregate internals: classes the aggregate owns and mutates through its children.
-dotnet/src/Foundry.Domain/Proposal/ReviewedContent.cs -> Entities
-dotnet/src/Foundry.Domain/Proposal/ReviewItems.cs -> Entities
-dotnet/src/Foundry.Domain/Proposal/ReviewMaterial.cs -> Entities
+src/Foundry.Domain/Proposal/ReviewedContent.cs -> Entities
+src/Foundry.Domain/Proposal/ReviewItems.cs -> Entities
+src/Foundry.Domain/Proposal/ReviewMaterial.cs -> Entities
 
 # Domain service that plans a correction of a contract outline.
-dotnet/src/Foundry.Domain/Contract/ContractCorrector.cs -> Services
+src/Foundry.Domain/Contract/ContractCorrector.cs -> Services
 
 # Records returned by exactly one use case (not named *ViewModel): they live with it.
-dotnet/src/Foundry.Application/Traffic/HarImportReport.cs -> ImportHarFile
-dotnet/src/Foundry.Application/Traffic/KeptTraces.cs -> KeepQueuedTraces
-dotnet/src/Foundry.Application/Traffic/ReceptionReport.cs -> KeepQueuedTraces
+src/Foundry.Application/Traffic/HarImportReport.cs -> ImportHarFile
+src/Foundry.Application/Traffic/KeptTraces.cs -> KeepQueuedTraces
+src/Foundry.Application/Traffic/ReceptionReport.cs -> KeepQueuedTraces
 
 # Interfaces that are neither a repository nor a policy received by an aggregate.
-dotnet/src/Foundry.Domain/Contract/IContractEdit.cs -> ValueObjects
-dotnet/src/Foundry.Domain/Design/IStepText.cs -> Services
-dotnet/src/Foundry.Domain/SharedKernel/IGlobToken.cs -> Services
+src/Foundry.Domain/Contract/IContractEdit.cs -> ValueObjects
+src/Foundry.Domain/Design/IStepText.cs -> Services
+src/Foundry.Domain/SharedKernel/IGlobToken.cs -> Services

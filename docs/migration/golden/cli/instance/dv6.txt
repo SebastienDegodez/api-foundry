@@ -1,0 +1,7 @@
+--- stdout
+Not reached: Order API 1.0
+Not reached: Payment API 2.1
+No divergence listed, but a contract was not reached: nothing was compared for it.
+--- stderr
+--- files
+--- exit code: 1

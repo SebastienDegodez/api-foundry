@@ -283,7 +283,7 @@ def apply_override(it, overrides):
         it.target, it.reason, it.confidence = target, "override (layout-overrides.txt)", "high"
 
 
-def build_plan(root, src="dotnet/src", overrides_path=None):
+def build_plan(root, src="src", overrides_path=None):
     items = collect(root, src)
     overrides = load_overrides(overrides_path)
     domain = [i for i in items if i.project == "Foundry.Domain"]
@@ -378,7 +378,7 @@ def main(argv=None):
     here = os.path.dirname(os.path.abspath(__file__))
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", default=os.path.abspath(os.path.join(here, "..", "..")), help="repository root")
-    parser.add_argument("--src", default="dotnet/src", help="source folder relative to the repository")
+    parser.add_argument("--src", default="src", help="source folder relative to the repository")
     parser.add_argument("--overrides", default=os.path.join(here, "layout-overrides.txt"))
     parser.add_argument("--format", choices=("table", "md"), default="table")
     parser.add_argument("--apply", action="store_true", help="git mv every file that is not in place")

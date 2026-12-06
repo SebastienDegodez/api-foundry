@@ -1,0 +1,62 @@
+using System.Text.RegularExpressions;
+using Foundry.Application.ImportedApis;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractAudits;
+
+namespace Foundry.Cli;
+
+/// <summary>Where <c>--contract</c> reads the input contract (E1.1): one implementation per scheme, so a new source is one more class.</summary>
+internal interface IContractSource
+{
+    ContractDocument Read();
+}
+
+/// <summary>A contract file on disk, named after its file name.</summary>
+internal sealed class FileContractSource(string file, ContractFiles files) : IContractSource
+{
+    public ContractDocument Read() => files.Read(file);
+}
+
+/// <summary>The contract of an API Microcks already imported, read with the same query as the web page (<c>microcks:&lt;API name&gt;:&lt;version&gt;</c>).</summary>
+internal sealed class MicrocksContractSource(ApiIdentity api, RetrieveImportedContractUseCase retrieve) : IContractSource
+{
+    public ContractDocument Read() => retrieve.Retrieve(api);
+}
+
+/// <summary>
+/// Reads the value of <c>--contract</c>: <c>microcks:&lt;API name&gt;:&lt;version&gt;</c> for an API imported in Microcks,
+/// any other <c>&lt;scheme&gt;:</c> refused as not supported (a repository source, <c>git:</c>, comes with its connector),
+/// a file path otherwise (a one-letter drive such as <c>C:</c> is a path).
+/// </summary>
+internal static partial class ContractSources
+{
+    private const string Microcks = "microcks";
+
+    public static IContractSource Of(string value, ContractFiles files, Func<RetrieveImportedContractUseCase> microcks)
+    {
+        var scheme = Scheme().Match(value);
+        if (!scheme.Success)
+        {
+            return new FileContractSource(value, files);
+        }
+        if (scheme.Groups[1].Value != Microcks)
+        {
+            throw new UsageRefusedException("usage.source-not-supported", scheme.Groups[1].Value);
+        }
+        var api = Api(scheme.Groups[2].Value);
+        return new MicrocksContractSource(api, microcks());
+    }
+
+    private static ApiIdentity Api(string nameAndVersion)
+    {
+        var separator = nameAndVersion.LastIndexOf(':');
+        return separator < 1 || separator == nameAndVersion.Length - 1
+            ? throw new UsageRefusedException("usage.microcks-api", nameAndVersion)
+            : ApiIdentity.Of(nameAndVersion[..separator], nameAndVersion[(separator + 1)..]);
+    }
+
+    [GeneratedRegex(@"\A([a-zA-Z][a-zA-Z0-9+.\-]+):(.*)\z", RegexOptions.Singleline)]
+    private static partial Regex Scheme();
+}

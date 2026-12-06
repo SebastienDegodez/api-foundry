@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = resolve(here, '../../foundry-app/src/main/resources/i18n/messages.properties');
+const source = resolve(here, '../../src/Foundry.Infrastructure/Resources/i18n/messages.properties');
 const contract = resolve(here, 'foundry-api.yaml');
 
 const unescape = value =>

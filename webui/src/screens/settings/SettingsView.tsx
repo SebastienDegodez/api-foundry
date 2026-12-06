@@ -31,7 +31,7 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
                 {divergences.modes.map(mode => (
                   <label key={mode.mode} className="mode">
                     <input type="radio" name="divergence-mode" value={mode.mode} checked={mode.checked} disabled readOnly aria-describedby={mode.hintId} />
-                    <span>
+                    {' '}<span>
                       <span className="name">{mode.name}</span> <span id={mode.hintId} className="hint">{mode.hint}</span>
                     </span>
                   </label>
@@ -81,24 +81,24 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
           <h3 id="outputs-title">{label('ui.settings.outputs')}</h3>
           <label className="option">
             <input type="checkbox" checked={outputs.github} disabled readOnly aria-describedby="output-github-hint" />
-            <span>
+            {' '}<span>
               <span className="name">{label('ui.settings.outputs.github')}</span> <span id="output-github-hint" className="hint mono">{outputs.githubHint}</span>
             </span>
           </label>
-          <label className="option">
+          {' '}<label className="option">
             <input type="checkbox" checked={outputs.zip} disabled readOnly aria-describedby="output-zip-hint" />
-            <span>
+            {' '}<span>
               <span className="name">{label('ui.settings.outputs.zip')}</span> <span id="output-zip-hint" className="hint">{label('ui.settings.outputs.zipHint')}</span>
             </span>
           </label>
-          <label className={outputs.azure.className}>
+          {' '}<label className={outputs.azure.className}>
             <input type="checkbox" checked={outputs.azure.checked} disabled readOnly aria-describedby="output-azure-hint" />
-            <span>
+            {' '}<span>
               <span className="name">{label('ui.settings.outputs.azure')}</span> <span id="output-azure-hint" className="hint">{outputs.azure.hint}</span>
             </span>
           </label>
-          <label className="field" htmlFor="output-target">{label('ui.settings.outputs.target')}</label>
-          <input id="output-target" className="mono" type="text" readOnly value={outputs.target} placeholder={label('ui.settings.outputs.noRepository')} />
+          {' '}<label className="field" htmlFor="output-target">{label('ui.settings.outputs.target')}</label>
+          {' '}<input id="output-target" className="mono" type="text" readOnly value={outputs.target} placeholder={label('ui.settings.outputs.noRepository')} />
           <p className="hint small">{label('ui.settings.outputs.hint')}</p>
         </section>
 
@@ -106,7 +106,7 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
           <h3 id="space-language-title">{label('ui.settings.language')}</h3>
           <p className="intro">{label('ui.settings.language.intro')}</p>
           <label className="field" htmlFor="space-language-choice">{label('ui.settings.language.field')}</label>
-          <select id="space-language-choice" className="narrow" value={language.value} disabled={language.disabled}
+          {' '}<select id="space-language-choice" className="narrow" value={language.value} disabled={language.disabled}
             onChange={event => language.setValue(event.target.value)}>
             {language.blankOption ? <option value="">—</option> : null}
             {language.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
@@ -119,8 +119,8 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
         <section id="retention" className="card" aria-labelledby="retention-title">
           <h3 id="retention-title">{label('ui.settings.retention')}</h3>
           <span className="chip">{label('ui.settings.retention.default')}</span>
-          <label className="field" htmlFor="retention-days">{label('ui.settings.retention.field')}</label>
-          <span className="days narrow">
+          {' '}<label className="field" htmlFor="retention-days">{label('ui.settings.retention.field')}</label>
+          {' '}<span className="days narrow">
             <input id="retention-days" type="text" inputMode="numeric" value={retention.value} disabled={retention.disabled}
               onChange={event => retention.setValue(event.target.value)} aria-describedby="retention-unit retention-hint" />
             <span id="retention-unit">{label('ui.settings.retention.days')}</span>
@@ -136,9 +136,9 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
             <span id="microcks-status" className={`status ${microcks.status}`} role="status">{microcks.statusText}</span>
           </div>
           <label className="field" htmlFor="microcks-url">{label('ui.settings.microcks.url')}</label>
-          <input id="microcks-url" className="mono" type="text" readOnly value={microcks.url} placeholder={label('ui.settings.microcks.none')} />
-          <label className="field" htmlFor="microcks-account">{label('ui.settings.microcks.account')}</label>
-          <input id="microcks-account" className="mono" type="text" readOnly value={microcks.account} />
+          {' '}<input id="microcks-url" className="mono" type="text" readOnly value={microcks.url} placeholder={label('ui.settings.microcks.none')} />
+          {' '}<label className="field" htmlFor="microcks-account">{label('ui.settings.microcks.account')}</label>
+          {' '}<input id="microcks-account" className="mono" type="text" readOnly value={microcks.account} />
           {microcks.unreachable ? <p className="warning">{label('ui.settings.microcks.unreachableHint')}</p> : null}
           <p className="hint small">{label('ui.settings.microcks.hint')}</p>
         </section>
@@ -151,16 +151,16 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
           <div className="chips">
             {change.chips.target ? <span className="chip">{label('ui.context.target')} <code>{change.chips.target}</code></span> : null}
             <span className="chip">{label('ui.context.base')} <code>{change.chips.base}</code></span>
-            <span className="chip">{label('ui.context.branch')} <code>{change.chips.branch}</code></span>
+            {' '}<span className="chip">{label('ui.context.branch')} <code>{change.chips.branch}</code></span>
           </div>
           <div className="top">
             <section className="card" aria-labelledby="settings-files-heading">
               <h4 id="settings-files-heading">{label('ui.preview.files', 1)}</h4>
               <div className="file">
                 <code>{change.file.path}</code>
-                <span className="file-line">
+                {' '}<span className="file-line">
                   <span className="file-status">{label('ui.preview.file.modified')}</span>
-                  <span className="lines"><span className="added-count">{change.file.added}</span> <span className="removed-count">{change.file.removed}</span></span>
+                  {' '}<span className="lines"><span className="added-count">{change.file.added}</span> <span className="removed-count">{change.file.removed}</span></span>
                 </span>
               </div>
             </section>
@@ -172,21 +172,21 @@ export function SettingsView({ viewModel: vm }: SettingsViewProps) {
           <section className="card pull-request" aria-labelledby="settings-pull-request-heading">
             <h4 id="settings-pull-request-heading">{label('ui.preview.pullRequest')}</h4>
             <label className="field" htmlFor="settings-change-title">{label('ui.preview.title')}</label>
-            <input id="settings-change-title" type="text" readOnly value={change.pullRequest.title} />
-            <label className="field" htmlFor="settings-body">{label('ui.preview.description')}</label>
+            {' '}<input id="settings-change-title" type="text" readOnly value={change.pullRequest.title} />
+            {' '}<label className="field" htmlFor="settings-body">{label('ui.preview.description')}</label>
             <textarea id="settings-body" rows={3} readOnly value={change.pullRequest.body} />
             {change.pullRequest.target ? (
               <div className="target">
                 <div>
                   <label className="field" htmlFor="settings-target">{label('ui.context.target')}</label>
-                  <select id="settings-target" value={change.pullRequest.target.value}
+                  {' '}<select id="settings-target" value={change.pullRequest.target.value}
                     onChange={event => change.pullRequest.target?.choose(event.target.value)}>
                     {change.pullRequest.target.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="field" htmlFor="settings-base">{label('ui.context.base')}</label>
-                  <input id="settings-base" type="text" value={change.pullRequest.target.base}
+                  {' '}<input id="settings-base" type="text" value={change.pullRequest.target.base}
                     onChange={event => change.pullRequest.target?.setBase(event.target.value)} />
                 </div>
                 <button type="button" className="primary" disabled={change.pullRequest.target.disabled}

@@ -1,0 +1,26 @@
+Missing required option: '--contract=<file>'
+Usage: foundry workflows [-hV] [--from-traffic] [--arazzo=<file>]
+                         --contract=<file> [--foundry-url=<url>]
+                         [--header=<name>] [--lang=fr|en]
+                         [--output-directory=<directory>] [--team-space-id=<id>]
+Build the Arazzo workflows of the traffic (--from-traffic), or give the steps
+of an Arazzo document their examples (--arazzo).
+      --arazzo=<file>        The Arazzo document whose steps get their examples.
+      --contract=<file>      The contract file the workflows call.
+      --foundry-url=<url>    The address of the shared Foundry instance
+                               (FOUNDRY_URL); your bearer token is read from
+                               FOUNDRY_TOKEN.
+      --from-traffic         Build the workflows of the journeys the traffic
+                               correlates.
+  -h, --help                 Show this help message and exit.
+      --header=<name>        The header that correlates a journey's calls
+                               (x-correlation-id by default).
+      --lang, --language=fr|en
+                             The language of the messages, Foundry's refusals
+                               included: fr or en (LANG by default).
+      --output-directory=<directory>
+                             Where the checked files are written (the current
+                               directory by default).
+      --team-space-id=<id>   The team space you work in (FOUNDRY_TEAM_SPACE);
+                               your only one by default.
+  -V, --version              Print version information and exit.

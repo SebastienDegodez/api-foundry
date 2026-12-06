@@ -1,0 +1,5 @@
+--- stdout
+HAR imported: 12 exchanges kept, 3 ignored (other hosts), 1 incomplete
+--- stderr
+--- files
+--- exit code: 0

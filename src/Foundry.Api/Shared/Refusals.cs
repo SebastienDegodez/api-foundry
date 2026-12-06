@@ -1,0 +1,221 @@
+using Foundry.Api.ContractAudits;
+using Foundry.Api.Proposals;
+using Foundry.Api.Security;
+using Foundry.Api.Traffic;
+using Foundry.Api.Workflows;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Traffic;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Messages;
+
+namespace Foundry.Api.Shared;
+
+/// <summary>
+/// The refusals of the core and of the entry point as HTTP answers, in one place, with the statuses, reasons and
+/// parameters of Java's <c>RefusalMappers</c>; the message is the reason's text in the request's language. Two refusals
+/// carry a parameter worded in that language: <c>DeliveryBlocked</c> (each failed check and what it found) and
+/// <c>CorrectedValueOutOfContract</c> (why the schema refuses the value). Any other exception is no refusal: the host
+/// answers it.
+/// </summary>
+internal static class Refusals
+{
+    public static RefusalAnswer? Of(Exception exception, Language language)
+    {
+        if (exception is RetentionDaysInvalidException retention)
+        {
+            // Java builds this one without parameters, its message naming the bound it breaks.
+            var message = MessageBundle.For(language).Text(RetentionDaysInvalidException.Reason + "." + retention.Bound.ToString().ToUpperInvariant(),
+                retention.Text, RetentionDays.Minimum(), RetentionDays.Maximum());
+            return new RefusalAnswer(StatusCodes.Status422UnprocessableEntity, new Refusal(RetentionDaysInvalidException.Reason, message, []));
+        }
+
+        if (exception is DeliveryBlockedException blocked)
+        {
+            return Answer(StatusCodes.Status409Conflict, DeliveryBlockedException.Reason, [Failed(blocked, MessageBundle.For(language))], language);
+        }
+
+        if (exception is CorrectedValueOutOfContractException outOfContract)
+        {
+            var why = string.Join("; ", outOfContract.Findings.Stream().Select(finding => Conformance(finding, MessageBundle.For(language))));
+            return Answer(StatusCodes.Status422UnprocessableEntity, CorrectedValueOutOfContractException.Reason, [outOfContract.Path, why], language);
+        }
+
+        if (exception is HarCarriesCredentialsException credentials)
+        {
+            // Each credential the file carries, named in the person's language.
+            var messages = MessageBundle.For(language);
+            var named = string.Join(", ", credentials.Headers.Select(name => messages.Text("HarCredential.header", name))
+                .Concat(credentials.QueryParameters.Select(name => messages.Text("HarCredential.queryParameter", name))));
+            return Answer(StatusCodes.Status422UnprocessableEntity, HarCarriesCredentialsException.Reason, [named], language);
+        }
+
+        if (exception is HarImportsBusyException)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, HarImportsBusyException.Reason, [], language) with { RetryAfterSeconds = 1 };
+        }
+
+        if (exception is ContractSourcesUnreachableException unreachable)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [string.Join(", ", unreachable.Sources)], language)
+                with { RetryAfterSeconds = 30 };
+        }
+
+        return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
+    }
+
+    /// <summary>Each failed check and what it found: « OpenAPI valid — a.yaml: invalid OpenAPI (…) ; No secret — … ».</summary>
+    private static string Failed(DeliveryBlockedException blocked, MessageBundle messages) => string.Join(" ; ", blocked.Failed().Select(result =>
+        messages.Text("check." + result.Check.Code()) + " — " + string.Join("; ", result.Findings.Where(finding => finding.Reason.Fails())
+            .Select(finding => messages.Text("finding." + finding.Reason.Code(), finding.Path(), finding.Detail())))));
+
+    /// <summary>A broken constraint: « outside the enum S, M, L », and where under the value when not at the value itself.</summary>
+    internal static string Conformance(ConformanceFinding finding, MessageBundle messages)
+    {
+        var text = messages.Text("conformance." + finding.Reason.Code(), finding.Detail.Allowed.Value).Trim();
+        var location = finding.Detail.Location.Value;
+        return location.Length == 0 ? text : text + " " + messages.Text("conformance.at", location);
+    }
+
+    private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
+        new(status, new Refusal(reason, MessageBundle.For(language).Text(reason, parameters), [.. parameters.Select(Text)]));
+
+    private static string Text(object parameter) => Convert.ToString(parameter, System.Globalization.CultureInfo.InvariantCulture) ?? "null";
+
+    private static (int Status, string Reason, object[] Parameters)? Mapped(Exception exception) => exception switch
+    {
+        // Entry point: the caller's team space and rights.
+        NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
+        NotAnAdministratorException => (403, NotAnAdministratorException.Reason, []),
+        TeamSpaceNotChosenException => (400, TeamSpaceNotChosenException.Reason, [CallerTeamSpace.Header]),
+        ContractFileMissingException => (400, ContractFileMissingException.Reason, []),
+        PullRequestTextMissingException => (400, PullRequestTextMissingException.Reason, []),
+        PreviewDigestMissingException => (400, PreviewDigestMissingException.Reason, []),
+
+        // Contracts.
+        ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),
+        ContractNotReadableException => (422, ContractNotReadableException.Code, []),
+        ContractNotSupportedException => (422, ContractNotSupportedException.Reason, []),
+        ContractWithoutOperationException => (422, ContractWithoutOperationException.Reason, []),
+        DuplicateOperationException refusal => (422, DuplicateOperationException.Reason, [refusal.Operation.Value]),
+        MicrocksUnavailableException => (503, MicrocksUnavailableException.Reason, []),
+        ImportedApiNotFoundException refusal => (404, ImportedApiNotFoundException.Reason, [refusal.Api.DisplayName()]),
+        RepositoryLocationInvalidException refusal => (400, RepositoryLocationInvalidException.Reason, [refusal.Text]),
+        RepositoryContractNotFoundException refusal => (404, RepositoryContractNotFoundException.Reason,
+            [refusal.Location.Path.Value, refusal.Location.Branch.Branch.Value, refusal.Location.Branch.Repository.Value]),
+        RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
+        ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),
+
+        // Contract audits and their corrections (E1.9, E1.15, E1.18).
+        ContractAuditNotFoundException refusal => (404, ContractAuditNotFoundException.Reason, [refusal.Contract]),
+        AuditRulesInvalidException refusal => (422, AuditRulesInvalidException.Reason, [refusal.Entry]),
+        AuditRulesNotReadableException => (422, AuditRulesNotReadableException.Reason, []),
+        ContractIsSecondarySourceException refusal => (409, ContractIsSecondarySourceException.Reason, [refusal.Contract, refusal.Primary]),
+        ContractNotInRepositoryException refusal => (409, ContractNotInRepositoryException.Reason, [refusal.Contract]),
+        ContractCorrectionEmptyException refusal => (409, ContractCorrectionEmptyException.Reason, [refusal.Contract]),
+        ContractCorrectionOutdatedException refusal => (409, ContractCorrectionOutdatedException.Reason, [refusal.Contract]),
+
+        // API ownership (§11 Isolation): a repository outside the binding answers as one that does not exist.
+        ApiOwnedByAnotherTeamException refusal => (403, ApiOwnedByAnotherTeamException.Reason, [refusal.Api.DisplayName(), Teams(refusal.Owner)]),
+        ApiOwnerUnknownException refusal => (403, ApiOwnerUnknownException.Reason, [refusal.Api.DisplayName()]),
+        RepositoryOwnedByAnotherTeamException refusal => (403, RepositoryOwnedByAnotherTeamException.Reason, [refusal.Repository.Value, Teams(refusal.Owner)]),
+        RepositoryNotReachedException refusal => (404, RepositoryNotReachedException.Reason, [refusal.Repository.Value]),
+
+        // Forges.
+        ForgePermissionMissingException refusal => (403, ForgePermissionMissingException.Reason, [refusal.Permission]),
+        ForgeRepositoryNotFoundException refusal => (404, ForgeRepositoryNotFoundException.Reason, [refusal.Base.Repository.Value, refusal.Base.Branch.Value]),
+        PullRequestBranchExistsException refusal => (409, PullRequestBranchExistsException.Reason, [refusal.Branch.Value]),
+        ForgeUnavailableException refusal => (503, ForgeUnavailableException.Reason, [refusal.Forge.DisplayName]),
+        ForgeRulesRefusedException refusal => (409, ForgeRulesRefusedException.Reason, [refusal.Branch.Value]),
+        PullRequestRefusedException refusal => (409, PullRequestRefusedException.Reason, [refusal.Forge.DisplayName, refusal.Branch.Value]),
+        TeamFolderOutdatedException refusal => (409, TeamFolderOutdatedException.Reason, [refusal.Path, refusal.Base.Branch.Value, refusal.Base.Repository.Value]),
+
+        // Proposals and their review.
+        ApprovalRefusedException refusal => (409, ApprovalRefusedException.Reason, [refusal.PendingCount]),
+        ArchiveUnavailableException => (409, ArchiveUnavailableException.Reason, []),
+        ProposalAlreadyApprovedException => (409, ProposalAlreadyApprovedException.Reason, []),
+        ProposalChangedMeanwhileException => (409, ProposalChangedMeanwhileException.Reason, []),
+        ReviewItemNotFoundException => (404, ReviewItemNotFoundException.Reason, []),
+        AutomaticAcceptanceNotFoundException => (409, AutomaticAcceptanceNotFoundException.Reason, []),
+        ProposalNotFoundException => (404, ProposalNotFoundException.Reason, []),
+        TeamFolderUnchangedException refusal => (422, TeamFolderUnchangedException.Reason, [refusal.Path.Value]),
+        PullRequestDescriptionFrozenException => (409, PullRequestDescriptionFrozenException.Reason, []),
+        PullRequestTitleMissingException => (422, PullRequestTitleMissingException.Reason, []),
+        PullRequestTitleInvalidException refusal => (422, PullRequestTitleInvalidException.Reason, [refusal.Limit]),
+        PullRequestBodyTooLongException refusal => (422, PullRequestBodyTooLongException.Reason, [refusal.Limit]),
+        CorrectedValueNotTracedException refusal => (422, CorrectedValueNotTracedException.Reason, [refusal.Path]),
+        CorrectedPathNotWritableException refusal => (422, CorrectedPathNotWritableException.Reason, [refusal.Path]),
+
+        // Team settings and folder.
+        TeamSpaceConfiguredInRepositoryException => (409, TeamSpaceConfiguredInRepositoryException.Reason, []),
+        DeliveryChannelNotSupportedException refusal => (400, DeliveryChannelNotSupportedException.Reason, [refusal.Value]),
+        MicrocksAddressInvalidException => (400, MicrocksAddressInvalidException.Reason, []),
+        SeedMissingException refusal => (422, SeedMissingException.Reason, [refusal.File, refusal.Key]),
+        PullRequestLanguageNotSupportedException refusal => (422, PullRequestLanguageNotSupportedException.Reason, [refusal.Language]),
+        ExamplesModeNotSupportedException refusal => (422, ExamplesModeNotSupportedException.Reason, [refusal.Mode]),
+        DictionaryNotReadableException refusal => (422, DictionaryNotReadableException.Reason, [refusal.Name.Value]),
+        LearnedValueNotFoundException refusal => (404, LearnedValueNotFoundException.Reason, [refusal.Field, refusal.Value]),
+        ObservedValueNotFoundException refusal => (404, ObservedValueNotFoundException.Reason, [refusal.Field ?? string.Empty, refusal.Value ?? string.Empty]),
+        MemoryFileNotReadableException refusal => (422, MemoryFileNotReadableException.Reason, [refusal.Name.Value]),
+        DictionaryNotFoundException refusal => (404, DictionaryNotFoundException.Reason, [refusal.Name]),
+        DictionaryLineEmptyException refusal => (422, DictionaryLineEmptyException.Reason, [refusal.Name.Value, Text(refusal.Line)]),
+        ConfidenceThresholdInvalidException refusal => (422, ConfidenceThresholdInvalidException.Reason, [refusal.Text]),
+        ConfigurationNotEditableException => (422, ConfigurationNotEditableException.Reason, []),
+        SettingNotEditableException refusal => (422, SettingNotEditableException.Reason, [refusal.Setting]),
+        ConfigurationNotFoundException => (404, ConfigurationNotFoundException.Reason, []),
+
+        // Traffic: candidates, contract and workflows from traffic (E2.3, E2.4, E3.1).
+        TrafficCandidatesNotFoundException refusal => (404, TrafficCandidatesNotFoundException.Reason, [refusal.Api.DisplayName()]),
+        TrafficFlowNotFoundException refusal => (404, "TrafficFlowNotFound", [refusal.Flow]),
+        TrafficFlowBoundException refusal => (409, "TrafficFlowBound", [refusal.Flow, refusal.Api.DisplayName()]),
+        TrafficContractOutdatedException refusal => (409, "TrafficContractOutdated", [refusal.Flow]),
+        TrafficContractEmptyException refusal => (409, "TrafficContractEmpty", [refusal.Flow]),
+        CorrelationHeaderInvalidException => (400, CorrelationHeaderInvalidException.Reason, []),
+        ScenarioWorkflowOutdatedException refusal => (409, "ScenarioWorkflowOutdated", [refusal.WorkflowId]),
+
+        // The HAR import (E2.17, §11 Innocuité): never the file's content.
+        HarFileMissingException => (400, HarFileMissingException.Reason, []),
+        HarNotReadableException or RecordingNotReadableException => (400, "HarNotReadable", []),
+        RecordingFieldRepeatedException refusal => (400, "HarFieldRepeated", [refusal.Field]),
+        RecordingTooLargeException refusal => (413, refusal.Bound switch
+        {
+            RecordingBound.Entries => "HarTooManyEntries",
+            RecordingBound.ValueCharacters => "HarValueTooLong",
+            _ => "HarTooManyTokens",
+        }, [Text(refusal.Limit)]),
+        HarTooLargeException refusal => (413, HarTooLargeException.Reason, [Text(refusal.FileMebibytes), Text(refusal.InflatedMebibytes)]),
+
+        // Field divergences and their follow-up (E2.10), path patterns (E2.12).
+        DivergenceNotFoundException => (404, DivergenceNotFoundException.Reason, []),
+        DivergenceChoiceUnknownException => (400, DivergenceChoiceUnknownException.Reason, []),
+        DivergenceDecisionsFullException refusal => (409, DivergenceDecisionsFullException.Reason, [refusal.Limit]),
+        MicrocksServiceNotFoundException refusal => (404, MicrocksServiceNotFoundException.Reason, [refusal.Api]),
+        PathPatternNotFoundException refusal => (404, PathPatternNotFoundException.Reason, [refusal.Pattern]),
+        PathPatternInvalidException refusal => (400, PathPatternInvalidException.Reason, [refusal.Text]),
+        PathCorrectionInvalidException refusal => (400, PathCorrectionInvalidException.Reason, [refusal.Proposed, refusal.Corrected]),
+        PathDecisionsFullException refusal => (409, PathDecisionsFullException.Reason, [refusal.Limit]),
+
+        // Scenario files (E1.3, §11 Innocuité).
+        TooManyScenarioFilesException refusal => (413, TooManyScenarioFilesException.Reason, [refusal.Most]),
+        ScenarioFileTooLongException refusal => (413, ScenarioFileTooLongException.Reason, [refusal.Path, refusal.Longest]),
+        ScenarioFileWithoutScenarioException refusal => (422, ScenarioFileWithoutScenarioException.Reason, [refusal.Path]),
+        ScenarioFileMissingException => (400, ScenarioFileMissingException.Reason, []),
+        ScenarioFileNotTextException refusal => (422, ScenarioFileNotTextException.Reason, [refusal.Path]),
+
+        // Workflows from scenarios and the examples of an existing Arazzo (E3.3, E3.7, E3.8).
+        ContractLinksOutdatedException refusal => (409, "ContractLinksOutdated", [refusal.Contract]),
+        ArazzoNotReadableException refusal => (422, ArazzoNotReadableException.Reason, [refusal.Document, string.Join(" · ", refusal.Findings)]),
+        ArazzoFileMissingException => (400, ArazzoFileMissingException.Reason, []),
+        _ => null,
+    };
+
+    private static string Teams(ApiOwner owner) => string.Join(", ", owner.Teams.Select(team => team.Value));
+}

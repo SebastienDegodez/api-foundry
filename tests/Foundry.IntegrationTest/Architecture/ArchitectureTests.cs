@@ -1,0 +1,172 @@
+using System.Xml.Linq;
+
+namespace Foundry.IntegrationTest.Architecture;
+
+/// <summary>
+/// The architecture rules of Foundry (NetArchTest), a CI gate. They port the Java <c>ArchitectureTest</c>; the rules
+/// that mean nothing in .NET are listed in <c>docs/architecture/solution.md</c>. <see cref="CounterExampleTests"/> runs each of them
+/// on fixture types that break it.
+/// </summary>
+public sealed class ArchitectureTests
+{
+    // ----- Project references: the reference graph is the rule -----
+
+    [Theory]
+    [InlineData("Foundry.Domain")]
+    [InlineData("Foundry.Application", "Foundry.Domain")]
+    [InlineData("Foundry.Infrastructure", "Foundry.Application")]
+    [InlineData("Foundry.Api", "Foundry.Infrastructure")]
+    [InlineData("Foundry.Cli", "Foundry.Infrastructure")]
+    public void Project_references_only_its_inner_neighbour(string project, params string[] allowed)
+    {
+        var mismatch = Rules.ReferenceMismatch(XDocument.Load(ProjectFile(project)), allowed);
+
+        Assert.True(mismatch.Length == 0, Rules.Violations(project + " references only " + string.Join(", ", allowed), mismatch));
+    }
+
+    // ----- Domain and Application: allow-list, then the reasons -----
+
+    [Fact]
+    public void Domain_depends_only_on_itself_and_the_language_core() =>
+        Assert.Empty(Rules.DependsOnlyOn(Layer.Domain));
+
+    [Fact]
+    public void Application_depends_only_on_the_domain_and_the_language_core() =>
+        Assert.Empty(Rules.DependsOnlyOn(Layer.Application, Layer.Domain.Namespace));
+
+    [Fact]
+    public void Domain_uses_no_other_layer_no_framework_and_no_technical_namespace() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Domain,
+            [Layer.Application.Namespace, .. Layer.OuterNamespaces, "Microsoft", .. Rules.Technical]));
+
+    [Fact]
+    public void Application_uses_no_adapter_no_entry_point_no_framework_and_no_technical_namespace() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Application,
+            [.. Layer.OuterNamespaces, "Microsoft.AspNetCore", "Microsoft.Extensions", "Microsoft.EntityFrameworkCore", .. Rules.Technical]));
+
+    [Fact]
+    public void Infrastructure_uses_no_entry_point() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Infrastructure, Layer.Api.Namespace, Layer.Cli.Namespace));
+
+    [Fact]
+    public void Cli_uses_no_other_entry_point() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));
+
+    /// <summary>
+    /// The pipeline generation chains the use cases of Test design and of Proposal and decision in the order the page calls
+    /// them: it is the one feature allowed to use the two.
+    /// </summary>
+    [Fact]
+    public void Application_features_use_no_other_feature_but_shared() =>
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application.", "Shared",
+            ("PipelineGeneration", "Design"), ("PipelineGeneration", "Proposal")));
+
+    /// <summary>
+    /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
+    /// owners: the scenario and traffic workflows read ports kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway,
+    /// IGeneratedDocumentWriterGateway).
+    /// </summary>
+    [Fact]
+    public void Application_shared_uses_no_feature() =>
+        Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared",
+            "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
+            "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
+            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
+
+    /// <summary>
+    /// A bounded context of the domain uses only itself and the shared kernel (the Java packages <c>design</c>,
+    /// <c>teamcontext</c>... import only <c>shared</c>). Known gap, outside the Test design core: TeamContext uses
+    /// <c>TeamSpace.DictionaryName(s)</c>, a type of Java's <c>teamcontext</c> package placed in TeamSpace.
+    /// </summary>
+    [Fact]
+    public void Domain_contexts_use_no_other_context_but_the_shared_kernel() =>
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Domain, "Foundry.Domain.", "SharedKernel", ("TeamContext", "TeamSpace")));
+
+    [Fact]
+    public void Domain_shared_kernel_uses_no_context() =>
+        Assert.Empty(Rules.SharedUsesNoFeature(Layer.Domain, "Foundry.Domain.", "SharedKernel"));
+
+    /// <summary>
+    /// The example generation checks no right itself (§11 Isolation): the <c>Propose*</c> use cases check the API
+    /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
+    /// reaches it around them. The one other is <c>RunPipelineGenerationUseCase</c> (<c>foundry generate</c>, E1.6): it
+    /// checks no ownership because it runs on the local team folder of the person who runs it.
+    /// The composition root of the proposals (<c>ProposalServices</c>) builds it for them and runs nothing.
+    /// </summary>
+    [Fact]
+    public void Only_the_Propose_use_cases_run_the_example_generation() =>
+        Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
+            "Foundry.Application.Design.GenerateExamplesUseCase", Rules.GenerationEntries + @"|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
+
+    // ----- The core draws and formats nothing itself -----
+
+    [Fact]
+    public void The_core_draws_only_through_a_domain_interface()
+    {
+        Assert.Empty(Rules.DependsOnNone(Layer.Domain, Rules.Draws));
+        Assert.Empty(Rules.DependsOnNone(Layer.Application, Rules.Draws));
+    }
+
+    [Fact]
+    public void The_core_formats_no_user_facing_text()
+    {
+        Assert.Empty(Rules.DependsOnNone(Layer.Domain, Rules.TextFormatting));
+        Assert.Empty(Rules.DependsOnNone(Layer.Application, Rules.TextFormatting));
+        Assert.Empty(Rules.CallsNoStringFormat(Layer.Domain));
+        Assert.Empty(Rules.CallsNoStringFormat(Layer.Application));
+    }
+
+    // ----- Domain style -----
+
+    [Fact]
+    public void Domain_classes_are_sealed() => Assert.Empty(Rules.ClassesAreSealed(Layer.Domain));
+
+    [Fact]
+    public void Domain_names_use_no_abbreviation() => Assert.Empty(Rules.UsesNoAbbreviation(Layer.Domain));
+
+    // ----- Layout and names: where the files and the ports are -----
+
+    [Fact]
+    public void Domain_exceptions_are_in_the_Exceptions_folder_of_their_context() =>
+        Assert.Empty(Rules.DomainExceptionsOutsideExceptionsFolder(SourceDirectory("Foundry.Domain")));
+
+    [Fact]
+    public void Application_use_cases_are_in_a_folder_named_after_them() =>
+        Assert.Empty(Rules.UseCasesOutsideTheirFolder(SourceDirectory("Foundry.Application")));
+
+    [Fact]
+    public void Application_interfaces_that_adapters_use_to_reach_the_outside_end_with_Gateway() =>
+        Assert.Empty((string[])[
+            .. Rules.OutsidePortsWithoutGatewaySuffix(Layer.Infrastructure, Layer.Application.Namespace),
+            .. Rules.OutsidePortsWithoutGatewaySuffix(Layer.Api, Layer.Application.Namespace),
+            .. Rules.OutsidePortsWithoutGatewaySuffix(Layer.Cli, Layer.Application.Namespace)]);
+
+    // ----- The rules prove something only if the layers hold types -----
+
+    [Theory]
+    [MemberData(nameof(Layers))]
+    public void The_layers_are_not_empty(string name, Layer layer) =>
+        Assert.True(layer.Types().GetTypes().Any(), name + " holds no type: its rules would prove nothing");
+
+    public static TheoryData<string, Layer> Layers => new()
+    {
+        { "Domain", Layer.Domain },
+        { "Application", Layer.Application },
+        { "Infrastructure", Layer.Infrastructure },
+        { "Api", Layer.Api },
+        { "Cli", Layer.Cli },
+    };
+
+    private static string SourceDirectory(string project) => Path.GetDirectoryName(ProjectFile(project))!;
+
+    private static string ProjectFile(string project)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !directory.EnumerateFiles("*.slnx").Any())
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine(directory!.FullName, "src", project, $"{project}.csproj");
+    }
+}

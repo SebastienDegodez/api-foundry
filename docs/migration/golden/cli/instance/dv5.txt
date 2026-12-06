@@ -1,0 +1,6 @@
+--- stdout
+Order API 1.0 (git: openapi.yaml)
+No divergence between the contracts and their traffic.
+--- stderr
+--- files
+--- exit code: 0
