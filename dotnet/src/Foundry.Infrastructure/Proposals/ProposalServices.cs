@@ -55,7 +55,9 @@ public static class ProposalServices
         services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
-        services.TryAddSingleton<IDecisionJournalGateway, InMemoryDecisionJournal>();
+        // One decisions.jsonl per team space in the same folder, appended (Java's FileDecisionJournal).
+        services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
+            reason => Console.Error.WriteLine("decision skipped: " + reason)));
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
