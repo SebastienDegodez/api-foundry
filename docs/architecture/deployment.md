@@ -4,7 +4,7 @@ Kubernetes first (PRD §11 Déploiement, NFR-005, story #8). Deployment involves
 
 ## Images and chart
 
-- `foundry-app/src/main/docker/` holds the native image (`Dockerfile.native-micro`, published by the release workflow) and the JVM image (`Dockerfile.jvm`, from the Quarkus `fast-jar`). Both run as a non-root user on port 8080.
+- `foundry-app/src/main/docker/` holds the Java native image (`Dockerfile.native-micro`) and the JVM image (`Dockerfile.jvm`, from the Quarkus `fast-jar`). Both run as a non-root user on port 8080. The release workflow now publishes the .NET Native AOT image instead (`dotnet/deploy/Dockerfile --target api`, chart in `dotnet/deploy/helm/foundry/`).
 - `foundry-app/src/main/helm/foundry/` is the Helm chart, next to the module that builds the image. It deploys a stateless `Deployment` (replicas, bounded CPU and memory), a `Service` with the HTTP port and the OTLP ports 4317 (gRPC) and 4318 (HTTP), and an `Ingress` for the web page. The capture sidecar (PRD N09) will have its own chart.
 
 ## Secrets

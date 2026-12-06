@@ -15,12 +15,12 @@ build runs on the architecture of the host (Native AOT does not cross-compile).
 
 | Service | Image | URL | What it is |
 | --- | --- | --- | --- |
-| `webui` | nginx + `webui/` build | http://localhost:8084 | The web page; `/api` goes to `foundry-api`; the OIDC meta tags are written at start |
-| `foundry-api` | `foundry.Dockerfile` (target `api`) | http://localhost:8088, OTLP http://localhost:14318, gRPC `localhost:14317` | Foundry.Api |
+| `webui` | nginx + `webui/` build | http://localhost:8084 | The web page; `/api` and `/q` go to `foundry-api`; the OIDC meta tags are written at start; its health check is Foundry's readiness (the chiseled image has no curl) |
+| `foundry-api` | `dotnet/deploy/Dockerfile` (target `api`, chiseled, the production image) | http://localhost:8088, OTLP http://localhost:14318, gRPC `localhost:14317` | Foundry.Api |
 | `keycloak` | Keycloak (tag in `compose.yaml`) | http://localhost:8180 (admin/admin) | Realm `foundry`, imported from `keycloak/foundry-realm.json` |
 | `microcks` | Microcks uber, JVM (tag in `compose.yaml`) | http://localhost:8585 | No authentication, so Foundry needs no service account |
 | `microcks-seed` | the SDK image (it has curl) | | Imports `microcks/openai-ai-engine.yaml` (the OpenAI-compatible simulation) and `contracts/*.yaml`; its health check is the readiness of Microcks, whose image ships no shell |
-| `foundry-cli` | `foundry.Dockerfile` (target `cli`), profile `cli` | | `foundry generate`, see below |
+| `foundry-cli` | `dotnet/deploy/Dockerfile` (target `cli`), profile `cli` | | `foundry generate`, see below |
 
 Ports are bound to 127.0.0.1 only. Host ports 4317, 4318 and 8080 are often taken, hence 14317, 14318, 8088.
 

@@ -19,9 +19,10 @@ foundry-app/             ← Quarkus composition root + ArchitectureTest
   src/main/helm/foundry/ ← Helm chart of Foundry
 foundry-cli/             ← CLI composition root: foundry generate, for pipelines
 dotnet/                  ← .NET 10 solution being migrated to (see dotnet/README.md)
+  deploy/                ← Native AOT chiseled image (Dockerfile) and Helm chart of the .NET host
 webui/                   ← React web component and standalone shell (migration from Svelte)
 scripts/migration/       ← reusable migration scripts (svelte2react, i18n-sync…)
-samples/                 ← runnable samples (docker-compose: .NET Foundry with Keycloak, Microcks, web UI)
+samples/                 ← runnable samples (docker-compose: .NET Foundry with Keycloak, Microcks, web UI; kind: the chart on kind)
 docs/PRD.md              ← product requirements (locked)
 docs/design/             ← proposals not yet decided
 docs/domain/event-model/ ← one folder per feature, plus one index per bounded context
