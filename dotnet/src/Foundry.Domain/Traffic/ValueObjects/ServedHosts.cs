@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Traffic;
 
 /// <summary>
@@ -18,8 +16,8 @@ public sealed record ServedHosts(IReadOnlySet<HostName> Hosts, IReadOnlyDictiona
     /// as API keys.
     /// </summary>
     public static ServedHosts Named(IEnumerable<string> names, IEnumerable<KeyValuePair<string, IEnumerable<string>>> queryKeys) =>
-        new(names.Where(name => !PlainText.IsBlank(name)).Select(name => new HostName(name)).ToHashSet(),
-            queryKeys.Where(keys => !PlainText.IsBlank(keys.Key))
+        new(names.Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => new HostName(name)).ToHashSet(),
+            queryKeys.Where(keys => !string.IsNullOrWhiteSpace(keys.Key))
                 .GroupBy(keys => new HostName(keys.Key), keys => CredentialQuery.Standard().Declaring(keys.Value))
                 .ToDictionary(group => group.Key, group => group.Aggregate((one, other) => one.Declaring(other.Names))));
 

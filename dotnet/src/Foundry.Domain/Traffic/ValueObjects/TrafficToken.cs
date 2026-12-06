@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Traffic;
 
 /// <summary>
@@ -31,5 +29,5 @@ public sealed record TrafficToken
     public override string ToString() => Masked();
 
     private static bool IsToken([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? value) =>
-        value is { Length: >= LeastLength } && !value.Any(character => PlainText.IsBlank(character.ToString()));
+        value is { Length: >= LeastLength } && !value.Any(char.IsWhiteSpace);
 }

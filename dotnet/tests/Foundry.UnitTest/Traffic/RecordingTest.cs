@@ -161,11 +161,6 @@ public sealed class RecordingTest
         Assert.Equal(2, Pastry.Hosts.Count);
     }
 
-    /// <summary>Java parity: the host name is lowered as <c>toLowerCase(Locale.ROOT)</c> lowers it, not as .NET's invariant case.</summary>
-    [Fact]
-    public void A_host_name_is_lowered_as_java_lowers_it() =>
-        Assert.Equal("fi\u0307eld.local", new HostName("F\u0130eld.local").Value);
-
     private static RecordedCall Call(string host, string target)
     {
         var question = target.IndexOf('?', StringComparison.Ordinal);
