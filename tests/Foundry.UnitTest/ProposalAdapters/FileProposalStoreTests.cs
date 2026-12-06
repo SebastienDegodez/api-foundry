@@ -340,9 +340,10 @@ public sealed class FileProposalStoreTests : IDisposable
         proposal.Decide(ReadPayment, ByKarim);
 
         var held = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-        var saving = Task.Run(() => Store(lockPatience: TimeSpan.FromSeconds(20)).Save(proposal),
+        var lockWait = new LockWait(Monday);
+        var saving = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).Save(proposal),
             TestContext.Current.CancellationToken);
-        await Task.Delay(400, TestContext.Current.CancellationToken);
+        await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
         Assert.False(saving.IsCompleted, "the save did not wait for the lock");
         held.Dispose();
         await saving.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
@@ -668,9 +669,10 @@ public sealed class FileProposalStoreTests : IDisposable
     {
         Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
         var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-        var forgetting = Task.Run(() => Store(lockPatience: TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+        var lockWait = new LockWait(Monday);
+        var forgetting = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
             TestContext.Current.CancellationToken);
-        await Task.Delay(400, TestContext.Current.CancellationToken);
+        await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
         Assert.False(forgetting.IsCompleted, "forgetting did not wait for the lock");
         Assert.True(File.Exists(Document(One)));
         held.Dispose();
@@ -750,9 +752,10 @@ public sealed class FileProposalStoreTests : IDisposable
             var proposals = Path.Combine(directory, "payments-team", "proposals");
             File.Copy(Document(One), Path.Combine(outside, Path.GetFileName(Document(One))));
             using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-            var forgetting = Task.Run(() => Store(lockPatience: TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+            var lockWait = new LockWait(Monday);
+            var forgetting = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
                 TestContext.Current.CancellationToken);
-            await Task.Delay(400, TestContext.Current.CancellationToken);
+            await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             Directory.Move(proposals, proposals + ".moved");
             Directory.CreateSymbolicLink(proposals, outside);
             held.Dispose();
@@ -810,6 +813,9 @@ public sealed class FileProposalStoreTests : IDisposable
     private FileProposalStore Store(DateTimeOffset? now = null, TimeSpan? lockPatience = null) =>
         new(directory, new FixedTime(now ?? Monday), skipped.Enqueue, lockPatience);
 
+    private FileProposalStore Store(TimeProvider time, TimeSpan lockPatience) =>
+        new(directory, time, skipped.Enqueue, lockPatience);
+
     private string Document(ProposalId id)
     {
         var name = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id.Value)));
@@ -853,6 +859,25 @@ public sealed class FileProposalStoreTests : IDisposable
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>
+    /// A fixed date whose waits are real, and which tells when the store first waits between two tries of a lock: the test
+    /// acts while the store is surely waiting, whatever the load of the machine, instead of after a fixed delay.
+    /// </summary>
+    private sealed class LockWait(DateTimeOffset now) : TimeProvider
+    {
+        private readonly TaskCompletionSource began = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Began => began.Task;
+
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            began.TrySetResult();
+            return base.CreateTimer(callback, state, dueTime, period);
+        }
     }
 
     private sealed class KeepFiles : IRejectionFilter
