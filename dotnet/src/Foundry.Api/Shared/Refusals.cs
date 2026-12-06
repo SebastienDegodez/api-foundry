@@ -1,3 +1,4 @@
+using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Application.Design;
@@ -73,6 +74,7 @@ internal static class Refusals
         TeamSpaceNotChosenException => (400, TeamSpaceNotChosenException.Reason, [CallerTeamSpace.Header]),
         ContractFileMissingException => (400, ContractFileMissingException.Reason, []),
         PullRequestTextMissingException => (400, PullRequestTextMissingException.Reason, []),
+        PreviewDigestMissingException => (400, PreviewDigestMissingException.Reason, []),
 
         // Contracts.
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),

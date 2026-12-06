@@ -1,4 +1,5 @@
 using System.Text;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -22,6 +23,9 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 {
     private const string Service = "Foundry HTTP API (Java, frozen):java-frozen";
 
+    /// <summary>The key of the Java contract audited in Microcks, as the examples of the audit routes name it.</summary>
+    private const string AuditedContract = "microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml";
+
     /// <summary>The proposals the examples of the proposal routes review, one per route that changes it.</summary>
     private static readonly string[] SeededProposals =
         ["parity-review", "parity-accept", "parity-reject", "parity-approval", "parity-archive", "parity-description"];
@@ -44,6 +48,10 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 
         infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
         infrastructure.Microcks.ImportAsSecondaryArtifact(Migration("parity", "foundry-api-examples.yaml"));
+        // EP-014-S05: payments-team's audit of the Java contract, read in Microcks, so that its findings, SARIF report and
+        // correction preview answer 200 on the key the examples name.
+        var audited = host.Services.GetRequiredService<AuditContractsUseCase>().Audit(new TeamSpaceId(Proposals.TeamSpace));
+        Assert.Contains(AuditedContract, audited.Contracts.Select(contract => contract.Key));
 
         var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
         {
