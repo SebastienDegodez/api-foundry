@@ -67,3 +67,109 @@ operations:
         status: 200
         mediaType: application/json
         body: []
+  GET /api/team-space:
+    settings:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          teamSpace: payments-team
+          seed: "4211"
+          prLanguage: fr
+          examples: complete
+  GET /api/team-space/dictionaries:
+    dictionaries:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          names:
+            - iban-fr.csv
+            - pastry-names.csv
+            - prices.csv
+            - vat-numbers.yaml
+  GET /api/team-folder:
+    folder:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          repositories: []
+  GET /api/team-folder/settings:
+    settings:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          language: fr
+          languageValid: true
+          retentionDays: "7"
+          retentionValid: true
+          retentionMinimum: 1
+          retentionMaximum: 30
+  POST /api/team-folder/dictionaries/{name}/preview:
+    religieuse:
+      request:
+        parameters:
+          name: pastry-names.csv
+        headers:
+          Content-Type: application/json
+          Accept-Language: fr
+        body:
+          text: "name\nMillefeuille\nEclair\nParis-Brest\nReligieuse\n"
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          path: .foundry/dictionaries/pastry-names.csv
+          addedLines: 1
+          removedLines: 0
+  POST /api/team-folder/settings/preview:
+    english:
+      request:
+        headers:
+          Content-Type: application/json
+        body:
+          language: en
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          path: .foundry/config.yaml
+          addedLines: 1
+          removedLines: 1
+  GET /api/team-memory:
+    memory:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposed: []
+          promoted: []
+          threshold: 3
+  GET /api/dictionary-proposals:
+    proposals:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposed: []
+          threshold: 2
