@@ -36,7 +36,7 @@ public sealed class GherkinTraceabilitySteps
     private readonly GenerateExamplesFromScenariosUseCase generate;
     private readonly TraceScenariosUseCase trace;
     private readonly RetrieveProposalUseCase retrieveProposal;
-    private readonly Dictionary<string, FeatureDocument> features = [];
+    private readonly OrderedDictionary<string, FeatureDocument> features = [];
     private readonly List<string> scenarioNames = [];
 
     private ProposalReviewViewModel? review;
@@ -118,7 +118,7 @@ public sealed class GherkinTraceabilitySteps
         var links = coverage!.Links
             .Where(link => link.Operation() == GherkinContracts.Operation(operation) && link.Origin().Text() == origin)
             .ToList();
-        Assert.True(links.Count == 7, coverage.ToString());
+        Assert.Equal(7, links.Count);
     }
 
     [Then(@"^chaque exemple reprend « name » et « size » du pas, avec l'origine « gherkin » de son scénario$")]
@@ -165,7 +165,7 @@ public sealed class GherkinTraceabilitySteps
     public void ValidExamplesOfTheRows(int count, string first, string second)
     {
         var valid = review!.Items.Where(item => item.Technique == Gherkin && item.Notes.Count == 0).ToList();
-        Assert.True(valid.Count == count, string.Join(", ", review.Items));
+        Assert.Equal(count, valid.Count);
         Assert.Equal([first, second], valid.Select(Row).ToList());
     }
 

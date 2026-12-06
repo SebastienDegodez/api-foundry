@@ -29,7 +29,7 @@ public sealed class GenerateScenariosSteps
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly Dictionary<string, List<Scenario>> scenarios = [];
-    private readonly Dictionary<string, FeatureDocument> files = [];
+    private readonly OrderedDictionary<string, FeatureDocument> files = [];
     private readonly InMemoryProposalRepository proposals = new();
     private readonly CheckScenarioFileUseCase check;
     private readonly GenerateExamplesFromScenariosUseCase generate;
@@ -89,7 +89,7 @@ public sealed class GenerateScenariosSteps
     public void TheProposalHoldsTheScenarioExamples(int count, string path)
     {
         var items = review!.Items.Where(item => item.Technique == "gherkin").ToList();
-        Assert.True(items.Count == count, string.Join(", ", review.Items));
+        Assert.Equal(count, items.Count);
         Assert.Equal(
             [path + "#consulter-un-sinistre", path + "#declarer-un-sinistre", path + "#clore-un-sinistre"],
             items.Select(item => item.Scenario?.Reference ?? string.Empty).ToList());
