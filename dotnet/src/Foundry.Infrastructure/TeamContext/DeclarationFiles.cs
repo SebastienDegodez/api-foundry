@@ -8,8 +8,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (<c>links.yaml</c>, <c>transitions.yaml</c>): the first YAML document of the file, or none. A file larger than
 /// <see cref="Largest"/> bytes, one that is not a regular file with content (a symbolic link, even to a file of the team
 /// space, a named pipe, a folder), one in a folder whose real path leaves the team space's (§11 Isolation), or one that
-/// cannot be read reads as none. The file checked is then opened by name: a file swapped between the two is a race
-/// accepted, as for the other team files, and the next call refuses it.
+/// cannot be read reads as none. The file checked is then opened by name, within <see cref="Patience"/> (Java's
+/// <c>PatientReading</c>): a file swapped for a named pipe between the two never holds the request, it reads as none.
 /// </summary>
 internal sealed class DeclarationFiles(string directory)
 {
@@ -17,6 +17,9 @@ internal sealed class DeclarationFiles(string directory)
     internal const long Largest = 1_048_576;
 
     private const string DictionariesFolder = "dictionaries";
+
+    /// <summary>How long a read may take before the file reads as none.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
 
     private readonly TeamSpaceFolders teamSpaces = new(directory);
 
@@ -34,7 +37,9 @@ internal sealed class DeclarationFiles(string directory)
                 return null;
             }
 
-            return TeamYaml.ReadFirstDocument(file.FullName);
+            var reading = Task.Run(() => TeamYaml.ReadFirstDocument(file.FullName));
+            var finished = Task.WhenAny(reading, Task.Delay(Patience)).GetAwaiter().GetResult() == reading;
+            return finished ? reading.GetAwaiter().GetResult() : null;
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
