@@ -69,14 +69,14 @@ jobs:
 
       - name: Build and test
         run: |
-          dotnet build dotnet/Foundry.slnx --configuration Release
-          dotnet test --solution dotnet/Foundry.slnx --configuration Release --no-build
+          dotnet build Foundry.slnx --configuration Release
+          dotnet test --solution Foundry.slnx --configuration Release --no-build
 
       - name: Build the Native AOT executables
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          docker build --file dotnet/deploy/Dockerfile --target binaries --build-arg VERSION="$VERSION" \
+          docker build --file deploy/Dockerfile --target binaries --build-arg VERSION="$VERSION" \
             --output "type=local,dest=$RUNNER_TEMP/binaries" .
 
       - name: Prepare release assets
@@ -94,10 +94,10 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          # The .NET host (Foundry.Api, Native AOT, chiseled base), the image the chart dotnet/deploy/helm/foundry runs.
+          # The .NET host (Foundry.Api, Native AOT, chiseled base), the image the chart deploy/helm/foundry runs.
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
           docker build \
-            --file dotnet/deploy/Dockerfile \
+            --file deploy/Dockerfile \
             --target api \
             --build-arg VERSION="$VERSION" \
             --label org.opencontainers.image.source="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \

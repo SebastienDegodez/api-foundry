@@ -1,7 +1,7 @@
 # Golden outputs of the Java CLI
 
 Frozen by `scripts/migration/golden.sh` (EP-009-S05) from the reference contracts
-of `foundry-cli/src/test/resources/reference`, to be replayed later against the
+of `tests/Resources/cli/reference`, to be replayed later against the
 .NET CLI (same arguments, same team space `payments-team`: seed 4211, PR language `fr`).
 
 | Folder | Content |

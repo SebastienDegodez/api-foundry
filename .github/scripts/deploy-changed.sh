@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Tells the CI whether what the "Install on kind" job deploys changed: the .NET host and its projects, its image and
-# chart (dotnet/deploy/), the kind script, the compose sample files it reuses (realm, contracts, team spaces, tokens,
+# chart (deploy/), the kind script, the compose sample files it reuses (realm, contracts, team spaces, tokens,
 # smoke test) or the workflow itself. Writes deploy=true|false to $GITHUB_OUTPUT. Any doubt (no base, unknown event) => true.
 # Usage: deploy-changed.sh <workflow file that also counts as a change>
 set -euo pipefail
 
 workflow="$1"
-deploy_paths="^(dotnet/(src|deploy)/|dotnet/Directory\.(Build|Packages)\.props$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/)|foundry-app/src/main/resources/i18n/|foundry-cli/src/main/resources/i18n/|foundry-infrastructure/src/main/resources/schema/|\.github/scripts/deploy-changed\.sh$|${workflow//./\\.}$)"
+deploy_paths="^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/)|\.github/scripts/deploy-changed\.sh$|${workflow//./\\.}$)"
 
 answer() {
   echo "deploy=$1" >> "$GITHUB_OUTPUT"

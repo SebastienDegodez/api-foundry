@@ -21,7 +21,7 @@ what Foundry does: it casts raw material (contracts, scenarios, traffic) into da
   Montserrat (SIL OFL) converted to paths, so it needs no font.
 - The name is **API Foundry**, two words, *API* bold. "Foundry" alone is fine in running text once the name is set.
 - The standalone page draws the lockup with `currentColor` for the marine parts
-  (`foundry-app/src/main/webui/src/brand/lockup.svg`), so one file serves both themes.
+  (`webui/src/app/brand/lockup.svg`), so one file serves both themes.
 
 ## Colours
 
@@ -37,7 +37,7 @@ Status colours (accepted, rejected, AI) and protocol colours (REST, GraphQL, eve
 
 ### Tokens, standalone only
 
-`foundry-app/src/main/resources/META-INF/resources/brand.css` sets the `--foundry-*` tokens of the web component for
+`webui/src/shell/brand.css` sets the `--foundry-*` tokens of the web component for
 Foundry's own page. Microcks never loads it, so inside Microcks the Paper and Deep Ink tokens
 (`theme/foundry-theme.css`) and Microcks' own variables apply.
 

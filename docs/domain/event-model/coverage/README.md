@@ -2,7 +2,7 @@
 
 Before delivering, a person sees what the proposal covers: for each technique, how many operations of the contract it covers; for each operation, its techniques, flagged when no error example covers it; and how many Gherkin scenarios are traced to examples. It is the coverage of the artefacts Foundry produces, never the test coverage of an implementation (E5.2, principle 7 of the PRD). The figures per operation are those of the CLI report ([pipeline generation](../pipeline-generation/README.md)): the web page calls the same queries.
 
-Contexts: [Proposal and decision](../proposal.md) (the reports), [Test design](../design.md) (the uncovered scenarios submitted as notes). Entry point: `foundry-app`, `GET /api/proposals/{id}/coverage`, and the Overview screen of `<microcks-foundry>` (PRD §19, zone 7). Tactical design: [proposal.md](../../../architecture/proposal.md) § Use cases. PRD: E5.2, E1.3, E1.6, E5.4.
+Contexts: [Proposal and decision](../proposal.md) (the reports), [Test design](../design.md) (the uncovered scenarios submitted as notes). Entry point: `Foundry.Api`, `GET /api/proposals/{id}/coverage`, and the Overview screen of `<microcks-foundry>` (PRD §19, zone 7). Tactical design: [proposal.md](../../../architecture/proposal.md) § Use cases. PRD: E5.2, E1.3, E1.6, E5.4.
 
 ```mermaid
 timeline

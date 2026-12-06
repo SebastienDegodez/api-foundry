@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const JAVA_DICTIONARIES = [
-  'foundry-app/src/main/resources/i18n/messages.properties',
-  'foundry-app/src/main/resources/i18n/messages_fr.properties'
+  'src/Foundry.Infrastructure/Resources/i18n/messages.properties',
+  'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'
 ];
 
 // A line ending with an odd number of backslashes continues on the next
@@ -137,11 +137,10 @@ function walk(directory, accept, found = []) {
   return found;
 }
 
-// The .NET side has no dictionary yet; those that appear are picked up
-// without a change here.
+// Other dictionaries (.resx, i18n/*.json) under src/ are picked up without
+// a change here.
 function defaultFiles() {
-  const dotnet = join(root, 'dotnet');
-  const later = walk(dotnet, path => (/[\\/]Resources[\\/][^\\/]+\.resx$/.test(path)
+  const later = walk(join(root, 'src'), path => (/[\\/]Resources[\\/][^\\/]+\.resx$/.test(path)
     || /[\\/]i18n[\\/][^\\/]+\.json$/.test(path)));
   return [...JAVA_DICTIONARIES.map(file => join(root, file)), ...later];
 }

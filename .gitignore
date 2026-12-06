@@ -427,7 +427,6 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-# Java and Maven
-**/target/
-.quarkus/
+# Stryker.NET reports
+StrykerOutput/
 skraft-config.local.json

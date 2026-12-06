@@ -2,7 +2,7 @@
 
 A developer runs `foundry generate` in a pipeline, with no web page: the same use cases as the web page generate the examples of a contract, the checks of E1.10 run on what would leave, a coverage report per operation is printed, and the exit code says whether the artefacts Foundry produced are valid, never whether the implementation conforms (E1.6, E1.10, principle 7 of the PRD).
 
-Contexts: [Test design](../design.md) (generation, unchanged), [Proposal and decision](../proposal.md) (coverage report, export of the checked files). Entry point: `foundry-cli`. Tactical design: [proposal.md](../../../architecture/proposal.md) § Use cases. PRD: E1.6, E1.10, E5.4.
+Contexts: [Test design](../design.md) (generation, unchanged), [Proposal and decision](../proposal.md) (coverage report, export of the checked files). Entry point: `Foundry.Cli`. Tactical design: [proposal.md](../../../architecture/proposal.md) § Use cases. PRD: E1.6, E1.10, E5.4.
 
 ```mermaid
 timeline

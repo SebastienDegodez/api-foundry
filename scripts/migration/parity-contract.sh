@@ -10,7 +10,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 if [[ "${1:-}" != "--no-build" ]]; then
-  dotnet build dotnet/Foundry.slnx -c Release
+  dotnet build Foundry.slnx -c Release
 fi
 echo "Parity contract on: $(grep -vE '^\s*(#|$)' docs/migration/parity/ported-operations.txt | paste -sd ',' -)"
-dotnet test --project dotnet/tests/Foundry.IntegrationTest -c Release --no-build --filter-class "*.ParityContractTest"
+dotnet test --project tests/Foundry.IntegrationTest -c Release --no-build --filter-class "*.ParityContractTest"

@@ -6,7 +6,7 @@ Team context reads what a team keeps in the `.foundry/` folder of its repository
 
 ## Where the team folder comes from
 
-Until a story reads `.foundry/` from the forge, each team space has a local folder on the instance: `<team spaces directory>/<team space>/.foundry/`, the directory set by the configuration property `foundry.team-spaces.directory` of `foundry-app`. The `TeamFolder` gateway reads it; a later forge reader implements the same gateway. A team space without folder, or a folder without `config.yaml`, reads as a configuration without seed, in the default PR language, with no dictionary.
+Until a story reads `.foundry/` from the forge, each team space has a local folder on the instance: `<team spaces directory>/<team space>/.foundry/`, the directory set by the configuration property `foundry.team-spaces.directory` of `Foundry.Api`. The `TeamFolder` gateway reads it; a later forge reader implements the same gateway. A team space without folder, or a folder without `config.yaml`, reads as a configuration without seed, in the default PR language, with no dictionary.
 
 ## Value objects
 
@@ -111,7 +111,7 @@ The memory of a team space (E4.2, PRD H1, [team memory](../domain/event-model/te
 
 ## Refusals
 
-| Refusal | Raised by | Reason and parameters | Message (message files of `foundry-app`) |
+| Refusal | Raised by | Reason and parameters | Message (message files of `Foundry.Api`) |
 | --- | --- | --- | --- |
 | `SeedMissing` | `TeamConfiguration` | file `.foundry/config.yaml`, key `seed` | « graine manquante dans .foundry/config.yaml (clé « seed ») » — story #32, example 3, with the key named (AC-03) |
 | `PrLanguageNotSupported` | `PrLanguage` | the value read | names the supported languages, `fr` and `en` |

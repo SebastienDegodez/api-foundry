@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The .NET Foundry on a kind cluster, as Kubernetes runs it: builds the Native AOT image (dotnet/deploy/Dockerfile),
+# The .NET Foundry on a kind cluster, as Kubernetes runs it: builds the Native AOT image (deploy/Dockerfile),
 # creates the cluster, loads the image, installs Keycloak and Microcks beside it (each in its own namespace), installs
-# the chart dotnet/deploy/helm/foundry with two replicas, then runs the compose sample's smoke test
+# the chart deploy/helm/foundry with two replicas, then runs the compose sample's smoke test
 # (samples/docker-compose/smoke.sh) through port-forwards. The CI job "Install on kind" runs it.
 #   bash samples/kind/install.sh            from anywhere; needs docker, kind, kubectl, helm, curl and jq
 # Settings: KIND_CLUSTER (foundry), FOUNDRY_IMAGE (foundry:kind), FOUNDRY_SKIP_BUILD=1 to use an image already built,
@@ -12,7 +12,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 sample=samples/docker-compose
-chart=dotnet/deploy/helm/foundry
+chart=deploy/helm/foundry
 cluster=${KIND_CLUSTER:-foundry}
 image=${FOUNDRY_IMAGE:-foundry:kind}
 microcks_image=${MICROCKS_IMAGE:-microcks/microcks-uber:1.16.0}
@@ -58,7 +58,7 @@ eventually() {
 
 echo "== Image ${image}"
 if [[ "${FOUNDRY_SKIP_BUILD:-0}" != 1 ]]; then
-  docker build --file dotnet/deploy/Dockerfile --target api --tag "$image" .
+  docker build --file deploy/Dockerfile --target api --tag "$image" .
 fi
 
 echo "== kind cluster ${cluster}"

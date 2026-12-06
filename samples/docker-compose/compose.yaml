@@ -59,7 +59,7 @@ services:
   foundry-api:
     build:
       context: ../..
-      dockerfile: dotnet/deploy/Dockerfile
+      dockerfile: deploy/Dockerfile
       target: api
     environment:
       # Sign-in (PRD H12): Keycloak's realm, the token's audience, the groups claim read as team spaces.
@@ -125,7 +125,7 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     build:
       context: ../..
-      dockerfile: dotnet/deploy/Dockerfile
+      dockerfile: deploy/Dockerfile
       target: cli
     volumes:
       - ./contracts:/contracts:ro

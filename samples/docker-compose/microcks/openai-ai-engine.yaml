@@ -3,7 +3,7 @@ info:
   title: OpenAI-compatible AI engine
   version: 1.0.0
   description: >-
-    The OpenAI-compatible endpoint Foundry asks as an AI engine, simulated by Microcks in the tests of foundry-app
+    The OpenAI-compatible endpoint Foundry asks as an AI engine, simulated by Microcks in the tests of Foundry.IntegrationTest
     (PRD §11 Tests): no provider is ever called.  The request's model picks the answer (JSON_BODY
     dispatcher): gpt-4o-mini fills the first gap with 12.50; quota-model answers 429; failing-model answers 500;
     huge-model answers a number of a billion digits; prose-model answers prose without JSON;

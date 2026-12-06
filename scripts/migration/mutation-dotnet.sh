@@ -8,11 +8,11 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 threshold="${1:-90}"
-# Stryker.NET is pinned in dotnet/.config/dotnet-tools.json: a global install of another version maps no test to its
+# Stryker.NET is pinned in .config/dotnet-tools.json: a global install of another version maps no test to its
 # mutants under the MTP runner and reports a wrong, very low score.
-(cd "$root/dotnet" && dotnet tool restore >/dev/null)
-echo "Stryker.NET $(cd "$root/dotnet" && dotnet tool list --local | awk '$1 == "dotnet-stryker" {print $2}') (pinned)"
-cd "$root/dotnet/tests/Foundry.UnitTest"
+(cd "$root" && dotnet tool restore >/dev/null)
+echo "Stryker.NET $(cd "$root" && dotnet tool list --local | awk '$1 == "dotnet-stryker" {print $2}') (pinned)"
+cd "$root/tests/Foundry.UnitTest"
 reports=()
 for project in Foundry.Domain.csproj Foundry.Application.csproj; do
   out="StrykerOutput/${project%.csproj}"

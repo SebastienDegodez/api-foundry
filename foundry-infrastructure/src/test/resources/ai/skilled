@@ -1,9 +1,0 @@
-#!/bin/sh
-# Stands in for Copilot CLI: when its prompt holds the skill acme-contract-numbers, answers gap 1 as shaped by that
-# skill, naming it, gap 2 naming a skill it was never sent and gap 3 with a skill name that is not a text; otherwise
-# answers nothing. No network, no file written.
-case "$1" in
-  *"<<< skill acme-contract-numbers: Contract numbers"*"CT-AAAA-NNNNNN"*">>>"*"The fields:"*)
-    echo '{"1": {"value": "CT-2026-000123", "skill": "acme-contract-numbers"}, "2": {"value": 7, "skill": "invented"}, "3": {"value": true, "skill": 42}}' ;;
-  *) echo 'no skill in the prompt' ; exit 3 ;;
-esac

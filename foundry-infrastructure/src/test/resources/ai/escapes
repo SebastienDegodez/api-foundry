@@ -1,4 +1,0 @@
-#!/bin/sh
-# Stands in for a Copilot CLI that starts a process no longer its own (its parent ends at once), holding its output.
-( sleep 20 & )
-echo '{"1": 12.50}'

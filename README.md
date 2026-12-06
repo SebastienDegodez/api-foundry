@@ -210,13 +210,17 @@ revue, pull request…) et ses codes de retour.
 
 ## Démarrer
 
-Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec JDK 21, Maven 3.9 ou ultérieur,
-et Docker pour l'image et les tests d'intégration.
+Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec le SDK .NET indiqué par
+`global.json`, Node 26 pour l'interface web, et Docker pour l'image et les tests d'intégration.
 
 ```shell
-mvn verify                                                          # construire et tester
-mvn -B -DskipTests install && mvn -f foundry-app/pom.xml quarkus:dev  # lancer en local
+dotnet build Foundry.slnx -c Release                       # construire
+dotnet test --solution Foundry.slnx -c Release             # tester
+dotnet run --project src/Foundry.Api -c Release            # lancer le serveur en local (port 8080)
+cd webui && npm ci && npm run dev                          # lancer l'interface web, qui appelle ce serveur
 ```
+
+Pour tout lancer d'un coup sur un poste (Keycloak, Microcks, interface web) : [l'exemple docker compose](samples/docker-compose/README.md).
 
 En local, API Foundry a besoin d'un fournisseur OIDC dont les jetons portent une revendication `groups` (les espaces
 d'équipe) et d'un dossier contenant un `<espace>/.foundry/` par équipe ; Microcks, GitHub, Azure DevOps et le
@@ -224,9 +228,9 @@ récepteur OTLP sont facultatifs. Variables et exemple de dossier d'équipe : [C
 
 | Pour | Voir |
 | --- | --- |
-| Déployer sur Kubernetes | [le chart Helm](foundry-app/src/main/helm/foundry/README.md) |
+| Déployer sur Kubernetes | [le chart Helm](deploy/helm/foundry/values.yaml) et [le déploiement](docs/architecture/deployment.md) |
 | Ouvrir API Foundry dans Microcks | [Foundry dans Microcks](docs/domain/event-model/microcks-integration/README.md#host-contract) (session, thème et langue de Microcks) |
-| Utiliser la CLI dans un pipeline | `java -jar foundry-cli/target/foundry-cli.jar --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
+| Utiliser la CLI dans un pipeline | `dotnet run --project src/Foundry.Cli -- --help`, ou le binaire Native AOT `foundry --help` ; `0` artefacts valides, `1` génération impossible, `2` un contrôle échoue, une erreur d'audit ou un écart, `64` erreur d'usage |
 | Comprendre l'architecture | [ARCHITECTURE.md](ARCHITECTURE.md), [carte des contextes](docs/architecture/context-map.md), [modèle d'événements](docs/domain/event-model/README.md) |
 | Connaître le besoin | le [PRD](docs/PRD.md) et les [epics](https://github.com/SebastienDegodez/api-foundry/issues?q=is%3Aissue+label%3Aepic) |
 | Respecter l'identité visuelle | [DESIGN.md](DESIGN.md) |
