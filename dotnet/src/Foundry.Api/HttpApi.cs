@@ -30,6 +30,7 @@ internal static class HttpApi
         app.MapGroup("/api").RequireAuthorization()
             .MapMessages()
             .MapContracts()
+            .MapAlgorithms()
             .MapMicrocksConnection(app.Configuration)
             .MapTraffic(app.Configuration);
         return app;

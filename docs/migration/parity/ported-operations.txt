@@ -6,3 +6,4 @@ GET /api/traffic/exchanges
 POST /api/contracts
 GET /api/microcks/apis/{name}/{version}
 GET /api/microcks/connection
+GET /api/algorithms

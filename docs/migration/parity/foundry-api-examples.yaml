@@ -111,3 +111,20 @@ operations:
           url: http://microcks:8080
           serviceAccount: foundry-reader
           reachable: true
+  GET /api/algorithms:
+    catalogue:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          algorithms:
+            - algorithm: equivalence.partitions
+              version: 1
+              state: "ON"
+            - algorithm: traffic.dedup
+              version: 1
+              state: ALWAYS_ON
+          ignored: []

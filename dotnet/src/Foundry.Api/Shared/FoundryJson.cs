@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Foundry.Api.Design;
 using Foundry.Api.Settings;
 using Foundry.Api.Traffic;
+using Foundry.Application.Design;
 using Foundry.Application.Shared.Traffic;
 
 namespace Foundry.Api.Shared;
@@ -16,6 +17,7 @@ namespace Foundry.Api.Shared;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Refusal))]
 [JsonSerializable(typeof(UiMessages))]
+[JsonSerializable(typeof(AlgorithmListViewModel))]
 [JsonSerializable(typeof(ContractView))]
 [JsonSerializable(typeof(MicrocksConnectionView))]
 [JsonSerializable(typeof(TrafficView))]
@@ -29,5 +31,8 @@ internal static class FoundryJson
         {
             options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, FoundryJsonContext.Default);
+            // Jackson writes an enum by its Java name: ALWAYS_ON.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.AlgorithmState>(JsonNamingPolicy.SnakeCaseUpper));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.IgnoredReason>(JsonNamingPolicy.SnakeCaseUpper));
         });
 }

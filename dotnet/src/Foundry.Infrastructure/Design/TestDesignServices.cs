@@ -1,8 +1,12 @@
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
+using Foundry.Infrastructure.Plugin;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -11,7 +15,8 @@ namespace Foundry.Infrastructure.Design;
 
 /// <summary>
 /// Composition of the input contracts of Test design (E1.1, E1.11), the part of Java's <c>FoundryApp</c> the HTTP host
-/// serves so far: the OpenAPI reader, and Microcks' imported APIs read with the read-only service account
+/// serves so far: the OpenAPI reader, the algorithm catalogue (the core's algorithms, then the plugins the host registers
+/// as <see cref="IDesignAlgorithm"/>) with each team's switches read from its folder, and Microcks' imported APIs read with the read-only service account
 /// (<c>foundry.microcks.url</c>, <c>client-id</c> default <c>foundry-reader</c>, <c>client-secret-path</c>,
 /// <c>token-url</c>, <c>timeout</c> default 2 s; the importers' repositories named on <c>foundry.github.url</c> and
 /// <c>foundry.azure-devops.url</c>). No Microcks address: every read of Microcks is unavailable.
@@ -27,6 +32,11 @@ public static class TestDesignServices
         services.TryAddSingleton(_ => MicrocksContracts(configuration));
         services.TryAddSingleton<InspectContractUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
+        services.AddFoundryTeamFolder(configuration);
+        services.TryAddSingleton<IAlgorithmDeclarationsGateway>(provider => new RegisteredAlgorithmDeclarations(provider.GetServices<IDesignAlgorithm>()));
+        services.TryAddSingleton(provider => new LoadAlgorithmCatalogUseCase(provider.GetRequiredService<IAlgorithmDeclarationsGateway>()).Handle(new LoadAlgorithmCatalogQuery()));
+        services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
+        services.TryAddSingleton<ListAlgorithmsUseCase>();
         return services;
     }
 

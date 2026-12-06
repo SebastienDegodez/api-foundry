@@ -64,6 +64,32 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "AlgorithmList"
+                required: ["algorithms", "ignored"]
+                properties:
+                  algorithms:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["algorithm", "version", "state"]
+                      properties:
+                        algorithm:
+                          type: "string"
+                        version:
+                          type: "integer"
+                        state:
+                          type: "string"
+                          enum: ["ON", "OFF", "ALWAYS_ON"]
+                  ignored:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["name", "reason"]
+                      properties:
+                        name:
+                          type: "string"
+                        reason:
+                          type: "string"
+                          enum: ["UNKNOWN", "ALWAYS_ON"]
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
