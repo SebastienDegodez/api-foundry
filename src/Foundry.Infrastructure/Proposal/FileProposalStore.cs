@@ -39,6 +39,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     private const string ProposalsFolder = "proposals";
     private const string Suffix = ".json";
     private static readonly TimeSpan DefaultLockPatience = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan LockRetry = TimeSpan.FromMilliseconds(5);
 
     // The text as it is (no \uXXXX for accents): a document stays about the size of its text, so the limit of reading
     // and the limit of writing agree. The names and omissions come from the generated context's own options.
@@ -338,9 +339,10 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     }
 
     /// <summary>The exclusive lock the other replicas honour: a file nobody else may open meanwhile, locked by byte range too.</summary>
+    /// <remarks>The wait between tries and the patience go through the store's <see cref="TimeProvider"/>.</remarks>
     private FileStream Exclusive(string lockFile)
     {
-        var giveUp = DateTime.UtcNow + lockPatience;
+        var started = time.GetTimestamp();
         while (true)
         {
             RefuseLinks(lockFile); // again at each try: a folder may be swapped for a link while we wait
@@ -350,12 +352,12 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
                 return held;
             }
 
-            if (DateTime.UtcNow >= giveUp)
+            if (time.GetElapsedTime(started) >= lockPatience)
             {
                 throw new IOException($"Could not lock {lockFile} within {lockPatience}: another replica holds it");
             }
 
-            Thread.Sleep(5);
+            Task.Delay(LockRetry, time).GetAwaiter().GetResult();
         }
     }
 

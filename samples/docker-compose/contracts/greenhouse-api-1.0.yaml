@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Greenhouse API
+  version: "1.0"
+  description: >-
+    Reference contract of the Greenhouse demo service, written before its last changes: it does not know the waterings,
+    the moisture of a plant, the flowering status nor the answer for an unknown plant. API Foundry finds them in the
+    traffic the service sends through the OpenTelemetry Collector.
+servers:
+  - url: http://localhost:8090
+    description: Demo, published by the compose sample
+paths:
+  /plants:
+    get:
+      operationId: listPlants
+      summary: List the plants
+      responses:
+        "200":
+          description: The plants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Plant"
+              example:
+                - id: 1
+                  name: Basil
+                  species: Ocimum basilicum
+                  status: growing
+    post:
+      operationId: addPlant
+      summary: Plant something new
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewPlant"
+            example:
+              name: Chive
+              species: Allium schoenoprasum
+      responses:
+        "201":
+          description: The new plant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plant"
+              example:
+                id: 5
+                name: Chive
+                species: Allium schoenoprasum
+                status: seedling
+  /plants/{id}:
+    get:
+      operationId: getPlant
+      summary: Read a plant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: The plant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plant"
+              example:
+                id: 1
+                name: Basil
+                species: Ocimum basilicum
+                status: growing
+components:
+  schemas:
+    NewPlant:
+      type: object
+      required: [name, species]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        species:
+          type: string
+          maxLength: 128
+    Plant:
+      type: object
+      required: [id, name, species, status]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 64
+        species:
+          type: string
+          maxLength: 128
+        status:
+          type: string
+          enum: [seedling, growing, ready]

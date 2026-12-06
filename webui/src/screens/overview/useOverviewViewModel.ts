@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { FoundryApi, ProposalCoverage } from '../../ports/FoundryApi';
 import { findingText, impactText, omittedLines, shownRows } from '../../usecases/contractCoverage';
 import { share as fillOf, techniqueRows, transitionRow } from '../../usecases/coverage';
@@ -94,13 +94,12 @@ export type OverviewViewModelInput = {
 export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal }: OverviewViewModelInput): OverviewViewModel {
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);
-  const refusal = useRef(onRefusal);
-  refusal.current = onRefusal;
+  const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal?.(refusal));
 
   useEffect(() => {
     let current = true;
     setCoverage(null);
-    refusal.current?.(null);
+    reportRefusal(null);
     if (proposalId) {
       api.proposalCoverage(proposalId).then(
         answer => {
@@ -110,7 +109,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
         },
         (error: unknown) => {
           if (current) {
-            refusal.current?.(refusalOf(error));
+            reportRefusal(refusalOf(error));
           }
         }
       );
