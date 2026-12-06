@@ -55,7 +55,9 @@ public static class ProposalServices
         services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
-        services.TryAddSingleton<IDecisionJournalGateway, InMemoryDecisionJournal>();
+        // One decisions.jsonl per team space in the same folder, appended (Java's FileDecisionJournal).
+        services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
+            reason => Console.Error.WriteLine("decision skipped: " + reason)));
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
@@ -202,6 +204,9 @@ public static class ProposalServices
     private static Uri Address(IConfiguration configuration, string name, string standard) =>
         new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);
 
+    /// <summary>A duration as Quarkus writes it, see <see cref="FoundryDurations"/>.</summary>
+    internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard) =>
+        FoundryDurations.Parse(FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard);
     /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default as in Java).</summary>
     public static string DecisionsDirectoryOf(IConfiguration configuration) =>
         FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } directory ? directory : "decisions";
