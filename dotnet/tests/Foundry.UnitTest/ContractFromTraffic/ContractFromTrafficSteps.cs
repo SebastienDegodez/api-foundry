@@ -1,0 +1,362 @@
+// Bindings of contract-from-traffic.feature (behaviour of ContractFromTrafficSteps.java): the Collector's exports are kept
+// in the in-memory OrdersTraffic as the OTLP reception keeps them; the scenarios enter through Test design's
+// ConsolidateTrafficContractUseCase and ConfirmPathPatternUseCase, and Proposal and decision's
+// PreviewTrafficContractUseCase and DownloadTrafficContractUseCase, wired as the composition root wires them. Microcks is
+// the in-memory CorrectionSources; the document is written by the real YamlGeneratedDocuments and read back by FlatYaml;
+// the format checks pass (ScriptedDeliveryChecks), the domain's own checks run on the document.
+using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.PathPatternDecisions;
+using Reqnroll;
+using static Foundry.Application.Shared.Design.ConsolidatedContractViewModel;
+using static Foundry.UnitTest.ContractFromTraffic.OrdersTraffic;
+using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+
+namespace Foundry.UnitTest.ContractFromTraffic;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class ContractFromTrafficSteps
+{
+    private const string RequestSchema = "paths > /orders > post > requestBody > content > application/json > schema";
+    private const string Password = "Sup3rS3cret!";
+    private const string Token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJrYXJpbSJ9.c2lnbmF0dXJlLXZhbHVl";
+    private const string Key = "AKIAIOSFODNN7EXAMPLE";
+
+    private static readonly TeamSpaceId OrdersTeam = new("orders-team");
+    private static readonly Decider Karim = new("karim");
+    private static readonly ApiIdentity OrderApi = ApiIdentity.Of("Order API", "1.3");
+
+    private readonly CorrectionSources sources = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly OrdersTraffic traffic = new();
+    private readonly InMemoryPathDecisions decisions = new();
+    private readonly ConfirmPathPatternUseCase confirm;
+    private readonly ConsolidateTrafficContractUseCase consolidate;
+    private readonly PreviewTrafficContractUseCase preview;
+    private readonly DownloadTrafficContractUseCase download;
+
+    private ConsolidatedContractViewModel? consolidated;
+    private TrafficContractPreview? previewed;
+    private TrafficContractFile? downloaded;
+    private Exception? refusal;
+
+    public ContractFromTrafficSteps()
+    {
+        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var teamContracts = new ListTeamContractsUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            sources,
+            new RetrieveDeclaredContractFilesUseCase(sources),
+            new RepositoryDeclaration(sources),
+            sources,
+            sources);
+        var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(decisions), decisions);
+        confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(patterns), decisions, decisions);
+        consolidate = new ConsolidateTrafficContractUseCase(
+            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            observedExchanges,
+            patterns,
+            new YamlGeneratedDocuments());
+        var checks = new ScriptedDeliveryChecks();
+        var previews = new KeptPreviews();
+        preview = new PreviewTrafficContractUseCase(consolidate, checks, previews);
+        download = new DownloadTrafficContractUseCase(previews, checks);
+    }
+
+    [Given(@"^Order API 1\.3, avec « POST /orders », importée dans Microcks avec le label « foundry-service-name=orders-svc »$")]
+    public void OrderApiLabelled()
+    {
+        sources.ImportApi(OrderApi, "Order API-1.3.yaml", "contrat Order API 1.3", new ContractOutline(OrderApi, new OutlineBody(
+            new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([])))));
+        contractReader.Prepare("Order API-1.3.yaml", ContractMother.RestContract(OrderApi.DisplayName(), [new OperationKey("POST /orders")]));
+        sources.Label(OrderApi, "foundry-service-name=orders-svc");
+    }
+
+    [Given(@"^le Collector de orders-team qui exporte (\d+) créations « POST /orders » du service « (\S+) », chacune avec customer\.id, dont (\d+) avec customer\.email$")]
+    public void OrdersWithEmails(int count, string service, int withEmail) =>
+        traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(index, index < withEmail
+            ? "{\"customer\":{\"id\":\"C-" + index + "\",\"email\":\"client" + index + "@example.com\"},\"quantity\":2}"
+            : "{\"customer\":{\"id\":\"C-" + index + "\"},\"quantity\":2}")));
+
+    [Given(@"^le Collector de orders-team qui exporte (\d+) créations « POST /orders » du service « (\S+) », dont (\d+) avec une quantity en nombre et (\d+) en texte$")]
+    public void OrdersWithQuantities(int count, string service, int numbers, int texts) =>
+        traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(index,
+            "{\"customer\":{\"id\":\"C-" + index + "\"},\"quantity\":" + (index < numbers ? (index % 5 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : "\"deux\"") + "}")));
+
+    [Given(@"^le Collector de orders-team qui exporte (\d+) créations « POST /orders » du service « (\S+) », dont (\d+) avec un amount en nombre et (\d+) avec un amount masqué « \*\*\* »$")]
+    public void OrdersWithMaskedAmounts(int count, string service, int numbers, int masked) =>
+        traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(index,
+            "{\"customer\":{\"id\":\"C-" + index + "\"},\"amount\":" + (index < numbers ? "12.5" : "\"***\"") + "}")));
+
+    [Given(@"^le Collector de orders-team qui exporte aussi des créations hostiles de « (\S+) » : un corps tronqué, le nombre « 1e99999999999 », 200 tableaux imbriqués, un mot de passe, un jeton JWT et la clé « api_key » en requête$")]
+    public void HostileOrders(string service) =>
+        traffic.Export(OrdersTeam, service,
+        [
+            Created(90, "{\"customer\":{\"id\":\"C-90\""),
+            Created(91, "{\"quantity\":1e99999999999}"),
+            Created(92, "{\"deep\":" + new string('[', 200) + new string(']', 200) + "}"),
+            Created(93, "{\"password\":\"" + Password + "\"}"),
+            Created(94, "{\"token\":\"" + Token + "\"}").WithQuery("api_key=" + Key + "&page=2"),
+        ]);
+
+    [Given(@"^le Collector de shop-team qui exporte (\d+) créations « POST /orders » du service « (\S+) »$")]
+    public void ShopTeamOrders(int count, string service) =>
+        traffic.Export(new TeamSpaceId("shop-team"), service, Enumerable.Range(0, count).Select(index => Created(index, "{\"basket\":\"B-" + index + "\"}")));
+
+    [Given(@"^le Collector de orders-team qui exporte les lectures « GET (\S+) », « GET (\S+) » et « GET (\S+) » du service « (\S+) »$")]
+    public void Reads(string first, string second, string third, string service) =>
+        traffic.Export(OrdersTeam, service, [Read(first), Read(second), Read(third)]);
+
+    [Given(@"^Karim qui confirme le motif « (\S+) »$")]
+    public void KarimConfirms(string pattern) => confirm.Handle(new ConfirmPathPatternCommand(OrdersTeam, pattern, Karim));
+
+    [Given(@"^Karim qui confirme les motifs « (\S+) » et « (\S+) »$")]
+    public void KarimConfirmsBoth(string first, string second)
+    {
+        KarimConfirms(first);
+        KarimConfirms(second);
+    }
+
+    [When(@"^Karim demande la consolidation du flux « (\S+) »$")]
+    public void KarimConsolidates(string flow) =>
+        consolidated = Attempt(() => consolidate.Consolidate(new ConsolidateTrafficContractQuery(OrdersTeam, flow)));
+
+    [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » sans l'avoir prévisualisé$")]
+    public void KarimDownloadsUnpreviewed(string flow) =>
+        downloaded = Attempt(() => download.Download(new DownloadTrafficContractQuery(OrdersTeam, flow, string.Empty)));
+
+    [When(@"^Karim prévisualise l'OpenAPI du flux « (\S+) »$")]
+    public void KarimPreviews(string flow) =>
+        previewed = Attempt(() => preview.Preview(new PreviewTrafficContractQuery(OrdersTeam, flow)));
+
+    [When(@"^Karim télécharge l'OpenAPI qu'il a prévisualisé$")]
+    public void KarimDownloadsPreviewed() =>
+        downloaded = Attempt(() => download.Download(new DownloadTrafficContractQuery(OrdersTeam, previewed!.Contract.Flow, previewed.Digest)));
+
+    [When(@"^Karim télécharge l'OpenAPI du flux « (\S+) » après l'avoir prévisualisé$")]
+    public void KarimPreviewsThenDownloads(string flow)
+    {
+        KarimPreviews(flow);
+        if (refusal is null)
+        {
+            KarimDownloadsPreviewed();
+        }
+    }
+
+    [When(@"^le Collector de orders-team exporte ensuite (\d+) créations « POST /orders » de « (\S+) » sans customer$")]
+    public void LaterOrders(int count, string service) =>
+        traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(100 + index, "{\"quantity\":2}")));
+
+    [When(@"^la mémoire de trafic de orders-team, pleine, oublie la réception des 40 premières créations$")]
+    public void LogForgets() => traffic.ForgetOldest(OrdersTeam, 1);
+
+    [Then(@"^le champ « (\S+) » du corps de requête de « POST /orders » est obligatoire, présent (\d+) fois sur (\d+)$")]
+    public void RequiredField(string path, int present, int of)
+    {
+        var field = RequestField(path);
+        Assert.True(field.Required, path + " should be required: " + field);
+        Assert.Equal((present, of), (field.Present, field.Of));
+    }
+
+    [Then(@"^le champ « (\S+) » du corps de requête de « POST /orders » est facultatif, présent (\d+) fois sur (\d+)$")]
+    public void OptionalField(string path, int present, int of)
+    {
+        var field = RequestField(path);
+        Assert.False(field.Required, path + " should be optional: " + field);
+        Assert.Equal((present, of), (field.Present, field.Of));
+    }
+
+    [Then(@"^l'OpenAPI proposé exige « (\S+) » et non « (\S+) » dans le customer de la requête de « POST /orders »$")]
+    public void CustomerRequires(string required, string optional)
+    {
+        var customer = RequestSchema + " > properties > customer";
+        Assert.Equal([customer + " > required[0]: " + required], Document().Where(line => line.StartsWith(customer + " > required[", StringComparison.Ordinal)));
+        Assert.Contains(customer + " > properties > " + optional + " > type: string", Document());
+    }
+
+    [Then(@"^le champ « (\S+) » du corps de requête de « POST /orders » est en conflit : integer (\d+) fois sur (\d+), string (\d+) fois sur (\d+)$")]
+    public void ConflictingField(string path, int numbers, int of, int texts, int sameOf)
+    {
+        var field = RequestField(path);
+        Assert.True(field.Conflict, path + " should conflict: " + field);
+        Assert.Equal([new TypeCountView("integer", numbers), new TypeCountView("string", texts)], field.Types);
+        Assert.Equal((of, sameOf), (field.Of, field.Present));
+    }
+
+    [Then(@"^l'OpenAPI proposé ne donne aucun type à « (\S+) » et signale le conflit integer (\d+), string (\d+)$")]
+    public void ConflictInDocument(string name, int numbers, int texts)
+    {
+        var at = RequestSchema + " > properties > " + name;
+        Assert.Equal(
+            [
+                at + " > x-foundry-type-conflict[0] > type: integer",
+                at + " > x-foundry-type-conflict[0] > count: " + numbers,
+                at + " > x-foundry-type-conflict[1] > type: string",
+                at + " > x-foundry-type-conflict[1] > count: " + texts,
+            ],
+            Under(at));
+    }
+
+    [Then(@"^l'OpenAPI 3\.1 proposé a exactement les chemins « (\S+) » et « (\S+) »$")]
+    public void DocumentPaths(string first, string second)
+    {
+        Assert.Equal("openapi: 3.1.0", Document()[0]);
+        Assert.Equal([first, second], FlatYaml.Paths(Consolidated().Document));
+    }
+
+    [Then(@"^l'OpenAPI 3\.1 proposé a exactement le chemin « (\S+) »$")]
+    public void DocumentPath(string path) => Assert.Equal([path], FlatYaml.Paths(Consolidated().Document));
+
+    [Then(@"^« GET (\S+) » a le paramètre de chemin obligatoire « (\S+) »$")]
+    public void PathParameter(string path, string name)
+    {
+        var at = "paths > " + path + " > get > parameters[0]";
+        Assert.Equal([at + " > name: " + name, at + " > in: path", at + " > required: true", at + " > schema > type: string"], Under(at));
+    }
+
+    [Then(@"^« GET (\S+) » compte (\d+) appels et « GET (\S+) » (\d+) appel$")]
+    public void CallsOf(string first, int firstCalls, string second, int secondCalls) =>
+        Assert.Equal((firstCalls, secondCalls), (Operation("GET", first).Calls, Operation("GET", second).Calls));
+
+    [Then(@"^« POST (\S+) » compte (\d+) appels$")]
+    public void PostCalls(string path, int calls) => Assert.Equal(calls, Operation("POST", path).Calls);
+
+    [Then(@"^le motif « GET (\S+) » est à confirmer, avec (\d+) appels$")]
+    public void ToConfirm(string pattern, int calls) =>
+        Assert.Equal([new PatternToConfirmView("GET", pattern, calls)], Consolidated().ToConfirm);
+
+    [Then(@"^le téléchargement est refusé : l'OpenAPI de « (\S+) » n'est plus celui prévisualisé$")]
+    public void Outdated(string flow) => Assert.Equal(flow, Assert.IsType<TrafficContractOutdatedException>(refusal).Flow);
+
+    [Then(@"^le téléchargement est refusé : l'OpenAPI de « (\S+) » n'a encore aucune opération$")]
+    public void Empty(string flow) => Assert.Equal(flow, Assert.IsType<TrafficContractEmptyException>(refusal).Flow);
+
+    [Then(@"^la prévisualisation montre le fichier « (\S+) » et le contrôle « (\S+) » réussi$")]
+    public void PreviewShows(string file, string check)
+    {
+        var shown = Previewed();
+        Assert.Equal(file, shown.File);
+        Assert.Equal(64, shown.Digest.Length);
+        Assert.True(shown.Checks.Deliverable, shown.Checks.ToString());
+        Assert.Equal(["passed"], shown.Checks.Checks.Where(verdict => verdict.Check == check).Select(verdict => verdict.Outcome));
+        Assert.Contains(FlatYaml.Lines(shown.Contract.Document), line => line.StartsWith("paths > /orders > post > ", StringComparison.Ordinal));
+    }
+
+    [Then(@"^le fichier téléchargé est « (\S+) » et son contenu est le document prévisualisé$")]
+    public void DownloadedFile(string name)
+    {
+        Assert.Null(refusal);
+        Assert.Equal((name, Previewed().Contract.Document), (downloaded!.Name, downloaded.Content));
+    }
+
+    [Then(@"^le document prévisualisé ne rend plus « customer » obligatoire$")]
+    public void CustomerNoLongerRequired() =>
+        Assert.Equal(
+            [RequestSchema + " > required[0]: quantity"],
+            FlatYaml.Lines(Previewed().Contract.Document).Where(line => line.StartsWith(RequestSchema + " > required[", StringComparison.Ordinal)));
+
+    [Then(@"^le fichier téléchargé n'a que le chemin « (\S+) »$")]
+    public void DownloadedPaths(string path)
+    {
+        Assert.Null(refusal);
+        Assert.Equal([path], FlatYaml.Paths(downloaded!.Content));
+    }
+
+    [Then(@"^la consolidation est refusée : « (\S+) » est rattaché à Order API 1\.3$")]
+    public void Bound(string flow)
+    {
+        var bound = Assert.IsType<TrafficFlowBoundException>(refusal);
+        Assert.Equal((flow, OrderApi), (bound.Flow, bound.Api));
+    }
+
+    [Then(@"^la consolidation est refusée : orders-team n'a aucun trafic de « (\S+) »$")]
+    public void NotFound(string flow) => Assert.Equal(flow, Assert.IsType<TrafficFlowNotFoundException>(refusal).Flow);
+
+    [Then(@"^le champ « (\S+) » du corps de requête de « POST /orders » est obligatoire, présent (\d+) fois sur (\d+), de type number sans conflit$")]
+    public void RequiredNumber(string path, int present, int of)
+    {
+        RequiredField(path, present, of);
+        var field = RequestField(path);
+        Assert.False(field.Conflict, field.ToString());
+        Assert.Equal([new TypeCountView("number", present - 2)], field.Types);
+        Assert.Contains(RequestSchema + " > properties > " + path + " > type: number", Document());
+    }
+
+    [Then(@"^l'OpenAPI proposé ne contient aucune valeur observée$")]
+    public void NoObservedValue()
+    {
+        var document = Consolidated().Document;
+        Assert.False(string.IsNullOrWhiteSpace(document));
+        Assert.All(["12.5", "***", "C-7", "O-7"], value => Assert.DoesNotContain(value, document, StringComparison.Ordinal));
+    }
+
+    [Then(@"^l'OpenAPI proposé n'a pas de paramètre « (\S+) » et ne contient ni le mot de passe, ni le jeton, ni la clé$")]
+    public void NoSecret(string parameter)
+    {
+        var document = Consolidated().Document;
+        Assert.Contains("paths > /orders > post > parameters[0] > name: page", Document());
+        Assert.All([parameter, Password, Token, Key], secret => Assert.DoesNotContain(secret, document, StringComparison.Ordinal));
+    }
+
+    private InferredFieldView RequestField(string path) =>
+        Operation("POST", "/orders").Fields.FirstOrDefault(field => field.Place == "request" && field.Path == path)
+            ?? throw new Xunit.Sdk.XunitException("no request field " + path + " in " + Consolidated().Operations);
+
+    private OperationView Operation(string method, string path) =>
+        Consolidated().Operations.FirstOrDefault(operation => operation.Method == method && operation.Path == path)
+            ?? throw new Xunit.Sdk.XunitException("no operation " + method + " " + path + " in " + Consolidated().Operations);
+
+    private ConsolidatedContractViewModel Consolidated()
+    {
+        Assert.True(refusal is null, "refused: " + refusal);
+        return consolidated!;
+    }
+
+    private TrafficContractPreview Previewed()
+    {
+        Assert.True(previewed is not null, "not previewed: " + refusal);
+        return previewed!;
+    }
+
+    private IReadOnlyList<string> Document() => FlatYaml.Lines(Consolidated().Document);
+
+    private IEnumerable<string> Under(string prefix) => Document().Where(line => line.StartsWith(prefix + " > ", StringComparison.Ordinal));
+
+    private T? Attempt<T>(Func<T> call)
+        where T : class
+    {
+        refusal = null;
+        try
+        {
+            return call();
+        }
+        catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
+        {
+            refusal = refused;
+            return null;
+        }
+    }
+
+    private static Call Created(int index, string body) => Call.Post("/orders", body, "{\"id\":\"O-" + index + "\",\"status\":\"CREATED\"}");
+
+    private static Call Read(string path) => Call.Get(path, "{\"id\":\"" + path[(path.LastIndexOf('/') + 1)..] + "\",\"items\":[]}");
+
+    /// <summary>A team without <c>.foundry/mappings.yaml</c>: every flow is bound by its service name or a label, or unmatched.</summary>
+    private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
+    {
+        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
+    }
+}
