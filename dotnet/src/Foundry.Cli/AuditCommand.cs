@@ -1,5 +1,6 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Application.ImportedApis;
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;

@@ -1070,7 +1070,7 @@ _none_
 
 ### Domain classes (69)
 
-- [ ] `AllowedRepositories`
+- [x] `AllowedRepositories`
 - [x] `BoundRepositories`
 - [x] `ConfidenceThreshold`
 - [ ] `ConfidenceThresholdInvalid`
@@ -1170,7 +1170,7 @@ _none_
 - [x] `MemoryJournal`
 - [x] `RememberCorrection`
 - [x] `RememberCorrectionHandler`
-- [ ] `RepositoryAccess`
+- [x] `RepositoryAccess`
 - [x] `RepositoryDeclaration`
 - [x] `RetrieveAiChoice`
 - [x] `RetrieveAiChoiceHandler`
@@ -1233,7 +1233,7 @@ _none_
 - [ ] `TeamMappings`
 - [ ] `TeamMemoryFull`
 - [ ] `TeamMemoryOverview`
-- [ ] `TeamRepositories`
+- [x] `TeamRepositories`
 - [ ] `TeamSettings`
 - [x] `TeamSetups`
 - [x] `TeamSkillFiles`
