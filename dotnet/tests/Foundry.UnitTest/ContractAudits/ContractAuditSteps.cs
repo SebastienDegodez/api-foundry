@@ -10,6 +10,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Reqnroll;
+using Finding = Foundry.Domain.Contract.Finding;
 
 namespace Foundry.UnitTest.ContractAudits;
 
