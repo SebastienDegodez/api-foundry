@@ -28,9 +28,11 @@ internal sealed class JacksonNode
 
     private readonly OrderedDictionary<string, JacksonNode>? fields;
     private readonly List<JacksonNode>? items;
+    private readonly string? floatText;
 
-    private JacksonNode(JacksonNodeKind kind, string? text = null, BigInteger integer = default, bool truth = false)
+    private JacksonNode(JacksonNodeKind kind, string? text = null, BigInteger integer = default, bool truth = false, string? floatText = null)
     {
+        this.floatText = floatText;
         Kind = kind;
         TextValue = text;
         IntegerValue = integer;
@@ -43,6 +45,19 @@ internal sealed class JacksonNode
 
     /// <summary>The text of a textual node.</summary>
     public string? TextValue { get; }
+
+    /// <summary>
+    /// The text of a scalar the way a person would write it back (a text, a whole number, a decimal, <c>true</c> or
+    /// <c>false</c>); none for null, a binary, an object, an array or a missing node.
+    /// </summary>
+    public string? ScalarText => Kind switch
+    {
+        JacksonNodeKind.Text => TextValue,
+        JacksonNodeKind.Integer => IntegerValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        JacksonNodeKind.Boolean => BooleanValue ? "true" : "false",
+        JacksonNodeKind.Float => floatText,
+        _ => null,
+    };
 
     /// <summary>The value of an integral number.</summary>
     public BigInteger IntegerValue { get; }
@@ -73,7 +88,7 @@ internal sealed class JacksonNode
 
     public static JacksonNode Integer(BigInteger value) => new(JacksonNodeKind.Integer, integer: value);
 
-    public static JacksonNode Float() => new(JacksonNodeKind.Float);
+    public static JacksonNode Float(string text) => new(JacksonNodeKind.Float, floatText: text);
 
     public static JacksonNode Binary() => new(JacksonNodeKind.Binary);
 

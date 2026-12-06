@@ -1,7 +1,13 @@
+using System.Text;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Shared.Yaml;
+using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 
 namespace Foundry.Infrastructure.TeamContext;
 
@@ -13,16 +19,34 @@ namespace Foundry.Infrastructure.TeamContext;
 /// not UTF-8 text, is refused with <see cref="IOException"/> (Java's <c>UncheckedIOException</c>).
 /// </summary>
 /// <remarks>
-/// Port of Java's <c>FileSystemTeamFolder</c>, for now its traffic part (<see cref="ITeamTrafficSettingsGateway"/>, EP-012). The
-/// other ports Java implements here (<c>TeamFolder</c>: configuration, dictionaries, memory, disabled algorithms;
-/// <c>TeamRepositories</c>, <c>TeamFolderFiles</c>, <c>TeamContractSources</c>, <c>TeamDivergenceSettings</c>,
-/// <c>TeamAiChoices</c>) come with the team context (M4), on the same helpers: <see cref="OwnConfiguration"/>,
-/// <see cref="Read"/> and <see cref="JacksonYaml"/>.
+/// Port of Java's <c>FileSystemTeamFolder</c> for the team context (<see cref="ITeamFolderGateway"/>,
+/// <see cref="ITeamFolderFilesGateway"/>) and the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012).
+/// Dictionaries and memory files are read from disk on every call (a file changed in the repository is read again, story
+/// #55): <c>.foundry/dictionaries/</c> holds the <c>.csv</c>, <c>.yaml</c> and <c>.yml</c> files but <c>links.yaml</c> and
+/// <c>transitions.yaml</c>, <c>.foundry/memory/</c> the <c>.yaml</c> and <c>.yml</c> ones, each listed in ordinal file-name
+/// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real
+/// path leaves its team space's folder is refused with <see cref="DictionaryNotReadableException"/> or
+/// <see cref="MemoryFileNotReadableException"/>. The repositories, the contract sources, the divergence settings and the
+/// AI choices Java's class also implements come with their own stories, on the same helpers (<see cref="OwnConfiguration"/>,
+/// <see cref="Read"/>, <see cref="JacksonYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
+public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway
 {
     private const string FoundryFolderName = ".foundry";
     private const string ConfigurationFile = "config.yaml";
+    private const string DictionariesFolder = "dictionaries";
+    private const string MemoryFolder = "memory";
+
+    /// <summary>The largest text read whole (a configuration, a dictionary, a memory file): what the YAML reader reads of a file.</summary>
+    internal const int MaxTextBytes = JacksonYaml.PrefixBytes;
+
+    private static readonly string[] DictionaryExtensions = ["csv", "yaml", "yml"];
+    private static readonly string[] MemoryExtensions = ["yaml", "yml"];
+
+    /// <summary>The links (E3.4) and the transitions (E3.5) the team declares: not value dictionaries.</summary>
+    private static readonly string[] ReservedFiles = ["links.yaml", "transitions.yaml"];
+
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private readonly string directory;
 
@@ -30,6 +54,248 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
     {
         ArgumentNullException.ThrowIfNull(directory);
         this.directory = directory;
+    }
+
+    /// <summary>
+    /// What its <c>config.yaml</c> sets for the generations (E1.7, E1.16, PRD §11 Languages): <c>seed</c>,
+    /// <c>prLanguage</c> and <c>examples</c>. A missing folder or file reads as no seed, the default language and complete
+    /// examples; a file that is not YAML or not UTF-8 text is refused with <see cref="IOException"/>.
+    /// </summary>
+    public TeamConfiguration Configuration(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (!OwnConfiguration(teamSpaceId, file))
+        {
+            return new TeamConfiguration((Seed?)null, PullRequestLanguage.Configured(null));
+        }
+
+        var configuration = Read(file);
+        return new TeamConfiguration(
+            Text(configuration, "seed") is { } seed ? new Seed(seed) : null,
+            PullRequestLanguage.Configured(Text(configuration, "prLanguage")),
+            ExamplesMode.Configured(Text(configuration, "examples")));
+    }
+
+    /// <summary>
+    /// The algorithms its <c>config.yaml</c> switches off (E1.12): the list under <c>disabledAlgorithms</c>, in flow style
+    /// (<c>[a, b]</c>) or block style; nothing for a file that is absent, linked out of the team space, not YAML or not
+    /// UTF-8 text, for a value that is not a list, and for an item that is not text.
+    /// </summary>
+    public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (!OwnConfiguration(teamSpaceId, file))
+        {
+            return Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+        }
+
+        try
+        {
+            var names = Read(file).Path("disabledAlgorithms");
+            return names.Kind == JacksonNodeKind.Array
+                ? Foundry.Domain.SharedKernel.DisabledAlgorithms.Of(Texts(names))
+                : Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+        }
+        catch (IOException)
+        {
+            return Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+        }
+    }
+
+    /// <summary>The names of its dictionaries, in file-name order; none without a <c>dictionaries</c> folder.</summary>
+    public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        return new DictionaryNames(Names(Path.Combine(FoundryFolder(teamSpaceId), DictionariesFolder), IsDictionary));
+    }
+
+    /// <summary>Its dictionaries, read from disk on every call, in file-name order.</summary>
+    public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), DictionariesFolder);
+        return [.. Names(folder, IsDictionary).Select(name => ReadDictionary(name, ReadText(teamSpaceId, name, Path.Combine(folder, name.Value))))];
+    }
+
+    /// <summary>
+    /// The <c>.yaml</c> and <c>.yml</c> files of <c>.foundry/memory/</c>, in file-name order, read as YAML dictionaries
+    /// (E4.2); one that cannot be, is not UTF-8 text or whose real path leaves the team space's folder is refused with
+    /// <see cref="MemoryFileNotReadableException"/>.
+    /// </summary>
+    public IReadOnlyList<TeamDictionary> ReadMemory(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), MemoryFolder);
+        return [.. Names(folder, IsMemory).Select(name => Memory(name, ReadMemoryText(teamSpaceId, name, Path.Combine(folder, name.Value))))];
+    }
+
+    /// <summary>The UTF-8 text of one of the team space's dictionaries; none for any other name, a path or a dictionary of another team space included (§11 Isolation).</summary>
+    public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(dictionary);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), DictionariesFolder);
+        return Names(folder, IsDictionary).Contains(dictionary) ? ReadText(teamSpaceId, dictionary, Path.Combine(folder, dictionary.Value)) : null;
+    }
+
+    /// <summary>The UTF-8 text of one of the team space's memory files; none for any other name (§11 Isolation).</summary>
+    public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(file);
+        var folder = Path.Combine(FoundryFolder(teamSpaceId), MemoryFolder);
+        return Names(folder, IsMemory).Contains(file) ? ReadMemoryText(teamSpaceId, file, Path.Combine(folder, file.Value)) : null;
+    }
+
+    /// <summary>
+    /// The UTF-8 text of <c>config.yaml</c>; none when there is none, when it is not UTF-8 text or too large, or when its
+    /// real path leaves the team space's folder: another team's configuration is never read nor proposed (§11 Isolation).
+    /// </summary>
+    public string? ConfigurationTextOf(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        return OwnConfiguration(teamSpaceId, file) ? Utf8Text(file) : null;
+    }
+
+    /// <summary>
+    /// Whether a <c>config.yaml</c> exists that <see cref="ConfigurationTextOf"/> does not read: linked out of the team
+    /// space's folder, not a regular file, not UTF-8 text or too large (E4.3, E5.3).
+    /// </summary>
+    public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        var info = new FileInfo(file);
+        return (info.LinkTarget is not null || info.Exists || Directory.Exists(file)) && ConfigurationTextOf(teamSpaceId) is null;
+    }
+
+    /// <summary>This dictionary text read with the rules of <see cref="ReadDictionaries"/>.</summary>
+    public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
+    {
+        ArgumentNullException.ThrowIfNull(dictionary);
+        ArgumentNullException.ThrowIfNull(text);
+        return dictionary.Value.EndsWith(".csv", StringComparison.Ordinal)
+            ? DictionaryFiles.Csv(dictionary, text)
+            : DictionaryFiles.Yaml(dictionary, text);
+    }
+
+    /// <summary>
+    /// The settings of the Settings screen read from this <c>config.yaml</c> text as <see cref="Configuration"/> and
+    /// <see cref="SettingsOf"/> read them (PRD §19, §10): <c>prLanguage</c> as a scalar, <c>traffic.retentionDays</c> as
+    /// written and, when it is a whole number, as that number of days, before the bound of 1 to 30 days is applied; whether
+    /// the text is one YAML document. A text that is not YAML gives <see cref="ConfiguredSettings.Unread"/>.
+    /// </summary>
+    public ConfiguredSettings ReadConfiguration(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            var documents = CountDocuments(text);
+            var configuration = JacksonYaml.ReadTree(Encoding.UTF8.GetBytes(text));
+            var days = configuration.Path("traffic").Path("retentionDays");
+            return new ConfiguredSettings(
+                documents <= 1,
+                Text(configuration, "prLanguage"),
+                days.ScalarText,
+                days.CanConvertToLong && days.AsLong >= 1 ? days.AsLong : null);
+        }
+        catch (Exception notYaml) when (notYaml is IOException or YamlException or InvalidOperationException or ArgumentException)
+        {
+            return ConfiguredSettings.Unread();
+        }
+    }
+
+    private static int CountDocuments(string text)
+    {
+        var parser = new Parser(new StringReader(text));
+        var documents = 0;
+        while (parser.MoveNext())
+        {
+            documents += parser.Current is DocumentStart ? 1 : 0;
+        }
+
+        return documents;
+    }
+
+    /// <summary>The scalar its key holds, as text; none for a missing key, a collection, a null or a blank text.</summary>
+    private static string? Text(JacksonNode configuration, string key) =>
+        configuration.Path(key).ScalarText is { } text && !string.IsNullOrWhiteSpace(text) ? text : null;
+
+    /// <summary>The file names of a folder that this filter keeps, regular files only (links followed), in ordinal order.</summary>
+    private static List<DictionaryName> Names(string folder, Func<string, bool> filter) =>
+        !Directory.Exists(folder)
+            ? []
+            : [.. Directory.EnumerateFileSystemEntries(folder)
+                .Where(TeamFiles.IsRegularFile)
+                .Select(Path.GetFileName)
+                .OfType<string>()
+                .Where(filter)
+                .Order(StringComparer.Ordinal)
+                .Select(name => new DictionaryName(name))];
+
+    /// <summary>A value dictionary: a <c>.csv</c>, <c>.yaml</c> or <c>.yml</c> file, but not the reserved <c>links.yaml</c> and <c>transitions.yaml</c>.</summary>
+    private static bool IsDictionary(string fileName) =>
+        Extension(fileName) is { } extension && DictionaryExtensions.Contains(extension) && !ReservedFiles.Contains(fileName);
+
+    private static bool IsMemory(string fileName) => Extension(fileName) is { } extension && MemoryExtensions.Contains(extension);
+
+    private static string? Extension(string fileName)
+    {
+        var dot = fileName.LastIndexOf('.');
+        return dot > 0 ? fileName[(dot + 1)..] : null;
+    }
+
+    private static TeamDictionary Memory(DictionaryName name, string content)
+    {
+        try
+        {
+            return DictionaryFiles.Yaml(name, content);
+        }
+        catch (DictionaryNotReadableException)
+        {
+            throw new MemoryFileNotReadableException(name);
+        }
+    }
+
+    private string ReadMemoryText(TeamSpaceId teamSpaceId, DictionaryName name, string file)
+    {
+        try
+        {
+            return ReadText(teamSpaceId, name, file);
+        }
+        catch (DictionaryNotReadableException)
+        {
+            throw new MemoryFileNotReadableException(name);
+        }
+    }
+
+    /// <summary>The UTF-8 text of a dictionary whose real path stays in its team space; refused otherwise.</summary>
+    private string ReadText(TeamSpaceId teamSpaceId, DictionaryName name, string file) =>
+        TeamFiles.StartsWith(TeamFiles.RealPath(file), TeamFiles.RealPath(Path.Combine(directory, teamSpaceId.Value)))
+            ? Utf8Text(file) ?? throw new DictionaryNotReadableException(name)
+            : throw new DictionaryNotReadableException(name);
+
+    /// <summary>The text of a file, UTF-8 only (a byte order mark is kept), at most <see cref="MaxTextBytes"/>; none for any other file.</summary>
+    private static string? Utf8Text(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 0);
+            var bytes = new byte[(int)Math.Min(MaxTextBytes + 1L, stream.Length)];
+            var read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
+            return read > MaxTextBytes ? null : StrictUtf8.GetString(bytes, 0, read);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException denied)
+        {
+            throw new IOException(denied.Message, denied);
+        }
     }
 
     /// <summary>

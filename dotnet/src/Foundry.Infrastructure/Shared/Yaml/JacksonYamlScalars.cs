@@ -149,7 +149,9 @@ internal static partial class JacksonYamlScalars
         var cleaned = value.Contains('_', StringComparison.Ordinal) && value.Length > 0
             ? (value[0] == '+' ? value[1..] : value).Replace("_", string.Empty, StringComparison.Ordinal)
             : value;
-        return cleaned.Length > MaxNumberLength || JavaNumbers.ParseDouble(cleaned) is null ? throw Refused("float") : JacksonNode.Float();
+        return cleaned.Length > MaxNumberLength || JavaNumbers.ParseDouble(cleaned) is not { } number
+            ? throw Refused("float")
+            : JacksonNode.Float(JavaNumbers.Text(number));
     }
 
     /// <summary><c>_decodeNumberScalar</c>, then the value Jackson builds of it.</summary>
