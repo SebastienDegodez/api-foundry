@@ -32,12 +32,6 @@ internal static class PendingScenarios
         // proposal (ProposeTrafficExamples, SubmitProposal), not ported yet; the other eleven run.
         "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
         "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
-
-        // example-editor.feature: S1 checks what the correction teaches the team memory and S2 that a refused correction
-        // teaches it nothing; both read the team memory double RecordedMemoryJournal (team folder story, PR #381, not on
-        // main yet); S3 runs.
-        "S1_Le prix passé de 0.01 à 0.10 passe la validation et l'exemple corrigé s'accepte",
-        "S2_La taille XL est refusée en direct, hors de l'enum S, M, L",
     ];
 
     [BeforeScenario(Order = int.MinValue)]

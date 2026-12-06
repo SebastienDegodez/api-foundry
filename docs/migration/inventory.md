@@ -837,7 +837,7 @@ _none_
 - [x] `coverage` (coverage.feature)
 - [x] `decision-journal` (decision-journal.feature)
 - [x] `open-proposals` (open-proposals.feature) — EP-013-S01: `SummarizeOpenProposalsUseCase`, `OpenProposalsSummaryViewModel`; 3 of 3 scenarios pass
-- [ ] `proposal-review` (example-editor.feature, review-decisions.feature) — EP-013-S02: `ValidateEditedValueUseCase` ported, every step bound; review-decisions S1-S5 and example-editor S3 pass, example-editor S1-S2 pending until the team memory double `RecordedMemoryJournal` (team folder story, PR #381) is on main
+- [x] `proposal-review` (example-editor.feature, review-decisions.feature) — EP-013-S02: `ValidateEditedValueUseCase` ported, every step bound; review-decisions S1-S5 and example-editor S1-S3 pass (S1-S2 read the team memory through `RecordedMemoryJournal`)
 - [x] `pull-request-delivery` (pull-request-from-review.feature)
 
 ### HTTP routes (23)
