@@ -45,7 +45,7 @@ Trigger: a generation ends with a submitted proposal.
 | Trigger | Command | `AcceptAutomatically` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Reads | Query (published by Team context) | `RetrieveAutomaticAcceptance` | `TeamSpaceId` → `AutomaticAcceptanceSetting (Threshold: ConfidenceThresholdSetting, Allowed: yes/no)` |
 | Reads | Gateway | `DeliveryGate` | the `CheckReport` of what would leave now |
-| State change | Domain Event | `ProposalItemDecided` | one per accepted item: `Decision` = `AutomaticallyAccepted`, `Reviewer` = `team rule`, `Reason` = its score and the threshold (`0.95 ≥ 0.90`), `DecidedAt` from `DecisionClock` |
+| State change | Domain Event | `ProposalItemDecided` | one per accepted item: `Decision` = `AutomaticallyAccepted`, `Reviewer` = `team rule`, `Reason` = its score and the threshold (`0.95 ≥ 0.90`), `DecidedAt` from `IDecisionClock` |
 | Outcome | Read Model | `ProposalReview` | `AutomaticAcceptance: yes/no`, `Items[].Decision` = `AutomaticallyAccepted` |
 
 Each acceptance is appended to the journal before its item changes, then the proposal is committed (E1.13): an acceptance the journal could not keep leaves its item, and the ones after it, pending. An automatically accepted item counts as decided for the approval (P-I1); a person may still reject, correct or accept it until the approval.
@@ -67,7 +67,7 @@ Trigger: a member of the team space cancels the automatic acceptance of one item
 Rules:
 
 - **Before the approval** the item awaits a person again (`Pending`): nothing has left, nothing is to withdraw.
-- **After the approval** the approved snapshot is frozen (P-I2): Foundry proposes the withdrawal instead, a new proposal holding the snapshot's files without the example of that item (through the `RejectionFilter`), designed from the same contract, with the note `AutomaticAcceptanceWithdrawn` (operation, item, proposal). It has no item to decide: a person opens its pull request like any other ([Pull request delivery](../pull-request-delivery/README.md)), through the same checks; nothing is written to the repository by the cancellation itself.
+- **After the approval** the approved snapshot is frozen (P-I2): Foundry proposes the withdrawal instead, a new proposal holding the snapshot's files without the example of that item (through the `IRejectionFilter`), designed from the same contract, with the note `AutomaticAcceptanceWithdrawn` (operation, item, proposal). It has no item to decide: a person opens its pull request like any other ([Pull request delivery](../pull-request-delivery/README.md)), through the same checks; nothing is written to the repository by the cancellation itself.
 - **After the approval** the item reads `Withdrawn`, set with the cancellation under the proposal's lock: one cancellation per automatic acceptance, a second one is refused, even when two arrive at once.
 - **Each withdrawal leaves out every acceptance withdrawn so far**, not only its own: merging the withdrawals in any order never brings an example back.
 - The cancellation is journaled before the item changes: one the journal could not keep changes nothing.

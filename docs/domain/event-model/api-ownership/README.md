@@ -22,12 +22,12 @@ timeline
 
 ## Tell the owner of a repository
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`.
+Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyRepositoryOwner` | `Repository: RepositoryName?` |
-| Reads | Gateway | `InstanceBindings` | every binding of the instance: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
+| Reads | Gateway | `IInstanceBindings` | every binding of the instance: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
 | Outcome | Read Model | `ApiOwner` (shared kernel) | `Teams: list of TeamSpaceId` — empty: common; `Knowledge: known/unknown` (see « Tell the owner of each API ») |
 
 Rules:
@@ -39,12 +39,12 @@ Rules:
 
 ## Tell the owner of each API
 
-Context: Test design (`ApiOwnership`, `application.design.api`). Trigger: any list or change of an API.
+Context: Test design (`ApiOwnership`, `Foundry.Application.Shared.Design`). Trigger: any list or change of an API.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListImportedApis` | — |
-| Reads | Gateway | `MicrocksContracts.importedApis` | `ImportedApi`: `Api: ApiIdentity`, `Repository: RepositoryName?` (the repository of its main artifact's importer), `Labels: list of text` (`key=value`), `Unlinked repositories: list of RepositoryName` (importers that lost their link and may import it) |
+| Reads | Gateway | `IMicrocksContractsGateway.ImportedApis` | `ImportedApi`: `Api: ApiIdentity`, `Repository: RepositoryName?` (the repository of its main artifact's importer), `Labels: list of text` (`key=value`), `Unlinked repositories: list of RepositoryName` (importers that lost their link and may import it) |
 | Reads | Query | `IdentifyRepositoryOwner` | as above |
 | Outcome | Read Model | `ImportedApis` | `Apis: list of OwnedApi` (`Api: ApiIdentity`, `Owner: ApiOwner`, `Labels: list of text`) |
 
@@ -110,7 +110,7 @@ Context: Contract governance. Trigger: « Run audit », the Audit list, « Corre
 Rules:
 
 - Another team's API is never audited for this team: its audit does not exist here, so reading it answers `ContractAuditNotFound` (404), as for any audit of another team space.
-- The saved audits are checked again each time they are read (`OwnedAudits`): an audit of a Microcks API is listed, and its findings read, only while its current owner admits the team. An API whose importer moved to another team, or that Microcks no longer holds, stops showing its audit; its findings answer `ContractAuditNotFound` (404), and the correction is refused the same way. An audit of a repository contract is checked against the repository it was read from, which the store keeps with the audits of git (`ContractAudits.readFrom`): it is shown only while that repository is still the team's declared one and its owner admits the team. A repository since bound to another team hides its audits, and so does a team that declared another repository whose contracts could not be read yet: an audit of one repository is never listed, read nor corrected as another's.
+- The saved audits are checked again each time they are read (`OwnedAudits`): an audit of a Microcks API is listed, and its findings read, only while its current owner admits the team. An API whose importer moved to another team, or that Microcks no longer holds, stops showing its audit; its findings answer `ContractAuditNotFound` (404), and the correction is refused the same way. An audit of a repository contract is checked against the repository it was read from, which the store keeps with the audits of git (`IContractAuditsGateway.ReadFrom`): it is shown only while that repository is still the team's declared one and its owner admits the team. A repository since bound to another team hides its audits, and so does a team that declared another repository whose contracts could not be read yet: an audit of one repository is never listed, read nor corrected as another's.
 - While Microcks does not answer, the list keeps the team's last audits (made when they were the team's) without the common marks; their findings fail closed (`MicrocksUnavailable`, 503).
 - The preview, the compatibility check and the pull request of a correction all go through `CorrectContract`: none of them reaches another team's API.
 

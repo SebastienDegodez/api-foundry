@@ -1,13 +1,13 @@
-# Native AOT dependencies (EP-009-S02)
+# Native AOT dependencies
 
-The spike `spikes/AotDependencies` exercises each risky dependency on reference files of this repository,
+Every third-party package Foundry ships must survive Native AOT. `spikes/AotDependencies` exercises each risky dependency on reference files of this repository,
 published Native AOT for linux-x64 with `TreatWarningsAsErrors`, `IlcTreatWarningsAsErrors` and `IsAotCompatible`.
 It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero on any failure.
 `bash scripts/migration/aot-check.sh` publishes it and runs the binary (CI job `dotnet`). No warning is suppressed.
 
 | Dependency | Version | AOT | Warnings seen | Choice / alternative |
 | --- | --- | --- | --- | --- |
-| Microsoft.OpenApi + Microsoft.OpenApi.YamlReader (OpenAPI 3.0 and 3.1) | 2.13.1 | ✅ | none (build and ILC) | Chosen to read OpenAPI. Read `order-api-1.3-compatibility` (3.0.3) and `hostile/F.yaml` (3.1.0): no diagnostic error, version read as 3.x, paths and operations walked. The 3.1 file is small and uses no 3.1-only feature: richer 3.1 documents are proven with EP-010. 3.x of the package exists (3.11.1); the story targets 2.x, moving to 3.x is a later decision. |
+| Microsoft.OpenApi + Microsoft.OpenApi.YamlReader (OpenAPI 3.0 and 3.1) | 2.13.1 | ✅ | none (build and ILC) | Chosen to read OpenAPI. Read `order-api-1.3-compatibility` (3.0.3) and `hostile/F.yaml` (3.1.0): no diagnostic error, version read as 3.x, paths and operations walked. The 3.1 file is small and uses no 3.1-only feature; richer 3.1 documents are covered by the adapter tests. 3.x of the package exists (3.11.1); Foundry stays on 2.x, moving to 3.x is a later decision. |
 | YamlDotNet RepresentationModel | 18.1.0 | ✅ | none | Used for YAML trees (`YamlStream`, no reflection deserializer). Also the ready fallback for OpenAPI: the hand-written walk of 3.0 and 3.1 paths and operations passes in AOT. |
 | JsonSchema.Net (2020-12) | 9.7.1 | ✅ | none | Validates and rejects examples against the `Order` schema of a contract (YAML tree converted to JSON by hand). `Evaluate` takes a `JsonElement`. |
 | Gherkin (NuGet) | 43.1.0 | ✅ | none | Parses `flow-binding.feature` (English keywords, French text, Background, scenarios). |
@@ -21,5 +21,5 @@ It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero
 - For third-party assemblies, ILC collapses the trimming warnings of each assembly into one (IL2104 / IL3053) instead of listing them;
   the script fails on those too. The runtime checks above add the proof that the code paths Foundry needs survive trimming. Each production project that adds one of
   these packages keeps `IsAotCompatible` on, so a new warning fails the build.
-- Not covered by the spike: large 3.1 documents with external `$ref` resolution, JSON Schema `$ref` across files, gRPC streaming. They arrive with their epics.
+- Not covered by the spike: large 3.1 documents with external `$ref` resolution, JSON Schema `$ref` across files, gRPC streaming. They are proven by the tests of the features that need them.
 - Versions are pinned centrally in `Directory.Packages.props`.

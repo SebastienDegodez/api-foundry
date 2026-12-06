@@ -2,7 +2,7 @@
 
 A person picks, as the input contract, an API Microcks has already imported, instead of uploading its contract. Foundry only reads Microcks, through a read-only service account: it never creates, changes or deletes anything there (PRD principle 5, §11 Innocuité).
 
-Context: [Test design](../design.md). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`MicrocksContracts`). PRD: E1.1, §11 Tests.
+Context: [Test design](../design.md). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`IMicrocksContractsGateway`). PRD: E1.1, §11 Tests.
 
 ```mermaid
 timeline

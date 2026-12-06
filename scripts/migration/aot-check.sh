@@ -36,10 +36,10 @@ echo "Running the AotDependencies spike"
 "$out/AotDependencies/AotDependencies" "$root"
 
 # The command line must also work as a native binary: foundry audit on the golden contracts (EP-015-S01) gives the very
-# console report, SARIF report and exit code of the Java command line (docs/migration/golden/audit).
+# console report, SARIF report and exit code of the Java command line (tests/Resources/cli/golden/audit).
 echo "Running foundry audit on the golden contracts"
 reference="$root/tests/Resources/cli/reference"
-golden="$root/docs/migration/golden/audit"
+golden="$root/tests/Resources/cli/golden/audit"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 audit() {
@@ -56,7 +56,7 @@ audit() {
 }
 audit order-api-1.3 order-api-1.3-audit/order-api.yaml en_US.UTF-8
 audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
-LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/docs/migration/golden/cli/audit-help.en.txt" -
+LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/tests/Resources/cli/golden/cli/audit-help.en.txt" -
 echo "Native foundry audit: golden console, SARIF and help identical"
 
 # The commands of the Foundry instance (EP-015-S02) must work natively too: their help and a usage refusal are those of the
@@ -66,7 +66,7 @@ cli="$out/Foundry.Cli/foundry"
 for command in "review" "review accept" "traffic" "divergences" "workflows" "correction" "pr"; do
   golden_name="$(echo "$command" | tr ' ' '-')-help.en.txt"
   # shellcheck disable=SC2086
-  LC_ALL= LANG=en_US.UTF-8 "$cli" $command --help | diff "$root/docs/migration/golden/cli/$golden_name" -
+  LC_ALL= LANG=en_US.UTF-8 "$cli" $command --help | diff "$root/tests/Resources/cli/golden/cli/$golden_name" -
 done
 set +e
 LC_ALL= LANG=en_US.UTF-8 "$cli" review accept --foundry-url http://127.0.0.1:9 --proposal p-1 --item 1 >/dev/null 2>&1

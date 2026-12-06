@@ -48,7 +48,7 @@ Rules:
 
 ## Score each item of a proposal under review
 
-Context: Proposal and decision, reading Team context through its open host service `application.teamcontext.api`. Trigger: a person opening the proposal (Review screen, `foundry review list`).
+Context: Proposal and decision, reading Team context through its open host service `Foundry.Application.Shared.TeamContext`. Trigger: a person opening the proposal (Review screen, `foundry review list`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

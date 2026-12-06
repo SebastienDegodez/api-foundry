@@ -24,7 +24,7 @@ timeline
 
 ## Lifecycle of a resource
 
-What `state.transitions v1` reads, in the contract as `WorkflowContracts` gives it ([scenario workflows](../scenario-workflows/README.md#compose-the-workflows-of-the-scenarios)):
+What `state.transitions v1` reads, in the contract as `IWorkflowContractsGateway` gives it ([scenario workflows](../scenario-workflows/README.md#compose-the-workflows-of-the-scenarios)):
 
 - **State field.** A top-level property of a success body that the contract enumerates and whose name is `status` or `state`, or ends with it, letters and digits only, case ignored (`status`, `orderStatus`, `state`). One lifecycle per field name and enumerated values, in contract order, at most 5 (the others counted `lifecycle`). Its states are the enumerated values, in contract order.
 - **Starts.** An operation other than `GET`, without path parameter, whose success body holds the state field (`POST /orders`): each of its named examples answers a start state (`PENDING`). The first example of each start state wins, in contract order.
@@ -51,12 +51,12 @@ Observed: `ProposalReview.Items` (`Technique` = `state-transitions`, `Algorithm`
 
 ## Read the transitions the team declares
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, when it reports the transition coverage of a team space; the composition of the workflows does not read it: a declared transition gives no workflow step.
+Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`, when it reports the transition coverage of a team space; the composition of the workflows does not read it: a declared transition gives no workflow step.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveTeamTransitions` | `TeamSpaceId: TeamSpaceId` |
-| Reads | Gateway | `TeamTransitionFiles` | `.foundry/dictionaries/transitions.yaml` of that team space only |
+| Reads | Gateway | `ITeamTransitionFilesGateway` | `.foundry/dictionaries/transitions.yaml` of that team space only |
 | Outcome | Read Model | `TeamTransitions` | `Transitions: list of TeamTransitionView` (`Field: text`, `From: text`, `To: text`), in file order |
 
 Rules: the file is read again on every request; a file larger than 1 MiB, that is not a regular file (a symbolic link, a folder), outside the team space's folder or unreadable reads as no transition, logged without its content; at most 200 entries kept, those skipped not counted; an entry missing its field, its from or its to state, one of them over 100 characters, or from and to the same, is skipped alone. `transitions.yaml` is a reserved name of `.foundry/dictionaries/`, like `links.yaml`: it holds transitions, not values; generations never read it as a dictionary and the Context screen does not list it.
@@ -69,7 +69,7 @@ Context: Test design. Trigger: [Compose the workflows of the scenarios](../scena
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeScenarioWorkflows` (`application.design.api`) | unchanged; `Features` may be empty |
+| Trigger | Query | `ComposeScenarioWorkflows` (`Foundry.Application.Shared.Design`) | unchanged; `Features` may be empty |
 | Reads | Query | `RetrieveTeamLinks`, `ListObservedExchanges` | unchanged |
 | Then | Domain service | `StateTransitionsV1` | the lifecycles of the contract, their transitions described along the contract's and the team's links, their paths |
 | Then | Domain service | `LifecycleComposer` | one `ScenarioWorkflow` per path, each step grounded as a step of a scenario |
@@ -85,12 +85,12 @@ Observed: `ScenarioWorkflows.Workflows[]` with `BuiltFrom` = `state-transitions`
 
 ## Report the transition coverage
 
-Context: Test design, through the open host service `application.design.api`. Trigger: a person opens the coverage of a proposal (Overview, zone 7); the entry point asks it with the proposal's source contract, beside the queries of [coverage](../coverage/README.md#report-the-coverage-of-a-proposal).
+Context: Test design, through the open host service `Foundry.Application.Shared.Design`. Trigger: a person opens the coverage of a proposal (Overview, zone 7); the entry point asks it with the proposal's source contract, beside the queries of [coverage](../coverage/README.md#report-the-coverage-of-a-proposal).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ReportTransitionCoverage` | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument` |
-| Reads | Gateway, Query | `WorkflowContracts`, `RetrieveTeamLinks`, `RetrieveTeamTransitions` | the contract's lifecycles, the team's links and transitions |
+| Reads | Gateway, Query | `IWorkflowContractsGateway`, `RetrieveTeamLinks`, `RetrieveTeamTransitions` | the contract's lifecycles, the team's links and transitions |
 | Outcome | Read Model | `TransitionCoverage` | `Covered: count`, `Possible: count`, `Missing: list of (Field: text, From: text, To: text)` |
 
 Rules:

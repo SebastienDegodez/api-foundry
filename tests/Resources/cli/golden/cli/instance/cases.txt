@@ -1,7 +1,7 @@
 # The command lines of the commands that drive a Foundry instance (EP-015-S02): name|language|arguments, the arguments written
 # as a shell writes them (single quotes only). {url} is the address of the Microcks that mocks the instance
-# (foundry-instance.openapi.yaml). Each is run in a copy of fixtures/; scripts/migration/golden.sh freezes the Java result of
-# each as <name>.txt, and Foundry.IntegrationTest/Cli/InstanceGoldenTests replays it on the .NET command line.
+# (foundry-instance.openapi.yaml). Each is run in a copy of fixtures/; <name>.txt is its expected output, and
+# Foundry.IntegrationTest/Cli/InstanceGoldenTests replays it on the command line.
 l1|en|review list --proposal p-1 --foundry-url {url}
 l2|fr|review list --proposal p-1 --foundry-url {url}
 l3|en|review list --proposal p-warn --foundry-url {url}

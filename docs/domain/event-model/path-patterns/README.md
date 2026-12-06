@@ -24,9 +24,9 @@ Trigger: the person opens the Sources screen (zone 2, « Path patterns »).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListPathPatterns` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ListPathPatterns` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` (Test design), `RetrieveTeamDictionaries` (Team context) | the paths observed within the retention, in arrival order; the contracts of the team space; its dictionaries |
-| Reads | Port | `PathDecisionJournal` | the team space's decisions, in the order they were taken |
+| Reads | Port | `IPathDecisionJournalGateway` | the team space's decisions, in the order they were taken |
 | Outcome | Read Model | `PathPatternList` | `Algorithm: path.naming v2`, `Patterns: list of ObservedPathPattern` (`Pattern: text`, `Status: Proposed \| Confirmed \| Corrected`, `Parameters: list of (Name, Origin: contract \| dictionary \| previous segment \| person, Detail: text)`, `Calls: count`, `Observed: list of text`, at most 3), `Decisions: list of PathDecisionEntry`, most recent first, `Unreached: list of source` (the contract sources that did not answer), `Hidden: count` (the patterns past the first 500, not listed) |
 
 Rules of `path.naming v2` (E2.8), for each observed path, its query left out:
@@ -45,9 +45,9 @@ Trigger: the person clicks « Confirm » on a proposed pattern.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ConfirmPathPattern` (`application.design.command`) | `TeamSpaceId`, `Pattern: text`, `Decider: Decider` (the OIDC user) |
+| Trigger | Command | `ConfirmPathPattern` (`Foundry.Application.Design`) | `TeamSpaceId`, `Pattern: text`, `Decider: Decider` (the OIDC user) |
 | Reads | Query | `ListPathPatterns` | the pattern must be one of the team space's patterns now |
-| State change | Domain Event | `PathPatternDecided` (appended to the `PathDecisionJournal`) | `Decision: PathConfirmation (Pattern)`, `Stamp: PathDecisionStamp (Decider, DecidedAt: time)` |
+| State change | Domain Event | `PathPatternDecided` (appended to the `IPathDecisionJournalGateway`) | `Decision: PathConfirmation (Pattern)`, `Stamp: PathDecisionStamp (Decider, DecidedAt: time)` |
 | Outcome | Read Model | `PathPatternList` | the pattern `Confirmed` |
 
 ## Correct a path pattern
@@ -56,7 +56,7 @@ Trigger: the person clicks « Correct » on a pattern, writes the pattern it sho
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `CorrectPathPattern` (`application.design.command`) | `TeamSpaceId`, `Proposed: text`, `Corrected: text`, `Decider: Decider` |
+| Trigger | Command | `CorrectPathPattern` (`Foundry.Application.Design`) | `TeamSpaceId`, `Proposed: text`, `Corrected: text`, `Decider: Decider` |
 | Reads | Query | `ListPathPatterns` | the proposed pattern must be one of the team space's patterns now |
 | State change | Domain Event | `PathPatternDecided` | `Decision: PathCorrection (Proposed, Corrected)`, `Stamp: PathDecisionStamp` |
 | Outcome | Read Model | `PathPatternList` | the corrected pattern `Corrected`, the journal entry first |

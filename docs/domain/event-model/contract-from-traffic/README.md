@@ -20,16 +20,16 @@ timeline
 
 ## Consolidate the contract of a flow
 
-Context: Test design. Trigger: Proposal and decision, through the open host service `application.design.api`, when a person previews the contract of a flow (Generate screen, zone 1, « Contract from traffic »).
+Context: Test design. Trigger: Proposal and decision, through `ConsolidateTrafficContract` (`Foundry.Application.Design`), when a person previews the contract of a flow (Generate screen, zone 1, « Contract from traffic »).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ConsolidateTrafficContract` (`application.design.api`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
+| Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in arrival order |
 | Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own or common contracts |
 | Reads | Query | `ListPathPatterns`' naming (`PathPatterns`) | the decided pattern of each path: `path.naming v2` and the team's path decisions |
 | Then | Domain service | `TrafficConsolidation` | the calls of the flow, each with its decided pattern |
-| Then | Gateway | `GeneratedDocumentWriter` | the document as YAML text |
+| Then | Gateway | `IGeneratedDocumentWriterGateway` | the document as YAML text |
 | Outcome | Read Model | `ConsolidatedContract` | `Flow: text`, `Algorithms: list of text` (`schema.inference v1`, `path.naming v2`), `Operations: list of ConsolidatedOperationView` (`Method`, `Path`, `Calls: count`, `Fields: list of InferredFieldView` (`Place: query \| request \| response <status>`, `Path: text` — `customer.email`, `lines[].sku` —, `Required: yes/no`, `Present: count`, `Of: count`, `Types: list of (Type, Count)`, `Conflict: yes/no`)), `ToConfirm: list of PatternToConfirmView` (`Method`, `Pattern`, `Calls`), `LeftOut: count`, `Unread: list of (Kind, Count)` (`body`, `unreadable`, `field`, `status`, `name`, `query-name`), `Document: text` |
 
 Rules of the consolidation (E2.4, E2.12):
@@ -54,7 +54,7 @@ Rules of `schema.inference v1` (PRD §8), for the bodies of one place (the reque
 Hostile input (§11 Données: traffic is untrusted; one exchange never fails the consolidation):
 
 - A body is read by Foundry's own strict reader: a body longer than 1 MiB, one that is not valid JSON (an unclosed string, a trailing comma, a number such as `1e99999999999` is read as a number token without ever being converted) counts as unreadable, its call still counted. No expression of a contract and no pattern of the team is ever run on an observed value.
-- Values nested deeper than 16 levels count as their type, their content unread. A property name longer than 128 characters is skipped. At most 200 bodies per place are read; each operation has its own budget, 2 MiB of body text and 400 fields, so that one operation never starves the next, and the whole document at most 4 000 fields, so that it stays well under the 3 Mi code points swagger-parser reads. What goes beyond is not added and is counted in `Unread` (`body`, `unreadable`, `field`), shown on the Generate screen. A body that repeats a property name keeps its first value.
+- Values nested deeper than 16 levels count as their type, their content unread. A property name longer than 128 characters is skipped. At most 200 bodies per place are read; each operation has its own budget, 2 MiB of body text and 400 fields, so that one operation never starves the next, and the whole document at most 4 000 fields, so that it stays well under the 3 Mi code points a contract may hold. What goes beyond is not added and is counted in `Unread` (`body`, `unreadable`, `field`), shown on the Generate screen. A body that repeats a property name keeps its first value.
 - Every name and text of the document is quoted in YAML unless it is plain-safe (a letter or `_`, then letters, digits, `_`, `.`, `-`, not `yes`, `no`, `on`, `off`, `true`, `false`, `null`; or a version such as `3.1.0`): a name such as `<<`, `2024-01-01` or `1_000` reads back as that name.
 
 Refusals (none changes state):
@@ -64,7 +64,7 @@ Refusals (none changes state):
 | `TrafficFlowNotFound` | the team space observed no exchange of that flow | 404 |
 | `TrafficFlowBound` | a rule binds the flow to one of the team's own or common contracts: it has a contract | 409 |
 
-Observed: `ConsolidatedContract.Operations[].Fields` (`Required`, `Present`, `Of`, `Types`, `Conflict`), `.ToConfirm`, `.Document` read back by swagger-parser.
+Observed: `ConsolidatedContract.Operations[].Fields` (`Required`, `Present`, `Of`, `Types`, `Conflict`), `.ToConfirm`, `.Document` read back by Microsoft.OpenApi.
 
 ## Preview the contract of a flow
 
@@ -72,15 +72,15 @@ Context: Proposal and decision. Trigger: the person picks an unmatched flow and 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `PreviewTrafficContract` (`application.proposal.query`) | `TeamSpaceId`, `Flow: text` |
+| Trigger | Query | `PreviewTrafficContract` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Flow: text` |
 | Then | Query | `ConsolidateTrafficContract` | to Test design |
-| Then | Gateway | `DeliveryChecks` | `Candidate: DeliveryCandidate` (no file; the document as its contract `<flow key>.openapi.yaml`; a title naming the file) |
+| Then | Gateway | `IDeliveryChecks` | `Candidate: DeliveryCandidate` (no file; the document as its contract `<flow key>.openapi.yaml`; a title naming the file) |
 | Outcome | Read Model | `TrafficContractPreview` | `Contract: ConsolidatedContract`, `File: text` (`orders-svc.openapi.yaml`), `Digest: text` (the SHA-256 of the document), `Checks: DeliveryVerdict` |
 
 Rules:
 
-- The checks of E1.10 run as before any delivery: the document is read by swagger-parser as the contract of the delivery (`openapi-valid`), and its whole text is read for secrets (`no-secret`: a key or token fails, a credential is flagged), since Foundry wrote all of it (a contract a person wrote, such as one a correction changes, is never read whole); no APIExamples file leaves with it, so the checks that read only those files have nothing to read and are shown not applicable.
-- The preview is kept for its download (`PreviewedTrafficContracts`), by team space and digest, 15 minutes, the 10 latest of a team space and 16 Mi characters for all: kept in memory, never written to disk nor elsewhere. Refusals: those of `ConsolidateTrafficContract`.
+- The checks of E1.10 run as before any delivery: the document is read by Microsoft.OpenApi as the contract of the delivery (`openapi-valid`), and its whole text is read for secrets (`no-secret`: a key or token fails, a credential is flagged), since Foundry wrote all of it (a contract a person wrote, such as one a correction changes, is never read whole); no APIExamples file leaves with it, so the checks that read only those files have nothing to read and are shown not applicable.
+- The preview is kept for its download (`IPreviewedTrafficContractsGateway`), by team space and digest, 15 minutes, the 10 latest of a team space and 16 Mi characters for all: kept in memory, never written to disk nor elsewhere. Refusals: those of `ConsolidateTrafficContract`.
 
 ## Download the contract of a flow
 
@@ -88,8 +88,8 @@ Context: Proposal and decision. Trigger: the person clicks « Download OpenAPI �
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `DownloadTrafficContract` (`application.proposal.query`) | `TeamSpaceId`, `Flow: text`, `Previewed: text` (the `Digest` of the preview the person read) |
-| Then | Gateway | `PreviewedTrafficContracts`, then `DeliveryChecks` | the preview kept by its digest; the checks as for the preview |
+| Trigger | Query | `DownloadTrafficContract` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Flow: text`, `Previewed: text` (the `Digest` of the preview the person read) |
+| Then | Gateway | `IPreviewedTrafficContractsGateway`, then `IDeliveryChecks` | the preview kept by its digest; the checks as for the preview |
 | Outcome | Read Model | `TrafficContractFile` | `Name: text`, `Content: text` (YAML) |
 
 Rules:

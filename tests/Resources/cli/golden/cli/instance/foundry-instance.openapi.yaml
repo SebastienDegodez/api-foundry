@@ -4,7 +4,7 @@ info:
   version: "1.0"
   description: >-
     The HTTP resources of a Foundry instance the CLI calls (E5.4), at the paths and with the methods of
-    docs/migration/foundry-api-java.yaml, answering the examples the instance commands are proven against.
+    the HTTP API contract (tests/Resources/api/foundry-api.yaml), answering the examples the instance commands are proven against.
 paths:
   "/api/proposals/{id}":
     get:

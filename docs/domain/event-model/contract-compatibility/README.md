@@ -18,12 +18,12 @@ timeline
 
 ## Classify a proposed contract
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `application.contract.api`, whenever it shows a contract Foundry proposes next to the contract it replaces.
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Contract`, whenever it shows a contract Foundry proposes next to the contract it replaces.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ClassifyCompatibility` | `Current: text`, `Proposed: text` (two contract texts) |
-| Reads | Gateway | `ContractShapes` | each text read into a `ContractShape`: its `info.version` and the facts of its shape |
+| Reads | Gateway | `IContractShapes` | each text read into a `ContractShape`: its `info.version` and the facts of its shape |
 | Outcome | Read Model | `ContractCompatibility` | `Algorithm: text` (`diff.classifier v1`), `Compatibility: one of unchanged \| compatible \| risky \| breaking \| unavailable`, `CurrentVersion: text`, `SuggestedVersion: text` (empty when the version is not numbered), `Changes: list of CompatibilityChangeView (Operation: text, Part: text — request, or the response status —, Location: list of text, Kind: text, Value: text, Sign: removed \| added, Verdict: compatible \| risky \| breaking)` |
 
 The shape of a contract is the set of facts a consumer relies on, read from the contract's own text: for each operation, its existence, its parameters (by place and name) and whether each is required, its request body, and each response status with its headers and body. In each schema: its type, whether it may be null (`nullable: true`, or `null` among the types of OpenAPI 3.1), whether it is restricted to an enumeration and each value, each property and whether it is required (also when a member of `allOf` requires it), the items of an array, the members of `allOf`, and each alternative of `oneOf` and `anyOf` (named by the schema it references, or by its rank), at a place of its own with its members. Whether the request body is required. Whether there is a request or response body at all. A local reference (`#/components/…`) is followed, and one that names nothing is a fact of its own (unresolved); a reference to another file is not (it needs that file), and neither is a reference already being followed (a recursive schema).
@@ -57,7 +57,7 @@ Rules of `diff.classifier v1` (PRD §8), for a fact of the current contract that
 - Changes come breaking first, then risky, then compatible; removed before added; in the order of the contract.
 - The same two texts give the same classification (E1.12): nothing random, nothing recorded.
 
-A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or more than 250,000 facts whatever its length (`foundry.compatibility.max-facts`), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 3 MiB, the most swagger-parser reads (its `maxYamlCodePoints`), though the audit reads up to 8 MiB.
+A shape is never expanded without bound: a contract whose shape would hold more than four facts per character of its text (plus 10,000), or more than 250,000 facts whatever its length (`foundry.compatibility.max-facts`), or places deeper than 64 levels or reference chains longer than 64, is too large; so is a text over 3 MiB of code points, though the audit reads up to 8 MiB.
 
 Unavailable: when one of the texts is not an OpenAPI 3.x document or is too large, or the classification fails for any other reason, the compatibility is `unavailable`, with no change and no version: the preview and the pull request still show, and say that the consumers must be checked by hand. It is never guessed.
 

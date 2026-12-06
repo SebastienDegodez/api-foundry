@@ -31,7 +31,7 @@ Context: Test design, reading the team folder through its gateway. Trigger: ever
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Reads | Gateway | `TeamDivergenceSettings` | the block `divergences` of `.foundry/config.yaml` |
+| Reads | Gateway | `ITeamDivergenceSettingsGateway` | the block `divergences` of `.foundry/config.yaml` |
 | Outcome | Value | `DivergenceHandling` | `Modes: DivergenceModes` (the team's mode, one per API it overrides), `Policy: DivergencePolicy` (`RuleTreatments`, `ContractUpdateMode`) |
 
 ```yaml
@@ -59,7 +59,7 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `DecideDivergence` (`application.design.command`) | `TeamSpaceId`, `Divergence: DivergenceSubject` (`Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
+| Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceSubject` (`Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
 | Reads | Query | `ListFieldDivergences` | the divergence must be one the team space sees now |
 | State change | Domain Event | `DivergenceDecided` | `Verdict: DivergenceVerdict` (`Subject`, `Choice`), `Stamp: DivergenceStamp` (`Decider`, `DecidedAt`) |
 | Outcome | Read Model | `FollowUpView` | the follow-up of that divergence once decided (below) |
@@ -84,7 +84,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListDivergenceFollowUps` | `TeamSpaceId` |
-| Reads | Query, Gateway | `ListFieldDivergences`, `TeamDivergenceSettings`, `DivergenceDecisionJournal` | |
+| Reads | Query, Gateway | `ListFieldDivergences`, `ITeamDivergenceSettingsGateway`, `IDivergenceDecisionJournalGateway` | |
 | Outcome | Read Model | `DivergenceFollowUps` | `Mode`, `Update`, `Rules: list of (Rule, Treatment)`, `Apis: list of (ApiName, ApiVersion, Mode)` (the overrides), `FollowUps: list of FollowUpView`, `Alerts: count` |
 | | | `FollowUpView` | `ApiName`, `ApiVersion`, `Operation`, `Part`, `Location`, `Field`, `Rule`, `Treatment: ignore \| signal \| require-decision`, `Alert: yes/no`, `PullRequest: none \| on-demand \| with-alert \| only`, `AwaitsDecision: yes/no`, `Choice: none \| contract-outdated \| implementation-suspect \| rule-ignored`, `Decider?`, `DecidedAt?` |
 
@@ -107,7 +107,7 @@ Context: Test design. Trigger: the person judged the implementation suspect (Div
 | --- | --- | --- | --- |
 | Trigger | Query | `ProposeMicrocksTest` | `TeamSpaceId`, `Api: ApiIdentity`, `Operation: OperationKey` |
 | Reads | Query | `ListFieldDivergences` | the operation must diverge in an API the team space sees |
-| Reads | Gateway | `MicrocksServices` | the identifier Microcks gives the service of that API (`GET /api/services`, read only) |
+| Reads | Gateway | `IMicrocksServicesGateway` | the identifier Microcks gives the service of that API (`GET /api/services`, read only) |
 | Outcome | Read Model | `MicrocksTestProposal` | `ApiName`, `ApiVersion`, `Operation`, `Service: text`, `Address: text` (Microcks' test launcher for that service), `ContractChanged: no` |
 
 Rules (E2.10, principles 5 and 7):
@@ -120,14 +120,14 @@ Observed: `MicrocksTestProposal.Service` equal to the service identifier Microck
 
 ## Tell what an outdated contract departs from
 
-Context: Test design. Trigger: Contract governance, through the open host service `application.design.api`, before it updates a contract.
+Context: Test design. Trigger: Contract governance, through `RetrieveContractDepartures` (`Foundry.Application.Design`), before it updates a contract.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveContractDepartures` | `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `ListFieldDivergences`, `ListDivergenceFollowUps` | the divergences of that API and their follow-up |
 | Reads | Query | `MeasureContractCoverage` | only in the `add-new` mode, and only with at least one divergence that departs: the operations of that API's bound flows the contract does not document, on a path pattern a person confirmed or corrected (never one only proposed) |
-| Outcome | Read Model | `ContractDepartures` | `Source`, `Artifact`, `Update`, `Departures: list of (Operation, Part, Location, Field, Rule, Values: list of JSON text)`, `Additions: list of (Method, Pattern, Parameters, Response)` |
+| Outcome | Read Model | `IContractDepartures` | `Source`, `Artifact`, `Update`, `Departures: list of (Operation, Part, Location, Field, Rule, Values: list of JSON text)`, `Additions: list of (Method, Pattern, Parameters, Response)` |
 
 Rules (E2.10, E2.13):
 
@@ -138,13 +138,13 @@ Rules (E2.10, E2.13):
 
 ## Update the contract to its traffic
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `application.contract.api`, when a person asks for the pull request of an outdated contract.
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Contract`, when a person asks for the pull request of an outdated contract.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `UpdateContractToTraffic` | `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `RetrieveContractDepartures`, `RetrieveTeamContract` | what it departs from; the contract as its source holds it now |
-| Then | Gateway | `ContractEditor` | the edits `TrafficCorrector` decides |
+| Then | Gateway | `IContractEditor` | the edits `TrafficCorrector` decides |
 | Outcome | Read Model | `ContractCorrection` (unchanged) | `Corrections: list of FindingCorrectionView` — one per departure and per addition: `Rule`, `Citation: diff.classifier v1`, `Arguments` (the field, the values), `Site` (the operation), `Outcome`, `Correction` |
 
 Rules (E2.10, E2.13, E1.15):
@@ -169,7 +169,7 @@ Context: Proposal and decision. Trigger: « Create PR on git » (Divergence deta
 | Trigger | Query | `PreviewContractUpdate` | `TeamSpaceId`, `Api: ApiIdentity`, `Author: Reviewer` |
 | Trigger | Command | `OpenContractUpdatePullRequest` | `TeamSpaceId`, `Api: ApiIdentity`, `Previewed: digest`, `Author: Reviewer` |
 | Then | Query | `UpdateContractToTraffic` | to Contract governance |
-| Then | Gateway | `DeliveryChecks`, `PullRequestForge` | as for a contract correction |
+| Then | Gateway | `IDeliveryChecks`, `IPullRequestForgeGateway` | as for a contract correction |
 | State change | Domain Event | `ContractChangeDelivered` | as for a contract correction, with the change `update` |
 | Outcome | Read Model | `ContractCorrectionPreview`, `OpenedPullRequest` (unchanged) | |
 

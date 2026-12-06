@@ -1,5 +1,5 @@
-# The operations of docs/migration/foundry-api-java.yaml the .NET host serves, as Microcks names them (VERB /path).
-# scripts/migration/parity-contract.sh tests exactly these: one line more with each story that ports a route.
+# The operations of foundry-api.yaml the host serves, as Microcks names them (VERB /path).
+# ParityContractTest (Foundry.IntegrationTest) tests exactly these: one line more with each new route.
 # Microcks validates an answer only on a status the contract declares (200 here, no refusal): a ported route whose
 # parity host can only refuse, or that answers 201 where the generated contract says 200, is left out (EP-014-S04:
 # the four generations, pull-request, items/cancel-acceptance and items/correct; see lessons/m5-host.md).

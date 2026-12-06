@@ -23,7 +23,7 @@ timeline
 
 ## Give a Gherkin generation the team's mappings
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, before it links scenarios.
+Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`, before it links scenarios.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

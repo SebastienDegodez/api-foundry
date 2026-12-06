@@ -132,7 +132,7 @@
         },
         "existingSecret": {
           "type": "string",
-          "description": "Accepted for the Java chart's values, unused by the .NET host (bearer tokens only)."
+          "description": "Accepted for older values, unused by the .NET host (bearer tokens only)."
         },
         "clientSecretKey": {
           "type": "string",

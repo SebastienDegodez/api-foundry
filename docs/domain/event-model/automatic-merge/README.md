@@ -59,10 +59,10 @@ Trigger: right after the scheduling, then a retry of every awaiting merge at a f
 | Prior state | Aggregate | `AutomaticMerge` | `Awaiting` |
 | Trigger | Command | `MergeAutomatically` | `ProposalId`, `TeamSpaceId` |
 | Reads | the same rules as the scheduling | | read first, without asking the forge |
-| Reads | Gateway | `PullRequestMerges` | the pull request of the pinned number: its number and head commit as the forge names them, its base branch, and whether it is ready, waiting, blocked, closed, merged or retargeted |
+| Reads | Gateway | `IPullRequestMergesGateway` | the pull request of the pinned number: its number and head commit as the forge names them, its base branch, and whether it is ready, waiting, blocked, closed, merged or retargeted |
 | Reads | the same rules as the scheduling | | read again, right before the merge |
 | State change | | `AutomaticMerge` | merging: kept before the forge is asked, so that a merge found later is known as the rule's |
-| Writes | Gateway | `PullRequestMerges` | merge, expecting the pinned commit |
+| Writes | Gateway | `IPullRequestMergesGateway` | merge, expecting the pinned commit |
 | State change | Domain Event | `ProposalItemDecided` | one per item: `Decision` = `AutomaticallyMerged`, `Reviewer` = `team rule`, `Reason` = the pull request and the merge commit |
 | State change | Domain Event | `ProposalItemDecided` | one per item: `Decision` = `AutomaticMergeStopped`, `Reviewer` = `team rule`, `Reason` = the cause and the forge's words |
 | Outcome | Read Model | `AutomaticMergeReview` | `Merged` or `Stopped` |

@@ -11,6 +11,8 @@ This page is the durable overview and describes only what is built. Details live
 | Behaviour of one feature (commands, events, refusals) | [docs/domain/event-model/](docs/domain/event-model/README.md) |
 | Deployment, secrets, probes, sizing | [docs/architecture/deployment.md](docs/architecture/deployment.md) |
 | Build, tests, where code belongs | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Known pitfalls (Native AOT, tests, HTTP host, CLI, web UI) | [docs/architecture/pitfalls.md](docs/architecture/pitfalls.md) |
+| Third-party packages and their Native AOT status | [docs/architecture/aot-dependencies.md](docs/architecture/aot-dependencies.md) |
 | Target domain model (proposal, not built) | [docs/design/domain-model.md](docs/design/domain-model.md) |
 | Decisions (ADRs), once the first one exists | `docs/adr/decisions-index.md` |
 
@@ -32,16 +34,18 @@ flowchart LR
 | `Foundry.Infrastructure` | Adapters for external systems, files and persistence; the message files | `Foundry.Application` |
 | `Foundry.Api` | HTTP API, OTLP receiver and probes; composition root | `Foundry.Infrastructure` |
 | `Foundry.Cli` | `foundry` command line for pipelines; composition root | `Foundry.Infrastructure` |
+| `Foundry.Analyzers` | Roslyn analyzers run on the domain at build time | nothing (an analyzer, not a dependency) |
 | `webui/` | Web component `<microcks-foundry>` and its standalone shell (React, TypeScript) | the HTTP API only |
 
-The solution is `Foundry.slnx` at the root, with its sources in `src/` and its two test projects in `tests/`. Namespaces follow `Foundry.<Layer>.<Context>`: layer first, then bounded context (`Foundry.Domain.Proposal`, `Foundry.Application.Design`). Contexts are namespaces inside the layer projects, never projects of their own.
+The solution is `Foundry.slnx` at the root, with its sources in `src/`, its two test projects in `tests/` (`Foundry.UnitTest`, `Foundry.IntegrationTest`) and their shared data in `tests/Resources/`. Namespaces follow `Foundry.<Layer>.<Context>`: layer first, then bounded context (`Foundry.Domain.Proposal`, `Foundry.Application.Design`). Contexts are namespaces inside the layer projects, never projects of their own.
 
 Architecture tests (NetArchTest, in `Foundry.IntegrationTest`, run on every pull request) enforce the dependency rules, each with a counter-example proving it can fail:
 
 - each project references only its inner neighbour; the domain uses no framework, I/O or network API, the application no adapter, entry point, ASP.NET Core or hosting library, and infrastructure no entry point;
 - a context uses another only through its published contract or the shared kernel;
 - the core never formats user-facing text: it returns a reason and its parameters, and the entry points write it in the reader's language;
-- the core draws no random number itself: randomness comes through a domain interface, so generation stays reproducible.
+- the core draws no random number itself: randomness comes through a domain interface, so generation stays reproducible;
+- examples are generated only by the use cases that first check the team may change the API.
 
 Roslyn analyzers keep the domain's code small and flat (few fields per class, no `else`, one level of nesting); a violation fails the build.
 
@@ -73,7 +77,7 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state | Decision journal and team memory (append-only files), proposals (one file each) and last contract audits (one file per team space), AI outputs written once (one file per provider and API version), on a directory every replica shares; traffic in memory |
+| Keep state | Decision journal and other journals (append-only files), proposals (one file each) and last contract audits (one file per team space), AI outputs written once (one file per provider and API version), on a directory every replica shares; traffic in memory |
 
 ## Folder layout of the core
 
@@ -83,7 +87,7 @@ An interface an aggregate method receives stays in Domain, because Domain cannot
 
 ## Entry points and Microcks integration
 
-Entry points translate input into one command or query of a context and hold no business rule. `Foundry.Api` serves the HTTP API and the OTLP receiver; `Foundry.Cli` runs the same use cases in a pipeline, and calls a shared Foundry instance for review actions. The web component `<microcks-foundry>` (`webui/`) calls the HTTP API and holds no business rule either.
+Entry points translate input into one command or query of a context and hold no business rule. `Foundry.Api` serves the HTTP API and the OTLP receiver; `Foundry.Cli` runs the same use cases in a pipeline, and calls a shared Foundry instance for review actions. The web component `<microcks-foundry>` (`webui/`) calls the HTTP API and holds no business rule either. It follows MVVM: a view renders only, a view-model hook holds the screen's state, pure use cases (`webui/src/usecases`) hold the logic and reach Foundry through a port, implemented by an HTTP adapter ([webui/README.md](webui/README.md)).
 
 The web component runs in two modes:
 
@@ -111,7 +115,7 @@ Conventions and commands are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Deployment and build baseline
 
-Kubernetes first: a Native AOT image on a chiseled base (no shell, non-root), a Helm chart (`deploy/helm/foundry`), stateless pods with mounted volumes and secrets ([deployment.md](docs/architecture/deployment.md)). The `foundry` command line ships as a Native AOT binary too. .NET SDK set once by `global.json`, package versions once in `Directory.Packages.props`; CI on Linux x86_64 only.
+Kubernetes first: a Native AOT image on a chiseled base (no shell, non-root, `deploy/Dockerfile`), a Helm chart (`deploy/helm/foundry`), stateless pods with mounted volumes and secrets ([deployment.md](docs/architecture/deployment.md)). The `foundry` command line ships as a Native AOT binary too. .NET SDK set once by `global.json`, package versions once in `Directory.Packages.props`; CI on Linux x86_64 only.
 
 ## Decisions
 

@@ -2,7 +2,7 @@
 
 The company and each team version their skills and agents next to their configuration; the AI a team space allows applies them when it fills a gap, and each value it produced names the skill and the commit it was read at. A skill that is not well formed is refused, naming its file, and the generation goes on without it. A skill acts only through the AI: without AI, it is never read for a generation (E4.1, answer of 2026-11-15; PRD §10, §11 Isolation, §11 Audit, §14 « Skills et agents »).
 
-Contexts: [Team context](../teamcontext.md) (reads the skills, refuses the malformed ones), [Test design](../design.md) (asks the AI with them, cites them in the origin of a value, journals them). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`RetrieveTeamSkills`) and § Gateway (`TeamSkillFiles`), [design.md](../../../architecture/design.md) § Gateways (`AiEngine`: `AiQuestion` with its skills). Builds on [AI gap filling](../ai-gap-filling/README.md) and [AI provider administration](../ai-provider-administration/README.md). PRD: E4.1, §10, §11 Isolation, §11 Audit, §19 (Contexte, zone 5).
+Contexts: [Team context](../teamcontext.md) (reads the skills, refuses the malformed ones), [Test design](../design.md) (asks the AI with them, cites them in the origin of a value, journals them). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`RetrieveTeamSkills`) and § Gateway (`ITeamSkillFilesGateway`), [design.md](../../../architecture/design.md) § Gateways (`IAiEngineGateway`: `AiQuestion` with its skills). Builds on [AI gap filling](../ai-gap-filling/README.md) and [AI provider administration](../ai-provider-administration/README.md). PRD: E4.1, §10, §11 Isolation, §11 Audit, §19 (Contexte, zone 5).
 
 ```mermaid
 timeline
@@ -28,7 +28,7 @@ timeline
 
 ## Tell a generation the skills its team space applies
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, once the AI is asked (a provider enabled for the team space, at least one gap).
+Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`, once the AI is asked (a provider enabled for the team space, at least one gap).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Context: Test design. Same trigger and fields as [Fill a gap with the AI the tea
 Rules:
 
 - **Only through the AI.** The skills are read only when the AI is asked: a team space without AI, with a provider not enabled for it, or whose design has no gap, never reads them.
-- **Sent with the gaps.** The `AiEngine` gateway is asked once, with the gaps (unchanged: never a value) and every accepted skill: its name, description and instructions. Foundry's instructions come first and say that a skill sets rules for the values only: it never changes the answer's format, and the engine runs as before (Copilot CLI with its shell and write tools denied, no tool allowed, its built-in MCP servers disabled; the prompt one argument). Each skill sits between `<<<` and `>>>` markers; any run of three or more `<` or `>` in its text is written as two, so it can neither close its block nor open another; a character that looks like one (`＜`, `‹`, `«`, `〈`…) counts as one, and a run broken only by invisible or combining characters (zero-width spaces, joiners, variation selectors) is still a run. The prompt stays bounded (40 KiB).
+- **Sent with the gaps.** The `IAiEngineGateway` gateway is asked once, with the gaps (unchanged: never a value) and every accepted skill: its name, description and instructions. Foundry's instructions come first and say that a skill sets rules for the values only: it never changes the answer's format, and the engine runs as before (Copilot CLI with its shell and write tools denied, no tool allowed, its built-in MCP servers disabled; the prompt one argument). Each skill sits between `<<<` and `>>>` markers; any run of three or more `<` or `>` in its text is written as two, so it can neither close its block nor open another; a character that looks like one (`＜`, `‹`, `«`, `〈`…) counts as one, and a run broken only by invisible or combining characters (zero-width spaces, joiners, variation selectors) is still a run. The prompt stays bounded (40 KiB).
 - **An answer names its skill.** Per gap, the answer is a value, as before, or `{"value": <value>, "skill": "<name>"}`. A value is checked against its field's schema as before; the skill it names is kept only when it is one of the skills sent, otherwise the value stays an AI value naming no skill.
 - **Origin.** A value produced by a skill has the origin `ai <provider> <model> skill <name>@<commit>` (`ai copilot-cli gpt-4.1 skill payments-iban-rules@a41f9c2`, the commit's first 7 characters), `ai <provider> <model> skill <name>` when its folder is no checkout (AC-01, AC-02). It goes to the AI file flagged for review, as any AI value.
 - **Journal.** `AiCalled.Skill` is `gap-filling` when no skill was sent, otherwise the skills sent, `<name>@<commit>` separated by `, `, at most 512 characters then `… and <n> more` (§11 Audit). A skill's instructions are never journaled.

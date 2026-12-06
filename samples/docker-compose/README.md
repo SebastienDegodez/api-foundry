@@ -10,7 +10,7 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml down -v 
 ```
 
 The first build compiles Foundry.Api and Foundry.Cli with Native AOT inside the .NET SDK image (about 1.5 minutes on an
-8-CPU Apple silicon Mac), then builds the web page with Node 22. `TARGETARCH` picks `linux-arm64` or `linux-x64`: the
+8-CPU Apple silicon Mac), then builds the web page with Node 22 (`webui/Dockerfile` of this sample; CI uses Node 26). `TARGETARCH` picks `linux-arm64` or `linux-x64`: the
 build runs on the architecture of the host (Native AOT does not cross-compile).
 
 | Service | Image | URL | What it is |
@@ -66,8 +66,8 @@ and, as `ada`, the Administration. Usage: `node walk.mjs <captures-directory> <c
 
 ## Known limits
 
-- Routes still answering 501 or 404 are the ones of EP-014-S03: `/api/skills`, `/api/ai-engines`, `/api/admin/*`,
-  `/api/microcks/apis`, `/api/contracts/sources`; the AI engine is configured but `Foundry.Api` does not wire it yet.
+- The adapters not built yet answer 501 (`src/Foundry.Infrastructure/Pending/`): recording team memory, journaling a
+  first launch, correcting an example in review and judging an edited value against the contract.
 - `team-spaces/` is mounted read only: the Settings save (a pull request on the team folder) needs a forge anyway.
 - No forge (GitHub, Azure DevOps) is simulated: pull requests cannot be opened.
 - Plain HTTP and development settings (`start-dev`, demo passwords) everywhere.

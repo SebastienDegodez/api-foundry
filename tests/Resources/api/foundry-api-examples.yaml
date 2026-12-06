@@ -1,7 +1,7 @@
-# The requests Microcks sends to the .NET host in the parity contract test (scripts/migration/parity-contract.sh):
-# foundry-api-java.yaml carries no example, and Microcks tests an operation through its examples. Imported as a
-# secondary artifact of the Java contract; the responses only feed Microcks' mocks, the test checks the real answer
-# against the contract's schema. One example per ported operation, at least.
+# The requests Microcks sends to the host in the contract test of the HTTP API (ParityContractTest):
+# foundry-api.yaml carries no example, and Microcks tests an operation through its examples. Imported as a
+# secondary artifact of that contract; the responses only feed Microcks' mocks, the test checks the real answer
+# against the contract's schema. One example per served operation, at least.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:

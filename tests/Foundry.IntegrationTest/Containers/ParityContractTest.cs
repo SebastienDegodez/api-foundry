@@ -51,8 +51,8 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         // The traffic the examples of the traffic routes read: one flow without contract.
         host.Export(Proposals.TeamSpace, "parity-orders", TrafficCall.Get("/orders/42", ParityOrder), TrafficCall.Get("/orders/43", ParityOrder));
 
-        infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
-        infrastructure.Microcks.ImportAsSecondaryArtifact(Migration("parity", "foundry-api-examples.yaml"));
+        infrastructure.Microcks.ImportAsMainArtifact(ApiContract("foundry-api.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(ApiContract("foundry-api-examples.yaml"));
         // EP-014-S05: payments-team's audit of the HTTP API contract, read in Microcks, so that its findings, SARIF report
         // and correction preview answer 200 on the key the examples name.
         var audited = host.Services.GetRequiredService<AuditContractsUseCase>().Audit(new TeamSpaceId(Proposals.TeamSpace));
@@ -73,11 +73,11 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 
     /// <summary>The operations the host serves, one per line, comments and blank lines left out.</summary>
     internal static List<string> PortedOperations() =>
-        [.. File.ReadAllLines(Migration("parity", "ported-operations.txt"))
+        [.. File.ReadAllLines(ApiContract("served-operations.txt"))
             .Select(line => line.Trim())
             .Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
-    private static string Migration(params string[] path) => Path.Combine([AppContext.BaseDirectory, "Migration", .. path]);
+    private static string ApiContract(string file) => Path.Combine(AppContext.BaseDirectory, "ApiContract", file);
 
     private static string Report(Microcks.Testcontainers.Model.TestResult result)
     {
@@ -129,6 +129,6 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
         public ContractDocument? ContractAt(ContractLocation location) =>
-            location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(Migration("foundry-api-java.yaml"))) : null;
+            location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(ApiContract("foundry-api.yaml"))) : null;
     }
 }

@@ -34,8 +34,8 @@ levels:
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveAuditRuleChoices` (`application.teamcontext.api`) | `TeamSpaceId: TeamSpaceId` |
-| Reads | Gateway | `TeamAuditRules` | `.foundry/rules/audit.yaml` of the team space |
+| Trigger | Query | `RetrieveAuditRuleChoices` (`Foundry.Application.Shared.TeamContext`) | `TeamSpaceId: TeamSpaceId` |
+| Reads | Gateway | `ITeamAuditRulesGateway` | `.foundry/rules/audit.yaml` of the team space |
 | Outcome | Read Model | `AuditRuleChoices` (optional) | `Version: whole number from 1` (1 when absent), `Sets: list of text`, `Levels: rule → text` |
 
 Rules:

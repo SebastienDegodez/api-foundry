@@ -8,7 +8,7 @@ Everything a screen does, the CLI does too (E5.4, « L'IHM ne fait rien que la C
 - Audit: the correction.
 - Delivery preview: the pull request.
 
-Each command calls the HTTP resource the screen calls, so it runs the same use case, with the same isolation and the same journal. No new command, event or read model is added. Every command's exit code can be used in a pipeline, and `--lang fr` (or `--language`, else `LANG`) puts its messages and Foundry's refusals in French.
+Each command calls the HTTP endpoint the screen calls, so it runs the same use case, with the same isolation and the same journal. No new command, event or read model is added. Every command's exit code can be used in a pipeline, and `--lang fr` (or `--language`, else `LANG`) puts its messages and Foundry's refusals in French.
 
 Contexts: those of the features below, unchanged. Entry point: `Foundry.Cli`. Instance: `--foundry-url`, else `FOUNDRY_URL`. Token: `FOUNDRY_TOKEN`, sent over HTTPS only, except on the loopback interface. Team space: `--team-space-id`, else `FOUNDRY_TEAM_SPACE`.
 
@@ -16,7 +16,7 @@ Contexts: those of the features below, unchanged. Entry point: `Foundry.Cli`. In
 
 Trigger: a pipeline step running one of the commands below.
 
-| Command | Screen and resource | Use case | Exit code |
+| Command | Screen and endpoint | Use case | Exit code |
 | --- | --- | --- | --- |
 | `foundry traffic --har <file>` | Sources, zone 3; `POST /api/traffic/har` | `ImportHarFile` ([HAR import](../har-import/README.md)) | 0 imported; 1 refused (a credential in the file, too large) |
 | `foundry divergences [--api <name>:<version>]` | Contract vs traffic; `GET /api/traffic/divergences` | `ListFieldDivergences` ([field divergences](../field-divergences/README.md)) | 2 when a divergence is listed; 1 when none is but a contract was not reached; 0 otherwise, an API not observed included |
