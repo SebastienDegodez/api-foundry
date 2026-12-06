@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.JsonTrees;
 
@@ -11,7 +12,7 @@ namespace Foundry.Infrastructure.JsonTrees;
 /// </summary>
 public sealed class JsonTree
 {
-    private enum Kind { Missing, Null, True, False, Integer, Real, Text, Array, Object }
+    private enum Kind { Missing, Null, True, False, Integer, Real, Decimal, Text, Array, Object }
 
     private static readonly JsonTree Absent = new(Kind.Missing);
 
@@ -19,6 +20,7 @@ public sealed class JsonTree
     private readonly string text = string.Empty;
     private readonly BigInteger integer;
     private readonly double real;
+    private readonly BigDecimal exact = BigDecimal.Zero;
     private readonly IReadOnlyList<JsonTree> items = [];
     private readonly IReadOnlyDictionary<string, JsonTree> members = new Dictionary<string, JsonTree>();
 
@@ -29,6 +31,8 @@ public sealed class JsonTree
     private JsonTree(BigInteger integer) : this(Kind.Integer) => this.integer = integer;
 
     private JsonTree(double real) : this(Kind.Real) => this.real = real;
+
+    private JsonTree(BigDecimal exact) : this(Kind.Decimal) => this.exact = exact;
 
     private JsonTree(IReadOnlyList<JsonTree> items) : this(Kind.Array) => this.items = items;
 
@@ -48,12 +52,40 @@ public sealed class JsonTree
 
     internal static JsonTree Of(double value) => new(value);
 
+    internal static JsonTree Of(BigDecimal value) => new(value);
+
     internal static JsonTree Of(IReadOnlyList<JsonTree> values) => new(values);
 
     internal static JsonTree Of(IReadOnlyDictionary<string, JsonTree> values) => new(values);
 
     /// <summary>The first value of this text, a missing node for a text with nothing but white space; <see cref="FormatException"/> when it is not JSON.</summary>
     public static JsonTree Read(string json) => new JsonTreeReader(json).First();
+
+    /// <summary>
+    /// The first value of this text, a number with a fraction or an exponent kept with its exact decimals (Jackson's
+    /// <c>USE_BIG_DECIMAL_FOR_FLOATS</c> with <c>withExactBigDecimals</c>: <c>0.00</c> stays <c>0.00</c>).
+    /// </summary>
+    internal static JsonTree ReadExact(string json) => new JsonTreeReader(json, exactDecimals: true).First();
+
+    internal bool IsObject => kind == Kind.Object;
+
+    internal bool IsArray => kind == Kind.Array;
+
+    internal bool IsMissing => kind == Kind.Missing;
+
+    internal bool IsNull => kind == Kind.Null;
+
+    internal bool IsBoolean => kind is Kind.True or Kind.False;
+
+    internal bool IsInteger => kind == Kind.Integer;
+
+    internal bool IsDecimal => kind == Kind.Decimal;
+
+    /// <summary>The value of an integer.</summary>
+    internal BigInteger IntegerValue => integer;
+
+    /// <summary>The value of a number read with its exact decimals.</summary>
+    internal BigDecimal DecimalValue => exact;
 
     /// <summary>The elements of an array, the values of an object (Jackson iterates both); nothing for any other node.</summary>
     public IEnumerable<JsonTree> Elements() => kind switch
@@ -73,6 +105,7 @@ public sealed class JsonTree
         Kind.Text => text,
         Kind.Integer => integer.ToString(CultureInfo.InvariantCulture),
         Kind.Real => JavaDouble.ToString(real),
+        Kind.Decimal => exact.ToString(),
         Kind.True => "true",
         Kind.False => "false",
         Kind.Null => "null",

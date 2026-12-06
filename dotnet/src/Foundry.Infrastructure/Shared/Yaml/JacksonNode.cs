@@ -29,10 +29,11 @@ internal sealed class JacksonNode
     private readonly OrderedDictionary<string, JacksonNode>? fields;
     private readonly List<JacksonNode>? items;
 
-    private JacksonNode(JacksonNodeKind kind, string? text = null, BigInteger integer = default, bool truth = false)
+    private JacksonNode(JacksonNodeKind kind, string? text = null, BigInteger integer = default, bool truth = false, double real = 0)
     {
         Kind = kind;
         TextValue = text;
+        RealValue = real;
         IntegerValue = integer;
         BooleanValue = truth;
         fields = kind == JacksonNodeKind.Object ? new OrderedDictionary<string, JacksonNode>(StringComparer.Ordinal) : null;
@@ -46,6 +47,9 @@ internal sealed class JacksonNode
 
     /// <summary>The value of an integral number.</summary>
     public BigInteger IntegerValue { get; }
+
+    /// <summary>The value of a floating point number.</summary>
+    public double RealValue { get; }
 
     /// <summary>The value of a boolean.</summary>
     public bool BooleanValue { get; }
@@ -73,13 +77,27 @@ internal sealed class JacksonNode
 
     public static JacksonNode Integer(BigInteger value) => new(JacksonNodeKind.Integer, integer: value);
 
-    public static JacksonNode Float() => new(JacksonNodeKind.Float);
+    public static JacksonNode Float(double value) => new(JacksonNodeKind.Float, real: value);
 
     public static JacksonNode Binary() => new(JacksonNodeKind.Binary);
 
     public static JacksonNode Object() => new(JacksonNodeKind.Object);
 
     public static JacksonNode Array() => new(JacksonNodeKind.Array);
+
+    /// <summary>
+    /// <c>asText(absent)</c>: a text as it is, a number as Jackson writes it, a boolean, <c>absent</c> for a null or a missing
+    /// node, an empty text for a container.
+    /// </summary>
+    public string AsText(string absent) => Kind switch
+    {
+        JacksonNodeKind.Text => TextValue!,
+        JacksonNodeKind.Boolean => BooleanValue ? "true" : "false",
+        JacksonNodeKind.Integer => IntegerValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        JacksonNodeKind.Float => JsonTrees.JavaDouble.ToString(RealValue),
+        JacksonNodeKind.Object or JacksonNodeKind.Array or JacksonNodeKind.Binary => string.Empty,
+        _ => absent,
+    };
 
     /// <summary><c>path(name)</c>: the field of an object, a missing node for any other.</summary>
     public JacksonNode Path(string name) => fields?.GetValueOrDefault(name) ?? Missing;

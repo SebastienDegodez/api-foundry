@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.JsonTrees;
 
@@ -9,7 +10,7 @@ namespace Foundry.Infrastructure.JsonTrees;
 /// no leading zero, no <c>NaN</c>; at most 1000 levels, 1000 characters in a number, 20 million in a string, 50000 in a name):
 /// what follows that first value is not read. Anything else is a <see cref="FormatException"/>.
 /// </summary>
-internal sealed class JsonTreeReader(string json)
+internal sealed class JsonTreeReader(string json, bool exactDecimals = false)
 {
     private const int MaxDepth = 1000;
     private const int MaxNumber = 1000;
@@ -100,12 +101,24 @@ internal sealed class JsonTreeReader(string json)
             throw Broken("Unrecognized token");
         }
         position += word.Length;
-        if (position < json.Length && (char.IsLetterOrDigit(json[position]) || json[position] is '_' or '$'))
+        if (position < json.Length && ContinuesAWord(json[position]))
         {
             throw Broken("Unrecognized token");
         }
         return value;
     }
+
+    /// <summary>
+    /// What Jackson refuses right after <c>true</c>, <c>false</c> or <c>null</c>: any character from <c>0</c> up, other than
+    /// <c>]</c> and <c>}</c>, that may be part of a Java identifier (<c>Character.isJavaIdentifierPart</c>).
+    /// </summary>
+    private static bool ContinuesAWord(char character) =>
+        character >= '0' && character is not (']' or '}') && (char.GetUnicodeCategory(character) is
+            UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter
+            or UnicodeCategory.ModifierLetter or UnicodeCategory.OtherLetter or UnicodeCategory.DecimalDigitNumber
+            or UnicodeCategory.LetterNumber or UnicodeCategory.CurrencySymbol or UnicodeCategory.ConnectorPunctuation
+            or UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.Format
+            || (character >= '\u007F' && character <= '\u009F'));
 
     private JsonTree Number()
     {
@@ -128,6 +141,7 @@ internal sealed class JsonTreeReader(string json)
         var written = json[start..position];
         return written.Length > MaxNumber
             ? throw Broken("Number length exceeds the maximum")
+            : real && exactDecimals ? JsonTree.Of(new BigDecimal(written))
             : real ? JsonTree.Of(double.Parse(written, NumberStyles.Float, CultureInfo.InvariantCulture))
             : JsonTree.Of(BigInteger.Parse(written, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
     }

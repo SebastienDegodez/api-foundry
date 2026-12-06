@@ -21,6 +21,9 @@
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- The OTLP trace protos of the Java build, compiled for the server side and the client side. -->
     <Protobuf Include="../../../foundry-infrastructure/src/main/proto/opentelemetry/proto/collector/trace/v1/trace_service.proto"
               ProtoRoot="../../../foundry-infrastructure/src/main/proto" GrpcServices="Both" Access="Internal" />

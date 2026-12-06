@@ -9,6 +9,8 @@ of `foundry-cli/src/test/resources/reference`, to be replayed later against the
 | `generate/<dataset>/report.fr.txt` | console report of `foundry generate --language fr`, then the exit code |
 | `generate/<dataset>/files/` | the checked files written by `--out files` (`examples/*.examples.yaml`) |
 | `generate/order-api-1.0/zip-entries.txt` | `--out zip`: sha256 and name of each archive entry (the ZIP bytes carry timestamps, so they are not stored) |
+| `yaml-writer/cases.json` | 887 inputs (example set parts) of the examples file and the YAML Jackson wrote for each (`scripts/migration/YamlWriterGolden.java`); replayed by `YamlApiExamplesWriterTests` |
+| `openapi-reader/outlines.json` | for each reference contract the Java tests read (and the hostile and legitimate probes), the outline of what the Java contract reader (swagger-parser) reads: operations, parameters, bodies, responses, every schema, or `REFUSED` (`scripts/migration/ReaderOutline.java --freeze`, `--check`); compared by `SwaggerContractReaderTests` through `OpenApiOutline` |
 | `audit/<name>.txt` / `.sarif` | console report (LANG forced), SARIF report and exit code of `foundry audit` |
 | `cli/<command>-help.en.txt`, `.fr.txt` | `--help` of `review` (and each of its 8 subcommands), `traffic`, `divergences`, `workflows`, `correction`, `pr`; `cli/*-missing-*.txt`, `cli/*-not-a-number.en.txt` are their usage refusals (stderr) |
 | `cli/instance/` | the instance commands against the Foundry instance simulated by Microcks (`foundry-instance.openapi.yaml`, `fixtures/`): `cases.txt` lists one command line per case, `<case>.txt` is its stdout, stderr, exit code and files written; replayed by `InstanceGoldenTests` |

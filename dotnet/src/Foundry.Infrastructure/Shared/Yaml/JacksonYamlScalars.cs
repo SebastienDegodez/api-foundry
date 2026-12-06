@@ -75,7 +75,7 @@ internal static partial class JacksonYamlScalars
         };
     }
 
-    private enum Resolved
+    internal enum Resolved
     {
         Str,
         Bool,
@@ -88,7 +88,7 @@ internal static partial class JacksonYamlScalars
     }
 
     /// <summary>SnakeYAML's <c>Resolver.resolve</c>: the resolvers of the first character in their order, then those of none.</summary>
-    private static Resolved Resolve(string value, bool implicitPlain)
+    internal static Resolved Resolve(string value, bool implicitPlain)
     {
         if (!implicitPlain)
         {
@@ -130,7 +130,7 @@ internal static partial class JacksonYamlScalars
     ];
 
     /// <summary><c>_matchYAMLBoolean</c>: <c>y</c>, <c>n</c>, <c>no</c>, <c>on</c>, <c>yes</c>, <c>off</c>, <c>true</c>, <c>false</c> in any case.</summary>
-    private static bool? Boolean(string value) => value.Length switch
+    internal static bool? Boolean(string value) => value.Length switch
     {
         1 when value[0] is 'y' or 'Y' => true,
         1 when value[0] is 'n' or 'N' => false,
@@ -149,7 +149,7 @@ internal static partial class JacksonYamlScalars
         var cleaned = value.Contains('_', StringComparison.Ordinal) && value.Length > 0
             ? (value[0] == '+' ? value[1..] : value).Replace("_", string.Empty, StringComparison.Ordinal)
             : value;
-        return cleaned.Length > MaxNumberLength || JavaNumbers.ParseDouble(cleaned) is null ? throw Refused("float") : JacksonNode.Float();
+        return cleaned.Length > MaxNumberLength || JavaNumbers.ParseDouble(cleaned) is not { } number ? throw Refused("float") : JacksonNode.Float(number);
     }
 
     /// <summary><c>_decodeNumberScalar</c>, then the value Jackson builds of it.</summary>
@@ -350,10 +350,10 @@ internal static partial class JacksonYamlScalars
     private static partial Regex BoolPattern();
 
     [GeneratedRegex(@"^(?:[-+]?0b_*[0-1][0-1_]*|[-+]?0_*[0-7][0-7_]*|[-+]?(?:0|[1-9][0-9_]*)|[-+]?0x_*[0-9a-fA-F][0-9a-fA-F_]*|[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex IntPattern();
+    internal static partial Regex IntPattern();
 
     [GeneratedRegex(@"^([-+]?(?:[0-9][0-9_]*)\.[0-9_]*(?:[eE][-+]?[0-9]+)?|[-+]?(?:[0-9][0-9_]*)(?:[eE][-+]?[0-9]+)|[-+]?\.[0-9_]+(?:[eE][-+]?[0-9]+)?|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))\z", RegexOptions.CultureInvariant)]
-    private static partial Regex FloatPattern();
+    internal static partial Regex FloatPattern();
 
     [GeneratedRegex(@"^(?:<<)\z", RegexOptions.CultureInvariant)]
     private static partial Regex MergePattern();

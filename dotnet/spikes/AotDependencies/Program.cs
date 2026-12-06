@@ -16,6 +16,10 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Grpc.AspNetCore + Google.Protobuf OTLP", () => ServerChecks.Run(ServerChecks.Otlp)),
     ("JwtBearer", () => ServerChecks.Run(ServerChecks.Jwt)),
     ("System.CommandLine", () => CommandLineChecks.Parse()),
+    ("Foundry OpenAPI reader 3.0", () => AdapterChecks.Reader(root, "foundry-application/src/test/resources/reference/order-api-1.3-compatibility/openapi.yaml")),
+    ("Foundry OpenAPI reader 3.1", () => AdapterChecks.Reader(root, "foundry-infrastructure/src/test/resources/openapi/hostile/F.yaml")),
+    ("Foundry OpenAPI reader refuses a reference that leaves the document", () => AdapterChecks.ReaderRefuses()),
+    ("Foundry digest draws and examples writer", () => AdapterChecks.DrawsAndWriter()),
 };
 
 var failed = 0;
