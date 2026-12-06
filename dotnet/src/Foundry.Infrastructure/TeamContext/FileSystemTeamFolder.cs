@@ -1,7 +1,7 @@
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
-using Foundry.Infrastructure.Shared.Yaml;
+using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.TeamContext;
 
@@ -10,14 +10,14 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (PRD §10). Anti-Corruption Layer: no YAML or file-system type leaves it. A missing folder or file reads as the
 /// standard settings. A <c>config.yaml</c> that is not a regular file, or whose real path leaves its team space's folder
 /// (a symbolic link to another team's file, §11 Isolation), reads as absent. A <c>config.yaml</c> that is not YAML, or
-/// not UTF-8 text, is refused with <see cref="IOException"/> (Java's <c>UncheckedIOException</c>).
+/// not UTF-8 text, is refused with <see cref="IOException"/>.
 /// </summary>
 /// <remarks>
 /// Port of Java's <c>FileSystemTeamFolder</c>, for now its traffic part (<see cref="ITeamTrafficSettingsGateway"/>, EP-012). The
 /// other ports Java implements here (<c>TeamFolder</c>: configuration, dictionaries, memory, disabled algorithms;
 /// <c>TeamRepositories</c>, <c>TeamFolderFiles</c>, <c>TeamContractSources</c>, <c>TeamDivergenceSettings</c>,
 /// <c>TeamAiChoices</c>) come with the team context (M4), on the same helpers: <see cref="OwnConfiguration"/>,
-/// <see cref="Read"/> and <see cref="JacksonYaml"/>.
+/// and <see cref="TeamYaml"/>.
 /// </remarks>
 public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
 {
@@ -42,18 +42,17 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        if (!OwnConfiguration(teamSpaceId, file))
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
         {
             return TrafficSettings.Standard();
         }
 
-        var traffic = Read(file).Path("traffic");
-        var aliases = traffic.Path("bodyAliases");
-        var days = traffic.Path("retentionDays");
+        var traffic = TeamYaml.ReadFirstDocument(own).Field("traffic");
+        var aliases = traffic.Field("bodyAliases");
         return new TrafficSettings(
-            BodyAttributes.WithAliases(Texts(aliases.Path("request")), Texts(aliases.Path("response"))),
-            days.CanConvertToLong && days.IsIntegralNumber && RetentionPeriod.Allows(days.AsLong)
-                ? RetentionPeriod.OfDays(days.AsLong)
+            BodyAttributes.WithAliases(Texts(aliases.Field("request")), Texts(aliases.Field("response"))),
+            traffic.Field("retentionDays").Integer() is { } days && RetentionPeriod.Allows(days)
+                ? RetentionPeriod.OfDays(days)
                 : RetentionPeriod.DefaultPeriod());
     }
 
@@ -65,43 +64,39 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        if (!OwnConfiguration(teamSpaceId, file))
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
         {
             return ReceptionSwitch.On;
         }
 
-        var enabled = Read(file).Path("traffic").Path("enabled");
-        return enabled.IsBoolean && !enabled.BooleanValue ? ReceptionSwitch.Off : ReceptionSwitch.On;
+        return TeamYaml.ReadFirstDocument(own).Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
     }
 
     /// <summary>The texts among the items of a list (or the values of a mapping), in their order.</summary>
-    private static List<string> Texts(JacksonNode names) =>
-        names.Elements.Where(name => name.IsTextual).Select(name => name.TextValue!).ToList();
+    private static List<string> Texts(YamlNode? names) =>
+        names.Elements().Where(name => name.IsText()).Select(name => ((YamlScalarNode)name).Value!).ToList();
 
     private string FoundryFolder(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FoundryFolderName);
 
     /// <summary>
-    /// The tree of a YAML file, as Jackson's <c>readTree</c> reads it, streamed: a bounded prefix, whatever the file's
-    /// size; refused with <see cref="IOException"/>.
+    /// The real path of this <c>config.yaml</c> when it is a regular file that stays in the team space's folder, the
+    /// path then read (the file checked is the file read); <see langword="null"/> for one linked elsewhere, which reads as
+    /// absent (§11 Isolation).
     /// </summary>
-    private static JacksonNode Read(string file)
+    private string? OwnConfiguration(TeamSpaceId teamSpaceId, string file) =>
+        TeamFiles.RegularFile(file) is { } real && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder)
+            ? real
+            : null;
+
+    private string? TeamFolder(TeamSpaceId teamSpaceId)
     {
         try
         {
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 0);
-            return JacksonYaml.ReadTree(stream);
+            return TeamFiles.RealPath(Path.Combine(directory, teamSpaceId.Value));
         }
-        catch (UnauthorizedAccessException denied)
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
-            throw new IOException(denied.Message, denied);
+            return null;
         }
     }
-
-    /// <summary>
-    /// Whether this <c>config.yaml</c> is a regular file whose real path stays in the team space's folder: one linked
-    /// elsewhere reads as absent (§11 Isolation).
-    /// </summary>
-    private bool OwnConfiguration(TeamSpaceId teamSpaceId, string file) =>
-        TeamFiles.IsRegularFile(file)
-        && TeamFiles.StartsWith(TeamFiles.RealPath(file), TeamFiles.RealPath(Path.Combine(directory, teamSpaceId.Value)));
 }

@@ -1,9 +1,9 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Shared;
 using Foundry.Infrastructure.Traffic;
 
 namespace Foundry.Infrastructure.ContractCorrection;
@@ -506,7 +506,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         }
     }
 
-    /// <summary>A JSON scalar as Jackson's <c>toString</c> writes it: a number as Java prints it, a boolean, null.</summary>
+    /// <summary>A JSON scalar as Jackson's <c>toString</c> writes it: a decimal number as its shortest round-trip text, a boolean, null.</summary>
     private static string JsonText(JsonElement node) =>
         node.ValueKind switch
         {
@@ -518,7 +518,9 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         };
 
     private static string NumberText(string raw) =>
-        raw.AsSpan().IndexOfAny('.', 'e', 'E') < 0 || JavaNumbers.ParseDouble(raw) is not { } number ? raw : JavaNumbers.Text(number);
+        raw.AsSpan().IndexOfAny('.', 'e', 'E') < 0 || !double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            ? raw
+            : number.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>A string as Jackson writes it between quotes: quote, backslash and control characters escaped, the rest as is.</summary>
     private static string Quoted(string value)

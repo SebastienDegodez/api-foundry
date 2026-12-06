@@ -1,53 +1,92 @@
-using System.Runtime.InteropServices;
-
 namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
-/// The two questions Java's <c>java.nio.file</c> answers that <c>System.IO</c> does not: <c>Files.isRegularFile</c>
-/// (<c>File.Exists</c> is also true for a named pipe, a device or a dangling link, and reading a named pipe blocks) and
-/// <c>Path.toRealPath</c> (every link of the path resolved, <c>File.ResolveLinkTarget</c> resolves only the last name).
-/// On Linux and macOS both ask the runtime's own native library (<c>libSystem.Native</c>, linked into a Native AOT
-/// executable): <c>stat</c> and <c>realpath</c>, as the JDK does. Foundry declares no Windows target: there, where
-/// <c>System.IO</c> has no such answer (<c>File.ResolveLinkTarget</c> resolves the last name only), both refuse with
-/// <see cref="PlatformNotSupportedException"/> rather than answer a weaker isolation check.
+/// The file questions the isolation of a team folder asks (§11 Isolation), answered with <c>System.IO</c>: the real path
+/// of a file (every link of the path resolved, not only its last name) and whether it is a file with content to read.
 /// </summary>
-internal static partial class TeamFiles
+internal static class TeamFiles
 {
-    private const string SystemNative = "libSystem.Native";
-    private const int FileTypeMask = 0xF000;
-    private const int RegularFile = 0x8000;
+    /// <summary>The links followed at most while resolving one path, as the operating systems bound them.</summary>
+    private const int MostLinks = 40;
 
-    /// <summary><c>Files.isRegularFile</c>: a regular file, links followed.</summary>
-    public static bool IsRegularFile(string path)
+    /// <summary>
+    /// The real path of a file with content (links followed, every name resolved by the file system before a <c>..</c>
+    /// after it applies); <see langword="null"/> for a directory, a dangling link, an empty file, a named pipe or a device
+    /// (which report no length: reading a named pipe would block), or a path that cannot be read.
+    /// </summary>
+    public static string? RegularFile(string path)
     {
-        RequireUnix();
-        // The runtime's FileStatus: Flags then Mode (S_IFMT bits as on Linux); the buffer is larger than the structure.
-        var status = new byte[512];
-        return Stat(path, status) == 0 && (BitConverter.ToInt32(status, sizeof(int)) & FileTypeMask) == RegularFile;
-    }
-
-    /// <summary><c>Path.toRealPath</c>: the absolute path, every link resolved; refused with <see cref="IOException"/> when it does not exist.</summary>
-    public static string RealPath(string path)
-    {
-        RequireUnix();
-        return NativeRealPath(path) ?? throw new FileNotFoundException(null, path);
-    }
-
-    /// <summary><c>Path.startsWith(Path)</c>: name by name, so <c>/a/team-2</c> does not start with <c>/a/team</c>.</summary>
-    public static bool StartsWith(string path, string directory) =>
-        path == directory || path.StartsWith(Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-
-    private static void RequireUnix()
-    {
-        if (OperatingSystem.IsWindows())
+        try
         {
-            throw new PlatformNotSupportedException("Team folders are read on Linux and macOS only");
+            var real = RealPath(path);
+            var file = new FileInfo(real);
+            return file.Exists && file.Length > 0 ? real : null;
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
-    [LibraryImport(SystemNative, EntryPoint = "SystemNative_Stat", StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int Stat(string path, [Out] byte[] status);
+    /// <summary>
+    /// The absolute path, every link of it resolved name by name, as the file system resolves it: a <c>..</c> goes up
+    /// from the folder a link led to, never from the link's own name. Refused with <see cref="IOException"/> when a name
+    /// does not exist, or past <see cref="MostLinks"/> links.
+    /// </summary>
+    public static string RealPath(string path)
+    {
+        var absolute = Path.IsPathRooted(path) ? path : Path.Combine(Directory.GetCurrentDirectory(), path);
+        var current = Path.GetPathRoot(absolute)!;
+        var pending = new LinkedList<string>(Names(absolute[current.Length..]));
+        var links = 0;
+        while (pending.First is { } first)
+        {
+            pending.RemoveFirst();
+            var name = first.Value;
+            if (name == ".")
+            {
+                continue;
+            }
 
-    [LibraryImport(SystemNative, EntryPoint = "SystemNative_RealPath", StringMarshalling = StringMarshalling.Utf8)]
-    private static partial string? NativeRealPath(string path);
+            if (name == "..")
+            {
+                current = Path.GetDirectoryName(current) ?? current;
+                continue;
+            }
+
+            var candidate = Path.Combine(current, name);
+            if (new FileInfo(candidate).LinkTarget is { } target)
+            {
+                if (++links > MostLinks)
+                {
+                    throw new IOException($"Too many links in {path}");
+                }
+
+                foreach (var targetName in Names(target).Reverse())
+                {
+                    pending.AddFirst(targetName);
+                }
+
+                current = Path.IsPathRooted(target) ? Path.GetPathRoot(target)! : current;
+            }
+            else if (File.Exists(candidate) || Directory.Exists(candidate))
+            {
+                current = candidate;
+            }
+            else
+            {
+                throw new FileNotFoundException(null, candidate);
+            }
+        }
+
+        return current;
+    }
+
+    /// <summary>Whether a path lies in a directory, name by name: <c>/a/team-2</c> does not lie in <c>/a/team</c>.</summary>
+    public static bool StartsWith(string path, string directory) =>
+        path == directory || path.StartsWith(Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
+    private static string[] Names(string path) =>
+        (Path.IsPathRooted(path) ? path[Path.GetPathRoot(path)!.Length..] : path)
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
 }

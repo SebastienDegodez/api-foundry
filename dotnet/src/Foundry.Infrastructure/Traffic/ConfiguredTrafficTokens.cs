@@ -35,7 +35,7 @@ public sealed class ConfiguredTrafficTokens : ITrafficTokensGateway
     {
         var issued = new Dictionary<TeamSpaceId, TrafficToken>();
         var lines = file is null ? [] : Lines(file);
-        foreach (var line in lines.Select(PlainText.Strip).Where(line => line.Length > 0 && !line.StartsWith('#')))
+        foreach (var line in lines.Select(text => text.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')))
         {
             Issue(issued, line);
         }
@@ -63,8 +63,8 @@ public sealed class ConfiguredTrafficTokens : ITrafficTokensGateway
             throw new ArgumentException(Setting + "each line is <team space>=<token>");
         }
 
-        var teamSpace = new TeamSpaceId(PlainText.Strip(line[..equals]));
-        if (!issued.TryAdd(teamSpace, new TrafficToken(PlainText.Strip(line[(equals + 1)..]))))
+        var teamSpace = new TeamSpaceId(line[..equals].Trim());
+        if (!issued.TryAdd(teamSpace, new TrafficToken(line[(equals + 1)..].Trim())))
         {
             throw new ArgumentException(Setting + teamSpace.Value + " has two tokens");
         }
