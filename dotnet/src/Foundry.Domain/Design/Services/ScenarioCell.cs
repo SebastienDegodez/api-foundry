@@ -1,5 +1,4 @@
 using Foundry.Domain.SharedKernel;
-using System.Text.RegularExpressions;
 
 namespace Foundry.Domain.Design;
 
@@ -54,14 +53,7 @@ internal static class ScenarioCell
     /// </summary>
     private static bool Matches(string pattern, string text)
     {
-        try
-        {
-            return new Regex(pattern).IsMatch(text);
-        }
-        catch (ArgumentException)
-        {
-            return true;
-        }
+        return JavaPattern.Compile(pattern)?.Finds(text) ?? true;
     }
 
     private static bool ByType(SchemaSpecification schema, string text)

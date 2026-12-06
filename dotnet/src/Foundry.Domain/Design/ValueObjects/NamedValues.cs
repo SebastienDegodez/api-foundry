@@ -8,24 +8,34 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal sealed class NamedValues
 {
+    private static readonly string[] EmailWords = ["email"];
+    private static readonly string[] IbanWords = ["iban"];
+    private static readonly string[] SiretWords = ["siret"];
+    private static readonly string[] SirenWords = ["siren"];
+    private static readonly string[] PhoneWords = ["phone"];
+    private static readonly string[] FirstnameWords = ["firstname"];
+    private static readonly string[] LastnameWords = ["lastname"];
+    private static readonly string[] ZipWords = ["zip", "postalcode"];
+    private static readonly string[] CountryWords = ["country"];
+    private static readonly string[] CurrencyWords = ["currency"];
     private readonly ValueList<NameRule> rules;
 
     internal NamedValues(ValueLanguage language)
     {
         var names = language.Names;
-        rules =
-        [
-            new NameRule(["email"], names.Email),
-            new NameRule(["iban"], CheckDigits.FrenchIban),
-            new NameRule(["siret"], CheckDigits.Siret),
-            new NameRule(["siren"], CheckDigits.Siren),
-            new NameRule(["phone"], language.Phone),
-            new NameRule(["firstname"], names.FirstName),
-            new NameRule(["lastname"], names.LastName),
-            new NameRule(["zip", "postalcode"], language.PostalCode),
-            new NameRule(["country"], draws => language.Country()),
-            new NameRule(["currency"], draws => language.Currency()),
-        ];
+        rules = new[]
+        {
+            new NameRule(new ValueList<string>(EmailWords), names.Email),
+            new NameRule(new ValueList<string>(IbanWords), CheckDigits.FrenchIban),
+            new NameRule(new ValueList<string>(SiretWords), CheckDigits.Siret),
+            new NameRule(new ValueList<string>(SirenWords), CheckDigits.Siren),
+            new NameRule(new ValueList<string>(PhoneWords), language.Phone),
+            new NameRule(new ValueList<string>(FirstnameWords), names.FirstName),
+            new NameRule(new ValueList<string>(LastnameWords), names.LastName),
+            new NameRule(new ValueList<string>(ZipWords), language.PostalCode),
+            new NameRule(new ValueList<string>(CountryWords), draws => language.Country()),
+            new NameRule(new ValueList<string>(CurrencyWords), draws => language.Currency()),
+        }.ToValueList();
     }
 
     /// <summary>The text for a field name in lower case, letters and digits only; null when no rule matches.</summary>

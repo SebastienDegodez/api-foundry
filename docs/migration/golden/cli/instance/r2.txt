@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+The proposal p-merged is already approved
+--- files
+--- exit code: 1

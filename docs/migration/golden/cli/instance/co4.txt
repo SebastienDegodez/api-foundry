@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+A secondary source cannot be corrected
+--- files
+--- exit code: 1

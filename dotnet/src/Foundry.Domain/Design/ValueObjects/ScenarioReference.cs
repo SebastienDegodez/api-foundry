@@ -66,7 +66,7 @@ public sealed record ScenarioReference
     /// </summary>
     internal static string Normalized(string scenarioName)
     {
-        var kept = Unaccented.Of(scenarioName).ToLowerInvariant().EnumerateRunes()
+        var kept = PlainText.LowerCaseRoot(Unaccented.Of(scenarioName)).EnumerateRunes()
             .Select(rune => Rune.IsLetter(rune) || Rune.IsNumber(rune) ? rune.ToString() : Placeholder);
         return string.Join('-', string.Concat(kept).Split(Placeholder, StringSplitOptions.RemoveEmptyEntries));
     }

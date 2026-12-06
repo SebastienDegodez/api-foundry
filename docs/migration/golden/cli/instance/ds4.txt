@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+file not readable or not writable: nope.md
+--- files
+--- exit code: 1

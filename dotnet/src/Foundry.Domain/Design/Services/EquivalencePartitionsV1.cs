@@ -43,8 +43,8 @@ public sealed class EquivalencePartitionsV1 : IDesignAlgorithm
     private static IReadOnlyList<DesignedValue> ByPattern(SchemaSpecification field) =>
         field.Constraints.CompiledPattern() is { } pattern
             ? Partitions(
-                field.NominalValue() is { } nominal && nominal.IsText() && pattern.IsMatch(nominal.Text()) ? nominal : null,
-                PatternCandidates.Where(candidate => !pattern.IsMatch(candidate)).Select(ExampleValue.OfText).FirstOrDefault())
+                field.NominalValue() is { } nominal && nominal.IsText() && pattern.Finds(nominal.Text()) ? nominal : null,
+                PatternCandidates.Where(candidate => !pattern.Finds(candidate)).Select(ExampleValue.OfText).FirstOrDefault())
             : [];
 
     private static IReadOnlyList<DesignedValue> Partitions(ExampleValue? representative, ExampleValue? outsider) =>

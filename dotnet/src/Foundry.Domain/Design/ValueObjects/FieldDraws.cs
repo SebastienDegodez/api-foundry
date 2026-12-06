@@ -22,7 +22,7 @@ internal sealed class FieldDraws
 
     internal IDraws Of(string origin, ValueField field)
     {
-        var subject = string.Join("\n", origin, field.Operation.Value, field.Path.Text);
+        var subject = origin + "\n" + field.Operation.Value + "\n" + field.Path.Text;
         return source.DrawsFor(new DrawKey(seed, subject));
     }
 }

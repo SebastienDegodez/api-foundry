@@ -30,7 +30,7 @@ public sealed record SchemaConstraints(NumericRange Range, TextConstraints Text)
     public static SchemaConstraints OfPattern(string? pattern) => new(NumericRange.None(), LengthRange.None(), pattern);
 
     /// <summary>The pattern compiled; none when absent or unreadable.</summary>
-    internal Regex? CompiledPattern() => Text.CompiledPattern();
+    internal JavaPattern? CompiledPattern() => Text.CompiledPattern();
 
     /// <summary>The violation of its pattern, when a candidate escapes it; none without a readable pattern (E1.17).</summary>
     internal IEnumerable<ConstraintViolation> Violations(FieldPath field) => Text.Violations(field);

@@ -51,9 +51,10 @@ test.beforeAll(async () => {
     index,
     (await readFile(index, 'utf8')).replace('<head>', `<head><meta name="foundry-oidc-authority" content="${authority}">`)
   );
+  // A second preview beside the one of the global setup: Vite 8.4 refuses it unless the lock is bypassed.
   preview = spawn(
     process.execPath,
-    [path.resolve('node_modules/vite/bin/vite.js'), 'preview', '--outDir', copy, '--port', String(PORT), '--strictPort'],
+    [path.resolve('node_modules/vite/bin/vite.js'), 'preview', '--outDir', copy, '--port', String(PORT), '--strictPort', '--bypass-lock'],
     { env: { ...process.env, FOUNDRY_API_MOCK: process.env.FOUNDRY_MOCK_ENDPOINT ?? '' }, stdio: 'inherit' }
   );
   for (let tries = 0; tries < 60; tries += 1) {

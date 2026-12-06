@@ -1,4 +1,4 @@
-using System.Globalization;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -11,6 +11,7 @@ internal sealed record Repetition
 {
     internal const int Longest = 1000;
     private const int UnboundedExtra = 3;
+    private const int Radix = 10;
 
     internal Repetition(int minimum, int maximum)
     {
@@ -67,13 +68,12 @@ internal sealed record Repetition
             return new Repetition(minimum, minimum);
         }
 
-        var maximum = Foundry.Domain.SharedKernel.PlainText.Strip(bounds[1]);
+        var maximum = PlainText.Strip(bounds[1]);
         return new Repetition(minimum, maximum.Length == 0 ? minimum + UnboundedExtra : Number(maximum));
     }
 
-    /// <summary>Java's <c>Integer.parseInt</c> of the stripped text: an optional sign and ASCII digits.</summary>
-    private static int Number(string text) =>
-        int.Parse(Foundry.Domain.SharedKernel.PlainText.Strip(text), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+    /// <summary>Java's <c>Integer.parseInt</c> of the stripped text: an optional sign and Unicode decimal digits.</summary>
+    private static int Number(string text) => JavaIntegers.ParseInt(PlainText.Strip(text), Radix);
 
     private static void SkipMark(PatternCursor cursor)
     {

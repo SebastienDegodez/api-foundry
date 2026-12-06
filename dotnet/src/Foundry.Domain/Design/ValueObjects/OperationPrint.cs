@@ -14,6 +14,8 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed partial record OperationPrint
 {
+    private static readonly Encoding JavaUtf8 = Encoding.GetEncoding("utf-8", new EncoderReplacementFallback("?"), DecoderFallback.ReplacementFallback);
+
     /// <summary>The reason given when the digest is not a SHA-256 in lower-case hexadecimal.</summary>
     public const string NotSha256 = "operation-print-is-a-sha-256-in-lower-case-hexadecimal";
 
@@ -38,7 +40,8 @@ public sealed partial record OperationPrint
         return new OperationPrint(operation, Sha256(askedWith.Text() + '\u0001' + operation.Value + '\n' + asked));
     }
 
-    private static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    /// <summary>The SHA-256 of the UTF-8 text; a lone surrogate is written <c>?</c> as Java's <c>getBytes(UTF_8)</c> writes it.</summary>
+    internal static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(JavaUtf8.GetBytes(text)));
 
     [GeneratedRegex("\\A[0-9a-f]{64}\\z")]
     private static partial Regex Sha256Text();
